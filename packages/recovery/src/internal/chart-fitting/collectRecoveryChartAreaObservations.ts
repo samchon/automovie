@@ -123,15 +123,17 @@ export function collectRecoveryChartAreaObservations(
     b: Readonly<AutoMovieVector3Tuple>,
     c: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    const x: number[] = b.map(
-      (value: number, k: number): number => value - a[k]!,
-    ),
-      y: number[] = c.map((value: number, k: number): number => value - a[k]!);
+    const x0: number = b[0] - a[0];
+    const x1: number = b[1] - a[1];
+    const x2: number = b[2] - a[2];
+    const y0: number = c[0] - a[0];
+    const y1: number = c[1] - a[1];
+    const y2: number = c[2] - a[2];
     return (
       Math.hypot(
-        x[1]! * y[2]! - x[2]! * y[1]!,
-        x[2]! * y[0]! - x[0]! * y[2]!,
-        x[0]! * y[1]! - x[1]! * y[0]!,
+        x1 * y2 - x2 * y1,
+        x2 * y0 - x0 * y2,
+        x0 * y1 - x1 * y0,
       ) / 2
     );
   }
@@ -209,20 +211,24 @@ export function collectRecoveryChartAreaObservations(
     sourceAreaMm2 += sourceArea;
     let retainedArea: number = 0,
       retainedChildren: number = 0;
-    const minimum: number[] = [0, 1].map((k: number): number =>
-      Math.min(...source.map((p: Vertex): number => p.uv[k]!)),
-    ),
-      maximum: number[] = [0, 1].map((k: number): number =>
-        Math.max(...source.map((p: Vertex): number => p.uv[k]!)),
-      );
+    const s0u: number = source[0]!.uv[0];
+    const s1u: number = source[1]!.uv[0];
+    const s2u: number = source[2]!.uv[0];
+    const s0v: number = source[0]!.uv[1];
+    const s1v: number = source[1]!.uv[1];
+    const s2v: number = source[2]!.uv[1];
+    const minU: number = s0u < s1u ? (s0u < s2u ? s0u : s2u) : (s1u < s2u ? s1u : s2u);
+    const maxU: number = s0u > s1u ? (s0u > s2u ? s0u : s2u) : (s1u > s2u ? s1u : s2u);
+    const minV: number = s0v < s1v ? (s0v < s2v ? s0v : s2v) : (s1v < s2v ? s1v : s2v);
+    const maxV: number = s0v > s1v ? (s0v > s2v ? s0v : s2v) : (s1v > s2v ? s1v : s2v);
     for (let patch: number = 0; patch < rectangles.length; patch++) {
       const [u0, u1, v0, v1]: readonly [number, number, number, number] =
         rectangles[patch]!;
       if (
-        maximum[0]! <= u0 ||
-        minimum[0]! >= u1 ||
-        maximum[1]! <= v0 ||
-        minimum[1]! >= v1
+        maxU <= u0 ||
+        minU >= u1 ||
+        maxV <= v0 ||
+        minV >= v1
       )
         continue;
       const jet: ReturnType<typeof createRecoveryChartPhysicalJet> | undefined = input.physicalGradientLengthMm
@@ -270,31 +276,38 @@ export function collectRecoveryChartAreaObservations(
             "Increase the observation budget or use a smaller admitted chart partition."),
           Math.max(maximumRelativeAreaDiscrepancy, Math.abs(retainedArea - sourceArea) / sourceArea));
         const previousRows: number = observations.length;
-        for (let r: number = 0; r < 7; r++)
+        const au: number = a.uv[0];
+        const av: number = a.uv[1];
+        const duB: number = b.uv[0] - au;
+        const dvB: number = b.uv[1] - av;
+        const duC: number = c.uv[0] - au;
+        const dvC: number = c.uv[1] - av;
+        const ap0: number = a.point[0];
+        const ap1: number = a.point[1];
+        const ap2: number = a.point[2];
+        const dpB0: number = b.point[0] - ap0;
+        const dpB1: number = b.point[1] - ap1;
+        const dpB2: number = b.point[2] - ap2;
+        const dpC0: number = c.point[0] - ap0;
+        const dpC1: number = c.point[1] - ap1;
+        const dpC2: number = c.point[2] - ap2;
+        const uSpan: number = u1 - u0;
+        const vSpan: number = v1 - v0;
+        for (let r: number = 0; r < 7; r++) {
+          const x: number = nodes[r]!;
+          const wr: number = weights[r]!;
           for (let s: number = 0; s < 7; s++) {
-            const x: number = nodes[r]!,
-              y: number = nodes[s]!,
+            const y: number = nodes[s]!,
               beta: number = x * (1 - y),
               gamma: number = x * y;
-            const uv: number[] = [0, 1].map(
-              (axis: number): number =>
-                a.uv[axis]! +
-                beta * (b.uv[axis]! - a.uv[axis]!) +
-                gamma * (c.uv[axis]! - a.uv[axis]!),
-            );
+            const uv0: number = au + beta * duB + gamma * duC;
+            const uv1: number = av + beta * dvB + gamma * dvC;
             const pointMm: Readonly<AutoMovieVector3Tuple> = [
-              a.point[0]! +
-                beta * (b.point[0]! - a.point[0]!) +
-                gamma * (c.point[0]! - a.point[0]!),
-              a.point[1]! +
-                beta * (b.point[1]! - a.point[1]!) +
-                gamma * (c.point[1]! - a.point[1]!),
-              a.point[2]! +
-                beta * (b.point[2]! - a.point[2]!) +
-                gamma * (c.point[2]! - a.point[2]!),
+              ap0 + beta * dpB0 + gamma * dpC0,
+              ap1 + beta * dpB1 + gamma * dpC1,
+              ap2 + beta * dpB2 + gamma * dpC2,
             ];
-            const weight: number =
-              2 * childArea * x * weights[r]! * weights[s]!;
+            const weight: number = 2 * childArea * x * wr * weights[s]!;
             if (weight <= 0) {
               observations.length = previousRows;
               return retain(refuseRecoveryAdmission(
@@ -306,13 +319,14 @@ export function collectRecoveryChartAreaObservations(
             }
             observations.push({
               patch,
-              u: (uv[0]! - u0) / (u1 - u0),
-              v: (uv[1]! - v0) / (v1 - v0),
+              u: (uv0 - u0) / uSpan,
+              v: (uv1 - v0) / vSpan,
               pointMm,
               weight,
               physicalJet,
             });
           }
+        }
         children++;
         retainedChildren++;
         integratedAreaMm2 += childArea;

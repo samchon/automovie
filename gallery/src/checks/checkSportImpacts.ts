@@ -8,7 +8,7 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { readPerformance } from "../takes/package/readPerformance";

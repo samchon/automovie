@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieBodyDrag,
   IAutoMovieMotionFlightReader as Flight,
@@ -15,14 +16,18 @@ export function prepareDragArc(
 ): (Flight & { readonly path: IAutoMovieProjectileFlight }) | null {
   const { start, end } = scope;
   const duration: number = end - start;
-  if (![duration, drag.area, drag.coefficient, mass].every((value) => value > 0 && Number.isFinite(value))) return null;
+  if (duration <= 0 || drag.area <= 0 || drag.coefficient <= 0 || mass <= 0) return null;
   try {
     const path: IAutoMovieProjectileFlight = Air.prepareProjectileDragFlight({
       origin, velocity, gravity, drag: { coefficient: drag.coefficient, area: drag.area, mass },
     }, duration);
     const last = path.at(duration);
-    if (!Number.isFinite(Math.hypot(last.position.x, last.position.y, last.position.z)) ||
-        !Number.isFinite(Math.hypot(last.velocity.x, last.velocity.y, last.velocity.z))) return null;
+    // Detect this operation's own integration overflow.
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(Math.hypot(last.position.x, last.position.y, last.position.z)) ||
+      AutoMovieGeometryMath.overflowsBinary64(Math.hypot(last.velocity.x, last.velocity.y, last.velocity.z))
+    )
+      return null;
     return {
       path,
       interval: { start, end },

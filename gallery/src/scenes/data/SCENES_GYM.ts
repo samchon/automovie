@@ -980,6 +980,7 @@ export const SCENES_GYM: readonly IScene[] = [
       person("di", "f2", 0.6, 0, 0, [
         act("pullUp", {
           bar: { type: "site", entity: "pullBar", site: "bar" },
+          width: 0.6,
           grip: "overhand",
           count: 3,
           mount: { reach: 0.4, lift: 0.3 },
@@ -991,6 +992,7 @@ export const SCENES_GYM: readonly IScene[] = [
         }),
         act("hangingKneeRaise", {
           bar: { type: "site", entity: "pullBar", site: "bar" },
+          width: 0.6,
           count: 2,
           out: 0.5,
           back: 0.5,

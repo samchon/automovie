@@ -81,7 +81,7 @@ function prepareExchange(input: IExchange): IAutoMoviePerformanceReader {
   const giver = passage === "withdraw" ? lead : lead.play({
     id: "set-down", location,
     ...AutoMovieMotionHumanHandling.putDown({
-      type: "world", prop: propId, hand: "left", to: counterMark, releaseSeconds: 0.2,
+      type: "world", prop: propId, hand: "left", to: counterMark, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05,
     }),
   });
   let receiver: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(receiverId);
@@ -187,8 +187,8 @@ function transferWitness(
     row.interval.start <= pickup.interval.end && row.interval.end >= pickup.interval.end,
   );
   if (!giverGrip || !receiverGrip || !held ||
-      Math.abs(setDown.interval.start + giverGrip.end * (setDown.interval.end - setDown.interval.start) - placed) > clockTolerance ||
-      Math.abs(pickup.interval.start + receiverGrip.start * (pickup.interval.end - pickup.interval.start) - closed) > clockTolerance)
+      Math.abs(giverGrip.end - placed) > clockTolerance ||
+      Math.abs(receiverGrip.start - closed) > clockTolerance)
     missing("played left-hand carton custody on both occurrences");
 
   const resting = performance.prop(propId, { filmSecond: (released + closed) / 2 });

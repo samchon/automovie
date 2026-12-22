@@ -79,7 +79,7 @@ test("compiled cue reads retain their stream and reject ambiguous dependencies",
   assert.ok(result.success);
   const bound = presentation.effect(result.value[0]!);
   assert.ok(bound.success);
-  const samples = bound.value.batch([{ time: 0 }, { time: Infinity }, { time: 1 }, { time: 0 }]);
+  const samples = bound.value.batch([{ time: 0 }, { time: 0, cameraDistance: -1 }, { time: 1 }, { time: 0 }]);
   assert.equal(samples[0]?.value?.particles.length, 1);
   assert.equal(samples[1]?.success, false);
   assert.equal(samples[2]?.value?.active, false);

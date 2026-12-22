@@ -22,7 +22,7 @@ export function splitModel(
   const threshold = model.contact?.fracture;
   if (hit.energy < 0) throw new RangeError("Negative impact energy");
   if (threshold === undefined) return { type: "broken", split: null };
-  if (!(threshold > 0)) throw new RangeError("Invalid fracture energy");
+  if (threshold <= 0) throw new RangeError("Invalid fracture energy");
   if (hit.energy < threshold) return { type: "broken", split: null };
   if (!model.fractures.length) throw new RangeError("Missing fracture layout");
   const parts: Map<string, number> = new Map();
@@ -88,10 +88,12 @@ export function splitModel(
       mass += row.mass;
       first = add(first, scale(row.centerOfMass, row.mass));
     }
-    if (!(mass > 0 && Number.isFinite(mass))) throw new RangeError("A loose piece requires measured mass");
+    // Sum of fragment masses can overflow to Infinity.
+    if (mass <= 0 || mass === Infinity) throw new RangeError("A loose piece requires measured mass");
     const centerOfMass: IAutoMovieVector3 = group.rows.length === 1 ? group.rows[0]!.centerOfMass : scale(first, 1 / mass);
     const tensor = preparePhysicalInertiaTensor(group.rows)(group.rows, centerOfMass);
-    if (!tensor.every((row) => row.every(Number.isFinite))) throw new RangeError("Invalid fragment inertia");
+    // Combined fragment inertia tensor entries can overflow to Infinity.
+    if (tensor.some((row) => row.some((entry) => Math.abs(entry) === Infinity))) throw new RangeError("Invalid fragment inertia");
     const properties = { mass, centerOfMass, inertia: {
       xx: tensor[0]![0]!, yy: tensor[1]![1]!, zz: tensor[2]![2]!,
       xy: tensor[0]![1]!, xz: tensor[0]![2]!, yz: tensor[1]![2]!,

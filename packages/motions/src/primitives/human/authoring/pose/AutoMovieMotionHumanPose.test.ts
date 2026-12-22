@@ -236,7 +236,7 @@ describe("AutoMovieMotionHumanPose", () => {
     assert.ok(layeredMid !== undefined && Math.abs((layeredMid.flexion ?? 0) - 35) < 1e-6, String(layeredMid?.flexion));
     assert.ok(Math.abs((layeredMid.abduction ?? 0) - -5) < 1e-6, String(layeredMid?.abduction));
 
-    // Negative: coupled swing-twist joint additions remain refused as service.
+    // Coupled swing-twist joint additions within clinical ROM are certified.
     const coupled = motionSession().motion.prepare(
       performanceOf(
         Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftUpperArm: [20, 0, 0] } }),
@@ -244,8 +244,22 @@ describe("AutoMovieMotionHumanPose", () => {
         false,
       ),
     );
-    assert.equal(coupled.success, false);
-    assert.ok(coupled.errors.some((error) => error.kind === "service"));
+    if (!coupled.success) assert.fail(JSON.stringify(coupled.errors));
+    const coupledMid = readPerformance(coupled.value, 0.5).performers[0]!.motion?.pose.joints.find(
+      ({ bone }) => bone === "leftUpperArm",
+    );
+    assert.ok(coupledMid !== undefined && Math.abs((coupledMid.flexion ?? 0) - 20) < 1e-6, String(coupledMid?.flexion));
+
+    // Negative: out-of-range coupled swing-twist joint additions remain refused as range.
+    const coupledOutOfRange = motionSession().motion.prepare(
+      performanceOf(
+        Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftUpperArm: [20, 0, 160] } }),
+        ONE_SECOND,
+        false,
+      ),
+    );
+    assert.equal(coupledOutOfRange.success, false);
+    assert.ok(coupledOutOfRange.errors.some((error) => error.kind === "range"));
 
     // Negative: out-of-range joint additions remain refused as range.
     const outOfRange = motionSession().motion.prepare(

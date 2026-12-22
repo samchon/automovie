@@ -39,7 +39,8 @@ export function refreshSkinPosePalette(
     16,
   );
   let changed: boolean = reset;
-  for (const [i, slot] of used.entries()) {
+  for (let i: number = 0; i < used.length; ++i) {
+    const slot: number = used[i]!;
     const at: number = 32 + i * 32;
     const world: boolean = rememberSkinPoseMatrix(
       pose,
@@ -53,8 +54,14 @@ export function refreshSkinPosePalette(
     );
     if (reset || bind || inverse || world || rest)
       changed =
-        writeSkinJoint(mesh, slot, pose.palette, slot * SKIN_JOINT_STRIDE) ||
-        changed;
+        writeSkinJoint(
+          mesh,
+          slot,
+          pose.palette,
+          slot * SKIN_JOINT_STRIDE,
+          pose.jointMatrix,
+          pose.jointRotation,
+        ) || changed;
   }
   // A helper's stretch follows its stretch bone's scale, which no matrix
   // above records, so the weighted slots' stretches are compared whole.
@@ -66,7 +73,8 @@ export function refreshSkinPosePalette(
       pose.stretch = new Float64Array(stretchSize);
       changed = true;
     }
-    for (const slot of used)
+    for (let i: number = 0; i < used.length; ++i) {
+      const slot: number = used[i]!;
       changed =
         writeSkinStretch(
           mesh,
@@ -74,7 +82,9 @@ export function refreshSkinPosePalette(
           slot,
           pose.stretch,
           slot * SKIN_STRETCH_STRIDE,
+          pose.jointMatrix,
         ) || changed;
+    }
   } else if (pose.stretch !== null) {
     pose.stretch = null;
     changed = true;

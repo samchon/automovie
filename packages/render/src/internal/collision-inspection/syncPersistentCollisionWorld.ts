@@ -27,10 +27,15 @@ import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
 
 const DYNAMIC_FAT_MARGIN: number = 0.02;
 const STAGE_FIXED: number = 2;
-const SCRATCH_ASM_INV: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_CUR: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_FIRST: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_MOTION: THREE.Matrix4 = new THREE.Matrix4();
+/** Exact binary64 value of `2^-20`. */
+const ASSEMBLY_TOLERANCE: number = 1 / 1_048_576;
+
+interface IAssemblyMatrixScratch {
+  readonly inv: THREE.Matrix4;
+  readonly cur: THREE.Matrix4;
+  readonly first: THREE.Matrix4;
+  readonly motion: THREE.Matrix4;
+}
 
 /**
  * Incrementally synchronize a persistent collision world with the currently
@@ -92,8 +97,21 @@ export function syncPersistentCollisionWorld(
   // 2. Check tracked rigid-assembly roots; if any moved internally, rebuild
   // cleanly so group splits and hinged contacts remain exact.
   const assemblies: readonly IPersistentAssemblyEntry[] = world.assemblies;
+  let assemblyScratch: IAssemblyMatrixScratch | undefined;
   for (let i: number = 0; i < assemblies.length; ++i) {
-    if (!sameAssemblyMatrices(assemblies[i]!)) return false;
+    const entry: IPersistentAssemblyEntry = assemblies[i]!;
+    if (!sameAssemblyMatrices(entry, assemblyScratch)) {
+      if (assemblyScratch === undefined && !entry.hinged) {
+        assemblyScratch = {
+          inv: new THREE.Matrix4(),
+          cur: new THREE.Matrix4(),
+          first: new THREE.Matrix4(),
+          motion: new THREE.Matrix4(),
+        };
+        if (sameAssemblyMatrices(entry, assemblyScratch)) continue;
+      }
+      return false;
+    }
   }
 
   // 3. Detect dirty proxies and migrate between `DYNAMIC_SET` and `FIXED_SET`.
@@ -265,8 +283,9 @@ export function syncPersistentCollisionWorld(
       other.padMaxZ < p.padMinZ
     )
       return;
-    const [first, second]: [IPersistentBodyProxy, IPersistentBodyProxy] =
-      compareCodeUnits(p.id, other.id) < 0 ? [p, other] : [other, p];
+    const ordered: boolean = compareCodeUnits(p.id, other.id) < 0;
+    const first: IPersistentBodyProxy = ordered ? p : other;
+    const second: IPersistentBodyProxy = ordered ? other : p;
     const key: string = `${first.id}\u0000${second.id}`;
     const entry: IPersistentBroadphasePair = {
       key,
@@ -325,7 +344,10 @@ export function syncPersistentCollisionWorld(
   return true;
 }
 
-function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {
+function sameAssemblyMatrices(
+  entry: IPersistentAssemblyEntry,
+  scratch: IAssemblyMatrixScratch | undefined,
+): boolean {
   if (entry.bound === undefined) return false;
   const cached: Float64Array = entry.memberElements;
   if (sameMatrix16(entry.rootElements, entry.root.matrixWorld.elements)) {
@@ -348,22 +370,32 @@ function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {
   // exact group assignment as long as every member still shares the same
   // root-relative motion (`root^-1 * part * inverseBuilt`, matching
   // `readCollisionAssemblyGroups.ts` / MuJoCo `body_weldid`).
-  if (entry.hinged || Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18)
+  if (
+    scratch === undefined ||
+    entry.hinged ||
+    Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18
+  )
     return false;
-  SCRATCH_ASM_INV.copy(entry.root.matrixWorld).invert();
-  const first: readonly number[] = SCRATCH_ASM_FIRST.elements;
+  const asmInv: THREE.Matrix4 = scratch.inv.copy(entry.root.matrixWorld).invert();
+  const asmCur: THREE.Matrix4 = scratch.cur;
+  const asmFirst: THREE.Matrix4 = scratch.first;
+  const asmMotion: THREE.Matrix4 = scratch.motion;
+  const first: readonly number[] = asmFirst.elements;
   for (let i: number = 0; i < entry.bound.length; ++i) {
     const member: IBoundAssemblyPart = entry.bound[i]!;
-    SCRATCH_ASM_CUR.multiplyMatrices(SCRATCH_ASM_INV, member.part.matrixWorld);
+    asmCur.multiplyMatrices(asmInv, member.part.matrixWorld);
     if (i === 0) {
-      SCRATCH_ASM_FIRST.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
+      asmFirst.multiplyMatrices(asmCur, member.inverseBuilt);
     } else {
-      SCRATCH_ASM_MOTION.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
-      const moved: readonly number[] = SCRATCH_ASM_MOTION.elements;
+      asmMotion.multiplyMatrices(asmCur, member.inverseBuilt);
+      const moved: readonly number[] = asmMotion.elements;
       for (let j: number = 0; j < 16; ++j) {
         const a: number = first[j]!;
         const b: number = moved[j]!;
-        if (Math.abs(a - b) > 2 ** -20 * Math.max(1, Math.abs(a), Math.abs(b)))
+        if (
+          Math.abs(a - b) >
+          ASSEMBLY_TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b))
+        )
           return false;
       }
     }

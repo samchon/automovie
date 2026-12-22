@@ -156,6 +156,7 @@ function strikeGuardParams(
     depth: { type: "knee", degrees: 30 },
     tuck: 10,
     lift: 0.05,
+    lead: "left",
     gloves: GLOVES,
     rearSeconds,
     leadSeconds,

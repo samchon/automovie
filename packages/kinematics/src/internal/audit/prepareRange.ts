@@ -8,23 +8,34 @@ import type {
 export function prepareRange(skeleton?: Skeleton) {
   const limits = new Map(skeleton?.bones.map((bone) => [bone.bone, bone.constraint]));
   const scans = new Map<Bone, ReturnType<typeof Rom.prepareScanJointRom> | null>();
+  let worst = 0;
+  let where = "";
+  let currentBone: Bone = "hips";
+  const record = (axis: string, _angle: number, excess: number): void => {
+    if (excess > worst) {
+      worst = excess;
+      where = currentBone + "." + axis;
+    }
+  };
   return (row: Reader.ISubject) => {
     if (!row.motion) return null;
-    let worst = 0;
-    let where = "";
-    for (const joint of row.motion.pose.joints) {
+    worst = 0;
+    where = "";
+    const joints = row.motion.pose.joints;
+    for (let i = 0; i < joints.length; ++i) {
+      const joint = joints[i]!;
       const bone = joint.bone;
       if (skeleton && !limits.has(bone)) return null;
-      if (!scans.has(bone)) {
+      let scan = scans.get(bone);
+      if (scan === undefined) {
         const limit = Rom.readJointRomConstraint(bone, limits.get(bone) ?? null);
-        scans.set(bone, limit ? Rom.prepareScanJointRom(bone, limit) : null);
+        scan = limit ? Rom.prepareScanJointRom(bone, limit) : null;
+        scans.set(bone, scan);
       }
-      scans.get(bone)?.(joint, (axis, _angle, excess) => {
-        if (excess > worst) {
-          worst = excess;
-          where = bone + "." + axis;
-        }
-      });
+      if (scan) {
+        currentBone = bone;
+        scan(joint, record);
+      }
     }
     return { value: worst, where };
   };

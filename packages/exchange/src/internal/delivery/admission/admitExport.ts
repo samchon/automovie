@@ -13,14 +13,10 @@ import type {
 import type { AutoMovieExport } from "../../../export";
 import { createExportAdmission } from "../gltf/createExportAdmission";
 import type { IExportCatalog } from "./IExportCatalog";
-import type { IExportPolicy } from "./IExportPolicy";
 import { checkExportClock } from "./checkExportClock";
-import { checkExportPolicy } from "./checkExportPolicy";
-import { checkExportRequest } from "./checkExportRequest";
 import { compareExportOutcomes } from "./compareExportOutcomes";
 import { exportError } from "./exportError";
 import { inspectExportSubjects } from "./inspectExportSubjects";
-import { prepareExportPolicy } from "./prepareExportPolicy";
 
 /** Pin one generation and hand its lifetime to exactly one successful result. */
 export function admitExport(
@@ -28,51 +24,50 @@ export function admitExport(
   errors: IAutoMovieExportError[] = [],
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const request: IAutoMovieExportRequest = structuredClone(props.request);
-  checkExportRequest(request, errors);
-  const policy: IExportPolicy = prepareExportPolicy(request, errors);
+  let compiler: AutoMovieCompiler | undefined = new AutoMovieCompiler();
+  const precheck = compiler.film.admitDelivery({
+    request,
+    capture: null,
+    resources: [],
+    outcomes: [],
+  });
+  if (!precheck.success) errors.push(...precheck.errors);
   const empty: IAutoMovieExportReport = {
     request,
     capture: null,
     resources: [],
     outcomes: [],
   };
-  if (errors.length > 0) return { success: false, value: empty, errors };
+  if (errors.length > 0) {
+    compiler.close();
+    return { success: false, value: empty, errors };
+  }
   const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(
     structuredClone(request),
     (error: IAutoMovieExportError): void => {
       errors.push(error);
     },
   );
-  if (generation === null)
+  if (generation === null) {
+    compiler.close();
     return {
       success: false,
       value: empty,
       errors: errors.length ? errors : [exportError("revision", "revision", request.revision, "An available generation",
         "The provider could not pin the requested data.", "Acquire an immutable source revision.")],
     };
+  }
   let held: IAutoMovieExportSource.IGeneration | null = generation;
-  let compiler: AutoMovieCompiler | undefined;
   let transferred: boolean = false;
   try {
     const { revision, basis, metersPerUnit, captureBytes } = generation;
-    if (basis !== "right-handed-y-up")
-      errors.push(exportError("binding", "capture.basis", basis, "Right-handed Y-up metres",
-        "The provider has not normalized the source coordinates and units.",
-        "Normalize at ingestion before acquiring an export generation."));
-    if (metersPerUnit !== 1)
-      errors.push(exportError("binding", "capture.metersPerUnit", metersPerUnit, "One metre per unit",
-        "The provider has not normalized the source units.", "Normalize units before capture."));
-    if (revision !== request.revision)
-      errors.push(exportError("revision", "revision", revision, "The requested revision",
-        "The provider returned another generation.", "Reacquire the exact requested generation."));
-    if (
-      !Number.isSafeInteger(captureBytes) ||
-      captureBytes < 0 ||
-      captureBytes > request.limits.captureBytes
-    )
-      errors.push(exportError("capacity", "captureBytes", captureBytes,
-        "Capture within the synchronous byte budget", "The capture size is invalid or excessive.",
-        "Pin immutable inputs or reduce the selection."));
+    const header = compiler.film.admitDelivery({
+      request,
+      capture: { revision, basis, metersPerUnit, captureBytes, production: null },
+      resources: [],
+      outcomes: [],
+    });
+    if (!header.success) errors.push(...header.errors);
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
@@ -92,7 +87,13 @@ export function admitExport(
       resources =
         inspectExportSubjects(request, generation, outcomes, errors, catalog);
       outcomes.sort(compareExportOutcomes);
-      checkExportPolicy(policy, outcomes, errors);
+      const admitted = compiler.film.admitDelivery({
+        request,
+        capture: { revision, basis, metersPerUnit, captureBytes, production: clock },
+        resources,
+        outcomes,
+      });
+      if (!admitted.success) errors.push(...admitted.errors);
     }
     const report: IAutoMovieExportReport = { request, ...structuredClone({
       capture: { revision, basis, metersPerUnit, captureBytes, production: clock },
@@ -107,7 +108,6 @@ export function admitExport(
       report,
       generation,
       dispose,
-      policy,
       catalog,
     );
     transferred = true;

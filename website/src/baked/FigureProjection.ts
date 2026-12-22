@@ -156,55 +156,83 @@ export namespace FigureProjection {
     groups: SceneTrack.IPlacement[][],
   ): IFrame {
     const m: number[] = take.reflection;
+    const m0: number = m[0]!;
+    const m1: number = m[1]!;
+    const m2: number = m[2]!;
+    const m4: number = m[4]!;
+    const m5: number = m[5]!;
+    const m6: number = m[6]!;
+    const m8: number = m[8]!;
+    const m9: number = m[9]!;
+    const m10: number = m[10]!;
+    const m12: number = m[12]!;
+    const m13: number = m[13]!;
+    const m14: number = m[14]!;
+    const [rx, ry, rz] = view.right;
+    const [ux, uy, uz] = view.up;
+    const [tx, ty, tz] = view.toward;
     const hips: [number, number, number][] = [];
-    const figures: IFigure[] = take.figures.map(
-      (_figure: ITake.IFigure, f: number): IFigure => {
-        const out: IFigure = {};
-        for (const placed of groups[f]!) {
-          const { x, y, z } = placed.position;
+    const figureCount: number = take.figures.length;
+    const figures: IFigure[] = new Array<IFigure>(figureCount);
+    for (let f: number = 0; f < figureCount; ++f) {
+      const out: IFigure = {};
+      const group: SceneTrack.IPlacement[] = groups[f]!;
+      for (let i: number = 0; i < group.length; ++i) {
+        const placed: SceneTrack.IPlacement = group[i]!;
+        const { x, y, z } = placed.position;
 
-          // Human's own frame to the world, by the column-major reflection.
-          const p: [number, number, number] = [
-            m[0]! * x + m[4]! * y + m[8]! * z + m[12]!,
-            m[1]! * x + m[5]! * y + m[9]! * z + m[13]!,
-            m[2]! * x + m[6]! * y + m[10]! * z + m[14]!,
-          ];
-          if (placed.bone === "hips") hips.push(p);
-          out[placed.bone] = project(p, view);
-        }
+        // Human's own frame to the world, by the column-major reflection.
+        const px: number = m0 * x + m4 * y + m8 * z + m12;
+        const py: number = m1 * x + m5 * y + m9 * z + m13;
+        const pz: number = m2 * x + m6 * y + m10 * z + m14;
+        if (placed.bone === "hips") hips.push([px, py, pz]);
+        out[placed.bone] = {
+          x: px * rx + py * ry + pz * rz,
+          y: px * ux + py * uy + pz * uz,
+          depth: px * tx + py * ty + pz * tz,
+        };
+      }
 
-        // The head's centre, a head's radius past the atlas along the neck.
-        const atlas: IPoint | undefined = out["atlas"];
-        const neck: IPoint | undefined = out["neck"];
-        if (atlas !== undefined && neck !== undefined) {
-          const dx: number = atlas.x - neck.x;
-          const dy: number = atlas.y - neck.y;
-          const length: number = Math.hypot(dx, dy) || 1;
-          const reach: number = HEAD * Math.min(1, length / 0.08);
-          out["crown"] = {
-            x: atlas.x + (dx / length) * reach,
-            y: atlas.y + (dy / length) * reach,
-            depth: atlas.depth,
-          };
-        }
-        return out;
-      },
-    );
-    const props: SceneTrack.IPlacement[][] = groups.slice(take.figures.length);
+      // The head's centre, a head's radius past the atlas along the neck.
+      const atlas: IPoint | undefined = out["atlas"];
+      const neck: IPoint | undefined = out["neck"];
+      if (atlas !== undefined && neck !== undefined) {
+        const dx: number = atlas.x - neck.x;
+        const dy: number = atlas.y - neck.y;
+        const length: number = Math.hypot(dx, dy) || 1;
+        const reach: number = HEAD * Math.min(1, length / 0.08);
+        out["crown"] = {
+          x: atlas.x + (dx / length) * reach,
+          y: atlas.y + (dy / length) * reach,
+          depth: atlas.depth,
+        };
+      }
+      figures[f] = out;
+    }
+    const props: SceneTrack.IPlacement[][] = groups.slice(figureCount);
     const surfaces: ITake.IWater[] = take.water ?? [];
     const frame: number = surfaces.length === 0 && take.cloth === undefined && take.textiles === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
       seconds, take.duration, take.track.fps, take.track.frames - 1,
     );
+    const water: number[][] = new Array<number[]>(surfaces.length);
+    const spray: IAutoMovieFluidSprayParticle[] = [];
+    for (let i: number = 0; i < surfaces.length; ++i) {
+      const entry: ITake.IWater = surfaces[i]!;
+      water[i] = entry.surfaces[entry.surfaces.length === 1 ? 0 : frame]!.mesh.positions;
+      const particles = entry.spray?.[frame]?.particles;
+      if (particles !== undefined)
+        for (let j: number = 0; j < particles.length; ++j) spray.push(particles[j]!);
+    }
+    const textiles: (readonly number[])[] = [];
+    if (take.textiles !== undefined)
+      for (let i: number = 0; i < take.textiles.length; ++i) {
+        const positions = take.textiles[i]!.frames[frame]?.mesh.positions;
+        if (positions !== undefined) textiles.push(positions);
+      }
     return {
-      seconds, figures, hips, props,
-      water: surfaces.map((water) =>
-        water.surfaces[water.surfaces.length === 1 ? 0 : frame]!.mesh.positions),
-      spray: surfaces.flatMap((water) => water.spray?.[frame]?.particles ?? []),
+      seconds, figures, hips, props, water, spray,
       cloth: take.cloth?.frames[frame]?.mesh.positions,
-      textiles: (take.textiles ?? []).flatMap(({ frames }) => {
-        const positions = frames[frame]?.mesh.positions;
-        return positions === undefined ? [] : [positions];
-      }),
+      textiles,
     };
   }
 
@@ -240,42 +268,42 @@ export namespace FigureProjection {
    * @returns Its capsules.
    */
   export function capsules(figure: IFigure): ICapsule[] {
-    const out: (ICapsule & { depth: number })[] = [];
-    for (const segment of SEGMENTS) {
+    const entries: { a: IPoint; b: IPoint; radius: number; depth: number }[] = [];
+    for (let i: number = 0; i < SEGMENTS.length; ++i) {
+      const segment: ISegment = SEGMENTS[i]!;
       const a: IPoint | undefined = figure[segment.from];
       const b: IPoint | undefined = figure[segment.to];
       if (a === undefined || b === undefined) continue;
-      out.push({
+      entries.push({
         a,
         b,
         radius: segment.radius,
-        nearness: 0,
         depth: (a.depth + b.depth) / 2,
       });
     }
     const crown: IPoint | undefined = figure["crown"];
     if (crown !== undefined)
-      out.push({
+      entries.push({
         a: crown,
         b: crown,
         radius: HEAD,
-        nearness: 0,
         depth: crown.depth,
       });
-    out.sort(
-      (
-        l: ICapsule & { depth: number },
-        r: ICapsule & { depth: number },
-      ): number => l.depth - r.depth,
-    );
-    const near: number = out.at(-1)?.depth ?? 0;
-    const far: number = out[0]?.depth ?? 0;
-    return out.map(
-      ({ depth, ...capsule }): ICapsule => ({
-        ...capsule,
-        nearness: near === far ? 1 : (depth - far) / (near - far),
-      }),
-    );
+    entries.sort((l, r): number => l.depth - r.depth);
+    const count: number = entries.length;
+    const near: number = count > 0 ? entries[count - 1]!.depth : 0;
+    const far: number = count > 0 ? entries[0]!.depth : 0;
+    const out: ICapsule[] = new Array<ICapsule>(count);
+    for (let i: number = 0; i < count; ++i) {
+      const entry = entries[i]!;
+      out[i] = {
+        a: entry.a,
+        b: entry.b,
+        radius: entry.radius,
+        nearness: near === far ? 1 : (entry.depth - far) / (near - far),
+      };
+    }
+    return out;
   }
 
   /**

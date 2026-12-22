@@ -31,6 +31,7 @@ export function sphereClearance(
   const width: F = sub(mul(center, center), divide(sub(squared, mul(radius, radius)), speed));
   if (width.numerator < 0n) return null;
   const high: number = sqrt(width, 1);
-  if (!(high < Infinity)) throw new RangeError(`Unrepresentable contact of ${moving.name} with ${fixed.name}`);
+  // Exact fraction square root can overflow binary64 to Infinity.
+  if (high === Infinity) throw new RangeError(`Unrepresentable contact of ${moving.name} with ${fixed.name}`);
   return [round(add(center, fraction(sqrt(width, -1))), -1), round(add(center, fraction(high)), 1)];
 }

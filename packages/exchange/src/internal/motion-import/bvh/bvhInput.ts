@@ -29,9 +29,10 @@ export function bvhInput(bytes: Uint8Array): IBvhInput {
   function number(): number {
     const raw: string = next();
     const value: number = Number(raw);
+    // Reject non-grammatical tokens or numeric conversion overflow to Infinity.
     if (
-      !Number.isFinite(value) ||
-      !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(raw)
+      !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(raw) ||
+      Math.abs(value) === Infinity
     )
       throw new Error(`Invalid BVH number near character ${token.lastIndex}.`);
     return value;

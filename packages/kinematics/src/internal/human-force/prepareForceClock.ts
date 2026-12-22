@@ -9,6 +9,7 @@ import type {
 import { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { fixedResponsePoint } from "../human-action/fixedResponsePoint";
 import { motionFailure } from "../motion/motionFailure";
 import type { IClockFacts } from "../performance/IClockFacts";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
@@ -24,13 +25,14 @@ export function prepareForceClock(
     "a recoverable horizontal push over two planted feet", reason, ["props", field]);
   const body = facts?.balances?.find((row) => row.actor === actor);
   if (!frame || !body || !facts) return fail("start", "No measured standing entry is available.");
-  if (props.over || props.outcome === "drawn" || props.push?.from)
+  const source = props.push?.from && fixedResponsePoint(props.push.from);
+  if (props.over || props.outcome === "drawn" || (props.push?.from && !source))
     return motionFailure("motion.answerForce", "service", actor, "an independent disturbance",
       "A coupled push requires a resolved partner frame.");
   if (props.push && props.impulse) return fail("push", "Specify either impulse or speed.");
   const onset = phases ? phases.instants.find((a) => a.name === props.start)?.filmSecond : 0;
   const stop = phases ? phases.instants.find((a) => a.name === props.end)?.filmSecond : Infinity;
-  if (onset === undefined || stop === undefined || !(onset >= 0 && onset < stop))
+  if (onset === undefined || stop === undefined || onset < 0 || onset >= stop)
     return fail("start", "The response needs two ordered instants.");
   let push = onset;
   let external: number | undefined;
@@ -49,10 +51,13 @@ export function prepareForceClock(
   const center = world(body.center);
   const floor = frame.position.y;
   const forward = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+  const toward = source ? { x: source.x - center.x, y: 0, z: source.z - center.z } : forward;
+  if (source && V.length(toward) <= 0)
+    return fail("push", "The push origin lies on the vertical axis through the centre of mass.");
   const velocity = impulse ? { x: impulse.x / body.mass, y: 0, z: impulse.z / body.mass }
-    : V.scale(forward, -props.push!.speed);
-  if (props.push && !(props.push.speed > 0 && Number.isFinite(props.push.speed)))
-    return fail("push", "Speed must be positive and finite.");
+    : V.scale(source ? V.normalize(toward) : forward, -props.push!.speed);
+  if (props.push && props.push.speed <= 0)
+    return fail("push", "Speed must be positive.");
   const dimensions = new Map(facts.measures.filter((d) => d.actor === actor).map((d) => [d.name, d.value]));
   const heel = dimensions.get("heel")!, toe = dimensions.get("footLength")! - heel;
   const half = dimensions.get("footBreadth")! / 2;
@@ -89,7 +94,7 @@ export function prepareForceClock(
     refusal = { ...fail("outcome", fallen ? "The push exceeds the recovery reach."
       : "The requested outcome does not match the capture trajectory.").errors[0]!,
       feasible: { kind: "range", minimum: 0, maximum: limit, unit: impulse ? "N·s" : "m/s" } };
-  } else if (span.swings.some((s) => s.end > stop) || (!phases && !(span.end > push)))
+  } else if (span.swings.some((s) => s.end > stop) || (!phases && span.end <= push))
     refusal = fail("end", "The response must contain a disturbance and every recovery landing.").errors[0]!;
   if (refusal && !phases) return { success: false, errors: [refusal], value: null };
   if (first && !refusal) {

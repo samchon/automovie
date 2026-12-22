@@ -92,9 +92,9 @@ export function resumeRecoveryContours<
     if (!registered.success) return interruptedRecovery(operator, registered);
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
-      ![frame.n, frame.u, frame.v].every(
-        (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
-      )
+      Math.hypot(frame.n[0], frame.n[1], frame.n[2]) <= 0 ||
+      Math.hypot(frame.u[0], frame.u[1], frame.u[2]) <= 0 ||
+      Math.hypot(frame.v[0], frame.v[1], frame.v[2]) <= 0
     )
       return terminateRecovery(operator, "refused", ["Contour resume frame is unresolved"]);
     const physicalFrame: IAutoMovieRecoveryContourResume["frame"] = {
@@ -126,10 +126,15 @@ export function resumeRecoveryContours<
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
-    const heights: number[] = input.verticesMm.map(
-      (point: [number, number, number]): number =>
-        point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
-    );
+    const fn0: number = frame.n[0];
+    const fn1: number = frame.n[1];
+    const fn2: number = frame.n[2];
+    const vCount: number = input.verticesMm.length;
+    const heights: number[] = new Array<number>(vCount);
+    for (let i: number = 0; i < vCount; ++i) {
+      const pt = input.verticesMm[i]!;
+      heights[i] = pt[0] * fn0 + pt[1] * fn1 + pt[2] * fn2;
+    }
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       createRecoveryScalarIndex(input.triangles, heights);
     const cut: (
@@ -184,13 +189,18 @@ export function resumeRecoveryContours<
       findings.push(...(failure.warnings ?? []), ...failure.errors);
       return publish("partial");
     }
-    for (const [sectionIndex, saved] of input.savedSections.entries()) {
+    for (
+      let sectionIndex: number = 0;
+      sectionIndex < input.savedSections.length;
+      ++sectionIndex
+    ) {
+      const saved = input.savedSections[sectionIndex]!;
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
       const origin: [number, number, number] = [
-        frame.n[0] * saved.coordinateMm,
-        frame.n[1] * saved.coordinateMm,
-        frame.n[2] * saved.coordinateMm,
+        fn0 * saved.coordinateMm,
+        fn1 * saved.coordinateMm,
+        fn2 * saved.coordinateMm,
       ];
       const contours: IAutoMovieMeshPlaneContour[] = cut(
         { ...frame, origin },
@@ -216,25 +226,17 @@ export function resumeRecoveryContours<
       );
       if (stopped?.success === false) return interrupted(stopped);
     }
-    const sectionMap: Map<number, (typeof sections)[number]> = new Map(
-      sections.map(
-        (section: (typeof sections)[number]): [number, typeof section] => [
-          section.coordinateMm,
-          section,
-        ],
-      ),
-    );
+    const sectionMap: Map<number, (typeof sections)[number]> = new Map();
+    for (let i: number = 0; i < sections.length; ++i) {
+      const section = sections[i]!;
+      sectionMap.set(section.coordinateMm, section);
+    }
     const policies: Map<string, IAutoMovieRecoveryContourResumePolicy> =
-      new Map(
-        input.fitPolicies.map(
-          (
-            policy: IAutoMovieRecoveryContourResumePolicy,
-          ): [string, IAutoMovieRecoveryContourResumePolicy] => [
-            policy.observationIdentity,
-            policy,
-          ],
-        ),
-      );
+      new Map();
+    for (let i: number = 0; i < input.fitPolicies.length; ++i) {
+      const policy = input.fitPolicies[i]!;
+      policies.set(policy.observationIdentity, policy);
+    }
     const targets: IAutoMovieRecoveryContourResume["targets"] = [];
     const selected: Set<string> = new Set();
     const usedPolicies: Set<string> = new Set();
@@ -307,29 +309,23 @@ export function resumeRecoveryContours<
         "refused",
         ["Unused original artifact policies are not admitted"],
       );
-    value.preservedOriginals =
-      sections.flatMap(
-        (
-          section: (typeof sections)[number],
-        ): IAutoMovieRecoveryContourResume["preservedOriginals"] =>
-          section.sourceLineage
-            .filter(
-              (record: (typeof section.sourceLineage)[number]): boolean =>
-                !selected.has(
-                  address(section.coordinateMm, record.contourIndex),
-                ),
-            )
-            .map(
-              (
-                record: (typeof section.sourceLineage)[number],
-              ): IAutoMovieRecoveryContourResume["preservedOriginals"][number] => ({
-                coordinateMm: section.coordinateMm,
-                originalRawContourIndex: record.contourIndex,
-                observationIdentity: section.observationIdentity,
-                publication: { ...record.publication },
-              }),
-            ),
-      );
+    const preservedOriginals: IAutoMovieRecoveryContourResume["preservedOriginals"] = [];
+    for (let s: number = 0; s < sections.length; ++s) {
+      const section = sections[s]!;
+      const lineageList = section.sourceLineage;
+      for (let r: number = 0; r < lineageList.length; ++r) {
+        const record = lineageList[r]!;
+        if (selected.has(address(section.coordinateMm, record.contourIndex)))
+          continue;
+        preservedOriginals.push({
+          coordinateMm: section.coordinateMm,
+          originalRawContourIndex: record.contourIndex,
+          observationIdentity: section.observationIdentity,
+          publication: { ...record.publication },
+        });
+      }
+    }
+    value.preservedOriginals = preservedOriginals;
     const orientations: Map<
       1 | -1,
       (
@@ -339,7 +335,8 @@ export function resumeRecoveryContours<
     > = new Map();
     stopped = progress("contour-resume-fit", 0, targets.length);
     if (stopped?.success === false) return interrupted(stopped);
-    for (const [targetIndex, target] of targets.entries()) {
+    for (let targetIndex: number = 0; targetIndex < targets.length; ++targetIndex) {
+      const target = targets[targetIndex]!;
       stopped = checkpoint("contour-resume-fit");
       if (stopped?.success === false) return interrupted(stopped);
       const raw: IAutoMovieMeshPlaneContour = cuts.get(target.coordinateMm)![

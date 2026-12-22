@@ -9,7 +9,6 @@ import type { IAutoMovieFilmFrameClock, IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
-import type { IExportPolicy } from "../admission/IExportPolicy";
 import { checkExportGrant } from "../admission/checkExportGrant";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
@@ -35,7 +34,6 @@ export function prepareGltfBatch(
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
-  policy: IExportPolicy,
   interruption: () => IAutoMovieExportError | null,
   defer: (evaluate: () => void) => void,
   retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
@@ -78,7 +76,10 @@ export function prepareGltfBatch(
   const collect: (() => void)[] = [];
   const { clips, scenes } = catalog;
   if (
-    segments.some((segment: IAutoMovieExportSource.ISegment): boolean => typeof segment.binding?.clip === "string")
+    segments.some(
+      (segment: IAutoMovieExportSource.ISegment): boolean =>
+        segment.binding?.clip !== null && segment.binding?.clip !== undefined,
+    )
   )
     indexExportRecords(generation.clips,
       (clip: IAutoMovieExportSource.IClip): string => clip.id, "source.clips", errors, clips);
@@ -92,8 +93,7 @@ export function prepareGltfBatch(
       || binding.origin < 0 || binding.origin > start || (start !== first &&
         binding.origin !== start)
       || (binding.camera === null) !== (scene.cameras.length === 0)
-      || !(binding.aspectRatio > 0 &&
-        binding.aspectRatio <= Number.MAX_VALUE)) {
+      || binding.aspectRatio <= 0) {
       errors.push(
         exportError(
           "binding",
@@ -147,13 +147,12 @@ export function prepareGltfBatch(
     const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null
       ? undefined
       : clips.get(binding.clip);
-    if (begin === null || last === null || !(rate > 0 && rate <= Number.MAX_VALUE && sourceStartSeconds >= 0
-      && sourceStartSeconds + last * rate <= Number.MAX_VALUE)
+    // Detect overflow of the mapped shot-clock end time.
+    if (begin === null || last === null || rate <= 0 || sourceStartSeconds < 0
+      || sourceStartSeconds + last * rate === Infinity
       || (end - start > 1 && last <= begin)
       || (binding.clip !== null &&
-        !(clip &&
-        last <= clip.duration &&
-        clip.duration <= Number.MAX_VALUE))) {
+        (!clip || last > clip.duration))) {
       errors.push(
         exportError(
           "interval",
@@ -301,7 +300,7 @@ export function prepareGltfBatch(
       source, feature: "animation", status: "baked", destination: null, evidence: [],
     })).sort(compareExportOutcomes);
     for (const { source, feature, status } of bakes)
-      checkExportGrant(policy, source, feature, status, errors);
+      checkExportGrant(request.allow, source, feature, status, errors);
     if (errors.length) return;
     for (const read of evaluation.defaults) {
       const error: IAutoMovieExportError | null = interruption();

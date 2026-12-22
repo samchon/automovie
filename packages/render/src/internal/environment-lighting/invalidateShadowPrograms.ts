@@ -22,9 +22,13 @@ export function invalidateShadowPrograms(scene: THREE.Scene): void {
       isMesh(object) ||
       isLine(object) ||
       isPoints(object)
-    )
-      for (const value of [object.material].flat()) materials.add(value);
-    else if (isSprite(object)) materials.add(object.material);
+    ) {
+      if (Array.isArray(object.material)) {
+        for (const value of object.material) materials.add(value);
+      } else {
+        materials.add(object.material);
+      }
+    } else if (isSprite(object)) materials.add(object.material);
   });
   for (const material of materials) material.needsUpdate = true;
 }

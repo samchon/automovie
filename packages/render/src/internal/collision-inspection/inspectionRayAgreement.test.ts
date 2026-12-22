@@ -100,12 +100,18 @@ function countedPane(path: string, x: number, y: number, z: number): ICountedPan
   const calls = { nearestDetailed: 0, allHits: 0, blocked: 0 };
   const counted: IAutoMovieDetailedMeshRayCaster = {
     ...caster,
-    nearestDetailed: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["nearestDetailed"]>) =>
-      (++calls.nearestDetailed, caster.nearestDetailed(...args)),
-    allHits: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["allHits"]>) =>
-      (++calls.allHits, caster.allHits(...args)),
-    blocked: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["blocked"]>) =>
-      (++calls.blocked, caster.blocked(...args)),
+    nearestDetailed: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["nearestDetailed"]>) => {
+      ++calls.nearestDetailed;
+      return caster.nearestDetailed(...args);
+    },
+    allHits: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["allHits"]>) => {
+      ++calls.allHits;
+      return caster.allHits(...args);
+    },
+    blocked: (...args: Parameters<IAutoMovieDetailedMeshRayCaster["blocked"]>) => {
+      ++calls.blocked;
+      return caster.blocked(...args);
+    },
   };
   const materials: IInspectionRayMaterial[] = [0, 1].map((): IInspectionRayMaterial => ({
     side: THREE.DoubleSide, name: null, type: "MeshBasicMaterial", opaque: true,
@@ -136,7 +142,9 @@ test("world queries read only the panes the ray reaches and stop nearest at the 
       total[0]! += calls.nearestDetailed;
       total[1]! += calls.allHits;
       total[2]! += calls.blocked;
-      calls.nearestDetailed = calls.allHits = calls.blocked = 0;
+      calls.nearestDetailed = 0;
+      calls.allHits = 0;
+      calls.blocked = 0;
     }
     return total;
   }

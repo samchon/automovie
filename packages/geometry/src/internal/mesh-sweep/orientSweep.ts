@@ -7,7 +7,6 @@ import { conjugateQuaternionRow } from "../quaternion-rows/conjugateQuaternionRo
 import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
 import { quaternionRowFromBasis } from "../quaternion-rows/quaternionRowFromBasis";
-import { rotateVectorByQuaternionRow } from "../quaternion-rows/rotateVectorByQuaternionRow";
 import { searchSorted } from "../sorted-search/searchSorted";
 
 /** Prepare in-place station rotations for the sweep's section planes. */
@@ -21,7 +20,7 @@ export function orientSweep(
   const offsets: Float64Array = new Float64Array(4 * count);
   // the first frame for the fixed orientation; scratch holds a carried frame and quaternions in turn
   const first: Float64Array = new Float64Array(12);
-  const scratch: Float64Array = new Float64Array(28);
+  const scratch: Float64Array = new Float64Array(24);
   let turned: boolean = false;
 
   function carried(u: number, out: Float64Array, at: number): void {
@@ -81,19 +80,25 @@ export function orientSweep(
     offset(u);
     multiplyQuaternionRows(scratch, 12, scratch, 16, scratch, 20);
     // the turned plane's axes are the rotation's columns
-    for (let axis: number = 0; axis < 3; ++axis) {
-      scratch[24] = axis === 0 ? 1 : 0;
-      scratch[25] = axis === 1 ? 1 : 0;
-      scratch[26] = axis === 2 ? 1 : 0;
-      rotateVectorByQuaternionRow(
-        scratch,
-        20,
-        scratch,
-        24,
-        out,
-        at + 3 + 3 * axis,
-      );
-    }
+    const qx: number = scratch[20]!;
+    const qy: number = scratch[21]!;
+    const qz: number = scratch[22]!;
+    const qw: number = scratch[23]!;
+    const ty0: number = 2 * qz;
+    const tz0: number = -2 * qy;
+    out[at + 3] = 1 + (qy * tz0 - qz * ty0);
+    out[at + 4] = qw * ty0 - qx * tz0;
+    out[at + 5] = qw * tz0 + qx * ty0;
+    const tx1: number = -2 * qz;
+    const tz1: number = 2 * qx;
+    out[at + 6] = qw * tx1 + qy * tz1;
+    out[at + 7] = 1 + (qz * tx1 - qx * tz1);
+    out[at + 8] = qw * tz1 - qy * tx1;
+    const tx2: number = 2 * qy;
+    const ty2: number = -2 * qx;
+    out[at + 9] = qw * tx2 - qz * ty2;
+    out[at + 10] = qw * ty2 + qz * tx2;
+    out[at + 11] = 1 + (qx * ty2 - qy * tx2);
   }
   return { rotations, given, update, frame };
 }

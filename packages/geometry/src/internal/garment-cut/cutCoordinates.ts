@@ -35,7 +35,8 @@ export function cutCoordinates(
         : term.measure === "angle" ? (y === 0 && x < 0 ? 180 : Math.atan2(y, x) * 180 / Math.PI)
         : term.measure === "x" ? x : y);
     }
-    if (!Number.isFinite(total)) throw new RangeError("Unrepresentable coordinate");
+    // Own coordinate accumulation can overflow binary64.
+    if (Math.abs(total) === Infinity) throw new RangeError("Unrepresentable coordinate");
     return total;
   }
 }

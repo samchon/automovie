@@ -50,6 +50,7 @@ test("a free shaft selects its roll once and preserves the working point and dir
     ++fits;
     return wrist.position.y < -0.1;
   });
+  assert.ok(select);
   assert.equal(fits, 2);
   for (const turn of [75, -15, 0, 75]) {
     const at = { position: up, rotation: Q.prepareAxisAngle(up)(turn) };
@@ -58,7 +59,7 @@ test("a free shaft selects its roll once and preserves the working point and dir
     assert.ok(vclose(Q.rotateVector(posed.rotation, forward), Q.rotateVector(at.rotation, forward), precision));
   }
   assert.equal(fits, 2);
-  assert.equal(selectAxisWrist(material, origin, first, origin, () => false), first);
+  assert.equal(selectAxisWrist(material, origin, first, origin, () => false), undefined);
 });
 
 function context(): IGoalContext {

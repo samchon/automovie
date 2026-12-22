@@ -4,70 +4,101 @@ export function subdivisionBendingRows(
   level: IAutoMovieSubdivisionLevel,
 ): Array<Map<number, number>> {
   const count: number = level.topology.vertexCount;
-  const mass: number[] = new Array<number>(count).fill(0);
+  const positions: number[] = level.positions;
+  const faceVertices: number[] = level.topology.faceVertices;
+  const mass: Float64Array = new Float64Array(count);
   const rows: Array<Map<number, number>> = Array.from(
     { length: count },
     (): Map<number, number> => new Map(),
   );
-  function point(i: number): [number, number, number] {
-    return level.positions.slice(3 * i, 3 * i + 3) as [number, number, number];
-  }
-  function subtract(a: number[], b: number[]): number[] {
-    return a.map((value: number, axis: number): number => value - b[axis]!);
-  }
-  function dot(a: number[], b: number[]): number {
-    return a.reduce(
-      (sum: number, value: number, axis: number): number =>
-        sum + value * b[axis]!,
-      0,
-    );
-  }
   function add(i: number, j: number, weight: number): void {
-    rows[i]!.set(i, (rows[i]!.get(i) ?? 0) + weight);
-    rows[i]!.set(j, (rows[i]!.get(j) ?? 0) - weight);
+    const row: Map<number, number> = rows[i]!;
+    const prevI: number | undefined = row.get(i);
+    row.set(i, prevI === undefined ? weight : prevI + weight);
+    const prevJ: number | undefined = row.get(j);
+    row.set(j, prevJ === undefined ? -weight : prevJ - weight);
   }
-  for (let f: number = 0; f < level.topology.faceVertices.length; f += 4) {
-    const vertices: number[] = level.topology.faceVertices.slice(f, f + 4);
-    for (const triangle of [
-      [vertices[0]!, vertices[1]!, vertices[2]!],
-      [vertices[0]!, vertices[2]!, vertices[3]!],
-    ]) {
-      const positions: number[][] = triangle.map(point);
-      const u: number[] = subtract(positions[1]!, positions[0]!);
-      const v: number[] = subtract(positions[2]!, positions[0]!);
-      const area2: number = Math.hypot(
-        u[1]! * v[2]! - u[2]! * v[1]!,
-        u[2]! * v[0]! - u[0]! * v[2]!,
-        u[0]! * v[1]! - u[1]! * v[0]!,
-      );
-      if (area2 <= 0)
-        throw new Error("fitting metric contains a degenerate triangle");
-      const vertexArea: number = area2 / 6;
-      for (let k: number = 0; k < 3; k++) {
-        mass[triangle[k]!]! += vertexArea;
-        const a: number = triangle[(k + 1) % 3]!;
-        const b: number = triangle[(k + 2) % 3]!;
-        const left: number[] =
-          k === 0 ? u : subtract(positions[(k + 1) % 3]!, positions[k]!);
-        const right: number[] =
-          k === 0 ? v : subtract(positions[(k + 2) % 3]!, positions[k]!);
-        const cot: number = dot(left, right) / area2 / 2;
-        add(a, b, cot);
-        add(b, a, cot);
-      }
-    }
+  function addTriangle(v0: number, v1: number, v2: number): void {
+    const o0: number = 3 * v0;
+    const o1: number = 3 * v1;
+    const o2: number = 3 * v2;
+    const p0x: number = positions[o0]!;
+    const p0y: number = positions[o0 + 1]!;
+    const p0z: number = positions[o0 + 2]!;
+    const p1x: number = positions[o1]!;
+    const p1y: number = positions[o1 + 1]!;
+    const p1z: number = positions[o1 + 2]!;
+    const p2x: number = positions[o2]!;
+    const p2y: number = positions[o2 + 1]!;
+    const p2z: number = positions[o2 + 2]!;
+    const ux: number = p1x - p0x;
+    const uy: number = p1y - p0y;
+    const uz: number = p1z - p0z;
+    const vx: number = p2x - p0x;
+    const vy: number = p2y - p0y;
+    const vz: number = p2z - p0z;
+    const cx: number = uy * vz - uz * vy;
+    const cy: number = uz * vx - ux * vz;
+    const cz: number = ux * vy - uy * vx;
+    const ax: number = cx < 0 ? -cx : cx;
+    const ay: number = cy < 0 ? -cy : cy;
+    const az: number = cz < 0 ? -cz : cz;
+    const maxC: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
+    const area2: number =
+      maxC === 0
+        ? 0
+        : maxC > 1e-150 && maxC < 1e150
+          ? Math.sqrt(cx * cx + cy * cy + cz * cz)
+          : Math.hypot(cx, cy, cz);
+    if (area2 <= 0)
+      throw new Error("fitting metric contains a degenerate triangle");
+    const vertexArea: number = area2 / 6;
+    mass[v0] = mass[v0]! + vertexArea;
+    mass[v1] = mass[v1]! + vertexArea;
+    mass[v2] = mass[v2]! + vertexArea;
+    const cot0: number = (ux * vx + uy * vy + uz * vz) / area2 / 2;
+    add(v1, v2, cot0);
+    add(v2, v1, cot0);
+    const l1x: number = p2x - p1x;
+    const l1y: number = p2y - p1y;
+    const l1z: number = p2z - p1z;
+    const r1x: number = p0x - p1x;
+    const r1y: number = p0y - p1y;
+    const r1z: number = p0z - p1z;
+    const cot1: number = (l1x * r1x + l1y * r1y + l1z * r1z) / area2 / 2;
+    add(v2, v0, cot1);
+    add(v0, v2, cot1);
+    const l2x: number = p0x - p2x;
+    const l2y: number = p0y - p2y;
+    const l2z: number = p0z - p2z;
+    const r2x: number = p1x - p2x;
+    const r2y: number = p1y - p2y;
+    const r2z: number = p1z - p2z;
+    const cot2: number = (l2x * r2x + l2y * r2y + l2z * r2z) / area2 / 2;
+    add(v0, v1, cot2);
+    add(v1, v0, cot2);
+  }
+  for (let f: number = 0; f < faceVertices.length; f += 4) {
+    const v0: number = faceVertices[f]!;
+    const v1: number = faceVertices[f + 1]!;
+    const v2: number = faceVertices[f + 2]!;
+    const v3: number = faceVertices[f + 3]!;
+    addTriangle(v0, v1, v2);
+    addTriangle(v0, v2, v3);
   }
   let scale: number = 0;
-  rows.forEach((row: Map<number, number>, i: number): void => {
-    if (mass[i]! <= 0)
+  for (let i: number = 0; i < count; ++i) {
+    const m: number = mass[i]!;
+    if (m <= 0)
       throw new Error(`fitting metric vertex ${i} has no area`);
-    for (const weight of row.values())
-      scale += (weight * weight) / mass[i]! / count;
-  });
+    for (const weight of rows[i]!.values())
+      scale += (weight * weight) / m / count;
+  }
   if (scale <= 0) throw new Error("fitting metric has no bending energy");
-  rows.forEach((row: Map<number, number>, i: number): void => {
+  for (let i: number = 0; i < count; ++i) {
     const divisor: number = Math.sqrt(mass[i]! * scale);
+    const row: Map<number, number> = rows[i]!;
     for (const [index, weight] of row) row.set(index, weight / divisor);
-  });
+  }
   return rows;
 }

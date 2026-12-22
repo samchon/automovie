@@ -54,7 +54,7 @@ export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades {
       low = Math.min(low, uv.getY(i));
       high = Math.max(high, uv.getY(i));
     }
-    if (!(high > low))
+    if (high <= low)
       throw new Error(`a leaf of ${vertices.length} vertices has no texture v from its base to its tip`);
     const at = (v: number): [number, number, number] => {
       const sum: [number, number, number] = [0, 0, 0];

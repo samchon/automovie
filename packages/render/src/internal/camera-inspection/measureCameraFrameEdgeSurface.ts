@@ -11,6 +11,7 @@ import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceCut } from "./IMeasureCameraFrameEdgeSurfaceCut";
 import type { IMeasureCameraFrameEdgeSurfaceProps } from "./IMeasureCameraFrameEdgeSurfaceProps";
 import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
+import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { innermost } from "./innermost";
 import { leaves } from "./leaves";
@@ -97,39 +98,88 @@ export function measureCameraFrameEdgeSurface(
   let cut: IMeasureCameraFrameEdgeSurfaceCut | undefined;
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    const directIndex: ArrayLike<number> | null =
+      index !== null &&
+      index.getX === STOCK_ATTRIBUTE_X &&
+      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
+        ? index.array
+        : null;
     let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
         isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
-        for (let k: number = 0; k < 3; ++k) {
-          const vertex: number = index === null ? i + k : index.getX(i + k);
-          readVertex ??= prepareCameraWorldVertices(
-            mesh,
-            index,
-            shareVertices,
-          );
-          readVertex(vertex, corners[k]!);
+        readVertex ??= prepareCameraWorldVertices(
+          mesh,
+          index,
+          shareVertices,
+        );
+        const c0: Vector3 = corners[0]!;
+        const c1: Vector3 = corners[1]!;
+        const c2: Vector3 = corners[2]!;
+        if (index === null) {
+          readVertex(i, c0);
+          readVertex(i + 1, c1);
+          readVertex(i + 2, c2);
+        } else if (directIndex !== null) {
+          readVertex(directIndex[i]!, c0);
+          readVertex(directIndex[i + 1]!, c1);
+          readVertex(directIndex[i + 2]!, c2);
+        } else {
+          readVertex(index.getX(i), c0);
+          readVertex(index.getX(i + 1), c1);
+          readVertex(index.getX(i + 2), c2);
         }
-        const count: number = clipInspectionPolygon(corners, 3, near, polygon);
-        if (count < 3) continue;
+        let poly: readonly Vector3[];
+        let count: number;
+        if (
+          near.distanceToPoint(c0) >= 0 &&
+          near.distanceToPoint(c1) >= 0 &&
+          near.distanceToPoint(c2) >= 0
+        ) {
+          poly = corners;
+          count = 3;
+        } else {
+          count = clipInspectionPolygon(corners, 3, near, polygon);
+          if (count < 3) continue;
+          poly = polygon;
+        }
+        let allInsideSides: boolean = true;
+        for (let s: number = 0; s < sides.length && allInsideSides; ++s) {
+          const plane = sides[s]!;
+          for (let k: number = 0; k < count; ++k) {
+            if (plane.distanceToPoint(poly[k]!) < 0) {
+              allInsideSides = false;
+              break;
+            }
+          }
+        }
+        const area: number = projectedArea(poly, count, projection, scratch);
+        total += area;
+        if (allInsideSides) {
+          inside += area;
+          continue;
+        }
         if (
           (cut === undefined || (opaque && !cut.opaque)) &&
-          leaves(polygon, count, sides, slack)
+          leaves(poly, count, sides, slack)
         )
           cut = { opaque };
-        total += projectedArea(polygon, count, projection, scratch);
 
         let kept: number = count;
-        for (let k: number = 0; k < count; ++k) inner[k]!.copy(polygon[k]!);
-        for (const plane of sides) {
-          kept = clipInspectionPolygon(inner, kept, plane, scratch);
+        let src: Vector3[] = inner;
+        let dst: Vector3[] = scratch;
+        for (let k: number = 0; k < count; ++k) src[k]!.copy(poly[k]!);
+        for (let s: number = 0; s < sides.length; ++s) {
+          kept = clipInspectionPolygon(src, kept, sides[s]!, dst);
           if (kept === 0) break;
-          for (let k: number = 0; k < kept; ++k) inner[k]!.copy(scratch[k]!);
+          const next: Vector3[] = src;
+          src = dst;
+          dst = next;
         }
         if (kept >= 3)
-          inside += projectedArea(inner, kept, projection, scratch);
+          inside += projectedArea(src, kept, projection, dst);
       }
     }
   }

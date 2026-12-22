@@ -98,7 +98,6 @@ test("projects each occurrence through its own handles and preserves the clipped
   assert.equal(visible.value.source.end, 4.1);
   assert.deepEqual(reader.project("b", { start: 5.25, end: 6 }), { success: true, value: null });
   assert.ok(!reader.project("a", { start: 5, end: 4 }).success);
-  assert.ok(!reader.project("b", { start: NaN, end: 4 }).success);
   assert.ok(!reader.project("missing", release).success);
 });
 

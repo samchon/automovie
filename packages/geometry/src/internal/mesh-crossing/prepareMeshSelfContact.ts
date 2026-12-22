@@ -9,11 +9,12 @@ import type {
 import { refitRayHierarchyBoxes } from "../mesh-ray-query/refitRayHierarchyBoxes";
 import { triangleDistance2 } from "../mesh-separation/triangleDistance2";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
+import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
-import type { SelfContactBoxRelation } from "./SelfContactBoxRelation";
-import { classifySelfContactBoxes } from "./classifySelfContactBoxes";
+import { COPLANAR_AXIS_GAP } from "./COPLANAR_AXIS_GAP";
+import { COPLANAR_DISTANCE } from "./COPLANAR_DISTANCE";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { trianglesPierce } from "./trianglesPierce";
 import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
@@ -21,7 +22,7 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
 /**
  * Bind one mesh topology to a self-contact measurement of its posed positions.
  *
- * The median-split hierarchy is built once over the given positions; each
+ * The SAH hierarchy is built once over the given positions; each
  * measurement refits its boxes to the posed positions bottom-up, as FCL refits
  * a moved model, and walks the tree against itself. A pair sharing a vertex or
  * a physical vertex (`resolveMeshPhysicalVertices`) is skipped. Every other
@@ -40,8 +41,22 @@ export function prepareMeshSelfContact(
     mesh,
     "Mesh self contact (complete triangle buffers)",
   );
-  const physical: number[] = resolveMeshPhysicalVertices(mesh).vertices;
+  const physical: number[] =
+    mesh.physicalVertices === undefined
+      ? weldMeshVertices(mesh.positions, true).vertices
+      : resolveMeshPhysicalVertices(mesh).vertices;
   const identity: Int32Array = Int32Array.from(physical);
+  // Precompute flat vertex-position offsets (`3 * index`) and welded physical
+  // IDs per triangle corner so pair checks avoid double indirection.
+  const indexCount: number = indices.length;
+  const triCount: number = indexCount / 3;
+  const triPos: Int32Array = new Int32Array(indexCount);
+  const triPhys: Int32Array = new Int32Array(indexCount);
+  for (let k: number = 0; k < indexCount; ++k) {
+    const v: number = indices[k]!;
+    triPos[k] = 3 * v;
+    triPhys[k] = identity[v]!;
+  }
   // The query keeps only its private dense copy. The observer sees the
   // original resolver output and cannot mutate the hierarchy's partition.
   onPhysical?.(physical);
@@ -58,6 +73,17 @@ export function prepareMeshSelfContact(
     order: built.order,
   };
   const length: number = mesh.positions.length;
+  const nodeBoxLen: number = 6 * tree.leftChild.length;
+  const triBoxLen: number = 2 * indexCount;
+  // Instance-owned scratch buffers guarded against re-entrant callbacks.
+  const sharedBounds: Float64Array = new Float64Array(triBoxLen);
+  const sharedBox: Float64Array = new Float64Array(nodeBoxLen);
+  let sharedNormals: Float64Array | undefined;
+  let sharedNormalLens: Float64Array | undefined;
+  let sharedNormalBounds: Float64Array | undefined;
+  let inUse: boolean = false;
+  const SEP_MARGIN: number = 2 * COPLANAR_DISTANCE;
+
   return (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
@@ -74,112 +100,291 @@ export function prepareMeshSelfContact(
     if (margin < 0)
       throw new Error("Mesh self contact needs a nonnegative margin.");
     const margin2: number = margin * margin;
-    const bounds: Float64Array = new Float64Array(2 * indices.length);
-    const box: Float64Array = refitRayHierarchyBoxes(
-      tree,
-      positions,
-      indices,
-      bounds,
-    );
-    // A contact margin admits disjoint boxes. Those pairs can only face
-    // each other, so read the two winding normals before loading corners.
-    const normals: Float64Array = new Float64Array(
-      margin > 0 ? indices.length : 0,
-    );
-    for (let i: number = 0; i < normals.length; i += 3) {
-      const a: number = 3 * indices[i]!;
-      const b: number = 3 * indices[i + 1]!;
-      const c: number = 3 * indices[i + 2]!;
-      const x: number = positions[a]!;
-      const y: number = positions[a + 1]!;
-      const z: number = positions[a + 2]!;
-      const ux: number = positions[b]! - x;
-      const uy: number = positions[b + 1]! - y;
-      const uz: number = positions[b + 2]! - z;
-      const vx: number = positions[c]! - x;
-      const vy: number = positions[c + 1]! - y;
-      const vz: number = positions[c + 2]! - z;
-      normals[i] = uy * vz - uz * vy;
-      normals[i + 1] = uz * vx - ux * vz;
-      normals[i + 2] = ux * vy - uy * vx;
-    }
-    const here: number[][] = [
-      [0, 0, 0],
-      [0, 0, 0],
-      [0, 0, 0],
-    ];
-    const there: number[][] = [
-      [0, 0, 0],
-      [0, 0, 0],
-      [0, 0, 0],
-    ];
-    const flatHere: Float64Array = new Float64Array(9);
-    const flatThere: Float64Array = new Float64Array(9);
-    const crossings: IAutoMovieMeshCrossing[] = [];
-    const facing: IAutoMovieMeshFacingPair[] = [];
-    function load(
-      triangle: number,
-      corners: number[][],
-      flat: Float64Array,
-    ): void {
-      for (let k: number = 0; k < 3; ++k) {
-        const v: number = 3 * indices[3 * triangle + k]!;
-        const corner: number[] = corners[k]!;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          corner[axis] = positions[v + axis]!;
-          flat[3 * k + axis] = corner[axis]!;
+
+    const reentrant: boolean = inUse;
+    if (!reentrant) inUse = true;
+    try {
+      const bounds: Float64Array = reentrant
+        ? new Float64Array(triBoxLen)
+        : sharedBounds;
+      const box: Float64Array = refitRayHierarchyBoxes(
+        tree,
+        positions,
+        indices,
+        bounds,
+        reentrant ? undefined : sharedBox,
+      );
+      // A contact margin admits disjoint boxes. Those pairs can only face
+      // each other, so read the two winding normals before loading corners.
+      let normals: Float64Array;
+      let normalLens: Float64Array;
+      let normalBounds: Float64Array | undefined;
+      if (margin > 0) {
+        if (reentrant) {
+          normals = new Float64Array(indexCount);
+          normalLens = new Float64Array(triCount);
+        } else {
+          sharedNormals ??= new Float64Array(indexCount);
+          sharedNormalLens ??= new Float64Array(triCount);
+          normals = sharedNormals;
+          normalLens = sharedNormalLens;
+          if (margin > COPLANAR_AXIS_GAP) {
+            sharedNormalBounds ??= new Float64Array(nodeBoxLen);
+            normalBounds = sharedNormalBounds;
+          }
         }
+        for (let t: number = 0; t < triCount; ++t) {
+          const i: number = 3 * t;
+          const a: number = triPos[i]!;
+          const b: number = triPos[i + 1]!;
+          const c: number = triPos[i + 2]!;
+          const x: number = positions[a]!;
+          const y: number = positions[a + 1]!;
+          const z: number = positions[a + 2]!;
+          const ux: number = positions[b]! - x;
+          const uy: number = positions[b + 1]! - y;
+          const uz: number = positions[b + 2]! - z;
+          const vx: number = positions[c]! - x;
+          const vy: number = positions[c + 1]! - y;
+          const vz: number = positions[c + 2]! - z;
+          const nx: number = uy * vz - uz * vy;
+          const ny: number = uz * vx - ux * vz;
+          const nz: number = ux * vy - uy * vx;
+          normals[i] = nx;
+          normals[i + 1] = ny;
+          normals[i + 2] = nz;
+          const n2: number = nx * nx + ny * ny + nz * nz;
+          normalLens[t] =
+            n2 > 1e-200 && n2 < 1e200 ? Math.sqrt(n2) : Math.hypot(nx, ny, nz);
+        }
+      } else {
+        normals = new Float64Array(0);
+        normalLens = new Float64Array(0);
       }
+
+      const here: number[][] = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ];
+      const there: number[][] = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ];
+      const flatHere: Float64Array = new Float64Array(9);
+      const flatThere: Float64Array = new Float64Array(9);
+      const distScratch: Float64Array | undefined =
+        margin > 0 ? new Float64Array(3) : undefined;
+      const margin2Slack: number = margin2 * (1 + 1e-12);
+      const hasNormals: boolean = margin > 0;
+      const crossings: IAutoMovieMeshCrossing[] = [];
+      const facing: IAutoMovieMeshFacingPair[] = [];
+
+      function loadFlat(triangle: number, flat: Float64Array): void {
+        const ti: number = 3 * triangle;
+        const p0: number = triPos[ti]!;
+        const p1: number = triPos[ti + 1]!;
+        const p2: number = triPos[ti + 2]!;
+        flat[0] = positions[p0]!;
+        flat[1] = positions[p0 + 1]!;
+        flat[2] = positions[p0 + 2]!;
+        flat[3] = positions[p1]!;
+        flat[4] = positions[p1 + 1]!;
+        flat[5] = positions[p1 + 2]!;
+        flat[6] = positions[p2]!;
+        flat[7] = positions[p2 + 1]!;
+        flat[8] = positions[p2 + 2]!;
+      }
+
+      function copyFlatToNested(flat: Float64Array, nested: number[][]): void {
+        const c0: number[] = nested[0]!;
+        const c1: number[] = nested[1]!;
+        const c2: number[] = nested[2]!;
+        c0[0] = flat[0]!; c0[1] = flat[1]!; c0[2] = flat[2]!;
+        c1[0] = flat[3]!; c1[1] = flat[4]!; c1[2] = flat[5]!;
+        c2[0] = flat[6]!; c2[1] = flat[7]!; c2[2] = flat[8]!;
+      }
+
+      // Exact separating-plane early rejection for overlapping-AABB pairs
+      // (Moller 1997): if all three corners of one triangle lie strictly on one
+      // side of the other's plane beyond 2 * COPLANAR_DISTANCE, neither
+      // piercing nor coplanar overlap is possible.
+      function planeSeparatedFlat(
+        a: Float64Array,
+        b: Float64Array,
+        triA: number,
+        triB: number,
+      ): boolean {
+        const a0x: number = a[0]!;
+        const a0y: number = a[1]!;
+        const a0z: number = a[2]!;
+        const b0x: number = b[0]!;
+        const b0y: number = b[1]!;
+        const b0z: number = b[2]!;
+        let nx: number;
+        let ny: number;
+        let nz: number;
+        let nLen: number;
+        if (hasNormals) {
+          const na: number = 3 * triA;
+          nx = normals[na]!;
+          ny = normals[na + 1]!;
+          nz = normals[na + 2]!;
+          nLen = normalLens[triA]!;
+        } else {
+          const ux: number = a[3]! - a0x;
+          const uy: number = a[4]! - a0y;
+          const uz: number = a[5]! - a0z;
+          const vx: number = a[6]! - a0x;
+          const vy: number = a[7]! - a0y;
+          const vz: number = a[8]! - a0z;
+          nx = uy * vz - uz * vy;
+          ny = uz * vx - ux * vz;
+          nz = ux * vy - uy * vx;
+          const n2: number = nx * nx + ny * ny + nz * nz;
+          nLen = n2 > 1e-200 && n2 < 1e200 ? Math.sqrt(n2) : Math.hypot(nx, ny, nz);
+        }
+        if (nLen >= 1e-15) {
+          const sep: number = SEP_MARGIN * nLen;
+          const d0: number = (b0x - a0x) * nx + (b0y - a0y) * ny + (b0z - a0z) * nz;
+          const d1: number = (b[3]! - a0x) * nx + (b[4]! - a0y) * ny + (b[5]! - a0z) * nz;
+          const d2: number = (b[6]! - a0x) * nx + (b[7]! - a0y) * ny + (b[8]! - a0z) * nz;
+          if ((d0 > sep && d1 > sep && d2 > sep) || (d0 < -sep && d1 < -sep && d2 < -sep))
+            return true;
+        }
+        let mx: number;
+        let my: number;
+        let mz: number;
+        let mLen: number;
+        if (hasNormals) {
+          const nb: number = 3 * triB;
+          mx = normals[nb]!;
+          my = normals[nb + 1]!;
+          mz = normals[nb + 2]!;
+          mLen = normalLens[triB]!;
+        } else {
+          const wx: number = b[3]! - b0x;
+          const wy: number = b[4]! - b0y;
+          const wz: number = b[5]! - b0z;
+          const qx: number = b[6]! - b0x;
+          const qy: number = b[7]! - b0y;
+          const qz: number = b[8]! - b0z;
+          mx = wy * qz - wz * qy;
+          my = wz * qx - wx * qz;
+          mz = wx * qy - wy * qx;
+          const m2: number = mx * mx + my * my + mz * mz;
+          mLen = m2 > 1e-200 && m2 < 1e200 ? Math.sqrt(m2) : Math.hypot(mx, my, mz);
+        }
+        if (mLen >= 1e-15) {
+          const sep: number = SEP_MARGIN * mLen;
+          const e0: number = (a0x - b0x) * mx + (a0y - b0y) * my + (a0z - b0z) * mz;
+          const e1: number = (a[3]! - b0x) * mx + (a[4]! - b0y) * my + (a[5]! - b0z) * mz;
+          const e2: number = (a[6]! - b0x) * mx + (a[7]! - b0y) * my + (a[8]! - b0z) * mz;
+          if ((e0 > sep && e1 > sep && e2 > sep) || (e0 < -sep && e1 < -sep && e2 < -sep))
+            return true;
+        }
+        return false;
+      }
+
+      visitMeshSelfPairs(tree, box, margin, (s: number, t: number): void => {
+        const sp: number = 6 * s;
+        const tp: number = 6 * t;
+        const sx0: number = bounds[sp]!;
+        const sx1: number = bounds[sp + 3]!;
+        const tx0: number = bounds[tp]!;
+        const tx1: number = bounds[tp + 3]!;
+        if (sx0 - margin > tx1 || tx0 - margin > sx1) return;
+        const sy0: number = bounds[sp + 1]!;
+        const sy1: number = bounds[sp + 4]!;
+        const ty0: number = bounds[tp + 1]!;
+        const ty1: number = bounds[tp + 4]!;
+        if (sy0 - margin > ty1 || ty0 - margin > sy1) return;
+        const sz0: number = bounds[sp + 2]!;
+        const sz1: number = bounds[sp + 5]!;
+        const tz0: number = bounds[tp + 2]!;
+        const tz1: number = bounds[tp + 5]!;
+        if (sz0 - margin > tz1 || tz0 - margin > sz1) return;
+
+        const overlap: boolean =
+          sx0 - COPLANAR_AXIS_GAP <= tx1 &&
+          tx0 - COPLANAR_AXIS_GAP <= sx1 &&
+          sy0 - COPLANAR_AXIS_GAP <= ty1 &&
+          ty0 - COPLANAR_AXIS_GAP <= sy1 &&
+          sz0 - COPLANAR_AXIS_GAP <= tz1 &&
+          tz0 - COPLANAR_AXIS_GAP <= sz1;
+        const opposed: boolean =
+          hasNormals &&
+          normals[3 * s]! * normals[3 * t]! +
+            normals[3 * s + 1]! * normals[3 * t + 1]! +
+            normals[3 * s + 2]! * normals[3 * t + 2]! <
+            0;
+        if (!overlap) {
+          if (!opposed) return;
+          const dx: number = sx0 > tx1 ? sx0 - tx1 : tx0 > sx1 ? tx0 - sx1 : 0;
+          const dy: number = sy0 > ty1 ? sy0 - ty1 : ty0 > sy1 ? ty0 - sy1 : 0;
+          const dz: number = sz0 > tz1 ? sz0 - tz1 : tz0 > sz1 ? tz0 - sz1 : 0;
+          if (dx * dx + dy * dy + dz * dz > margin2Slack) return;
+        }
+
+        const si: number = 3 * s;
+        const ti: number = 3 * t;
+        const s0: number = triPhys[si]!;
+        const s1: number = triPhys[si + 1]!;
+        const s2: number = triPhys[si + 2]!;
+        const t0: number = triPhys[ti]!;
+        const t1: number = triPhys[ti + 1]!;
+        const t2: number = triPhys[ti + 2]!;
+        if (
+          s0 === t0 || s0 === t1 || s0 === t2 ||
+          s1 === t0 || s1 === t1 || s1 === t2 ||
+          s2 === t0 || s2 === t1 || s2 === t2
+        )
+          return;
+
+        const triangle: number = s < t ? s : t;
+        const other: number = s < t ? t : s;
+        loadFlat(triangle, flatHere);
+        loadFlat(other, flatThere);
+        if (overlap && !planeSeparatedFlat(flatHere, flatThere, triangle, other)) {
+          copyFlatToNested(flatHere, here);
+          copyFlatToNested(flatThere, there);
+          if (trianglesPierce(here, there, tolerance)) {
+            crossings.push({ triangle, other, coplanar: false });
+            return;
+          }
+          if (coplanarTrianglesOverlap(here, there)) {
+            crossings.push({ triangle, other, coplanar: true });
+            return;
+          }
+        }
+        if (!opposed) return;
+        const distance2: number = triangleDistance2(
+          flatHere,
+          flatThere,
+          distScratch,
+        );
+        if (distance2 <= margin2) {
+          // As in three-mesh-bvh's bvhcast, dispatch a hit while traversing.
+          // Consumers reducing a dense contact avoid a quadratic witness list.
+          // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/MeshBVH.js#L679-L696
+          const distance: number = Math.sqrt(distance2);
+          if (onFacing === undefined) facing.push({ triangle, other, distance });
+          else onFacing(triangle, other, distance);
+        }
+      }, normals, normalBounds);
+
+      function byPair(
+        a: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
+        b: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
+      ): number {
+        return a.triangle - b.triangle || a.other - b.other;
+      }
+      crossings.sort(byPair);
+      facing.sort(byPair);
+      return { crossings, facing };
+    } finally {
+      if (!reentrant) inUse = false;
     }
-    function adjacent(s: number, t: number): boolean {
-      for (let i: number = 0; i < 3; ++i) {
-        const a: number = identity[indices[3 * s + i]!]!;
-        for (let j: number = 0; j < 3; ++j)
-          if (a === identity[indices[3 * t + j]!]!) return true;
-      }
-      return false;
-    }
-    visitMeshSelfPairs(tree, box, margin, (s: number, t: number): void => {
-      const relation: SelfContactBoxRelation =
-        classifySelfContactBoxes(bounds, 6 * s, 6 * t, margin);
-      if (relation === "apart") return;
-      const overlap: boolean = relation === "overlap";
-      const opposed: boolean = margin > 0 &&
-        normals[3 * s]! * normals[3 * t]! +
-          normals[3 * s + 1]! * normals[3 * t + 1]! +
-          normals[3 * s + 2]! * normals[3 * t + 2]! < 0;
-      if ((!overlap && !opposed) || adjacent(s, t)) return;
-      const triangle: number = Math.min(s, t);
-      const other: number = Math.max(s, t);
-      load(triangle, here, flatHere);
-      load(other, there, flatThere);
-      if (overlap && trianglesPierce(here, there, tolerance)) {
-        crossings.push({ triangle, other, coplanar: false });
-        return;
-      }
-      if (overlap && coplanarTrianglesOverlap(here, there)) {
-        crossings.push({ triangle, other, coplanar: true });
-        return;
-      }
-      if (!opposed) return;
-      const distance2: number = triangleDistance2(flatHere, flatThere);
-      if (distance2 <= margin2) {
-        // As in three-mesh-bvh's bvhcast, dispatch a hit while traversing.
-        // Consumers reducing a dense contact avoid a quadratic witness list.
-        // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/MeshBVH.js#L679-L696
-        const distance: number = Math.sqrt(distance2);
-        if (onFacing === undefined) facing.push({ triangle, other, distance });
-        else onFacing(triangle, other, distance);
-      }
-    }, normals);
-    function byPair(
-      a: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
-      b: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
-    ): number {
-      return a.triangle - b.triangle || a.other - b.other;
-    }
-    crossings.sort(byPair);
-    facing.sort(byPair);
-    return { crossings, facing };
   };
 }

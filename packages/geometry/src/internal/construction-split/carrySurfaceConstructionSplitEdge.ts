@@ -72,8 +72,7 @@ export function carrySurfaceConstructionSplitEdge(
     };
     if (
       (edgeJet.warnings === undefined || edgeJet.warnings.length === 0) &&
-      (original.warnings === undefined || original.warnings.length === 0) &&
-      Number.isFinite(c)
+      (original.warnings === undefined || original.warnings.length === 0)
     ) {
       if (cache.size >= EDGE_CACHE_LIMIT) cache.clear();
       cache.set(c, value);
@@ -111,8 +110,7 @@ export function carrySurfaceConstructionSplitEdge(
     };
     if (
       (edgeJet.warnings === undefined || edgeJet.warnings.length === 0) &&
-      (original.warnings === undefined || original.warnings.length === 0) &&
-      Number.isFinite(c)
+      (original.warnings === undefined || original.warnings.length === 0)
     ) {
       if (cache.size >= EDGE_CACHE_LIMIT) cache.clear();
       cache.set(c, value);

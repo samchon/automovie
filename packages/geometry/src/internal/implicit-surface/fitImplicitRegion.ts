@@ -56,34 +56,55 @@ export function fitImplicitRegion(
           (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
           (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
         length2;
-      if ((joined[0] && !(along > CULL)) || (joined[1] && !(along < 1 - CULL)))
+      if ((joined[0] && along <= CULL) || (joined[1] && along >= 1 - CULL))
         continue;
     }
     kept.push(v);
   }
   if (kept.length < 4) return null;
 
-  // Farthest-point sampling, from the first kept vertex.
+  // Farthest-point sampling, from the first kept vertex. Pack kept positions
+  // into a flat Float64Array so inner passes avoid polymorphic ArrayLike reads.
+  const keptCount: number = kept.length;
+  const keptPos: Float64Array = new Float64Array(3 * keptCount);
+  for (let at: number = 0; at < keptCount; ++at) {
+    const v3: number = 3 * kept[at]!;
+    const o: number = 3 * at;
+    keptPos[o] = positions[v3]!;
+    keptPos[o + 1] = positions[v3 + 1]!;
+    keptPos[o + 2] = positions[v3 + 2]!;
+  }
   const chosen: number[] = [kept[0]!];
-  const nearest: Float64Array = new Float64Array(kept.length).fill(Infinity);
-  while (chosen.length < Math.min(samples, kept.length)) {
-    const last: number = chosen[chosen.length - 1]!;
-    let farthest: number = -1;
+  const nearest: Float64Array = new Float64Array(keptCount).fill(Infinity);
+  const sampleLimit: number = Math.min(samples, keptCount);
+  let lastIdx: number = 0;
+  while (chosen.length < sampleLimit) {
+    const lo: number = 3 * lastIdx;
+    const lx: number = keptPos[lo]!;
+    const ly: number = keptPos[lo + 1]!;
+    const lz: number = keptPos[lo + 2]!;
+    let farthestIdx: number = -1;
     let reach: number = -1;
-    for (let at: number = 0; at < kept.length; ++at) {
-      const v: number = kept[at]!;
-      const distance2: number =
-        (positions[3 * v]! - positions[3 * last]!) ** 2 +
-        (positions[3 * v + 1]! - positions[3 * last + 1]!) ** 2 +
-        (positions[3 * v + 2]! - positions[3 * last + 2]!) ** 2;
-      if (distance2 < nearest[at]!) nearest[at] = distance2;
-      if (nearest[at]! > reach) {
-        reach = nearest[at]!;
-        farthest = v;
+    let o: number = 0;
+    for (let at: number = 0; at < keptCount; ++at) {
+      const dx: number = keptPos[o]! - lx;
+      const dy: number = keptPos[o + 1]! - ly;
+      const dz: number = keptPos[o + 2]! - lz;
+      o += 3;
+      const distance2: number = dx * dx + dy * dy + dz * dz;
+      let cur: number = nearest[at]!;
+      if (distance2 < cur) {
+        cur = distance2;
+        nearest[at] = cur;
+      }
+      if (cur > reach) {
+        reach = cur;
+        farthestIdx = at;
       }
     }
     if (reach <= 0) break;
-    chosen.push(farthest);
+    lastIdx = farthestIdx;
+    chosen.push(kept[farthestIdx]!);
   }
 
   const centres: number[] = [];

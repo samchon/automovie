@@ -14,9 +14,9 @@ import type { IAutoMovieSurfacePatternZone } from "./IAutoMovieSurfacePatternZon
  * The function must be pure: the same cell must always produce the same
  * modules. Otherwise the pipeline loses its determinism at this boundary.
  *
- * `AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern` calls it
- * rows outermost and columns innermost over the zone's region bounds widened by
- * the zone's `reach`, at most `AutoMovieCoreMaxPatternCells` cells per zone.
+ * Surface pattern generation calls it rows outermost and columns innermost
+ * over the zone's region bounds widened by the zone's `reach`, up to the
+ * configured cell limit per zone.
  * The run throws on the first returned candidate that fails a check. Each needs
  * a non-blank id unique in its zone, a positive size, and every corner within
  * `reach` of the cell origin.

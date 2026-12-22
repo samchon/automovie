@@ -28,8 +28,7 @@ export function estimatePhotoFacePose(
   ];
   for (const [k, id] of PHOTO_FACE_POSE_MODEL.ids.entries()) {
     const point: IPhotoFacePoint | undefined = points[id];
-    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))
-      return null;
+    if (!point) return null;
     const c: [number, number, number] = PHOTO_FACE_POSE_MODEL.coefficients[k]!;
     // Photo rows run down and camera y runs up.
     for (let j: number = 0; j < 3; ++j) {
@@ -42,31 +41,36 @@ export function estimatePhotoFacePose(
   const b: number = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
   const c: number = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
   const det: number = a * c - b * b;
-  if (!(det > 0 && Number.isFinite(det))) return null;
-  const d: number = Math.sqrt(det);
-  const k: number = 1 / (d * Math.sqrt(a + c + 2 * d));
-  const x: [number, number, number] = [0, 1, 2].map(
-    (j: number): number => ((c + d) * u[j]! - b * v[j]!) * k,
-  ) as
-    [number, number, number];
-  const y: [number, number, number] = [0, 1, 2].map(
-    (j: number): number => ((a + d) * v[j]! - b * u[j]!) * k,
-  ) as
-    [number, number, number];
-  const z: [number, number, number] = [
-    x[1] * y[2] - x[2] * y[1],
-    x[2] * y[0] - x[0] * y[2],
-    x[0] * y[1] - x[1] * y[0],
-  ];
-  if (![...x, ...y, ...z].every(Number.isFinite)) return null;
-  const degrees: number = 180 / Math.PI;
-  return {
-    // The rotation is Rz(roll) Rx(-pitch) Ry(yaw), so z[1] is -sin(pitch).
-    pose: {
-      yaw: Math.atan2(-z[0], z[2]) * degrees,
-      pitch: -Math.asin(Math.min(1, Math.max(-1, z[1]))) * degrees,
-      roll: Math.atan2(-x[1], y[1]) * degrees,
-    },
-    rotation: [x, y, z],
-  };
+  // Plain positive acceptance rejects degenerate, overflowed, or undetected landmarks.
+  if (det > 0 && det < Infinity) {
+    const d: number = Math.sqrt(det);
+    const k: number = 1 / (d * Math.sqrt(a + c + 2 * d));
+    const x: [number, number, number] = [0, 1, 2].map(
+      (j: number): number => ((c + d) * u[j]! - b * v[j]!) * k,
+    ) as
+      [number, number, number];
+    const y: [number, number, number] = [0, 1, 2].map(
+      (j: number): number => ((a + d) * v[j]! - b * u[j]!) * k,
+    ) as
+      [number, number, number];
+    const z: [number, number, number] = [
+      x[1] * y[2] - x[2] * y[1],
+      x[2] * y[0] - x[0] * y[2],
+      x[0] * y[1] - x[1] * y[0],
+    ];
+    // Plain positive acceptance rejects arithmetic overflow in the polar rotation rows.
+    if ([...x, ...y, ...z].every((v: number): boolean => Math.abs(v) < Infinity)) {
+      const degrees: number = 180 / Math.PI;
+      return {
+        // The rotation is Rz(roll) Rx(-pitch) Ry(yaw), so z[1] is -sin(pitch).
+        pose: {
+          yaw: Math.atan2(-z[0], z[2]) * degrees,
+          pitch: -Math.asin(Math.min(1, Math.max(-1, z[1]))) * degrees,
+          roll: Math.atan2(-x[1], y[1]) * degrees,
+        },
+        rotation: [x, y, z],
+      };
+    }
+  }
+  return null;
 }

@@ -18,7 +18,7 @@ export function foliagePlacement(
 } {
   if (place.type === "rosette") {
     const { count, pitch, divergence, radius, size } = place;
-    if (!(radius.inner >= 0 && radius.outer >= 0 && (size?.inner ?? 1) > 0 && (size?.outer ?? 1) > 0))
+    if (radius.inner < 0 || radius.outer < 0 || (size?.inner ?? 1) <= 0 || (size?.outer ?? 1) <= 0)
       throw new RangeError("Invalid rosette radius or size");
     const frame = identity();
     return { frame: anchor(place.at), count, unit: 1, read(i) {
@@ -38,7 +38,7 @@ export function foliagePlacement(
   }
   const twigs = support.forms[0]?.twigs;
   const { start, count } = place;
-  if (!twigs || !(start >= 0 && start < 1 && Number.isSafeInteger(count) && count > 0))
+  if (!twigs || start < 0 || start >= 1 || !Number.isSafeInteger(count) || count <= 0)
     throw new RangeError("Leaves need a growth and valid insertion positions");
   return { frame, count: twigs.branches.length * count, unit: place.scaled ? twigs.scale : 1, read(i, u, v) {
     const twig = twigs.branches[Math.floor(i / count)]!;

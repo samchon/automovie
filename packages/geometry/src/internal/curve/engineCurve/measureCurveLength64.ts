@@ -35,12 +35,7 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
       end: b,
     }: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"] = piece.domain;
     // A finite domain can still overflow its own width.
-    if (
-      !Number.isFinite(a) ||
-      !Number.isFinite(b) ||
-      b <= a ||
-      b - a === Infinity
-    )
+    if (b <= a || b - a === Infinity)
       return reject("Curve length needs increasing representable domains", "$input.pieces.domain", piece.domain);
   }
   const estimate = measureCurveLengthQuadrature64(

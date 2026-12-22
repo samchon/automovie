@@ -61,7 +61,18 @@ export function prepareStandingBody(
   const articulated = new Set<string>();
   const written = new Set<string>();
   const ancestors = new Set<string>();
-  const live = keys.map(() => new Map<string, { name: string; at: (time: number) => IAutoMovieVector3 }>());
+  type LiveTargetKey =
+    | { readonly kind: "point"; readonly x: number; readonly y: number; readonly z: number }
+    | { readonly kind: "site"; readonly entity: string | undefined; readonly site: string; readonly along: number };
+  function sameLiveTarget(a: LiveTargetKey, b: LiveTargetKey): boolean {
+    if (a.kind !== b.kind) return false;
+    return a.kind === "point" && b.kind === "point"
+      ? a.x === b.x && a.y === b.y && a.z === b.z
+      : a.kind === "site" && b.kind === "site"
+        ? a.entity === b.entity && a.site === b.site && a.along === b.along
+        : false;
+  }
+  const live = keys.map(() => new Map<string, { targetKey: LiveTargetKey; at: (time: number) => IAutoMovieVector3 }>());
   const targets = keys.map((key, index) => {
     const places = new Map<string, IAutoMovieVector3>();
     if ((!fold && !["stand", "sit", "rear", "buck"].includes(key.posture)) ||
@@ -89,9 +100,10 @@ export function prepareStandingBody(
           return V.subtract(local, { ...sole, y: 0 });
         };
         offset = at(key.time);
-        const name = "x" in point ? JSON.stringify([point.x, point.y, point.z])
-          : JSON.stringify([point.entity, point.site, point.along ?? 0]);
-        live[index]!.set(effector, { name, at });
+        const targetKey: LiveTargetKey = "x" in point
+          ? { kind: "point", x: point.x, y: point.y, z: point.z }
+          : { kind: "site", entity: point.entity, site: point.site, along: point.along ?? 0 };
+        live[index]!.set(effector, { targetKey, at });
       }
       if (!(offset.y >= 0) || (offset.y > 0 && key.planted?.includes(effector)))
         throw new RangeError("A foot needs a unique standing target on or above the plane.");
@@ -142,7 +154,8 @@ export function prepareStandingBody(
     const read = (i: number, u: number, t: number): IAutoMovieVector3 => {
       if (step) return step(t);
       const target = live[i]!.get(id);
-      return target && live[i + 1]?.get(id)?.name === target.name ? target.at(t) : curve(i, u);
+      const next = live[i + 1]?.get(id);
+      return target && next && sameLiveTarget(target.targetKey, next.targetKey) ? target.at(t) : curve(i, u);
     };
     legs.push({ apply, read, released: flying.has(id) &&
       !targets.some((places, i) => keys[i]!.posture !== "stand" && places.has(id)) });
@@ -238,7 +251,7 @@ export function prepareStandingBody(
     for (const window of attention) window.apply(t, root, links);
     return { root, links: { ...links }, travels: {} };
   }
-  const flights = prepareLeggedAir(keys, planted);
+  const flights = prepareLeggedAir(keys, planted, bones);
   if (!flights) return null;
   const flight = (time: number) => airborne && time >= start && time < end
     ? flights.get(routeIndex(keys, time, (key) => key.time)) : undefined;
@@ -246,7 +259,14 @@ export function prepareStandingBody(
     return flight(time)?.pose(time) ?? planted(time);
   }
   const validate = rig.prepared.links!(entity.effectors.flatMap((effector) => effector.chain));
-  for (const key of keys) validate(pose(key.time));
+  for (let i = 0; i < keys.length; ++i) {
+    validate(pose(keys[i]!.time));
+    if (i + 1 < keys.length) {
+      const a = keys[i]!.time;
+      const b = keys[i + 1]!.time;
+      for (const frac of [0.25, 0.5, 0.75]) validate(pose(a + (b - a) * frac));
+    }
+  }
   for (const window of attention) validate(pose(window.peak));
   const root = (t: number) => flight(t)?.root(t) ?? state(t).root;
   const skin = prepareLeggedSkin(source, start, end, root, performance);

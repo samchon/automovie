@@ -23,7 +23,7 @@ export function prepareRecoveryPlanarSource(
     order: number,
     side?: "left" | "right",
   ): AutoMovieVector2Tuple {
-    if (!(t >= 0 && t <= end))
+    if (t < 0 || t > end)
       throw new RangeError("Section query lies outside its saved phase domain.");
     if (order > 3) return [0, 0];
     let lo: number = 0;
@@ -45,7 +45,8 @@ export function prepareRecoveryPlanarSource(
       span.v[order]!,
       local,
     );
-    if (!Number.isFinite(x) || !Number.isFinite(y))
+    // Detects arithmetic overflow in Bernstein evaluation.
+    if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
       throw new RangeError("Section evaluation exceeds the representable range.");
     return [x, y];
   }

@@ -241,7 +241,8 @@ export function placeModel(
         const group = [item, ...members.map(place)];
         const delta = clear ? modelClearance(group, clear, place)
           : { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 };
-        if (!Number.isFinite(delta.y)) throw new RangeError("No finite placement for hanging parts");
+        // Standing shift or clearance offset can overflow to Infinity.
+        if (Math.abs(delta.y) === Infinity) throw new RangeError("No finite placement for hanging parts");
         for (const child of group)
           child.frame = { ...child.frame, translation: add(child.frame.translation, delta) };
       } catch (error) {

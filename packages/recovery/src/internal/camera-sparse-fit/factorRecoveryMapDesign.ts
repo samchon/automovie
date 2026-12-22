@@ -34,11 +34,18 @@ export function factorRecoveryMapDesign(
     for (let column: number = 0; column < width; column++)
       scales[column] = Math.hypot(scales[column]!, row[column]!);
   }
-  if (scales.some((value: number): boolean => value <= 0))
-    throw new Error("camera-map: unresolved local direction");
-  const rows: number[][] = design.map((row: readonly number[]): number[] =>
-    row.map((value: number, at: number): number => value / scales[at]!),
-  );
+  for (let column: number = 0; column < width; column++)
+    if (scales[column]! <= 0)
+      throw new Error("camera-map: unresolved local direction");
+  const rowCount: number = design.length;
+  const rows: number[][] = new Array<number[]>(rowCount);
+  for (let r: number = 0; r < rowCount; r++) {
+    const src: readonly number[] = design[r]!;
+    const dst: number[] = new Array<number>(width);
+    for (let column: number = 0; column < width; column++)
+      dst[column] = src[column]! / scales[column]!;
+    rows[r] = dst;
+  }
   const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: budget.maxLinearEntries,
     maxSweeps: budget.maxSingularSweeps,

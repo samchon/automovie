@@ -1,17 +1,21 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { IHold } from "../human-custody/IHold";
@@ -20,11 +24,13 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { handSite } from "../human-goals/handSite";
 import { prepareReach } from "../human-goals/prepareReach";
+import { digitChains } from "../human-hand/digitChains";
 import { handPrecision } from "../human-hand/handPrecision";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import type { IDressingPlan } from "./IDressingPlan";
+import { prepareOverHead } from "./prepareOverHead";
 import { prepareWearTransfer } from "./prepareWearTransfer";
 
 function opposed(frame: Frame) {
@@ -88,15 +94,39 @@ function selectPinchOffset(
   const localRay = Q.rotateVector(Q.inverse(pull0.rotation), rayWorld);
   const planarRay = { x: localRay.x, y: 0, z: localRay.z };
   const approachDir = V.length(planarRay) > 1e-6 ? V.normalize(planarRay) : { x: 0, y: 0, z: 1 };
-  const candidateRots = [
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }, approachDir, 0),
-  ];
+  const spinPullY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const candidateRots: Frame["rotation"][] = [];
+  for (const deg of [0, -45, 45, -90, 90]) {
+    const dir = deg === 0 ? approachDir : Q.rotateVector(spinPullY(deg), approachDir);
+    candidateRots.push(
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }, dir, 0),
+    );
+  }
   const opposed0 = opposed(pull0);
   const opposed1 = opposed(pull1);
+  const bodyGeo = rig.geometry ?? rig.segments ?? rig.profile;
+  const armBones = new Set<string>([
+    `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`,
+    ...Object.values(digitChains(side)).flat(),
+  ]);
+  const selfPairs = bodyGeo ? preparePairs(bodyGeo, null, armBones, true) : undefined;
+  const slots = bodyGeo
+    ? bodyGeo.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
+    : [];
+  const isSelfClear = (bones: IAutoMovieResolvedBones): boolean => {
+    if (!selfPairs) return true;
+    const map = new Map<string, Frame>();
+    for (const { bone, index } of slots) {
+      const b = bones[index];
+      if (b) map.set(bone, Rigid.bone(b));
+    }
+    return (selfPairs(map, map)?.depth ?? 0) <= Film.FILM_SELF - Film.FILM_REFINEMENT;
+  };
   let armOnly: Frame | undefined;
+  let digitUnclear: Frame | undefined;
   for (const shift of [pinchToGrip, { x: 0, y: 0, z: 0 }]) {
     for (const rotation of candidateRots) {
       const position = V.add(midLocal, Q.rotateVector(rotation, shift));
@@ -108,17 +138,24 @@ function selectPinchOffset(
       }, row.action);
       if (!fitClose.success) continue;
       const wMid = parent(Rigid.prepareCompose(pull0Mid)(offset));
-      if (!fit(actor.root, basePose, actor.bones, {
+      const fitMid = fit(actor.root, basePose, actor.bones, {
         point: wMid.position, rotation: wMid.rotation, bend: bendClose,
         reach: "exact", contact: grip.frame.position,
-      }, row.action).success) continue;
+      }, row.action);
+      if (!fitMid.success) continue;
       const wEnd = parent(Rigid.prepareCompose(pull0End)(offset));
-      if (!fit(actorEnd.root, endPose, actorEnd.bones, {
+      const fitEnd = fit(actorEnd.root, endPose, actorEnd.bones, {
         point: wEnd.position, rotation: wEnd.rotation, bend: bendEnd,
         reach: "exact", contact: grip.frame.position,
-      }, row.action).success) continue;
+      }, row.action);
+      if (!fitEnd.success) continue;
+      const clear = isSelfClear(fitClose.value.bones) && isSelfClear(fitMid.value.bones) && isSelfClear(fitEnd.value.bones);
       if (!armOnly) armOnly = offset;
-      if (!checkDigits) return offset;
+      if (!checkDigits) {
+        if (clear) return offset;
+        digitUnclear ??= offset;
+        continue;
+      }
       const tFit = thumbSolve!.value!(actor.root, fitClose.value.pose.joints, pull0);
       if (!tFit.success) continue;
       const tRot = Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, tFit.value.normal, tFit.value.forward, 0);
@@ -127,10 +164,11 @@ function selectPinchOffset(
       if (!iFit.success) continue;
       const iRot = Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, iFit.value.normal, iFit.value.forward, 0);
       if (!(Q.angle(iRot, opposed1) <= precision.value!.radians)) continue;
-      return offset;
+      if (clear) return offset;
+      digitUnclear ??= offset;
     }
   }
-  return armOnly;
+  return digitUnclear ?? armOnly;
 }
 
 export function prepareDressing(
@@ -208,9 +246,27 @@ export function prepareDressing(
         "a resolved opening trajectory and clearance throughout passage",
         "The garment rim and limb passage have no material clearance certificate.", [...path, "opening"]).errors);
     } else if (part.type === "reachOverHead") {
-      errors.push(...motionFailure("motion.dressing", "service", part.props.prop,
-        "measured grip frames and a clear course around the head",
-        "The opening and swept head clearance cannot be established from rigid sites.", [...path, "prop"]).errors);
+      const result = prepareOverHead(context, row, part, custody, held);
+      if (!result.success) {
+        for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
+        continue;
+      }
+      const { previous, refinedFrame, pickup, worn, grip, bearing } = result.value;
+      const end: number = pickup?.interval.start ?? worn.interval.start;
+      custody[custody.indexOf(previous)] = {
+        ...previous,
+        ...(refinedFrame ? { frame: refinedFrame } : {}),
+        interval: { start: previous.interval.start, end },
+      };
+      const prior = bearings.get(previous);
+      if (prior !== undefined) contacts[prior] = { ...contacts[prior]!, end };
+      if (pickup) custody.push(pickup);
+      if (grip) contacts.push(grip);
+      custody.push(worn);
+      bearings.set(worn, contacts.length);
+      contacts.push(bearing);
+      arms.push(...result.value.arms);
+      consumed.add(part);
     } else if (part.type === "custodyPlace" || part.type === "gripOn") {
       const target = part.type === "custodyPlace" ? part.props.target : part.props.place?.target;
       if (target?.type !== "wear") continue;
@@ -219,9 +275,13 @@ export function prepareDressing(
         for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
         continue;
       }
-      const { previous, pickup, worn, grip, bearing } = result.value;
+      const { previous, refinedFrame, pickup, worn, grip, bearing } = result.value;
       const end: number = pickup?.interval.start ?? worn.interval.start;
-      custody[custody.indexOf(previous)] = { ...previous, interval: { start: previous.interval.start, end } };
+      custody[custody.indexOf(previous)] = {
+        ...previous,
+        ...(refinedFrame ? { frame: refinedFrame } : {}),
+        interval: { start: previous.interval.start, end },
+      };
       const prior = bearings.get(previous);
       if (prior !== undefined) contacts[prior] = { ...contacts[prior]!, end };
       if (pickup) custody.push(pickup);

@@ -1,10 +1,18 @@
+import type { ICapturePointProps as CapturePointProps } from "../internal/center-of-mass/ICapturePointProps";
+import type { ICapturePointResult as CapturePointResult } from "../internal/center-of-mass/ICapturePointResult";
+import type { ICenterOfMassEnclosure as CenterOfMassEnclosure } from "../internal/center-of-mass/ICenterOfMassEnclosure";
+import type { ICenterOfMassEnclosureResult as CenterOfMassEnclosureResult } from "../internal/center-of-mass/ICenterOfMassEnclosureResult";
 import type { IPreparedMassModel as Prepared } from "../internal/center-of-mass/IPreparedMassModel";
+import type { ISupportMarginEvaluation as SupportMarginEvaluation } from "../internal/center-of-mass/ISupportMarginEvaluation";
+import { evaluateSupportMargin as internalEvaluateSupportMargin } from "../internal/center-of-mass/evaluateSupportMargin";
 import { harmonicRelease as release } from "../internal/center-of-mass/harmonicRelease";
 import { prepareMarkBalance as internalPrepareMarkBalance } from "../internal/center-of-mass/prepareMarkBalance";
 import { prepareMassModel as internalPrepareMassModel } from "../internal/center-of-mass/prepareMassModel";
 import { prepareResolveBalanceOutcome as internalPrepareResolveBalanceOutcome } from "../internal/center-of-mass/prepareResolveBalanceOutcome";
 import { prepareResolveCenterOfMassExtrapolate as internalPrepareResolveCenterOfMassExtrapolate } from "../internal/center-of-mass/prepareResolveCenterOfMassExtrapolate";
+import { resolveCapturePoint as internalResolveCapturePoint } from "../internal/center-of-mass/resolveCapturePoint";
 import { resolveCenterOfMass as internalResolveCenterOfMass } from "../internal/center-of-mass/resolveCenterOfMass";
+import { resolveCenterOfMassEnclosure as internalResolveCenterOfMassEnclosure } from "../internal/center-of-mass/resolveCenterOfMassEnclosure";
 import { resolveCenterOfMassFrequency as internalResolveCenterOfMassFrequency } from "../internal/center-of-mass/resolveCenterOfMassFrequency";
 import { resolveCenterOfMassFromRig as internalResolveCenterOfMassFromRig } from "../internal/center-of-mass/resolveCenterOfMassFromRig";
 
@@ -24,12 +32,20 @@ export namespace AutoMoviePhysicsBalance {
     /** Vertical distance from pivot to landing, metres. */
     readonly below: number;
   }
+  export const evaluateSupportMargin = internalEvaluateSupportMargin;
   export const prepareMarkBalance = internalPrepareMarkBalance;
   export const prepareMassModel = internalPrepareMassModel;
   export const prepareResolveBalanceOutcome = internalPrepareResolveBalanceOutcome;
   export const prepareResolveCenterOfMassExtrapolate = internalPrepareResolveCenterOfMassExtrapolate;
+  export const resolveCapturePoint = internalResolveCapturePoint;
   export const resolveCenterOfMass = internalResolveCenterOfMass;
+  export const resolveCenterOfMassEnclosure = internalResolveCenterOfMassEnclosure;
   export const resolveCenterOfMassFrequency = internalResolveCenterOfMassFrequency;
   export const resolveCenterOfMassFromRig = internalResolveCenterOfMassFromRig;
+  export type ICapturePointProps = CapturePointProps;
+  export type ICapturePointResult = CapturePointResult;
+  export type ICenterOfMassEnclosure = CenterOfMassEnclosure;
+  export type ICenterOfMassEnclosureResult = CenterOfMassEnclosureResult;
   export type IPreparedMassModel = Prepared;
+  export type ISupportMarginEvaluation = SupportMarginEvaluation;
 }

@@ -75,7 +75,10 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
       // Subcarangiform: nothing at the head, growing toward the tail.
       amplitudes: Array.from(
         { length: count + 1 },
-        (_, i): number => 0.1 * length * (ends[i]! / length) ** 2,
+        (_, i): number => {
+          const share: number = ends[i]! / length;
+          return 0.1 * length * share * share;
+        },
       ),
       model: model.reference,
       hinges,

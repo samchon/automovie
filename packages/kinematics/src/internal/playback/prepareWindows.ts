@@ -139,19 +139,28 @@ function bindWindow(
       forces.push({ ...target, start: first / rate, end: last / rate, force: event.force.value });
     }
   }
+  const releasedSet = new Set(released);
   for (let k = 0; k <= count; ++k) {
     const filmSecond = k === count ? end : start + k / rate;
     const sample = reader.read({ filmSecond });
     if (!sample.success) return sample;
-    for (const body of bodies) {
+    const performers = sample.value.performers;
+    for (let b = 0; b < bodies.length; ++b) {
+      const body = bodies[b]!;
       const { id, profile } = body;
-      const subject = sample.value.performers.find((row) => row.id === id);
+      let subject: Reader.ISubject | undefined;
+      for (let p = 0; p < performers.length; ++p) {
+        if (performers[p]!.id === id) {
+          subject = performers[p]!;
+          break;
+        }
+      }
       if (!subject) return refuse("reference", "The participant has no pose.", filmSecond, id);
       if (!k && (!subject.velocity || !subject.angularVelocity || V.length(subject.velocity) ||
           V.length(subject.angularVelocity)))
         return refuse("service", "Moving entry needs initial segment velocities.", filmSecond, id);
       const policy = subjects[id]!;
-      const free = released.includes(id);
+      const free = releasedSet.has(id);
       const poses: Input.ITarget["segments"] = Object.create(null);
       const worldPose = Rigid.prepareCompose(subject.root);
       const rig = rigs?.get(id);
@@ -209,7 +218,7 @@ function projected(
     velocity: V.add(state.velocity, V.cross(state.angularVelocity, V.subtract(root.position, state.position))),
     angularVelocity: state.angularVelocity, polygon: rig && actor.polygon ? projectPolygon(rig, root, bones) : null,
     frames: actor.frames.map((frame) => {
-      const local = rig && (frame.type === "joint" || frame.type === "site") && rigSite(rig, bones, frame.path[0]);
+      const local = rig && (frame.type === "joint" || frame.type === "site") && rigSite(rig, bones, frame.path[0], actor.motion?.pose.compression);
       const pose = world(local || fromWorld({ position: frame.world.translation, rotation: frame.world.rotation }));
       return { ...frame, world: Transform.of(pose.position, pose.rotation, frame.world.scale) };
     }),
@@ -227,7 +236,8 @@ export function prepareWindows(
   const completed: { start: number; solve: Inspection.ISimulation }[] = [];
   const rigs = rigsOf(reader);
   const roots = new Map<string, string>();
-  for (const [i, item] of snapshot.simulations.entries()) {
+  for (let i = 0; i < snapshot.simulations.length; ++i) {
+    const item = snapshot.simulations[i]!;
     if (item.kind === "kinematic") {
       simulations.push({ window: item, duration: item.end - item.start });
       continue;
@@ -255,7 +265,8 @@ export function prepareWindows(
     simulations.push(receipt);
     completed.push({ start: window.start, solve: result.value });
   }
-  for (const [i, event] of snapshot.forces.entries()) {
+  for (let i = 0; i < snapshot.forces.length; ++i) {
+    const event = snapshot.forces[i]!;
     const time = event.kind === "impulse" ? event.time : event.start;
     if (!snapshot.simulations.some((row) => row.kind !== "kinematic" && Object.hasOwn(row.subjects, event.subject)
         && time >= row.start && time < row.end)) {
@@ -264,37 +275,55 @@ export function prepareWindows(
         "A force has no simulated recipient at its starting instant.", ["forces", i]).errors);
     }
   }
+  function parentFrame(row: Reader.ISubject, rig: IRig | undefined, partId: string | null | undefined): Frame {
+    const anchor = rig && partId && row.bones && rigSite(rig, row.bones, partId);
+    return anchor ? Rigid.prepareCompose(row.root)(anchor) : row.root;
+  }
   const value = preparePerformanceReader({ ...reader, simulations }, reader.interval, (instant) => {
     const result = reader.read(instant);
     if (!result.success) return result;
     const sample = result.value;
-    const actors = new Map<string, Reader.ISubject>();
-    for (const { start, solve } of completed) {
+    let actors: Map<string, Reader.ISubject> | undefined;
+    let originals: Map<string, Reader.ISubject> | undefined;
+    for (let i = 0; i < completed.length; ++i) {
+      const { start, solve } = completed[i]!;
       if (instant.filmSecond < start || (instant.filmSecond === start && instant.side === "left")) continue;
       const { playback } = solve;
       const time = instant.filmSecond - start;
       const tick = Math.round(time * playback.rate) / playback.rate;
       const states = playback.at(start + tick === instant.filmSecond ? tick : time).bodies;
-      for (const actor of sample.performers) if (Object.hasOwn(states, actor.id))
+      for (let p = 0; p < sample.performers.length; ++p) {
+        const actor = sample.performers[p]!;
+        if (!Object.hasOwn(states, actor.id)) continue;
+        actors ??= new Map();
+        originals ??= new Map();
+        originals.set(actor.id, actor);
         actors.set(actor.id, projected(actor, states[actor.id]!, roots.get(actor.id)!, rigs?.get(actor.id)));
+      }
     }
-    if (!actors.size) return result;
-    return { success: true, value: { ...sample,
-      performers: sample.performers.map((row) => actors.get(row.id) ?? row),
-      shapes: sample.shapes.map((shape) => {
-        const actor = actors.get(shape.entryId);
-        if (!actor) return shape;
-        const before = sample.performers.find((row) => row.id === actor.id)!;
-        const rig = rigs?.get(actor.id);
-        function parent(row: Reader.ISubject): Frame {
-          const anchor = rig && shape.partId && row.bones && rigSite(rig, row.bones, shape.partId);
-          return anchor ? Rigid.prepareCompose(row.root)(anchor) : row.root;
-        }
-        const frame = Rigid.prepareCompose(parent(actor))(Rigid.prepareRelative(parent(before))(shape.frame));
-        const solid = readPhysicalShape(shape);
-        return { ...shape, frame, bounds: solid ? Geometry.preparePhysicalShapeBounds(solid)(frame) : shape.bounds };
-      }),
-    } };
+    if (!actors?.size) return result;
+    const performers = new Array<Reader.ISubject>(sample.performers.length);
+    for (let i = 0; i < sample.performers.length; ++i) {
+      const row = sample.performers[i]!;
+      performers[i] = actors.get(row.id) ?? row;
+    }
+    const shapes = new Array<Reader.ISample["shapes"][number]>(sample.shapes.length);
+    for (let i = 0; i < sample.shapes.length; ++i) {
+      const shape = sample.shapes[i]!;
+      const actor = actors.get(shape.entryId);
+      if (!actor) {
+        shapes[i] = shape;
+        continue;
+      }
+      const before = originals!.get(actor.id)!;
+      const rig = rigs?.get(actor.id);
+      const frame = Rigid.prepareCompose(parentFrame(actor, rig, shape.partId))(
+        Rigid.prepareRelative(parentFrame(before, rig, shape.partId))(shape.frame),
+      );
+      const solid = readPhysicalShape(shape);
+      shapes[i] = { ...shape, frame, bounds: solid ? Geometry.preparePhysicalShapeBounds(solid)(frame) : shape.bounds };
+    }
+    return { success: true, value: { ...sample, performers, shapes } };
   }, reader, undefined, "replay");
   return errors.length ? { success: false, errors, value } : { success: true, value };
 }

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieMotionTravelTrack } from "@automovie/interface";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
@@ -42,6 +43,7 @@ export function playgroundVehicleTrajectory(
   oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
   leader?: playgroundVehicleTrajectory.ITrajectory,
   observe?: PlaygroundConstraintRefusal.ObserveSample,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<playgroundVehicleTrajectory.ITrajectory | null, IAutoMovieError> {
   if (object.trajectory === undefined && object.tow === undefined) {
     if (object.joints !== undefined)
@@ -107,8 +109,8 @@ export function playgroundVehicleTrajectory(
   }
   if (errors.length) return { success: false, value: null, errors };
   const prepared = object.tow !== undefined
-    ? tow(object, model, leader, travels)
-    : drive(object, model, begins, oceans, travels);
+    ? tow(object, model, leader, travels, compiler)
+    : drive(object, model, begins, oceans, travels, compiler);
   if (!prepared.success) return prepared;
   const ride = prepared.value;
   function posed(
@@ -229,6 +231,7 @@ function drive(
   begins: number | undefined,
   oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
   travels: readonly IAutoMovieMotionTravelTrack[],
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const { at: _start, water, row, ...route } = object.trajectory!;
   const capability = ArchetypeRegistry.trajectoryCapability(model);
@@ -268,18 +271,18 @@ function drive(
       type: "entity", model: playMovement.reference(object.subject),
       course: { type: "placement", placement: playgroundEntityLaw.placement(object) },
       travels,
-    }, object.subject, [model.declaration]);
+    }, object.subject, [model.declaration], compiler);
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     ...route,
     time: begins,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
   if (capability === "legged")
-    return playgroundLeggedMove(model, trajectory, object.subject, object.gait!);
+    return playgroundLeggedMove(model, trajectory, object.subject, object.gait!, compiler);
   if (capability === "vehicle")
-    return playgroundVehicleDrive(model, trajectory, object.subject, travels);
+    return playgroundVehicleDrive(model, trajectory, object.subject, travels, compiler);
   if (capability === "rigid")
-    return rigidRide(model, trajectory, object.subject, travels);
+    return rigidRide(model, trajectory, object.subject, travels, compiler);
   const stroke = row!;
   return playgroundVehicleDrive.ride(
     AutoMovieMotionRowing.scull({
@@ -298,6 +301,7 @@ function drive(
     }),
     object.subject,
     [model.declaration],
+    compiler,
   );
 }
 
@@ -306,6 +310,7 @@ function tow(
   model: SceneArchetype.Model,
   leader: playgroundVehicleTrajectory.ITrajectory | undefined,
   travels: readonly IAutoMovieMotionTravelTrack[],
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   if (object.trajectory !== undefined || model.runningGear?.type !== "towed" || leader?.movement === undefined)
     return PlaygroundConstraintRefusal.unavailable(
@@ -322,6 +327,7 @@ function tow(
     }),
     object.subject,
     [...leader.models, model.declaration],
+    compiler,
   );
 }
 
@@ -354,6 +360,7 @@ function rigidRide(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
   travels: readonly IAutoMovieMotionTravelTrack[],
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   return playgroundVehicleDrive.ride(
     {
@@ -364,5 +371,6 @@ function rigidRide(
     },
     subject,
     [model.declaration],
+    compiler,
   );
 }

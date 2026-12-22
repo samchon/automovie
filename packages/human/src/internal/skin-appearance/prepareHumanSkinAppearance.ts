@@ -74,7 +74,7 @@ export function prepareHumanSkinAppearance(
     let oil: number | null = null;
     if (appearance !== undefined) {
       const oiliness: number = appearance.oiliness;
-      if (!(oiliness >= 0 && oiliness <= 1))
+      if (oiliness < 0 || oiliness > 1)
         throw new RangeError("Skin oiliness outside the appearance contract");
       oil = oiliness;
     }
@@ -87,11 +87,12 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const { melanin, eumelaninShare, haemoglobin, iris: color }: IAutoMovieHumanPigmentation = pigmentation;
-    if (!(melanin >= 0 && melanin <= 0.5))
+    if (melanin < 0 || melanin > 0.5)
       throw new RangeError("Melanin outside the pigmentation contract");
-    if (!(eumelaninShare >= 0 && eumelaninShare <= 1))
+    if (eumelaninShare < 0 || eumelaninShare > 1)
       throw new RangeError("Eumelanin share outside the pigmentation contract");
-    if (!(haemoglobin >= 0.001 && haemoglobin <= 0.32))
+    const validHaemoglobin: boolean = haemoglobin >= 0.001 && haemoglobin <= 0.32;
+    if (!validHaemoglobin)
       throw new RangeError("Haemoglobin outside the pigmentation contract");
     if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
       throw new RangeError("Iris colour outside the pigmentation contract");
@@ -145,7 +146,9 @@ interface IRows {
   readonly palm: Float32Array;
   /** Prepared factor per row, three channels. */
   readonly prepared: Float32Array;
-  /** Prepared drawn lining colour per row, three channels, or NaN off the lining. */
+  /** One for oral lining rows, zero otherwise. */
+  readonly isLining: Uint8Array;
+  /** Prepared drawn lining colour per row, three channels, valid when `isLining[row] === 1`. */
   readonly lining: Float32Array;
 }
 
@@ -185,57 +188,94 @@ function prepareRows(
   const flags: Uint8Array = new Uint8Array(count);
   const lip: Float32Array = new Float32Array(count);
   const palm: Float32Array = new Float32Array(count);
-  for (const v of regions.lining) flags[v] = 1;
-  regions.lip.vertices.forEach((v: number, i: number): void => {
+  const inLining: Uint8Array = new Uint8Array(count);
+  for (let i: number = 0; i < regions.lining.length; ++i) {
+    const v: number = regions.lining[i]!;
     flags[v] = 1;
-    lip[v] = regions.lip.weights[i]!;
-  });
-  regions.palm.vertices.forEach((v: number, i: number): void => {
+    inLining[v] = 1;
+  }
+  const lipVertices: Uint32Array = regions.lip.vertices;
+  const lipWeights: Float32Array = regions.lip.weights;
+  for (let i: number = 0; i < lipVertices.length; ++i) {
+    const v: number = lipVertices[i]!;
     flags[v] = 1;
-    palm[v] = regions.palm.weights[i]!;
-  });
+    lip[v] = lipWeights[i]!;
+  }
+  const palmVertices: Uint32Array = regions.palm.vertices;
+  const palmWeights: Float32Array = regions.palm.weights;
+  for (let i: number = 0; i < palmVertices.length; ++i) {
+    const v: number = palmVertices[i]!;
+    flags[v] = 1;
+    palm[v] = palmWeights[i]!;
+  }
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
-  const inLining: Uint8Array = new Uint8Array(count);
-  for (const v of regions.lining) inLining[v] = 1;
-  const base: readonly number[] = [
-    material.baseColor.r,
-    material.baseColor.g,
-    material.baseColor.b,
-  ];
+  const base0: number = material.baseColor.r;
+  const base1: number = material.baseColor.g;
+  const base2: number = material.baseColor.b;
+  const rowCount: number = vertices.length;
   const rows: IRows = {
     vertices: Uint32Array.from(vertices),
-    lip: new Float32Array(vertices.length),
-    palm: new Float32Array(vertices.length),
-    prepared: new Float32Array(3 * vertices.length),
-    lining: new Float32Array(3 * vertices.length).fill(Number.NaN),
+    lip: new Float32Array(rowCount),
+    palm: new Float32Array(rowCount),
+    prepared: new Float32Array(3 * rowCount),
+    isLining: new Uint8Array(rowCount),
+    lining: new Float32Array(3 * rowCount),
   };
-  vertices.forEach((v: number, row: number): void => {
+  for (let row: number = 0; row < rowCount; ++row) {
+    const v: number = vertices[row]!;
     rows.lip[row] = lip[v]!;
     rows.palm[row] = palm[v]!;
-    for (let k: number = 0; k < 3; ++k) {
-      const factor: number = prepared === undefined ? 1 : prepared[3 * v + k]!;
-      rows.prepared[3 * row + k] = factor;
-      if (inLining[v] === 1) rows.lining[3 * row + k] = base[k]! * factor;
+    const liningVertex: boolean = inLining[v] === 1;
+    rows.isLining[row] = liningVertex ? 1 : 0;
+    const dst: number = 3 * row;
+    const f0: number = prepared === undefined ? 1 : prepared[3 * v]!;
+    const f1: number = prepared === undefined ? 1 : prepared[3 * v + 1]!;
+    const f2: number = prepared === undefined ? 1 : prepared[3 * v + 2]!;
+    rows.prepared[dst] = f0;
+    rows.prepared[dst + 1] = f1;
+    rows.prepared[dst + 2] = f2;
+    if (liningVertex) {
+      rows.lining[dst] = base0 * f0;
+      rows.lining[dst + 1] = base1 * f1;
+      rows.lining[dst + 2] = base2 * f2;
     }
-  });
+  }
   return rows;
 }
 
 function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
   const skin: readonly [number, number, number] = tone.skin.rgb;
-  if (!(skin[0] > 0 && skin[1] > 0 && skin[2] > 0))
+  if (skin[0] <= 0 || skin[1] <= 0 || skin[2] <= 0)
     throw new RangeError("Skin albedo must be positive to carry regional factors");
-  const factors: Float32Array = new Float32Array(rows.prepared.length);
-  for (let row: number = 0; row < rows.vertices.length; ++row)
-    for (let k: number = 0; k < 3; ++k) {
-      const lining: number = rows.lining[3 * row + k]!;
-      factors[3 * row + k] = Number.isNaN(lining)
-        ? rows.prepared[3 * row + k]! * (
-          1 +
-          rows.lip[row]! * (tone.lip.rgb[k]! / skin[k]! - 1) +
-          rows.palm[row]! * (tone.palm.rgb[k]! / skin[k]! - 1))
-        : lining / skin[k]!;
+  const inv0: number = 1 / skin[0];
+  const inv1: number = 1 / skin[1];
+  const inv2: number = 1 / skin[2];
+  const lipDelta0: number = tone.lip.rgb[0] * inv0 - 1;
+  const lipDelta1: number = tone.lip.rgb[1] * inv1 - 1;
+  const lipDelta2: number = tone.lip.rgb[2] * inv2 - 1;
+  const palmDelta0: number = tone.palm.rgb[0] * inv0 - 1;
+  const palmDelta1: number = tone.palm.rgb[1] * inv1 - 1;
+  const palmDelta2: number = tone.palm.rgb[2] * inv2 - 1;
+  const prepared: Float32Array = rows.prepared;
+  const lining: Float32Array = rows.lining;
+  const isLining: Uint8Array = rows.isLining;
+  const lip: Float32Array = rows.lip;
+  const palm: Float32Array = rows.palm;
+  const rowCount: number = rows.vertices.length;
+  const factors: Float32Array = new Float32Array(prepared.length);
+  for (let row: number = 0, dst: number = 0; row < rowCount; ++row, dst += 3) {
+    if (isLining[row] === 1) {
+      factors[dst] = lining[dst]! * inv0;
+      factors[dst + 1] = lining[dst + 1]! * inv1;
+      factors[dst + 2] = lining[dst + 2]! * inv2;
+    } else {
+      const lw: number = lip[row]!;
+      const pw: number = palm[row]!;
+      factors[dst] = prepared[dst]! * (1 + lw * lipDelta0 + pw * palmDelta0);
+      factors[dst + 1] = prepared[dst + 1]! * (1 + lw * lipDelta1 + pw * palmDelta1);
+      factors[dst + 2] = prepared[dst + 2]! * (1 + lw * lipDelta2 + pw * palmDelta2);
     }
+  }
   return factors;
 }

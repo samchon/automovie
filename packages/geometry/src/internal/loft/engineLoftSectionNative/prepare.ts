@@ -5,8 +5,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryConicFieldJet } from "../../../geometry/curve/AutoMovieGeometryConicFieldJet";
-import { AutoMovieGeometryConicPreparation } from "../../../geometry/curve/AutoMovieGeometryConicPreparation";
+import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
@@ -20,19 +19,7 @@ export function prepare(
   const extents: IAutoMovieLoftViewRead.IValues["extents"] = inputs.extents;
   const shoulders: IAutoMovieLoftViewRead.IValues["shoulders"] =
     inputs.shoulders;
-  const curvatures: [number, number, number, number] =
-    AutoMovieGeometryConicPreparation.curvatures(
-      AutoMovieGeometryConicFieldJet.NUMBER,
-      inputs.extents,
-      inputs.shoulders,
-    );
-  const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieGeometryConicPreparation.geometry(
-      AutoMovieGeometryConicFieldJet.NUMBER,
-      extents,
-      shoulders,
-      curvatures,
-    );
+  const { curvatures, geometry } = buildNumberConicGeometry(extents, shoulders);
   if (geometry.failure === null) return { success: true, value: geometry };
 
   // This tuple was computed by this numeric preparation. Do not reread

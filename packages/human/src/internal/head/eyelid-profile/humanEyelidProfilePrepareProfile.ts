@@ -118,7 +118,7 @@ function readProfile(
     ? 0
     : Math.max(0, Math.sqrt(atEdge) - x1);
   const surface: [number, number][] = HUMAN_EYELID_SURFACE_ROWS.map(
-    (f: number): [number, number] => {
+    (f: number, rowIndex: number): [number, number] => {
       const t: number = f;
       const weights: number[] = [
         AutoMovieGeometryMath.pow(1 - t, 3),
@@ -139,12 +139,19 @@ function readProfile(
 
       // Lid thickness over the globe, never less than the clearance.
       // Behind the equator, lifting X alone can pull one column across
-      // the entire eye. Preserve the skin attachment and trace the outer
-      // support in the column plane before turning toward the margin.
+      // the entire eye, and stepping inward on the first row while the
+      // fixed skin chord sits behind the equator on the tangent circle
+      // puts the triangle interior inside the projected disc at v -> 0+.
+      // Hold u >= band on the first row (and while x <= 0) before turning
+      // inward toward the margin.
       if (tail.type === "contact" && x0 < 0) {
         x += t * lift;
-        const floor: number = Math.sqrt(Math.max(0, squared - Math.max(0, x) ** 2)) - along;
-        u = Math.max(u, (1 - t) * band + t * Math.max(endU, floor));
+        if (rowIndex === 0 || x <= 0) {
+          u = Math.max(u, band);
+        } else {
+          const floor: number = Math.sqrt(Math.max(0, squared - x * x)) - along;
+          u = Math.max(u, (1 - t) * band + t * Math.max(endU, floor));
+        }
       }
       const depth: number = squared - (u + along) ** 2;
       const under: number | null = tail.type === "tuck" ? globe(u)

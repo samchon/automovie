@@ -9,7 +9,9 @@ import { AutoMovieGeometryRomTolerance as tolerance } from "@automovie/geometry"
 export function solveContactSpin(
   from: number, to: number, bias: number, violation: (degrees: number) => number,
 ): number | undefined {
-  if (!(from <= bias && bias <= to && Number.isFinite(bias))) return;
+  if (from <= bias && bias <= to) {
+    // Domain holds.
+  } else return;
   if (violation(bias) === 0) return bias;
   const ratio = (Math.sqrt(5) - 1) / 2;
   let best: number | undefined;

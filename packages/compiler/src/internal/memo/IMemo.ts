@@ -10,6 +10,7 @@ export interface IMemo extends IFrame {
   readonly digest: string;
   readonly key: IAutoMovieCompilerRegistry.IKey<unknown>;
   readonly argument?: IIntern;
+  readonly arguments?: readonly IIntern[];
   readonly bytes: number;
   readonly owners: ReadonlyMap<object, number>;
   readonly inserted: number;
@@ -18,5 +19,10 @@ export interface IMemo extends IFrame {
   access: number;
   count: number;
   references: number;
+  visited: boolean;
+  inSieve?: boolean;
+  provisional?: boolean;
+  sievePrev?: IMemo;
+  sieveNext?: IMemo;
   value?: IIntern;
 }

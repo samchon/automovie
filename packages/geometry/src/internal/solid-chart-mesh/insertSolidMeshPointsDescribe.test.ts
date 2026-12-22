@@ -56,8 +56,8 @@ describe("insertSolidMeshPointsDescribe", () => {
     assert.equal(text, 'x; diagnostic={"inserted":{"id":9,"chart":[0,0]},"period":null,"indexed":false,"hits":[]}');
   });
 
-  test("spells out nonfinite numbers", () => {
-    const text: string = insertSolidMeshPointsDescribe("x", vertices, triangles, [], 9, [Number.NaN, Infinity], undefined, false);
-    assert.equal(text, 'x; diagnostic={"inserted":{"id":9,"chart":["NaN","Infinity"]},"period":null,"indexed":false,"hits":[]}');
+  test("spells out overflowed infinite numbers", () => {
+    const text: string = insertSolidMeshPointsDescribe("x", vertices, triangles, [], 9, [-Infinity, Infinity], undefined, false);
+    assert.equal(text, 'x; diagnostic={"inserted":{"id":9,"chart":["-Infinity","Infinity"]},"period":null,"indexed":false,"hits":[]}');
   });
 });

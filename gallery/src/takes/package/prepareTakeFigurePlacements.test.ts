@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareTakeFigurePlacements } from "./prepareTakeFigurePlacements";
+import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 
 type ActorSample = Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">;
 
@@ -123,6 +124,27 @@ describe("prepareTakeFigurePlacements", () => {
         { id: "a", polygon: [placement("hips", 2)] },
       ], 3),
       /Missing polygon placements for b at 3 s\./u,
+    );
+  });
+
+  test("views share actor polygons without per-bone cloning while preserving lookup and diagnostics", () => {
+    const firstA: ActorSample = { id: "a", polygon: [placement("hips", 1)] };
+    const lastA: ActorSample = { id: "a", polygon: [placement("hips", 2)] };
+    const onlyB: ActorSample = { id: "b", polygon: [placement("hips", 3)] };
+
+    const orderedViews = prepareTakeFigurePlacementViews([{ subject: "a" }, { subject: "b" }]);
+    const ordered = orderedViews([firstA, onlyB], 0.5);
+    assert.strictEqual(ordered[0], firstA.polygon);
+    assert.strictEqual(ordered[1], onlyB.polygon);
+
+    const reversedViews = prepareTakeFigurePlacementViews([{ subject: "b" }, { subject: "a" }]);
+    const reversed = reversedViews([firstA, onlyB, lastA], 1.0);
+    assert.strictEqual(reversed[0], onlyB.polygon);
+    assert.strictEqual(reversed[1], lastA.polygon);
+
+    assert.throws(
+      () => orderedViews([{ id: "a", polygon: null }, onlyB], 1.5),
+      /Missing polygon placements for a at 1\.5 s\./u,
     );
   });
 });

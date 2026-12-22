@@ -51,7 +51,8 @@ function project(
       if (x === null) continue;
       const width: number = Math.fround(x);
       const z: number = Math.fround((x - model.mean[j]) / model.scale[j]);
-      if (!(width > 0 && Number.isFinite(width) && Number.isFinite(z))) {
+      // Detects float32 conversion or standardization overflow.
+      if (width <= 0 || width === Infinity || Math.abs(z) === Infinity) {
         mask = 0;
         break;
       }
@@ -75,7 +76,8 @@ function project(
       for (let k = 0; k < values.length; ++k) sum += axis[k] * values[k];
       return Math.fround(Math.fround(sum) + bias[j]);
     });
-    if (fitted.every(Number.isFinite))
+    // Detects float32 matMul accumulation overflow.
+    if (fitted.every((value: number): boolean => Math.abs(value) !== Infinity))
       result[i] = fitted.map((value) => Math.max(0, Math.min(1, value)));
   }
   return result;

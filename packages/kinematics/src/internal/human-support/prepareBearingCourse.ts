@@ -112,7 +112,7 @@ export function prepareBearingCourse(
     const lift = before.lift ?? after.lift;
     if (!next || leave === undefined || land === undefined || lift === undefined)
       return fail("Missing bearing departure or landing.");
-    const swing = supportSwing(from, next, leave, land, lift);
+    const swing = supportSwing(from, next, leave, land, lift, undefined, undefined, true);
     if (!swing) return fail("The bearing clearance or interval is invalid.", "range");
     transfers.push({ start: leave, end: land, at: (second) => parent(swing(second).frame) });
     knots.push(leave, land);

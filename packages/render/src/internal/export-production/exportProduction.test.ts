@@ -277,7 +277,11 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
   });
   const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request, source });
   assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path).sort(), [
+  assert.deepEqual(
+    result.errors
+      .map((error: IAutoMovieExportError): string => error.path)
+      .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
+    [
     '["shot","1","flame","now"]',
     '["shot","1","footfall","sound0"]',
     '["shot","1","placement","performer","branch","leftHand"]',
@@ -296,7 +300,7 @@ test("collects independent invalid hard cuts and source clocks before pinning", 
   const timeline: IAutoMoviePlaybackTimeline = props.timeline;
   timeline.entries[1]!.start = 0;
   timeline.entries[1]!.offset = -1;
-  timeline.entries[1]!.playbackRate = Infinity;
+  timeline.entries[1]!.playbackRate = 0;
   timeline.entries[2]!.played = 0.01;
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction(props);

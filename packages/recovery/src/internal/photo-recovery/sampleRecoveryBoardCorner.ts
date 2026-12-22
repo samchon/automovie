@@ -20,7 +20,8 @@ export function sampleRecoveryBoardCorner(
     0,
   ]);
   const depth: number = camera[2];
-  if (!(depth > 0 && Number.isFinite(depth))) return null;
+  // Detects arithmetic overflow in transformed camera depth.
+  if (depth <= 0 || depth === Infinity) return null;
   const x: number = camera[0] / depth;
   const y: number = camera[1] / depth;
   return { rotated, depth, x, y, sample: sampleRecoveryPhotoLens(x, y, lens) };

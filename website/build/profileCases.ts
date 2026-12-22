@@ -43,6 +43,8 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
   for (const performer of composition.performers) visit(performer.actions);
   for (const mutual of composition.mutuals) {
     found.add("mutual:" + mutual.name);
+    for (const law of MotionInventory.mutual(mutual.name)?.laws ?? [])
+      include(law);
     const parts: ReturnType<typeof PlaygroundChain.parts> =
       PlaygroundChain.parts(mutual, composition.objects ?? []);
     if (parts.success)

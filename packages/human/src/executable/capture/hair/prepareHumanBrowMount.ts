@@ -35,7 +35,13 @@ export function prepareHumanBrowMount(
   function surface(set: IHumanBrowSet, seed: number): IBrowSurface {
     const { side, color, density }: IHumanBrowSet = set;
     const material: IAutoMovieMaterial = humanBrowMaterial(side, color, density, seed);
-    const key: string = JSON.stringify(material.baseColorTexture);
+    const textureRef: IAutoMovieMaterial["baseColorTexture"] = material.baseColorTexture;
+    const key: string =
+      textureRef === null || textureRef === undefined
+        ? ""
+        : typeof textureRef === "string"
+          ? textureRef
+          : textureRef.asset;
     const prior: IDrawnBrow | undefined = shown.find(
       (entry: IDrawnBrow): boolean => entry.surface.key === key,
     );
@@ -72,7 +78,7 @@ export function prepareHumanBrowMount(
     geometry.setIndex(new THREE.BufferAttribute(set.indices, 1));
     const object: IDrawnBrow["object"] = new THREE.Mesh(geometry, paint.material);
     object.name = `brows.${set.side}`;
-    object.castShadow = true;
+    object.castShadow = !paint.material.transparent;
     object.receiveShadow = true;
     // Unposed buffers are empty until `update`, so draw nothing until then.
     object.visible = false;

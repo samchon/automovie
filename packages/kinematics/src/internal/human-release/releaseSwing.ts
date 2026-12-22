@@ -14,9 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { goalFrame } from "../human-goals/goalFrame";
+import type { IArmSwivelKey } from "../human-goals/IArmSwivelKey";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { prepareReach } from "../human-goals/prepareReach";
+import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
+import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRelease } from "../projectile-flight/IRelease";
@@ -127,7 +130,7 @@ export function releaseSwing(
   const rotation = Q.prepareSlerp(from.rotation, frame.rotation);
   const duration: number = time - delivery;
   const direction: Vector = { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
-  if (!(speed * duration <= Number.MAX_VALUE && V.distance(from.position, to) <= Number.MAX_VALUE))
+  if (Math.abs(speed * duration) === Infinity || Math.abs(V.distance(from.position, to)) === Infinity)
     return motionFailure("motion.release", "range", prop, "a representable delivery",
       "The stroke exceeds the world coordinate range.");
 
@@ -142,6 +145,35 @@ export function releaseSwing(
     return { position: V.addScaled(position(share), velocity, duration * tangent), rotation: rotation(share) };
   };
   const stop: number = Math.min(end, row.interval.end);
+  let swivelDegrees = 0;
+  const rig = context.rigs.get(performer);
+  if (rig?.human && rig.skeleton && rig.resolve) {
+    const sampleTimes = [
+      delivery,
+      delivery + duration * 0.5,
+      time,
+      ...(stop > time ? [time + (stop - time) * 0.5, stop] : []),
+    ];
+    const swivelKeys: IArmSwivelKey[] = [];
+    for (const sampleTime of sampleTimes) {
+      const sampleInstant: Reader.IInstant = sampleTime === stop && stop > delivery
+        ? { filmSecond: sampleTime, side: "left" }
+        : { filmSecond: sampleTime };
+      const sampleActor = context.base(performer, sampleInstant);
+      if (!sampleActor?.bones) continue;
+      const sampleWrist = parent(delivered(sampleTime));
+      swivelKeys.push({
+        instant: sampleInstant,
+        owner: sampleActor,
+        wrist: () => ({ success: true, value: sampleWrist }),
+        ...(sampleTime <= time ? { contact } : {}),
+      });
+    }
+    if (swivelKeys.length > 0) {
+      const solved = solveArmSwivelConstraint({ rig, row, side, keys: swivelKeys });
+      if (solved.success) swivelDegrees = solved.value.swivelDegrees;
+    }
+  }
   const track: IGoalTrack = {
     performer, action, limb: `${side}Arm`, held: prop, start, end: stop, regularAt: time,
     at(at, owner) {
@@ -152,11 +184,14 @@ export function releaseSwing(
       if (!elbow) return motionFailure("motion.release", "reference", performer, "a posed elbow",
         "The delivery has no bend plane.");
       const wrist = parent(delivered(t));
-      if (!(Math.max(...Object.values(wrist.position).map(Math.abs),
-          ...Object.values(wrist.rotation).map(Math.abs)) <= Number.MAX_VALUE))
+      if (Math.abs(wrist.position.x) === Infinity || Math.abs(wrist.position.y) === Infinity ||
+          Math.abs(wrist.position.z) === Infinity || Math.abs(wrist.rotation.x) === Infinity ||
+          Math.abs(wrist.rotation.y) === Infinity || Math.abs(wrist.rotation.z) === Infinity ||
+          Math.abs(wrist.rotation.w) === Infinity)
         return motionFailure("motion.release", "range", prop, "a representable wrist frame",
           "The placed delivery exceeds the coordinate range.");
-      const bend = Rigid.preparePoint(owner.root)(elbow.worldPosition);
+      const bend = rotateSwivelPole(owner, side, wrist.position, swivelDegrees)
+        ?? Rigid.preparePoint(owner.root)(elbow.worldPosition);
       return { success: true, value: {
         point: wrist.position, rotation: wrist.rotation, bend, reach: "exact",
         ...(t <= time && { contact }),

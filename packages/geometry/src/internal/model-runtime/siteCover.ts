@@ -54,7 +54,7 @@ export function siteCover(
       if (alternatives) {
         if (offset < 0) alternatives.push(line(x, z, -offset));
       } else {
-        if (!(offset > 0)) throw new RangeError("The support must contain the site centre");
+        if (offset <= 0) throw new RangeError("The support must contain the site centre");
         groups.push([line(x, z, offset)]);
       }
       p = q;
@@ -68,7 +68,8 @@ export function siteCover(
   }
 
   function consider(x: number, z: number): void {
-    if (!(x > 0 && z > 0 && Number.isFinite(x * z) && x * z > width * depth)) return;
+    // Area product x * z of candidate clear rectangle can overflow to Infinity.
+    if (x <= 0 || z <= 0 || x * z === Infinity || x * z <= width * depth) return;
     let factor = 1;
     for (const group of groups) {
       let least = Infinity;

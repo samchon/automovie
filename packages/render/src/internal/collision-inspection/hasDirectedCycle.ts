@@ -19,16 +19,21 @@ export function hasDirectedCycle(
   // coordinates, no triangle has coincident corners and raw-index edges balance,
   // any quotient by exact coordinate equality remains a balanced directed cycle.
   const checked: Uint8Array = new Uint8Array(values.length);
-  const rawBoundary: Map<number | string, number> = new Map();
+  const rawBoundaryNum: Map<number, number> | null = numeric ? new Map() : null;
+  const rawBoundaryStr: Map<string, number> | null = numeric ? null : new Map();
   function rawEdge(a: number, b: number): void {
-    const low: number = a < b ? a : b;
-    const high: number = a < b ? b : a;
-    const key: number | string = numeric
-      ? low * stride + high
-      : `${low},${high}`;
-    const winding: number = (rawBoundary.get(key) ?? 0) + (a < b ? 1 : -1);
-    if (winding === 0) rawBoundary.delete(key);
-    else rawBoundary.set(key, winding);
+    const delta: number = a < b ? 1 : -1;
+    if (rawBoundaryNum !== null) {
+      const key: number = a < b ? a * stride + b : b * stride + a;
+      const winding: number = (rawBoundaryNum.get(key) ?? 0) + delta;
+      if (winding === 0) rawBoundaryNum.delete(key);
+      else rawBoundaryNum.set(key, winding);
+    } else {
+      const key: string = a < b ? `${a},${b}` : `${b},${a}`;
+      const winding: number = (rawBoundaryStr!.get(key) ?? 0) + delta;
+      if (winding === 0) rawBoundaryStr!.delete(key);
+      else rawBoundaryStr!.set(key, winding);
+    }
   }
   for (let i: number = 0; i < triangles.length; i += 3) {
     const a: number = triangles[i]!;
@@ -59,12 +64,14 @@ export function hasDirectedCycle(
     rawEdge(b, c);
     rawEdge(c, a);
   }
-  if (rawBoundary.size === 0) return true;
+  if ((rawBoundaryNum !== null ? rawBoundaryNum.size : rawBoundaryStr!.size) === 0)
+    return true;
 
   const welds: Map<string, number> = new Map();
   const indices: Int32Array = new Int32Array(values.length);
   indices.fill(-1);
-  const boundary: Map<number | string, number> = new Map();
+  const boundaryNum: Map<number, number> | null = numeric ? new Map() : null;
+  const boundaryStr: Map<string, number> | null = numeric ? null : new Map();
   function weld(vertex: number): number {
     const cached: number = indices[vertex]!;
     if (cached >= 0) return cached;
@@ -79,14 +86,18 @@ export function hasDirectedCycle(
     return id;
   }
   function edge(a: number, b: number): void {
-    const low: number = a < b ? a : b;
-    const high: number = a < b ? b : a;
-    const key: number | string = numeric
-      ? low * stride + high
-      : `${low},${high}`;
-    const winding: number = (boundary.get(key) ?? 0) + (a < b ? 1 : -1);
-    if (winding === 0) boundary.delete(key);
-    else boundary.set(key, winding);
+    const delta: number = a < b ? 1 : -1;
+    if (boundaryNum !== null) {
+      const key: number = a < b ? a * stride + b : b * stride + a;
+      const winding: number = (boundaryNum.get(key) ?? 0) + delta;
+      if (winding === 0) boundaryNum.delete(key);
+      else boundaryNum.set(key, winding);
+    } else {
+      const key: string = a < b ? `${a},${b}` : `${b},${a}`;
+      const winding: number = (boundaryStr!.get(key) ?? 0) + delta;
+      if (winding === 0) boundaryStr!.delete(key);
+      else boundaryStr!.set(key, winding);
+    }
   }
   for (let i: number = 0; i < triangles.length; i += 3) {
     const a: number = weld(triangles[i]!);
@@ -97,5 +108,5 @@ export function hasDirectedCycle(
     edge(b, c);
     edge(c, a);
   }
-  return boundary.size === 0;
+  return (boundaryNum !== null ? boundaryNum.size : boundaryStr!.size) === 0;
 }

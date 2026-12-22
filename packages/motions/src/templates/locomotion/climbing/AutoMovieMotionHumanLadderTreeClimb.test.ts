@@ -11,19 +11,26 @@ const location = {
 } as const;
 
 test("ladder and tree climbs bind one climb operand over the authored duration", () => {
+  const standardHolds = { prefix: "rung", rails: ["leftRail", "rightRail"] } as const;
   const access = Climb.climbLadderAccess({
     ladder: "ladder",
     rungs: 3,
     landing: { prop: "deck", point: "top" },
+    holds: standardHolds,
+    lead: "right",
+    facing: 35,
+    grips: "rungs",
     seconds: 16,
   });
   const holds = { prefix: "bar", rails: ["west", "east"] } as const;
-  const ladder = Climb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12, holds, lead: "left", facing: 12 });
+  const ladder = Climb.climbLadder({
+    ladder: "ladder", rungs: 3, seconds: 12, holds, lead: "left", facing: 12, grips: "rungs",
+  });
   const tree = Climb.climbTree({ tree: "tree", to: 0, seconds: 12 });
 
   for (const [play, expectedRoute, seconds] of [
     [access, { type: "ladder", ladder: "ladder", rungs: 3, landing: { prop: "deck", point: "top" },
-      holds: { prefix: "rung", rails: ["leftRail", "rightRail"] }, lead: "right", facing: 35, grips: "rungs" }, 16],
+      holds: standardHolds, lead: "right", facing: 35, grips: "rungs" }, 16],
     [ladder, { type: "ladder", ladder: "ladder", rungs: 3, holds, lead: "left", facing: 12, grips: "rungs" }, 12],
     [tree, { type: "branches", tree: "tree", to: 0 }, 12],
   ] as const) {

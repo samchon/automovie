@@ -10,7 +10,7 @@ export function validatePlantingNumeric(
   exclusive: boolean,
   max: number,
 ): void {
-  if (!Number.isFinite(value) || (exclusive ? value <= min : value < min) || value > max)
+  if ((exclusive ? value <= min : value < min) || value > max)
     out.push(
       "range",
       path,

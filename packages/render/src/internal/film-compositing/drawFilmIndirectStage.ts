@@ -10,6 +10,7 @@ import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "./prepareFilmIndirectProbes";
 import { restoreFilmDestination } from "./restoreFilmDestination";
+import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
  * Measure the shading of one second, then draw the beauty pass with it.
@@ -35,9 +36,14 @@ export function drawFilmIndirectStage(
     return;
   }
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (isDrawn(object))
-      for (const entry of [object.material].flat())
-        applyFilmIndirectPatch(entry, stage.uniforms);
+    if (!isDrawn(object)) return;
+    const material: THREE.Material | THREE.Material[] = object.material;
+    if (Array.isArray(material)) {
+      for (let i: number = 0; i < material.length; ++i)
+        applyFilmIndirectPatch(material[i]!, stage.uniforms);
+    } else {
+      applyFilmIndirectPatch(material, stage.uniforms);
+    }
   });
   const { renderer, scene, camera }: typeof props = props;
   const prior: IFilmIndirectStagePrior = {
@@ -48,20 +54,22 @@ export function drawFilmIndirectStage(
   };
   let failures: unknown[] | undefined;
   try {
-    // 3. The probes, baked again only when their lit state changed.
-    if (shading.probes !== undefined)
-      prepareFilmIndirectProbes(stage, renderer, scene, shading.probes);
-    const occlusion: IAutoMovieFilmShading.IOcclusion | undefined =
-      shading.occlusion;
-    if (occlusion !== undefined)
-      occludeFilmIndirectStage(stage, renderer, scene, camera, occlusion, props);
+    withFrozenSceneMatrices(scene, (): void => {
+      // 3. The probes, baked again only when their lit state changed.
+      if (shading.probes !== undefined)
+        prepareFilmIndirectProbes(stage, renderer, scene, shading.probes);
+      const occlusion: IAutoMovieFilmShading.IOcclusion | undefined =
+        shading.occlusion;
+      if (occlusion !== undefined)
+        occludeFilmIndirectStage(stage, renderer, scene, camera, occlusion, props);
 
-    // 6. The beauty pass with the measured terms on.
-    renderer.setRenderTarget(prior.target);
-    renderer.autoClear = prior.autoClear;
-    stage.uniforms.uFilmProbesOn!.value = shading.probes === undefined ? 0 : 1;
-    stage.uniforms.uFilmOcclusionOn!.value = occlusion === undefined ? 0 : 1;
-    beauty();
+      // 6. The beauty pass with the measured terms on.
+      renderer.setRenderTarget(prior.target);
+      renderer.autoClear = prior.autoClear;
+      stage.uniforms.uFilmProbesOn!.value = shading.probes === undefined ? 0 : 1;
+      stage.uniforms.uFilmOcclusionOn!.value = occlusion === undefined ? 0 : 1;
+      beauty();
+    });
   } catch (error) {
     failures = [error];
   }

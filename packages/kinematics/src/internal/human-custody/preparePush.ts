@@ -32,10 +32,11 @@ export function preparePush(
   const end = times.get(push.end);
   const release = push.release === undefined ? row.interval.end : times.get(push.release);
   const set = push.set === undefined ? start : times.get(push.set);
-  if (set === undefined || start === undefined || end === undefined || release === undefined ||
-      !(row.interval.start <= set && set <= start && start < end && end <= release && release <= row.interval.end))
-    return motionFailure("motion.custody", "timing", carrier, "ordered approach, travel and release",
-      "The handle interval must contain the travel.");
+  if (set !== undefined && start !== undefined && end !== undefined && release !== undefined &&
+      row.interval.start <= set && set <= start && start < end && end <= release && release <= row.interval.end) {
+    // Ordered handle and travel instants.
+  } else return motionFailure("motion.custody", "timing", carrier, "ordered approach, travel and release",
+    "The handle interval must contain the travel.");
   const actor = (time: number) => base(performer, { filmSecond: time, side: time === start ? "right" : "left" });
   const owner = actor(start);
   const final = actor(end);
@@ -44,9 +45,12 @@ export function preparePush(
       new Set(handles.map((h) => h.side)).size !== handles.length)
     return motionFailure("motion.custody", "reference", performer, "one or two distinct hands and a placed route",
       "The operator or handle assignment is missing or ambiguous.");
-  const positive = (n: unknown) => typeof n === "number" && n >= 0 && Number.isFinite(n);
-  if (resistance.type === "force" ? !positive(resistance.newtons) :
-    !positive(resistance.coefficient) || !positive(typeof resistance.load === "number" ? resistance.load : resistance.load.share))
+  const validNonNeg = (n: number) => n >= 0;
+  const resistanceValid = resistance.type === "force"
+    ? validNonNeg(resistance.newtons)
+    : typeof resistance.coefficient === "number" && validNonNeg(resistance.coefficient) &&
+      validNonNeg(typeof resistance.load === "number" ? resistance.load : resistance.load.share);
+  if (!resistanceValid)
     return motionFailure("motion.custody", "range", carrier, "finite nonnegative resistance and load",
       "The carrier resistance is unresolved or invalid.");
   const from = owner.root.position;
@@ -92,15 +96,20 @@ export function preparePush(
     const diameter = !palm && surface?.symmetry === "round" ? surface.aperture : undefined;
     const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, diameter,
       palm || surface?.symmetry === "none");
-    if (rig.human && !selected) {
+    if (rig.human && selected.status === "missingEvidence") {
+      return motionFailure("motion.custody", "reference", selected.target, "complete articulated bones for handle wrap",
+        selected.reason);
+    }
+    if (rig.human && selected.status === "undecided") {
       const relative = (pose: Frame, root: Frame) => Rigid.prepareRelative(root)(Rigid.prepareCompose(pose)(local)).position;
       const point = (v: Frame["position"]) => [v.x, v.y, v.z].map((n) => n.toFixed(3)).join(", ");
       return motionFailure("motion.custody", "reach", site, "one wrap throughout travel",
-        `The ${side} arm cannot maintain the handle at (${point(relative(entry, owner.root))}) to (${point(relative(arrival, final.root))}) m in the actor frame.`);
+        `The ${side} arm cannot maintain the handle at (${point(relative(entry, owner.root))}) to (${point(relative(arrival, final.root))}) m in the actor frame (${selected.reason}).`);
     }
-    const handle = selected?.handle ?? local;
+    const handle = selected.status === "admitted" ? selected.handle : local;
     if (set < start) {
-      const approach = prepareApproach(context, side, set, start, Rigid.prepareCompose(entry)(handle), owner, selected?.poses[0]);
+      const approach = prepareApproach(context, side, set, start, Rigid.prepareCompose(entry)(handle), owner,
+        selected.status === "admitted" ? selected.poses[0] : undefined);
       if (!approach.success) return approach;
     }
     context.arms.push({ performer, action, side, start, end: release, site: palm ? "palm" : undefined,

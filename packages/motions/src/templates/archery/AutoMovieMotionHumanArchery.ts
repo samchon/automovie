@@ -242,7 +242,11 @@ export namespace AutoMovieMotionHumanArchery {
                       name: "liftOff" as const,
                       length: p.liftOff ?? {
                         type: "aimed" as const,
-                        reach: { type: "frames" as const, from: site, to: clear },
+                        reach: {
+                          type: "frames" as const,
+                          from: { type: "root" as const, entity: arrow },
+                          to: clear,
+                        },
                         target: 0,
                       },
                     },
@@ -263,7 +267,7 @@ export namespace AutoMovieMotionHumanArchery {
                     {
                       type: "goal",
                       goal: {
-                        effector: { type: "held", prop: arrow, site: site.site },
+                        effector: { type: "held", prop: arrow },
                         target: clear,
                         align: "frame",
                       },

@@ -504,3 +504,202 @@ test("foreign contexts, expired projections, escaped handles, writes, cycles and
   read(db, access);
   assert.equal(count, 1);
 });
+
+test("re-entrant read-only run records cross-query dependencies and opaque queries track invalidation and eviction", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 1_000_000 });
+  try {
+    assert.ok(db.submit("", [program("a", "first"), program("b", "other")]).success);
+    const binding = db.bind("", []);
+    let innerCalls = 0;
+    let opaqueCalls = 0;
+    const inner = query(db, "inner", (ctx, id) => {
+      ++innerCalls;
+      return ctx.member("program", id)?.field("name")?.value ?? "";
+    });
+    const compiled = db.register<string, { readonly read: () => string }, never, "content">({
+      name: "compiledHandle",
+      keying: "content",
+      opaque: true,
+      execute(_ctx, { input }) {
+        ++opaqueCalls;
+        const nested = binding({}, (nestedCtx) => ({ success: true as const, value: inner(nestedCtx, input) }));
+        assert.ok(nested.success);
+        const label = nested.value;
+        return { success: true, value: { read: () => `handle:${label}` } };
+      },
+    });
+    const fetch = (id: string): string => {
+      const result = binding({}, (ctx) => compiled(ctx, { type: "content", input: id }));
+      assert.ok(result.success);
+      return result.value.read();
+    };
+    assert.equal(fetch("a"), "handle:first");
+    assert.equal(fetch("a"), "handle:first");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 1, opaqueCalls: 1 });
+    // Editing unrelated declaration must not re-run inner or opaque query.
+    assert.ok(db.submit("", { update: [program("b", "changed")] }).success);
+    assert.equal(fetch("a"), "handle:first");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 1, opaqueCalls: 1 });
+    // Editing the read declaration re-runs both inner and opaque query via recorded dependency edge.
+    assert.ok(db.submit("", { update: [program("a", "second")] }).success);
+    assert.equal(fetch("a"), "handle:second");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 2, opaqueCalls: 2 });
+  } finally {
+    db.close();
+  }
+});
+
+test("context.specify pre-populates independent child memos with backdating", (): void => {
+  const db: IDatabase = createDatabase();
+  let childExecutions = 0;
+  let consumerExecutions = 0;
+  try {
+    assert.ok(db.submit("", [program("pair", "left:right")]).success);
+    const child = db.register<string, string, never, "content">({
+      name: "specified.part",
+      keying: "content",
+      execute() {
+        ++childExecutions;
+        return { success: true, value: "fallback" };
+      },
+    });
+    const parse = db.register<string, boolean, never, "content">({
+      name: "specified.parse",
+      keying: "content",
+      execute(ctx, { input }) {
+        const raw = ctx.member("program", input)?.field("name")?.value ?? "";
+        const [left = "", right = ""] = raw.split(":");
+        ctx.specify!("specified.part", `${input}:left`, { success: true, value: left });
+        ctx.specify!("specified.part", `${input}:right`, { success: true, value: right });
+        return { success: true, value: true };
+      },
+    });
+    const consumeLeft = db.register<string, string, never, "content">({
+      name: "specified.consumeLeft",
+      keying: "content",
+      execute(ctx, { input }) {
+        ++consumerExecutions;
+        parse(ctx, { type: "content", input });
+        const part = child(ctx, { type: "content", input: `${input}:left` });
+        return part.success ? { success: true, value: part.value.toUpperCase() } : part;
+      },
+    });
+    assert.equal(read(db, (ctx) => consumeLeft(ctx, { type: "content", input: "pair" }).value), "LEFT");
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:right" }).value), "right");
+    assert.deepEqual({ childExecutions, consumerExecutions }, { childExecutions: 0, consumerExecutions: 1 });
+
+    // Edit ONLY the right half: parse re-runs and specifies both halves,
+    // left backdates unchanged so childExecutions stays 0 and right updates cleanly!
+    assert.ok(db.submit("", { update: [program("pair", "left:updated")] }).success);
+    assert.equal(read(db, (ctx) => parse(ctx, { type: "content", input: "pair" }).value), true);
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:right" }).value), "updated");
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:left" }).value), "left");
+    assert.equal(childExecutions, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test("opt-in cycle queries converge to a fixpoint, track flattened dependencies and refuse non-convergence", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    assert.ok(db.submit("", [program("limit", "3"), program("other", "v1")]).success);
+    let headRuns = 0;
+    const stepA: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.a",
+      keying: "content",
+      cycle: {
+        initial: () => ({ success: true, value: 0 }),
+        maxIterations: 16,
+      },
+      execute(ctx, { input }) {
+        ++headRuns;
+        const cap = Number(ctx.member("program", input)?.field("name")?.value ?? "0");
+        const b = stepB(ctx, { type: "content", input });
+        if (!b.success) return b;
+        return { success: true, value: Math.min(cap, b.value + 1) };
+      },
+    });
+    const stepB: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.b",
+      keying: "content",
+      execute(ctx, { input }) {
+        const a = stepA(ctx, { type: "content", input });
+        return a.success ? { success: true, value: a.value } : a;
+      },
+    });
+    const first = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(first.success && first.value === 3);
+    const runsAfterFirst = headRuns;
+    // Repeated read & unrelated edit reuse converged memo with 0 executions.
+    assert.ok(db.submit("", { update: [program("other", "v2")] }).success);
+    const second = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(second.success && second.value === 3);
+    assert.equal(headRuns, runsAfterFirst);
+    // Editing the input observed inside the cycle invalidates and converges to new fixpoint.
+    assert.ok(db.submit("", { update: [program("limit", "5")] }).success);
+    const third = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(third.success && third.value === 5);
+
+    // Non-converging opt-in cycle refuses cleanly with G2 termination="exhausted" and witness.
+    const diverge: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.diverge",
+      keying: "content",
+      cycle: {
+        initial: () => ({ success: true, value: 0 }),
+        maxIterations: 4,
+      },
+      execute(ctx, { input }) {
+        const prev = diverge(ctx, { type: "content", input });
+        return prev.success ? { success: true, value: prev.value + 1 } : prev;
+      },
+    });
+    const exhausted = db.bind("", [])({}, (ctx) => diverge(ctx, { type: "content", input: "x" }));
+    assert.ok(!exhausted.success);
+    assert.equal(exhausted.errors[0]!.kind, "cycle");
+    assert.equal(exhausted.errors[0]!.termination, "exhausted");
+    assert.equal(exhausted.errors[0]!.witness?.bound, 4);
+  } finally {
+    db.close();
+  }
+});
+
+test("primitive, long-string and interned query inputs stay collision-free and reject non-data keys", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    let calls = 0;
+    const probe = db.register<unknown, number, never, "content">({
+      name: "key.probe",
+      keying: "content",
+      execute: () => ({ success: true, value: ++calls }),
+    });
+    const longText = "x".repeat(200);
+    const inputs: unknown[] = [
+      undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
+      "", "0", "u", "b:1", "n:0", "s:abc", "o:sha256:00", 0n, 42n,
+      longText, { id: 1 }, ["a"],
+    ];
+    const seen = new Set<number>();
+    for (const input of inputs) {
+      const first = read(db, (ctx) => probe(ctx, { type: "content", input }));
+      const second = read(db, (ctx) => probe(ctx, { type: "content", input }));
+      assert.ok(first.success && second.success);
+      assert.equal(second.value, first.value);
+      seen.add(first.value);
+    }
+    assert.equal(seen.size, inputs.length);
+    assert.equal(calls, inputs.length);
+    // Explicit intern key colliding with a primitive tag string must not collide with that string.
+    const interned = read(db, (ctx) => {
+      assert.ok(ctx.intern);
+      const token = ctx.intern("s:abc", { label: "interned" });
+      return probe(ctx, { type: "content", input: token });
+    });
+    assert.ok(interned.success);
+    assert.equal(seen.has(interned.value), false);
+    assert.throws(() => read(db, (ctx) => probe(ctx, { type: "content", input: () => 1 })), /function or symbol/);
+    assert.throws(() => read(db, (ctx) => probe(ctx, { type: "content", input: Symbol("k") })), /function or symbol/);
+  } finally {
+    db.close();
+  }
+});

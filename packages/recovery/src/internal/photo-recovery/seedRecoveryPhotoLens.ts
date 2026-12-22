@@ -46,8 +46,8 @@ export function seedRecoveryPhotoLens(
       h[7]!,
     ];
     const norm: number = Math.hypot(...first, ...second);
-    if (!(norm > 0 &&
-      Number.isFinite(norm)))
+    // Detects arithmetic overflow in the normalized homography column norm.
+    if (norm <= 0 || norm === Infinity)
       throw recoveryPhotoNumericalError("photo-board: unresolved plane columns");
     for (let i: number = 0; i < 3; i++) {
       first[i] = first[i]! / norm;
@@ -95,7 +95,12 @@ export function seedRecoveryPhotoLens(
     0,
     1,
   ];
-  if (!matrix.every(Number.isFinite) || !(matrix[0]! > 0 && matrix[4]! > 0))
+  // Detects arithmetic overflow or nonpositive focal lengths from Cholesky extraction.
+  if (
+    matrix.some((value: number): boolean => Math.abs(value) === Infinity) ||
+    matrix[0]! <= 0 ||
+    matrix[4]! <= 0
+  )
     throw recoveryPhotoNumericalError("photo-board: no positive definite camera metric");
   return { matrix, distortion: policy.model === "brown" ? [0, 0, 0, 0] : null };
 }

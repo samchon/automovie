@@ -14,29 +14,56 @@ export function tieGarmentParticles(
   stiffness: (pair: number) => number,
 ): IGarmentTerm {
   const block: Float64Array = new Float64Array(9);
+  const len: number = pairs.length;
   return {
     energy: (): number => {
       let sum: number = 0;
-      for (const [i, [a, b]] of pairs.entries())
-        for (let k: number = 0; k < 3; ++k)
-          sum += stiffness(i) / 2 * (positions[3 * a + k]! - positions[3 * b + k]!) ** 2;
+      for (let i: number = 0; i < len; ++i) {
+        const pair = pairs[i]!;
+        const a3: number = 3 * pair[0];
+        const b3: number = 3 * pair[1];
+        const halfK: number = stiffness(i) / 2;
+        const dx: number = positions[a3]! - positions[b3]!;
+        const dy: number = positions[a3 + 1]! - positions[b3 + 1]!;
+        const dz: number = positions[a3 + 2]! - positions[b3 + 2]!;
+        sum += halfK * (dx * dx);
+        sum += halfK * (dy * dy);
+        sum += halfK * (dz * dz);
+      }
       return sum;
     },
     force: (gradient): void => {
-      for (const [i, [a, b]] of pairs.entries())
-        for (let k: number = 0; k < 3; ++k) {
-          const slope: number = stiffness(i) * (positions[3 * a + k]! - positions[3 * b + k]!);
-          gradient[3 * a + k]! += slope;
-          gradient[3 * b + k]! -= slope;
-        }
+      for (let i: number = 0; i < len; ++i) {
+        const pair = pairs[i]!;
+        const a3: number = 3 * pair[0];
+        const b3: number = 3 * pair[1];
+        const k: number = stiffness(i);
+        const sx: number = k * (positions[a3]! - positions[b3]!);
+        const sy: number = k * (positions[a3 + 1]! - positions[b3 + 1]!);
+        const sz: number = k * (positions[a3 + 2]! - positions[b3 + 2]!);
+        gradient[a3]! += sx;
+        gradient[b3]! -= sx;
+        gradient[a3 + 1]! += sy;
+        gradient[b3 + 1]! -= sy;
+        gradient[a3 + 2]! += sz;
+        gradient[b3 + 2]! -= sz;
+      }
     },
     stiffen: (add): void => {
-      for (const [i, [a, b]] of pairs.entries()) {
-        for (const k of [0, 4, 8]) block[k] = stiffness(i);
+      for (let i: number = 0; i < len; ++i) {
+        const pair = pairs[i]!;
+        const a: number = pair[0];
+        const b: number = pair[1];
+        const k: number = stiffness(i);
+        block[0] = k;
+        block[4] = k;
+        block[8] = k;
         add(a, a, block);
         add(b, b, block);
-        for (const k of [0, 4, 8]) block[k] = -stiffness(i);
-        add(Math.max(a, b), Math.min(a, b), block);
+        block[0] = -k;
+        block[4] = -k;
+        block[8] = -k;
+        add(a > b ? a : b, a < b ? a : b, block);
       }
     },
   };

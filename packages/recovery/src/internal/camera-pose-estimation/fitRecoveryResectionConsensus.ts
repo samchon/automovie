@@ -61,7 +61,8 @@ export function fitRecoveryResectionConsensus(
               projection.pixel[1] - pixels[at]![1],
             );
       if (error <= policy.maximumReprojectionErrorPx) indices.push(at);
-      cost += Math.min(error, policy.maximumReprojectionErrorPx) ** 2;
+      const clamped: number = Math.min(error, policy.maximumReprojectionErrorPx);
+      cost += clamped * clamped;
     }
     return { indices, cost };
   }

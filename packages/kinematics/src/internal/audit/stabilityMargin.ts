@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath as Geometry, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { rigsOf } from "../performance/retainedRigs";
-import { capturePoint } from "./capturePoint";
 import { humanSignature } from "./humanSignature";
 import { sameFrame } from "./sameFrame";
 import { sameJointFrames } from "./sameJointFrames";
@@ -14,14 +14,13 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
   const t = at.filmSecond;
   const start = t - halfStep;
   const end = t + halfStep;
-  if (!(reader.interval.start <= start && start < t && t < end && end <= reader.interval.end &&
-      pendulumHipHeights > 0 && Number.isFinite(pendulumHipHeights)))
+  if (reader.interval.start > start || start >= t || t >= end || end > reader.interval.end || pendulumHipHeights <= 0)
     return motionFailure("motion.stabilityMargin", "range", subject, "a covered central interval and positive length",
       "A centred velocity cannot be read with the supplied interval or pendulum ratio.");
   const missing = (reason: string) => motionFailure("motion.stabilityMargin", "uncertain", subject,
     "measured hip height, posed masses and both complete soles", reason);
   const rig = rigsOf(reader)?.get(subject);
-  if (!rig?.hipHeight || !(rig.hipHeight > 0)) return missing("No measured neutral hip height.");
+  if (!rig?.hipHeight || rig.hipHeight <= 0) return missing("No measured neutral hip height.");
   if (rig.airborne?.some((span) => span.start < end && start < span.end))
     return missing("The central difference crosses an unsupported flight.");
   // A centred difference uses position continuity. Inspect both limits of
@@ -29,20 +28,28 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
   const bound = MotionEnvelope.of(reader)?.bound(subject, { start, end });
   if (!bound || bound.maximumSpeed === null || !bound.pieces.length)
     return missing("The window has no retained continuous motion enclosure.");
+  function findSubject(performers: readonly Reader.ISubject[]): Reader.ISubject | undefined {
+    for (let i = 0; i < performers.length; ++i) {
+      if (performers[i]!.id === subject) return performers[i]!;
+    }
+    return undefined;
+  }
   const atBoundary = new Map<number, Reader.ISubject>();
-  for (const { filmSecond } of bound.boundaries) {
+  for (let i = 0; i < bound.boundaries.length; ++i) {
+    const { filmSecond } = bound.boundaries[i]!;
     const exact = reader.read({ filmSecond });
     if (!exact.success) return exact;
-    const observed = exact.value.performers.find((p) => p.id === subject);
+    const observed = findSubject(exact.value.performers);
     if (!observed) return missing("No observed pose at a motion boundary.");
     if (filmSecond === start || filmSecond === t || filmSecond === end) atBoundary.set(filmSecond, observed);
     const root = observed.root;
     const joints = worldJoints(observed);
-    for (const side of ["left", "right"] as const) {
-      if (side === "left" ? filmSecond === start : filmSecond === end) continue;
+    for (let s = 0; s < 2; ++s) {
+      const side = s === 0 ? "left" : "right";
+      if (s === 0 ? filmSecond === start : filmSecond === end) continue;
       const limit = reader.read({ filmSecond, side });
       if (!limit.success) return limit;
-      const other = limit.value.performers.find((p) => p.id === subject);
+      const other = findSubject(limit.value.performers);
       if (!other || !sameFrame(root, other.root) || !sameJointFrames(joints, worldJoints(other)))
         return missing("A pose jumps inside the central difference window.");
     }
@@ -53,7 +60,7 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
     if (!row) {
       const sample = reader.read(instant);
       if (!sample.success) return sample;
-      row = sample.value.performers.find((p) => p.id === subject);
+      row = findSubject(sample.value.performers);
     }
     if (!row) return missing("The pose is unavailable at " + instant.filmSecond + ".");
     const pose = humanSignature(row, rig);
@@ -65,12 +72,15 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
   const left = middle.pose.sockets("Left");
   const right = middle.pose.sockets("Right");
   if (!left || !right) return missing("A heel, ball or toe site is missing.");
-  const hull = Geometry.prepareConvexHull2D()([...left, ...right]);
-  if (hull.length < 3) return missing("The feet do not span a support area.");
   const velocity = V.scale(V.subtract(poses[2]!.center, poses[0]!.center), 1 / (2 * halfStep));
-  const point = capturePoint(middle.center, velocity, rig.hipHeight * pendulumHipHeights);
-  if (!point) return missing("The extrapolated centre of mass is unrepresentable.");
-  const distance = Geometry.prepareNearestHullEdge(hull)(point).distance;
-  if (!Number.isFinite(distance)) return missing("The support distance is unrepresentable.");
-  return { success: true, value: Geometry.preparePointInHull(hull)(point) ? distance : -distance };
+  const resolved = Balance.resolveCapturePoint({
+    center: middle.center,
+    velocity,
+    floor: middle.center.y,
+    pendulumLength: rig.hipHeight * pendulumHipHeights,
+  });
+  if (!resolved.success) return missing("The extrapolated centre of mass is unrepresentable.");
+  const evaluated = Balance.evaluateSupportMargin(resolved.value.capturePoint, [...left, ...right], 0);
+  if (evaluated.hull.length < 3) return missing("The feet do not span a support area.");
+  return { success: true, value: evaluated.margin };
 };

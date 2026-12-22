@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 
 /**
  * Fits a millimetre polyline within tolerance and a span budget.
@@ -34,7 +35,11 @@ export function fitRecoveryBezierPolyline(
     last: number,
     parameters: readonly number[],
   ) => void,
-): IAutoMovieResult<IAutoMoviePolylineFit, IAutoMovieRecoveryError.IAdmission, IAutoMoviePolylineFit | null> {
+): IAutoMovieResult<
+  IAutoMoviePolylineFit,
+  IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+  IAutoMoviePolylineFit | null
+> {
   function refuse(
     path: string,
     value: unknown,
@@ -115,8 +120,14 @@ export function fitRecoveryBezierPolyline(
     };
   }
   function retain(
-    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>,
-  ): IAutoMovieResult.IFailure<IAutoMoviePolylineFit | null, IAutoMovieRecoveryError.IAdmission> {
+    failure: IAutoMovieResult.IFailure<
+      null,
+      IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided
+    >,
+  ): IAutoMovieResult.IFailure<
+    IAutoMoviePolylineFit | null,
+    IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided
+  > {
     return { ...failure, value: spans.length === 0 ? null : value(false) };
   }
   function tangent(at: number): AutoMovieVector3Tuple | null {
@@ -160,7 +171,22 @@ export function fitRecoveryBezierPolyline(
   }
   while (work.length > 0) {
     if (spans.length + work.length > input.maxSpans)
-      return retain(refuse("$input.maxSpans", { required: spans.length + work.length, limit: input.maxSpans }, "Fitted span budget exhausted"));
+      return retain(
+        undecidedRecoveryFinding(
+          "$input.maxSpans",
+          {
+            termination: "exhausted",
+            residual: polylineUpperEstimateMm,
+            bound: input.toleranceMm,
+            required: spans.length + work.length,
+            limit: input.maxSpans,
+            unit: "spans",
+          },
+          "A fitted cubic curve within the declared span budget.",
+          "Fitted span budget exhausted",
+          "Increase maxSpans or relax toleranceMm before retrying the path.",
+        ),
+      );
     const job: (typeof work)[number] = work.pop()!;
     const p: AutoMovieVector3Tuple[] = points.slice(job.first, job.last + 1);
     const u: number[] = [0];

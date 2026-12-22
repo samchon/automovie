@@ -5,7 +5,6 @@ import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieCompilerSelection,
   IAutoMovieMotionPerformance as Performance,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -25,10 +24,10 @@ export function prepareSnapshot(
   context: Context,
   selection: IAutoMovieCompilerSelection<"performance">,
   clock: ReturnType<typeof registerPhaseClock>,
-  demand: Reader.IRequest,
   facts?: IClockFacts,
   list?: ICallList,
   releaseOnly: boolean = false,
+  onlyPerformers?: readonly string[],
 ): IAutoMovieResult<IPerformanceSnapshot, Registry.IRelative<string>, null> {
   const timing: ReturnType<typeof readTiming> = readTiming(context, selection, clock, facts, list);
   if (!timing.success) return { ...timing, value: null };
@@ -44,7 +43,7 @@ export function prepareSnapshot(
     while (path.length && !context.member(subject.target, subject.id, path)) path.pop();
     return { ...subject, scope: path };
   }
-  const ids: readonly string[] = demand.performers ?? timing.value.performers;
+  const ids: readonly string[] = onlyPerformers ?? timing.value.performers;
   const dependencies = new Set(ids);
   const gazes = scheduleGazes(releaseOnly ? [] : root.field("gazes")?.value ?? [],
     timing.value.interval, timing.value.humans ?? [], (id) => rows.named(id)?.child("seed")?.value);
@@ -62,9 +61,9 @@ export function prepareSnapshot(
   function declarations(): IPerformanceSnapshot["props"] {
     if (!releaseOnly) return root.field("props")?.value ?? [];
     for (const id of round) targets.add(id);
-    const rows = root.child("props");
+    const propRows = root.child("props");
     return launchProps(new Set(ids), targets, (index) => {
-      const row = rows?.child(index);
+      const row = propRows?.child(index);
       return row && {
         id: row.child("id")!.value, holder: row.child("held")?.child("subject")?.value,
         get value() { return row.value; },
@@ -78,9 +77,11 @@ export function prepareSnapshot(
     const dressing = subjectAt(soft.cloth.dressing, "prop", row.id);
     return { ...row, soft: { ...soft, cloth: { ...soft.cloth, dressing } } };
   });
-  const propIds = new Set(props.map((row) => row.id));
+  const propIds = new Set<string>();
+  for (let i = 0; i < props.length; ++i) propIds.add(props[i]!.id);
   let launches = false;
-  for (const { row, parts } of timing.value.humans ?? []) for (const [index, part] of parts.entries()) {
+  for (const { row, parts } of timing.value.humans ?? []) for (let index = 0; index < parts.length; ++index) {
+    const part = parts[index]!;
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
         part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" ||
@@ -114,8 +115,25 @@ export function prepareSnapshot(
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
   const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
-  const answered = new Set(timing.value.humans?.map((item) => item.force?.external));
-  const forces = releaseOnly ? [] : (root.field("forces")?.value ?? []).filter((_, index) => !answered.has(index));
+  let forces: IPerformanceSnapshot["forces"] = [];
+  if (!releaseOnly) {
+    const rawForces = root.field("forces")?.value;
+    if (rawForces?.length) {
+      const answered = new Set<number | undefined>();
+      for (const item of timing.value.humans ?? []) {
+        if (item.force?.external !== undefined) answered.add(item.force.external);
+      }
+      if (answered.size) {
+        const filtered: IPerformanceSnapshot["forces"][number][] = [];
+        for (let i = 0; i < rawForces.length; ++i) {
+          if (!answered.has(i)) filtered.push(rawForces[i]!);
+        }
+        forces = filtered;
+      } else {
+        forces = rawForces;
+      }
+    }
+  }
   for (const window of simulations)
     if (window.kind !== "kinematic")
       for (const subject of Object.keys(window.subjects)) domainActors.add(subject);
@@ -149,8 +167,6 @@ export function prepareSnapshot(
       names.add("stature");
       measures.set(subject, names);
     }
-  for (const { subject, names } of demand.measures ?? [])
-    measures.set(subject, new Set([...(measures.get(subject) ?? []), ...names]));
   const humans = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
@@ -175,13 +191,9 @@ export function prepareSnapshot(
       pose: row.child("pose")?.value,
       profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
-      skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,
+      skins: undefined,
     });
   }
-  for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.mass ?? []), ...(demand.keypoints ?? []), ...(demand.polygon ?? []),
-    ...(demand.measures ?? []).map((measure) => measure.subject), ...(demand.frames ?? []).map((frame) => frame.performer)])
-    if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
-      "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {
     selection, releaseOnly, timing: { ...timing.value, humans }, performers,
     ...(gazes.value.length && { gazes: gazes.value }),

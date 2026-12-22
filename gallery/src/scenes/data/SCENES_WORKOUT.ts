@@ -813,7 +813,7 @@ function crossBodyStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Ac
 
 const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
   enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
-  peak: { duration: 0.3, angles: { leftShoulder: [0, 0, 12], rightShoulder: [0, 0, 12] } },
+  peak: { duration: 0.3, angles: { leftShoulder: [12, 0, 0], rightShoulder: [12, 0, 0] } },
   leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
 };
 
@@ -1259,7 +1259,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rest: PRESS_REST,
           tempo: { eccentricDuration: 1, bottomPauseDuration: 0, concentricDuration: 1 },
         }),
-        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
+        act("pickUp", { prop: "pressBar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
         act("benchPress", {
           count: 2,
           on: { kind: "prop", subject: "bench", point: "surface" },
@@ -1539,6 +1540,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         // A chin-up is the pull-up on the underhand grip.
         act("pullUp", {
           bar: { type: "site", entity: "barS", site: "bar" },
+          width: 0.4,
           count: 3,
           grip: "underhand",
           out: 0.8,
@@ -1553,6 +1555,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("tai", "f1", 0.8, 0, 0, [
         act("hangingKneeRaise", {
           bar: { type: "site", entity: "barT", site: "bar" },
+          width: 0.6,
           count: 4,
           mount: { reach: 0.4, lift: 0.3 },
           out: 0.5,
@@ -1606,6 +1609,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           forward: 0.3,
           settle: 0.4,
           hold: 0.1,
+          footrests: true,
         }),
         act("rowing", {
           on: "erg", seat: "seat", feet: { left: "leftFoot", right: "rightFoot" },
@@ -1621,6 +1625,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           forward: 0.3,
           settle: 0.4,
           hold: 0.1,
+          footrests: true,
         }),
         act("cycling", {
           count: 3, ready: 0.8, period: 1,

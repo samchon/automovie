@@ -11,11 +11,15 @@ export function pinhole(input: IAutoMovieInspectionCamera.IProjectionIdentity): 
     return refuse("film.pinhole", "optics", ["projection"], input, "A finite rigid perspective camera",
       "The applied matrices cannot be represented by a pinhole.", "Supply the actual perspective view and raster.");
   }
-  if (!(Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0 &&
-    v.length === 16 && p.length === 16 && v.every(Number.isFinite) && p.every(Number.isFinite) &&
-    p[0]! > 0 && p[5]! > 0 && p[11] === -1 && p[14] !== 0 && v[15] === 1) ||
-    [1, 2, 3, 4, 6, 7, 12, 13, 15].some((i: number): boolean => p[i] !== 0) ||
-    [3, 7, 11].some((i: number): boolean => v[i] !== 0)) return fail();
+  if (
+    Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0 &&
+    v.length === 16 && p.length === 16 &&
+    p[0]! > 0 && p[5]! > 0 && p[11] === -1 && p[14] !== 0 && v[15] === 1 &&
+    ![1, 2, 3, 4, 6, 7, 12, 13, 15].some((i: number): boolean => p[i] !== 0) &&
+    ![3, 7, 11].some((i: number): boolean => v[i] !== 0)
+  ) {
+    // Structural perspective matrix preconditions hold.
+  } else return fail();
   function column(i: number): IAutoMovieVector3 {
     return { x: v[i]!, y: -v[i + 1]!, z: -v[i + 2]! };
   }
@@ -37,7 +41,14 @@ export function pinhole(input: IAutoMovieInspectionCamera.IProjectionIdentity): 
   const fy: number = height * (p[5]! / 2);
   const cx: number = width * ((1 - p[8]!) / 2);
   const cy: number = height * ((1 + p[9]!) / 2);
-  if (![fx, fy, cx, cy].every(Number.isFinite) || !(fx > 0 && fy > 0)) return fail();
-  return { success: true, value: { fx, fy, cx, cy, translation: column(12),
-    rotation: AutoMovieGeometryMath.quaternionFromBasis(x, y, z) } };
+  // Reject own-arithmetic overflow on computed pinhole focal lengths and principal point.
+  if (
+    fx > 0 && fx < Infinity &&
+    fy > 0 && fy < Infinity &&
+    Math.abs(cx) < Infinity &&
+    Math.abs(cy) < Infinity
+  )
+    return { success: true, value: { fx, fy, cx, cy, translation: column(12),
+      rotation: AutoMovieGeometryMath.quaternionFromBasis(x, y, z) } };
+  return fail();
 }

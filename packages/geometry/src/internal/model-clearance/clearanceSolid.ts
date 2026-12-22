@@ -23,8 +23,17 @@ export function clearanceSolid(
       min[key] = Math.min(min[key], point[key]);
       max[key] = Math.max(max[key], point[key]);
     }
-  if (!(core.radius >= 0 && core.radius < Infinity &&
-    [min.x, min.y, min.z, max.x, max.y, max.z].every(Number.isFinite)))
+  // Own solid frame transform can overflow binary64 on extreme placements.
+  if (
+    core.radius < 0 ||
+    core.radius === Infinity ||
+    Math.abs(min.x) === Infinity ||
+    Math.abs(min.y) === Infinity ||
+    Math.abs(min.z) === Infinity ||
+    Math.abs(max.x) === Infinity ||
+    Math.abs(max.y) === Infinity ||
+    Math.abs(max.z) === Infinity
+  )
     throw new RangeError(`Unrepresentable clearance solid on ${name}`);
   // Model forms store their solid in form-local coordinates. Keep the box
   // transform as well as its corners for exact separating-axis sweeps.

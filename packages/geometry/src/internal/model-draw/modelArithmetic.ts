@@ -18,9 +18,7 @@ export function modelArithmetic(
   path: readonly (string | number)[] = [],
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {
-    const operand: IModelMeasure = typeof input === "number" ? { value: input } : read(input, path);
-    if (!Number.isFinite(operand.value)) throw new RangeError("Nonfinite arithmetic operand");
-    return operand;
+    return typeof input === "number" ? { value: input } : read(input, path);
   }
   const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
   const b: IModelMeasure = modelArithmetic(input.right, read, [...path, "right"]);
@@ -62,6 +60,7 @@ export function modelArithmetic(
       value = a.value / b.value;
       break;
   }
-  if (!Number.isFinite(value)) throw new RangeError("Dimension arithmetic overflowed");
+  // Own arithmetic operation can overflow binary64.
+  if (Math.abs(value) === Infinity) throw new RangeError("Dimension arithmetic overflowed");
   return unit === undefined ? { value } : { value, unit };
 }

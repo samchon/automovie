@@ -87,7 +87,12 @@ export function observeRecoveryImages(
     const { rgb, threshold }: IAutoMovieRecoveryImageInput["background"] =
       input.background;
     if (
-      !rgb.every((value: number): boolean => value >= 0 && value <= 255) ||
+      rgb[0] < 0 ||
+      rgb[0] > 255 ||
+      rgb[1] < 0 ||
+      rgb[1] > 255 ||
+      rgb[2] < 0 ||
+      rgb[2] > 255 ||
       threshold <= 0 ||
       threshold > 255
     )
@@ -111,7 +116,9 @@ export function observeRecoveryImages(
       names.set(view.id, (names.get(view.id) ?? 0) + 1);
     const charts: (IAutoMovieRecoveryImageChartPreparation.IResult | undefined)[] = [];
     let pixels: number = 0;
-    for (const [index, view] of input.views.entries()) {
+    for (let index: number = 0; index < input.views.length; index++) {
+      const view: IAutoMovieRecoveryImageInput["views"][number] =
+        input.views[index]!;
       const path: string = `$input.views[${index}]`;
       if (view.width < 1 || view.height < 1) {
         record(
@@ -166,7 +173,9 @@ export function observeRecoveryImages(
       blueForeground[value] = Math.abs(value - blue) >= threshold ? 1 : 0;
     }
     let retained: number = 0;
-    scan: for (const [index, view] of input.views.entries()) {
+    scan: for (let index: number = 0; index < input.views.length; index++) {
+      const view: IAutoMovieRecoveryImageInput["views"][number] =
+        input.views[index]!;
       const chart: IAutoMovieRecoveryImageChartPreparation.IResult | undefined = charts[index];
       if (chart === undefined) continue;
       if (pollRecoveryCancellation(cancellation))
@@ -174,17 +183,24 @@ export function observeRecoveryImages(
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
       const path: string = `$input.views[${index}]`;
+      const width: number = view.width;
+      const height: number = view.height;
+      const rgb8 = view.rgb8;
+      const camera: typeof view.camera = view.camera;
+      const pitch: number = camera.pixelPitchMm;
+      const ppX: number = camera.principalPointPx[0];
+      const ppY: number = camera.principalPointPx[1];
       let previousRow: number | undefined;
-      for (let row: number = 0; row < view.height; row++) {
-        let first: number = view.width,
+      for (let row: number = 0; row < height; row++) {
+        let first: number = width,
           last: number = -1,
           count: number = 0;
-        for (let column: number = 0; column < view.width; column++) {
-          const at: number = 3 * (row * view.width + column);
+        let at: number = 3 * row * width;
+        for (let column: number = 0; column < width; column++, at += 3) {
           if (
-            !redForeground[view.rgb8[at]] &&
-            !greenForeground[view.rgb8[at + 1]] &&
-            !blueForeground[view.rgb8[at + 2]]
+            redForeground[rgb8[at]!] === 0 &&
+            greenForeground[rgb8[at + 1]!] === 0 &&
+            blueForeground[rgb8[at + 2]!] === 0
           )
             continue;
           if (count === 0) first = column;
@@ -194,9 +210,9 @@ export function observeRecoveryImages(
         if (count === 0) continue;
         if (
           row === 0 ||
-          row + 1 === view.height ||
+          row + 1 === height ||
           first === 0 ||
-          last + 1 === view.width
+          last + 1 === width
         ) {
           record(
             `${path}.rows[${row}]`,
@@ -224,15 +240,13 @@ export function observeRecoveryImages(
           );
           continue scan;
         }
-        const camera: typeof view.camera = view.camera;
-        const pitch: number = camera.pixelPitchMm;
-        const yMm: number = (camera.principalPointPx[1] - row - 0.5) * pitch;
-        const lowerMm: number = (first - camera.principalPointPx[0]) * pitch;
-        const upperMm: number = (last + 1 - camera.principalPointPx[0]) * pitch;
+        const yMm: number = (ppY - row - 0.5) * pitch;
+        const lowerMm: number = (first - ppX) * pitch;
+        const upperMm: number = (last + 1 - ppX) * pitch;
         const measured: (typeof rows)[number] = { yMm, lowerMm, upperMm };
         const refused: ReturnType<typeof chart.checkRow> = chart.checkRow(
           measured,
-          rows.at(-1),
+          rows.length > 0 ? rows[rows.length - 1] : undefined,
           row,
         );
         if (refused !== null) {

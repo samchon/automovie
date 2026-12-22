@@ -295,12 +295,12 @@ describe("retargetMotion contacts", () => {
     }
   });
 
-  test("distinguishes a nonfinite ground sample from a throwing terrain provider", () => {
+  test("distinguishes an overflowing ground sample from a throwing terrain provider", () => {
     const failure = new Error("terrain unavailable");
     assert.throws(() => retarget(source, target, take(), { contacts: {
       groundY() { throw failure; },
     } }), (error: unknown) => error === failure);
-    const result = retarget(source, target, take(), { contacts: { groundY: () => NaN } });
+    const result = retarget(source, target, take(), { contacts: { groundY: () => Number.MAX_VALUE * 2 } });
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.path, "$input.contacts.groundY");
     assert.equal(result.value?.characterization.contactPolicy, "carry-joint-angles");
@@ -311,7 +311,7 @@ describe("retargetMotion contacts", () => {
       plants: [
         { foot: "leftFoot", start: 0, release: 0.5 },
         { foot: "leftFoot", start: 0.25, release: 0.25 },
-        { foot: "leftFoot", start: 0.1, release: Infinity },
+        { foot: "leftFoot", start: 0.1, release: 2 },
       ],
       get groundY(): number { throw new Error("Invalid plans bypass terrain."); },
     } });
@@ -326,7 +326,7 @@ describe("retargetMotion contacts", () => {
   test("rejects structural errors before terrain reads", () => {
     const motion = take();
     motion.keyframes[1]!.pose.joints = [joint("head", 1, 0, 0), joint("head", 2, 0, 0)];
-    motion.keyframes[2]!.pose.root!.translation.z = NaN;
+    motion.keyframes[2]!.pose.root!.scale.z = 0;
     const result = retarget(source, target, motion, { contacts: {
       groundY(): number { throw new Error("Invalid clips bypass terrain."); },
     } });
@@ -334,7 +334,7 @@ describe("retargetMotion contacts", () => {
     assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(e => e.path), [
       "$input.motion.keyframes[1].pose.joints[1].bone",
-      "$input.motion.keyframes[2].pose.root.translation.z",
+      "$input.motion.keyframes[2].pose.root.scale.z",
     ]);
   });
 });

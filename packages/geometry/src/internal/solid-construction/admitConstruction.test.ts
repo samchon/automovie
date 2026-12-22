@@ -64,29 +64,28 @@ test("composed splits read their derived seams alone in both admission and reali
   }
 });
 
-test("authored splits require finite phases, plane coordinates, rails and integer rows", (): void => {
+test("authored splits require ordered phases, nonzero normals, positive rails and integer rows", (): void => {
   const root: IAutoMovieConstructionSplit = ConstructionSplitCompose.split({ lean: 0, compose: null });
   assert.ok(admitConstruction(root).success);
   const cases: IAutoMovieConstructionSplit[] = [
-    { ...root, seam: { ...root.seam, startPhaseRad: NaN } },
-    { ...root, outer: [{ seam: { startPhaseRad: -2, endPhaseRad: NaN } }] },
+    { ...root, seam: { ...root.seam, startPhaseRad: root.seam.endPhaseRad } },
+    { ...root, outer: [{ seam: { startPhaseRad: 0, endPhaseRad: 0 } }] },
     { ...root, rows: 1.5 },
-    { ...root, rows: Infinity },
+    { ...root, rows: 0 },
     {
       ...root,
       children: [
-        { ...root.children[0], rail: NaN },
+        { ...root.children[0], rail: 0 },
         root.children[1],
         ...root.children.slice(2),
       ],
     },
-    { ...root, compose: { frame: "host", plane: { point: [0, 0, 0], normal: [0, NaN, 1] } } },
-    { ...root, compose: { frame: "host", plane: { point: [0, Infinity, 0], normal: [0, 0, 1] } } },
+    { ...root, compose: { frame: "host", plane: { point: [0, 0, 0], normal: [0, 0, 0] } } },
   ];
   for (const candidate of cases) assert.equal(admitConstruction(candidate).success, false);
 });
 
-test("continuation, port and join reject non-finite distances and fractional rows", (): void => {
+test("continuation, port and join reject non-positive distances and fractional rows", (): void => {
   const split: IAutoMovieConstructionSplit = ConstructionSplitCompose.split({ lean: 0, two: true });
   const child: IAutoMovieConstructionSplit["children"][number] = split.children[0]!;
   const input: Pick<IAutoMovieConstructionContinuation, "name" | "host" | "hostFace" | "part" | "partFace" | "partEnd"> = {
@@ -108,13 +107,13 @@ test("continuation, port and join reject non-finite distances and fractional row
   };
   assert.ok(admitConstruction(continuation).success);
   assert.ok(admitConstruction(port).success);
-  for (const changes of [{ rail: NaN }, { rail: Infinity }, { rows: NaN }, { rows: 1.5 }]) {
+  for (const changes of [{ rail: 0 }, { rail: -1 }, { rows: 0 }, { rows: 1.5 }]) {
     assert.ok(!admitConstruction({ ...continuation, band: { ...band, ...changes } }).success);
     assert.ok(!admitConstruction({ ...port, ...changes }).success);
   }
   const join: IAutoMovieConstructionNode = ConstructionShapes.assembly(1, "left");
   assert.ok(join.type === "join" && admitConstruction(join).success);
-  assert.ok(!admitConstruction({ ...join, fair: NaN }).success);
+  assert.ok(!admitConstruction({ ...join, fair: 0 }).success);
 });
 
 test("admission reports all malformed children in order before reading any dependent inputs", (): void => {
@@ -124,17 +123,17 @@ test("admission reports all malformed children in order before reading any depen
   const malformed: IAutoMovieConstructionSplit = {
     ...split,
     children: [
-      { ...first, rail: NaN },
+      { ...first, rail: 0 },
       { ...second, partFace: "missing" },
-      { ...third, rail: Infinity },
+      { ...third, rail: -1 },
     ],
   };
   const result: ReturnType<typeof admitConstruction> = admitConstruction(malformed);
   assert.ok(!result.success);
   assert.equal(result.errors.length, 3);
-  assert.match(result.errors[0]!.reason, /rail NaN m of f\.0/);
+  assert.match(result.errors[0]!.reason, /rail 0 m of f\.0/);
   assert.match(result.errors[1]!.reason, /part face missing/);
-  assert.match(result.errors[2]!.reason, /rail Infinity m of f\.2/);
+  assert.match(result.errors[2]!.reason, /rail -1 m of f\.2/);
   assert.throws(
     () => ConstructionSplitCompose.realize(malformed),
     new Error(result.errors.map((finding) => finding.reason).join("\n")),

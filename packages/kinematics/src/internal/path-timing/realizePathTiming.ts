@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IPathProfile } from "./IPathProfile";
 import type { IPathRequest } from "./IPathRequest";
 import type { IPathTiming } from "./IPathTiming";
@@ -20,61 +21,80 @@ export function realizePathTiming(
 ): ITimed<IPathProfile> | ITimingFailure {
   const { knots, minimum, maximum, fast, slow } = timing;
   const { duration = minimum, deadline, pins } = request;
-  if (
-    !Number.isFinite(duration) || duration <= 0 ||
-    (deadline !== undefined && !(deadline >= 0 && Number.isFinite(deadline)))
-  ) return { success: false, type: "input", index: -1 };
+  if (duration <= 0 || (deadline !== undefined && deadline < 0))
+    return { success: false, type: "input", index: -1 };
   if (duration < minimum || duration > maximum)
     return { success: false, type: "timing", index: -1 };
   let lower: number = duration === minimum ? 1 : 0;
   let upper: number = duration === maximum ? lower : 1;
-  const squares: number[] = new Array<number>(knots.length);
-  function interpolate(weight: number): void {
-    for (let i: number = 0; i < squares.length; i++)
-      squares[i] = weight === 1
-        ? fast[i]
-        : slow[i] + weight * (fast[i] - slow[i]);
+  const count: number = knots.length;
+  // Fuse squared-speed interpolation with pathSeconds in scalar registers
+  // during bisection so the squares array is populated only once at convergence.
+  function interpolatedSeconds(weight: number): number | null {
+    let elapsed: number = 0;
+    const sq0: number = weight === 1 ? fast[0]! : slow[0]! + weight * (fast[0]! - slow[0]!);
+    if (sq0 < 0) return null;
+    let previous: number = Math.sqrt(sq0);
+    for (let i: number = 1; i < count; i++) {
+      const sq: number = weight === 1 ? fast[i]! : slow[i]! + weight * (fast[i]! - slow[i]!);
+      if (sq < 0) return null;
+      const speed: number = Math.sqrt(sq);
+      if (previous + speed === 0) return null;
+      const next: number = elapsed +
+        2 * (knots[i]!.position - knots[i - 1]!.position) / (previous + speed);
+      // Reject non-advancing or binary64-overflowing bisection interval time.
+      if (next <= elapsed || Math3.overflowsBinary64(next)) return null;
+      elapsed = next;
+      previous = speed;
+    }
+    return elapsed;
   }
   while (lower !== upper) {
     const middle: number = (lower + upper) / 2;
     if (middle === lower || middle === upper) break;
-    interpolate(middle);
-    const seconds: number = pathSeconds(knots, squares);
-    if (!Number.isFinite(seconds))
+    const seconds: number | null = interpolatedSeconds(middle);
+    if (seconds === null)
       return { success: false, type: "uncertain", index: -1 };
     if (seconds >= duration) lower = middle;
     if (seconds <= duration) upper = middle;
   }
-  interpolate(lower);
-  const times: number[] = [];
-  const speeds: number[] = [];
-  const accelerations: number[] = [];
+  const squares: number[] = new Array<number>(count);
+  for (let i: number = 0; i < count; i++)
+    squares[i] = lower === 1
+      ? fast[i]!
+      : slow[i]! + lower * (fast[i]! - slow[i]!);
+  const times: number[] = new Array<number>(count);
+  const speeds: number[] = new Array<number>(count);
+  const accelerations: number[] = new Array<number>(count - 1);
   const achieved: number = pathSeconds(knots, squares, times, speeds);
-  if (!(Number.isFinite(achieved) && achieved >= duration))
+  // Reject overflow or shortfall in reconstructed profile duration.
+  if (Math3.overflowsBinary64(achieved) || achieved < duration)
     return { success: false, type: "uncertain", index: -1 };
   if (deadline !== undefined && achieved > deadline)
-    return { success: false, type: "deadline", index: knots.length - 1 };
+    return { success: false, type: "deadline", index: count - 1 };
   if (request.exact && achieved !== duration)
-    return { success: false, type: "uncertain", index: knots.length - 1 };
+    return { success: false, type: "uncertain", index: count - 1 };
   for (const [index, time] of pins ?? []) {
-    if (!Number.isInteger(index) || index < 0 || index >= times.length || !Number.isFinite(time))
+    if (!Number.isInteger(index) || index < 0 || index >= times.length)
       return { success: false, type: "input", index };
     if (time !== times[index]) return { success: false, type: "uncertain", index };
   }
-  for (let i: number = 0; i < knots.length; i++) {
-    if (!(speeds[i] >= knots[i].minimum && speeds[i] <= knots[i].maximum))
+  for (let i: number = 0; i < count; i++) {
+    const knot = knots[i]!;
+    if (speeds[i]! < knot.minimum || speeds[i]! > knot.maximum)
       return { success: false, type: "uncertain", index: i };
     if (i === 0) continue;
-    const u: number = (squares[i] - squares[i - 1]) /
-      (2 * (knots[i].position - knots[i - 1].position));
-    if (!Number.isFinite(u)) return { success: false, type: "uncertain", index: i };
+    const u: number = (squares[i]! - squares[i - 1]!) /
+      (2 * (knot.position - knots[i - 1]!.position));
+    // Reject binary64 overflow in reconstructed path acceleration.
+    if (Math3.overflowsBinary64(u)) return { success: false, type: "uncertain", index: i };
     for (let j: number = i - 1; j <= i; j++)
-      for (const row of knots[j].limits) {
-        const actual: number = row.tangent * u + row.curvature * squares[j];
-        if (!(actual >= row.minimum && actual <= row.maximum))
+      for (const row of knots[j]!.limits) {
+        const actual: number = row.tangent * u + row.curvature * squares[j]!;
+        if (actual < row.minimum || actual > row.maximum)
           return { success: false, type: "uncertain", index: j };
       }
-    accelerations.push(u);
+    accelerations[i - 1] = u;
   }
   return {
     success: true,

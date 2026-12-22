@@ -4,7 +4,6 @@ import type { IAutoMovieCompilerInspection, IAutoMovieInspectionDiagnostics } fr
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
-import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
@@ -263,8 +262,8 @@ function readPlacedSceneCollisionMotion(
                   sB1 !== undefined &&
                   sA0.owns === undefined &&
                   sB0.owns === undefined &&
-                  (!RIGID_SURFACE_SNAPSHOTS.has(sA0) ||
-                    !RIGID_SURFACE_SNAPSHOTS.has(sB0))
+                  (sA0.rigidSnapshot === undefined ||
+                    sB0.rigidSnapshot === undefined)
                 ) {
                   deformingCandidates.push({ index, a: ca, b: cb });
                 } else {

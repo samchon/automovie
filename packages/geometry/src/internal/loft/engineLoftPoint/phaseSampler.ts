@@ -13,7 +13,6 @@ import { phase as capPhase } from "../engineLoftCapRead/phase";
 import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
 
-import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
 import { legacyPhase } from "./legacyPhase";
 
@@ -48,7 +47,6 @@ export function phaseSampler(
       value(
         t: number,
       ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
-        if (!Number.isFinite(t)) return refuseLoftPhase(t);
         const j: ReturnType<typeof surface.jet> = surface.jet(s, t);
         // A surface may lend the same jet to successive phase reads.
         return j.success ? { ...j, value: { p: [...j.value.p], t: [...j.value.v] } } : j;
@@ -80,7 +78,6 @@ export function phaseSampler(
   return { ...source, value(
     t: number,
   ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
-    if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const local: IPhaseSamplerLocal =

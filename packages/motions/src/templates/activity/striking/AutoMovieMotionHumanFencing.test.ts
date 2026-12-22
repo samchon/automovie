@@ -133,6 +133,7 @@ function gripped(reader: IAutoMoviePerformanceReader, time: number): void {
 test("a high guard survives a flinch while the free hand covers the face", () => {
   const result = prepare([guard("low", low), guard("high", high), Reaction.flinch({
     target: { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: 1 } },
+    rise: 0.2, recover: 0.4,
     lean: 15, shift: 0.08, duck: 0,
     left: {
       effector: { type: "hand", side: "left", surface: "fist" },

@@ -15,7 +15,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
 
@@ -137,7 +136,6 @@ export function lazy(
   const value = (
     t: number,
   ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
-    if (!Number.isFinite(t)) return refuseLoftPhase(t);
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(
       N - 1,

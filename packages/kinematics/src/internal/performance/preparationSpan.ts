@@ -1,11 +1,11 @@
-import type { IAutoMoviePreparationHost as Host } from "@automovie/interface";
+import type { IAutoMovieCompilerRequest, IAutoMoviePreparationHost as Host } from "@automovie/interface";
 
-/** Close the host span even if the measured operation refuses or throws. */
-export function preparationSpan<T>(phase: Host.Phase, id: string, operation: () => T): T {
-  const close = (globalThis as Host).__automovieMotionPhase?.(phase, id, phase);
-  try {
-    return operation();
-  } finally {
-    close?.();
-  }
+/** Time a named preparation phase through the active compiler request's observer. */
+export function preparationSpan<T>(
+  phase: Host.Phase,
+  _id: string,
+  operation: () => T,
+  request?: Pick<IAutoMovieCompilerRequest, "observe">,
+): T {
+  return request?.observe ? request.observe("motion." + phase, operation) : operation();
 }

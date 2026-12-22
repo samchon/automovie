@@ -25,14 +25,15 @@ export function environmentPassage(
   const dz: number = to.z - from.z;
   const run: number = Math.hypot(dx, dz);
   const rise: number = to.y - from.y;
-  if (!(width > 0)) fail(["width"], "Expected positive width");
-  if (headroom !== undefined && !(headroom > 0)) fail(["headroom"], "Expected positive headroom");
-  if (!(run > 0 && Number.isFinite(run) && Number.isFinite(rise)) ||
+  if (width <= 0) fail(["width"], "Expected positive width");
+  if (headroom !== undefined && headroom <= 0) fail(["headroom"], "Expected positive headroom");
+  // Landing difference or hypot run can overflow to Infinity.
+  if (run <= 0 || run === Infinity || Math.abs(rise) === Infinity ||
     (form.type === "bridge" && rise) || (form.type === "stairs" && !rise))
     fail(["to"], "Incompatible end heights or coincident landings");
-  if (form.type !== "stairs" && !(form.thickness > 0)) fail(["form", "thickness"], "Invalid deck thickness");
+  if (form.type !== "stairs" && form.thickness <= 0) fail(["form", "thickness"], "Invalid deck thickness");
   if (form.type === "ramp" && form.maximumSlope !== undefined &&
-    !(form.maximumSlope > 0 && Math.abs(rise) / run <= form.maximumSlope))
+    (form.maximumSlope <= 0 || Math.abs(rise) / run > form.maximumSlope))
     fail(["form", "maximumSlope"], `Slope ${Math.abs(rise) / run} exceeds the permitted grade`);
   let count: number = 1;
   if (form.type === "stairs") {

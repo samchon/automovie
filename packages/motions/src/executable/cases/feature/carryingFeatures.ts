@@ -450,7 +450,7 @@ function hanging(
   const settled: IMotionFeatureCase.Instant = {
     type: "event",
     subject: "a",
-    event: "settled",
+    event: "arrive",
     action: "carryHang",
   };
   const end: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
@@ -491,7 +491,7 @@ function hanging(
                 { prop: "bellL", side: "left", pose: poses.left },
                 { prop: "bellR", side: "right", pose: poses.right },
               ],
-              seconds: 3,
+              seconds: 0.7,
               hold,
             }),
           }),

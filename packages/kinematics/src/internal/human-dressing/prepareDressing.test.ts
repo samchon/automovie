@@ -21,6 +21,7 @@ import { initialCustody } from "../performance/initialCustody";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { dressingSites } from "./dressingSites";
 import { prepareDressing } from "./prepareDressing";
 import { wearSeatTurns } from "./wearSeatTurns";
 
@@ -223,7 +224,7 @@ test("an unresolved opening, shell and closure each report their own material re
   const result = prepare([
     { type: "reachThread", props: { limb: "leftArm", garment: "shirt", opening: "sleeve",
       times: { opening: "ready", clear: "seat" } } },
-    { type: "reachOverHead", props: { prop: "hat", wear: "wear",
+    { type: "reachOverHead", props: { prop: "missingHat", wear: "wear",
       times: { lifted: "ready", placed: "seat", release: "release" } } },
     { type: "handFasten", props: { side: "right", start: "start", time: "ready", holdEnd: "seat",
       fastener: { type: "zip", ...pull } } },
@@ -233,6 +234,79 @@ test("an unresolved opening, shell and closure each report their own material re
   ]);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => error.segments.at(-1)), ["opening", "prop", "fastener", "dock"]);
+});
+
+test("reachOverHead lifts a held helmet above the crown, seats it on the head, and transfers custody", () => {
+  const result = prepare([
+    { type: "reachOverHead", props: {
+      prop: "hat", wear: "wear", direction: "on",
+      times: { lifted: "ready", placed: "seat", release: "release" },
+    } },
+  ]);
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { arms, custody, contacts } = result.value;
+  assert.equal(custody[0]?.interval.end, 3);
+  assert.equal(custody[1]?.bone, "head");
+  assert.equal(custody[1]?.interval.start, 3);
+  assert.equal(custody[1]?.interval.end, 6);
+  assert.equal(contacts[0]?.kind, "bear");
+  assert.equal(contacts[0]?.part, "head");
+  assert.equal(contacts[0]?.region, "crown");
+  // At the lifted apex, the hand clears above the seated position.
+  const liftedGoal = read(arms[0]!, 1);
+  const seatedGoal = read(arms[0]!, 2);
+  assert.ok(liftedGoal.point.y > seatedGoal.point.y);
+});
+
+test("reachOverHead neckLoop places a medal over a partner's crown onto the nape and releases", () => {
+  const napeRig: IRig = {
+    parents: new Map([["chest", null], ["head", "chest"], ["rightHand", "rightLowerArm"], ["rightLowerArm", null]]),
+    sites: new Map([
+      ["gripRight", { bone: "rightHand", frame: frame(0, 0, 0.25) }],
+      ["crown", { bone: "head", frame: frame(0, 0.25, 0) }],
+      ["nape", { bone: "chest", frame: frame(0, 0.1, -0.05) }],
+    ]),
+  };
+  const rigs = new Map([["a", napeRig], ["b", napeRig]]);
+  const loopProps: IRetainedProps = {
+    declarations: [{ id: "medal", frame: origin, points: {}, held: { subject: "a", side: "right", site: "holdRight" } }],
+    sites: new Map([["medal", new Map([["holdRight", frame(0.15, 0, 0)], ["wear", frame(0, 0.12, 0)]])]]),
+  };
+  const initial = initialCustody(loopProps, rigs, interval);
+  assert.ok(initial.success);
+  const loopActor = (id: string, instant: Reader.IInstant): Reader.ISubject => ({
+    ...actor(id, instant),
+    bones: K.indexResolvedBones([
+      { bone: "chest", worldPosition: frame(0, 1.5, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+      { bone: "head", worldPosition: frame(0, 2, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+      { bone: "rightLowerArm", worldPosition: frame(-1, 0, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+      { bone: "rightHand", worldPosition: origin.position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+    ]),
+  });
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "award" }, environment: undefined, performers: [],
+    props: loopProps.declarations, groupContacts: [], forces: [], simulations: [],
+    timing: { interval, humans: [{ row, parts: [{
+      type: "reachOverHead",
+      props: { type: "neckLoop", prop: "medal", partner: "b", side: "right",
+        times: { lifted: "ready", placed: "seat", release: "release" } },
+    }] }], performers: ["a", "b"], actions: [row], tracks: [], calls: [], events: [], cues: [], interactions: [] },
+  };
+  const result = prepareDressing(snapshot, {
+    props: loopProps, rigs, base: loopActor, terminal: interval.end, actors: new Set(["a", "b"]), driven: new Map(),
+    declarations: new Map(loopProps.declarations.map((item) => [item.id, item])), custody: initial.value,
+  });
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  assert.equal(result.value.custody[1]?.carrier, "b");
+  assert.equal(result.value.custody[1]?.bone, "chest");
+  assert.equal(result.value.contacts[0]?.region, "nape");
+  // NeckLoop lifted apex clears crown by drop-below-wear (not double-counting crown-nape height).
+  const liftedGoal = read(result.value.arms[0]!, 1);
+  assert.ok(liftedGoal.point.y > 2.25 && liftedGoal.point.y < 2.60);
 });
 test("the placement releases the first grip before the next action checks the free hand", () => {
   const rigs = new Map([["a", rig], ["b", rig]]);
@@ -283,5 +357,39 @@ test("a directional wearable without declared round symmetry is never spun 180 d
   // Without round symmetry, wear orientation stays at exact opposed crown rotation (never spun 180 degrees).
   const worn = placed.value.custody[1]!;
   assert.ok(nclose(Math.abs(worn.frame.rotation.z), 1, 1e-12));
+});
+
+test("dressingSites requests wearer crown/nape and dresser grip sites for reachOverHead", () => {
+  const helmet = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { prop: "helmet", wear: "wear", partner: "b", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "b");
+  assert.ok(helmet.sites.has("crown"));
+  assert.ok(!helmet.sites.has("nape"));
+
+  const dresser = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { prop: "helmet", wear: "wear", partner: "b", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "a");
+  assert.ok(dresser.sites.has("gripLeft"));
+  assert.ok(dresser.sites.has("gripRight"));
+
+  const neckLoop = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { type: "neckLoop", prop: "medal", partner: "a", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "a");
+  assert.ok(neckLoop.sites.has("crown"));
+  assert.ok(neckLoop.sites.has("nape"));
+  assert.ok(neckLoop.sites.has("gripLeft"));
+  assert.ok(neckLoop.sites.has("gripRight"));
 });
 

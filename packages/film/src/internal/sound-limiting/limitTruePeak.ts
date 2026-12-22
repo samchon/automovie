@@ -58,7 +58,7 @@ export function limitTruePeak(
   const work: Float32Array = new Float32Array(frames + lookAhead);
   let deepest: number = 1;
   for (let pass: number = 0;; ++pass) {
-    const peak: number = measureTruePeakFrames(pcm, required);
+    const peak: number = measureTruePeakFrames(pcm, required, aim);
     if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
     if (pass === 4)
       throw new Error(

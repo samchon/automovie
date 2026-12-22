@@ -22,19 +22,20 @@ export function fitPhotoProfile(
     if (!silhouette || stature === undefined || floor === undefined) continue;
     // The working grid is scaled back to the original integer photo height.
     const rows: number = Math.round(silhouette.height * silhouette.scaleY);
-    if (!(stature >= 0 && floor > stature && floor <= rows - 1)) continue;
+    if (stature < 0 || floor <= stature || floor > rows - 1) continue;
     const height: number = floor - stature;
     const offset: number = type === "front" ? 0 : levels.length;
     for (let i: number = 0; i < levels.length; ++i) {
       const level: number = levels[i]!;
-      if (!(level >= 0 && level <= 1)) continue;
+      if (level < 0 || level > 1) continue;
       const row: number = floor - height * level;
       const width: number | null = centralProfileWidth(
         PhotoSilhouette.runs(silhouette, row),
       );
       if (width === null) continue;
       const ratio: number = width / height;
-      if (!(ratio > 0 && Number.isFinite(ratio))) continue;
+      // Detects arithmetic overflow in the silhouette width ratio.
+      if (ratio <= 0 || ratio === Infinity) continue;
       const index: number = offset + i;
       const mean: number = means[index] ?? 0;
       const count: number = counts[index]! + 1;

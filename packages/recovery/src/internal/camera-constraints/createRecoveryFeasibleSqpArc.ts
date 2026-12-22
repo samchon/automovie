@@ -75,12 +75,11 @@ export function createRecoveryFeasibleSqpArc(
     tilted.length !== n ||
     tolerance <= 0 ||
     tolerance >= 1 ||
-    ![options.maxSweeps, options.maxEntries, options.maxResidentEntries].every(
-      (value: number): boolean => value > 0,
-    ) ||
-    ![options.retainedEntries, options.maxWork].every(
-      (value: number): boolean => value >= 0,
-    ) ||
+    options.maxSweeps <= 0 ||
+    options.maxEntries <= 0 ||
+    options.maxResidentEntries <= 0 ||
+    options.retainedEntries < 0 ||
+    options.maxWork < 0 ||
     options.minimumSingularRatio <= 0 ||
     options.minimumSingularRatio >= 1
   )
@@ -178,12 +177,13 @@ export function createRecoveryFeasibleSqpArc(
   if (reserved === null) return fail("auxiliary-work-unavailable");
   if (!reserved.success) return reserved;
   let factor: IAutoMovieSingularDecomposition | null = null;
-  const z: number[] = c.map((value: number): number => -value);
+  const z: number[] = new Array<number>(n);
+  for (let axis: number = 0; axis < n; axis++) z[axis] = -c[axis]!;
   const lambda: number[] = new Array<number>(H).fill(0);
   if (H > 0) {
-    const transpose: number[][] = Array.from({ length: q }, (): number[] =>
-      new Array<number>(H).fill(0),
-    );
+    const transpose: number[][] = new Array<number[]>(q);
+    for (let row: number = 0; row < q; row++)
+      transpose[row] = new Array<number>(H).fill(0);
     const right: number[] = [];
     for (let column: number = 0; column < H; column++) {
       const row: IAutoMovieSimplexAtom = model.rows[result.selected[column]!]!;

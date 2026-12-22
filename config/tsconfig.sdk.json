@@ -1,9 +1,11 @@
 {
   "compilerOptions": {
     "noEmit": true,
+    "rootDir": "..",
+    "outDir": "../node_modules/.cache/tsc-sdk",
     "noResolve": true,
     "noLib": true,
-    "types": [],
+    "types": ["*"],
     "jsx": "react-jsx",
     "module": "commonjs"
   },

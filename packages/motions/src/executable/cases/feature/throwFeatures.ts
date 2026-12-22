@@ -1,4 +1,8 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -50,6 +54,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
               ball: THROW_CASE_BALL.id,
               target: { type: "world", transform: { position: mark, rotation: AutoMovieGeometryQuaternion.identity() } },
               side: "right",
+              tolerance: 0,
             }),
           });
         },
@@ -106,7 +111,14 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
         ...AutoMovieMotionHumanThrowing.pass({
           side: "right",
           ball: THROW_CASE_BALL.id,
-          release: { position: RELEASE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          release: {
+            position: RELEASE,
+            rotation: AutoMovieGeometryTransform.facing(
+              { x: 0, y: 0, z: 0 },
+              { x: 0, y: 0, z: 1 },
+              { x: 0, y: 1, z: 0 },
+            ).rotation,
+          },
           velocity: { x: 0, y: 1, z: 5 },
           deliver: 0.3,
           recover: 0.3,
@@ -139,7 +151,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
           ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "delivery" }, ball: THROW_CASE_BALL.id, intercept: 1, give: input }),
         });
       },
-      promises: [{ type: "refuse", axis: "partner", value: "delivery" }],
+      promises: [{ type: "refuse", axis: "against", value: "delivery" }],
     },
   ];
 }
@@ -167,6 +179,7 @@ function aimed(style: "overarm" | "windmill", stage: IStaging): IMotionFeatureCa
           aim: {
             type: "angle", elevation: input.angle,
             target: { type: "world", transform: { position: MARK, rotation: AutoMovieGeometryQuaternion.identity() } },
+            tolerance: 0,
           },
           side: "right",
           prop: THROW_CASE_BALL.id,
@@ -313,7 +326,7 @@ const MARK: IAutoMovieVector3 = { x: 0, y: 1.3, z: 4 };
 const STRIDE: number = 0.5;
 
 /** The staged pass's release place, beside the right shoulder ahead. */
-const RELEASE: IAutoMovieVector3 = { x: -0.2, y: 1.2, z: 0.35 };
+const RELEASE: IAutoMovieVector3 = { x: -0.22, y: 1.35, z: 0.38 };
 
 /** Where the partner's chest pass is aimed: chest height before the receiver. */
 const CATCH: IAutoMovieVector3 = { x: 0, y: 1.2, z: 2.2 };

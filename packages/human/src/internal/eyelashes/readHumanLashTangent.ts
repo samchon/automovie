@@ -34,13 +34,15 @@ export function readHumanLashTangent(
     const dy: number = positions[3 * to + 1]! - positions[3 * from + 1]!;
     const dz: number = positions[3 * to + 2]! - positions[3 * from + 2]!;
     const length: number = Math.hypot(dx, dy, dz);
-    if (!(length > 0 && Number.isFinite(length))) return false;
+    // Detect overflow from the ciliary chord hypotenuse.
+    if (length <= 0 || length === Infinity) return false;
     x += (share * dx) / length;
     y += (share * dy) / length;
     z += (share * dz) / length;
   }
   const norm: number = Math.hypot(x, y, z);
-  if (!(norm > 0 && Number.isFinite(norm))) return false;
+  // Detect overflow from blending the two unit chords.
+  if (norm <= 0 || norm === Infinity) return false;
   for (let k: number = 0; k < 3; ++k)
     out[k] =
       positions[3 * start +

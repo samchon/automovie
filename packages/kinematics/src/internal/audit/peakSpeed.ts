@@ -17,8 +17,8 @@ export const peakSpeed: Motion["peakSpeed"] = (reader, { frames, at }) => {
   let peak: Motion.IPeak | undefined;
   const result = visitSamples(name, reader, at, (sample, instant) => {
     const { filmSecond } = instant;
-    for (const [index, ref] of frames.entries()) {
-      const current = point(ref, sample, instant);
+    for (let index = 0; index < frames.length; ++index) {
+      const current = point(frames[index]!, sample, instant);
       if (!current) return null;
       const prior = previous[index];
       if (prior) {

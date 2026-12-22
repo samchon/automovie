@@ -302,12 +302,17 @@ export function prepareStanceTrack(
     hand.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
     hand.support = { kind: "ground", height: floor };
   }
-  // The opposed thumb can project below a planted palm. Keep its own
-  // joint limits active when clearing a measured top.
+  // The opposed thumb can project below a planted palm; keep its own joint
+  // limits active when clearing a measured top, while extending the four
+  // curled rest fingers flat across the crossing bearing window.
   const thumbs = new Map<string, { bone: Bone; limit: number }>();
-  if (input.crossing) for (const { part } of bearings) {
+  const crossingPalms: { start: number; end: number; open: Joints.Angles }[] = [];
+  const flatDigits = new Map<Bone, readonly [number, number, number]>();
+  if (input.crossing) for (const bearing of bearings) {
+    const { part } = bearing;
     if (part !== "leftHand" && part !== "rightHand") continue;
-    const prefix = part === "leftHand" ? "leftThumb" : "rightThumb";
+    const side = part === "leftHand" ? "left" : "right";
+    const prefix = side === "left" ? "leftThumb" : "rightThumb";
     for (const bone of rig.parents.keys()) if (bone.startsWith(prefix)) selected.add(bone);
     const thumb = rig.skeleton?.bones.find((b) => b.bone === prefix + "Metacarpal");
     if (thumb) {
@@ -315,8 +320,28 @@ export function prepareStanceTrack(
         thumb.constraint)?.flexion?.min;
       if (limit !== undefined && limit < 0) thumbs.set(part, { bone: thumb.bone, limit });
     }
+    const preset = handPreset(digitChains(side), "flat");
+    const open: Joints.Angles = {};
+    for (const bone of Object.keys(preset) as Bone[]) {
+      if (bone.startsWith(prefix) || !rig.parents.has(bone)) continue;
+      const axes = preset[bone]!;
+      open[bone] = axes;
+      flatDigits.set(bone, [axes[0] ?? 0, axes[1] ?? 0, axes[2] ?? 0]);
+    }
+    if (Object.keys(open).length) crossingPalms.push({ start: bearing.start, end: bearing.end, open });
   }
-  const model = prepareStanceJoints(input, selected);
+  if (equilibrium) {
+    for (const bone of ["spine", "chest"] as const) {
+      if (rig.parents.has(bone) && bones[Index[bone]]) selected.add(bone);
+    }
+  }
+  const stanceJoints = flatDigits.size
+    ? input.joints.map((joint) => {
+        const axes = flatDigits.get(joint.bone);
+        return axes ? { bone: joint.bone, flexion: axes[0], abduction: axes[1], twist: axes[2] } : joint;
+      })
+    : input.joints;
+  const model = prepareStanceJoints({ rig, joints: stanceJoints }, selected);
   const fit = prepareStanceFit(input, model, floor);
   let discontinuity = "";
   const span = prepareStanceSpan(rig, root, model, fit, rest, (reason) => {
@@ -404,7 +429,7 @@ export function prepareStanceTrack(
         });
         continue;
       }
-      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
+      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest, undefined, to.part.endsWith("Foot"));
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });
@@ -442,7 +467,7 @@ export function prepareStanceTrack(
     lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
-      if (solved.outside > 0 && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
+      if (solved.balanceStatus !== "supported" && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
         return fail("balance", solved.outside, "The fitted centre remains outside the support hull in metres.", name);
       return fail("reach", solved.miss, "The joint-limited fit misses " + solved.where +
         " by " + solved.miss + " m of position or equivalent normal displacement.", name);
@@ -530,8 +555,21 @@ export function prepareStanceTrack(
       else hi = mid;
     }
     const pose = spans[lo]!(second);
-    if (!braces.length) return pose;
+    if (!braces.length && !crossingPalms.length) return pose;
     const joints = [...pose.joints];
+    for (const { start: a, end: b, open } of crossingPalms) {
+      const u = second < a ? (second - start) / (a - start)
+        : second > b ? (input.end - second) / (input.end - b) : 1;
+      const share = rest.share(u);
+      for (const bone of Object.keys(open) as Bone[]) {
+        if (!rig.parents.has(bone)) continue;
+        const from = entry.get(bone);
+        const [x, y, z] = open[bone]!;
+        joints.push({ bone, flexion: (1 - share) * (from?.flexion ?? 0) + share * x,
+          abduction: (1 - share) * (from?.abduction ?? 0) + share * y,
+          twist: (1 - share) * (from?.twist ?? 0) + share * z });
+      }
+    }
     for (const { task, open } of braces) {
       const { start: a, end: b } = task.bearing;
       const u = second < a ? (second - start) / (a - start)

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
@@ -29,8 +28,7 @@ import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { suspendGarment } from "./suspendGarment";
-
-const createMeshWindingQuery = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
+import { wearerContainsAnyPoint } from "./wearerContainsAnyPoint";
 
 /** The forty seconds of GarmentCode's `max_sim_steps` in the solver's steps. */
 const STEPS: number = 1000;
@@ -73,11 +71,10 @@ export function wearGarment(
   for (const { id } of pattern.panels)
     if (!cut.placements[id])
       reject(`pieces[${id}].placement`, null, "a worn piece states where it stands");
-  if (!(clearance >= fabric.thickness / 2 && clearance < Infinity))
+  if (clearance < fabric.thickness / 2)
     reject("clearance", clearance, "the cloth's middle lies half its thickness off the skin");
-  if (!(stretch >= 0 && stretch < Infinity))
+  if (stretch < 0)
     reject("stretch", stretch, "a stretch limit is not negative");
-  if (![at.x, at.y, at.z].every(Number.isFinite)) reject("at", at, "a place is finite");
   if (!topology || errors.length) return { success: false, value: null, errors };
 
   const limit = { stretch, activation: GARMENT_ACTIVATION };
@@ -105,18 +102,10 @@ export function wearGarment(
   const obstacles = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under]
     .map((one) => ({ ...one, clearance: one.clearance + margin }));
   // Contact keeps each particle on its side of the skin, so it starts outside.
-  const winding = createMeshWindingQuery({
-    positions: Array.from(wearer.positions),
-    indices: Array.from(wearer.indices),
-    normals: null,
-    uvs: null,
-    skin: null,
-  });
-  for (let i: number = 0; i < placed.length; i += 3)
-    if (winding([placed[i]!, placed[i + 1]!, placed[i + 2]!]).inside) {
-      reject("at", at, "a piece starts inside the body");
-      return { success: false, value: null, errors };
-    }
+  if (wearerContainsAnyPoint(wearer, placed)) {
+    reject("at", at, "a piece starts inside the body");
+    return { success: false, value: null, errors };
+  }
   /** How long the last rest took, as a refusal names it. */
   let rested: string = "";
   let final: ReturnType<typeof measureGarmentExtension> | undefined;
@@ -140,11 +129,9 @@ export function wearGarment(
   );
   if (!worn.success) return worn;
   const { extension, place, yarns } = final ?? measureGarmentExtension(topology, pattern, worn.value);
-  if (!(extension <= stretch)) {
-    reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
-    return { success: false, value: null, errors };
-  }
-  return { success: true, value: { positions: worn.value, extension } };
+  if (extension <= stretch) return { success: true, value: { positions: worn.value, extension } };
+  reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
+  return { success: false, value: null, errors };
 
   /** Let a cloth, sewn or still in pieces, come to rest from a start clear of everything. */
   function rest(
@@ -211,10 +198,12 @@ export function wearGarment(
       stitches,
       refine: stitches || !tighten ? undefined : (positions): boolean => {
         final = measureGarmentExtension(cloth, pattern, positions);
-        if (!(final.extension < previous) || !tighten(final.extension)) return false;
-        previous = final.extension;
-        final = undefined;
-        return true;
+        if (final.extension < previous && tighten(final.extension)) {
+          previous = final.extension;
+          final = undefined;
+          return true;
+        }
+        return false;
       },
       close: (positions): Float64Array => {
         const joined: Float64Array = closeGarmentSeams(topology!, positions);

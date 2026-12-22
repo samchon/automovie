@@ -18,6 +18,7 @@ import type {
 
 import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovieGeometrySolidBlendChain";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import type { IConstructionSplitBandStripColumn } from "./IConstructionSplitBandStripColumn";
@@ -50,10 +51,11 @@ export function stripConstructionSplitBand(
   ribbons: "common" | "column" = "common",
   profiles: readonly IAutoMovieConstructionBandProfile64[] = [],
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
+  railPoint?: IPreparedConstructionSkinCut["pointAt"],
 ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null> {
   const n: number = loop.length;
   const correspondenceResult: ReturnType<typeof AutoMovieGeometryConstructionPortCurve.correspondence> =
-    correspondenceConstructionPortCurve(child, loop, correspondence);
+    correspondenceConstructionPortCurve(child, loop, correspondence, railPoint);
   if (!correspondenceResult.success) {
     if (trace !== undefined)
       emitConstructionSplitBandTrace(trace, {

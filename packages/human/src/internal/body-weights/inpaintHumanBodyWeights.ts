@@ -211,15 +211,81 @@ export function inpaintHumanBodyWeights(
   }
   csrStarts[activeCount] = csrLen;
 
-  // Assemble Q_uu and Q_ub in original first-touch order.
+  // Assemble Q_uu and Q_ub in original first-touch order using flat typed arrays.
   const diagonal: Float64Array = new Float64Array(n);
-  const edges: NonNullable<
-    Parameters<typeof AutoMovieGeometryMath.createQuadraticFactor>[0]["edges"]
-  >[number][] = [];
-  const boundary: (Float64Array | undefined)[] = new Array<
-    Float64Array | undefined
-  >(paletteCount);
-  const boundarySlots: number[] = [];
+  let edgeCap: number = Math.max(64, n * 10);
+  let edgeRow: Int32Array = new Int32Array(edgeCap);
+  let edgeCol: Int32Array = new Int32Array(edgeCap);
+  let edgeVal: Float64Array = new Float64Array(edgeCap);
+  let edgeLen: number = 0;
+
+  function appendEdge(row: number, column: number, value: number): void {
+    if (edgeLen === edgeCap) {
+      edgeCap *= 2;
+      const nextRow: Int32Array = new Int32Array(edgeCap);
+      nextRow.set(edgeRow);
+      edgeRow = nextRow;
+      const nextCol: Int32Array = new Int32Array(edgeCap);
+      nextCol.set(edgeCol);
+      edgeCol = nextCol;
+      const nextVal: Float64Array = new Float64Array(edgeCap);
+      nextVal.set(edgeVal);
+      edgeVal = nextVal;
+    }
+    edgeRow[edgeLen] = row;
+    edgeCol[edgeLen] = column;
+    edgeVal[edgeLen] = value;
+    ++edgeLen;
+  }
+
+  // Sparse boundary RHS entries accumulated per missing row in L1-resident scratch
+  // while preserving the exact global first-touch joint order.
+  const slotRank: Int32Array = new Int32Array(paletteCount).fill(-1);
+  let boundarySlotCount: number = 0;
+  const rowBVal: Float64Array = new Float64Array(paletteCount);
+  const rowBUsed: Int32Array = new Int32Array(paletteCount);
+  const rowBTouched: Int32Array = new Int32Array(paletteCount).fill(-1);
+  let rowBCount: number = 0;
+  let currentRowIndex: number = -1;
+  let rhsCap: number = Math.max(64, n * 2);
+  let rhsRow: Int32Array = new Int32Array(rhsCap);
+  let rhsSlot: Int32Array = new Int32Array(rhsCap);
+  let rhsVal: Float64Array = new Float64Array(rhsCap);
+  let rhsLen: number = 0;
+  // Tracks whether every boundary vertex in row i's 2-ring is unit-weighted on
+  // one single joint (-1 = none yet, >= 0 = that slot, -2 = mixed or non-unit).
+  const rowUnitSlot: Int32Array = new Int32Array(n).fill(-1);
+
+  function addRowBoundary(slot: number, delta: number): void {
+    if (slotRank[slot] === -1) slotRank[slot] = boundarySlotCount++;
+    if (rowBTouched[slot] !== currentRowIndex) {
+      rowBTouched[slot] = currentRowIndex;
+      rowBUsed[rowBCount++] = slot;
+      rowBVal[slot] = delta;
+    } else {
+      rowBVal[slot] = rowBVal[slot]! + delta;
+    }
+  }
+
+  function appendRhs(row: number, slot: number, value: number): void {
+    if (rhsLen === rhsCap) {
+      rhsCap *= 2;
+      const nextRow: Int32Array = new Int32Array(rhsCap);
+      nextRow.set(rhsRow);
+      rhsRow = nextRow;
+      const nextSlot: Int32Array = new Int32Array(rhsCap);
+      nextSlot.set(rhsSlot);
+      rhsSlot = nextSlot;
+      const nextVal: Float64Array = new Float64Array(rhsCap);
+      nextVal.set(rhsVal);
+      rhsVal = nextVal;
+    }
+    rhsRow[rhsLen] = row;
+    rhsSlot[rhsLen] = slot;
+    rhsVal[rhsLen] = value;
+    ++rhsLen;
+  }
+
   // Gustavson's row accumulator (1978, doi:10.1145/355791.355796)
   // with a Briggs–Torczon sparse set (1993, doi:10.1145/176454.176484).
   // Unlike SciPy e29dcb65 csr_matmat's dense sums, store a row's values
@@ -247,17 +313,9 @@ export function inpaintHumanBodyWeights(
     qVals[qCount++] = value;
   }
 
-  function addBoundary(slot: number, rowIndex: number, delta: number): void {
-    let vector: Float64Array | undefined = boundary[slot];
-    if (vector === undefined) {
-      vector = new Float64Array(n);
-      boundary[slot] = vector;
-      boundarySlots.push(slot);
-    }
-    vector[rowIndex] = vector[rowIndex]! + delta;
-  }
-
   for (let i: number = 0; i < n; ++i) {
+    currentRowIndex = i;
+    rowBCount = 0;
     qCount = 0;
     const rowStart: number = csrStarts[i]!;
     const rowEnd: number = csrStarts[i + 1]!;
@@ -277,83 +335,350 @@ export function inpaintHumanBodyWeights(
       const position: number = activeOf[j]!;
       if (position >= 0 && position < n) {
         if (position === i) diagonal[i] = q;
-        else if (position < i && q !== 0)
-          edges.push({ row: position, column: i, value: q });
+        else if (position < i && q !== 0) appendEdge(position, i, q);
         continue;
       }
+      if (q === 0) continue;
       const start: number = rows.starts[j]!;
       if (start >= 0) {
-        const end: number = start + rows.counts[j]!;
+        const count: number = rows.counts[j]!;
+        const end: number = start + count;
+        const unitSlot: number =
+          count === 1 && rows.weights[start] === 1 ? rows.slots[start]! : -2;
+        const prevUnit: number = rowUnitSlot[i]!;
+        if (unitSlot < 0) rowUnitSlot[i] = -2;
+        else if (prevUnit === -1) rowUnitSlot[i] = unitSlot;
+        else if (prevUnit !== unitSlot) rowUnitSlot[i] = -2;
         for (let d: number = start; d < end; ++d)
-          addBoundary(rows.slots[d]!, i, -q * rows.weights[d]!);
+          addRowBoundary(rows.slots[d]!, -q * rows.weights[d]!);
         continue;
       }
       const base4: number = 4 * j;
+      let unitSlot: number = -1;
       for (let k: number = base4; k < base4 + 4; ++k) {
         const w: number = weights[k]!;
         if (w === 0) continue;
-        addBoundary(boneIndices[k]!, i, -q * w);
+        const slot: number = boneIndices[k]!;
+        addRowBoundary(slot, -q * w);
+        if (w === 1 && unitSlot === -1) unitSlot = slot;
+        else unitSlot = -2;
       }
+      const prevUnit: number = rowUnitSlot[i]!;
+      if (unitSlot < 0) rowUnitSlot[i] = -2;
+      else if (prevUnit === -1) rowUnitSlot[i] = unitSlot;
+      else if (prevUnit !== unitSlot) rowUnitSlot[i] = -2;
     }
+    for (let b: number = 0; b < rowBCount; ++b) {
+      const slot: number = rowBUsed[b]!;
+      const val: number = rowBVal[slot]!;
+      rowBVal[slot] = 0;
+      if (val !== 0) appendRhs(i, slot, val);
+    }
+  }
+
+  // Decompose the block-diagonal system Q_uu into independent connected
+  // components so each component factors only its own subgraph and solves only
+  // its non-zero boundary joints.
+  const ufParent: Int32Array = new Int32Array(n);
+  for (let i: number = 0; i < n; ++i) ufParent[i] = i;
+  function findRoot(x: number): number {
+    let curr: number = x;
+    while (ufParent[curr] !== curr) {
+      const grand: number = ufParent[ufParent[curr]!]!;
+      ufParent[curr] = grand;
+      curr = grand;
+    }
+    return curr;
+  }
+  for (let e: number = 0; e < edgeLen; ++e) {
+    const ra: number = findRoot(edgeRow[e]!);
+    const rb: number = findRoot(edgeCol[e]!);
+    if (ra !== rb) ufParent[ra] = rb;
+  }
+
+  const rootToComp: Int32Array = new Int32Array(n).fill(-1);
+  const compOf: Int32Array = new Int32Array(n);
+  const localOf: Int32Array = new Int32Array(n);
+  const compCountsTemp: Int32Array = new Int32Array(n);
+  let compCount: number = 0;
+  for (let i: number = 0; i < n; ++i) {
+    const root: number = findRoot(i);
+    let cid: number = rootToComp[root]!;
+    if (cid === -1) {
+      cid = compCount++;
+      rootToComp[root] = cid;
+    }
+    compOf[i] = cid;
+    localOf[i] = compCountsTemp[cid]!;
+    compCountsTemp[cid] = compCountsTemp[cid]! + 1;
+  }
+
+  const compVertexStarts: Int32Array = new Int32Array(compCount + 1);
+  let maxCompSize: number = 0;
+  for (let cid: number = 0; cid < compCount; ++cid) {
+    const sz: number = compCountsTemp[cid]!;
+    if (sz > maxCompSize) maxCompSize = sz;
+    compVertexStarts[cid + 1] = compVertexStarts[cid]! + sz;
+  }
+  const compVertices: Int32Array = new Int32Array(n);
+  const compDiagPositive: Uint8Array = new Uint8Array(compCount).fill(1);
+  const compUnitSlot: Int32Array = new Int32Array(compCount).fill(-1);
+  for (let i: number = 0; i < n; ++i) {
+    const cid: number = compOf[i]!;
+    compVertices[compVertexStarts[cid]! + localOf[i]!] = i;
+    if (diagonal[i]! <= 0) compDiagPositive[cid] = 0;
+    const uSlot: number = rowUnitSlot[i]!;
+    if (uSlot !== -1) {
+      const prev: number = compUnitSlot[cid]!;
+      if (uSlot < 0) compUnitSlot[cid] = -2;
+      else if (prev === -1) compUnitSlot[cid] = uSlot;
+      else if (prev !== uSlot) compUnitSlot[cid] = -2;
+    }
+  }
+
+  // Bucket edges by component (ascending local index preserves row < column).
+  const compEdgeCounts: Int32Array = new Int32Array(compCount);
+  for (let e: number = 0; e < edgeLen; ++e) {
+    const cid: number = compOf[edgeRow[e]!]!;
+    compEdgeCounts[cid] = compEdgeCounts[cid]! + 1;
+  }
+  const compEdgeStarts: Int32Array = new Int32Array(compCount + 1);
+  for (let cid: number = 0; cid < compCount; ++cid)
+    compEdgeStarts[cid + 1] = compEdgeStarts[cid]! + compEdgeCounts[cid]!;
+  const compEdgeCursor: Int32Array = compEdgeCounts;
+  compEdgeCursor.set(compEdgeStarts.subarray(0, compCount));
+  const compEdgeRow: Int32Array = new Int32Array(edgeLen);
+  const compEdgeCol: Int32Array = new Int32Array(edgeLen);
+  const compEdgeVal: Float64Array = new Float64Array(edgeLen);
+  for (let e: number = 0; e < edgeLen; ++e) {
+    const r: number = edgeRow[e]!;
+    const cid: number = compOf[r]!;
+    const pos: number = compEdgeCursor[cid]!;
+    compEdgeCursor[cid] = pos + 1;
+    compEdgeRow[pos] = localOf[r]!;
+    compEdgeCol[pos] = localOf[edgeCol[e]!]!;
+    compEdgeVal[pos] = edgeVal[e]!;
+  }
+
+  // Bucket sparse RHS entries by component.
+  const compRhsCounts: Int32Array = new Int32Array(compCount);
+  for (let k: number = 0; k < rhsLen; ++k) {
+    const cid: number = compOf[rhsRow[k]!]!;
+    compRhsCounts[cid] = compRhsCounts[cid]! + 1;
+  }
+  const compRhsStarts: Int32Array = new Int32Array(compCount + 1);
+  for (let cid: number = 0; cid < compCount; ++cid)
+    compRhsStarts[cid + 1] = compRhsStarts[cid]! + compRhsCounts[cid]!;
+  const compRhsCursor: Int32Array = compRhsCounts;
+  compRhsCursor.set(compRhsStarts.subarray(0, compCount));
+  const compRhsLocal: Int32Array = new Int32Array(rhsLen);
+  const compRhsSlot: Int32Array = new Int32Array(rhsLen);
+  const compRhsVal: Float64Array = new Float64Array(rhsLen);
+  for (let k: number = 0; k < rhsLen; ++k) {
+    const r: number = rhsRow[k]!;
+    const cid: number = compOf[r]!;
+    const pos: number = compRhsCursor[cid]!;
+    compRhsCursor[cid] = pos + 1;
+    compRhsLocal[pos] = localOf[r]!;
+    compRhsSlot[pos] = rhsSlot[k]!;
+    compRhsVal[pos] = rhsVal[k]!;
   }
 
   const empty: Float64Array = new Float64Array(0);
-  const factor: IAutoMovieCreateQuadraticFactor.IResult =
-    AutoMovieGeometryMath.createQuadraticFactor({
-      n,
-      m: 0,
-      equalities: 0,
-      p: diagonal,
-      edges,
-      q: new Float64Array(n),
-      columns: new Int32Array(n + 1),
-      rows: new Int32Array(0),
-      values: empty,
-      b: empty,
-      originalRows: new Int32Array(0),
-      signs: empty,
-      d: new Float64Array(n).fill(1),
-      e: empty,
-      c: 1,
-      normq: 0,
-      normb: 0,
-    });
-  const solve: ReturnType<typeof factor.update> = factor.update(empty);
-  if (solve === null)
-    throw new Error("Cannot factor the missing body weight rows.");
-
-  const solvedSlots: Int32Array = new Int32Array(boundarySlots.length);
-  const solvedCols: Float64Array[] = new Array<Float64Array>(
-    boundarySlots.length,
-  );
-  for (let c: number = 0; c < boundarySlots.length; ++c) {
-    const slot: number = boundarySlots[c]!;
-    const rhs: Float64Array = boundary[slot]!;
-    const result: Float64Array | undefined = solve(rhs);
-    if (result === undefined)
-      throw new Error(`Body weight inpainting failed for ${palette[slot]}.`);
-    solvedSlots[c] = slot;
-    solvedCols[c] = result;
-    boundary[slot] = undefined;
-  }
-
   const rowVals: Float64Array = new Float64Array(paletteCount);
   const rowUsed: Int32Array = new Int32Array(paletteCount);
-  for (let i: number = 0; i < n; ++i) {
-    const v: number = missing[i]!;
-    let usedCount: number = 0;
-    let sum: number = 0;
-    for (let c: number = 0; c < solvedSlots.length; ++c) {
-      const value: number = solvedCols[c]![i]!;
-      if (value <= 0) continue;
-      const slot: number = solvedSlots[c]!;
-      rowUsed[usedCount++] = slot;
-      rowVals[slot] = value;
-      sum += value;
+  const activeSlots: Int32Array = new Int32Array(paletteCount);
+  const slotToActive: Int32Array = new Int32Array(paletteCount).fill(-1);
+  const rhsBuf: Float64Array = new Float64Array(maxCompSize);
+  const slotRhsCounts: Int32Array = new Int32Array(paletteCount);
+  const slotRhsStarts: Int32Array = new Int32Array(paletteCount + 1);
+  const slotRhsCursor: Int32Array = new Int32Array(paletteCount);
+  let slotRhsCap: number = 64;
+  let slotRhsLocal: Int32Array = new Int32Array(slotRhsCap);
+  let slotRhsVal: Float64Array = new Float64Array(slotRhsCap);
+
+  for (let cid: number = 0; cid < compCount; ++cid) {
+    const vStart: number = compVertexStarts[cid]!;
+    const vEnd: number = compVertexStarts[cid + 1]!;
+    const cn: number = vEnd - vStart;
+    const rStart: number = compRhsStarts[cid]!;
+    const rEnd: number = compRhsStarts[cid + 1]!;
+
+    // Collect this component's active boundary joints in global first-touch order.
+    let activeCount: number = 0;
+    for (let k: number = rStart; k < rEnd; ++k) {
+      const slot: number = compRhsSlot[k]!;
+      if (slotToActive[slot] === -1) {
+        slotToActive[slot] = activeCount;
+        activeSlots[activeCount++] = slot;
+      }
     }
-    if (usedCount === 0)
-      throw new Error(`No boundary weight reaches vertex ${v}.`);
-    appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
+    if (activeCount === 0) {
+      const firstGlobal: number = compVertices[vStart]!;
+      throw new Error(`No boundary weight reaches vertex ${missing[firstGlobal]}.`);
+    }
+    for (let a: number = 1; a < activeCount; ++a) {
+      const keySlot: number = activeSlots[a]!;
+      const keyRank: number = slotRank[keySlot]!;
+      let j: number = a - 1;
+      while (j >= 0 && slotRank[activeSlots[j]!]! > keyRank) {
+        activeSlots[j + 1] = activeSlots[j]!;
+        --j;
+      }
+      activeSlots[j + 1] = keySlot;
+    }
+    for (let a: number = 0; a < activeCount; ++a)
+      slotToActive[activeSlots[a]!] = a;
+
+    // Exact constant-1 biharmonic identity: when every boundary vertex in this
+    // component's 2-ring carries unit weight on one single joint, (K + K M^-1 K) 1 = 0
+    // yields Q_uu 1_u = -Q_ub 1_b, so every vertex in the component has weight 1.
+    if (
+      activeCount === 1 &&
+      compDiagPositive[cid] === 1 &&
+      compUnitSlot[cid] === activeSlots[0]
+    ) {
+      const singleSlot: number = activeSlots[0]!;
+      rowUsed[0] = singleSlot;
+      rowVals[singleSlot] = 1;
+      for (let idx: number = vStart; idx < vEnd; ++idx) {
+        const v: number = missing[compVertices[idx]!]!;
+        appendHumanBodyWeightDenseRow(rows, v, rowUsed, 1, rowVals, 1);
+      }
+      slotToActive[singleSlot] = -1;
+      continue;
+    }
+
+    if (cn === 1) {
+      const gi: number = compVertices[vStart]!;
+      const d0: number = diagonal[gi]!;
+      if (d0 <= 0)
+        throw new Error("Cannot factor the missing body weight rows.");
+      for (let k: number = rStart; k < rEnd; ++k) {
+        const slot: number = compRhsSlot[k]!;
+        rowVals[slot] = compRhsVal[k]! / d0;
+      }
+      let usedCount: number = 0;
+      let sum: number = 0;
+      for (let c: number = 0; c < activeCount; ++c) {
+        const slot: number = activeSlots[c]!;
+        const value: number = rowVals[slot]!;
+        if (value <= 0) continue;
+        rowUsed[usedCount++] = slot;
+        sum += value;
+      }
+      const v: number = missing[gi]!;
+      if (usedCount === 0)
+        throw new Error(`No boundary weight reaches vertex ${v}.`);
+      appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
+      for (let c: number = 0; c < activeCount; ++c) {
+        const slot: number = activeSlots[c]!;
+        rowVals[slot] = 0;
+        slotToActive[slot] = -1;
+      }
+      continue;
+    }
+
+    const compDiag: Float64Array = new Float64Array(cn);
+    for (let local: number = 0; local < cn; ++local)
+      compDiag[local] = diagonal[compVertices[vStart + local]!]!;
+    const eStart: number = compEdgeStarts[cid]!;
+    const eEnd: number = compEdgeStarts[cid + 1]!;
+    const compEdges: NonNullable<
+      Parameters<typeof AutoMovieGeometryMath.createQuadraticFactor>[0]["edges"]
+    >[number][] = new Array(eEnd - eStart);
+    for (let e: number = eStart; e < eEnd; ++e) {
+      compEdges[e - eStart] = {
+        row: compEdgeRow[e]!,
+        column: compEdgeCol[e]!,
+        value: compEdgeVal[e]!,
+      };
+    }
+
+    const factor: IAutoMovieCreateQuadraticFactor.IResult =
+      AutoMovieGeometryMath.createQuadraticFactor({
+        n: cn,
+        m: 0,
+        equalities: 0,
+        p: compDiag,
+        edges: compEdges,
+        q: new Float64Array(cn),
+        columns: new Int32Array(cn + 1),
+        rows: new Int32Array(0),
+        values: empty,
+        b: empty,
+        originalRows: new Int32Array(0),
+        signs: empty,
+        d: new Float64Array(cn).fill(1),
+        e: empty,
+        c: 1,
+        normq: 0,
+        normb: 0,
+      });
+    const solve: ReturnType<typeof factor.update> = factor.update(empty);
+    if (solve === null)
+      throw new Error("Cannot factor the missing body weight rows.");
+
+    // Bucket this component's sparse RHS entries by active joint index.
+    const rLen: number = rEnd - rStart;
+    if (rLen > slotRhsCap) {
+      while (slotRhsCap < rLen) slotRhsCap *= 2;
+      slotRhsLocal = new Int32Array(slotRhsCap);
+      slotRhsVal = new Float64Array(slotRhsCap);
+    }
+    for (let c: number = 0; c < activeCount; ++c) slotRhsCounts[c] = 0;
+    for (let k: number = rStart; k < rEnd; ++k) {
+      const a: number = slotToActive[compRhsSlot[k]!]!;
+      slotRhsCounts[a] = slotRhsCounts[a]! + 1;
+    }
+    slotRhsStarts[0] = 0;
+    for (let c: number = 0; c < activeCount; ++c) {
+      slotRhsCursor[c] = slotRhsStarts[c]!;
+      slotRhsStarts[c + 1] = slotRhsStarts[c]! + slotRhsCounts[c]!;
+    }
+    for (let k: number = rStart; k < rEnd; ++k) {
+      const a: number = slotToActive[compRhsSlot[k]!]!;
+      const pos: number = slotRhsCursor[a]!;
+      slotRhsCursor[a] = pos + 1;
+      slotRhsLocal[pos] = compRhsLocal[k]!;
+      slotRhsVal[pos] = compRhsVal[k]!;
+    }
+
+    const rhsSlice: Float64Array = rhsBuf.subarray(0, cn);
+    const solvedCols: Float64Array[] = new Array<Float64Array>(activeCount);
+    for (let c: number = 0; c < activeCount; ++c) {
+      const slot: number = activeSlots[c]!;
+      const sStart: number = slotRhsStarts[c]!;
+      const sEnd: number = slotRhsStarts[c + 1]!;
+      for (let k: number = sStart; k < sEnd; ++k)
+        rhsSlice[slotRhsLocal[k]!] = slotRhsVal[k]!;
+      const result: Float64Array | undefined = solve(rhsSlice);
+      for (let k: number = sStart; k < sEnd; ++k)
+        rhsSlice[slotRhsLocal[k]!] = 0;
+      if (result === undefined)
+        throw new Error(`Body weight inpainting failed for ${palette[slot]}.`);
+      solvedCols[c] = result;
+    }
+
+    for (let local: number = 0; local < cn; ++local) {
+      const v: number = missing[compVertices[vStart + local]!]!;
+      let usedCount: number = 0;
+      let sum: number = 0;
+      for (let c: number = 0; c < activeCount; ++c) {
+        const value: number = solvedCols[c]![local]!;
+        if (value <= 0) continue;
+        const slot: number = activeSlots[c]!;
+        rowUsed[usedCount++] = slot;
+        rowVals[slot] = value;
+        sum += value;
+      }
+      if (usedCount === 0)
+        throw new Error(`No boundary weight reaches vertex ${v}.`);
+      appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
+    }
+
+    for (let c: number = 0; c < activeCount; ++c)
+      slotToActive[activeSlots[c]!] = -1;
   }
   if (onSubStage !== undefined) {
     onSubStage({
@@ -365,8 +690,8 @@ export function inpaintHumanBodyWeights(
         activeVertices: activeCount,
         triplets: tripLen,
         csrEntries: csrLen,
-        boundaryJoints: solvedSlots.length,
-        factorEdges: edges.length,
+        boundaryJoints: boundarySlotCount,
+        factorEdges: edgeLen,
         quadraticRowBytes: qUsed.byteLength + qVals.byteLength,
       },
     });

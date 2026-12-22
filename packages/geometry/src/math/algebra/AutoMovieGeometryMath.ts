@@ -1877,12 +1877,6 @@ export namespace AutoMovieGeometryMath {
     return AutoMovieCoreMathDelaunay.delaunayNeighboursImplementation(mesh, n);
   }
 
-  /** Qhull's default joggle in machine epsilons of the largest coordinate. */
-  export const DELAUNAY_JOGGLE: number = AutoMovieCoreMathDelaunay.JOGGLE;
-
-  /** Seed domain for deterministic Delaunay joggle draws. */
-  export const DELAUNAY_DOMAIN: number = AutoMovieCoreMathDelaunay.DOMAIN;
-
   /** A tetrahedron's signed volume times six. */
   export function delaunayVolume(
     points: readonly IAutoMovieVector3[],

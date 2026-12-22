@@ -177,7 +177,7 @@ export function deriveRegisteredHumanJaw(
     const distance: number = channel === "jawForward"
       ? V.dot(shift, axes[0])
       : V.dot(shift, axes[2]) * (channel === "jawLeft" ? -1 : 1);
-    if (!(Number.isFinite(distance) && distance > 0))
+    if (distance <= 0)
       throw new RangeError("The observed jaw excursion must move in the requested direction.");
     if (channel === "jawForward") {
       // Playback rotates a linearly blended rest target. For its path

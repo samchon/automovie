@@ -103,22 +103,22 @@ export function bakeFormationCycle(
         reason: "bakeFormationCycle: every pose take holds the same positive count of poses",
         fix: "Sample the take at the same number of cycle phases as the admitted takes.",
       });
-    const periodValid = Number.isFinite(take.periodSeconds) && take.periodSeconds > 0;
-    const strideValid = take.strideMeters === undefined ||
-      (Number.isFinite(take.strideMeters) && take.strideMeters >= 0);
+    const periodValid: boolean = take.periodSeconds > 0;
+    const strideValid: boolean =
+      take.strideMeters === undefined || take.strideMeters >= 0;
     if (!periodValid)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.takes[${index}].periodSeconds`, value: take.periodSeconds,
         expected: "A positive cycle duration in seconds",
-        reason: `bakeFormationCycle: gait "${take.gait}" needs a finite positive cycle period`,
+        reason: `bakeFormationCycle: gait "${take.gait}" needs a positive cycle period`,
         fix: "Supply the positive duration represented by the take.",
       });
     if (!strideValid)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.takes[${index}].strideMeters`, value: take.strideMeters,
-        expected: "A finite nonnegative distance in metres",
+        expected: "A nonnegative distance in metres",
         reason: `bakeFormationCycle: gait "${take.gait}" has an invalid stride`,
         fix: "Use zero for a stationary cycle or omit the stride to estimate it.",
       });
@@ -197,35 +197,40 @@ export function bakeFormationCycle(
             (): THREE.Vector3[] => [],
           ) : undefined;
           const posed: THREE.Matrix4 = new THREE.Matrix4();
+          const parts: typeof input.parts = input.parts;
+          const partCount: number = parts.length;
+          const rowStride: number = samples * 4;
+          const partStride: number = 3 * rowStride;
           for (let sample: number = 0; sample < samples; ++sample) {
             placePose(take.poses[sample]!);
             input.built.object.updateMatrixWorld(true);
-            input.parts.forEach(
-              (
-                part: THREE.Mesh<
-                  THREE.BufferGeometry<
-                    THREE.NormalBufferAttributes,
-                    THREE.BufferGeometryEventMap
-                  >,
-                  | THREE.Material<THREE.MaterialEventMap>
-                  | THREE.Material<THREE.MaterialEventMap>[],
-                  THREE.Object3DEventMap
-                >,
-                index: number,
-              ): void => {
-                const elements: THREE.Matrix4Tuple = posed.multiplyMatrices(
-                  part.matrixWorld,
-                  rest[index]!,
-                ).elements;
-                for (let row: number = 0; row < 3; ++row)
-                  for (let column: number = 0; column < 4; ++column)
-                    matrices[
-                      ((index * 3 + row) * samples + sample) * 4 + column
-                    ] = elements[column * 4 + row]!;
-                if (tracks !== undefined)
-                  tracks[index]!.push(soles[index]!.clone().applyMatrix4(part.matrixWorld));
-              },
-            );
+            const sampleOffset: number = sample * 4;
+            for (let index: number = 0; index < partCount; ++index) {
+              const part = parts[index]!;
+              const elements: THREE.Matrix4Tuple = posed.multiplyMatrices(
+                part.matrixWorld,
+                rest[index]!,
+              ).elements;
+              const r0: number = index * partStride + sampleOffset;
+              const r1: number = r0 + rowStride;
+              const r2: number = r1 + rowStride;
+              matrices[r0] = elements[0];
+              matrices[r0 + 1] = elements[4];
+              matrices[r0 + 2] = elements[8];
+              matrices[r0 + 3] = elements[12];
+              matrices[r1] = elements[1];
+              matrices[r1 + 1] = elements[5];
+              matrices[r1 + 2] = elements[9];
+              matrices[r1 + 3] = elements[13];
+              matrices[r2] = elements[2];
+              matrices[r2 + 1] = elements[6];
+              matrices[r2 + 2] = elements[10];
+              matrices[r2 + 3] = elements[14];
+              if (tracks !== undefined)
+                tracks[index]!.push(
+                  soles[index]!.clone().applyMatrix4(part.matrixWorld),
+                );
+            }
           }
           const texture: THREE.DataTexture = own(
             new THREE.DataTexture(

@@ -24,7 +24,7 @@ export function registeredTrunkSketch(
     )?.position;
     const i: number = points.length;
     const rest: AutoMovieVector3Tuple = neutral[i]!;
-    if (!point || !point.every(Number.isFinite) || !rest.every(Number.isFinite) ||
+    if (!point ||
         (i > 0 && (point[1] <= points[i - 1]![1] || rest[1] <= neutral[i - 1]![1])))
       return {
         success: false, value: null,
@@ -103,7 +103,7 @@ export function registeredTrunkSketch(
       : place(site.back + sectionBox.extents[2], site.y);
     const back: number = centre - sectionBox.extents[2];
     const front: number = back + (sectionBox.extents[0] + sectionBox.extents[2]);
-    if (!(height > previous && front > back) || ![height, front, back].every(Number.isFinite))
+    if (height <= previous || front <= back)
       return {
         success: false, value: null,
         errors: [humanFinding(producer, "unsupported", ["bind", site.site],

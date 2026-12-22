@@ -18,7 +18,7 @@ Run `pnpm run check --preflight --subject <name>` on the registered film. This c
 
 <!-- @reference Installed playback and contact readers. Production acting rhythm checks. -->
 
-Seek to the outcome first. Scrub back through contact and replay at delivery speed. Compare the same instant after each seek. Check foot slide, grip drift and penetration throughout contact. Compare the prop's hold events with the hands actually carrying it.
+Seek to the outcome first. Scrub back through contact and replay at delivery speed. Compare the same instant after each seek. Check foot slide, grip drift and penetration throughout contact. Compare the prop's hold events with the hands carrying it.
 
 Watch the cut without overlays. Check that the viewer can tell what caused the change and who reacted. Compare anticipation, effort and recovery with the studied performance. Recheck the lead-in and aftermath after adding the ensemble.
 

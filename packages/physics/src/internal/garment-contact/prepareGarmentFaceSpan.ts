@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IndexedClothMoment } from "../soft-body-contact/IndexedClothMoment";
 import { readIndexedClothPoint } from "../soft-body-contact/readIndexedClothPoint";
 
@@ -22,9 +22,8 @@ export function prepareGarmentFaceSpan(
   const c = readIndexedClothPoint(predicted, face[2]!);
   const normal = cross(subtract(b, a), subtract(c, a));
   const size: number = Math.hypot(normal.x, normal.y, normal.z);
-  // Subnormal lengths cannot certify a unit projection.
-  if (!(size >= Number.MIN_VALUE / Number.EPSILON &&
-    Number.isFinite(size)))
+  // Subnormal or overflowed lengths cannot certify a unit projection.
+  if (size < Number.MIN_VALUE / Number.EPSILON || Math3.overflowsBinary64(size))
     return null;
   const x: number = normal.x / size;
   const y: number = normal.y / size;

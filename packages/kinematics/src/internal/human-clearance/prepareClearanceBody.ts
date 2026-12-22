@@ -17,6 +17,7 @@ import type {
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { readPhysicalShape } from "../performance/readPhysicalShape";
+import { shapeId } from "../performance/shapeId";
 import { type IRig, rigsOf } from "../performance/retainedRigs";
 import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceEnvelope } from "./IClearanceEnvelope";
@@ -60,7 +61,7 @@ export function prepareClearanceBody(
       if (!whole && !selected.has(bone)) continue;
       if (!segment.shapes.length) return null;
       for (const shape of segment.shapes) {
-        const key: string = JSON.stringify([id, bone, shape.id]);
+        const key: string = shapeId(id, bone, shape.id);
         if (required.has(key)) return null;
         required.set(key, shape);
       }
@@ -124,7 +125,7 @@ export function prepareClearanceBody(
         if (regions && !whole && !required.has(shape.id)) continue;
         const original: IAutoMoviePhysicalShape | undefined = required.get(shape.id);
         const prev: Shape | undefined = shapes.get(shape.id);
-        if (regions && (!original || shape.id !== JSON.stringify([id, shape.partId, original.id]) ||
+        if (regions && (!original || shape.partId === null || shape.id !== shapeId(id, shape.partId, original.id) ||
             !sameGeometry(original, shape.geometry))) return null;
         if (!regions && !first && (!prev || prev.partId !== shape.partId || !sameGeometry(prev.geometry, shape.geometry))) return null;
         const physical: IAutoMoviePhysicalShape | null = readPhysicalShape(shape);

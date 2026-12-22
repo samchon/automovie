@@ -2,6 +2,7 @@ import type {
   IAutoMovieDecodedProductionAudioAsset,
 } from "@automovie/interface";
 
+import { GLTF_LITTLE_ENDIAN } from "../delivery/gltf/GLTF_LITTLE_ENDIAN";
 import { formatCount } from "../text/formatCount";
 import type { IChunk } from "./IChunk";
 import { MONO_MASK } from "./MONO_MASK";
@@ -309,20 +310,68 @@ export function decodeWaveAudio(
     );
 
   const mono: Float32Array = new Float32Array(sourceFrames);
-  for (let frame: number = 0; frame < sourceFrames; ++frame) {
-    // A mono sample is stored as read, so a float source's -0 stays -0.
-    let sum: number = 0;
-    let monoSample: number = 0;
-    for (let channel: number = 0; channel < channels; ++channel) {
-      const at: number =
-        data.offset + (frame * channels + channel) * bytesPerSample;
-      const sample: number = float
-        ? view.getFloat32(at, true)
-        : view.getInt16(at, true) / 32_768;
-      if (channels === 1) monoSample = sample;
-      else sum += sample;
+  const byteStart: number = bytes.byteOffset + data.offset;
+  const INV_32768: number = 1 / 32_768;
+  const INV_65536: number = 1 / 65_536;
+  if (float) {
+    if (channels === 1) {
+      if (GLTF_LITTLE_ENDIAN && (byteStart & 3) === 0) {
+        mono.set(new Float32Array(bytes.buffer, byteStart, sourceFrames));
+      } else {
+        for (let frame: number = 0; frame < sourceFrames; ++frame)
+          mono[frame] = view.getFloat32(data.offset + frame * 4, true);
+      }
+    } else if (GLTF_LITTLE_ENDIAN && (byteStart & 3) === 0) {
+      const interleaved: Float32Array = new Float32Array(
+        bytes.buffer,
+        byteStart,
+        sourceFrames * 2,
+      );
+      let s: number = 0;
+      for (let frame: number = 0; frame < sourceFrames; ++frame) {
+        mono[frame] = (interleaved[s]! + interleaved[s + 1]!) * 0.5;
+        s += 2;
+      }
+    } else {
+      let at: number = data.offset;
+      for (let frame: number = 0; frame < sourceFrames; ++frame) {
+        mono[frame] = (view.getFloat32(at, true) + view.getFloat32(at + 4, true)) * 0.5;
+        at += 8;
+      }
     }
-    mono[frame] = channels === 1 ? monoSample : sum / channels;
+  } else if (channels === 1) {
+    if (GLTF_LITTLE_ENDIAN && (byteStart & 1) === 0) {
+      const pcm: Int16Array = new Int16Array(
+        bytes.buffer,
+        byteStart,
+        sourceFrames,
+      );
+      for (let frame: number = 0; frame < sourceFrames; ++frame)
+        mono[frame] = pcm[frame]! * INV_32768;
+    } else {
+      let at: number = data.offset;
+      for (let frame: number = 0; frame < sourceFrames; ++frame) {
+        mono[frame] = view.getInt16(at, true) * INV_32768;
+        at += 2;
+      }
+    }
+  } else if (GLTF_LITTLE_ENDIAN && (byteStart & 1) === 0) {
+    const pcm: Int16Array = new Int16Array(
+      bytes.buffer,
+      byteStart,
+      sourceFrames * 2,
+    );
+    let s: number = 0;
+    for (let frame: number = 0; frame < sourceFrames; ++frame) {
+      mono[frame] = (pcm[s]! + pcm[s + 1]!) * INV_65536;
+      s += 2;
+    }
+  } else {
+    let at: number = data.offset;
+    for (let frame: number = 0; frame < sourceFrames; ++frame) {
+      mono[frame] = (view.getInt16(at, true) + view.getInt16(at + 2, true)) * INV_65536;
+      at += 4;
+    }
   }
   const resampling: boolean = sourceSampleRate !== props.sampleRate;
   const samples: Float32Array = resampling

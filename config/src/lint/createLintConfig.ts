@@ -119,7 +119,7 @@ export function createLintConfig(
                   "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) for non-square exponentiation.",
               },
               {
-                selector: 'BinaryExpression[operator="**="]',
+                selector: 'AssignmentExpression[operator="**="]',
                 message:
                   "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) instead of **=.",
               },

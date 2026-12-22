@@ -58,6 +58,7 @@ export function createFingerRingArchetype(
       {
         id: "hold",
         kind: "handle",
+        symmetry: "none",
         at: {
           part: null,
           offset: { y: radius },

@@ -39,13 +39,6 @@ export function partitionConvexHull(
   corners: readonly IAutoMovieVector3[],
   sites: readonly IAutoMovieVector3[],
 ): IAutoMovieResult<AutoMovieGeometryConvexFracture.IShard[], IAutoMovieGeometryError, AutoMovieGeometryConvexFracture.IShard[] | null> {
-  for (const [path, points] of [["corners", corners], ["sites", sites]] as const)
-    for (const [i, point] of points.entries())
-      if (![point.x, point.y, point.z].every(Number.isFinite))
-        return refuseGeometry("mesh", "Convex fracture requires finite points.", {
-          path: `$input.${path}[${i}]`,
-          value: point,
-        });
   if (sites.length === 0)
     return refuseGeometry("mesh", "Convex fracture needs at least one site.", {
       path: "$input.sites",
@@ -105,8 +98,7 @@ export function partitionConvexHull(
       clipped.value,
     );
     const report = inspectMeshTopology(mesh);
-    if (!report.watertight || report.degenerate !== 0 || !(report.volume >
-      0)) {
+    if (!report.watertight || report.degenerate !== 0 || report.volume <= 0) {
       errors.push(...refuseGeometry("mesh", "A convex fracture cell did not produce a closed shard.", {
         path: `$input.sites[${site}]`,
         value: sites[site],

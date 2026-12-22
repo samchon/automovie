@@ -57,13 +57,21 @@ export function prepareSwingTwistRange(
     );
     if (!known) return { ...prepared, region: narrowed };
     // Explicit limits on a calibrated shoulder can narrow the anatomical chart.
-    const table: Float64Array = narrowed.table.map(
-      (radius: number, ray: number): number =>
-        Math.min(radius, canonical.region.table[ray]!),
-    );
+    const src: Float64Array = narrowed.table;
+    const canon: Float64Array = canonical.region.table;
+    const len: number = src.length;
+    const table: Float64Array = new Float64Array(len);
+    let greatest: number = -Infinity;
+    for (let ray: number = 0; ray < len; ++ray) {
+      const a: number = src[ray]!;
+      const b: number = canon[ray]!;
+      const radius: number = a < b ? a : b;
+      table[ray] = radius;
+      if (radius > greatest) greatest = radius;
+    }
     return {
       ...prepared,
-      region: { constraint, table, greatest: Math.max(...table) },
+      region: { constraint, table, greatest },
     };
   }
   const narrowed: IAutoMovieSwingTwistRegion = prepareSwingTwistRegion(

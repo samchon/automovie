@@ -58,13 +58,13 @@ export function fitPanels(
   }
   for (const unknown of garment.unknowns ?? []) {
     const value: number = values.get(unknown.id)!;
-    if (pending.has(unknown.id) || !(value > cutAmount(values, unknown.above ?? 0)
-      && value < cutAmount(values, unknown.below)))
+    if (pending.has(unknown.id) || value <= cutAmount(values, unknown.above ?? 0)
+      || value >= cutAmount(values, unknown.below))
       throw new RangeError(`Unsolved or out-of-range unknown ${unknown.id}`);
   }
   for (const step of garment.solve ?? [])
     for (const length of step.lengths)
-      if (!(Math.abs(residual(length)) <= 2e-12))
+      if (Math.abs(residual(length)) > 2e-12)
         throw new RangeError(`A later fitting changed the lengths for ${step.unknowns.join(", ")}`);
   const charts: Map<string, ICutChart> = new Map();
   for (const name of pieces.keys()) charts.set(name, chart(name));

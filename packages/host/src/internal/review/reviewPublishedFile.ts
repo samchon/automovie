@@ -1,3 +1,4 @@
+import { AutoMovieFilmFrameClock } from "@automovie/film";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -361,21 +362,15 @@ async function readClock(
     return null;
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const { AutoMovieCompiler } = await import("@automovie/compiler");
-  const compiler: InstanceType<typeof AutoMovieCompiler> = new AutoMovieCompiler();
-  try {
-    const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
-    const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
-    const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
-    if (
-      ticksPerFrame === null ||
-      clock.boundary(count, ticksPerFrame).value !== video.end.ticks
-    )
-      return null;
-    return { frameCount: count, timeBase, ticksPerFrame };
-  } finally {
-    compiler.close();
-  }
+  const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+  const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
+  const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+  if (
+    ticksPerFrame === null ||
+    clock.boundary(count, ticksPerFrame).value !== video.end.ticks
+  )
+    return null;
+  return { frameCount: count, timeBase, ticksPerFrame };
 }
 
 /**

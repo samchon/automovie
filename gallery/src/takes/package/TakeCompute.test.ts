@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -150,4 +151,34 @@ test("baked moving vehicle parts record intermediate-only joint travel", (): voi
   }, 12);
   assert(!("track" in invalid), "out-of-range intermediate joint travel refuses the take");
   assert(invalid.errors !== undefined && invalid.errors.length > 0, "refusal preserves the underlying finding");
+});
+
+test("reusing one bounded compiler across distinct compositions matches fresh takes byte for byte", (): void => {
+  const firstComp: IPlaygroundComposition = {
+    version: 3, seed: "shared-a", mutuals: [],
+    performers: [{
+      subject: "a", x: 0, z: 0, yaw: 0, body: "m1", proficiency: "trained",
+      actions: [{ name: "stand", params: { hold: 0.4 } }],
+    }],
+  };
+  const secondComp: IPlaygroundComposition = {
+    version: 3, seed: "shared-b", mutuals: [],
+    performers: [{
+      subject: "b", x: 0.5, z: -0.2, yaw: 45, body: "m1", proficiency: "trained",
+      actions: [{ name: "stand", params: { hold: 0.5 } }],
+    }],
+  };
+  const freshFirst = TakeCompute.take(firstComp, SCENE_FPS);
+  const freshSecond = TakeCompute.take(secondComp, SCENE_FPS);
+  assert.ok("track" in freshFirst && "track" in freshSecond);
+  const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+  try {
+    const sharedFirst = TakeCompute.take(firstComp, SCENE_FPS, undefined, undefined, undefined, undefined, compiler);
+    const sharedSecond = TakeCompute.take(secondComp, SCENE_FPS, undefined, undefined, undefined, undefined, compiler);
+    assert.ok("track" in sharedFirst && "track" in sharedSecond);
+    assert.deepEqual(BakedTake.encode(sharedFirst), BakedTake.encode(freshFirst));
+    assert.deepEqual(BakedTake.encode(sharedSecond), BakedTake.encode(freshSecond));
+  } finally {
+    compiler.close();
+  }
 });

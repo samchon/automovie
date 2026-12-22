@@ -20,7 +20,7 @@ export function skinTube(
   rows: readonly ISkinSection[],
 ): void {
   const { sides, latitudes = 4 } = tube;
-  if (rows.length < 2 || !(latitudes >= 1 && Number.isSafeInteger(latitudes)))
+  if (rows.length < 2 || latitudes < 1 || !Number.isSafeInteger(latitudes))
     throw new RangeError("A skin tube needs two sections and a positive latitude count");
   const last: number = rows.length - 1;
   const tangents: IAutoMovieVector3[] = [];
@@ -29,7 +29,7 @@ export function skinTube(
     const a = rows[i]!.center;
     const b = rows[i + 1]!.center;
     const step: number = distance(a, b);
-    if (!(step > 0)) throw new RangeError("Consecutive skin sections need distinct centers");
+    if (step <= 0) throw new RangeError("Consecutive skin sections need distinct centers");
     span += step;
     tangents.push(normalize(subtract(b, a)));
   }
@@ -47,7 +47,7 @@ export function skinTube(
     const outgoing = tangents[i];
     const normal = normalize(row.normal ?? (incoming && outgoing
       ? add(incoming, outgoing) : (incoming ?? outgoing)!));
-    if (!(length(normal) > 0)) throw new RangeError("A reversing skin tube needs a section normal");
+    if (length(normal) <= 0) throw new RangeError("A reversing skin tube needs a section normal");
     const transported: IAutoMovieVector3 | undefined = priorNormal && priorAxis
       ? rotateVector(shortestArcBetween(priorNormal, normal), priorAxis) : undefined;
     // Project model X onto the section. Where X is the normal, carry
@@ -93,15 +93,27 @@ export function skinTube(
     }
 
     function ring(center: IAutoMovieVector3, factor: number): void {
-      const u = scale(across, row.across * factor);
-      const v = scale(along, row.along * factor);
+      const ax: number = across.x * (row.across * factor);
+      const ay: number = across.y * (row.across * factor);
+      const az: number = across.z * (row.across * factor);
+      const bx: number = along.x * (row.along * factor);
+      const by: number = along.y * (row.along * factor);
+      const bz: number = along.z * (row.along * factor);
+      const cx: number = center.x;
+      const cy: number = center.y;
+      const cz: number = center.z;
       let first: number = -1;
-      for (const d of circle) {
-        const index: number = emit(addScaled(addScaled(center, u, d.x), v, d.y));
+      for (let j: number = 0; j < circle.length; ++j) {
+        const d = circle[j]!;
+        const index: number = emit({
+          x: cx + ax * d.x + bx * d.y,
+          y: cy + ay * d.x + by * d.y,
+          z: cz + az * d.x + bz * d.y,
+        });
         if (first < 0) first = index;
       }
       for (let j: number = 0; j < sides; ++j) {
-        const next: number = (j + 1) % sides;
+        const next: number = j + 1 === sides ? 0 : j + 1;
         if (first === previous + 1) indices.push(previous, first + next, first + j);
         else indices.push(previous + j, previous + next, first + j,
           first + j, previous + next, first + next);
@@ -112,7 +124,8 @@ export function skinTube(
 
   function depth(spec: number | IAutoMovieModelLengthShare | undefined): number {
     const value: number = typeof spec === "object" ? spec.share * span : spec ?? 0;
-    if (!(value >= 0 && value <= Number.MAX_VALUE)) throw new RangeError("Invalid skin dome depth");
+    // Multiplying share * span can overflow binary64.
+    if (value < 0 || value === Infinity) throw new RangeError("Invalid skin dome depth");
     return value;
   }
 }

@@ -19,6 +19,7 @@ export interface IHold {
     readonly start: number;
     readonly stop: number;
     readonly carry?: IArmTrack["carry"];
+    readonly collar?: IArmTrack["collar"];
     bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
     at(second: number, owner: Reader.ISubject): Frame;
   }[];

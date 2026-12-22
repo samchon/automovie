@@ -73,8 +73,12 @@ export function eigenSymmetric3x3(
   const SWEEPS: number = 12;
   const SKIP: number = 1e-30;
   for (let sweep: number = 0; sweep < SWEEPS; ++sweep) {
+    const abs01: number = a01 < 0 ? -a01 : a01;
+    const abs02: number = a02 < 0 ? -a02 : a02;
+    const abs12: number = a12 < 0 ? -a12 : a12;
+    if (abs01 <= SKIP && abs02 <= SKIP && abs12 <= SKIP) break;
     // Pair (0, 1)
-    if (Math.abs(a01) > SKIP) {
+    if (abs01 > SKIP) {
       const diff: number = a11 - a00;
       const denom: number =
         diff + (diff < 0 ? -1 : 1) * Math.hypot(diff, 2 * a01);
@@ -103,7 +107,7 @@ export function eigenSymmetric3x3(
     }
 
     // Pair (0, 2)
-    if (Math.abs(a02) > SKIP) {
+    if (a02 > SKIP || a02 < -SKIP) {
       const diff: number = a22 - a00;
       const denom: number =
         diff + (diff < 0 ? -1 : 1) * Math.hypot(diff, 2 * a02);
@@ -132,7 +136,7 @@ export function eigenSymmetric3x3(
     }
 
     // Pair (1, 2)
-    if (Math.abs(a12) > SKIP) {
+    if (a12 > SKIP || a12 < -SKIP) {
       const diff: number = a22 - a11;
       const denom: number =
         diff + (diff < 0 ? -1 : 1) * Math.hypot(diff, 2 * a12);
@@ -206,35 +210,61 @@ export function eigenSymmetric3x3(
   values[1] = e1;
   values[2] = e2;
 
-  writePinned(i0, 0, v00, v10, v20, v01, v11, v21, v02, v12, v22, vectors);
-  writePinned(i1, 3, v00, v10, v20, v01, v11, v21, v02, v12, v22, vectors);
-  writePinned(i2, 6, v00, v10, v20, v01, v11, v21, v02, v12, v22, vectors);
-}
-
-function writePinned(
-  col: number,
-  offset: number,
-  v00: number,
-  v10: number,
-  v20: number,
-  v01: number,
-  v11: number,
-  v21: number,
-  v02: number,
-  v12: number,
-  v22: number,
-  out: Float64Array,
-): void {
-  const x: number = col === 0 ? v00 : col === 1 ? v01 : v02;
-  const y: number = col === 0 ? v10 : col === 1 ? v11 : v12;
-  const z: number = col === 0 ? v20 : col === 1 ? v21 : v22;
-  const ax: number = Math.abs(x);
-  const ay: number = Math.abs(y);
-  const az: number = Math.abs(z);
-  const anchor: number =
-    ay > ax && ay >= az ? y : az > ax && az > ay ? z : x;
-  const sign: number = anchor < 0 ? -1 : 1;
-  out[offset] = sign * x;
-  out[offset + 1] = sign * y;
-  out[offset + 2] = sign * z;
+  {
+    const x: number = i0 === 0 ? v00 : i0 === 1 ? v01 : v02;
+    const y: number = i0 === 0 ? v10 : i0 === 1 ? v11 : v12;
+    const z: number = i0 === 0 ? v20 : i0 === 1 ? v21 : v22;
+    const ax: number = x < 0 ? -x : x;
+    const ay: number = y < 0 ? -y : y;
+    const az: number = z < 0 ? -z : z;
+    const anchor: number =
+      ay > ax && ay >= az ? y : az > ax && az > ay ? z : x;
+    if (anchor < 0) {
+      vectors[0] = -x;
+      vectors[1] = -y;
+      vectors[2] = -z;
+    } else {
+      vectors[0] = x;
+      vectors[1] = y;
+      vectors[2] = z;
+    }
+  }
+  {
+    const x: number = i1 === 0 ? v00 : i1 === 1 ? v01 : v02;
+    const y: number = i1 === 0 ? v10 : i1 === 1 ? v11 : v12;
+    const z: number = i1 === 0 ? v20 : i1 === 1 ? v21 : v22;
+    const ax: number = x < 0 ? -x : x;
+    const ay: number = y < 0 ? -y : y;
+    const az: number = z < 0 ? -z : z;
+    const anchor: number =
+      ay > ax && ay >= az ? y : az > ax && az > ay ? z : x;
+    if (anchor < 0) {
+      vectors[3] = -x;
+      vectors[4] = -y;
+      vectors[5] = -z;
+    } else {
+      vectors[3] = x;
+      vectors[4] = y;
+      vectors[5] = z;
+    }
+  }
+  {
+    const x: number = i2 === 0 ? v00 : i2 === 1 ? v01 : v02;
+    const y: number = i2 === 0 ? v10 : i2 === 1 ? v11 : v12;
+    const z: number = i2 === 0 ? v20 : i2 === 1 ? v21 : v22;
+    const ax: number = x < 0 ? -x : x;
+    const ay: number = y < 0 ? -y : y;
+    const az: number = z < 0 ? -z : z;
+    const anchor: number =
+      ay > ax && ay >= az ? y : az > ax && az > ay ? z : x;
+    if (anchor < 0) {
+      vectors[6] = -x;
+      vectors[7] = -y;
+      vectors[8] = -z;
+    } else {
+      vectors[6] = x;
+      vectors[7] = y;
+      vectors[8] = z;
+    }
+  }
 }

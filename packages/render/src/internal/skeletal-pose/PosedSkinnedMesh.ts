@@ -5,15 +5,9 @@ import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { isVector4 } from "../three-kinds/isVector4";
 import type { INullableSkinnedBounds } from "./INullableSkinnedBounds";
 import type { ISkinPose } from "./ISkinPose";
+import type { ISkinQueryWorkspace } from "./ISkinQueryWorkspace";
 import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
-import { SKIN_QUERY_INDEX } from "./SKIN_QUERY_INDEX";
-import { SKIN_QUERY_INVERSE_BIND } from "./SKIN_QUERY_INVERSE_BIND";
-import { SKIN_QUERY_JOINTS } from "./SKIN_QUERY_JOINTS";
-import { SKIN_QUERY_RESULT } from "./SKIN_QUERY_RESULT";
-import { SKIN_QUERY_SPHERE } from "./SKIN_QUERY_SPHERE";
-import { SKIN_QUERY_STRETCH } from "./SKIN_QUERY_STRETCH";
-import { SKIN_QUERY_WEIGHT } from "./SKIN_QUERY_WEIGHT";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
 import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
@@ -94,6 +88,25 @@ export class PosedSkinnedMesh<
    * The cached CPU pose: positions, extent and the joint-only sphere.
    */
   private readonly cpu: ISkinPose = createSkinPose(this);
+
+  /** Lazily allocated per-mesh scratch for single-vertex skin queries and raycasts. */
+  private queryWorkspace: ISkinQueryWorkspace | undefined;
+
+  private readQueryWorkspace(): ISkinQueryWorkspace {
+    return (this.queryWorkspace ??= {
+      index: new THREE.Vector4(),
+      weight: new THREE.Vector4(),
+      inverseBind: new THREE.Matrix4(),
+      joints4: new Float64Array(4 * SKIN_JOINT_STRIDE),
+      stretch4: new Float64Array(4 * SKIN_STRETCH_STRIDE),
+      joints8: new Float64Array(8 * SKIN_JOINT_STRIDE),
+      stretch8: new Float64Array(8 * SKIN_STRETCH_STRIDE),
+      ids8: new Int32Array(8),
+      weights8: new Float64Array(8),
+      result: new Float64Array(3),
+      sphere: new THREE.Sphere(),
+    });
+  }
 
   /**
    * @param geometry Geometry with skin indices and weights.
@@ -228,34 +241,30 @@ export class PosedSkinnedMesh<
       "skinWeight1",
     );
     for (let i: number = 0; i < w0.count; ++i) {
+      const a0: number = w0.getX(i);
+      const a1: number = w0.getY(i);
+      const a2: number = w0.getZ(i);
+      const a3: number = w0.getW(i);
+      const b0: number = w1.getX(i);
+      const b1: number = w1.getY(i);
+      const b2: number = w1.getZ(i);
+      const b3: number = w1.getW(i);
       const sum: number =
-        Math.abs(w0.getX(i)) +
-        Math.abs(w0.getY(i)) +
-        Math.abs(w0.getZ(i)) +
-        Math.abs(w0.getW(i)) +
-        Math.abs(w1.getX(i)) +
-        Math.abs(w1.getY(i)) +
-        Math.abs(w1.getZ(i)) +
-        Math.abs(w1.getW(i));
+        Math.abs(a0) +
+        Math.abs(a1) +
+        Math.abs(a2) +
+        Math.abs(a3) +
+        Math.abs(b0) +
+        Math.abs(b1) +
+        Math.abs(b2) +
+        Math.abs(b3);
       if (sum === 0) {
         w0.setXYZW(i, 1, 0, 0, 0);
         w1.setXYZW(i, 0, 0, 0, 0);
       } else if (sum !== 1) {
         const inv: number = 1 / sum;
-        w0.setXYZW(
-          i,
-          w0.getX(i) * inv,
-          w0.getY(i) * inv,
-          w0.getZ(i) * inv,
-          w0.getW(i) * inv,
-        );
-        w1.setXYZW(
-          i,
-          w1.getX(i) * inv,
-          w1.getY(i) * inv,
-          w1.getZ(i) * inv,
-          w1.getW(i) * inv,
-        );
+        w0.setXYZW(i, a0 * inv, a1 * inv, a2 * inv, a3 * inv);
+        w1.setXYZW(i, b0 * inv, b1 * inv, b2 * inv, b3 * inv);
       }
     }
     w0.needsUpdate = true;
@@ -284,11 +293,12 @@ export class PosedSkinnedMesh<
       this.geometry.hasAttribute("skinWeight1");
     if (this.method !== "dual-quaternion" && !eightSlot)
       return super.applyBoneTransform(index, target);
-    SKIN_QUERY_INDEX.fromBufferAttribute(
+    const query: ISkinQueryWorkspace = this.readQueryWorkspace();
+    query.index.fromBufferAttribute(
       readBufferAttribute(this.geometry, "skinIndex"),
       index,
     );
-    SKIN_QUERY_WEIGHT.fromBufferAttribute(
+    query.weight.fromBufferAttribute(
       readBufferAttribute(this.geometry, "skinWeight"),
       index,
     );
@@ -302,40 +312,46 @@ export class PosedSkinnedMesh<
         this.geometry,
         "skinWeight1",
       );
-      const joints: Float64Array = SKIN_QUERY_JOINTS_8;
+      const joints: Float64Array = query.joints8;
       const stretched: boolean =
         this.method === "dual-quaternion" &&
         isHelperStretchSkeleton(this.skeleton);
-      if (stretched) SKIN_QUERY_INVERSE_BIND.copy(this.bindMatrix).invert();
-      const ids: number[] = [
-        SKIN_QUERY_INDEX.x,
-        SKIN_QUERY_INDEX.y,
-        SKIN_QUERY_INDEX.z,
-        SKIN_QUERY_INDEX.w,
-        idx1.getX(index),
-        idx1.getY(index),
-        idx1.getZ(index),
-        idx1.getW(index),
-      ];
-      const wgts: number[] = [
-        SKIN_QUERY_WEIGHT.x,
-        SKIN_QUERY_WEIGHT.y,
-        SKIN_QUERY_WEIGHT.z,
-        SKIN_QUERY_WEIGHT.w,
-        wgt1.getX(index),
-        wgt1.getY(index),
-        wgt1.getZ(index),
-        wgt1.getW(index),
-      ];
+      if (stretched) query.inverseBind.copy(this.bindMatrix).invert();
+      const ids: Int32Array = query.ids8;
+      ids[0] = query.index.x;
+      ids[1] = query.index.y;
+      ids[2] = query.index.z;
+      ids[3] = query.index.w;
+      ids[4] = idx1.getX(index);
+      ids[5] = idx1.getY(index);
+      ids[6] = idx1.getZ(index);
+      ids[7] = idx1.getW(index);
+      const wgts: Float64Array = query.weights8;
+      wgts[0] = query.weight.x;
+      wgts[1] = query.weight.y;
+      wgts[2] = query.weight.z;
+      wgts[3] = query.weight.w;
+      wgts[4] = wgt1.getX(index);
+      wgts[5] = wgt1.getY(index);
+      wgts[6] = wgt1.getZ(index);
+      wgts[7] = wgt1.getW(index);
       for (let k: number = 0; k < 8; ++k) {
-        writeSkinJoint(this, ids[k]!, joints, k * SKIN_JOINT_STRIDE);
+        writeSkinJoint(
+          this,
+          ids[k]!,
+          joints,
+          k * SKIN_JOINT_STRIDE,
+          this.cpu.jointMatrix,
+          this.cpu.jointRotation,
+        );
         if (stretched)
           writeSkinStretch(
             this,
-            SKIN_QUERY_INVERSE_BIND,
+            query.inverseBind,
             ids[k]!,
-            SKIN_QUERY_STRETCH_8,
+            query.stretch8,
             k * SKIN_STRETCH_STRIDE,
+            this.cpu.jointMatrix,
           );
       }
       if (this.method === "dual-quaternion")
@@ -347,9 +363,9 @@ export class PosedSkinnedMesh<
           target.y,
           target.z,
           point,
-          SKIN_QUERY_RESULT,
+          query.result,
           0,
-          stretched ? SKIN_QUERY_STRETCH_8 : null,
+          stretched ? query.stretch8 : null,
         );
       else
         blendLinearSkinVertex8(
@@ -359,54 +375,57 @@ export class PosedSkinnedMesh<
           target.x,
           target.y,
           target.z,
-          SKIN_QUERY_RESULT,
+          query.result,
           0,
           point,
         );
-      target.x = SKIN_QUERY_RESULT[0]!;
-      target.y = SKIN_QUERY_RESULT[1]!;
-      target.z = SKIN_QUERY_RESULT[2]!;
+      target.x = query.result[0]!;
+      target.y = query.result[1]!;
+      target.z = query.result[2]!;
       return target;
     }
     const stretched: boolean = isHelperStretchSkeleton(this.skeleton);
-    if (stretched) SKIN_QUERY_INVERSE_BIND.copy(this.bindMatrix).invert();
+    if (stretched) query.inverseBind.copy(this.bindMatrix).invert();
     for (let k: number = 0; k < 4; ++k) {
       writeSkinJoint(
         this,
-        SKIN_QUERY_INDEX.getComponent(k),
-        SKIN_QUERY_JOINTS,
+        query.index.getComponent(k),
+        query.joints4,
         k * SKIN_JOINT_STRIDE,
+        this.cpu.jointMatrix,
+        this.cpu.jointRotation,
       );
       if (stretched)
         writeSkinStretch(
           this,
-          SKIN_QUERY_INVERSE_BIND,
-          SKIN_QUERY_INDEX.getComponent(k),
-          SKIN_QUERY_STRETCH,
+          query.inverseBind,
+          query.index.getComponent(k),
+          query.stretch4,
           k * SKIN_STRETCH_STRIDE,
+          this.cpu.jointMatrix,
         );
     }
     blendDualSkinVertex(
-      SKIN_QUERY_JOINTS,
+      query.joints4,
       0,
       SKIN_JOINT_STRIDE,
       2 * SKIN_JOINT_STRIDE,
       3 * SKIN_JOINT_STRIDE,
-      SKIN_QUERY_WEIGHT.x,
-      SKIN_QUERY_WEIGHT.y,
-      SKIN_QUERY_WEIGHT.z,
-      SKIN_QUERY_WEIGHT.w,
+      query.weight.x,
+      query.weight.y,
+      query.weight.z,
+      query.weight.w,
       target.x,
       target.y,
       target.z,
       point,
-      SKIN_QUERY_RESULT,
+      query.result,
       0,
-      stretched ? SKIN_QUERY_STRETCH : null,
+      stretched ? query.stretch4 : null,
     );
-    target.x = SKIN_QUERY_RESULT[0]!;
-    target.y = SKIN_QUERY_RESULT[1]!;
-    target.z = SKIN_QUERY_RESULT[2]!;
+    target.x = query.result[0]!;
+    target.y = query.result[1]!;
+    target.z = query.result[2]!;
     return target;
   }
 
@@ -466,8 +485,9 @@ export class PosedSkinnedMesh<
     // The culling sphere may be loose; a ray that meets it earns the exact
     // box, which Three tests before any triangle.
     this.computeBoundingSphere();
-    SKIN_QUERY_SPHERE.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
-    if (!raycaster.ray.intersectsSphere(SKIN_QUERY_SPHERE)) return;
+    const query: ISkinQueryWorkspace = this.readQueryWorkspace();
+    query.sphere.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
+    if (!raycaster.ray.intersectsSphere(query.sphere)) return;
     evaluateSkinPose(this.cpu);
     this.writeBoundingBox();
     super.raycast(raycaster, intersects);
@@ -487,12 +507,6 @@ const STOCK_VERTEX_POSITION: PosedSkinnedMesh["getVertexPosition"] =
   PosedSkinnedMesh.prototype.getVertexPosition;
 const STOCK_TOLERANCE: PosedSkinnedMesh["tolerance"] =
   PosedSkinnedMesh.prototype.tolerance;
-const SKIN_QUERY_JOINTS_8: Float64Array = new Float64Array(
-  8 * SKIN_JOINT_STRIDE,
-);
-const SKIN_QUERY_STRETCH_8: Float64Array = new Float64Array(
-  8 * SKIN_STRETCH_STRIDE,
-);
 const SKIN_QUERY_OFFSETS_8: Int32Array = Int32Array.from(
   { length: 8 },
   (_: unknown, k: number): number => k * SKIN_JOINT_STRIDE,

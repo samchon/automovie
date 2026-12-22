@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -80,7 +80,10 @@ function handPair(
     support.kind === "prop" &&
     support.subject === prop,
   );
-  assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+  assert.deepEqual(
+    hands.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
+    ["leftHand", "rightHand"],
+  );
 }
 
 /** The cargo stays mounted and the worker grips the resistant door throughout the swing. */

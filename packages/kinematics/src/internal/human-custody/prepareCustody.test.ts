@@ -702,3 +702,139 @@ test("a carrier follows the walking hands and stays put at release", () => {
   assert.equal(prepare([push("R", -1)]).success, false);
   assert.equal(prepare([push("R", 10), push("R", 10)]).success, false);
 });
+
+test("IHolder.along allows two carriers on one bar site when separated by hand breadth and refuses overlap or out-of-span", () => {
+  const barRig = { ...rigs.get("a")!, human: true, measures: new Map([["handBreadth" as const, 0.09]]) };
+  const bodies = new Map([["a", barRig], ["b", barRig]]);
+  const barProps: IRetainedProps = {
+    declarations: [{ id: "bar", frame: frame(0, 1, 1), points: {} }],
+    sites: new Map([["bar", new Map([["rail", frame(0, 0, 0)]])]]),
+    participants: new Map([["bar", {
+      subject: "bar", frame: frame(0, 1, 1), points: {},
+      affordances: [{ id: "rail", kind: "handle", symmetry: "none", grip: "power", length: 1.0, extent: null,
+        frame: { translation: { x: 0, y: 0, z: 0 }, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } } }],
+    }]]),
+  };
+  function shareCarry(performer: string, aAlong: number, bAlong: number): IHumanAction {
+    const result = action("carryBar", 0, 8, [{ type: "custodyShare", props: {
+      prop: "bar", frame: { type: "world", transform: origin },
+      holders: [
+        { subject: "a", side: "left", site: "rail", along: aAlong, start: "start" },
+        { subject: "b", side: "right", site: "rail", along: bAlong, start: "start" },
+      ],
+      path: [{ time: "start", pose: frame(0, 1, 1) }, { time: "end", pose: frame(0, 2, 1) }],
+    } }]);
+    return { ...result, row: { ...result.row, performer } };
+  }
+  const ok = prepare([shareCarry("a", -0.3, 0.3), shareCarry("b", -0.3, 0.3)], barProps, bodies);
+  assert.ok(ok.success, ok.success ? "" : JSON.stringify(ok.errors));
+  assert.ok(vclose(hand(ok.value, "left", 4).position, { x: -0.3, y: 1.5, z: 1 }, 1e-12));
+  assert.ok(vclose(hand(ok.value, "right", 4).position, { x: 0.3, y: 1.5, z: 1 }, 1e-12));
+
+  // Overlapping hands (0.04 m < 0.09 m handBreadth) refuse with conflict.
+  const overlap = prepare([shareCarry("a", -0.02, 0.02), shareCarry("b", -0.02, 0.02)], barProps, bodies);
+  assert.equal(overlap.success, false);
+  assert.equal(overlap.errors[0]?.kind, "conflict");
+
+  // Offset outside declared bar length (0.6 > 0.5 m half-length) refuses with range.
+  const outOfSpan = prepare([shareCarry("a", -0.6, 0.3), shareCarry("b", -0.6, 0.3)], barProps, bodies);
+  assert.equal(outOfSpan.success, false);
+  assert.equal(outOfSpan.errors[0]?.kind, "range");
+});
+
+test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unmatched roles", () => {
+  const bodies = new Map([["a", rigs.get("a")!], ["b", rigs.get("a")!]]);
+  const share = {
+    kind: "handover" as const, prop: "box",
+    roles: [
+      { name: "giver", subject: "a", side: "right" as const },
+      { name: "receiver", subject: "b", side: "right" as const },
+    ],
+    at: { type: "world" as const, transform: frame(0, 1, 0.5) },
+  };
+  const meeting = {
+    frames: {
+      giver: { type: "meeting" as const, meeting: share, role: "giver" },
+      receiver: { type: "meeting" as const, meeting: share, role: "receiver" },
+    },
+    width: 0.07, dwell: 0.3,
+  };
+  function handoverPair(outcome: "transfer" | "withdraw" | "decline"): IHumanAction[] {
+    const give = action("handOver", 2, 4, [{ type: "custodyGive", props: {
+      prop: "box", side: "right", meeting, outcome, time: "contact", release: "release",
+    } }], { contact: 2.5, release: outcome === "withdraw" ? 2.5 : 3.0 });
+    const receive = action("receive", 2, 4, [{ type: "custodyReceive", props: {
+      prop: "box", site: "L", side: "right", meeting, outcome, time: "contact", release: "release",
+    } }], { contact: 2.5, release: outcome === "withdraw" ? 2.5 : 3.0 });
+    return [pickup, give, { ...receive, row: { ...receive.row, performer: "b" } }];
+  }
+
+  const transferred = prepare(handoverPair("transfer"), props, bodies);
+  assert.ok(transferred.success, transferred.success ? "" : JSON.stringify(transferred.errors));
+  assert.deepEqual(transferred.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 3.0],
+    ["b", 2.5, 8],
+  ]);
+
+  const withdrawn = prepare(handoverPair("withdraw"), props, bodies);
+  assert.ok(withdrawn.success, withdrawn.success ? "" : JSON.stringify(withdrawn.errors));
+  assert.deepEqual(withdrawn.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 8],
+  ]);
+
+  const declined = prepare(handoverPair("decline"), props, bodies);
+  assert.ok(declined.success, declined.success ? "" : JSON.stringify(declined.errors));
+  assert.deepEqual(declined.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 8],
+  ]);
+
+  const unmatched = prepare([handoverPair("transfer")[2]!], props, bodies);
+  assert.equal(unmatched.success, false);
+  assert.equal(unmatched.errors[0]?.kind, "conflict");
+});
+
+test("material particle grips drive both hands without rigid custody and validate soft anchors", () => {
+  const textileProps = (anchored: boolean): IRetainedProps => ({
+    declarations: [{
+      id: "cloth", frame: frame(0, 1, 0.3), points: {},
+      soft: {
+        type: "textile", columns: 3, rows: 5, friction: 0.4,
+        ...(anchored ? { anchors: [{ id: "eye", particle: 2, position: null }] } : {}),
+        solver: {
+          fixedStepDuration: 1 / 480, referenceSpeed: 0.6, maxSteps: 4000,
+          gravity: { x: 0, y: -9.80665, z: 0 }, drag: 0.3, iterations: 4,
+          stiffness: { structural: 1, shear: 0.8, bend: 0.2 },
+        },
+      },
+    }],
+    sites: new Map(),
+  });
+  function gripPart(side: "left" | "right", particle: number, anchored?: boolean): IHumanAction.Part {
+    return {
+      type: "gripOn",
+      props: {
+        side, time: "grasped", release: "released", back: "end",
+        target: { type: "material", entity: "cloth", particle, ...(anchored ? { anchored } : {}) },
+        stages: [
+          { type: "goal", start: "grasped", goal: { effector: { type: "hand", side, surface: "grip" }, target: { type: "world", transform: frame(side === "left" ? 0.2 : -0.2, 1.1, 0.3) }, align: "frame" } },
+          { type: "goal", start: "moved", goal: { effector: { type: "hand", side, surface: "grip" }, target: { type: "world", transform: frame(side === "left" ? 0.2 : -0.2, 1.2, 0.4) }, align: "frame" } },
+        ],
+      },
+    };
+  }
+  const act = action("fold", 0, 2, [gripPart("left", 0), gripPart("right", 4)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  const ok = prepare([act], textileProps(false));
+  assert.ok(ok.success, ok.success ? "" : JSON.stringify(ok.errors));
+  assert.equal(ok.value.custody.length, 0);
+  assert.deepEqual(ok.value.contacts.map((c) => c.support.kind === "prop" ? c.support.materialParticle : -1), [0, 4]);
+
+  const anchoredAct = action("tie", 0, 2, [gripPart("left", 0, true), gripPart("right", 4, true)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  assert.equal(prepare([anchoredAct], textileProps(false)).success, false);
+  assert.ok(prepare([anchoredAct], textileProps(true)).success);
+
+  // Rigid prop refuses material grip; duplicate particle refuses with conflict.
+  const rigidProps: IRetainedProps = { declarations: [{ id: "cloth", frame: frame(0, 1, 0.3), points: {} }], sites: new Map() };
+  assert.equal(prepare([act], rigidProps).success, false);
+  const dup = action("dup", 0, 2, [gripPart("left", 0), gripPart("right", 0)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  assert.equal(prepare([dup], textileProps(false)).success, false);
+});

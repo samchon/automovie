@@ -7,7 +7,6 @@ import { createHumanSkinTubeFrames } from "../../internal/test/skin-rig/createHu
 import { createHumanSkinTubeMesh } from "../../internal/test/skin-rig/createHumanSkinTubeMesh";
 import { createSyntheticHumanConstructionParams } from "../../internal/test/skin-rig/createSyntheticHumanConstructionParams";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IHumanCaptureSkinFallback } from "./IHumanCaptureSkinFallback";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 
@@ -72,7 +71,6 @@ describe("loadHumanCaptureSkin", (): void => {
   }
 
   test("returns a warm archive hit with zero realization or preparation and exact mouth provenance", async (): Promise<void> => {
-    let fallbackCalls: number = 0;
     await withHost(
       async (url: string): Promise<Response> => {
         assert.equal(
@@ -92,14 +90,9 @@ describe("loadHumanCaptureSkin", (): void => {
           spec,
           {
             entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
-            fallback: (): never => {
-              ++fallbackCalls;
-              throw new Error("warm hit must not call fallback");
-            },
           },
           host,
         );
-        assert.equal(fallbackCalls, 0);
         assert.deepEqual(loaded.mouth, prepared.mouth);
         assert.deepEqual(
           loaded.constructionDiagnostics,
@@ -116,7 +109,6 @@ describe("loadHumanCaptureSkin", (): void => {
 
   test("uses host preparation on miss without realizing in the page", async (): Promise<void> => {
     let stored: Uint8Array<ArrayBuffer> | null = null;
-    let fallbackCalls: number = 0;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
         if (url === "/__automovie/human-skin/prepare" && init?.method === "POST") {
@@ -144,14 +136,9 @@ describe("loadHumanCaptureSkin", (): void => {
           spec,
           {
             entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
-            fallback: (): never => {
-              ++fallbackCalls;
-              throw new Error("host-prepared miss must not call fallback");
-            },
           },
           host,
         );
-        assert.equal(fallbackCalls, 0);
         assert.deepEqual(loaded.mouth, prepared.mouth);
         const report: Record<string, unknown> = cacheReport(logs);
         assert.equal(report.status, "prepared: host");
@@ -161,71 +148,23 @@ describe("loadHumanCaptureSkin", (): void => {
     );
   });
 
-  test("keeps fallback and uploaded skins keyed to the request across A-B-A edits", async (): Promise<void> => {
-    const initial: number = spec.construction.sampling.layerMm;
-    let current: number = initial;
-    let reads: number = 0;
-    const input: Skin.IPrepareSpec = {
-      ...spec,
-      construction: {
-        ...spec.construction,
-        sampling: {
-          ...spec.construction.sampling,
-          get layerMm(): number {
-            ++reads;
-            return current;
-          },
-        },
-      },
-    };
-    const stored: Map<string, Blob> = new Map();
-    const posted: number[] = [];
-    const realized: number[] = [];
+  test("reports a missing or failed host preparation without building in the page", async (): Promise<void> => {
     await withHost(
-      async (url: string, init?: RequestInit): Promise<Response> => {
-        if (init?.method === "POST") {
-          const request: { spec: Skin.IPrepareSpec } = JSON.parse(String(init.body));
-          posted.push(request.spec.construction.sampling.layerMm);
-          return new Response(null, { status: 503 });
-        }
-        if (init?.method === "PUT" && init.body instanceof Blob) {
-          stored.set(url, init.body);
-          return new Response(null, { status: 204 });
-        }
-        const hit: Blob | undefined = stored.get(url);
-        ++current;
-        return hit === undefined
-          ? new Response(null, { status: 204 })
-          : new Response(hit, {
-              headers: {
-                "Content-Type": "application/octet-stream",
-                "Content-Length": String(hit.size),
-              },
-            });
+      async (_url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method === "POST") return new Response(null, { status: 503 });
+        return new Response(null, { status: 204 });
       },
-      async (_logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
-        for (const layer of [initial, initial + 1, initial]) {
-          current = layer;
-          const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(input, {
-            entry: "synthetic",
-            fallback: (captured: Skin.IPrepareSpec): IHumanCaptureSkinFallback => {
-              const value: number = captured.construction.sampling.layerMm;
-              realized.push(value);
-              return {
-                mesh: createHumanSkinTubeMesh(),
-                frames: createHumanSkinTubeFrames(),
-                options: { ...options, skeletonId: String(value) },
-              };
-            },
-          }, host);
-          assert.equal(skin.skeleton.id, String(layer));
-        }
+      async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        await assert.rejects(
+          loadHumanCaptureSkin(spec, { entry: "synthetic" }, host),
+          /host refused: HTTP 503/,
+        );
+        const report: Record<string, unknown> = cacheReport(logs);
+        assert.equal(report.status, "host refused: HTTP 503");
+        assert.equal(report.realizeCalls, 0);
+        assert.equal(report.prepareCalls, 0);
       },
     );
-    assert.deepEqual(posted, [initial, initial + 1]);
-    assert.deepEqual(realized, posted);
-    assert.equal(stored.size, 2);
-    assert.equal(reads, 3);
   });
 
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();
@@ -275,10 +214,6 @@ describe("loadHumanCaptureSkin", (): void => {
       async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         await loadHumanCaptureSkin(spec, {
           entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
-          inspect: (): never => { throw new Error("archives carry no live observation"); },
-          fallback: (): never => {
-            throw new Error("host replace must recover without in-page fallback");
-          },
         }, host);
         assert.equal(sawReplace, true);
         const report: Record<string, unknown> = cacheReport(logs);

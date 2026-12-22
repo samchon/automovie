@@ -4,10 +4,6 @@ import * as THREE from "three";
 import type { IRestBoneInversesWorkspace } from "./IRestBoneInversesWorkspace";
 import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
 
-const _position: THREE.Vector3 = new THREE.Vector3();
-const _rotation: THREE.Quaternion = new THREE.Quaternion();
-const _unit: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
-
 /**
  * Rewrite each skeleton's inverse binds for new bone rest frames without
  * disturbing the live pose (#5154).
@@ -44,6 +40,10 @@ export function writeRestBoneInverses(
     { readonly matrix: THREE.Matrix4; stamp: number }
   > = workspace?.entries ?? new Map();
   const stamp: number = workspace === undefined ? 1 : ++workspace.stamp;
+  const position: THREE.Vector3 = workspace?.position ?? new THREE.Vector3();
+  const rotation: THREE.Quaternion =
+    workspace?.rotation ?? new THREE.Quaternion();
+  const unit: THREE.Vector3 = workspace?.unit ?? new THREE.Vector3(1, 1, 1);
 
   function restWorld(object: THREE.Object3D): THREE.Matrix4 {
     let entry: { readonly matrix: THREE.Matrix4; stamp: number } | undefined =
@@ -74,18 +74,18 @@ export function writeRestBoneInverses(
     }
     entry.matrix
       .compose(
-        _position.set(
+        position.set(
           rest.translation.x,
           rest.translation.y,
           rest.translation.z,
         ),
-        _rotation.set(
+        rotation.set(
           rest.rotation.x,
           rest.rotation.y,
           rest.rotation.z,
           rest.rotation.w,
         ),
-        _unit,
+        unit,
       )
       .premultiply(parentWorld);
     return entry.matrix;

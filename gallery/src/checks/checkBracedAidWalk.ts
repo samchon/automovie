@@ -1,5 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { readPerformance } from "../takes/package/readPerformance";

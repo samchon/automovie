@@ -17,27 +17,29 @@ import { PHOTO_LIP_PAIRS } from "./PHOTO_LIP_PAIRS";
 export function measurePhotoLipGap(
   points: readonly IPhotoFacePoint[],
 ): number | null {
-  function distance(a: number, b: number): number {
+  function distance(a: number, b: number): number | null {
     const p: IPhotoFacePoint | undefined = points[a];
     const q: IPhotoFacePoint | undefined = points[b];
-    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : NaN;
+    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : null;
   }
-  function centre(a: number, b: number): IPhotoFacePoint {
+  function centre(a: number, b: number): IPhotoFacePoint | null {
     const p: IPhotoFacePoint | undefined = points[a];
     const q: IPhotoFacePoint | undefined = points[b];
-    return p && q
-      ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
-      : { x: NaN, y: NaN };
+    return p && q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } : null;
   }
-  const right: IPhotoFacePoint = centre(33, 133);
-  const left: IPhotoFacePoint = centre(263, 362);
+  const right: IPhotoFacePoint | null = centre(33, 133);
+  const left: IPhotoFacePoint | null = centre(263, 362);
+  if (!right || !left) return null;
   const interocular: number = Math.hypot(left.x - right.x, left.y - right.y);
+  if (interocular <= 0) return null;
   let gap: number = 0;
   for (const [upper, lower] of PHOTO_LIP_PAIRS) {
-    const length: number = distance(upper, lower);
-    if (!Number.isFinite(length)) return null;
+    const length: number | null = distance(upper, lower);
+    // Detects arithmetic overflow in the paired lip chord length.
+    if (length === null || length === Infinity) return null;
     gap = Math.max(gap, length);
   }
   const ratio: number = gap / interocular;
-  return ratio >= 0 && Number.isFinite(ratio) ? ratio : null;
+  // Detects arithmetic overflow in the interocular gap ratio.
+  return ratio >= 0 && ratio < Infinity ? ratio : null;
 }

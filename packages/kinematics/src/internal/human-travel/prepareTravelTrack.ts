@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
+import { supportSocket } from "../human-support/supportSocket";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { ITravelClock } from "./ITravelClock";
@@ -34,13 +35,13 @@ export function prepareTravelTrack(
     return motionFailure("motion.travel", "service", null, "a measured standing Human rig",
       "Foot contact needs the rest joints of both legs.");
   const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
-  if (!clock.spans) return bind(clock, bones, entryPose);
+  if (!clock.spans) return bind(clock, rig, bones, entryPose);
   const tracks: { start: number; track: ITravelTrack }[] = [];
   const knots = new Map<number, number>();
   const footfalls: ITravelTrack["footfalls"][number][] = [];
   let start = 0;
   for (const [index, span] of clock.spans.entries()) {
-    const result = bind(span, bones, index === 0 ? entryPose : undefined);
+    const result = bind(span, rig, bones, index === 0 ? entryPose : undefined);
     if (!result.success) return result;
     tracks.push({ start, track: result.value });
     knots.set(start, 0);
@@ -60,6 +61,7 @@ export function prepareTravelTrack(
 
 function bind(
   clock: ITravelClock,
+  rig: IRig,
   bones: IAutoMovieResolvedBones,
   entryPose?: ITravelEntry,
 ): ReturnType<typeof prepareTravelTrack> {
@@ -104,13 +106,47 @@ function bind(
       "Cannot establish two measured leg chains with vertical reach throughout the step.",
       ["props", "steps", "length"]);
   const dropLimit: number = Math.max(left.dropLimit, right.dropLimit);
+  const pelvisDrop: number = clock.pelvisDrop ?? 0;
   const elevation = Math.abs(clock.exit.position.y - clock.entry.position.y);
+  // In a deep crouch walk, raising the heel onto the forefoot ball by the
+  // unloaded ankle excess keeps liftoff and touchdown C^0 continuous with toes clear.
+  const ballSites = clock.heels || pelvisDrop > 0 ? {
+    left: supportSocket(rig, bones, "leftFoot", "ballLeft"),
+    right: supportSocket(rig, bones, "rightFoot", "ballRight"),
+  } : undefined;
+  let crouchHeels = 0;
+  if (!clock.heels && pelvisDrop > 0 && ballSites?.left && ballSites.right) {
+    const ballMidZ = 0.5 * (ballSites.left.position.z + ballSites.right.position.z);
+    for (let iter = 0; iter < 4; ++iter) {
+      const spin = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(crouchHeels);
+      const shiftL = V.subtract(ballSites.left.position, Q.rotateVector(spin, ballSites.left.position));
+      const shiftR = V.subtract(ballSites.right.position, Q.rotateVector(spin, ballSites.right.position));
+      const fwdZ = crouchHeels > 0 ? ballMidZ : 0;
+      const dzL = (clock.together ? clock.together.z : 1) * (shiftL.z - fwdZ);
+      const dzR = (clock.together ? clock.together.z : 1) * (shiftR.z - fwdZ);
+      crouchHeels = Math.min(45, Math.max(
+        left.pitch(-clock.advance / 2 + dzL, left.vertical - pelvisDrop - shiftL.y - clock.lift),
+        left.pitch(clock.advance / 2 + dzL, left.vertical - pelvisDrop - shiftL.y - clock.lift),
+        right.pitch(-clock.advance / 2 + dzR, right.vertical - pelvisDrop - shiftR.y - clock.lift),
+        right.pitch(clock.advance / 2 + dzR, right.vertical - pelvisDrop - shiftR.y - clock.lift),
+      ));
+    }
+  }
+  const baseHeels = clock.heels ?? crouchHeels;
+  const balls = baseHeels > 0 ? ballSites : undefined;
+  if (baseHeels > 0 && (!balls?.left || !balls.right))
+    return motionFailure("motion.travel", "reference", baseHeels, "measured forefoot ball sites for heel elevation",
+      "Forefoot heel elevation requires ballLeft and ballRight sockets on the rig.", ["props", "gait", "heels"]);
+  const heelRise = baseHeels > 0 && balls?.left && balls.right ? Math.max(
+    balls.left.position.y - Q.rotateVector(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(baseHeels), balls.left.position).y,
+    balls.right.position.y - Q.rotateVector(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(baseHeels), balls.right.position).y,
+  ) : 0;
   // Both chains must stay outside their inner reach spheres even at the
-  // greatest possible simultaneous pelvis drop and ankle lift.
+  // greatest possible simultaneous pelvis drop, heel rise and ankle lift.
   for (const leg of [left, right])
-    if (!(leg.vertical - dropLimit - elevation - clock.lift > leg.minimum))
+    if (!(leg.vertical - Math.max(dropLimit, pelvisDrop) - Math.max(0, heelRise) - elevation - clock.lift > leg.minimum))
       return motionFailure("motion.travel", "reach", clock.lift,
-        "a lift below " + (leg.vertical - dropLimit - elevation - leg.minimum) + " metres for this step",
+        "a lift below " + (leg.vertical - Math.max(dropLimit, pelvisDrop) - Math.max(0, heelRise) - elevation - leg.minimum) + " metres for this step",
         "The folded reach bound does not cover the swing.", ["props", "steps", "lift"]);
 
   const legs: Record<"left" | "right", ITravelLeg> = { left, right };
@@ -206,58 +242,128 @@ function bind(
       root.z += startDelta.z * blendRem;
       rootRotation = enteredRootSlerp!(1 - blendRem);
     }
+    const closeStart = steps[last]!.leave;
+    const closeSpan = clock.seconds - closeStart;
+    const styleOpen = blendEnd;
+    const styleCloseSpan = closeSpan;
+    const styleCloseStart = closeStart;
+    let styleFactor = 1;
+    let styleRate = 0;
+    if (styleOpen > 0 && t < styleOpen) {
+      const s = t / styleOpen;
+      styleFactor = Unit.smoothstep(s);
+      styleRate = 6 * s * (1 - s) / styleOpen;
+    } else if (styleCloseSpan > 0 && t > styleCloseStart) {
+      const s = (t - styleCloseStart) / styleCloseSpan;
+      styleFactor = 1 - Unit.smoothstep(s);
+      styleRate = -6 * s * (1 - s) / styleCloseSpan;
+    }
+    const heelOpenStart = steps[0]!.leave;
+    const heelOpenSpan = blendEnd - heelOpenStart;
+    let heelFactor = styleFactor;
+    if (heelOpenSpan > 0 && t < blendEnd) {
+      heelFactor = t <= heelOpenStart ? 0 : Unit.smoothstep((t - heelOpenStart) / heelOpenSpan);
+    }
+    const heelDeg = baseHeels * heelFactor;
+    const heelSpin = heelDeg ? pitch(heelDeg) : undefined;
+    const ankleShiftLocal = (legSide: "left" | "right"): Vector => {
+      if (!heelSpin || !balls) return { x: 0, y: 0, z: 0 };
+      const ball = balls[legSide]!.position;
+      return V.subtract(ball, Q.rotateVector(heelSpin, ball));
+    };
+    const leftShiftLocal = ankleShiftLocal("left");
+    const rightShiftLocal = ankleShiftLocal("right");
+    const leftHeelShift = heelDeg ? Q.rotateVector(entry.rotation, leftShiftLocal) : leftShiftLocal;
+    const rightHeelShift = heelDeg ? Q.rotateVector(entry.rotation, rightShiftLocal) : rightShiftLocal;
+    // On forefoot support (authored heel elevation or deep crouch dorsiflexion),
+    // align the root horizontally over the forefoot ball midpoint so the
+    // capture point stays centred over the ball support base.
+    let fwdShiftZ = 0;
+    if (heelDeg > 0 && balls) {
+      fwdShiftZ = 0.5 * (balls.left!.position.z + balls.right!.position.z) * heelFactor;
+      const fwdShift = Q.rotateVector(entry.rotation, { x: 0, y: 0, z: fwdShiftZ });
+      root.x += fwdShift.x;
+      root.z += fwdShift.z;
+    }
     const span: number = clock.together || i === 0 || i === last ? advance : 2 * advance;
     const opening = clock.together ? i % 2 === 0 : i === 0;
     const relative: number = (span * weight - (opening ? 0 : advance)) / 2;
     const relativeRate: number = (span / 2) * rate;
-    let drop: number = 0;
-    let dropRate: number | null = 0;
+    let drop: number = pelvisDrop * styleFactor;
+    let dropRate: number | null = pelvisDrop * styleRate;
+    const foreShiftOf = (legSide: "left" | "right"): number => {
+      const localShift = legSide === "left" ? leftShiftLocal : rightShiftLocal;
+      // leg.fore is (ankle - hip).z, so shifting ankle by localShift and hip by fwdShift changes fore by (localShift - fwdShift).
+      const dz = localShift.z - fwdShiftZ;
+      return clock.together ? clock.together.z * dz : dz;
+    };
     // ozz-animation 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286.
     // Lower the pelvis by the greater of the two required corrections.
-    function constrain(leg: ITravelLeg, swing: boolean, baseY: number): void {
-      const fore: number = leg.fore + (swing ? relative : -relative);
+    function constrain(leg: ITravelLeg, legSide: "left" | "right", swing: boolean, baseY: number): void {
+      const shiftY = legSide === "left" ? leftShiftLocal.y : rightShiftLocal.y;
+      const fore: number = leg.fore + (swing ? relative : -relative) + foreShiftOf(legSide);
       const depth: number = leg.depth(fore);
-      const sink: number = leg.vertical + (root.y - baseY) - (swing ? lift : 0) - depth;
+      const sink: number = leg.vertical + (root.y - (baseY + shiftY)) - (swing ? lift : 0) - depth;
       const speed: number = fore / depth * (swing ? relativeRate : -relativeRate) - (swing ? liftRate : 0);
       if (sink > drop) {
         drop = sink;
         dropRate = speed;
       } else if (sink === drop && speed !== dropRate) dropRate = null;
     }
-    if (relative !== 0 || elevation > 0) {
-      constrain(legs[side], true, moving.y);
-      constrain(legs[otherSide], false, stance.y);
+    if (relative !== 0 || elevation > 0 || heelDeg > 0 || fwdShiftZ !== 0) {
+      constrain(legs[side], side, true, moving.y);
+      constrain(legs[otherSide], otherSide, false, stance.y);
     }
     root.y -= drop;
     function goal(leg: ITravelLeg, legSide: "left" | "right", swing: boolean): IAutoMovieHumanLimbGoal {
       const basePos = swing ? moving : stance;
-      const ankle: Vector = V.add(basePos, leg.ankle);
+      const shift = legSide === "left" ? leftHeelShift : rightHeelShift;
+      const shiftY = legSide === "left" ? leftShiftLocal.y : rightShiftLocal.y;
+      const ankle: Vector = V.add(V.add(basePos, leg.ankle), shift);
       if (swing) ankle.y += lift;
       const planted: boolean = !swing || !flying;
-      const toe: number = planted ? 0 : leg.pitch((clock.together?.z ?? 1) * relative, leg.vertical - drop - lift);
+      const toe: number = planted ? 0
+        : leg.pitch((clock.together?.z ?? 1) * relative + foreShiftOf(legSide), leg.vertical - drop - shiftY - lift);
       let baseRot = entry.rotation;
       if (enteredFootSlerp && i < 2) {
         if (!swing && i === 0) baseRot = entryPose!.ankles[legSide].rotation;
         else if (swing && i < 2) baseRot = enteredFootSlerp[legSide](weight);
       }
+      const totalPitch = Math.max(heelDeg, toe);
+      const contactSocket = heelDeg > 0 && balls ? balls[legSide]!.position : { x: 0, y: -leg.ankle.y, z: 0 };
       return {
         point: ankle, bend: V.add(root, leg.pole),
-        rotation: toe ? Q.multiply(baseRot, pitch(toe)) : { ...baseRot },
+        rotation: totalPitch ? Q.multiply(baseRot, pitch(totalPitch)) : { ...baseRot },
         reach: "exact", planted,
         // The contact directly below the ankle shares the footfall's
         // horizontal coordinates in this upright, level stance.
-        ...(planted ? { contact: { x: 0, y: -leg.ankle.y, z: 0 } } : {}),
+        ...(planted ? { contact: contactSocket } : {}),
       };
     }
     const velocity: Vector = V.scale(movement, rate / 2);
     // Opposite arm and leg advance together. The closing pair squares up
     // with no residual swing. The walk contract sets 15 degrees per unit.
-    const swing = (clock.armSwing ?? 0) * 15 * (relative * 2 / advance) *
+    const armAmp = clock.arms ? clock.arms.shoulder : (clock.armSwing ?? 0) * 15;
+    const swing = armAmp * (relative * 2 / advance) *
       (clock.together?.z ?? 1) * (side === "left" ? -1 : 1);
     const outJoints: ITravelPose["joints"][number][] = swing || clock.elbows ? [
       { bone: "leftUpperArm", flexion: swing, abduction: clock.elbows || null, twist: null },
       { bone: "rightUpperArm", flexion: -swing, abduction: clock.elbows || null, twist: null },
     ] : [];
+    if (heelDeg > 0) {
+      outJoints.push(
+        { bone: "leftToes", flexion: heelDeg, abduction: null, twist: null },
+        { bone: "rightToes", flexion: heelDeg, abduction: null, twist: null },
+      );
+    }
+    if (clock.arms && (clock.arms.elbow > 0 || clock.arms.swing > 0)) {
+      const baseElbow = clock.arms.elbow * styleFactor;
+      const deltaElbow = clock.arms.swing * (relative * 2 / advance) * (clock.together?.z ?? 1) * (side === "left" ? -1 : 1);
+      outJoints.push(
+        { bone: "leftLowerArm", flexion: Math.max(0, baseElbow + deltaElbow), abduction: null, twist: null },
+        { bone: "rightLowerArm", flexion: Math.max(0, baseElbow - deltaElbow), abduction: null, twist: null },
+      );
+    }
     if (enteredJoints.length && t < blendEnd) {
       for (const ej of enteredJoints) {
         if (ej.bone === "leftUpperArm" || ej.bone === "rightUpperArm") continue;
@@ -269,7 +375,8 @@ function bind(
         });
       }
     }
-    const nonStandardVelocity = (enteredRootOffset !== undefined && blendRem > 0) || elevation > 0;
+    const nonStandardVelocity = (enteredRootOffset !== undefined && blendRem > 0) || elevation > 0 ||
+      pelvisDrop > 0 || baseHeels > 0;
     return {
       root: { position: root, rotation: rootRotation },
       velocity: nonStandardVelocity || dropRate === null ? null : { ...velocity, y: -dropRate },
@@ -281,6 +388,7 @@ function bind(
       },
     };
   }
-  const sweep = clock.elbows || entryPose || elevation > 0 ? undefined : { clock, drop: dropLimit };
+  const sweep = clock.elbows || pelvisDrop > 0 || clock.heels || clock.arms || entryPose || elevation > 0
+    ? undefined : { clock, drop: dropLimit };
   return { success: true, value: { at, footfalls, sweep } };
 }

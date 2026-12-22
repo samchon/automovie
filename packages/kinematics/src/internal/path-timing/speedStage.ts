@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IPathKnot } from "./IPathKnot";
 import type { ISpeedLine } from "./ISpeedLine";
 import type { ISpeedStage } from "./ISpeedStage";
@@ -22,17 +23,20 @@ export function speedStage(
   index: number,
 ): ITimed<ISpeedStage> | ITimingFailure {
   const twice: number = 2 * (right.position - left.position);
-  if (!(twice > 0 && Number.isFinite(twice)))
+  // Reject non-positive or binary64-overflowing knot span.
+  if (twice <= 0 || Math3.overflowsBinary64(twice))
     return { success: false, type: "input", index };
   const lower: ISpeedLine[] = [{ slope: 0, offset: nextLow }];
   const upper: ISpeedLine[] = [{ slope: 0, offset: nextHigh }];
   let low: number = left.minimum * left.minimum;
   let high: number = left.maximum * left.maximum;
-  for (const end of [false, true]) {
+  for (let side: number = 0; side < 2; side++) {
+    const end: boolean = side === 1;
     for (const { tangent, curvature, minimum, maximum } of (end ? right : left).limits) {
       const dx: number = (end ? 0 : curvature * twice) - tangent;
       const dy: number = tangent + (end ? curvature * twice : 0);
-      if (!Number.isFinite(dx) || !Number.isFinite(dy))
+      // Reject binary64 overflow in linearized stage coefficients.
+      if (Math3.overflowsBinary64(dx) || Math3.overflowsBinary64(dy))
         return { success: false, type: "uncertain", index };
       if (dy === 0 && dx === 0) {
         if (minimum > 0 || maximum < 0)
@@ -42,14 +46,16 @@ export function speedStage(
       const divisor: number = dy === 0 ? dx : dy;
       const a: number = (divisor > 0 ? minimum : maximum) * twice / divisor;
       const b: number = (divisor > 0 ? maximum : minimum) * twice / divisor;
-      if (!Number.isFinite(a) || !Number.isFinite(b))
+      // Reject binary64 overflow in scaled constraint bounds.
+      if (Math3.overflowsBinary64(a) || Math3.overflowsBinary64(b))
         return { success: false, type: "uncertain", index };
       if (dy === 0) {
         low = Math.max(low, a);
         high = Math.min(high, b);
       } else {
         const slope: number = -dx / dy;
-        if (!Number.isFinite(slope)) return { success: false, type: "uncertain", index };
+        // Reject binary64 overflow in constraint line slope.
+        if (Math3.overflowsBinary64(slope)) return { success: false, type: "uncertain", index };
         if (slope < 0) return { success: false, type: "service", index };
         lower.push({ slope, offset: a });
         upper.push({ slope, offset: b });
@@ -65,7 +71,8 @@ export function speedStage(
       } else if (slope < 0) low = Math.max(low, room / slope);
       else high = Math.min(high, room / slope);
     }
-  if (!Number.isFinite(low) || !Number.isFinite(high))
+  // Reject binary64 overflow in projected squared-speed interval endpoints.
+  if (Math3.overflowsBinary64(low) || Math3.overflowsBinary64(high))
     return { success: false, type: "uncertain", index };
   if (low > high) return { success: false, type: "timing", index };
   return { success: true, value: { low, high, lower, upper } };

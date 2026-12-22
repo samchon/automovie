@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -9,7 +8,6 @@ import type {
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
 import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
-import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmeticOverflow";
 import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /**
@@ -35,36 +33,62 @@ export function projectRecoveryMapPoint(
 ): IAutoMovieRecoveryMapProjection | null {
   const { rotated, camera: q }: IRecoveryMapPointCoordinates =
     transformRecoveryMapPoint(pose, point);
-  if (q.some(isRecoveryCameraArithmeticOverflow))
+  const q0: number = q[0]!;
+  const q1: number = q[1]!;
+  const q2: number = q[2]!;
+  // Detects overflow of this operation's own camera transform.
+  if (
+    Math.abs(q0) === Infinity ||
+    Math.abs(q1) === Infinity ||
+    Math.abs(q2) === Infinity
+  )
     throw new Error("camera-map: nonrepresentable camera coordinates");
-  if (q[2]! <= 0) return null;
+  if (q2 <= 0) return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic, ray);
-  const skew: number[] = AutoMovieGeometryMatrix3.skew(rotated);
-  const cameraJacobian: number[][] = [],
-    pointJacobian: number[][] = [];
-  for (const row of gradient) {
-    const camera: number[] = new Array<number>(6),
-      world: number[] = new Array<number>(3);
-    for (let column: number = 0; column < 3; column++) {
-      let cameraValue: number = 0,
-        pointValue: number = 0;
-      for (let at: number = 0; at < 3; at++) {
-        cameraValue += row[at]! * skew[3 * at + column]!;
-        pointValue += row[at]! * pose.rotation[3 * at + column]!;
-      }
-      camera[column] = -cameraValue;
-      camera[3 + column] = row[column]!;
-      world[column] = pointValue;
-    }
-    cameraJacobian.push(camera);
-    pointJacobian.push(world);
-  }
-  if (
-    pixel.some(isRecoveryCameraArithmeticOverflow) ||
-    cameraJacobian.some((row: number[]): boolean => row.some(isRecoveryCameraArithmeticOverflow)) ||
-    pointJacobian.some((row: number[]): boolean => row.some(isRecoveryCameraArithmeticOverflow))
-  )
+  if (Math.abs(pixel[0]) === Infinity || Math.abs(pixel[1]) === Infinity)
     throw new Error("camera-map: nonrepresentable projection derivative");
-  return { pixel, depth: q[2]!, cameraJacobian, pointJacobian };
+  const rx: number = rotated[0]!;
+  const ry: number = rotated[1]!;
+  const rz: number = rotated[2]!;
+  const rot = pose.rotation;
+  const rot0: number = rot[0]!;
+  const rot1: number = rot[1]!;
+  const rot2: number = rot[2]!;
+  const rot3: number = rot[3]!;
+  const rot4: number = rot[4]!;
+  const rot5: number = rot[5]!;
+  const rot6: number = rot[6]!;
+  const rot7: number = rot[7]!;
+  const rot8: number = rot[8]!;
+  const cameraJacobian: number[][] = new Array<number[]>(gradient.length);
+  const pointJacobian: number[][] = new Array<number[]>(gradient.length);
+  for (let rIdx: number = 0; rIdx < gradient.length; rIdx++) {
+    const row = gradient[rIdx]!;
+    const g0: number = row[0]!;
+    const g1: number = row[1]!;
+    const g2: number = row[2]!;
+    const c0: number = -(g1 * rz - g2 * ry);
+    const c1: number = -(-g0 * rz + g2 * rx);
+    const c2: number = -(g0 * ry - g1 * rx);
+    const w0: number = g0 * rot0 + g1 * rot3 + g2 * rot6;
+    const w1: number = g0 * rot1 + g1 * rot4 + g2 * rot7;
+    const w2: number = g0 * rot2 + g1 * rot5 + g2 * rot8;
+    // Detects overflow of this operation's own projection derivative.
+    if (
+      Math.abs(c0) === Infinity ||
+      Math.abs(c1) === Infinity ||
+      Math.abs(c2) === Infinity ||
+      Math.abs(g0) === Infinity ||
+      Math.abs(g1) === Infinity ||
+      Math.abs(g2) === Infinity ||
+      Math.abs(w0) === Infinity ||
+      Math.abs(w1) === Infinity ||
+      Math.abs(w2) === Infinity
+    )
+      throw new Error("camera-map: nonrepresentable projection derivative");
+    cameraJacobian[rIdx] = [c0, c1, c2, g0, g1, g2];
+    pointJacobian[rIdx] = [w0, w1, w2];
+  }
+  return { pixel, depth: q2, cameraJacobian, pointJacobian };
 }

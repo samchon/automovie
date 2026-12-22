@@ -146,3 +146,61 @@ test("window projections check sides before delegating and sample only once", ()
   for (const t of [0, 1, 2, 3]) garment.value.sample(t);
   assert.deepEqual(history, [1, 2]);
 });
+
+test("projected reader resolves demand-added aim sites and inherits carrier props for sampleProp when bones are stripped", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const frame = { position: origin, rotation };
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null, polygon: null, bones: null,
+    velocity: origin, angularVelocity: origin, surfaces: [], bindings: [], travel: [], limbs: [],
+    layers: [], coverage: null,
+  };
+  const batonCustody: Reader["custody"] = [{
+    prop: "baton", carrier: "a", bone: "rightHand", site: "gripRight", moving: false,
+    interval: { start: 0, end: 2 },
+    frame: { position: { x: 0, y: 0, z: 0.1 }, rotation },
+  }];
+  const source = preparePerformanceReader({
+    actions: [], events: [], cues: [], custody: batonCustody, contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 2 }, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [subject], shapes: [], flights: [], effects: [], groupContacts: [], inHand: [],
+  } }), undefined, {
+    declarations: [{ id: "baton", frame, points: {}, held: { subject: "a", side: "right", site: "handle" } }],
+    sites: new Map([["baton", new Map([["tip", { position: { x: 0, y: 0, z: 0.3 }, rotation }]])]]),
+    carrier: (id, site) => id === "a" && site === "gripRight"
+      ? { position: { x: 0.2, y: 1.1, z: 0.4 }, rotation } : undefined,
+  });
+  const sternumFrame: Reader.IFrame = {
+    performer: "a", type: "site", path: ["sternum"],
+    world: { translation: { x: 0, y: 1.35, z: 0.12 }, rotation, scale: { x: 1, y: 1, z: 1 } },
+  };
+  const projected = preparePerformanceReader({
+    ...source,
+  }, { start: 0, end: 2 }, (instant) => {
+    const base = source.read(instant);
+    if (!base.success) return base;
+    return {
+      success: true,
+      value: {
+        ...base.value,
+        performers: base.value.performers.map((actor) => ({ ...actor, frames: [sternumFrame], bones: null })),
+      },
+    };
+  }, source);
+
+  const instant = { filmSecond: 0.5 };
+  assert.equal(source.aim("a", { kind: "self", region: "sternum" }, instant).success, false);
+  const aimed = projected.aim("a", { kind: "self", region: "sternum" }, instant);
+  assert.ok(aimed.success);
+  assert.deepEqual(aimed.value.point, { x: 0, y: 1.35, z: 0.12 });
+  assert.equal(projected.aim("a", { kind: "self", region: "crown" }, instant).success, false);
+
+  const sample = projected.read(instant);
+  assert.ok(sample.success);
+  const tip = sampleProp(projected, sample.value, instant, "baton", "tip");
+  assert.ok(tip && "position" in tip);
+  assert.ok(Math.abs(tip.position.x - 0.2) < 1e-12);
+  assert.ok(Math.abs(tip.position.y - 1.1) < 1e-12);
+  assert.ok(Math.abs(tip.position.z - 0.8) < 1e-12);
+});

@@ -10,7 +10,15 @@ export function sameReading(a: unknown, b: unknown): boolean {
     for (let k: number = 0; k < x.length; ++k) if (!Object.is(x[k], y[k])) return false;
     return true;
   }
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let k: number = 0; k < a.length; ++k) {
+      const hasA: boolean = Object.hasOwn(a, k);
+      const hasB: boolean = Object.hasOwn(b, k);
+      if (hasA !== hasB || (hasA && !sameReading(a[k], b[k]))) return false;
+    }
+    return true;
+  }
   const keys: string[] = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
   for (const key of keys)

@@ -23,6 +23,8 @@ export function preparePhysicalShapeGjkAdmitted(
   floor?: number,
 ): AutoMovieGeometryPhysicsGjkTypes.IAdmittedQueries {
   const arithmetic: GjkEnclosure = new GjkEnclosure();
+  const workspaceSlot: { value: unknown } = { value: undefined };
+  let queryBusy: boolean = false;
   return {
     admit: (solid) => {
       const radius: number = solid.radius;
@@ -37,7 +39,8 @@ export function preparePhysicalShapeGjkAdmitted(
       if (!admitsGjkPoints(points)) return undefined;
       const count: number = points.length;
       const coords: Float64Array = new Float64Array(count * 3);
-      for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
+      for (let i: number = 0; i < count; ++i) {
+        const o: number = 3 * i;
         const p: IAutoMovieVector3 = points[i]!;
         coords[o] = p.x;
         coords[o + 1] = p.y;
@@ -65,18 +68,27 @@ export function preparePhysicalShapeGjkAdmitted(
               toGjkExactInterval(a.radius),
               toGjkExactInterval(b.radius),
             );
-      return certifyGjkDistance(
-        aCoords !== undefined ? EMPTY_POINTS : a.points,
-        bCoords !== undefined ? EMPTY_POINTS : b.points,
-        toGjkExactVector,
-        probeGjkExact,
-        sumRadius,
-        floor,
-        axis,
-        arithmetic,
-        aCoords,
-        bCoords,
-      );
+      const ownSlot: { value: unknown } | undefined = queryBusy
+        ? undefined
+        : workspaceSlot;
+      if (ownSlot !== undefined) queryBusy = true;
+      try {
+        return certifyGjkDistance(
+          aCoords !== undefined ? EMPTY_POINTS : a.points,
+          bCoords !== undefined ? EMPTY_POINTS : b.points,
+          toGjkExactVector,
+          probeGjkExact,
+          sumRadius,
+          floor,
+          axis,
+          arithmetic,
+          aCoords,
+          bCoords,
+          ownSlot,
+        );
+      } finally {
+        if (ownSlot !== undefined) queryBusy = false;
+      }
     },
   };
 }

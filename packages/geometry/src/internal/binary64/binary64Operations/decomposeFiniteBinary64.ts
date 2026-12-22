@@ -1,8 +1,5 @@
 import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-const BINARY64_BUFFER: ArrayBuffer = new ArrayBuffer(8);
-const BINARY64_FLOAT: Float64Array = new Float64Array(BINARY64_BUFFER);
-const BINARY64_BITS: BigUint64Array = new BigUint64Array(BINARY64_BUFFER);
 const FRACTION_MASK: bigint = (1n << 52n) - 1n;
 const IMPLICIT_BIT: bigint = 1n << 52n;
 
@@ -16,8 +13,10 @@ export function decomposeFiniteBinary64(
   value: number,
 ): IAutoMovieBinary64Dyadic {
   if (value === 0) return { significand: 0n, exponent: -1074 };
-  BINARY64_FLOAT[0] = value;
-  const bits: bigint = BINARY64_BITS[0]!;
+  const buffer: ArrayBuffer = new ArrayBuffer(8);
+  const floatView: Float64Array = new Float64Array(buffer);
+  floatView[0] = value;
+  const bits: bigint = new BigUint64Array(buffer)[0]!;
   const biasedExponent: number = Number((bits >> 52n) & 0x7ffn);
   const fraction: bigint = bits & FRACTION_MASK;
   // IEEE 754 binary64 normals have an implicit leading bit. Subnormals share

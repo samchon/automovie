@@ -87,7 +87,8 @@ export function bindGarmentPoint(
     return weight * middle / Math.PI;
   });
   const total: number = weights.reduce((sum, weight) => sum + weight, 0);
-  if (!(total > 0 && Number.isFinite(total))) return null;
+  // Detects arithmetic overflow in reciprocal face-weight sum.
+  if (total <= 0 || total === Infinity) return null;
   // Renormalize the retained fan. Otherwise discarding a weak face
   // scales even a rigidly translated or rotated cloth toward the origin.
   let retained = 0;

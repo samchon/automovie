@@ -36,7 +36,7 @@ export function inspectFilm(
     return refuse("film.inspect", "edit", ["interval"], interval, "An available shot or play interval",
       "The requested occurrence or interval is unavailable.", "Select a positive span within one visible play or shot.");
   }
-  if (!(Number.isFinite(start) && Number.isFinite(end) && end > start)) return invalid();
+  if (end <= start) return invalid();
   if (subject.type === "current") {
     const bound: ReturnType<typeof bindEdit> = bindEdit(request,
       { type: "sequence-key", sequenceId: subject.sequenceId, scope: subject.scope ?? [] });
@@ -84,7 +84,13 @@ export function inspectFilm(
     verdict = samples.length ? { type: "sampled" } : { type: "empty" };
   } else if (check.check === "clearance" && check.representation === "proxy") {
     verdict = certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
-  } else if (check.check === "exposure") verdict = { type: "proof", representation: check.representation };
+  } else if (check.check === "exposure") {
+    verdict = {
+      type: "undecided",
+      representation: check.representation,
+      reason: "No luminance or exposure grading law is available for this check and representation.",
+    };
+  }
   return { success: true, value: { request: check, verdict, samples, evidence,
     findings: inspectionFindings(check, verdict, samples, evidence) } };
 }

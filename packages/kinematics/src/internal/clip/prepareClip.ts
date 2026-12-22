@@ -1,7 +1,22 @@
-import type { IAutoMovieClip, IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
+import type {
+  IAutoMovieClip,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieSampledChannel,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsSequence } from "../../resolve/AutoMovieKinematicsSequence";
 import { motionFailure } from "../motion/motionFailure";
+
+function cloneSampledChannels(
+  channels: readonly IAutoMovieSampledChannel[],
+): IAutoMovieSampledChannel[] {
+  const out: IAutoMovieSampledChannel[] = new Array(channels.length);
+  for (let i = 0; i < channels.length; ++i) {
+    const item = channels[i]!;
+    out[i] = { channel: { ...item.channel }, value: item.value.slice() };
+  }
+  return out;
+}
 
 export function prepareClip(clip: IAutoMovieClip): ReturnType<Motion["prepareClip"]> {
   let prepared: AutoMovieKinematicsSequence.ISampleClip;
@@ -15,9 +30,7 @@ export function prepareClip(clip: IAutoMovieClip): ReturnType<Motion["prepareCli
       track ? ["tracks", Number(track[1])] : ["duration"]);
   }
   function read(second: number): ReturnType<Motion.IClipReader["read"]> {
-    if (!Number.isFinite(second)) return motionFailure("motion.prepareClip", "range", null,
-      "a finite clip time", "A nonfinite time cannot be sampled.", ["second"]);
-    return { success: true, value: structuredClone(prepared.sample(second)) };
+    return { success: true, value: cloneSampledChannels(prepared.sample(second)) };
   }
   return { success: true, value: { keys: Object.freeze([...prepared.keys]), read, batch: (times) => times.map(read) } };
 }

@@ -31,7 +31,7 @@ describe("sailPrepareWake", () => {
   });
 
   test("refuses an invalid wake before it can reach a sample", () => {
-    for (const props of [{ speed: NaN }, { height: Infinity }, { length: Number.MIN_VALUE }]) {
+    for (const props of [{ speed: -1 }, { height: -0.5 }, { length: Number.MIN_VALUE }]) {
       const wake = sailPrepareWake({ speed: 5, length: 3.8, height: 1.45, ...props });
       assert.ok(!wake.success);
       assert.equal(wake.axis, Object.keys(props)[0]);

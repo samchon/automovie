@@ -23,6 +23,10 @@ export namespace AutoMovieMotionHumanExpressive {
       digits,
       stop: index === letters.length - 1,
     }));
+    const last = letters[letters.length - 1]!;
+    if (last.duration > 0) {
+      keys.push({ time: "spellingEnded", digits: last.digits, stop: true });
+    }
     return display("fingerspell", side, {
       phases: [
         { name: "approach", length: approach, fixed: true, event: false },
@@ -63,7 +67,10 @@ export namespace AutoMovieMotionHumanExpressive {
       ],
     }, AutoMovieMotionHumanHand.sequence({
       side, back: "end",
-      keys: [{ time: "emptyHandShown", digits: open, stop: true }],
+      keys: [
+        { time: "emptyHandShown", digits: open, stop: true },
+        ...(hold > 0 ? [{ time: "displayEnded", digits: open, stop: true }] : []),
+      ],
     }), "emptyHandShown", "displayEnded", coin);
   }
 

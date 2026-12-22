@@ -28,7 +28,8 @@ export function humanLegEfforts(
   const mass = humanBodyMeasure({ type: "mass", prior, massKg, stature });
   if (!mass.success) return table;
   const scale: number = stature / 1000 * mass.value * 9.81;
-  if (!(Number.isFinite(scale) && scale > 0)) return table;
+  // Detects arithmetic overflow in leg-effort torque scale.
+  if (scale <= 0 || scale === Infinity) return table;
   const index: number = cohort * 2 + (sex === "male" ? 0 : 1);
   const population: string = ["18–25", "55–65", "over 65"][cohort]!;
   function limit(joint: string, motion: string, coefficient: number): IAutoMovieHumanJointTable.ILimit {

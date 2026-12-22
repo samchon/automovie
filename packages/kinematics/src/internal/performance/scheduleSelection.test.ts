@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRequest,
   IAutoMovieMotionHumanBinding as Binding,
   IAutoMovieMotionHumanPartTravel,
 } from "@automovie/interface";
@@ -9,12 +10,17 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { measureAimedSites } from "./measureAimedSites";
 import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
+import { preparePropSites } from "./preparePropSites";
+import { prepareSubject } from "./prepareSubject";
 import { registerPhaseClock } from "./registerPhaseClock";
+import { resolveProportionalFactors } from "./resolveProportionalFactors";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
+import { stationaryTake } from "./stationaryTake";
 import type { IHumanAction } from "../human-action/IHumanAction";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
@@ -766,4 +772,415 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
   assert.ok(names.has("leftToeOff1") && names.has("leftHeelStrike1"));
   assert.ok(names.has("rightHeelStrike2"));
   assert.ok(names.has("lastFootfall") && names.has("arrive"));
+});
+
+test("registerPhaseClock resolves bound default phase keys and refuses unbound grip.open or unknown keys", () => {
+  const resolved = clock(context, {
+    type: "content",
+    input: {
+      start: 0, cues: [], prior: [], parameters: {},
+      sequence: {
+        phases: [
+          { name: "load", length: { type: "default", key: "grip.load" } },
+          { name: "close", length: { type: "default", key: "grip.closure" } },
+          { name: "overlap", length: { type: "default", key: "handover.overlap" } },
+        ],
+      },
+    },
+  });
+  assert.ok(resolved.success, JSON.stringify(resolved));
+  assert.deepEqual(resolved.value.spans, [0.15, 0.15, 0.1]);
+
+  for (const key of ["grip.open", "unknown.key" as "grip.open"] as const) {
+    const refused = clock(context, {
+      type: "content",
+      input: {
+        start: 0, cues: [], prior: [], parameters: {},
+        sequence: { phases: [{ name: "bad", length: { type: "default", key } }] },
+      },
+    });
+    assert.equal(refused.success, false, key);
+  }
+});
+
+test("missing phase length refuses cleanly without throwing during scheduling", () => {
+  const missing = call("a", {
+    timing: { phases: [{ name: "roll", length: undefined as unknown as number }] },
+  }, 0);
+  const result = schedulePerformance(context, clock, ["a"], [missing], []);
+  assert.equal(result.success, false);
+});
+
+test("stationaryTake admits an aimed reach after multi-performer plain stands", () => {
+  const standAction = (performer: string): IHumanAction => ({
+    row: {
+      performer, action: "wait", program: "stand", role: null, overlay: null, entry: 0,
+      interval: { start: 0, end: 0.3 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined,
+      decisive: null, instants: [], events: [],
+      occurrence: { root: "p", path: [performer, "wait"], iterations: [] },
+    },
+    parts: [
+      { type: "entered", props: {} },
+      { type: "stand", props: {} },
+    ],
+  });
+  const baseSelection = {
+    performer: "a", action: "pickUp", start: 0.3,
+    occurrence: { root: "p", path: ["a", "pickUp"], iterations: [] },
+    performers: [{ id: "a" }, { id: "b" }],
+    props: [],
+    previous: [standAction("a"), standAction("b")],
+    draw: () => ({ success: true as const, value: false }),
+    hands: () => ({ left: new Set<string>(), right: new Set<string>(), bearing: new Set<"left" | "right">() }),
+    against: () => [],
+  };
+  assert.equal(stationaryTake(baseSelection), "stand");
+  assert.equal(stationaryTake({
+    ...baseSelection,
+    previous: [
+      standAction("a"),
+      { ...standAction("b"), parts: [{ type: "entered", props: {} }, { type: "stand", props: { sway: 0.05 } }] },
+    ],
+  }), undefined);
+});
+
+test("toward side selection resolves a partner performer human site at entry", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const partnerOrigin = { position: { x: 0, y: 0, z: 0.52 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const partnerRig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "a", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame: { position: { x: -0.3, y: 1.4, z: 0.2 }, rotation: origin.rotation } }],
+  });
+  const partnerBones = partnerRig.resolve!({ skeleton: "a", root: null, joints: [] });
+  const base = call("b", {
+    timing: { phases: [{ name: "react", length: 0.3, fixed: true }] },
+    groups: {
+      parts: [{
+        type: "sided",
+        by: { type: "toward", target: { type: "site", entity: "a", site: "palmRight" }, other: true },
+        left: { type: "stand", props: {} },
+        right: { type: "stand", props: {} },
+      }],
+    },
+  }, 0);
+  const react: IPerformanceCall = {
+    ...base,
+    index: 1,
+    entry: () => origin,
+    performerEntry: (id) => (id === "a" ? partnerOrigin : origin),
+    performerBar: (id) => (id === "a" ? { rig: partnerRig, joints: [], bones: partnerBones } : undefined),
+  };
+  const result = schedulePerformance(context, clock, ["a", "b"], [react], []);
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.actions.length, 1);
+});
+
+test("timed stepLocomote converts to a travel clock and scales duration for water and sand drag", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const goal = { x: 0, y: 0, z: 4 };
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+  };
+  function scheduleMedium(medium?: readonly ({ type: "water" | "sand"; depth: number })[]) {
+    const base = call("a", {
+      timing: {
+        phases: [{
+          name: "travel",
+          length: { type: "operation", operation: { type: "input", name: "terrain" } },
+          event: false,
+          fixed: true,
+        }],
+        names: { end: "arrived" },
+      },
+      operands: {
+        terrain: {
+          type: "stepLocomote",
+          props: {
+            mode: "walk",
+            start: "start",
+            end: "end",
+            path: [goal],
+            ...(medium ? { medium } : {}),
+          },
+        },
+      },
+    }, 0);
+    const walk: IPerformanceCall = {
+      ...base,
+      facts,
+      program: {
+        ...base.program,
+        commands: [{
+          type: "compose",
+          id: "play",
+          input: "actor",
+          law: {
+            type: "human",
+            timing: { type: "input" },
+            base: { type: "input", operation: "stepLocomote", name: "terrain" },
+            parts: [],
+            policy: { decisive: "arrived" },
+          },
+        }],
+      },
+      entry: () => origin,
+    };
+    const result = schedulePerformance(context, clock, ["a"], [walk], []);
+    assert.ok(result.success, JSON.stringify(result));
+    const human = result.value.humans?.[0];
+    assert.ok(human);
+    assert.equal(human.parts[0]?.type, "travel");
+    assert.ok(human.travel);
+    assert.equal(human.row.interval.end, human.travel.seconds);
+    assert.equal(human.row.instants.find((i) => i.name === "arrived")?.filmSecond, human.travel.seconds);
+    assert.ok(Math.abs(human.travel.exit.position.z - goal.z) < 1e-6);
+    return human.travel.seconds;
+  }
+  const firm = scheduleMedium();
+  const sand = scheduleMedium([{ type: "sand", depth: 0.05 }]);
+  const water = scheduleMedium([{ type: "water", depth: 0.2 }]);
+  assert.ok(firm > 0 && firm < sand && sand < water, `${firm} < ${sand} < ${water}`);
+});
+
+test("placeAction admits spawn-seated astride rides on one carrier while rejecting mismatched footrests", () => {
+  function rideCall(
+    posture: "seat" | "astride",
+    rightEntity: string,
+    id: string,
+    at: number,
+  ): IPerformanceCall {
+    const base = call("a", {
+      timing: { phases: [{ name: "riding", length: 2, fixed: true }] },
+      operands: {
+        seat: {
+          type: "ride",
+          props: {
+            site: { type: "site", entity: "horse", site: "seat" },
+            posture,
+            share: 0,
+            feet: {
+              left: { type: "site", entity: "horse", site: "leftStirrup" },
+              right: { type: "site", entity: rightEntity, site: "rightStirrup" },
+            },
+          },
+        },
+      },
+    }, at);
+    return {
+      ...base,
+      action: { ...base.action, id },
+      program: {
+        ...base.program,
+        commands: [{
+          type: "compose", id: "play", input: "actor",
+          law: {
+            type: "human",
+            timing: { type: "input" },
+            base: { type: "input", operation: "ride", name: "seat" },
+            parts: [],
+            policy: {},
+          },
+        }],
+      },
+    };
+  }
+  const astride = schedulePerformance(context, clock, ["a"], [rideCall("astride", "horse", "ride0", 0)], []);
+  assert.ok(astride.success, JSON.stringify(astride));
+  assert.equal(astride.value.humans?.[0]?.row.entryBase, "seated");
+
+  const mismatched = schedulePerformance(context, clock, ["a"], [rideCall("astride", "other", "ride1", 0)], []);
+  assert.ok(mismatched.success, JSON.stringify(mismatched));
+  assert.equal(mismatched.value.humans?.[0]?.row.entryBase, "standing");
+});
+
+test("preparePropSites registers footrests and handholds for stationary seat props and prepareSubject registers them on spawn-seated mount performers", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const frame = { position: zero, rotation };
+  const horseAffordances = [
+    {
+      id: "seat",
+      kind: "seat" as const,
+      depth: 0.45,
+      extent: null,
+      footrests: { left: "leftStirrup", right: "rightStirrup" },
+      handholds: { left: "leftRein" },
+      frame: Transform.of({ x: 0, y: 1.4, z: 0 }, rotation),
+    },
+    { id: "leftStirrup", kind: "surface" as const, extent: null, frame: Transform.of({ x: 0.25, y: 0.72, z: 0 }, rotation) },
+    { id: "rightStirrup", kind: "surface" as const, extent: null, frame: Transform.of({ x: -0.25, y: 0.72, z: 0 }, rotation) },
+    { id: "leftRein", kind: "handle" as const, symmetry: "round" as const, extent: null, frame: Transform.of({ x: 0.12, y: 1.5, z: 0.3 }, rotation) },
+  ];
+  const boxAffordances = [
+    { id: "handle", kind: "handle" as const, extent: null, frame: Transform.of({ x: 0, y: 0.2, z: 0 }, rotation) },
+  ];
+  const request = {
+    model: {
+      product(source: { id: string }, req: { type: string }) {
+        if (req.type === "affordances") {
+          return {
+            success: true,
+            value: source.id === "box-model" ? boxAffordances : horseAffordances,
+          };
+        }
+        return { success: false, value: null, errors: [] };
+      },
+      prepare(_source: unknown, _req: { sites?: readonly string[] }) {
+        const siteMap = new Map(horseAffordances.map((a) => [a.id, a.frame]));
+        return {
+          success: true,
+          value: {
+            joints: [],
+            read(query: { type: string; id: string }) {
+              const found = siteMap.get(query.id);
+              return found ? { success: true, value: { frame: found } } : { success: false, value: null, errors: [] };
+            },
+          },
+        };
+      },
+    },
+  } as unknown as IAutoMovieCompilerRequest;
+
+  const horseProp = {
+    id: "horse",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "horse-model" },
+  };
+  const takenHorseProp = {
+    id: "taken-horse",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "horse-model" },
+  };
+  const boxProp = {
+    id: "box",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "box-model" },
+  };
+  const rideAction: IHumanAction = {
+    row: {
+      performer: "rid",
+      action: "ride",
+      program: "rideSeated",
+      occurrence: { root: "ride", path: ["ride"], iterations: [] },
+      entry: 0,
+      interval: { start: 0, end: 2 },
+      overlay: null,
+      entryBase: "seated",
+      exitBase: "seated",
+      role: null,
+      decisive: null,
+      requested: undefined,
+      defaults: [],
+      variations: [],
+      instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 2 }],
+      events: [],
+    },
+    parts: [
+      {
+        type: "ride",
+        props: {
+          site: { type: "site", entity: "mount", site: "seat" },
+          posture: "astride",
+          share: 0,
+        },
+      },
+      {
+        type: "gripOn",
+        props: {
+          side: "left",
+          take: true,
+          time: "start",
+          target: { type: "site", entity: "taken-horse", site: "leftRein" },
+        },
+      },
+    ],
+  };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "ride-test" },
+    timing: {
+      interval: { start: 0, end: 2 },
+      calls: [],
+      performers: ["mount", "rid"],
+      actions: [rideAction.row],
+      cues: [],
+      interactions: [],
+      events: [],
+      tracks: [],
+      humans: [rideAction],
+    },
+    performers: [{
+      id: "mount",
+      source: {
+        type: "spawn",
+        subject: { type: "reference", target: "model", id: "horse-model" },
+        frame,
+      },
+    }],
+    props: [horseProp, takenHorseProp, boxProp],
+    environment: undefined,
+    simulations: [],
+    groupContacts: [],
+    forces: [],
+  };
+
+  const propSites = preparePropSites(request, snapshot);
+  assert.ok(propSites.success, JSON.stringify(propSites));
+  const horseStations = propSites.value.seatStations?.get("horse");
+  assert.ok(horseStations?.has("seat"));
+  assert.ok(horseStations?.has("leftStirrup"));
+  assert.ok(horseStations?.has("rightStirrup"));
+  assert.ok(horseStations?.has("leftRein"));
+  assert.equal(propSites.value.seatStations?.has("taken-horse"), false);
+  assert.equal(propSites.value.seatStations?.has("box"), false);
+
+  const subject = prepareSubject(request, snapshot, snapshot.performers[0]!, {}, [], false);
+  assert.ok(subject.success, JSON.stringify(subject));
+  const registered = new Set(subject.value.subject.frames.map((f) => f.path[0]));
+  assert.ok(registered.has("seat"));
+  assert.ok(registered.has("leftStirrup"));
+  assert.ok(registered.has("rightStirrup"));
+  assert.ok(registered.has("leftRein"));
+  assert.equal(subject.value.rig?.saddleDepths?.get("seat"), 0.45);
+});
+
+test("resolveProportionalFactors settles ranged proportional factors while leaving default factors unresolved", () => {
+  const varied = {
+    type: "proportional" as const,
+    of: { type: "site" as const, entity: "drum", site: "head" },
+    y: {
+      metres: 1,
+      factor: {
+        type: "range" as const,
+        range: {
+          key: "instrument.test.height",
+          novice: 0.12,
+          elite: 0.2,
+          unit: "m" as const,
+          source: { type: "provisional" as const, missing: "test" },
+        },
+      },
+    },
+  };
+  const settled = resolveProportionalFactors(varied, { type: "level", level: "trained" });
+  assert.equal(settled.y?.factor, undefined);
+  assert.ok(settled.y?.metres !== undefined && settled.y.metres > 0.12 && settled.y.metres < 0.2);
+
+  const unboundDefault = {
+    type: "proportional" as const,
+    of: { type: "site" as const, entity: "quiver", site: "mouth" },
+    y: { metres: 1, factor: { type: "default" as const, key: "lift.height" } },
+  };
+  const kept = resolveProportionalFactors(unboundDefault, { type: "level", level: "trained" });
+  assert.equal(kept, unboundDefault);
+  assert.deepEqual(kept.y?.factor, { type: "default", key: "lift.height" });
 });

@@ -17,7 +17,7 @@ export function minimizeMeshClearance(
   axis: "x" | "y" | "z",
   clearance: number = 0,
 ): IAutoMovieMinimizeMeshClearance.IResult {
-  if (!Number.isFinite(clearance) || clearance < 0)
+  if (clearance < 0)
     throw new Error("Minimum mesh clearance must be nonnegative.");
   const witnesses: IAutoMovieMeshClearanceWitness[] = [];
   const measured: IMinimizeMeshClearanceMeasuredItem[] = measureMeshClearance(

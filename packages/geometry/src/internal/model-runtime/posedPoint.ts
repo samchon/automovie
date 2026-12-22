@@ -42,7 +42,7 @@ export function posedPoint(
       first = add(first, scale(at(row.centerOfMass), row.mass));
       mass += row.mass;
     }
-    if (!(mass > 0 && mass === properties.mass)) throw new RangeError("Incomplete posed mass table");
+    if (mass <= 0 || mass !== properties.mass) throw new RangeError("Incomplete posed mass table");
     return scale(first, 1 / mass);
   }
   const ids = "parts" in value ? value.parts : [value.center];

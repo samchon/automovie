@@ -24,6 +24,13 @@ export interface IHumanSkinMarks {
   readonly retainedBytes: number;
 
   /**
+   * Optional O(1) support query reporting whether any mark's support reaches
+   * `triangle`. Allows texel bakers to skip bare triangles without computing
+   * barycentric weights.
+   */
+  readonly hasMarks?: (triangle: number) => boolean;
+
+  /**
    * Write each field's coverage at one rest surface point into `out`.
    *
    * Each value is the linear fraction of local colour a mark layer replaces,

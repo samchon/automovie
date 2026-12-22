@@ -40,6 +40,18 @@ export function dressingSites(actions: readonly IHumanAction[], id: string) {
       for (const target of fastener.type === "zip" ? fastener.pull : [fastener.button, fastener.opening])
         visit(target, performer);
     }
+    if (part.type === "reachOverHead") {
+      const wearer = part.props.partner ?? performer;
+      if (performer === id) {
+        sites.add("gripLeft");
+        sites.add("gripRight");
+      }
+      if (wearer === id) {
+        sites.add("crown");
+        if ("type" in part.props && part.props.type === "neckLoop") sites.add("nape");
+      }
+      continue;
+    }
     if (part.type !== "custodyPlace" && part.type !== "gripOn") continue;
     const place = part.type === "custodyPlace" ? part.props : part.props.place;
     if (place?.target.type !== "wear") continue;

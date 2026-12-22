@@ -250,6 +250,9 @@ export namespace AutoMovieMotionHumanReaction {
 
   export interface IStartle {
     target?: IAutoMovieMotionTarget;
+    /** Seconds to reach the protective peak and return to rest. */
+    rise: number;
+    recover: number;
     /** Trunk lean and neck flexion in degrees at the peak. */
     lean: number;
     duck: number;
@@ -265,9 +268,9 @@ export namespace AutoMovieMotionHumanReaction {
     intensity?: number;
   }
 
-  /** Reach the protective peak at 0.2 seconds and return by 0.6 seconds. */
+  /** Reach the protective peak over `rise` seconds and return over `recover` seconds. */
   export function flinch(props: IFlinch): IPlay {
-    const { target, lean, shift, duck, intensity = 1 } = props;
+    const { target, rise, recover, lean, shift, duck, intensity = 1 } = props;
     const window = {
       start: "start", end: "end",
       rise: { start: "start", end: "stroke" },
@@ -278,9 +281,9 @@ export namespace AutoMovieMotionHumanReaction {
     } as const;
     return gesture("flinch", {
       phases: [
-        { name: "strokeStart", length: 0.2, fixed: true },
+        { name: "strokeStart", length: rise, fixed: true },
         { name: "stroke", length: 0, fixed: true },
-        { name: "relax", length: 0.4, fixed: true },
+        { name: "relax", length: recover, fixed: true },
       ],
     }, [
       { type: "trunkLean", props: {
@@ -306,7 +309,7 @@ export namespace AutoMovieMotionHumanReaction {
       type: "freeHand", side,
       operation: AutoMovieMotionHumanReach.arm({
         side, shape: "fist", back: "end",
-        stages: [{ type: "goal", goal, start: "stroke", end: "relax" }],
+        stages: [{ type: "goal", goal, start: "stroke", end: "stroke" }],
       }),
     };
   }

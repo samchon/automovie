@@ -4,6 +4,7 @@ import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
 
@@ -15,7 +16,14 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
     type: "world",
     transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
-  roll: { type: "root" },
+  // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
+  roll: {
+    type: "world",
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, -90),
+    },
+  },
 };
 
 /** Horse canter route starting once the rider is seated in the saddle. */
@@ -74,6 +82,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               hand: "right",
               duration: 0.4,
               hold: 0.15,
+              release: 0.16,
             }),
             act("drawBow", {
               bow: "bow",
@@ -82,6 +91,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               raise: 0.5,
               draw: 0.9,
               hold: 0.4,
+              drawTravel: 0.35,
             }),
             act("loose", {
               bow: "bow",

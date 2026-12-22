@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -6,7 +5,6 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryScenePointEvaluation,
-  IAutoMovieRecoverySceneRay,
 } from "@automovie/interface";
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
@@ -30,24 +28,41 @@ export function evaluateRecoveryScenePoint(
   observe?: ((norm: number) => void) | undefined,
 ): IAutoMovieRecoveryScenePointEvaluation {
   const reasons: Set<string> = new Set();
-  const directions: IAutoMovieRecoverySceneRay[] = [];
+  const obsCount: number = observations.length;
+  let duplicateViews: boolean = obsCount < 2;
+  if (!duplicateViews) {
+    if (obsCount <= 8) {
+      outer: for (let i: number = 0; i < obsCount; i++) {
+        const vi: number = observations[i]!.viewIndex;
+        for (let j: number = i + 1; j < obsCount; j++) {
+          if (observations[j]!.viewIndex === vi) {
+            duplicateViews = true;
+            break outer;
+          }
+        }
+      }
+    } else {
+      const seen: Set<number> = new Set();
+      for (let i: number = 0; i < obsCount; i++) seen.add(observations[i]!.viewIndex);
+      duplicateViews = seen.size !== obsCount;
+    }
+  }
+  if (duplicateViews) reasons.add("insufficient-distinct-observations");
+
+  const dirViews: number[] = [];
+  const dirX: number[] = [];
+  const dirY: number[] = [];
+  const dirZ: number[] = [];
   let maximumReprojectionPx: number = 0;
   let minimumDepth: number = Infinity;
-  if (
-    observations.length < 2 ||
-    new Set(
-      observations.map(
-        (observation: IAutoMovieRecoveryMapObservation): number =>
-          observation.viewIndex,
-      ),
-    ).size !== observations.length
-  )
-    reasons.add("insufficient-distinct-observations");
-  for (const observation of observations) {
-    const pose: IAutoMovieRecoveryMapPose | null | undefined =
-      poses[observation.viewIndex];
-    const chart: (typeof charts)[number] | undefined =
-      charts[observation.viewIndex];
+  const px0: number = point[0];
+  const px1: number = point[1];
+  const px2: number = point[2];
+  for (let i: number = 0; i < obsCount; i++) {
+    const observation: IAutoMovieRecoveryMapObservation = observations[i]!;
+    const viewIndex: number = observation.viewIndex;
+    const pose: IAutoMovieRecoveryMapPose | null | undefined = poses[viewIndex];
+    const chart: (typeof charts)[number] | undefined = charts[viewIndex];
     if (!pose || !chart) {
       reasons.add("unregistered-observation");
       continue;
@@ -58,59 +73,58 @@ export function evaluateRecoveryScenePoint(
       reasons.add("nonpositive-depth");
       continue;
     }
-    minimumDepth = Math.min(minimumDepth, projected.depth);
+    if (projected.depth < minimumDepth) minimumDepth = projected.depth;
     const normPx: number = Math.hypot(
       projected.pixel[0] - observation.pixel[0],
       projected.pixel[1] - observation.pixel[1],
     );
-    maximumReprojectionPx = Math.max(maximumReprojectionPx, normPx);
+    if (normPx > maximumReprojectionPx) maximumReprojectionPx = normPx;
     observe?.(normPx);
-    const centre: [number, number, number] = AutoMovieGeometryMatrix3.apply(
-      AutoMovieGeometryMatrix3.transpose(pose.rotation),
-      pose.translation.map((value: number): number => -value),
-    );
-    const ray: number[] = point.map(
-      (value: number, axis: number): number => value - centre[axis]!,
-    );
-    const norm: number = Math.hypot(...ray);
+    const rot = pose.rotation;
+    const nt0: number = -pose.translation[0];
+    const nt1: number = -pose.translation[1];
+    const nt2: number = -pose.translation[2];
+    const cx: number = rot[0]! * nt0 + rot[3]! * nt1 + rot[6]! * nt2;
+    const cy: number = rot[1]! * nt0 + rot[4]! * nt1 + rot[7]! * nt2;
+    const cz: number = rot[2]! * nt0 + rot[5]! * nt1 + rot[8]! * nt2;
+    const rx: number = px0 - cx;
+    const ry: number = px1 - cy;
+    const rz: number = px2 - cz;
+    const norm: number = Math.hypot(rx, ry, rz);
     if (norm <= 0) {
       reasons.add("unresolved-ray");
       continue;
     }
-    directions.push({
-      view: observation.viewIndex,
-      unit: ray.map((value: number): number => value / norm),
-    });
+    dirViews.push(viewIndex);
+    dirX.push(rx / norm);
+    dirY.push(ry / norm);
+    dirZ.push(rz / norm);
   }
   let angle: number = -Infinity;
   let supportingViews: [number, number] | null = null;
-  for (let first: number = 0; first < directions.length; first++)
-    for (let second: number = first + 1; second < directions.length; second++) {
-      const a: number[] = directions[first]!.unit,
-        b: number[] = directions[second]!.unit;
+  const dirCount: number = dirViews.length;
+  for (let first: number = 0; first < dirCount; first++) {
+    const ax: number = dirX[first]!;
+    const ay: number = dirY[first]!;
+    const az: number = dirZ[first]!;
+    for (let second: number = first + 1; second < dirCount; second++) {
+      const bx: number = dirX[second]!;
+      const by: number = dirY[second]!;
+      const bz: number = dirZ[second]!;
       const cross: number = Math.hypot(
-        a[1]! * b[2]! - a[2]! * b[1]!,
-        a[2]! * b[0]! - a[0]! * b[2]!,
-        a[0]! * b[1]! - a[1]! * b[0]!,
+        ay * bz - az * by,
+        az * bx - ax * bz,
+        ax * by - ay * bx,
       );
       const acute: number =
-        (Math.atan2(
-          cross,
-          Math.abs(
-            a.reduce(
-              (sum: number, value: number, axis: number): number =>
-                sum + value * b[axis]!,
-              0,
-            ),
-          ),
-        ) *
-          180) /
+        (Math.atan2(cross, Math.abs(ax * bx + ay * by + az * bz)) * 180) /
         Math.PI;
       if (acute > angle) {
         angle = acute;
-        supportingViews = [directions[first]!.view, directions[second]!.view];
+        supportingViews = [dirViews[first]!, dirViews[second]!];
       }
     }
+  }
   if (maximumReprojectionPx > policy.maximumReprojectionErrorPx)
     reasons.add("reprojection-error");
   if (angle < policy.minimumPointParallaxDegrees)

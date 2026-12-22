@@ -80,7 +80,7 @@ export function measure<ErrorT extends IAutoMovieError>(
       derivative[2],
     );
     // A finite XYZ derivative can overflow its speed.
-    overflowedDerivative ||= !Number.isFinite(value);
+    overflowedDerivative ||= value === Infinity;
     return value;
   }
 

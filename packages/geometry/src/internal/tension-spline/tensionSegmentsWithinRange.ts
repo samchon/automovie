@@ -16,42 +16,63 @@ export function tensionSegmentsWithinRange(
   scratch: IWithinScratch,
 ): boolean {
   const segments: number = period === 0 ? n - 1 : n;
+  const isCubic: boolean = tension < TENSION_CUBIC_BELOW;
   // the sample fractions are shared by every segment, so their hyperbolic weights are too
   const table: number = 7 * n;
-  for (let j: number = 0; j <= TENSION_OVERSHOOT_SAMPLES; ++j)
-    scratch[table + j] =
-      tension < TENSION_CUBIC_BELOW
-        ? 0
-        : Math.sinh((tension * j) / TENSION_OVERSHOOT_SAMPLES) / Math.sinh(tension);
+  if (isCubic) {
+    for (let j: number = 0; j <= TENSION_OVERSHOOT_SAMPLES; ++j)
+      scratch[table + j] = 0;
+  } else {
+    const sinhT: number = Math.sinh(tension);
+    for (let j: number = 0; j <= TENSION_OVERSHOOT_SAMPLES; ++j)
+      scratch[table + j] =
+        Math.sinh((tension * j) / TENSION_OVERSHOOT_SAMPLES) / sinhT;
+  }
+  const tensionSq: number = tension * tension;
   for (let k: number = 0; k < segments; ++k) {
     const l: number = (k + 1) % n;
-    const low: number = Math.min(ys[k]!, ys[l]!);
-    const high: number = Math.max(ys[k]!, ys[l]!);
+    const y0: number = ys[k]!;
+    const y1: number = ys[l]!;
+    const low: number = y0 < y1 ? y0 : y1;
+    const high: number = y0 > y1 ? y0 : y1;
     let variation: number = 0;
-    for (let j: number = k - 2; j <= k + 2; ++j)
-      variation =
-        Math.max(variation, tensionSegmentRise(ys, n, segments, period, j));
+    for (let j: number = k - 2; j <= k + 2; ++j) {
+      const rise: number = tensionSegmentRise(ys, n, segments, period, j);
+      if (rise > variation) variation = rise;
+    }
     const allowed: number = TENSION_SPLINE_BOUND * variation;
+    const hiBound: number = high + allowed;
+    const loBound: number = low - allowed;
     const h: number = periodicWidth(xs, n, period, k);
-    const scale: number =
-      tension < TENSION_CUBIC_BELOW
-        ? (h * h) / 6
-        : (h * h) / (tension * tension);
-    for (let j: number = 1; j < TENSION_OVERSHOOT_SAMPLES; ++j) {
-      const t: number = j / TENSION_OVERSHOOT_SAMPLES;
-      const r: number = 1 - t;
-      // the segment formula of `evaluateTensionSegment`, with the shared weights
-      const y: number =
-        tension < TENSION_CUBIC_BELOW
-          ? r * ys[k]! +
-            t * ys[l]! +
-            scale * (m[k]! * (r * r * r - r) + m[l]! * (t * t * t - t))
-          : scale *
-              (m[k]! * scratch[table + TENSION_OVERSHOOT_SAMPLES - j]! +
-                m[l]! * scratch[table + j]!) +
-            (ys[k]! - m[k]! * scale) * r +
-            (ys[l]! - m[l]! * scale) * t;
-      if (y > high + allowed || y < low - allowed) return false;
+    const m0: number = m[k]!;
+    const m1: number = m[l]!;
+    if (isCubic) {
+      const scale: number = (h * h) / 6;
+      for (let j: number = 1; j < TENSION_OVERSHOOT_SAMPLES; ++j) {
+        const t: number = j / TENSION_OVERSHOOT_SAMPLES;
+        const r: number = 1 - t;
+        const y: number =
+          r * y0 +
+          t * y1 +
+          scale * (m0 * (r * r * r - r) + m1 * (t * t * t - t));
+        if (y > hiBound || y < loBound) return false;
+      }
+    } else {
+      const scale: number = (h * h) / tensionSq;
+      const y0Adj: number = y0 - m0 * scale;
+      const y1Adj: number = y1 - m1 * scale;
+      for (let j: number = 1; j < TENSION_OVERSHOOT_SAMPLES; ++j) {
+        const t: number = j / TENSION_OVERSHOOT_SAMPLES;
+        const r: number = 1 - t;
+        // the segment formula of `evaluateTensionSegment`, with the shared weights
+        const y: number =
+          scale *
+            (m0 * scratch[table + TENSION_OVERSHOOT_SAMPLES - j]! +
+              m1 * scratch[table + j]!) +
+          y0Adj * r +
+          y1Adj * t;
+        if (y > hiBound || y < loBound) return false;
+      }
     }
   }
   return true;

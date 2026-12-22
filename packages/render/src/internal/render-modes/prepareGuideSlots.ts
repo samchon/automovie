@@ -5,7 +5,6 @@ import { applyFormationCycleMaterial } from "../formation-instancing/applyFormat
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
 import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
-import { leafKind } from "../leaf-flutter/leafKind";
 import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
@@ -25,7 +24,13 @@ export function prepareGuideSlots<Color extends string | number>(
   make: (color: Color) => THREE.Material,
   shell: boolean = false,
 ): (mesh: THREE.Mesh, color: Color) => THREE.Material | THREE.Material[] {
-  const materials: Map<string, Map<IAutoMovieRenderFormationCycle | null, THREE.Material>> = new Map();
+  const materials: Map<
+    string,
+    Map<
+      IAutoMovieRenderFormationCycle | null,
+      Map<ILeafFlutter | null, THREE.Material>
+    >
+  > = new Map();
   return (
     mesh: THREE.Mesh,
     color: Color,
@@ -41,16 +46,24 @@ export function prepareGuideSlots<Color extends string | number>(
       const coverage: string = source.alphaTest > 0
         ? String(source.id)
         : `${source.side}:${source.visible}`;
-      const kind: string = leaves === null ? "" : `:leaves${leafKind(leaves)}`;
-      const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}${kind}`;
-      let byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.Material> | undefined = materials.get(
-        key,
-      );
+      const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}`;
+      let byCycle:
+        | Map<
+            IAutoMovieRenderFormationCycle | null,
+            Map<ILeafFlutter | null, THREE.Material>
+          >
+        | undefined = materials.get(key);
       if (byCycle === undefined) {
         byCycle = new Map();
         materials.set(key, byCycle);
       }
-      const cached: THREE.Material | undefined = byCycle.get(cycle);
+      let byLeaves: Map<ILeafFlutter | null, THREE.Material> | undefined =
+        byCycle.get(cycle);
+      if (byLeaves === undefined) {
+        byLeaves = new Map();
+        byCycle.set(cycle, byLeaves);
+      }
+      const cached: THREE.Material | undefined = byLeaves.get(leaves);
       if (cached !== undefined) return cached;
       const material: THREE.Material = make(color);
       created.push(material);
@@ -60,7 +73,7 @@ export function prepareGuideSlots<Color extends string | number>(
       if (eight) applyEightSlotSkinning(material, dual);
       else if (dual) applyDualQuaternionSkinning(material);
       if (sparse) applySparseMorphMaterial(material);
-      byCycle.set(cycle, material);
+      byLeaves.set(leaves, material);
       return material;
     }
     return Array.isArray(mesh.material)

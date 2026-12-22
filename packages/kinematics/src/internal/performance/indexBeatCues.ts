@@ -4,7 +4,7 @@ import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface
 export function indexBeatCues(cues: readonly Reader.ICue[]) {
   const events = new Map<string, { rows: Reader.ICue[]; last: number; ordered: boolean }>();
   for (const cue of cues) {
-    const key = JSON.stringify([cue.track, cue.event]);
+    const key = `${cue.track}\0${cue.event}`;
     const series = events.get(key);
     const time = cue.filmSecond;
     if (series) {

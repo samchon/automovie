@@ -20,71 +20,113 @@ export function refineSubdivisionPoints(
     0,
   );
 
+  const faceOffsets: number[] = topology.faceOffsets;
+  const faceVertices: number[] = topology.faceVertices;
+  const edgeVertices: number[] = topology.edgeVertices;
+  const edgeCorners: number[] = topology.edgeCorners;
+  const edgeSharpness: number[] = topology.edgeSharpness;
+  const cornerFaces: number[] = topology.cornerFaces;
+  const fanEdgeOffsets: number[] = topology.fanEdgeOffsets;
+  const fanEdges: number[] = topology.fanEdges;
+  const fanCornerOffsets: number[] = topology.fanCornerOffsets;
+  const fanCorners: number[] = topology.fanCorners;
+
   for (let f: number = 0; f < faceCount; ++f) {
-    const start: number = topology.faceOffsets[f]!;
-    const end: number = topology.faceOffsets[f + 1]!;
+    const start: number = faceOffsets[f]!;
+    const end: number = faceOffsets[f + 1]!;
     const weight: number = 1 / (end - start);
-    for (let c: number = start; c < end; ++c)
-      for (let axis: number = 0; axis < 3; ++axis)
-        points[(faceBase + f) * 3 + axis]! +=
-          weight * positions[topology.faceVertices[c]! * 3 + axis]!;
-    for (let axis: number = 0; axis < 3; ++axis)
-      overflowed(points[(faceBase + f) * 3 + axis]!);
+    let sx: number = 0;
+    let sy: number = 0;
+    let sz: number = 0;
+    for (let c: number = start; c < end; ++c) {
+      const at: number = faceVertices[c]! * 3;
+      sx += weight * positions[at]!;
+      sy += weight * positions[at + 1]!;
+      sz += weight * positions[at + 2]!;
+    }
+    overflowed(sx);
+    overflowed(sy);
+    overflowed(sz);
+    const out: number = (faceBase + f) * 3;
+    points[out] = sx;
+    points[out + 1] = sy;
+    points[out + 2] = sz;
   }
 
   for (let e: number = 0; e < edgeCount; ++e) {
-    const a: number = topology.edgeVertices[e * 2]!;
-    const b: number = topology.edgeVertices[e * 2 + 1]!;
-    const smooth: number = subdivisionEdgeSmoothness(
-      topology.edgeSharpness[e]!,
-    );
-    const left: number =
-      faceBase + topology.cornerFaces[topology.edgeCorners[e * 2]!]!;
+    const a: number = edgeVertices[e * 2]! * 3;
+    const b: number = edgeVertices[e * 2 + 1]! * 3;
+    const smooth: number = subdivisionEdgeSmoothness(edgeSharpness[e]!);
+    const crease: number = 1 - smooth;
+    const left: number = (faceBase + cornerFaces[edgeCorners[e * 2]!]!) * 3;
     const right: number =
       smooth === 0
         ? left
-        : faceBase + topology.cornerFaces[topology.edgeCorners[e * 2 + 1]!]!;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const ends: number = positions[a * 3 + axis]! + positions[b * 3 + axis]!;
-      overflowed(ends);
-      points[(vertexCount + e) * 3 + axis] =
-        smooth *
-          ((ends + points[left * 3 + axis]! + points[right * 3 + axis]!) / 4) +
-        (1 - smooth) * (ends / 2);
-    }
+        : (faceBase + cornerFaces[edgeCorners[e * 2 + 1]!]!) * 3;
+    const ex: number = positions[a]! + positions[b]!;
+    const ey: number = positions[a + 1]! + positions[b + 1]!;
+    const ez: number = positions[a + 2]! + positions[b + 2]!;
+    overflowed(ex);
+    overflowed(ey);
+    overflowed(ez);
+    const out: number = (vertexCount + e) * 3;
+    points[out] =
+      smooth * ((ex + points[left]! + points[right]!) / 4) + crease * (ex / 2);
+    points[out + 1] =
+      smooth * ((ey + points[left + 1]! + points[right + 1]!) / 4) +
+      crease * (ey / 2);
+    points[out + 2] =
+      smooth * ((ez + points[left + 2]! + points[right + 2]!) / 4) +
+      crease * (ez / 2);
   }
 
   const masks: IAutoMovieSubdivisionVertexMask[] =
     new Array<IAutoMovieSubdivisionVertexMask>(vertexCount);
+  const sharpnessScratch: number[] = [];
   for (let v: number = 0; v < vertexCount; ++v) {
-    const edges: number[] = topology.fanEdges.slice(
-      topology.fanEdgeOffsets[v],
-      topology.fanEdgeOffsets[v + 1],
-    );
-    const corners: number[] = topology.fanCorners.slice(
-      topology.fanCornerOffsets[v],
-      topology.fanCornerOffsets[v + 1],
-    );
+    const eStart: number = fanEdgeOffsets[v]!;
+    const eEnd: number = fanEdgeOffsets[v + 1]!;
+    const eCount: number = eEnd - eStart;
+    const cStart: number = fanCornerOffsets[v]!;
+    const cEnd: number = fanCornerOffsets[v + 1]!;
+    const cCount: number = cEnd - cStart;
+    sharpnessScratch.length = eCount;
+    for (let i: number = 0; i < eCount; ++i)
+      sharpnessScratch[i] = edgeSharpness[fanEdges[eStart + i]!]!;
     const mask: IAutoMovieSubdivisionVertexMask = subdivisionVertexMask(
-      edges.map((e: number): number => topology.edgeSharpness[e]!),
-      corners.length,
+      sharpnessScratch,
+      cCount,
     );
     masks[v] = mask;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      let sum: number = mask.vertex * positions[v * 3 + axis]!;
-      edges.forEach((e: number, i: number): void => {
-        const far: number =
-          topology.edgeVertices[e * 2]! + topology.edgeVertices[e * 2 + 1]! - v;
-        sum += mask.edges[i]! * positions[far * 3 + axis]!;
-      });
-      corners.forEach((c: number, i: number): void => {
-        sum +=
-          mask.faces[i]! *
-          points[(faceBase + topology.cornerFaces[c]!) * 3 + axis]!;
-      });
-      overflowed(sum);
-      points[v * 3 + axis] = sum;
+    const vAt: number = v * 3;
+    let sx: number = mask.vertex * positions[vAt]!;
+    let sy: number = mask.vertex * positions[vAt + 1]!;
+    let sz: number = mask.vertex * positions[vAt + 2]!;
+    const maskEdges: number[] = mask.edges;
+    for (let i: number = 0; i < eCount; ++i) {
+      const w: number = maskEdges[i]!;
+      if (w === 0) continue;
+      const e: number = fanEdges[eStart + i]!;
+      const far: number = (edgeVertices[e * 2]! + edgeVertices[e * 2 + 1]! - v) * 3;
+      sx += w * positions[far]!;
+      sy += w * positions[far + 1]!;
+      sz += w * positions[far + 2]!;
     }
+    const maskFaces: number[] = mask.faces;
+    for (let i: number = 0; i < cCount; ++i) {
+      const w: number = maskFaces[i]!;
+      if (w === 0) continue;
+      const fAt: number = (faceBase + cornerFaces[fanCorners[cStart + i]!]!) * 3;
+      sx += w * points[fAt]!;
+      sy += w * points[fAt + 1]!;
+      sz += w * points[fAt + 2]!;
+    }
+    overflowed(sx);
+    overflowed(sy);
+    overflowed(sz);
+    points[vAt] = sx;
+    points[vAt + 1] = sy;
+    points[vAt + 2] = sz;
   }
   return { points, masks };
 }

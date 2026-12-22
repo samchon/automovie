@@ -54,7 +54,7 @@ export function projectMember(
           else record(frame, value);
           observation = value;
         }
-        return structuredClone(item);
+        return item === null || typeof item !== "object" ? item : structuredClone(item);
       },
       child,
       named(id: string): object | undefined {
@@ -73,6 +73,20 @@ export function projectMember(
       return node.id;
     },
     field: child, child,
+    digest(): string {
+      check();
+      if (request.stack.size) {
+        for (const [name, entry] of node.fields)
+          record(frame, {
+            type: "input", collection, id: node.id, path: [name], mode: "value",
+            digest: entry.digest, created: node.created,
+            durability: durability(node.type), revision: entry.revision,
+          });
+      }
+      const entries: [string, string][] = [];
+      for (const [name, entry] of node.fields) entries.push([name, entry.digest]);
+      return digest(entries);
+    },
   };
   request.store.handles.add(member);
   return member;

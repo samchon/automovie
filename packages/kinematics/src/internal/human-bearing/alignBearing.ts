@@ -8,12 +8,14 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
+  AutoMovieSolverTermination,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBearing as Bearing,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieSolverWitness,
 } from "@automovie/interface";
 
 import { digitChains } from "../human-hand/digitChains";
@@ -41,12 +43,27 @@ function clampTilt(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
 }
 
+function mapTermination(
+  termination: ReturnType<ReturnType<typeof K.prepareDescendDigitTasks>>["termination"] | undefined,
+): AutoMovieSolverTermination {
+  if (termination === "maxIterations") return "exhausted";
+  if (termination === "singular") return "singular";
+  if (termination === "nonfinite") return "nonfinite";
+  return "stalled";
+}
+
 /** Preserve both feet, the authored leg pose and the exact torso anchor throughout correction. */
 export function alignBearing(
   bearer: IBody, borne: IBody, key: Bearing.ICoupleKey,
 ): IAutoMovieResult<{ bearer: IBody; borne: IBody }, IAutoMovieCompilerFinding, null> {
-  const fail = (error: string | number, why: string) => motionFailure("motion.bearPerson", "contact", error,
-    "opposing material contacts without body overlap", why);
+  const fail = (
+    error: string | number,
+    why: string,
+    termination?: AutoMovieSolverTermination,
+    witness?: IAutoMovieSolverWitness,
+  ) => motionFailure("motion.bearPerson", "contact", error,
+    "opposing material contacts without body overlap", why, [],
+    termination || witness ? { termination, witness } : undefined);
   const first = bearer.rig.geometry ?? bearer.rig.segments ?? bearer.rig.profile;
   const second = borne.rig.geometry ?? borne.rig.segments ?? borne.rig.profile;
   if (!first || !second) return { success: true, value: { bearer, borne } };
@@ -106,27 +123,62 @@ export function alignBearing(
       const angle = V.scale(V.add(Q.rotateVector(p.rotation, up), Q.rotateVector(q.rotation, up)), lever);
       primary.push(delta.x, delta.y, delta.z, angle.x, angle.y, angle.z);
     }
-    for (const residual of clear.active) primary.push(residual(pair));
+    const inequalities: number[] = [];
+    for (const residual of clear.active) inequalities.push(residual(pair));
     const secondary = x.map((value, i) => (value - initial[i]!) * Q.DEG2RAD * lever);
-    return { pair, primary, secondary };
+    return { pair, primary: primary.length ? primary : [0], inequalities, secondary };
   }
   const descend = K.prepareDescendDigitTasks(initial.length, project, Rom.ROM_TOLERANCE);
   let x = initial;
+  let lastDescent: ReturnType<typeof descend> | undefined;
   for (;;) {
     const { pair, primary } = evaluate(x);
     const collision = clear.inspect(pair);
-    if (!collision) return fail("geometry", "A collision carrier could not be placed.");
+    if (!collision) return fail("geometry", "A collision carrier could not be placed.", "missingEvidence");
     if (!collision.added) {
       if (collision.depth > Film.FILM_SELF)
-        return fail(collision.depth, "The held bodies overlap at " + collision.where + ".");
-      if (!(Math.hypot(...primary) <= tolerance) || !models.every((m, i) => m.valid(pair[i]!.joints)))
-        return fail(Math.hypot(...primary), "The grip cannot clear the body within the available joint ranges.");
+        return fail(collision.depth, "The held bodies overlap at " + collision.where + ".",
+          mapTermination(lastDescent?.termination), {
+            task: "bearingClearance:" + collision.where,
+            measured: collision.depth,
+            bound: Film.FILM_SELF,
+            unit: "m",
+            signedSlack: Film.FILM_SELF - collision.depth,
+            iterations: lastDescent?.metrics.iterations,
+            gainRatio: lastDescent?.metrics.finalGainRatio ?? null,
+          });
+      const residual = Math.hypot(...primary);
+      if (residual > tolerance || !models.every((m, i) => m.valid(pair[i]!.joints)))
+        return fail(residual, "The grip cannot clear the body within the available joint ranges.",
+          mapTermination(lastDescent?.termination), {
+            task: "bearingPinFit",
+            measured: residual,
+            bound: tolerance,
+            unit: "m",
+            signedSlack: tolerance - residual,
+            iterations: lastDescent?.metrics.iterations,
+            gainRatio: lastDescent?.metrics.finalGainRatio ?? null,
+          });
       for (const [i, body] of pair.entries())
         body.pose = { ...body.pose, joints: [...models[i]!.fixed, ...body.joints] };
       return { success: true, value: { bearer: pair[0]!, borne: pair[1]! } };
     }
-    if (!x.length) return fail(collision.depth, "The measured bodies cannot clear one another.");
-    x = descend({ start: x, read: evaluate, secondaryAfterPrimary: true, stopAtTolerance: true,
-      tolerance: () => tolerance / 2, maxIterations: 50, skipFinalJacobian: true }).values;
+    if (!x.length)
+      return fail(collision.depth, "The measured bodies cannot clear one another.", "infeasible", {
+        task: "bearingClearance:" + collision.where,
+        measured: collision.depth,
+        bound: Film.FILM_SELF,
+        unit: "m",
+        signedSlack: Film.FILM_SELF - collision.depth,
+      });
+    lastDescent = descend({
+      start: x,
+      read: evaluate,
+      stopAtTolerance: true,
+      tolerance: () => tolerance / 2,
+      maxIterations: 50,
+      skipFinalJacobian: true,
+    });
+    x = lastDescent.values;
   }
 }

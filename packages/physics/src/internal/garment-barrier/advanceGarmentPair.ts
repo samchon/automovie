@@ -6,10 +6,13 @@ import { readGarmentPair } from "./readGarmentPair";
 /** Share of the remaining gap that one advance may close. */
 const CONSERVATIVE_RESCALING: number = 0.9;
 
-const gradient: Float64Array = new Float64Array(9);
-const startPose: Float64Array = new Float64Array(9);
-const pose: Float64Array = new Float64Array(9);
-const motion: Float64Array = new Float64Array(9);
+interface IAdvanceScratch {
+  readonly gradient: Float64Array;
+  readonly startPose: Float64Array;
+  readonly pose: Float64Array;
+  readonly motion: Float64Array;
+  readonly diff?: Float64Array;
+}
 
 /**
  * Shorten a step so that one pair stays outside its offset.
@@ -31,7 +34,13 @@ export function advanceGarmentPair(
   steps: ArrayLike<number>,
   offset: number,
   limit: number,
+  scratch?: IAdvanceScratch,
 ): number {
+  const gradient: Float64Array = scratch?.gradient ?? new Float64Array(9);
+  const startPose: Float64Array = scratch?.startPose ?? new Float64Array(9);
+  const pose: Float64Array = scratch?.pose ?? new Float64Array(9);
+  const motion: Float64Array = scratch?.motion ?? new Float64Array(9);
+  const diffScratch: Float64Array = scratch?.diff ?? new Float64Array(18);
   readGarmentPair(edges, vertices, positions, pose);
   const least: number = offset * offset;
   // Outside the offset, so the end points' distance is not needed here.
@@ -53,15 +62,15 @@ export function advanceGarmentPair(
     // the longer prefix along the current separation before advancing again.
     const radial: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
     const remaining: number = limit - time;
-    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap);
+    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap, pose, motion, gradient, diffScratch);
     if (remaining > 0 && prefix >= remaining) return limit;
     const advance: number = Math.max(radial, prefix);
-    if (!(time + advance > time)) return time;
+    if (time + advance <= time) return time;
     // An individual normal displacement can round away during a long
     // grazing slide. Evaluate the original linear trajectory at total time.
     for (let i: number = 0; i < 9; ++i) pose[i] = startPose[i]! + (time + advance) * motion[i]!;
     type = classifyGarmentPair(edges, pose);
-    square = separate(edges, type, least);
+    square = separate(edges, type, least, pose);
     distance = Math.sqrt(square);
     free = square - least;
     if (time > 0 && free / (distance + offset) < gap) return time;
@@ -77,11 +86,20 @@ export function advanceGarmentPair(
  * the entire sweep. Otherwise interpolate the two minima. Their chord
  * bounds the minimum of linear functions from below until it meets the gap.
  */
-function projectedAdvance(edges: boolean, type: number, limit: number, gap: number): number {
-  differentiateGarmentPair(edges, type, pose, gradient, null);
+function projectedAdvance(
+  edges: boolean,
+  type: number,
+  limit: number,
+  gap: number,
+  pose: Float64Array,
+  motion: Float64Array,
+  gradient: Float64Array,
+  diffScratch: Float64Array,
+): number {
+  differentiateGarmentPair(edges, type, pose, gradient, null, diffScratch);
   const x: number = gradient[6]!, y: number = gradient[7]!, z: number = gradient[8]!;
   const threshold: number = gap * Math.sqrt(x * x + y * y + z * z);
-  if (!(threshold > 0)) return 0;
+  if (threshold <= 0) return 0;
   let magnitude: number = threshold;
   for (let i: number = 0; i < 9; ++i)
     magnitude += Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) + limit * Math.abs(motion[i]!));
@@ -95,10 +113,11 @@ function projectedAdvance(edges: boolean, type: number, limit: number, gap: numb
     const v: number = x * (pose[6]! + t * motion[6]!) + y * (pose[7]! + t * motion[7]!) + z * (pose[8]! + t * motion[8]!);
     const least: number = edges ? v + Math.min(0, u) - Math.max(0, w) : v - Math.max(0, u, w);
     if (end === 0) {
-      if (!(least > guard)) return 0;
+      if (least <= guard) return 0;
       start = least;
-    } else if (least <= guard) return limit * ((start - guard) / (start - least));
-    else if (!(least > guard)) return 0;
+    } else if (least <= guard) {
+      return limit * ((start - guard) / (start - least));
+    }
   }
   return limit;
 }
@@ -108,12 +127,21 @@ function projectedAdvance(edges: boolean, type: number, limit: number, gap: numb
  * an admitted distance, as the source observes; it then takes the closest
  * end points instead.
  */
-function separate(edges: boolean, type: number, least: number): number {
+function separate(
+  edges: boolean,
+  type: number,
+  least: number,
+  pose: Float64Array,
+): number {
   const square: number = measureGarmentPair(edges, type, pose);
   if (!edges || square - least > 0) return square;
-  let ends: number = Infinity;
-  for (const type of [0, 1, 3, 4])
-    ends = Math.min(ends, measureGarmentPair(true, type, pose));
+  let ends: number = measureGarmentPair(true, 0, pose);
+  const c1: number = measureGarmentPair(true, 1, pose);
+  if (c1 < ends) ends = c1;
+  const c3: number = measureGarmentPair(true, 3, pose);
+  if (c3 < ends) ends = c3;
+  const c4: number = measureGarmentPair(true, 4, pose);
+  if (c4 < ends) ends = c4;
   return ends;
 }
 
@@ -123,22 +151,34 @@ function boundMotion(
   vertices: readonly number[],
   steps: ArrayLike<number>,
 ): number {
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (const i of vertices) {
-    x += steps[3 * i]! / 4;
-    y += steps[3 * i + 1]! / 4;
-    z += steps[3 * i + 2]! / 4;
-  }
-  let first: number = 0;
-  let second: number = 0;
-  for (let k: number = 0; k < 4; ++k) {
-    const i: number = 3 * vertices[k]!;
-    const square: number = (steps[i]! - x) ** 2 + (steps[i + 1]! - y) ** 2 +
-      (steps[i + 2]! - z) ** 2;
-    if (k < (edges ? 2 : 1)) first = Math.max(first, square);
-    else second = Math.max(second, square);
-  }
+  const i0: number = 3 * vertices[0]!;
+  const i1: number = 3 * vertices[1]!;
+  const i2: number = 3 * vertices[2]!;
+  const i3: number = 3 * vertices[3]!;
+  const x: number =
+    steps[i0]! / 4 + steps[i1]! / 4 + steps[i2]! / 4 + steps[i3]! / 4;
+  const y: number =
+    steps[i0 + 1]! / 4 + steps[i1 + 1]! / 4 + steps[i2 + 1]! / 4 + steps[i3 + 1]! / 4;
+  const z: number =
+    steps[i0 + 2]! / 4 + steps[i1 + 2]! / 4 + steps[i2 + 2]! / 4 + steps[i3 + 2]! / 4;
+  const dx0: number = steps[i0]! - x;
+  const dy0: number = steps[i0 + 1]! - y;
+  const dz0: number = steps[i0 + 2]! - z;
+  const s0: number = dx0 * dx0 + dy0 * dy0 + dz0 * dz0;
+  const dx1: number = steps[i1]! - x;
+  const dy1: number = steps[i1 + 1]! - y;
+  const dz1: number = steps[i1 + 2]! - z;
+  const s1: number = dx1 * dx1 + dy1 * dy1 + dz1 * dz1;
+  const dx2: number = steps[i2]! - x;
+  const dy2: number = steps[i2 + 1]! - y;
+  const dz2: number = steps[i2 + 2]! - z;
+  const s2: number = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
+  const dx3: number = steps[i3]! - x;
+  const dy3: number = steps[i3 + 1]! - y;
+  const dz3: number = steps[i3 + 2]! - z;
+  const s3: number = dx3 * dx3 + dy3 * dy3 + dz3 * dz3;
+  const first: number = edges ? (s0 > s1 ? s0 : s1) : s0;
+  let second: number = s2 > s3 ? s2 : s3;
+  if (!edges && s1 > second) second = s1;
   return Math.sqrt(first) + Math.sqrt(second);
 }

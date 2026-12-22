@@ -71,7 +71,7 @@ describe("observeInspectorDiagnostics", (): void => {
       { kind: "first", observation: { time, finding: finding(1) } },
     ]);
     assert.deepEqual([...log.active.keys()], [
-      JSON.stringify(["film", "contact", "hand", "penetration", ["hero/hand"]]),
+      "4:film|7:contact|4:hand|+11:penetration|1|9:hero/hand",
     ]);
   });
 

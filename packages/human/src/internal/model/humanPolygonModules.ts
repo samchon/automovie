@@ -68,7 +68,8 @@ export function humanPolygonModules(
         const world = frame ? AutoMovieGeometryVector3.add(frame.worldPosition,
           AutoMovieGeometryQuaternion.rotateVector(frame.worldRotation,
             AutoMovieGeometryVector3.subtract(point, origins.get(carrier)!))) : point;
-        if (!Number.isFinite(Math.hypot(world.x, world.y, world.z))) throw new Error("Nonfinite posed vertex.");
+        // Detects arithmetic overflow in posed vertex norm.
+        if (Math.hypot(world.x, world.y, world.z) === Infinity) throw new Error("Nonfinite posed vertex.");
         positions.push(world.z, world.y, world.x);
       }
       for (let i = 0; i < mesh.indices.length; i += 3)

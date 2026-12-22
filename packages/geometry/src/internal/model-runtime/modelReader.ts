@@ -149,7 +149,8 @@ export function modelReader(
             min = Math.min(min, d);
             max = Math.max(max, d);
           }
-          if (!Number.isFinite(min) || !Number.isFinite(max)) throw new RangeError("Nonfinite support projection");
+          // Projected support coordinates can overflow to Infinity.
+          if (Math.abs(min) === Infinity || Math.abs(max) === Infinity) throw new RangeError("Nonfinite support projection");
           return { type: "siteExtent", min, max };
         }
         case "direction": return modelDirection(record, posed, sites, request);
@@ -163,7 +164,8 @@ export function modelReader(
           const delta = subtract(to, from);
           const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
             { type: "direction", state: resolved, from: request.along }).unit) : length(delta);
-          if (!Number.isFinite(metres)) throw new RangeError("Distance is not representable");
+          // Difference or projection of distant points can overflow to Infinity.
+          if (Math.abs(metres) === Infinity) throw new RangeError("Distance is not representable");
           return { type: "distance", metres };
         }
         case "pose": return { type: "pose", state: resolved, parts: posed.parts, affordances: posed.affordances };
@@ -171,12 +173,14 @@ export function modelReader(
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
           const site = posed.affordances.find((a) => a.id === request.id)!;
           const frame = compose(request.placement, siteFrame(site, request));
-          if (!Object.values(frame.translation).every(Number.isFinite))
+          // Composing placement with site frame can overflow translation to Infinity.
+          if (Math.abs(frame.translation.x) === Infinity || Math.abs(frame.translation.y) === Infinity ||
+            Math.abs(frame.translation.z) === Infinity)
             throw new RangeError("Nonfinite placed site");
           return { type: "site", frame };
         }
         case "extent": {
-          if (!(Math.abs(length(request.along) - 1) <= 8 * Number.EPSILON))
+          if (Math.abs(length(request.along) - 1) > 8 * Number.EPSILON)
             throw new RangeError("Directional support requires a unit axis");
           const names = new Set(posedParts(record, posed.parts, request.parts).map((part) => part.id));
           let min: number = Infinity;
@@ -206,7 +210,8 @@ export function modelReader(
               }
             }
           }
-          if (names?.size || !Number.isFinite(min) || !Number.isFinite(max))
+          // Sentinel Infinity remains if no parts were projected, or projections overflowed.
+          if (names?.size || Math.abs(min) === Infinity || Math.abs(max) === Infinity)
             throw new RangeError("Missing or empty part selection");
           return { type: "extent", min, max };
         }

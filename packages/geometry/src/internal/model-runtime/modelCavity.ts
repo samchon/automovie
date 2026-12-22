@@ -50,7 +50,8 @@ export function modelCavity(
   }
   const issues: ModelIssues = new ModelIssues();
   for (const key of ["width", "depth", "height"] as const) {
-    if (!Number.isFinite(room[key]) || (key === "height" ? !(floor >= 0) || (closed && room.height < 0) : room[key] < 0))
+    // Own span projection can overflow binary64 or leave the initial Infinity sentinel.
+    if (Math.abs(room[key]) === Infinity || (key === "height" ? floor < 0 || (closed && room.height < 0) : room[key] < 0))
       issues.errors.push(familyFinding("model.cavity", "range", [id, key], load.id,
         `${load.id} exceeds the ${key} of ${id}.`, "Check the load dimensions and its cavity-local pose."));
   }
@@ -73,7 +74,7 @@ export function modelCavity(
       const path = gjk.admit({ points: [...points, ...points.map((p: IAutoMovieVector3) => add(p, offset))], radius });
       for (const obstacle of obstacles) {
         const bound = gjk.query(path, obstacle);
-        if (!(bound.lower > 0)) return issues.fail("model.cavity", bound.upper <= 0 ? "contact" : "uncertain",
+        if (bound.lower <= 0) return issues.fail("model.cavity", bound.upper <= 0 ? "contact" : "uncertain",
           [id, "gate"], `Cannot clear ${joint.id} while transferring ${load.id}.`, joint.id);
       }
     }

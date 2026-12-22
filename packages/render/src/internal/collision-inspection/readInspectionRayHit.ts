@@ -27,9 +27,10 @@ export function readInspectionRayHit(
   );
   const normal: THREE.Vector3 = new THREE.Vector3().subVectors(b, a)
     .cross(new THREE.Vector3().subVectors(c, a));
-  // A representable cross product can overflow when squared.
+  // A representable cross product can overflow to Infinity under hypot.
   const length: number = Math.hypot(normal.x, normal.y, normal.z);
-  if (!(length > 0 && length <= Number.MAX_VALUE))
+  const validLength: boolean = length > 0 && length < Infinity;
+  if (!validLength)
     throw new Error("The hit triangle has no representable world normal.");
   normal.divideScalar(length);
   const [u, v, w] = hit.barycentric;

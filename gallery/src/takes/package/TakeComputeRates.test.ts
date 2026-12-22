@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -32,19 +33,28 @@ test("every rate of one preparation equals a fresh take, in any order, with no p
   ));
   // Order the rates late first, reversed, repeated and interleaved.
   for (const order of [[SCENE_FPS, FILM_FPS], [FILM_FPS, 10, SCENE_FPS, FILM_FPS], [10, 10, SCENE_FPS]]) {
-    const prepared: TakeCompute.IPrepared = TakeCompute.prepare(PAIR);
-    const [first, ...rest] = order;
-    assert.deepEqual(BakedTake.encode(played(prepared.record(first!))), fresh.get(first!), `${order}: ${first}`);
-    for (const fps of rest) {
-      const counted = countPreparationWork(() => prepared.record(fps));
-      assert.deepEqual([counted.phases, counted.actions], [{}, 0], `${order}: ${fps} prepared again`);
-      assert.deepEqual(BakedTake.encode(played(counted.value)), fresh.get(fps), `${order}: ${fps}`);
+    const tracker = countPreparationWork.createObserver();
+    const compiler = new AutoMovieCompiler({ observe: tracker.observe });
+    try {
+      const prepared: TakeCompute.IPrepared = TakeCompute.prepare(PAIR, undefined, undefined, undefined, undefined, compiler);
+      const [first, ...rest] = order;
+      assert.deepEqual(BakedTake.encode(played(prepared.record(first!))), fresh.get(first!), `${order}: ${first}`);
+      for (const fps of rest) {
+        tracker.reset();
+        const recorded = prepared.record(fps);
+        assert.deepEqual([tracker.counts.phases, tracker.counts.actions], [{}, 0], `${order}: ${fps} prepared again`);
+        assert.deepEqual(BakedTake.encode(played(recorded)), fresh.get(fps), `${order}: ${fps}`);
+      }
+    } finally {
+      compiler.close();
     }
   }
   // The counter sees a fresh preparation, so zero above is not vacuous.
-  const preparing = countPreparationWork(() => TakeCompute.take(PAIR, SCENE_FPS));
+  const preparing = countPreparationWork((compiler) =>
+    TakeCompute.take(PAIR, SCENE_FPS, undefined, undefined, undefined, undefined, compiler));
   assert(preparing.actions >= 2, `a fresh take placed ${preparing.actions} actions`);
-  const stopped = countPreparationWork(() => TakeCompute.take(PAIR, SCENE_FPS), { actions: 0 });
+  const stopped = countPreparationWork((compiler) =>
+    TakeCompute.take(PAIR, SCENE_FPS, undefined, undefined, undefined, undefined, compiler), { actions: 0 });
   assert.equal(stopped.exceeded, "actions 1 > 0");
 });
 
@@ -70,11 +80,19 @@ test("the scene rate of a film take matches it at every shared second through a 
 
 test("an entity study records each rate from one preparation", (): void => {
   const composition: IPlaygroundComposition = SCENE_BREAKAWAY.composition!;
-  const prepared: TakeCompute.IPrepared = TakeCompute.prepare(composition);
-  const film: ITake = played(prepared.record(FILM_FPS));
-  const counted = countPreparationWork(() => prepared.record(SCENE_FPS));
-  assert.deepEqual([counted.phases, counted.actions], [{}, 0]);
-  const scene: ITake = played(counted.value);
+  const tracker = countPreparationWork.createObserver();
+  const compiler = new AutoMovieCompiler({ observe: tracker.observe });
+  let film: ITake;
+  let scene: ITake;
+  try {
+    const prepared: TakeCompute.IPrepared = TakeCompute.prepare(composition, undefined, undefined, undefined, undefined, compiler);
+    film = played(prepared.record(FILM_FPS));
+    tracker.reset();
+    scene = played(prepared.record(SCENE_FPS));
+    assert.deepEqual([tracker.counts.phases, tracker.counts.actions], [{}, 0]);
+  } finally {
+    compiler.close();
+  }
   assert.deepEqual(BakedTake.encode(scene), BakedTake.encode(played(TakeCompute.take(composition, SCENE_FPS))));
   assert.deepEqual(BakedTake.encode(film), BakedTake.encode(played(TakeCompute.take(composition, FILM_FPS))));
   assert.deepEqual(compareTakeRates(film, scene), { compared: scene.track.frames, mismatches: 0 });
@@ -124,11 +142,18 @@ test("unknown body refusal preserves structured findings and skips second-rate p
     ...PAIR,
     performers: [{ ...PAIR.performers[0]!, body: "missing-body" }],
   };
-  const prepared: TakeCompute.IPrepared = TakeCompute.prepare(broken);
-  const first = prepared.record(FILM_FPS);
-  assert.ok(!("track" in first), "unknown body refuses the take");
-  assert.ok(first.errors?.some((error) => error.path === "performers.body"));
-  const second = countPreparationWork(() => prepared.record(SCENE_FPS));
-  assert.deepEqual([second.phases, second.actions], [{}, 0], "refused preparation is never recomputed");
-  assert.ok(second.value !== undefined && !("track" in second.value));
+  const tracker = countPreparationWork.createObserver();
+  const compiler = new AutoMovieCompiler({ observe: tracker.observe });
+  try {
+    const prepared: TakeCompute.IPrepared = TakeCompute.prepare(broken, undefined, undefined, undefined, undefined, compiler);
+    const first = prepared.record(FILM_FPS);
+    assert.ok(!("track" in first), "unknown body refuses the take");
+    assert.ok(first.errors?.some((error) => error.path === "performers.body"));
+    tracker.reset();
+    const second = prepared.record(SCENE_FPS);
+    assert.deepEqual([tracker.counts.phases, tracker.counts.actions], [{}, 0], "refused preparation is never recomputed");
+    assert.ok(!("track" in second));
+  } finally {
+    compiler.close();
+  }
 });

@@ -10,6 +10,7 @@ import { collectFilmOverlays } from "./collectFilmOverlays";
 import { drawFilmGlare } from "./drawFilmGlare";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
+import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
  * Draw `scene` through `camera` into the renderer's current target at `width`
@@ -54,40 +55,42 @@ export function drawFilmResponseStage(
   };
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
   try {
-    // 1. The scene's linear light, without the display overlays.
-    for (const object of overlays.keys()) object.layers.mask = 0;
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.toneMappingExposure = 1;
-    renderer.autoClear = true;
-    if (props.accumulated !== true) {
-      renderer.setRenderTarget(targets.linear);
-      renderer.render(scene, camera);
-      applyFilmMediumPass(stage.medium, {
-        ...props,
-        linear: targets.linear,
-        index: 0,
-      });
-    }
+    withFrozenSceneMatrices(scene, (): void => {
+      // 1. The scene's linear light, without the display overlays.
+      for (const object of overlays.keys()) object.layers.mask = 0;
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMappingExposure = 1;
+      renderer.autoClear = true;
+      if (props.accumulated !== true) {
+        renderer.setRenderTarget(targets.linear);
+        renderer.render(scene, camera);
+        applyFilmMediumPass(stage.medium, {
+          ...props,
+          linear: targets.linear,
+          index: 0,
+        });
+      }
 
-    // 2. The glare kernels, each at its pyramid level.
-    if (optics.glare !== undefined && optics.glare.strength > 0)
-      drawFilmGlare(stage, renderer, targets);
+      // 2. The glare kernels, each at its pyramid level.
+      if (optics.glare !== undefined && optics.glare.strength > 0)
+        drawFilmGlare(stage, renderer, targets);
 
-    // 3. The response, into the host's target.
-    stage.quad.material = stage.final;
-    renderer.setRenderTarget(prior.target);
-    renderer.render(stage.frame, stage.camera);
+      // 3. The response, into the host's target.
+      stage.quad.material = stage.final;
+      renderer.setRenderTarget(prior.target);
+      renderer.render(stage.frame, stage.camera);
 
-    // 4. Display overlays over the picture, occluded by the scene's depth.
-    if (overlays.size !== 0) {
-      const bit: number = freeFilmOverlayLayer(scene, prior.cameraMask);
-      for (const object of overlays.keys()) object.layers.mask = bit;
-      camera.layers.mask = bit;
-      scene.background = null;
-      renderer.autoClear = false;
-      renderer.shadowMap.autoUpdate = false;
-      renderer.render(scene, camera);
-    }
+      // 4. Display overlays over the picture, occluded by the scene's depth.
+      if (overlays.size !== 0) {
+        const bit: number = freeFilmOverlayLayer(scene, prior.cameraMask);
+        for (const object of overlays.keys()) object.layers.mask = bit;
+        camera.layers.mask = bit;
+        scene.background = null;
+        renderer.autoClear = false;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.render(scene, camera);
+      }
+    });
   } finally {
     for (const [object, mask] of overlays) object.layers.mask = mask;
     camera.layers.mask = prior.cameraMask;

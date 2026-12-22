@@ -11,22 +11,27 @@ import type { ILink } from "./ILink";
 import { angularMobility } from "./angularMobility";
 import { jointCoordinates } from "./jointCoordinates";
 
+type Axis = IAutoMoviePhysicalJointAxis["axis"];
+
+const JOINT_AXES: readonly Axis[] = Object.freeze(["x", "y", "z"] as const);
+const JOINT_BASIS: Readonly<Record<Axis, Vector>> = Object.freeze({
+  x: Object.freeze({ x: 1, y: 0, z: 0 }),
+  y: Object.freeze({ x: 0, y: 1, z: 0 }),
+  z: Object.freeze({ x: 0, y: 0, z: 1 }),
+});
+
 // Newton newton/_src/solvers/xpbd/kernels.py:1196-1350,1760-1821,
 // solver_xpbd.py:144-147. Passive locked translations and angular stops.
 // The linear and angular parts use separate Jacobi relaxation factors.
 export function jointDelta(link: ILink, dt: number): void {
-  type Axis = IAutoMoviePhysicalJointAxis["axis"];
   const { parent: a, child: b, parentFrame, childFrame, joint } = link;
   const qa: Rotation = Q.multiply(a.orientation, parentFrame.rotation);
   const qb: Rotation = Q.multiply(b.orientation, childFrame.rotation);
   const ra: Vector = Q.rotateVector(a.orientation, parentFrame.position);
   const rb: Vector = Q.rotateVector(b.orientation, childFrame.position);
   const gap: Vector = V.subtract(V.add(b.center, rb), V.add(a.center, ra));
-  const basis: Record<Axis, Vector> = {
-    x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 },
-  };
-  for (const letter of ["x", "y", "z"] as const) {
-    const axis: Vector = Q.rotateVector(qa, basis[letter]);
+  for (const letter of JOINT_AXES) {
+    const axis: Vector = Q.rotateVector(qa, JOINT_BASIS[letter]);
     const error: number = V.dot(gap, axis);
     const ta: Vector = V.cross(ra, axis);
     const tb: Vector = V.cross(rb, axis);
@@ -46,11 +51,11 @@ export function jointDelta(link: ILink, dt: number): void {
     // Newton newton/_src/sim/articulation.py:216-249. Duals of the
     // transported intrinsic axes, bounded as the middle turn approaches pi/2.
     const [i, j, k] = joint.order;
-    const first: Vector = Q.rotateVector(qa, basis[i!]);
+    const first: Vector = Q.rotateVector(qa, JOINT_BASIS[i!]);
     const half: number = angles[i!] / 2;
-    const turn: Rotation = { ...V.scale(basis[i!], Math.sin(half)), w: Math.cos(half) };
-    const second: Vector = Q.rotateVector(Q.multiply(qa, turn), basis[j!]);
-    const third: Vector = Q.rotateVector(qb, basis[k!]);
+    const turn: Rotation = { ...V.scale(JOINT_BASIS[i!], Math.sin(half)), w: Math.cos(half) };
+    const second: Vector = Q.rotateVector(Q.multiply(qa, turn), JOINT_BASIS[j!]);
+    const third: Vector = Q.rotateVector(qb, JOINT_BASIS[k!]);
     const cross: Vector = V.cross(second, third);
     const determinant: number = V.dot(first, cross);
     const inverse: number = (determinant < 0 ? -1 : 1) / Math.max(1e-4, Math.abs(determinant));
@@ -58,7 +63,7 @@ export function jointDelta(link: ILink, dt: number): void {
     gradients[j!] = V.scale(V.cross(third, first), inverse);
     gradients[k!] = V.scale(V.cross(first, second), inverse);
   }
-  for (const axis of ["x", "y", "z"] as const) {
+  for (const axis of JOINT_AXES) {
     const limit = joint.axes.find((row) => row.axis === axis);
     const angle: number = angles[axis];
     const error: number = angle - Math.max(limit?.minimum ?? 0, Math.min(limit?.maximum ?? 0, angle));
@@ -70,8 +75,8 @@ export function jointDelta(link: ILink, dt: number): void {
       // xpbd/kernels.py:1361-1391,1475-1488. The independent coordinate
       // 2 atan2(q_axis,w) uses the twist gradient in each selected basis.
       const length: number = q[axis] * q[axis] + q.w * q.w;
-      if (!(length > 0)) throw new RangeError("Singular joint twist at " + joint.id);
-      const local: Rotation = { ...V.scale(basis[axis], q.w / length), w: -q[axis] / length };
+      if (length <= 0) throw new RangeError("Singular joint twist at " + joint.id);
+      const local: Rotation = { ...V.scale(JOINT_BASIS[axis], q.w / length), w: -q[axis] / length };
       const world: Rotation = Q.multiply(Q.multiply(qa, local), Q.inverse(qb));
       gradient = { x: world.x, y: world.y, z: world.z };
     }

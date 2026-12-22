@@ -1,10 +1,10 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 import type { AutoMovieMotionHumanTextile } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { STANDARD_GRAVITY } from "./sceneFrame";
 
 const { act, object, person, scene } = SceneBuild;
 
@@ -33,7 +33,7 @@ const CORD: IPlaygroundComposition.IObject = {
       fixedStepDuration: 1 / 180,
       referenceSpeed: 0.75,
       maxSteps: 900,
-      gravity: { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -STANDARD_GRAVITY, z: 0 },
       drag: 0.7,
       iterations: 8,
       stiffness: { structural: 1, shear: 0, bend: 0.2 },
@@ -92,7 +92,9 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   },
   "tug-of-war",
   [
-    person("ari", "m1", -MARK, 0.12, 90, [
+    // Stand back by the 0.08 m draw stroke so the left hand pulls from ahead
+    // to beside the hip rather than behind the torso across all body takes.
+    person("ari", "m1", -(MARK - DRAW_X), 0.12, 90, [
       act("stand", { hold: READY, sway: 0 }),
       act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
     ]),

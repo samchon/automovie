@@ -57,7 +57,7 @@ export function prepareSharedCarry(
         peers.length !== holders.length || peers.some((g, i) => {
           const grip = holders[i]!;
           return (g.subject ?? performer) !== (grip.subject ?? row.performer) || g.site !== grip.site ||
-            g.side !== grip.side || g.freedom?.type !== grip.freedom?.type ||
+            g.side !== grip.side || g.along !== grip.along || g.freedom?.type !== grip.freedom?.type ||
             (g.freedom && g.freedom.type !== "fixed") || g.end !== undefined ||
             g.start === undefined || times.get(g.start) !== start;
         }))
@@ -101,18 +101,79 @@ export function prepareSharedCarry(
     if (!rig || !hand || hand.bone !== side + "Hand" || !owner)
       return motionFailure("motion.custody", "reference", performer, "a posed grip socket",
         "The carrier has no entered hand.", ["holders", i]);
-    if (holders.slice(0, i).some((g) => g.site === site) || [...history, ...holds].some((prior) =>
+    const handle = props.participants?.get(prop)?.affordances?.find((a) => a.id === site);
+    const along = grip.along;
+    if (along !== undefined && handle?.length !== undefined && handle.length > 0 &&
+        Math.abs(along) > handle.length / 2) {
+      return motionFailure("motion.custody", "range", along,
+        `an along offset within [-${(handle.length / 2).toFixed(3)}, ${(handle.length / 2).toFixed(3)}] m on ${site}`,
+        "The requested along offset lies beyond the site's declared length.", ["holders", i, "along"],
+        {
+          termination: "infeasible",
+          witness: {
+            task: `sharedCarry:${site}:along`,
+            measured: Math.abs(along),
+            bound: handle.length / 2,
+            unit: "m",
+            signedSlack: handle.length / 2 - Math.abs(along),
+          },
+        });
+    }
+    const priorSameSite = holders.slice(0, i).filter((g) => g.site === site);
+    for (const other of priorSameSite) {
+      const otherAlong = other.along;
+      if (along === undefined && otherAlong === undefined) {
+        return motionFailure("motion.custody", "conflict", site, "a distinct free hand and station",
+          "The hand or station is already occupied.", ["holders", i],
+          { termination: "infeasible", witness: { task: `sharedCarry:${site}` } });
+      }
+      const otherRig = rigs.get(other.subject ?? row.performer);
+      const myBreadth = rig.measures?.get("handBreadth");
+      const otherBreadth = otherRig?.measures?.get("handBreadth");
+      if ((rig.human && (myBreadth === undefined || myBreadth <= 0)) ||
+          (otherRig?.human && (otherBreadth === undefined || otherBreadth <= 0))) {
+        return motionFailure("motion.custody", "reference", performer,
+          "measured handBreadth on carriers sharing a bar site",
+          "Cannot verify hand separation along a shared bar site without measured hand breadth.",
+          ["holders", i, "along"],
+          { termination: "missingEvidence", witness: { task: `sharedCarry:${site}:handBreadth` } });
+      }
+      const requiredSep = Math.max(myBreadth ?? 0, otherBreadth ?? 0);
+      const separation = Math.abs((along ?? 0) - (otherAlong ?? 0));
+      if (requiredSep > 0 ? separation < requiredSep : separation <= 0) {
+        return motionFailure("motion.custody", "conflict", site,
+          `hands separated by at least ${requiredSep.toFixed(3)} m along ${site}`,
+          `Shared bar holders on ${site} overlap (separation ${separation.toFixed(3)} m < ${requiredSep.toFixed(3)} m).`,
+          ["holders", i, "along"],
+          {
+            termination: "infeasible",
+            witness: {
+              task: `sharedCarry:${site}:separation`,
+              measured: separation,
+              bound: requiredSep,
+              unit: "m",
+              signedSlack: separation - requiredSep,
+            },
+          });
+      }
+    }
+    if ([...history, ...holds].some((prior) =>
         prior.performer === performer && prior.grips.some((g) => g.side === side && g.end > start)))
       return motionFailure("motion.custody", "conflict", site, "a distinct free hand and station",
         "The hand or station is already occupied.", ["holders", i]);
-    const handle = props.participants?.get(prop)?.affordances?.find((a) => a.id === site);
+    const stationed: Frame = along !== undefined && along !== 0
+      ? Rigid.prepareCompose(raw)({ position: { x: along, y: 0, z: 0 }, rotation: Q.identity() })
+      : raw;
     const chosen = !grip.freedom && handle?.symmetry === "round"
-      ? selectLiftGrip({ ...context, row: action }, rig, side, owner, hand.frame, raw, keys, false,
+      ? selectLiftGrip({ ...context, row: action }, rig, side, owner, hand.frame, stationed, keys, false,
         handle.aperture, false, handle.aperture === undefined) : undefined;
-    if (!grip.freedom && handle?.symmetry === "round" && !chosen && rig.human && rig.skeleton && rig.resolve)
+    if (chosen?.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reference", chosen.target, "complete articulated bones for shared carry",
+        chosen.reason, ["holders", i, "site"]);
+    if (chosen?.status === "undecided" && rig.human && rig.skeleton && rig.resolve)
       return motionFailure("motion.custody", "reach", site, "a grip reaching every shared pose",
-        "No admitted attachment carries this station.", ["holders", i, "site"]);
-    const local = chosen?.handle ?? raw;
+        `No admitted attachment carries this station (${chosen.reason}).`, ["holders", i, "site"]);
+    const local = chosen?.status === "admitted" ? chosen.handle : stationed;
     custody ??= { prop, carrier: performer, site: socket, bone: hand.bone, frame: Rigid.inverse(local),
       interval: { start, end: terminal }, moving: false };
     holds.push({ index, performer, prop, requiredUntil: terminal,

@@ -46,6 +46,7 @@ export namespace AutoMovieMotionHumanAquatic {
               },
             }),
           ),
+          names: { end: "relax" },
           ...(manner === undefined ? {} : { manner }),
         },
         operands: {

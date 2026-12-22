@@ -53,7 +53,9 @@ export function createSurfaceAppearance(
       const originalGeometry: THREE.BufferGeometry = surface.mesh.geometry;
       const originalMaterial: THREE.Material | THREE.Material[] =
         surface.mesh.material;
-      const source: THREE.Material[] = [originalMaterial].flat();
+      const source: readonly THREE.Material[] = Array.isArray(originalMaterial)
+        ? originalMaterial
+        : [originalMaterial];
       const position:
         | THREE.BufferAttribute
         | THREE.InterleavedBufferAttribute

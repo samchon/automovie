@@ -10,7 +10,7 @@ import { convexForm } from "./convexForm";
 import { outlinePoints } from "./outlinePoints";
 
 export function extrudedForms(shape: IAutoMovieModelShapeExtrusion): IModelForm[] {
-  if (!(shape.depth > 0)) throw new RangeError("Extrusion depth must be positive");
+  if (shape.depth <= 0) throw new RangeError("Extrusion depth must be positive");
   const region: ReturnType<typeof triangulateRegion> = triangulateRegion(
     outlinePoints(shape.outer), (shape.holes ?? []).map(outlinePoints), "extrusion",
   );

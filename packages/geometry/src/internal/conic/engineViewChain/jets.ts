@@ -41,11 +41,11 @@ export function jets(
     const [x, y] = input.points[j]!;
     const [tx, ty] = input.tangents[j]!;
     stationOnly =
-      isFiniteStationOnlyJet(x) &&
-      isFiniteStationOnlyJet(y) &&
-      isFiniteStationOnlyJet(tx) &&
-      isFiniteStationOnlyJet(ty) &&
-      isFiniteStationOnlyJet(input.shoulders[j]!);
+      isStationOnlyJet(x) &&
+      isStationOnlyJet(y) &&
+      isStationOnlyJet(tx) &&
+      isStationOnlyJet(ty) &&
+      isStationOnlyJet(input.shoulders[j]!);
   }
   const compiledResult: IAutoMovieResult<
     ICompiledChainSection,
@@ -345,13 +345,6 @@ export function jets(
   return { success: true, value };
 }
 
-function isFiniteStationOnlyJet(jet: IAutoMovieConicFieldJet.IJet): boolean {
-  return (
-    jet[2] === 0 &&
-    jet[4] === 0 &&
-    jet[5] === 0 &&
-    Number.isFinite(jet[0]) &&
-    Number.isFinite(jet[1]) &&
-    Number.isFinite(jet[3])
-  );
+function isStationOnlyJet(jet: IAutoMovieConicFieldJet.IJet): boolean {
+  return jet[2] === 0 && jet[4] === 0 && jet[5] === 0;
 }

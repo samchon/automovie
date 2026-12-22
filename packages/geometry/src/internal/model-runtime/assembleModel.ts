@@ -55,7 +55,7 @@ export function assembleModel(
   const surfaces: Map<string, AutoMovieModelMaterial> = new Map();
   const physics = input.physics;
   if (physics?.outcome?.fracture !== undefined) {
-    if (!(physics.outcome.fracture > 0 && Number.isFinite(physics.outcome.fracture)))
+    if (physics.outcome.fracture <= 0)
       issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
     if (!input.fragments.length)
       issues.fail("model.assembly", "reference", ["fragments"], "A fracture energy needs declared fragments.");
@@ -153,7 +153,7 @@ export function assembleModel(
   for (const [index, line] of input.lines.entries()) {
     try {
       const { id, radius, length, from, to, ...appearance } = line;
-      if (!(radius > 0 && (length ?? 0) >= 0 && (line.density ?? 1) > 0 && (line.share ?? 0) >= 0))
+      if (radius <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
       const spec = { id, radius, length: length ?? null, from: endpoint(from), to: endpoint(to) };
       const { span, frames } = resolveLine(spec, parts, affordances);
@@ -197,13 +197,12 @@ export function assembleModel(
   const impact = physics?.restitution;
   let restitution: number | null = null;
   if (typeof impact === "object") {
-    if (impact.type !== "rebound" || !(impact.drop > 0 && impact.rise >= 0 && impact.rise <= impact.drop &&
-      Number.isFinite(impact.drop)))
+    if (impact.type !== "rebound" || impact.drop <= 0 || impact.rise < 0 || impact.rise > impact.drop)
       return issues.fail("model.assembly", "range", ["physics", "restitution"], "Invalid drop or rebound height.");
     // Kinetic energy on either side is m g h, so the speed ratio is the square root of the height ratio.
     restitution = Math.sqrt(impact.rise / impact.drop);
   } else if (impact !== undefined) {
-    if (!(impact >= 0 && impact <= 1))
+    if (impact < 0 || impact > 1)
       return issues.fail("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].");
     restitution = impact;
   }

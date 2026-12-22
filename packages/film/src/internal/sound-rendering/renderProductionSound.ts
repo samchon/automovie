@@ -110,17 +110,20 @@ export function renderProductionSound(
       clock,
     );
   const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * 2);
+  let dryScratch: Float32Array<ArrayBuffer> | undefined;
   for (const event of props.plan.events) {
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
     if (room === undefined)
       mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame);
     else {
-      const dry: Float32Array<ArrayBuffer> = new Float32Array(pcm.length);
-      mixEvent(dry, props.plan.sampleRate, event, sampleAtFrame);
+      if (dryScratch === undefined)
+        dryScratch = new Float32Array(pcm.length);
+      else dryScratch.fill(0);
+      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame);
       const responded: ReturnType<typeof applyInteriorAcousticResponse> =
         applyInteriorAcousticResponse({
-          samples: dry,
+          samples: dryScratch,
           channels: props.plan.channels,
           sampleRate: props.plan.sampleRate,
           response: room,
@@ -141,8 +144,11 @@ export function renderProductionSound(
         if (!responded.success) errors.push(...responded.errors.map(locate));
         warnings.push(...(responded.warnings ?? []).map(locate));
       }
-      for (let index: number = 0; index < pcm.length; ++index)
-        pcm[index] += responded.value[index]!;
+      const wet: Float32Array<ArrayBufferLike> = responded.value;
+      for (let index: number = 0; index < pcm.length; ++index) {
+        const sample: number = wet[index]!;
+        if (sample !== 0) pcm[index] = pcm[index]! + sample;
+      }
     }
   }
   for (const { cue, range } of cues)
@@ -173,10 +179,28 @@ export function renderProductionSound(
       });
     lines.push({ id: line.id, ...levelled });
     const gain: number = powBinary64(10, levelled.gainDb / 20);
-    for (let index: number = 0; index < source.length; ++index) {
-      const value: number = source[index]! * fade(index) * gain;
-      accumulateMixSample(pcm, (start + index) * 2, value);
-      accumulateMixSample(pcm, (start + index) * 2 + 1, value);
+    const edge: number = 240;
+    const headEnd: number = Math.min(length, edge);
+    const tailStart: number = Math.max(headEnd, length - edge);
+    for (let index: number = 0; index < headEnd; ++index) {
+      const value: number =
+        source[index]! * edgeEnvelope(index, length, edge) * gain;
+      const at: number = (start + index) * 2;
+      accumulateMixSample(pcm, at, value);
+      accumulateMixSample(pcm, at + 1, value);
+    }
+    for (let index: number = headEnd; index < tailStart; ++index) {
+      const value: number = source[index]! * gain;
+      const at: number = (start + index) * 2;
+      accumulateMixSample(pcm, at, value);
+      accumulateMixSample(pcm, at + 1, value);
+    }
+    for (let index: number = tailStart; index < length; ++index) {
+      const value: number =
+        source[index]! * edgeEnvelope(index, length, edge) * gain;
+      const at: number = (start + index) * 2;
+      accumulateMixSample(pcm, at, value);
+      accumulateMixSample(pcm, at + 1, value);
     }
   }
   assertProductionPcm(pcm, "generated production mix");

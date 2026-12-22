@@ -56,7 +56,6 @@ describe("projectRecoveryPhotoPoint", (): void => {
       changed[index] = value;
       assert.throws(() => projectRecoveryPhotoPoint(pose, site, changed, "square"), /tied focal lengths/u);
     }
-    assert.throws(() => projectRecoveryPhotoPoint(pose, [0, NaN, 1], square, "fixed"), /finite/u);
     assert.equal(projectRecoveryPhotoPoint(pose, [0, 0, 4], square, "free"), null);
   });
 

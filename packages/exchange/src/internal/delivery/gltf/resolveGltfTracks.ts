@@ -9,7 +9,9 @@ import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfOptics } from "./IGltfOptics";
+import type { IGltfSourceNodeIndex } from "./IGltfSourceNodeIndex";
 import type { IGltfTrack } from "./IGltfTrack";
+import { getGltfSourceNode } from "./getGltfSourceNode";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfOptics } from "./resolveGltfOptics";
 
@@ -17,8 +19,8 @@ import { resolveGltfOptics } from "./resolveGltfOptics";
 export function resolveGltfTracks(
   asset: IGltfAsset,
   clip: IAutoMovieExportSource.IClip,
-  frames: ReadonlyMap<string, number>,
-  surfaces: ReadonlyMap<string, number>,
+  frames: IGltfSourceNodeIndex,
+  surfaces: IGltfSourceNodeIndex,
   target: IAutoMovieExportOptions["target"],
   snapshot: boolean,
   start: number,
@@ -31,7 +33,7 @@ export function resolveGltfTracks(
     errors.push(invalid(clip.id));
     return tracks;
   }
-  const written: Set<string> = new Set();
+  const written: Map<number, Set<string>> = new Map();
   for (const [slot, channel] of clip.channels.entries()) {
     const result: IAutoMovieExportError | IGltfTrack = resolve(slot, channel);
     if ("domain" in result) errors.push(result);
@@ -46,7 +48,6 @@ export function resolveGltfTracks(
     slot: number,
     channel: IAutoMovieExportSource.IChannel,
   ): IAutoMovieExportError | IGltfTrack {
-    const source: string = JSON.stringify(channel.source);
     const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
     const scope: string | undefined = channel.source.at(-2);
     if (
@@ -55,7 +56,7 @@ export function resolveGltfTracks(
       (scope === "stretch" &&
       path !== "scale")
     )
-      return exportError("binding", source, path, "Rigid joint motion or separate helper stretch",
+      return exportError("binding", JSON.stringify(channel.source), path, "Rigid joint motion or separate helper stretch",
         "Applying scale to a rigid joint would also stretch its descendants.",
         "Address the scale-only stretch node of the weighted helper.");
     if (
@@ -63,25 +64,31 @@ export function resolveGltfTracks(
       (!channel.derivative ||
       path === "rotation")
     )
-      return invalid(source);
+      return invalid(JSON.stringify(channel.source));
     const index: number | undefined = path === "weights"
-      ? surfaces.get(source)
-      : (frames.get(source) ?? surfaces.get(source));
-    if (index === undefined || written.has(index + path))
-      return invalid(source);
-    written.add(index + path);
+      ? getGltfSourceNode(surfaces, channel.source)
+      : (getGltfSourceNode(frames, channel.source) ??
+          getGltfSourceNode(surfaces, channel.source));
+    if (index === undefined) return invalid(JSON.stringify(channel.source));
+    let paths: Set<string> | undefined = written.get(index);
+    if (paths === undefined) {
+      paths = new Set();
+      written.set(index, paths);
+    } else if (paths.has(path)) {
+      return invalid(JSON.stringify(channel.source));
+    }
+    paths.add(path);
     const node: IGltfNode = asset.nodes[index]!;
     let last: number = -1;
     let packed: number = 0;
     for (const time of channel.times) {
-      if (!(time >= 0 &&
-        time > last &&
-        time <= clip.duration))
-        return invalid(source);
+      if (time < 0 || time <= last || time > clip.duration)
+        return invalid(JSON.stringify(channel.source));
       last = time;
       if (time > start && time < end) {
         const next: number = Math.fround(time - start);
-        if (!(next > packed && Number.isFinite(next)))
+        // Detect binary32 conversion overflow or collapse of local key times.
+        if (next <= packed || next === Infinity)
           return exportError("interval", "clips", time, "Strictly increasing FLOAT times",
             "Two local keys collapse after conversion.", "Split the interval or move the authored key.");
         packed = next;
@@ -95,10 +102,10 @@ export function resolveGltfTracks(
         target.spotPenumbra,
       );
       if (!optics || channel.interpolation === "CUBICSPLINE")
-        return invalid(source);
+        return invalid(JSON.stringify(channel.source));
       if (!snapshot) {
         if (!target.extensions.includes("KHR_animation_pointer"))
-          return exportError("loss", source, path, "KHR_animation_pointer support",
+          return exportError("loss", JSON.stringify(channel.source), path, "KHR_animation_pointer support",
             "Core glTF cannot animate optical properties.", "Select a compatible recipient or a snapshot.");
         asset.required.add("KHR_animation_pointer");
       }
@@ -120,7 +127,7 @@ export function resolveGltfTracks(
         : 3;
     if (!width || (node.skin !== undefined &&
       path !== "weights"))
-      return invalid(source);
+      return invalid(JSON.stringify(channel.source));
     if (path !== "weights" && node.matrix) {
       const { position, rotation, scale } = AutoMovieGeometryMatrix4.decompose(
         Array.from(node.matrix),

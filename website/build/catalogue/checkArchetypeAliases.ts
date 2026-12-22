@@ -112,6 +112,15 @@ const SAVED_COMPOSITION: IPlaygroundComposition = {
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    checkArchetypeAliasesWithCompiler(compiler);
+  } finally {
+    compiler.close();
+  }
+}
+
+function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   function checkedArchetype(request: Parameters<typeof GalleryArchetype.build>[0]): GalleryCatalogue.Model {
     const built: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request);
     assert(built.success, request.subject);
@@ -155,7 +164,7 @@ export function checkArchetypeAliases(): void {
     yaw: 0,
     trajectory: { legs: [{ kind: "straight", length: 1 }], cruise: 1 },
   };
-  const seat: SceneArchetype.Model = SceneArchetype.model(bench);
+  const seat: SceneArchetype.Model = SceneArchetype.model(bench, undefined, compiler);
   const trajectory = playgroundVehicleTrajectory(bench, seat);
   assert.equal(trajectory.success, false);
   if (trajectory.success) throw new Error("A stationary bench accepted a vehicle trajectory");
@@ -183,7 +192,7 @@ export function checkArchetypeAliases(): void {
   assert(wheelService, "the public scene includes the stock service rig");
   const sharedWheel = PlaygroundAddress.decode(PlaygroundAddress.encode(wheelService));
   assert(sharedWheel);
-  const wheelProps = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers);
+  const wheelProps = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers, {}, undefined, undefined, compiler);
   assert(wheelProps.success);
   const installedWheel = wheelProps.value.props?.find(({ id }) => id === "wheel");
   assert(installedWheel?.mounted);
@@ -454,9 +463,10 @@ export function checkArchetypeAliases(): void {
   assert.deepEqual(SceneStatus.lacks(savedCar), []);
   const stockSedan = compileDeclaration(
     AutoMovieArchetypeCar.create({ location: CHECK_LOCATION, id: "car", kind: "sedan" }, 3),
+    compiler,
   );
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(savedCar.objects![0]!)),
+    modelSnapshot(SceneArchetype.model(savedCar.objects![0]!, undefined, compiler)),
     stockSedan,
   );
   const savedCarCode: string = formatSceneChain(
@@ -551,16 +561,18 @@ export function checkArchetypeAliases(): void {
   assert.deepEqual(SceneStatus.lacks(savedVehicles), []);
   const bicycle = compileDeclaration(
     AutoMovieArchetypeBicycle.create({ location: CHECK_LOCATION, id: "bicycle", ...bicycleParams }, 3),
+    compiler,
   );
-  assert.deepEqual(modelSnapshot(SceneArchetype.model(savedVehicles.objects![0]!)), bicycle);
+  assert.deepEqual(modelSnapshot(SceneArchetype.model(savedVehicles.objects![0]!, undefined, compiler)), bicycle);
   const motorcycle = compileDeclaration(
     AutoMovieArchetypeMotorcycle.create(
       { location: CHECK_LOCATION, id: "motorcycle", kind: "motorcycle", ...motorcycleParams },
       5,
     ),
+    compiler,
   );
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(savedVehicles.objects![1]!)),
+    modelSnapshot(SceneArchetype.model(savedVehicles.objects![1]!, undefined, compiler)),
     motorcycle,
   );
   for (const [index, declaration] of [
@@ -569,8 +581,8 @@ export function checkArchetypeAliases(): void {
     [4, AutoMovieArchetypeKayak.create({ location: CHECK_LOCATION, id: "kayak" }, 7)],
   ] as const) {
     assert.deepEqual(
-      modelSnapshot(SceneArchetype.model(savedVehicles.objects![index]!)),
-      compileDeclaration(declaration),
+      modelSnapshot(SceneArchetype.model(savedVehicles.objects![index]!, undefined, compiler)),
+      compileDeclaration(declaration, compiler),
     );
   }
   const savedVehiclesCode: string = formatSceneChain(
@@ -645,8 +657,8 @@ export function checkArchetypeAliases(): void {
     [3, AutoMovieArchetypeTablet.create({ location: CHECK_LOCATION, id: "tablet" }, 14)],
   ] as const) {
     assert.deepEqual(
-      modelSnapshot(SceneArchetype.model(savedDevices.objects![index]!)),
-      compileDeclaration(declaration),
+      modelSnapshot(SceneArchetype.model(savedDevices.objects![index]!, undefined, compiler)),
+      compileDeclaration(declaration, compiler),
     );
   }
   const savedDevicesCode: string = formatSceneChain(
@@ -738,7 +750,7 @@ export function checkArchetypeAliases(): void {
     assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
   const quadruped = ArchetypeRegistry.get("createQuadruped");
   assert(quadruped);
-  const invalid = ArchetypeRegistry.construct(quadruped, { kind: "bird" });
+  const invalid = ArchetypeRegistry.construct(quadruped, { kind: "bird" }, undefined, compiler);
   assert(!invalid.success && invalid.value === null);
   assert(invalid.errors.some((finding) => finding.path === "kind" && finding.value === "bird"));
 
@@ -963,13 +975,13 @@ export function checkArchetypeAliases(): void {
     yaw: 0,
   };
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(paper)),
+    modelSnapshot(SceneArchetype.model(paper, undefined, compiler)),
     modelSnapshot(
       SceneArchetype.model({
         ...paper,
         producer: "createStationery",
         kind: "map",
-      }),
+      }, undefined, compiler),
     ),
   );
   const mapScene: IPlaygroundComposition = {
@@ -984,7 +996,7 @@ export function checkArchetypeAliases(): void {
     /archetypes\.AutoMovieArchetypePaper\.create\(\{\s*format:\s*"foldedMap"/,
     "the emitted scene uses the producer's actual format parameter",
   );
-  checkFormattedArchetypes(mapScene, ["map"]);
+  checkFormattedArchetypes(mapScene, ["map"], compiler);
   const carEntry: IPlaygroundComposition = SCENES_PARTNER.find(
     ({ id }) => id === "into-a-car",
   )!.composition!;
@@ -1004,11 +1016,15 @@ export function checkArchetypeAliases(): void {
   )!.composition!;
   assert.match(
     formatSceneChain(sheathed, SceneChainNames.read(sheathed)),
-    /AutoMovieMotionProp\.sheathe\(props\[/,
+    /AutoMovieMotionProp\.sheathe\("scabbardA", "swordA",/,
   );
   const withScabbard = PlaygroundObjects.props(
     sheathed.objects!,
     sheathed.performers,
+    {},
+    undefined,
+    undefined,
+    compiler,
   );
   assert(withScabbard.success);
   const swordA = withScabbard.value.props?.find(({ id }) => id === "swordA");
@@ -1023,7 +1039,7 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(
     mountedCode,
-    /declare const h0Ride: archetypes\.AutoMovieArchetypeRide\.IRide<string, string>;/,
+    /declare const h0Ride: IRide;/,
   );
   assert.match(mountedCode, /cues\["h0:gaits"\] = h0Gaits/);
   assert.match(mountedCode, /^\s+cues,$/m);
@@ -1123,11 +1139,13 @@ export function checkArchetypeAliases(): void {
     "createQuadruped",
     { ...collared, kind: "dog" },
     dog.seed ?? undefined,
+    compiler,
   ).affordance("lead");
   const newLead = ArchetypeRegistry.build(
     dog.subject,
     collared,
     dog.seed ?? undefined,
+    compiler,
   ).affordance("lead");
   assert.deepEqual(newLead, oldLead, "the named dog's lead retains its frame");
 
@@ -1184,12 +1202,16 @@ export function checkArchetypeAliases(): void {
     "edit_laptop",
     "saved_phone",
   ];
-  checkFormattedArchetypes(restored, bindings);
-  checkFormattedArchetypes(named, bindings);
-  const placedResult = PlaygroundObjects.props(savedObjects, restored.performers);
+  checkFormattedArchetypes(restored, bindings, compiler);
+  checkFormattedArchetypes(named, bindings, compiler);
+  const placedResult = PlaygroundObjects.props(savedObjects, restored.performers, {}, undefined, undefined, compiler);
   const namedResult = PlaygroundObjects.props(
     namedObjects,
     restored.performers,
+    {},
+    undefined,
+    undefined,
+    compiler,
   );
   assert(placedResult.success && namedResult.success);
   const placed = placedResult.value.props!;
@@ -1205,7 +1227,7 @@ export function checkArchetypeAliases(): void {
   assert.deepEqual(placed[1]!.frame.position, { x: -1, y: 1, z: 1 });
   assert(Math.abs(placed[1]!.frame.rotation.y - 1) <= 1e-9);
   assert(Math.abs(placed[1]!.frame.rotation.w) <= 1e-9);
-  const phone = SceneArchetype.model(savedObjects[2]!);
+  const phone = SceneArchetype.model(savedObjects[2]!, undefined, compiler);
   assert.equal(phone.archetype, "phone");
   assert.equal(phone.declaration.type, "model");
   assert.equal(phone.dimensions.width, 0.071);
@@ -1220,9 +1242,13 @@ export function checkArchetypeAliases(): void {
     assert.deepEqual(newProp.points[contact], oldProp.points[contact]);
     const savedModel: SceneArchetype.Model = SceneArchetype.model(
       savedObjects[index]!,
+      undefined,
+      compiler,
     );
     const namedModel: SceneArchetype.Model = SceneArchetype.model(
       namedObjects[index]!,
+      undefined,
+      compiler,
     );
     if (namedObjects[index]!.producer === "createLaptop")
       checkSavedLaptop(savedModel, namedModel);
@@ -1288,6 +1314,7 @@ function checkSavedLaptop(
 function checkFormattedArchetypes(
   composition: IPlaygroundComposition,
   bindings: readonly string[],
+  compiler: AutoMovieCompiler,
 ): void {
   const formatted: ts.SourceFile = ts.createSourceFile(
     "saved-scene.ts",
@@ -1305,7 +1332,7 @@ function checkFormattedArchetypes(
     "formatted scene must import the archetype SDK",
   );
   const requested: ReadonlySet<string> = new Set<string>(bindings);
-  const setup = new Set<string>(["errors", "warnings", "unavailable"]);
+  const setup = new Set<string>(["location", "errors", "warnings", "unavailable"]);
   const prepared = formatted.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
@@ -1372,8 +1399,8 @@ function checkFormattedArchetypes(
         raw.type === "model",
       `${object.producer} must emit a model declaration`,
     );
-    const actual = compileDeclaration(raw as IAutoMovieModelDeclaration);
-    const restored: SceneArchetype.Model = SceneArchetype.model(object);
+    const actual = compileDeclaration(raw as IAutoMovieModelDeclaration, compiler);
+    const restored: SceneArchetype.Model = SceneArchetype.model(object, undefined, compiler);
     assert.equal(actual.archetype, restored.archetype);
     assert.equal(actual.id, restored.id);
     assert.deepEqual(actual.provenance.models, restored.provenance.models);
@@ -1418,37 +1445,35 @@ function modelSnapshot(model: SceneArchetype.Model) {
 }
 
 /** Compile a model declaration through the compiler SDK into the same snapshot shape. */
-function compileDeclaration(declaration: IAutoMovieModelDeclaration) {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const compiled = compiler.model.compile(declaration);
-    assert(
-      compiled.success,
-      compiled.success ? undefined : compiled.errors.map(({ reason }) => reason).join("\n"),
-    );
-    const scene = compiler.model.product(compiled.value, { type: "scene" });
-    assert(
-      scene.success,
-      scene.success ? undefined : scene.errors.map(({ reason }) => reason).join("\n"),
-    );
-    const model = compiled.value.model;
-    return {
-      id: scene.value.id,
-      name: scene.value.name,
-      origin: scene.value.origin,
-      archetype: model.archetype,
-      parts: scene.value.parts,
-      materials: scene.value.materials,
-      body: scene.value.body,
-      entity: scene.value.entity,
-      affordances: model.affordances,
-      dimensions: model.dimensions,
-      properties: model.properties,
-      provenance: model.provenance,
-    };
-  } finally {
-    compiler.close();
-  }
+function compileDeclaration(
+  declaration: IAutoMovieModelDeclaration,
+  compiler: AutoMovieCompiler,
+) {
+  const compiled = compiler.model.compile(declaration);
+  assert(
+    compiled.success,
+    compiled.success ? undefined : compiled.errors.map(({ reason }) => reason).join("\n"),
+  );
+  const scene = compiler.model.product(compiled.value, { type: "scene" });
+  assert(
+    scene.success,
+    scene.success ? undefined : scene.errors.map(({ reason }) => reason).join("\n"),
+  );
+  const model = compiled.value.model;
+  return {
+    id: scene.value.id,
+    name: scene.value.name,
+    origin: scene.value.origin,
+    archetype: model.archetype,
+    parts: scene.value.parts,
+    materials: scene.value.materials,
+    body: scene.value.body,
+    entity: scene.value.entity,
+    affordances: model.affordances,
+    dimensions: model.dimensions,
+    properties: model.properties,
+    provenance: model.provenance,
+  };
 }
 
 /** Lowest world point of the complete terminal rod, including its radius. */

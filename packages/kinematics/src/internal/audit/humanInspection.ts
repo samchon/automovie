@@ -35,16 +35,17 @@ export const humanInspection: Motion["humanInspection"] = (report, performers, s
     paths.set(key, [a.path, b.path]);
     cover(key, "partner", false);
   }
-  const groups = new Map<string, Human.IFinding[]>();
+  const groups = new Map<string, Map<string, Human.IFinding[]>>();
   for (const row of report.findings) {
     const members = paths.get(row.subject);
     if (!members || (row.check === "partner") !== (members.length === 2)) return missing(row.subject);
-    const key = JSON.stringify([row.check, row.subject]);
-    const group = groups.get(key);
+    let bySubject = groups.get(row.check);
+    if (!bySubject) groups.set(row.check, bySubject = new Map());
+    const group = bySubject.get(row.subject);
     if (group) group.push(row);
-    else groups.set(key, [row]);
+    else bySubject.set(row.subject, [row]);
   }
-  for (const group of groups.values()) {
+  for (const bySubject of groups.values()) for (const group of bySubject.values()) {
     const worst = group.reduce((best, row) => row.value > best.value ||
       (row.value === best.value && row.time < best.time) ? row : best);
     const { check, subject: key, value, limit, time, act, instance, where } = worst;

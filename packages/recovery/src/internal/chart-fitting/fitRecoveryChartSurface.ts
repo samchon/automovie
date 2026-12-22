@@ -123,7 +123,7 @@ export function fitRecoveryChartSurface(
         value: null,
         errors: boundaryFit.errors.map((
           finding,
-        ): IAutoMovieRecoveryError.IAdmission => ({
+        ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
           ...finding,
           path: finding.path.replace(/^\$input\.pointsMm/, `$input.sides[${side}]`),
         })),

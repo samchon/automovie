@@ -44,7 +44,7 @@ export function skinCover(
     }
   }
   const hull = buildPhysicalHullFaces(corners, false);
-  if (!(hull.depth > 0)) throw new RangeError("Cover corners must enclose a volume");
+  if (hull.depth <= 0) throw new RangeError("Cover corners must enclose a volume");
   // Keep the hull's shared corners through the heat solve. A per-face
   // display split would disconnect diffusion across every polytope edge.
   const ordinals: Map<IAutoMovieVector3, number> = new Map();

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { loftWorldJet1 } from "./loftWorldJet1";
-import { worldTotalProduct } from "./worldTotalProduct";
-import { worldTotalSum } from "./worldTotalSum";
+
+const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";
 
 export function loftWorldJet(
   local: IAutoMovieLoftWorldJetLocal,
@@ -42,27 +42,88 @@ export function loftWorldJet(
     const w0: number = f0[6 + k]!;
     const w1: number = f1[6 + k]!;
     const w2: number = f2[6 + k]!;
-    dss[k] = worldTotalSum(
-      f2[k]!,
-      worldTotalProduct(u0, lss0),
-      worldTotalProduct(worldTotalProduct(2, u1), ls0),
-      worldTotalProduct(u2, lp0),
-      worldTotalProduct(w0, lss1),
-      worldTotalProduct(worldTotalProduct(2, w1), ls1),
-      worldTotalProduct(w2, lp1),
-    );
-    dst[k] = worldTotalSum(
-      worldTotalProduct(u0, lst0),
-      worldTotalProduct(u1, lt0),
-      worldTotalProduct(w0, lst1),
-      worldTotalProduct(w1, lt1),
-    );
-    dtt[k] = worldTotalSum(
-      worldTotalProduct(u0, ltt0),
-      worldTotalProduct(w0, ltt1),
-    );
+
+    const twoU1: number = 2 * u1;
+    const twoW1: number = 2 * w1;
+    if (
+      twoU1 === Infinity ||
+      twoU1 === -Infinity ||
+      twoW1 === Infinity ||
+      twoW1 === -Infinity
+    )
+      throw new Error(OVERFLOW_MESSAGE);
+    const a0: number = u0 * lss0;
+    const a1: number = twoU1 * ls0;
+    const a2: number = u2 * lp0;
+    const a3: number = w0 * lss1;
+    const a4: number = twoW1 * ls1;
+    const a5: number = w2 * lp1;
+    if (
+      a0 === Infinity ||
+      a0 === -Infinity ||
+      a1 === Infinity ||
+      a1 === -Infinity ||
+      a2 === Infinity ||
+      a2 === -Infinity ||
+      a3 === Infinity ||
+      a3 === -Infinity ||
+      a4 === Infinity ||
+      a4 === -Infinity ||
+      a5 === Infinity ||
+      a5 === -Infinity
+    )
+      throw new Error(OVERFLOW_MESSAGE);
+    let acc: number = f2[k]! + a0;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += a1;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += a2;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += a3;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += a4;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += a5;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    dss[k] = acc;
+
+    const b0: number = u0 * lst0;
+    const b1: number = u1 * lt0;
+    const b2: number = w0 * lst1;
+    const b3: number = w1 * lt1;
+    if (
+      b0 === Infinity ||
+      b0 === -Infinity ||
+      b1 === Infinity ||
+      b1 === -Infinity ||
+      b2 === Infinity ||
+      b2 === -Infinity ||
+      b3 === Infinity ||
+      b3 === -Infinity
+    )
+      throw new Error(OVERFLOW_MESSAGE);
+    acc = b0 + b1;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += b2;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    acc += b3;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    dst[k] = acc;
+
+    const c0: number = u0 * ltt0;
+    const c1: number = w0 * ltt1;
+    if (
+      c0 === Infinity ||
+      c0 === -Infinity ||
+      c1 === Infinity ||
+      c1 === -Infinity
+    )
+      throw new Error(OVERFLOW_MESSAGE);
+    acc = c0 + c1;
+    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    dtt[k] = acc;
   }
-  const out: IAutoMovieLoftWorldJetWorld = {
+  return {
     p: first.p,
     s: first.s,
     t: first.t,
@@ -70,5 +131,4 @@ export function loftWorldJet(
     st: dst,
     tt: dtt,
   };
-  return out;
 }

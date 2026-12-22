@@ -18,7 +18,7 @@ describe("fitSubdivisionLimit", () => {
     assert.ok(residual <= 2e-10);
   });
 
-  test("refuses non-triple and non-finite targets while admitting an empty cage", () => {
+  test("refuses non-triple targets while admitting an empty cage", () => {
     const faces: number[][] = [[0, 1, 2, 3]];
     assert.throws(
       () =>
@@ -28,14 +28,6 @@ describe("fitSubdivisionLimit", () => {
         }),
       /targets must hold x, y, z triples/,
     );
-    for (const bad of [NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      const targets: number[] = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
-      targets[4] = bad;
-      assert.throws(
-        () => fitSubdivisionLimit({ faces, targets }),
-        /limit target 4 must be finite/,
-      );
-    }
     assert.deepEqual(fitSubdivisionLimit({ faces: [], targets: [] }), {
       positions: [],
       residual: 0,

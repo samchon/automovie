@@ -28,7 +28,7 @@ export function createSkinQueue(
         kind === "stale" ? "Submit the current skin preparation." : "Correct the preparation or child operation before retrying.")] };
     }
     function stale(): boolean {
-      return signal.aborted || database.snapshot(entry) !== source;
+      return signal.aborted || !database.snapshot(entry);
     }
     function valid(bytes: Uint8Array): boolean {
       return bytes.length <= maximumBytes && request.verifyOutput(bytes);
@@ -75,12 +75,12 @@ export function createSkinQueue(
     let queue: Map<string, IPending> | undefined = queues.get(storage);
     if (!queue) queues.set(storage, (queue = new Map()));
     const prior: IPending | undefined = queue.get(address);
-    if (prior && (!replace || prior.replace) && prior.source === source && prior.limit === maximumBytes)
+    if (prior && (!replace || prior.replace) && prior.limit === maximumBytes)
       return structuredClone(await prior.work);
     // Wait for either outcome of the prior job. Only its own caller receives its failure.
     const ready = prior ? prior.work.catch(() => undefined) : Promise.resolve();
     const work: ReturnType<AutoMovieCompiler["prepareSkin"]> = ready.then(produce);
-    queue.set(address, { work, limit: maximumBytes, source, replace: !!replace });
+    queue.set(address, { work, limit: maximumBytes, replace: !!replace });
     try {
       return structuredClone(await work);
     } finally {

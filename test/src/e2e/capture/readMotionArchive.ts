@@ -2,9 +2,68 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion,
   IAutoMoviePerformanceReader,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { archivePerformance } from "./archivePerformance";
+
+// Cross-engine binary64 rounding tolerance covering the observed 2-ULP (-6.94e-18 m)
+// Node 22.24 (V8 12.4) vs Chromium 151 (V8 15.1) libm delta while keeping structure strict.
+const CROSS_ENGINE_TOLERANCE = 1e-12;
+
+function closeNumber(a: number | null, b: number | null): boolean {
+  if (a === null || b === null) return a === b;
+  return Math.abs(a - b) <= CROSS_ENGINE_TOLERANCE;
+}
+
+function posesMatch(reference: IAutoMoviePose | undefined, pose: IAutoMoviePose | undefined): boolean {
+  if (!reference || !pose || !pose.joints.length) return false;
+  if (reference.skeleton !== pose.skeleton) return false;
+  if (reference.compression !== pose.compression) {
+    if (reference.compression === undefined || pose.compression === undefined) return false;
+    if (Math.abs(reference.compression - pose.compression) > CROSS_ENGINE_TOLERANCE) return false;
+  }
+  if ((reference.root === null) !== (pose.root === null)) return false;
+  if (reference.root && pose.root) {
+    for (const axis of ["x", "y", "z"] as const) {
+      if (Math.abs(reference.root.translation[axis] - pose.root.translation[axis]) > CROSS_ENGINE_TOLERANCE)
+        return false;
+      if (Math.abs(reference.root.scale[axis] - pose.root.scale[axis]) > CROSS_ENGINE_TOLERANCE)
+        return false;
+    }
+    const ar = reference.root.rotation;
+    const br = pose.root.rotation;
+    const sign = ar.x * br.x + ar.y * br.y + ar.z * br.z + ar.w * br.w < 0 ? -1 : 1;
+    for (const axis of ["x", "y", "z", "w"] as const)
+      if (Math.abs(ar[axis] - sign * br[axis]) > CROSS_ENGINE_TOLERANCE) return false;
+  }
+  if (reference.joints.length !== pose.joints.length) return false;
+  for (let i = 0; i < reference.joints.length; ++i) {
+    const a = reference.joints[i]!;
+    const b = pose.joints[i]!;
+    if (a.bone !== b.bone || !closeNumber(a.flexion, b.flexion)
+        || !closeNumber(a.abduction, b.abduction) || !closeNumber(a.twist, b.twist)) return false;
+  }
+  const refHelpers = reference.helpers ?? [];
+  const poseHelpers = pose.helpers ?? [];
+  if (refHelpers.length !== poseHelpers.length) return false;
+  for (let i = 0; i < refHelpers.length; ++i) {
+    const a = refHelpers[i]!;
+    const b = poseHelpers[i]!;
+    if (a.bone !== b.bone || !closeNumber(a.flexion, b.flexion)
+        || !closeNumber(a.abduction, b.abduction) || !closeNumber(a.twist, b.twist)) return false;
+    for (const field of ["translation", "scale"] as const) {
+      const va = a[field] ?? null;
+      const vb = b[field] ?? null;
+      if ((va === null) !== (vb === null)) return false;
+      if (va && vb) {
+        for (const axis of ["x", "y", "z"] as const)
+          if (Math.abs(va[axis] - vb[axis]) > CROSS_ENGINE_TOLERANCE) return false;
+      }
+    }
+  }
+  return true;
+}
 
 /** Read only exact archived times, including backwards and absent samples. */
 export async function readMotionArchive(
@@ -47,7 +106,7 @@ export async function readMotionArchive(
       const actor = (row: IAutoMoviePerformanceReader.ISubject): boolean => row.id === "actor";
       const reference = read(live.value, filmSecond).find(actor)?.motion?.pose;
       const pose = read(replay.value, filmSecond).find(actor)?.motion?.pose;
-      if (!pose?.joints.length || JSON.stringify(reference) !== JSON.stringify(pose))
+      if (!posesMatch(reference, pose))
         throw new Error("Archived actor pose differs at " + filmSecond);
     }
     const recorded: number[] = [0.25, 0, 0.25].map((offset: number): number => {

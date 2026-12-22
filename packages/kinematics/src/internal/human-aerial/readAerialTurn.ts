@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion as Rotation } from "@automovie/interface";
@@ -37,7 +38,7 @@ export function readAerialTurn(
       const a = rows[lo]!, b = rows[hi]!;
       const h = b.time - a.time;
       const u = Math.max(0, Math.min(1, (time - a.time) / h));
-      const p = u * u * (3 - 2 * u), v = 6 * u * (1 - u) / h;
+      const p = Unit.smoothstep(u), v = Unit.smoothstepRate(u) / h;
       const left = h * u * (1 - u) ** 2, right = h * u * u * (u - 1);
       const dl = (1 - u) * (1 - 3 * u), dr = u * (3 * u - 2);
       const value = (k: keyof Rotation) => (1 - p) * a.rotation[k] + p * b.rotation[k] +

@@ -34,13 +34,11 @@ export function prepareReadMotion<T>(
   // array and root. A singleton has no interval, and a root or axis reader
   // needs only its own channels.
   const snapshot: boolean = pose === "snapshot" && keys.length > 1;
-  const frames: readonly IAutoMovieKeyframe[] = keys.map(
-    (key: IAutoMovieKeyframe): IAutoMovieKeyframe => {
-      const frame: IAutoMovieKeyframe = { ...key };
-      if (snapshot) frame.pose = { ...frame.pose };
-      return frame;
-    },
-  );
+  const frames: IAutoMovieKeyframe[] = new Array<IAutoMovieKeyframe>(keys.length);
+  for (let i: number = 0; i < keys.length; ++i) {
+    const key: IAutoMovieKeyframe = keys[i]!;
+    frames[i] = snapshot ? { ...key, pose: { ...key.pose } } : { ...key };
+  }
   if (frames.length === 0)
     throw new Error(`motion "${motion.id}" must have keyframes to sample`);
 

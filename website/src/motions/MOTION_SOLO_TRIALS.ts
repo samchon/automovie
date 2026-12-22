@@ -1,12 +1,10 @@
 import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanRoll,
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
-import { SceneBuild, workoutBurpee } from "@automovie/gallery";
-import type { IPlaygroundComposition } from "@automovie/gallery";
+import { SceneBuild, workoutBurpee, type IPlaygroundComposition } from "@automovie/gallery";
 
 const { act }: typeof SceneBuild = SceneBuild;
 
@@ -98,7 +96,17 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   }),
   act("okSign"),
   act("palmsTogether"),
-  { name: "roll", params: {} satisfies IAutoMovieMotionHumanRoll.IParams },
+  act("roll", {
+    direction: "forward",
+    tuck: {
+      trunk: { spine: [30, 0, 0], neck: 25 },
+      both: { hip: 110, knee: 125 },
+    },
+    crouch: 0.8,
+    invert: 0.5,
+    land: 0.5,
+    rise: 1.0,
+  }),
   act("shakeFist"),
   act("thumbsDown"),
   act("thumbsUp"),

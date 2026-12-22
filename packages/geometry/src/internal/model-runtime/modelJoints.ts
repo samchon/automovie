@@ -153,7 +153,7 @@ export function modelJoints(
     return frame;
 
     function ball(channel: string, direction: IAutoMovieVector3, angle?: IAutoMovieAngleRange): void {
-      if (angle && !(angle.min <= 0 && angle.max >= 0)) throw new RangeError(`Rest outside range of ${id}`);
+      if (angle && (angle.min > 0 || angle.max < 0)) throw new RangeError(`Rest outside range of ${id}`);
       axes.push({ channel, direction, unit: "deg", range: angle ? [angle.min, angle.max] : null });
     }
   }

@@ -7,7 +7,15 @@ import type {
 } from "@automovie/interface";
 
 export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
-  meshes.forEach((mesh: IAutoMovieMesh, member: number): void => {
+  let totalVertices: number = 0;
+  let totalIndices: number = 0;
+  let keepPhysical: boolean = false;
+  let keepNormals: boolean = true;
+  let keepUvs: boolean = true;
+  let keepColors: boolean = false;
+  let keepRelief: boolean = false;
+  for (let member: number = 0; member < meshes.length; ++member) {
+    const mesh: IAutoMovieMesh = meshes[member]!;
     const label: string = `mesh merge member[${member}]`;
     if (mesh.skin !== null)
       throw new Error("procedural rigid-mesh merge does not accept skinning");
@@ -21,74 +29,108 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       throw new Error(`${label} needs one colour per vertex`);
     if (mesh.reliefWeights !== undefined && mesh.reliefWeights.length !== count)
       throw new Error(`${label} needs one relief weight per vertex`);
-  });
-  const keepPhysical: boolean = meshes.some(
-    (mesh: IAutoMovieMesh): boolean => mesh.physicalVertices !== undefined,
-  );
+    totalVertices += count;
+    totalIndices += mesh.indices === null ? count : mesh.indices.length;
+    if (mesh.physicalVertices !== undefined) keepPhysical = true;
+    if (mesh.normals === null) keepNormals = false;
+    if (mesh.uvs === null) keepUvs = false;
+    if (mesh.colors !== undefined) keepColors = true;
+    if (mesh.reliefWeights !== undefined) keepRelief = true;
+  }
+
   const physicalVertices: IAutoMovieMeshPhysicalVertices = {
     sources: [],
-    vertices: [],
+    vertices: keepPhysical ? new Array<number | null>(totalVertices) : [],
   };
   const sourceTable: Map<string, number> = new Map();
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  const keepNormals: boolean = meshes.every(
-    (mesh: IAutoMovieMesh): boolean => mesh.normals !== null,
-  );
-  const keepUvs: boolean = meshes.every(
-    (mesh: IAutoMovieMesh): boolean => mesh.uvs !== null,
-  );
-  const uvs: number[] = [];
-  const keepColors: boolean = meshes.some(
-    (mesh: IAutoMovieMesh): boolean => mesh.colors !== undefined,
-  );
-  const colors: number[] = [];
-  const keepRelief: boolean = meshes.some(
-    (mesh: IAutoMovieMesh): boolean => mesh.reliefWeights !== undefined,
-  );
-  const reliefWeights: number[] = [];
-  for (const mesh of meshes) {
-    const count: number = mesh.positions.length / 3;
+  const positions: number[] = new Array<number>(totalVertices * 3);
+  const normals: number[] = keepNormals
+    ? new Array<number>(totalVertices * 3)
+    : [];
+  const uvs: number[] = keepUvs ? new Array<number>(totalVertices * 2) : [];
+  const colors: number[] = keepColors
+    ? new Array<number>(totalVertices * 3)
+    : [];
+  const reliefWeights: number[] = keepRelief
+    ? new Array<number>(totalVertices)
+    : [];
+  const indices: number[] = new Array<number>(totalIndices);
+
+  let vertexBase: number = 0;
+  let indexCursor: number = 0;
+  for (let m: number = 0; m < meshes.length; ++m) {
+    const mesh: IAutoMovieMesh = meshes[m]!;
+    const srcPositions: number[] = mesh.positions;
+    const posLen: number = srcPositions.length;
+    const count: number = posLen / 3;
     if (keepPhysical) {
       const resolved = resolveMeshPhysicalVertices(mesh);
-      for (let vertex: number = 0; vertex < count; vertex++) {
-        const reference: number | null =
-          mesh.physicalVertices?.vertices[vertex] ?? null;
+      const pvVerts: (number | null)[] | undefined =
+        mesh.physicalVertices?.vertices;
+      const pvSources: IAutoMovieMeshPhysicalSource[] | undefined =
+        mesh.physicalVertices?.sources;
+      for (let vertex: number = 0; vertex < count; ++vertex) {
+        const reference: number | null = pvVerts?.[vertex] ?? null;
         if (reference === null) {
-          physicalVertices.vertices.push(null);
+          physicalVertices.vertices[vertexBase + vertex] = null;
           continue;
         }
-        const source: IAutoMovieMeshPhysicalSource =
-          mesh.physicalVertices!.sources[reference]!;
+        const source: IAutoMovieMeshPhysicalSource = pvSources![reference]!;
         const key: string =
           resolved.labels[resolved.vertices[vertex]!] ??
-          `source:${JSON.stringify([source.domain, source.id])}`;
+          `source:${source.domain.length}:${source.domain}:${source.id}`;
         let target: number | undefined = sourceTable.get(key);
         if (target === undefined) {
           target = physicalVertices.sources.length;
           sourceTable.set(key, target);
           physicalVertices.sources.push({ ...source });
         }
-        physicalVertices.vertices.push(target);
+        physicalVertices.vertices[vertexBase + vertex] = target;
       }
     }
-    const base: number = positions.length / 3;
-    for (const value of mesh.positions) positions.push(value);
-    if (keepNormals) for (const value of mesh.normals!) normals.push(value);
-    if (keepUvs) for (const value of mesh.uvs!) uvs.push(value);
-    if (keepColors)
-      for (let index: number = 0; index < mesh.positions.length; ++index)
-        colors.push(mesh.colors === undefined ? 1 : mesh.colors[index]!);
-    if (keepRelief)
-      for (let index: number = 0; index < count; ++index)
-        reliefWeights.push(
-          mesh.reliefWeights === undefined ? 1 : mesh.reliefWeights[index]!,
-        );
-    if (mesh.indices === null)
-      for (let index: number = 0; index < count; ++index)
-        indices.push(index + base);
-    else for (const index of mesh.indices) indices.push(index + base);
+    const posOffset: number = vertexBase * 3;
+    for (let i: number = 0; i < posLen; ++i)
+      positions[posOffset + i] = srcPositions[i]!;
+    if (keepNormals) {
+      const srcNormals: number[] = mesh.normals!;
+      for (let i: number = 0; i < posLen; ++i)
+        normals[posOffset + i] = srcNormals[i]!;
+    }
+    if (keepUvs) {
+      const srcUvs: number[] = mesh.uvs!;
+      const uvOffset: number = vertexBase * 2;
+      const uvLen: number = count * 2;
+      for (let i: number = 0; i < uvLen; ++i) uvs[uvOffset + i] = srcUvs[i]!;
+    }
+    if (keepColors) {
+      const srcColors: number[] | undefined = mesh.colors;
+      if (srcColors === undefined) {
+        for (let i: number = 0; i < posLen; ++i) colors[posOffset + i] = 1;
+      } else {
+        for (let i: number = 0; i < posLen; ++i)
+          colors[posOffset + i] = srcColors[i]!;
+      }
+    }
+    if (keepRelief) {
+      const srcRelief: number[] | undefined = mesh.reliefWeights;
+      if (srcRelief === undefined) {
+        for (let i: number = 0; i < count; ++i)
+          reliefWeights[vertexBase + i] = 1;
+      } else {
+        for (let i: number = 0; i < count; ++i)
+          reliefWeights[vertexBase + i] = srcRelief[i]!;
+      }
+    }
+    if (mesh.indices === null) {
+      for (let i: number = 0; i < count; ++i)
+        indices[indexCursor++] = vertexBase + i;
+    } else {
+      const srcIndices: number[] = mesh.indices;
+      const srcLen: number = srcIndices.length;
+      for (let i: number = 0; i < srcLen; ++i)
+        indices[indexCursor++] = srcIndices[i]! + vertexBase;
+    }
+    vertexBase += count;
   }
   const result: IAutoMovieMesh = {
     positions,

@@ -33,10 +33,13 @@ export function prepareLaunchRelease(
     return motionFailure("motion.custody", "timing", start ?? row.action,
       "an earlier grip within this action", "The named returning grip does not precede release.");
   const caught = aim.type === "rebound" && aim.time !== undefined ? times.get(aim.time) : undefined;
-  if (aim.type === "rebound" && (caught === undefined || !(time < caught && caught <= row.interval.end) ||
-      prop === undefined || sides.length !== 1))
-    return motionFailure("motion.custody", "timing", aim.time ?? row.action,
+  if (aim.type === "rebound") {
+    if (caught !== undefined && time < caught && caught <= row.interval.end &&
+        prop !== undefined && sides.length === 1) {
+      // Covered single-hand rebound registration.
+    } else return motionFailure("motion.custody", "timing", aim.time ?? row.action,
       "one prop returning to one hand after release", "The return has no distinct covered registration.");
+  }
   const releases: IHold[] = [];
   for (const hold of held.values()) {
     if (hold.performer !== row.performer || (prop !== undefined && hold.prop !== prop)) continue;

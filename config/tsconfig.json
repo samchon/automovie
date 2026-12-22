@@ -6,6 +6,7 @@
     "module": "commonjs",
     "resolveJsonModule": true,
     "declaration": true,
+    "outDir": "./node_modules/.cache/tsc",
     "sourceMap": true,
     "stripInternal": true,
     "esModuleInterop": true,

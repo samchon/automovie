@@ -47,7 +47,7 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
         }
         for (const { centre, slide, direction, radius } of touches) {
           const u = V.distance(point, centre) / radius;
-          if (!(u < 1)) continue;
+          if (u >= 1) continue;
           const normal = mesh.normals ? { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! } : null;
           const tangent = normal ? V.addScaled(direction, normal, -V.dot(normal, direction)) : direction;
           if (V.length(tangent)) placed = V.addScaled(placed, V.normalize(tangent), slide * (1 - u) ** 2 * (1 + 2 * u));

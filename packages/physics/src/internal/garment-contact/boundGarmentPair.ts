@@ -84,7 +84,7 @@ export function boundGarmentPair(
       points.slice(3),
     );
     if (to - from <= trial.timeTolerance || intervals >= trial.budget ||
-        !(mid > from && mid < to) || stationary) {
+        mid <= from || mid >= to || stationary) {
       if (hit.distance + deviation <= clearance)
         return witness(from, to, mid, hit, true);
       if (right.distance + (to === 1 ? 0 : deviation) <= clearance)

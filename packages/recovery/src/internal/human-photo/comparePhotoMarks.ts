@@ -95,7 +95,8 @@ export function comparePhotoMarks(
       ) {
         const row = views[view]!.marks.spans[mark.field as Span]!.y!;
         const height: number = (input.floor.y - row) * mmPerPixel;
-        if (!Number.isFinite(height)) {
+        // Detects arithmetic overflow in the scaled landmark height.
+        if (Math.abs(height) === Infinity) {
           errors.push(refuseRecoveryHumanPhotoOverflow(mark.path, height));
           continue;
         }
@@ -125,9 +126,10 @@ export function comparePhotoMarks(
         const row: number = views[view]!.marks.spans[mark.field]!.y!;
         const height: number = measures.waistHeight / mmPerPixel;
         rowResidual = (input.floor.y - row) - height;
+        // Detects arithmetic overflow in the waist row residual.
         if (
           !isRecoveryHumanPhotoRepresentable(height) ||
-          !Number.isFinite(rowResidual)
+          Math.abs(rowResidual) === Infinity
         ) {
           errors.push(
             refuseRecoveryHumanPhotoOverflow(

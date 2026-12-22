@@ -3,5 +3,6 @@ import type { IAutoMovieExportObservation, IAutoMovieFilmDeliveryGeneration } fr
 export interface IDeliveryReduction extends Pick<IAutoMovieFilmDeliveryGeneration.IInfluence,
   "source" | "joints" | "node" | "positions" | "inverse" | "targets"> {
   readonly differences: Float64Array;
+  readonly activeVertices?: Int32Array;
   readonly evidence: IAutoMovieExportObservation[];
 }

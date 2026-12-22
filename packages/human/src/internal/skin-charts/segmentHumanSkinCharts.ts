@@ -49,6 +49,9 @@ export function segmentHumanSkinCharts(
   );
   const { count, offsets, triangles, area, normals, centroids, opposite, lengths, facet, faces }: IHumanSkinFacets = facets;
   const owner: Int32Array = new Int32Array(count).fill(-1);
+  const trialMoments: Float64Array = new Float64Array(10);
+  const seenStamp: Int32Array = new Int32Array(count);
+  let stampId: number = 0;
   let charts: (IChart | null)[] = [];
   let left: number = count;
 
@@ -59,16 +62,6 @@ export function segmentHumanSkinCharts(
   ): number => i)
     .sort((a: number, b: number): number => area[b]! - area[a]! || a - b);
   let nextSeed: number = 0;
-
-  function visit(f: number, use: (edge: number, other: number) => void): void {
-    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-      for (let k: number = 0; k < 3; ++k) {
-        const edge: number = 3 * triangles[i]! + k;
-        const pair: number = opposite[edge]!;
-        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
-        if (other !== f) use(edge, other);
-      }
-  }
 
   function admissible(
     chart: IChart,
@@ -87,9 +80,13 @@ export function segmentHumanSkinCharts(
     // The bound is inconclusive, so measure every triangle and restart it.
     reach = 0;
     const normal: readonly number[] = plane.slice(6, 9);
-    for (const f of [...chart.facets, added])
+    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
+      const f: number = chart.facets[fi]!;
       for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
         reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
+    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i)
+      reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
     if (reach >= GROWTH_ANGLE) return false;
     chart.axis = normal;
     chart.reach = reach;
@@ -98,27 +95,25 @@ export function segmentHumanSkinCharts(
 
   /** Chart boundary after `added` joins, given the chart number it would take. */
   function join(chart: IChart, added: number): number[] {
-    const edges: number[] = chart.boundary.filter((edge: number): boolean => {
+    const edges: number[] = [];
+    const old: number[] = chart.boundary;
+    for (let i: number = 0; i < old.length; ++i) {
+      const edge: number = old[i]!;
       const pair: number = opposite[edge]!;
-      return pair < 0 || facet[(pair / 3) | 0] !== added;
-    });
-    visit(added, (edge: number, other: number): void => {
-      if (other < 0 || owner[other] !== chart.id) edges.push(edge);
-    });
+      if (pair < 0 || facet[(pair / 3) | 0] !== added) edges.push(edge);
+    }
+    const chartId: number = chart.id;
+    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other !== added && (other < 0 || owner[other] !== chartId))
+          edges.push(edge);
+      }
+    }
     return edges;
-  }
-
-  function growth(
-    chart: IChart,
-    added: number,
-  ): [boundary: number, inner: number, outer: number] {
-    let inner: number = 0;
-    let outer: number = 0;
-    visit(added, (edge: number, other: number): void => {
-      if (other >= 0 && owner[other] === chart.id) inner += lengths[edge]!;
-      else outer += lengths[edge]!;
-    });
-    return [Math.max(0, chart.length + outer - inner), inner, outer];
   }
 
   function deviation(chart: IChart, f: number): number {
@@ -132,7 +127,21 @@ export function segmentHumanSkinCharts(
   function cost(chart: IChart, f: number): number {
     const bend: number = deviation(chart, f);
     if (bend >= NORMAL_LIMIT) return Infinity;
-    const [boundary, inner, outer]: [number, number, number] = growth(chart, f);
+    let inner: number = 0;
+    let outer: number = 0;
+    const chartId: number = chart.id;
+    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other === f) continue;
+        if (other >= 0 && owner[other] === chartId) inner += lengths[edge]!;
+        else outer += lengths[edge]!;
+      }
+    }
+    const boundary: number = Math.max(0, chart.length + outer - inner);
     const before: number = (chart.length * chart.length) / chart.area;
     const after: number = (boundary * boundary) / (chart.area + area[f]!);
     return (
@@ -143,9 +152,8 @@ export function segmentHumanSkinCharts(
   }
 
   function add(chart: IChart, f: number): boolean {
-    const moments: Float64Array = chart.moments.map(
-      (value: number, k: number): number => value + facets.moments[10 * f + k]!,
-    );
+    for (let k: number = 0; k < 10; ++k)
+      trialMoments[k] = chart.moments[k]! + facets.moments[10 * f + k]!;
     let plane: number[];
     let boundary: number[];
     if (chart.facets.length === 0) {
@@ -159,7 +167,7 @@ export function segmentHumanSkinCharts(
       boundary = join(chart, f);
     } else {
       const normal: number[] | null = fitHumanSkinPlane(
-        moments,
+        trialMoments,
         normals.subarray(3 * f, 3 * f + 3),
       );
       if (normal === null) return false;
@@ -171,11 +179,25 @@ export function segmentHumanSkinCharts(
       )
         return false;
     }
-    chart.length = growth(chart, f)[0];
+    let inner: number = 0;
+    let outer: number = 0;
+    const chartId: number = chart.id;
+    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other === f) continue;
+        if (other >= 0 && owner[other] === chartId) inner += lengths[edge]!;
+        else outer += lengths[edge]!;
+      }
+    }
+    chart.length = Math.max(0, chart.length + outer - inner);
     chart.area += area[f]!;
     chart.plane = plane;
     chart.boundary = boundary;
-    chart.moments.set(moments);
+    chart.moments.set(trialMoments);
     for (let k: number = 0; k < 3; ++k)
       chart.centroid[k]! +=
         centroids[3 * f +
@@ -191,15 +213,15 @@ export function segmentHumanSkinCharts(
   }
 
   function refresh(chart: IChart): void {
-    const seen: Set<number> = new Set();
+    const stamp: number = ++stampId;
     chart.candidates.length = 0;
     for (const edge of chart.boundary) {
       const pair: number = opposite[edge]!;
       if (pair < 0) continue;
       const other: number = facet[(pair / 3) | 0]!;
-      if (owner[other] !== -1 || chart.refused.has(other) || seen.has(other))
+      if (owner[other] !== -1 || chart.refused.has(other) || seenStamp[other] === stamp)
         continue;
-      seen.add(other);
+      seenStamp[other] = stamp;
       const value: number = cost(chart, other);
       if (value < Infinity) chart.candidates.push([value, other]);
     }
@@ -296,7 +318,7 @@ export function segmentHumanSkinCharts(
           const [length, edges]: [number, number] = shared.get(cc)!;
           const facing: number = chart.plane[6]! * other.plane[6]! +
             chart.plane[7]! * other.plane[7]! + chart.plane[8]! * other.plane[8]!;
-          if (!(length > 0) || facing < MERGE_FACING) continue;
+          if (length <= 0 || facing < MERGE_FACING) continue;
           const wanted: boolean =
             (chart.triangles > 1 &&
               other.triangles === 1 &&
@@ -321,20 +343,26 @@ export function segmentHumanSkinCharts(
   }
 
   function absorb(chart: IChart, other: IChart, shared: number): boolean {
-    const moments: Float64Array = chart.moments.map(
-      (value: number, k: number): number => value + other.moments[k]!,
-    );
+    for (let k: number = 0; k < 10; ++k)
+      trialMoments[k] = chart.moments[k]! + other.moments[k]!;
     const first: number = chart.facets[0]!;
     const normal: number[] | null = fitHumanSkinPlane(
-      moments,
+      trialMoments,
       normals.subarray(3 * first, 3 * first + 3),
     );
     if (normal === null) return false;
     const plane: number[] = frame(normal);
     let reach: number = 0;
-    for (const f of [...chart.facets, ...other.facets])
+    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
+      const f: number = chart.facets[fi]!;
       for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
         reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
+    for (let fi: number = 0; fi < other.facets.length; ++fi) {
+      const f: number = other.facets[fi]!;
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
     if (reach >= GROWTH_ANGLE) return false;
     const boundary: number[] = [...chart.boundary, ...other.boundary].filter(
       (edge: number): boolean => {
@@ -348,7 +376,7 @@ export function segmentHumanSkinCharts(
       return false;
     for (const f of other.facets) owner[f] = chart.id;
     chart.facets.push(...other.facets);
-    chart.moments.set(moments);
+    chart.moments.set(trialMoments);
     chart.plane = plane;
     chart.axis = normal;
     chart.reach = reach;
@@ -460,23 +488,42 @@ function angle(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
 
 /** xatlas `Basis::computeTangent` and `computeBitangent`, then the normal. */
 function frame(n: readonly number[]): number[] {
-  const [x, y, z]: [number, number, number] = [
-    Math.abs(n[0]!),
-    Math.abs(n[1]!),
-    Math.abs(n[2]!),
-  ];
-  const axis: number = x < y && x < z ? 0 : y < z ? 1 : 2;
-  const t: number[] = [0, 1, 2].map(
-    (k: number): number => (k === axis ? 1 : 0) - n[k]! * n[axis]!,
-  );
-  const length: number = Math.hypot(t[0]!, t[1]!, t[2]!);
-  for (let k: number = 0; k < 3; ++k) t[k]! /= length;
+  const n0: number = n[0]!;
+  const n1: number = n[1]!;
+  const n2: number = n[2]!;
+  const x: number = Math.abs(n0);
+  const y: number = Math.abs(n1);
+  const z: number = Math.abs(n2);
+  let t0: number;
+  let t1: number;
+  let t2: number;
+  if (x < y && x < z) {
+    t0 = 1 - n0 * n0;
+    t1 = -n1 * n0;
+    t2 = -n2 * n0;
+  } else if (y < z) {
+    t0 = -n0 * n1;
+    t1 = 1 - n1 * n1;
+    t2 = -n2 * n1;
+  } else {
+    t0 = -n0 * n2;
+    t1 = -n1 * n2;
+    t2 = 1 - n2 * n2;
+  }
+  const length: number = Math.hypot(t0, t1, t2);
+  t0 /= length;
+  t1 /= length;
+  t2 /= length;
   return [
-    ...t,
-    n[1]! * t[2]! - n[2]! * t[1]!,
-    n[2]! * t[0]! - n[0]! * t[2]!,
-    n[0]! * t[1]! - n[1]! * t[0]!,
-    ...n,
+    t0,
+    t1,
+    t2,
+    n1 * t2 - n2 * t1,
+    n2 * t0 - n0 * t2,
+    n0 * t1 - n1 * t0,
+    n0,
+    n1,
+    n2,
   ];
 }
 
@@ -497,18 +544,19 @@ function adopt(
       }
   while (open.length !== 0) {
     const rest: number[] = [];
-    for (const t of open) {
-      const ids: number[] = [0, 1, 2].map(
-        (k: number): number => physical[corners[3 * t + k]!]!,
-      );
-      const id: number | undefined = ids.find((entry: number): boolean =>
-        touching.has(entry),
-      );
-      if (id === undefined) rest.push(t);
+    for (let i: number = 0; i < open.length; ++i) {
+      const t: number = open[i]!;
+      const id0: number = physical[corners[3 * t]!]!;
+      const id1: number = physical[corners[3 * t + 1]!]!;
+      const id2: number = physical[corners[3 * t + 2]!]!;
+      const adopted: number | undefined =
+        touching.get(id0) ?? touching.get(id1) ?? touching.get(id2);
+      if (adopted === undefined) rest.push(t);
       else {
-        chart[t] = touching.get(id)!;
-        for (const entry of ids)
-          if (!touching.has(entry)) touching.set(entry, chart[t]!);
+        chart[t] = adopted;
+        if (!touching.has(id0)) touching.set(id0, adopted);
+        if (!touching.has(id1)) touching.set(id1, adopted);
+        if (!touching.has(id2)) touching.set(id2, adopted);
       }
     }
     if (rest.length === open.length)

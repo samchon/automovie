@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -72,7 +73,7 @@ export function preparePersonBearing(
     const fail = (kind: string, reason: string) => motionFailure("motion.bearPerson", kind, row.action,
       "matching independent participants with ordered bearing intervals", reason);
     if (partners.borne !== row.performer || partners.bearer === partners.borne ||
-        !(row.interval.start === from && from <= start && start < end && end <= to && to === row.interval.end))
+        row.interval.start !== from || from > start || start >= end || end > to || to !== row.interval.end)
       return fail("timing", "The coupling is incomplete, self-referential or out of order.");
     if (partners.second || secondKey || extra || down)
       return fail("service", "A multiple bearer, additional load or prescribed landing needs a separate solve.");
@@ -272,7 +273,7 @@ export function preparePersonBearing(
         consider({ ...chosen, phased: true, bearerArmPower: 2 });
         // Test each independent freedom against both bodies. A change
         // that clears one pair can introduce a deeper collision elsewhere.
-        while (best.depth > limit && Number.isFinite(best.depth)) {
+        while (best.depth > limit && !AutoMovieGeometryMath.overflowsBinary64(best.depth)) {
           const prior = chosen;
           const depth = best.depth;
           const distance = (depth - limit + Film.FILM_REFINEMENT) / Math.sin(Math.PI * best.s);

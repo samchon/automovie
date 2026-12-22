@@ -6,24 +6,25 @@ export function gatedLoudness(blocks: readonly number[]): number | null {
   function loudness(energy: number): number {
     return energy <= 0 ? -Infinity : -0.691 + 10 * Math.log10(energy);
   }
-  function mean(energies: readonly number[]): number {
-    return (
-      energies.reduce(
-        (sum: number, energy: number): number => sum + energy,
-        0,
-      ) / energies.length
-    );
+  const absolute: number[] = [];
+  let absSum: number = 0;
+  for (let i: number = 0; i < blocks.length; ++i) {
+    const energy: number = blocks[i]!;
+    if (loudness(energy) >= -70) {
+      absolute.push(energy);
+      absSum += energy;
+    }
   }
-  const absolute: number[] = blocks.filter(
-    (energy: number): boolean => loudness(energy) >= -70,
-  );
   if (absolute.length === 0) return null;
-  const relative: number = loudness(mean(absolute)) - 10;
-  return loudness(
-    mean(
-      absolute.filter(
-        (energy: number): boolean => loudness(energy) >= relative,
-      ),
-    ),
-  );
+  const relative: number = loudness(absSum / absolute.length) - 10;
+  let relSum: number = 0;
+  let relCount: number = 0;
+  for (let i: number = 0; i < absolute.length; ++i) {
+    const energy: number = absolute[i]!;
+    if (loudness(energy) >= relative) {
+      relSum += energy;
+      ++relCount;
+    }
+  }
+  return loudness(relSum / relCount);
 }

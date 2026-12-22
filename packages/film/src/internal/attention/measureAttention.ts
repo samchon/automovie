@@ -19,9 +19,8 @@ export function measureAttention(
   const step: number = 0.25;
   const limit: number = 1.5;
   const speed: number = 0.03;
-  if (!(Number.isFinite(start) && Number.isFinite(end) && start <= end &&
-    start >= performance.interval.start && end <= performance.interval.end &&
-    Number.isSafeInteger(Math.ceil((end - start) / step))))
+  if (start > end || start < performance.interval.start || end > performance.interval.end ||
+    !Number.isSafeInteger(Math.ceil((end - start) / step)))
     return refuse("film.attention", "clock", ["interval"], { start, end }, "An addressable performance interval",
       "The requested sampling window is invalid.", "Select ordered film seconds within the retained performance.");
 
@@ -33,7 +32,7 @@ export function measureAttention(
   for (const [i, hold] of (holds ?? []).entries()) {
     const track: IAttentionTrack | undefined = tracks.get(hold.subject);
     if (!track) continue;
-    if (!(Number.isFinite(hold.start) && Number.isFinite(hold.end) && hold.start < hold.end))
+    if (hold.start >= hold.end)
       return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
         "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
     if (hold.end > start && hold.start < end) track.holds.push(hold);

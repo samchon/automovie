@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieSolverTermination } from "./AutoMovieSolverTermination";
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieCompilerFinding } from "./IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
@@ -7,6 +9,7 @@ import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
 import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
+import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 
 /** An unrealized performer or entity action, or a finding about its motion. */
@@ -50,6 +53,12 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
   /** Solver termination that prevented a trajectory refinement. */
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 
+  /** Typed solver stop class. Only `infeasible` proves no solution exists. */
+  readonly termination?: AutoMovieSolverTermination;
+
+  /** Measured residual, constraint slack and solver counts at the stop. */
+  readonly witness?: IAutoMovieSolverWitness;
+
   /**
    * The nearest path a repair tried, where it came nearer than the refused
    * path that `value` and `reason` read. Neither path was admitted.
@@ -86,6 +95,18 @@ export namespace IAutoMovieMotionError {
 
     /** What the trial still breaks. */
     readonly reason: string;
+
+    /** Film second where the trial failed, when timed. */
+    readonly filmSecond?: number;
+
+    /** Named task or invariant that limited the trial. */
+    readonly task?: string;
+
+    /** Witness point in world metres, when positional. */
+    readonly point?: IAutoMovieVector3;
+
+    /** Full measured residual and constraint slack of the trial. */
+    readonly witness?: IAutoMovieSolverWitness;
   }
 
   /**

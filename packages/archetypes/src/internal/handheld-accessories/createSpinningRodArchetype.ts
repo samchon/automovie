@@ -151,6 +151,7 @@ export function createSpinningRodArchetype(
       {
         id: "handle",
         kind: "handle",
+        symmetry: "round",
         at: {
           part: "knob",
           axes: "model",

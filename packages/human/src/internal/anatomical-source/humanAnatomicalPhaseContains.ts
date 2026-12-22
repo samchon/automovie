@@ -8,7 +8,6 @@ export function humanAnatomicalPhaseContains(
   domain: IHumanLoftDomain,
   angle: number,
 ): boolean {
-  if (!Number.isFinite(angle)) return false;
   const { phase, orientation }: IHumanLoftDomain = domain;
   const turn: number = 2 * Math.PI;
   const arc: number = orientation * (phase[1] - phase[0]);

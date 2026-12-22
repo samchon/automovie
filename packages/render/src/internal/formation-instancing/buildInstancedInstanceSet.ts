@@ -29,7 +29,6 @@ import type { IInstanceRepresentation } from "./IInstanceRepresentation";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { boundsRadius } from "./boundsRadius";
-import { instanceMatrix } from "./instanceMatrix";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -112,6 +111,10 @@ export function buildInstancedInstanceSet(
       );
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
         AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(input.instanceSet);
+      const scratchMatrix: THREE.Matrix4 = new THREE.Matrix4();
+      const scratchPos: THREE.Vector3 = new THREE.Vector3();
+      const scratchQuat: THREE.Quaternion = new THREE.Quaternion();
+      const scratchScale: THREE.Vector3 = new THREE.Vector3();
       const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
           // One pass admits each visible slot and assigns it to its prototype,
@@ -126,11 +129,7 @@ export function buildInstancedInstanceSet(
             // Compare signs without overflowing a determinant product.
             const { x, y, z } = slot.scale3;
             const reflected: boolean = ((x < 0) !== (y < 0)) !== (z < 0);
-            if (
-              !reflected &&
-              x !== 0 && y !== 0 && z !== 0 &&
-              Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
-            ) {
+            if (!reflected && x !== 0 && y !== 0 && z !== 0) {
               const members: IAutoMovieInstanceSlot[] | undefined = assigned.get(slot.prototype);
               if (members === undefined) assigned.set(slot.prototype, [slot]);
               else members.push(slot);
@@ -174,14 +173,20 @@ export function buildInstancedInstanceSet(
                 const traitValues: Float32Array[] = traitNames.map(
                   (): Float32Array => new Float32Array(count),
                 );
-                for (const [index, slot] of selectedSlots.entries()) {
+                for (let index: number = 0; index < count; ++index) {
+                  const slot: IAutoMovieInstanceSlot = selectedSlots[index]!;
                   slotIndices[index] = slot.slot;
                   if (explicit !== undefined)
                     explicit[index] = transforms![slot.slot]!.id;
                   // Every declared trait is regenerated for every slot, so a
                   // declared name always names a value on the slot it came from.
-                  for (const [traitIndex, traitName] of traitNames.entries())
-                    traitValues[traitIndex]![index] = slot.traits[traitName]!;
+                  for (
+                    let traitIndex: number = 0;
+                    traitIndex < traitNames.length;
+                    ++traitIndex
+                  )
+                    traitValues[traitIndex]![index] =
+                      slot.traits[traitNames[traitIndex]!]!;
                 }
                 let first: THREE.InstancedMesh | undefined;
                 const tiers: Map<
@@ -265,36 +270,55 @@ export function buildInstancedInstanceSet(
                     continue;
                   }
                   first = mesh;
-                  selectedSlots.forEach(
-                    (slot: IAutoMovieInstanceSlot, index: number): void => {
-                      mesh.setMatrixAt(
-                        index,
-                        instanceMatrix(slot, input.instanceSet.anchor),
-                      );
-                      // A palette entry is an sRGB swatch, so it is decoded here by the
-                      // engine's own transfer function rather than by handing the string
-                      // to `THREE.Color`. Both decodes agree to every bit this attribute
-                      // can hold, but three's runs only while the global
-                      // `ColorManagement.enabled` is true, and a host that switches it
-                      // off would silently brighten every instanced set while materials
-                      // built from an `IAutoMovieColor` triple stayed where they were.
-                      // Decoding explicitly is also what makes the two authoring paths
-                      // one conversion: the builder decodes a model palette with this
-                      // same function on its way into `baseColor`.
-                      let paint: THREE.Color | undefined = paletteColors.get(
-                        slot.palette,
-                      );
-                      if (paint === undefined) {
-                        const linear: IAutoMovieColor =
-                          AutoMovieGeometryMath.srgbHexToLinearColor(
-                            slot.palette,
-                          );
-                        paint = new THREE.Color(linear.r, linear.g, linear.b);
-                        paletteColors.set(slot.palette, paint);
-                      }
-                      mesh.setColorAt(index, paint);
-                    },
-                  );
+                  const anchor: typeof input.instanceSet.anchor =
+                    input.instanceSet.anchor;
+                  for (let index: number = 0; index < count; ++index) {
+                    const slot: IAutoMovieInstanceSlot = selectedSlots[index]!;
+                    scratchPos.set(
+                      slot.position.x - anchor.x,
+                      slot.position.y - anchor.y,
+                      slot.position.z - anchor.z,
+                    );
+                    scratchQuat.set(
+                      slot.rotation.x,
+                      slot.rotation.y,
+                      slot.rotation.z,
+                      slot.rotation.w,
+                    );
+                    scratchScale.set(
+                      slot.scale3.x,
+                      slot.scale3.y,
+                      slot.scale3.z,
+                    );
+                    scratchMatrix.compose(
+                      scratchPos,
+                      scratchQuat,
+                      scratchScale,
+                    );
+                    mesh.setMatrixAt(index, scratchMatrix);
+                    // A palette entry is an sRGB swatch, so it is decoded here by the
+                    // engine's own transfer function rather than by handing the string
+                    // to `THREE.Color`. Both decodes agree to every bit this attribute
+                    // can hold, but three's runs only while the global
+                    // `ColorManagement.enabled` is true, and a host that switches it
+                    // off would silently brighten every instanced set while materials
+                    // built from an `IAutoMovieColor` triple stayed where they were.
+                    // Decoding explicitly is also what makes the two authoring paths
+                    // one conversion: the builder decodes a model palette with this
+                    // same function on its way into `baseColor`.
+                    let paint: THREE.Color | undefined = paletteColors.get(
+                      slot.palette,
+                    );
+                    if (paint === undefined) {
+                      const linear: IAutoMovieColor =
+                        AutoMovieGeometryMath.srgbHexToLinearColor(
+                          slot.palette,
+                        );
+                      paint = new THREE.Color(linear.r, linear.g, linear.b);
+                      paletteColors.set(slot.palette, paint);
+                    }
+                    mesh.setColorAt(index, paint);
+                  }
                   mesh.instanceMatrix.needsUpdate = true;
                   // A batch is only built for a prototype that owns at least one slot,
                   // so `setColorAt` above has already allocated the color attribute.
@@ -406,7 +430,9 @@ export function buildInstancedInstanceSet(
             throw new Error(
               `Instance set "${input.instanceSet.id}" is disposed.`,
             );
-          stats.visible = { hero: 0, near: 0, far: 0 };
+          stats.visible.hero = 0;
+          stats.visible.near = 0;
+          stats.visible.far = 0;
           stats.culled = 0;
           root.updateWorldMatrix(true, true);
           const view: ReturnType<typeof preparePopulationView> =

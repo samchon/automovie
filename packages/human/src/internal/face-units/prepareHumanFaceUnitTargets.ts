@@ -27,45 +27,86 @@ export function prepareHumanFaceUnitTargets(
   // of joint weights. See docs/sources/mpfb2-face-target-transfer.md.
   // The eyelid strip owns both rims, including vertices in the host
   // chart. Beyond it the harmonic cover gives the complementary share.
-  const pocket: Set<number> = new Set();
-  const spans: Map<number, [number, number]> = new Map();
+  const ownerCount: number = owners.length;
+  // 0 = normal (mobility 1), 1 = zero-mobility (pocket / eye globe), 2 = band
+  const ownerKind: Uint8Array = new Uint8Array(ownerCount);
+  const bandMin: Float64Array = new Float64Array(ownerCount).fill(Infinity);
+  const bandMax: Float64Array = new Float64Array(ownerCount).fill(-Infinity);
+  let hasPocketOrEye: boolean = false;
+  let hasBand: boolean = false;
   for (const name of ["eye.pocket", "eye.pocket.mirror"]) {
     const owner: number = owners.indexOf(name);
-    if (owner >= 0) pocket.add(owner);
+    if (owner >= 0) {
+      ownerKind[owner] = 1;
+      hasPocketOrEye = true;
+    }
     const band: number = owners.indexOf(humanEyelidPortBand(name));
-    if (band >= 0) spans.set(band, [Infinity, -Infinity]);
+    if (band >= 0) {
+      ownerKind[band] = 2;
+      hasBand = true;
+    }
   }
+  const leftEyeOwner: number = owners.indexOf("eye.left");
+  if (leftEyeOwner >= 0) {
+    ownerKind[leftEyeOwner] = 1;
+    hasPocketOrEye = true;
+  }
+  const rightEyeOwner: number = owners.indexOf("eye.right");
+  if (rightEyeOwner >= 0) {
+    ownerKind[rightEyeOwner] = 1;
+    hasPocketOrEye = true;
+  }
+  const hasInfluence: boolean = influence !== undefined && influence.size > 0;
   let binding: IHumanFaceUnitsBinding = region.binding;
-  if (pocket.size || influence?.size || owners.includes("eye.left") || owners.includes("eye.right")) {
+  if (hasPocketOrEye || hasInfluence) {
+    const vCount: number = vertices.length;
     // Unbound ports have no indexed cover. Their equally spaced interior
     // stations start at L / rows and end at L - L / rows. The quintic
     // joins the host and pocket with two vanishing derivatives.
-    if (spans.size)
-      for (const v of vertices) {
-        const range: [number, number] | undefined = spans.get(
-          coordinates[3 * v]!,
-        );
-        if (range === undefined || influence?.has(v)) continue;
-        const station: number = coordinates[3 * v + 1]!;
-        range[0] = Math.min(range[0], station);
-        range[1] = Math.max(range[1], station);
-      }
-    const mobility: Float64Array = Float64Array.from(
-      vertices,
-      (v: number): number => {
+    if (hasBand) {
+      for (let i: number = 0; i < vCount; ++i) {
+        const v: number = vertices[i]!;
         const owner: number = coordinates[3 * v]!;
-        if (pocket.has(owner)) return 0;
-        const bound: number | undefined = influence?.get(v);
-        if (bound !== undefined) return 1 - bound;
-        // The generated chart continues behind the shelf. Only its indexed
-        // outer rows can take a complementary share of donor motion.
-        const ownerName: string = owners[owner]!;
-        if (ownerName === "eye.left" || ownerName === "eye.right") return 0;
-        const range: [number, number] | undefined = spans.get(owner);
-        if (range === undefined) return 1;
-        return 1 - smoothstep5(coordinates[3 * v + 1]! / (range[0] + range[1]));
-      },
-    );
+        if (ownerKind[owner] !== 2) continue;
+        if (hasInfluence && influence!.has(v)) continue;
+        const station: number = coordinates[3 * v + 1]!;
+        if (station < bandMin[owner]!) bandMin[owner] = station;
+        if (station > bandMax[owner]!) bandMax[owner] = station;
+      }
+    }
+    const bandDenom: Float64Array = new Float64Array(ownerCount);
+    if (hasBand) {
+      for (let o: number = 0; o < ownerCount; ++o) {
+        if (ownerKind[o] === 2) bandDenom[o] = bandMin[o]! + bandMax[o]!;
+      }
+    }
+    const mobility: Float64Array = new Float64Array(vCount);
+    for (let i: number = 0; i < vCount; ++i) {
+      const v: number = vertices[i]!;
+      const cOff: number = 3 * v;
+      const owner: number = coordinates[cOff]!;
+      const kind: number = ownerKind[owner]!;
+      if (kind === 1 && (owners[owner] === "eye.pocket" || owners[owner] === "eye.pocket.mirror")) {
+        mobility[i] = 0;
+        continue;
+      }
+      if (hasInfluence) {
+        const bound: number | undefined = influence!.get(v);
+        if (bound !== undefined) {
+          mobility[i] = 1 - bound;
+          continue;
+        }
+      }
+      // The generated chart continues behind the shelf. Only its indexed
+      // outer rows can take a complementary share of donor motion.
+      if (kind === 1) {
+        mobility[i] = 0;
+      } else if (kind === 2) {
+        mobility[i] = 1 - smoothstep5(coordinates[cOff + 1]! / bandDenom[owner]!);
+      } else {
+        mobility[i] = 1;
+      }
+    }
     binding = { ...binding, mobility };
   }
   return carryHumanFaceUnits(

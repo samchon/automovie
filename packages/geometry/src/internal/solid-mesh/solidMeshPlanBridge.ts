@@ -52,9 +52,11 @@ export function solidMeshPlanBridge(
 ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment, IAutoMovieGeometryError, null> {
   /** A bridge candidate with its squared metric length. */
   type Ranked = { candidate: IAutoMovieSolidMeshConstraints.ISegment; length: number };
+  const hasOccupied: boolean = occupied !== undefined && occupied.size > 0;
   /** Whether a pair already holds a prior edge, which no bridge may reuse. */
   function taken(a: number, b: number): boolean {
-    return occupied?.has(`${Math.min(a, b)}/${Math.max(a, b)}`) === true;
+    if (!hasOccupied) return false;
+    return occupied!.has(a < b ? `${a}/${b}` : `${b}/${a}`);
   }
   const selectedVerts: readonly number[] = boundaries[selected]!.walk.vertices;
   const selectedU: Float64Array = new Float64Array(selectedVerts.length);
@@ -89,6 +91,7 @@ export function solidMeshPlanBridge(
   /** Find row minima, or collect untested candidates before the visible bound. */
   function scan(shorter?: Ranked[], bound?: Ranked): void {
     const span: number = period ?? 0;
+    const halfPeriod: number = span / 2;
     const sCount: number = selectedVerts.length;
     for (let i: number = 0; i < sCount; ++i) {
       const a: number = selectedVerts[i]!;
@@ -115,7 +118,7 @@ export function solidMeshPlanBridge(
         const turnEnd: number = period === undefined ? 0 : nearest + 1;
         for (let turn: number = turnStart; turn <= turnEnd; ++turn) {
           const phase: number = lastV + turn * span;
-          if (period !== undefined && Math.abs(phase - firstV) > period / 2)
+          if (period !== undefined && Math.abs(phase - firstV) > halfPeriod)
             continue;
           const dv: number = scale * (phase - firstV);
           const length: number = duSq + dv * dv;
@@ -127,7 +130,7 @@ export function solidMeshPlanBridge(
             best.candidate.turn === turn
           )
             continue;
-          if (taken(a, b)) continue;
+          if (hasOccupied && taken(a, b)) continue;
           const ranked: Ranked = { candidate: { a, b, turn }, length };
           if (shorter === undefined) limit = ranked;
           else shorter.push(ranked);

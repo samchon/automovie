@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
@@ -32,7 +33,7 @@ import { readBufferAttribute } from "./readBufferAttribute";
  * @param positions New rest positions in source vertex order.
  * @param normals New rest normals in source vertex order, or null to recompute.
  * @param owned The instance's owned geometries; detached clones join it.
- * @param normalScratch Optional reusable geometry that keeps the part's shading buffers across updates.
+ * @param normalScratch Optional reusable Float32Array that keeps the part's derived normals across updates.
  * @param stats Optional deterministic work and upload-byte accumulator.
  * @param workspace Optional per-instance upload-state workspace enabling safe partial VBO ranges.
  * @returns The rest normals written, for the contact write base.
@@ -42,13 +43,13 @@ export function writeRestShapeGeometry(
   positions: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   owned: THREE.BufferGeometry[],
-  normalScratch?: THREE.BufferGeometry,
+  normalScratch?: Float32Array,
   stats?: IShapeRestWriteStats,
   workspace?: IShapeRestWriteWorkspace,
 ): ArrayLike<number> {
   if (stats !== undefined && normals === null) stats.normalRecomputeParts += 1;
   const resolved: ArrayLike<number> =
-    normals ?? shadeRest(positions, part.indices, part.vertices, normalScratch);
+    normals ?? shadeRest(positions, part.indices, normalScratch);
   let anyPieceChanged: boolean = false;
   for (const piece of part.pieces) {
     const newlyDetached: boolean = piece.mesh.geometry === piece.geometry;
@@ -283,27 +284,23 @@ function ownPieceGeometry(
 }
 
 /**
- * Shade the new rest positions as an unsplit geometry draws them. The
- * positions narrow to binary32 as an upload does, and the topology is fixed
- * for the part, so the scratch keeps one index and refills its buffers.
+ * Delegate rest-shape normal derivation to `@automovie/geometry`
+ * (`deriveAreaWeightedNormals32`) over binary32-narrowed positions, keeping
+ * 0-ULP parity with fresh scene preparation and glTF export while reusing
+ * optional caller-owned buffers when provided.
  */
 function shadeRest(
   positions: ArrayLike<number>,
   indices: ArrayLike<number> | null,
-  count: number,
-  scratch: THREE.BufferGeometry = new THREE.BufferGeometry(),
+  out?: Float32Array,
 ): Float32Array {
-  let position:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = scratch.getAttribute("position");
-  if (position === undefined || !isBufferAttribute(position)) {
-    position = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
-    scratch.setAttribute("position", position);
-    if (indices !== null)
-      scratch.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
-  }
-  (position.array as Float32Array).set(positions);
-  scratch.computeVertexNormals();
-  return scratch.getAttribute("normal").array as Float32Array;
+  const narrowed: Float32Array =
+    positions instanceof Float32Array
+      ? positions
+      : Float32Array.from(positions);
+  return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
+    narrowed,
+    indices,
+    out,
+  );
 }

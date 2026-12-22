@@ -7,6 +7,8 @@ description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 
 User orders, including those the supervisor relays, briefs, applicable instructions and the methods they prescribe bind every agent. Each owner decides only what they leave open and changes a method only under the [workflow](../development/workflow.md#prescribed-methods). Every subagent stops after its [final report](worker.md#final-report).
 
+The scaffold ships [Continuing](continuing.md) to productions. Never edit its text; follow [scaffold prompting](../scaffold-prompting/SKILL.md) if its packaging changes.
+
 | Role | Read |
 | --- | --- |
 | Supervisor | [Assign work and verify delivery](supervisor.md) |

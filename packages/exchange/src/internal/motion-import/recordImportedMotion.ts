@@ -37,7 +37,7 @@ export function recordImportedMotion(
     );
   return {
     key: AutoMovieGeometryPicture.digestAutoMovieBytes(
-      Uint8Array.from(
+      new Uint8Array(
         AutoMovieGeometryPicture.utf8Bytes(
           AutoMovieGeometryCanonicalJson.canonicalize({
             version: IMPORTED_MOTION_VERSION,

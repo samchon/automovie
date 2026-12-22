@@ -5,7 +5,7 @@ export const HUMAN_F1_PLACING_CHAIN: IAutoMovieHumanSegmentJoint[] = [
   {
     name: "pelvis",
     parent: null,
-    offset: [25.37, 904.79, 0],
+    offset: [25.37, 903.99, 0],
     rotation: [
       [1, 0, 0],
       [0, 1, 0],
@@ -15,7 +15,7 @@ export const HUMAN_F1_PLACING_CHAIN: IAutoMovieHumanSegmentJoint[] = [
   {
     name: "thorax",
     parent: "pelvis",
-    offset: [17.779999999999998, 510.71000000000004, 0],
+    offset: [17.779999999999998, 508.76, 0],
     rotation: [
       [1, 0, 0],
       [0, 1, 0],
@@ -25,7 +25,7 @@ export const HUMAN_F1_PLACING_CHAIN: IAutoMovieHumanSegmentJoint[] = [
   {
     name: "head",
     parent: "thorax",
-    offset: [-21.599999999999998, 147.5, 0],
+    offset: [-21.599999999999998, 147.3, 0],
     rotation: [
       [1, 0, 0],
       [0, 1, 0],
@@ -35,7 +35,7 @@ export const HUMAN_F1_PLACING_CHAIN: IAutoMovieHumanSegmentJoint[] = [
   {
     name: "ear",
     parent: "head",
-    offset: [0, 0, 73.44],
+    offset: [0, -1, 74.04],
     rotation: [
       [0.8024140353476921, -0.21192360402691973, 0.5578710441789156],
       [0.3104783822632613, 0.9465920979869081, -0.08698605736514083],
@@ -75,7 +75,7 @@ export const HUMAN_F1_PLACING_CHAIN: IAutoMovieHumanSegmentJoint[] = [
   {
     name: "breast",
     parent: "thorax",
-    offset: [83.6537255903163, -154.30280474398978, 70.3985610212542],
+    offset: [83.1037255903163, -154.30280474398978, 70.3985610212542],
     rotation: [
       [0.9801241863438762, -0.09145547593996267, -0.17604679850639024],
       [0.09290650853366966, 0.9956748368177653, 0],

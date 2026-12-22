@@ -31,9 +31,14 @@ const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 function joint(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, name: Bone): Vector | undefined {
   const local = actor.bones?.[Index[name]];
-  if (local) return Rigid.preparePoint(actor.root)(local.worldPosition);
-  return actor.frames.find((row) => row.type === "joint" &&
-    row.path.length === 1 && row.path[0] === name)?.world.translation;
+  if (local) return V.add(actor.root.position, Q.rotateVector(actor.root.rotation, local.worldPosition));
+  const frames = actor.frames;
+  for (let i = 0; i < frames.length; ++i) {
+    const row = frames[i]!;
+    if (row.type === "joint" && row.path.length === 1 && row.path[0] === name)
+      return row.world.translation;
+  }
+  return undefined;
 }
 
 function extended(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, line: Frame, target: Extract<Target, { type: "extended" }>): Result {

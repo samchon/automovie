@@ -17,7 +17,7 @@ export function cutSide(
     const { from, to } = span;
     const low: number = Math.min(from, to);
     const high: number = Math.max(from, to);
-    if (!(low >= 0 && low < high && high <= 1) || run.edge.opening !== undefined)
+    if (low < 0 || low >= high || high > 1 || run.edge.opening !== undefined)
       throw new RangeError(`Invalid sewing interval on ${span.edge}`);
     run.covered.push([low, high]);
     const start: number = length;
@@ -34,6 +34,6 @@ export function cutSide(
     }
     breaks.push(start, length);
   }
-  if (!(length > 0)) throw new RangeError("Empty seam");
+  if (length <= 0) throw new RangeError("Empty seam");
   return { length, spans: parts, breaks, marks };
 }

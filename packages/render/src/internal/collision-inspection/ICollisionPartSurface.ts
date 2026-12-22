@@ -1,6 +1,7 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
+import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 
 /**
  * A lazily posed surface and the part of it a collision part owns.
@@ -25,4 +26,7 @@ export interface ICollisionPartSurface {
    * reads the live scene, which must stand at the collected instant.
    */
   snapshot?: true;
+
+  /** Immutable rigid snapshot attached when `read` comes from one rigid placement. */
+  readonly rigidSnapshot?: IRigidSurfaceSnapshot;
 }

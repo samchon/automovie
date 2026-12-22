@@ -48,16 +48,23 @@ export function prepareHandKeys(
       root, entered, selected);
     if (!track) return motionFailure("motion.hand", "timing", start, "strictly ordered hand instants",
       "A key or a boundary is missing or out of order.", ["keys"]);
-    for (const [bone, rate] of track.rates) if (!(rate <= Number.MAX_VALUE))
+    // Detect division overflow in digit rate computation.
+    for (const [bone, rate] of track.rates) if (Math.abs(rate) === Infinity)
       return motionFailure("motion.hand", "range", bone, "representable digit motion",
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
   }
+  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const distinct = (a: string, b: string): boolean => {
+    const ta = times.get(a);
+    const tb = times.get(b);
+    return ta !== undefined && tb !== undefined ? ta !== tb : a !== b;
+  };
   if (part.type === "strike") {
     const pose = handPreset(chain, "fist");
-    const keys = start === part.props.time ? [] : [key(start, {}, true)];
+    const keys = !distinct(start, part.props.time) ? [] : [key(start, {}, true)];
     keys.push(key(part.props.time, pose, true));
-    if (part.props.end && part.props.end !== part.props.time) keys.push(key(part.props.end, pose, true));
+    if (part.props.end && distinct(part.props.end, part.props.time)) keys.push(key(part.props.end, pose, true));
     return bind(keys, Object.values(chain).flat());
   }
   if (part.type === "reachArm") {
@@ -70,10 +77,10 @@ export function prepareHandKeys(
         "The hand shape needs a different digit track.", ["shape"]);
     const pose = handPreset(chain, shape);
     const release = last.end ?? back ?? "end";
-    const keys = start === first.start ? [] : [key(start, {}, true)];
+    const keys = !distinct(start, first.start) ? [] : [key(start, {}, true)];
     keys.push(key(first.start, pose, true));
-    if (first.start !== release) keys.push(key(release, pose, true));
-    if (back && back !== release) keys.push(key(back, {}, true));
+    if (distinct(first.start, release)) keys.push(key(release, pose, true));
+    if (back && distinct(back, release)) keys.push(key(back, {}, true));
     return bind(keys, Object.values(chain).flat());
   }
   if (part.type === "handShape") {

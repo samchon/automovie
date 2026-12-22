@@ -11,8 +11,9 @@ export function evaluateRecoveryConic(
   arc: IAutoMovieRegisteredConicArc,
   u: number,
 ): Readonly<AutoMovieVector2Tuple> {
-  const a: number = (1 - u) ** 2;
-  const b: number = 2 * arc.weight * u * (1 - u);
+  const omU: number = 1 - u;
+  const a: number = omU * omU;
+  const b: number = 2 * arc.weight * u * omU;
   const c: number = u * u;
   const denominator: number = a + b + c;
   return [

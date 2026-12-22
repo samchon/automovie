@@ -12,9 +12,12 @@ import { AutoMoviePhysicsInspection, AutoMoviePhysicsPhysicalAirOperations as Ai
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
 import { prepareClip } from "../internal/clip/prepareClip";
+import { prepareClothExchange } from "../internal/cloth-exchange/prepareClothExchange";
 import { presentation } from "../internal/effect-runtime/presentation";
+import { prepareGarmentInspection } from "../internal/garment-inspection/prepareGarmentInspection";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
+import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
 import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
@@ -46,7 +49,7 @@ export namespace AutoMovieKinematicsMotion {
     const bindPerformance = installPerformance(registry, clock);
     const bindSimulation = installSimulation(registry);
     return (request) => {
-      const { diagnostic, ...performance } = bindPerformance(request);
+      const { diagnostic, performers, ...performance } = bindPerformance(request);
       const { simulate, simulation } = bindSimulation(request);
       return {
         inspection: { ...AutoMoviePhysicsInspection, simulation },
@@ -58,6 +61,9 @@ export namespace AutoMovieKinematicsMotion {
         ballistic,
         harmonicRelease,
         prepareEntityDraw,
+        certifyTrackClearance,
+        prepareClothExchange,
+        prepareGarmentInspection,
         freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         pinStance,
         garment,
@@ -72,7 +78,7 @@ export namespace AutoMovieKinematicsMotion {
         ...performance,
         prepare: diagnostic,
         ...installRecording(request, performance.prepare),
-        ...installAudit(performance),
+        ...installAudit({ prepare: performance.prepare, performers }),
         judge(source, condition) {
           if (movements(source)) return judgeCondition(null, source.flatMap((row) => row.bodies), condition);
           const reader = performance.prepare(source);

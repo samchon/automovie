@@ -6,13 +6,14 @@ import type {
   IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-import { Mesh, Object3D, type Vector3 } from "three";
+import { Mesh, Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraRayScene } from "./ICameraRayScene";
+import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
@@ -182,10 +183,14 @@ export function observeRequirements(
       targetBounds ?? prepared?.bounds;
     // Both passes read the same placed mesh before any other observation.
     // Custom vertex readers ignore this cache and retain their read order.
-    let placedVertices: Map<number, Vector3> | undefined;
+    let placedVertices: ICameraWorldVertexCache | undefined;
     const shareVertices: Parameters<typeof measureCameraNearClip>[1] =
       grade === "crosses-side" && meshes?.length === 1
-        ? (): Map<number, Vector3> => (placedVertices ??= new Map())
+        ? (vertexCount?: number): ICameraWorldVertexCache =>
+            (placedVertices ??= {
+              coords: new Float64Array((vertexCount ?? 0) * 3),
+              seen: new Uint8Array(vertexCount ?? 0),
+            })
         : undefined;
     const clip: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearClipClear | AutoMovieRenderInspectionCamera.INearClipClipped, IAutoMovieNearClipError, null> =
       measureCameraNearClip(

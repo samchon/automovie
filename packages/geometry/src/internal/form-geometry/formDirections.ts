@@ -17,8 +17,8 @@ export function formDirections(
   const { from, to, segments } = arc;
   const span: number = to - from;
   const step: number = span / segments;
-  if (!(Number.isSafeInteger(segments) && segments > 0 &&
-    span <= 360 && step > 0 && step < 180))
+  if (!Number.isSafeInteger(segments) || segments <= 0 ||
+    span > 360 || step <= 0 || step >= 180)
     return refuseGeometry("construction", "Each sector must span less than half a turn and the arc at most one turn.", {
       path: "$input.arc", value: arc,
     });
@@ -32,13 +32,13 @@ export function formDirections(
     const x: number = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians) * scale;
     const y: number = angle % 180 === 0 ? 0 : Math.sin(radians) * scale;
     const previous: IAutoMovieProfilePoint | undefined = points[k - 1];
-    if (previous && !(previous.x * y > previous.y * x))
+    if (previous && previous.x * y <= previous.y * x)
       return refuseGeometry("construction", "Sector directions collapse or reverse at this angular resolution.", {
         path: "$input.arc", value: arc,
       });
     points.push({ x, y });
   }
-  if (span === 360 && !(points[count - 1]!.x * points[0]!.y > points[count - 1]!.y * points[0]!.x))
+  if (span === 360 && points[count - 1]!.x * points[0]!.y <= points[count - 1]!.y * points[0]!.x)
     return refuseGeometry("construction", "Closing sector collapses or reverses.", {
       path: "$input.arc", value: arc,
     });

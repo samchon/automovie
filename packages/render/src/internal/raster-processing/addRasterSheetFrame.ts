@@ -25,68 +25,99 @@ export function addRasterSheetFrame(
   const left: number = (sheet.count % sheet.columns) * sheet.cellWidth;
   const top: number =
     Math.floor(sheet.count / sheet.columns) * (sheet.cellHeight + sheet.strip);
-  const cell: IAutoMovieRasterImage = {
-    width: sheet.cellWidth,
-    height: sheet.cellHeight,
-    pixels: new Uint8ClampedArray(sheet.cellWidth * sheet.cellHeight * 4),
-  };
-  if (sheet.reduction === "nearest") {
-    for (let y: number = 0; y < sheet.cellHeight; y++) {
-      const syRow: number =
-        Math.floor(((y + 0.5) * frame.height) / sheet.cellHeight) * frame.width;
-      const targetRow: number = y * sheet.cellWidth * 4;
-      for (let x: number = 0; x < sheet.cellWidth; x++) {
-        const target: number = targetRow + x * 4;
-        const source: number =
-          (syRow + Math.floor(((x + 0.5) * frame.width) / sheet.cellWidth)) * 4;
-        cell.pixels[target] = frame.pixels[source]!;
-        cell.pixels[target + 1] = frame.pixels[source + 1]!;
-        cell.pixels[target + 2] = frame.pixels[source + 2]!;
-        cell.pixels[target + 3] = 255;
+  const cellWidth: number = sheet.cellWidth;
+  const cellHeight: number = sheet.cellHeight;
+  const sheetWidth: number = sheet.sheet.width;
+  const sheetPixels: Uint8ClampedArray = sheet.sheet.pixels;
+  const frameWidth: number = frame.width;
+  const frameHeight: number = frame.height;
+  const framePixels: Uint8ClampedArray = frame.pixels;
+
+  if (frameWidth === cellWidth && frameHeight === cellHeight) {
+    for (let y: number = 0; y < cellHeight; ++y) {
+      let source: number = y * frameWidth * 4;
+      let target: number = ((top + y) * sheetWidth + left) * 4;
+      const end: number = source + frameWidth * 4;
+      while (source < end) {
+        sheetPixels[target] = framePixels[source]!;
+        sheetPixels[target + 1] = framePixels[source + 1]!;
+        sheetPixels[target + 2] = framePixels[source + 2]!;
+        sheetPixels[target + 3] = 255;
+        source += 4;
+        target += 4;
+      }
+    }
+  } else if (sheet.reduction === "nearest") {
+    const sxOffsets: Int32Array = new Int32Array(cellWidth);
+    for (let x: number = 0; x < cellWidth; ++x)
+      sxOffsets[x] = Math.floor(((x + 0.5) * frameWidth) / cellWidth) * 4;
+    for (let y: number = 0; y < cellHeight; ++y) {
+      const syRowBytes: number =
+        Math.floor(((y + 0.5) * frameHeight) / cellHeight) * frameWidth * 4;
+      let target: number = ((top + y) * sheetWidth + left) * 4;
+      for (let x: number = 0; x < cellWidth; ++x) {
+        const source: number = syRowBytes + sxOffsets[x]!;
+        sheetPixels[target] = framePixels[source]!;
+        sheetPixels[target + 1] = framePixels[source + 1]!;
+        sheetPixels[target + 2] = framePixels[source + 2]!;
+        sheetPixels[target + 3] = 255;
+        target += 4;
       }
     }
   } else {
-    for (let y: number = 0; y < sheet.cellHeight; y++) {
-      const y0: number = Math.floor((y * frame.height) / sheet.cellHeight);
+    const x0Table: Int32Array = new Int32Array(cellWidth);
+    const x1Table: Int32Array = new Int32Array(cellWidth);
+    for (let x: number = 0; x < cellWidth; ++x) {
+      const x0: number = Math.floor((x * frameWidth) / cellWidth);
+      x0Table[x] = x0;
+      x1Table[x] = Math.max(
+        x0 + 1,
+        Math.floor(((x + 1) * frameWidth) / cellWidth),
+      );
+    }
+    const frameStride: number = frameWidth * 4;
+    for (let y: number = 0; y < cellHeight; ++y) {
+      const y0: number = Math.floor((y * frameHeight) / cellHeight);
       const y1: number = Math.max(
         y0 + 1,
-        Math.floor(((y + 1) * frame.height) / sheet.cellHeight),
+        Math.floor(((y + 1) * frameHeight) / cellHeight),
       );
-      const targetRow: number = y * sheet.cellWidth * 4;
-      for (let x: number = 0; x < sheet.cellWidth; x++) {
-        const target: number = targetRow + x * 4;
-        const x0: number = Math.floor((x * frame.width) / sheet.cellWidth);
-        const x1: number = Math.max(
-          x0 + 1,
-          Math.floor(((x + 1) * frame.width) / sheet.cellWidth),
-        );
+      const ySpan: number = y1 - y0;
+      let target: number = ((top + y) * sheetWidth + left) * 4;
+      for (let x: number = 0; x < cellWidth; ++x) {
+        const x0: number = x0Table[x]!;
+        const x1: number = x1Table[x]!;
+        const xSpanBytes: number = (x1 - x0) * 4;
         let r: number = 0;
         let g: number = 0;
         let b: number = 0;
-        for (let sy: number = y0; sy < y1; sy++) {
-          let source: number = (sy * frame.width + x0) * 4;
-          const end: number = source + (x1 - x0) * 4;
+        let rowStart: number = y0 * frameStride + x0 * 4;
+        for (let sy: number = y0; sy < y1; ++sy) {
+          let source: number = rowStart;
+          const end: number = source + xSpanBytes;
           while (source < end) {
-            r += frame.pixels[source]!;
-            g += frame.pixels[source + 1]!;
-            b += frame.pixels[source + 2]!;
+            r += framePixels[source]!;
+            g += framePixels[source + 1]!;
+            b += framePixels[source + 2]!;
             source += 4;
           }
+          rowStart += frameStride;
         }
-        const n: number = (y1 - y0) * (x1 - x0);
-        cell.pixels[target] = r / n;
-        cell.pixels[target + 1] = g / n;
-        cell.pixels[target + 2] = b / n;
-        cell.pixels[target + 3] = 255;
+        const n: number = ySpan * (x1 - x0);
+        sheetPixels[target] = r / n;
+        sheetPixels[target + 1] = g / n;
+        sheetPixels[target + 2] = b / n;
+        sheetPixels[target + 3] = 255;
+        target += 4;
       }
     }
   }
 
   // The caption in a dark strip under the cell, wrapped at the cell's width, one stamp per line.
   const strip: IAutoMovieRasterImage = {
-    width: sheet.cellWidth,
+    width: cellWidth,
     height: sheet.strip,
-    pixels: new Uint8ClampedArray(sheet.cellWidth * sheet.strip * 4),
+    pixels: new Uint8ClampedArray(cellWidth * sheet.strip * 4),
   };
   for (let offset: number = 0; offset < strip.pixels.length; offset += 4) {
     strip.pixels[offset] = 16;
@@ -94,39 +125,36 @@ export function addRasterSheetFrame(
     strip.pixels[offset + 2] = 16;
     strip.pixels[offset + 3] = 255;
   }
-  const scale: number = readRasterSheetScale(sheet.cellHeight);
-  const row: number = sheet.cellWidth * 4;
+  const scale: number = readRasterSheetScale(cellHeight);
+  const row: number = cellWidth * 4;
   const band: IAutoMovieRasterImage = {
-    width: sheet.cellWidth,
+    width: cellWidth,
     height: 9 * scale,
     pixels: new Uint8ClampedArray(row * 9 * scale),
   };
-  wrapRasterSheetCaption(caption, sheet.cellWidth, sheet.cellHeight)
-    .slice(0, sheet.lines)
-    .forEach((line: string, index: number): void => {
-      for (let offset: number = 0; offset < band.pixels.length; offset += 4) {
-        band.pixels[offset] = 16;
-        band.pixels[offset + 1] = 16;
-        band.pixels[offset + 2] = 16;
-        band.pixels[offset + 3] = 255;
-      }
-      stampRasterLabel(band, line, scale);
-      strip.pixels.set(
-        band.pixels.subarray(2 * scale * row, 7 * scale * row),
-        (index * 6 + 2) * scale * row,
-      );
-    });
-  for (const [picture, offset] of [
-    [cell, 0],
-    [strip, sheet.cellHeight],
-  ] as const)
-    for (let y: number = 0; y < picture.height; y++)
-      sheet.sheet.pixels.set(
-        picture.pixels.subarray(
-          y * sheet.cellWidth * 4,
-          (y + 1) * sheet.cellWidth * 4,
-        ),
-        ((top + offset + y) * sheet.sheet.width + left) * 4,
-      );
+  const wrapped: readonly string[] = wrapRasterSheetCaption(
+    caption,
+    cellWidth,
+    cellHeight,
+  );
+  const lineLimit: number = Math.min(wrapped.length, sheet.lines);
+  for (let index: number = 0; index < lineLimit; ++index) {
+    for (let offset: number = 0; offset < band.pixels.length; offset += 4) {
+      band.pixels[offset] = 16;
+      band.pixels[offset + 1] = 16;
+      band.pixels[offset + 2] = 16;
+      band.pixels[offset + 3] = 255;
+    }
+    stampRasterLabel(band, wrapped[index]!, scale);
+    strip.pixels.set(
+      band.pixels.subarray(2 * scale * row, 7 * scale * row),
+      (index * 6 + 2) * scale * row,
+    );
+  }
+  for (let y: number = 0; y < strip.height; ++y)
+    sheetPixels.set(
+      strip.pixels.subarray(y * row, (y + 1) * row),
+      ((top + cellHeight + y) * sheetWidth + left) * 4,
+    );
   sheet.count++;
 }

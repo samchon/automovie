@@ -30,5 +30,6 @@ export function centralProfileWidth(
       width = right - left;
     }
   }
-  return width > 0 && Number.isFinite(width) ? width : null;
+  // Detects arithmetic overflow in the projected foreground run width.
+  return width > 0 && width < Infinity ? width : null;
 }

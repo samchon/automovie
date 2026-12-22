@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocated,
   IAutoMovieMotionFlightImpact as Impact,
@@ -8,11 +8,10 @@ import type {
   IAutoMovieMotionProgramError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import type { IProgramServices } from "../program/IProgramServices";
-import { planeImpact } from "./planeImpact";
 import { prepareArc } from "./prepareArc";
-import { sphereResponse } from "./sphereResponse";
 
 export function prepareFlightLaws(): IProgramServices["evaluate"] {
   interface IContact {
@@ -42,7 +41,7 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
         if (binding?.type !== "flightLaunch" || !("name" in binding)) return null;
         const launch: Launch = binding.value;
         const arc: Flight | null = prepareArc(launch);
-        if (!arc || !(launch.radius > 0 && launch.radius <= Number.MAX_VALUE))
+        if (!arc || launch.radius <= 0 || AutoMovieGeometryMath.overflowsBinary64(launch.radius))
           return { type: law.type, occurrence, value: refuse("launch",
             "A positive radius and a representable trajectory over an ordered interval are required.", launch) };
         launches.set(arc, launch);
@@ -55,7 +54,7 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
         const launch: Launch | undefined = launches.get(source.value.value);
         const binding: ReturnType<typeof input> = input(law.plane);
         if (!launch || binding?.type !== "flightPlane") return null;
-        const hit: Impact | null | string = planeImpact(launch, source.value.value, binding.value);
+        const hit: Impact | null | string = Air.resolvePlaneImpact(launch, source.value.value, binding.value);
         if (typeof hit === "string")
           return { type: law.type, occurrence, value: refuse("plane", hit, binding.value) };
         if (hit) contacts.set(hit, { launch, plane: binding.value });
@@ -71,7 +70,7 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
         const binding: ReturnType<typeof input> = input(law.bounce);
         if (!contact || binding?.type !== "flightBounce") return null;
         const { plane, launch } = contact;
-        const response: ReturnType<typeof sphereResponse> = sphereResponse(
+        const response: ReturnType<typeof Air.resolveSphereImpactResponse> = Air.resolveSphereImpactResponse(
           hit, plane.velocity, launch.radius, binding.value, { x: 0, y: 0, z: 0 },
         );
         if (!response) return { type: law.type, occurrence, value: refuse("bounce",
@@ -84,7 +83,7 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
           ? Math.min(launch.scope.end, start - 2 * outgoing / acceleration) : launch.scope.end;
         const arc: Flight | null = prepareArc({ origin: after.position, velocity: after.velocity,
           gravity: launch.gravity, scope: { start, end } });
-        if (!arc || (start < launch.scope.end && (end === start || !(outgoing > 0))))
+        if (!arc || (start < launch.scope.end && (end === start || outgoing <= 0)))
           return { type: law.type, occurrence, value: refuse("bounce",
             "The outgoing arc has no resolved interval above the plane.", outgoing) };
         return { type: law.type, occurrence, value: { success: true, value: {

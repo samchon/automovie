@@ -22,12 +22,10 @@ export function bindToolDrive(
   path: IDriveInput["path"],
 ): IAutoMovieResult<IToolDrive, IAutoMovieCompilerFinding, null> {
   const { target, time, holdEnd, end, angle, clearance } = props;
-  if (!Number.isFinite(angle))
-    return motionFailure("motion.drive", "range", angle, "a finite turn in degrees",
-      "The fastener turn angle is not finite.", [...path, "angle"]);
-  if (!(clearance >= 0 && Number.isFinite(clearance)))
-    return motionFailure("motion.drive", "range", clearance, "a nonnegative finite clearance in metres",
-      "The tool approach clearance is invalid.", [...path, "clearance"]);
+  if (clearance >= 0) {
+    // Nonnegative clearance.
+  } else return motionFailure("motion.drive", "range", clearance, "a nonnegative clearance in metres",
+    "The tool approach clearance is invalid.", [...path, "clearance"]);
   const site = model.affordances.find((item) => item.id === target.site);
   if (!site) return motionFailure("motion.drive", "affordance", target.site, "a measured contact site",
     "The driven prop has no such site.", [...path, "target", "site"]);
@@ -40,10 +38,11 @@ export function bindToolDrive(
   const close = times.get(time);
   const to = times.get(holdEnd);
   const back = times.get(end);
-  if (close === undefined || to === undefined || back === undefined ||
-      !(row.entry < close && close < to && to < back))
-    return motionFailure("motion.drive", "timing", row.action, "ordered engage, turn and return instants",
-      "The tool must engage before turning and finish before returning.", path);
+  if (close !== undefined && to !== undefined && back !== undefined &&
+      row.entry < close && close < to && to < back) {
+    // Ordered engage, turn and return instants.
+  } else return motionFailure("motion.drive", "timing", row.action, "ordered engage, turn and return instants",
+    "The tool must engage before turning and finish before returning.", path);
   return { success: true, value: {
     articulation: joint.id,
     input: { row, path, minimumJerk: true, keys: [{ time, travel: 0 }, { time: holdEnd, travel: angle }] },

@@ -1,11 +1,26 @@
+import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
 import type { IProfileBoundary, IProfileCheckpoint, IProfilePlacement, IProfilePlacements } from "./profileTypes.mjs";
+
+const PHASES: ReadonlySet<string> = new Set<IAutoMoviePreparationHost.Phase>([
+  "state",
+  "proximity",
+  "alignment",
+  "alignmentTrial",
+  "settlement",
+  "replanning",
+  "subjectBinding",
+  "humanTracks",
+  "catchBinding",
+  "performanceBinding",
+]);
 
 /** A synchronous observer and its running totals for one take. */
 export interface IProfileObserver {
   observe(event: IAutoMoviePreparationHost.IEvent): void;
   phase: NonNullable<IAutoMoviePreparationHost["__automovieMotionPhase"]>;
+  compilerObserve: IAutoMovieCompilerExecution.Observe;
   completed: IProfilePlacements;
 }
 
@@ -58,7 +73,7 @@ export function profilePlacements(
       return;
     }
     const elapsedMs: number = event.milliseconds;
-    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return;
+    if (elapsedMs < 0) return;
     const childMs: number = childrenMs.pop() ?? 0;
     const exclusiveMs: number = Math.max(0, elapsedMs - childMs);
     const outer: boolean = childrenMs.length === 0;
@@ -81,5 +96,25 @@ export function profilePlacements(
       if (active !== undefined) report(active, now());
     }
   }
-  return { observe, phase, completed };
+  const compilerObserve: IAutoMovieCompilerExecution.Observe = (event, onComplete): void => {
+    if (event.type !== "service") return;
+    if (event.name.startsWith("motion.action.")) {
+      const rest: string = event.name.slice("motion.action.".length);
+      const dot: number = rest.indexOf(".");
+      const performer: string = dot === -1 ? rest : rest.slice(0, dot);
+      const act: string = dot === -1 ? "" : rest.slice(dot + 1);
+      const started: number = now();
+      observe({ type: "action", performer, act });
+      onComplete?.((): void => {
+        observe({ type: "action", performer, act, milliseconds: Math.max(0, now() - started) });
+      });
+      return;
+    }
+    if (!event.name.startsWith("motion.")) return;
+    const suffix: string = event.name.slice("motion.".length);
+    if (!PHASES.has(suffix)) return;
+    const close: () => void = phase(suffix as IAutoMoviePreparationHost.Phase, "", "");
+    onComplete?.(close);
+  };
+  return { observe, phase, compilerObserve, completed };
 }

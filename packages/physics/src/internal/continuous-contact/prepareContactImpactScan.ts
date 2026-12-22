@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerUndecided,
+  IAutoMovieResolveContactEvents,
+} from "@automovie/interface";
 
 import { CONTACT_IMPACT_SCAN_CONTINUOUS } from "./CONTACT_IMPACT_SCAN_CONTINUOUS";
 import { CONTACT_IMPACT_SCAN_RESOLUTION } from "./CONTACT_IMPACT_SCAN_RESOLUTION";
@@ -417,7 +420,7 @@ export function prepareContactImpactScan(
           opening,
           start,
           true,
-          undefined,
+          0,
           until,
           undefined,
           bodyBounds,
@@ -427,6 +430,7 @@ export function prepareContactImpactScan(
           next: start >= until ? Infinity : opening.next,
           departures: read.departures,
           ahead: read.ahead,
+          continuing: read.safe,
         };
         return read.distance <= 0
           ? {
@@ -451,21 +455,22 @@ export function prepareContactImpactScan(
         let state: IContactImpactScanState = given;
         const next: number = given.next;
         const t: number = Math.min(stop, start + next * input.step);
+        let undecided: IAutoMovieCompilerUndecided | undefined;
 
         // Conservative advancement between grid times (Mirtich 1996; FCL
         // ae86ecd `conservative_advancement_func_matrix-inl.h`): where every
         // body the last clear read measured was bounded, nothing is met
         // before that read plus `continuing`, so the scan reads there next,
-        // and again, until the gap closes or the grid time is reached. A
-        // contact shorter than a step between two bounded parties is then
-        // found, not missed; all reads stay inside this step's bracket, so
-        // the resolver's lockstep holds. A party without a bound keeps the
-        // grid alone.
+        // and again, until the gap closes or the grid time is reached. When
+        // the read cap exhausts before reaching `t`, or a party lacks a speed
+        // bound over the active step, record an explicit `undecided` verdict
+        // with its measured witness instead of accepting grid samples as proof.
+        let continuousReads: number = 0;
         for (
-          let reads: number = 0;
+          ;
           state.continuing > 0 &&
-          reads < CONTACT_IMPACT_SCAN_CONTINUOUS;
-          ++reads
+          continuousReads < CONTACT_IMPACT_SCAN_CONTINUOUS;
+          ++continuousReads
         ) {
           const tt: number = state.previous + state.continuing;
           if (tt >= t) break;
@@ -483,6 +488,37 @@ export function prepareContactImpactScan(
             continuing: between.safe,
           };
         }
+        const activeStart: number = Math.max(state.previous, live);
+        if (state.continuing > 0 && state.previous + state.continuing < t) {
+          undecided = {
+            type: "undecided",
+            representation: "proxy",
+            reason: `Conservative advancement exhausted ${CONTACT_IMPACT_SCAN_CONTINUOUS} reads before ${t} s.`,
+            termination: "exhausted",
+            witness: {
+              filmSecond: state.previous,
+              task: "contactImpactScan",
+              measured: state.cleared,
+              bound: t - state.previous,
+              unit: "s",
+              iterations: CONTACT_IMPACT_SCAN_CONTINUOUS,
+            },
+          };
+        } else if (state.continuing <= 0 && activeStart < t) {
+          undecided = {
+            type: "undecided",
+            representation: "proxy",
+            reason: `Contact scan lacks a certifying speed bound over [${activeStart}, ${t}] s.`,
+            termination: "missingEvidence",
+            witness: {
+              filmSecond: activeStart,
+              task: "contactImpactScan",
+              measured: t - activeStart,
+              bound: 0,
+              unit: "s",
+            },
+          };
+        }
         const reached: IContactImpactScanGapResult = gap(
           state,
           t,
@@ -498,7 +534,10 @@ export function prepareContactImpactScan(
           departures: reached.departures,
           ahead: reached.ahead,
         };
-        if (reached.distance <= 0) return hitAt(eligible, t, reached);
+        if (reached.distance <= 0) {
+          const found: IContactImpactScanStep = hitAt(eligible, t, reached);
+          return undecided === undefined ? found : { ...found, undecided };
+        }
         const safe: number = reached.safe;
         const read: IContactImpactScanState = {
           ...eligible,
@@ -510,29 +549,33 @@ export function prepareContactImpactScan(
 
         // Conservative advancement (Mirtich 1996): nothing is met before
         // `t + safe`, so the grid steps short of it are clear unread. The
-        // scan resumes at the first step not certified, with the step before
-        // it as the bracket's clear end, which is the bracket every step
-        // read would have left; a window certified to its end is finished.
+        // scan resumes at the first step not certified, retaining the remaining
+        // certified span past `previous` so bounded leaps stay continuous.
         if (read.next === Infinity || safe <= 0)
-          return { state: read, hit: undefined };
+          return undecided === undefined
+            ? { state: read, hit: undefined }
+            : { state: read, hit: undefined, undecided };
         if (t + safe > stop)
-          return { state: { ...read, next: Infinity }, hit: undefined };
+          return undecided === undefined
+            ? { state: { ...read, next: Infinity }, hit: undefined }
+            : { state: { ...read, next: Infinity }, hit: undefined, undecided };
         let clear: number = Math.floor((t + safe - start) / input.step);
         while (clear >= read.next && start + clear * input.step >= t + safe)
           --clear;
-        return {
-          state:
-            clear >= read.next
-              ? {
-                  ...read,
-                  previous: start + clear * input.step,
-                  cleared: undefined,
-                  continuing: 0,
-                  next: clear + 1,
-                }
-              : read,
-          hit: undefined,
-        };
+        const nextPrevious: number = start + clear * input.step;
+        const nextState: IContactImpactScanState =
+          clear >= read.next
+            ? {
+                ...read,
+                previous: nextPrevious,
+                cleared: undefined,
+                continuing: Math.max(0, t + safe - nextPrevious),
+                next: clear + 1,
+              }
+            : read;
+        return undecided === undefined
+          ? { state: nextState, hit: undefined }
+          : { state: nextState, hit: undefined, undecided };
       },
     };
   };

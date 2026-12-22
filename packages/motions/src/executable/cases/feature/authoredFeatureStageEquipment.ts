@@ -291,7 +291,7 @@ export function authoredFeatureStageEquipment(): Pick<
       seed: 1,
       length: 6,
       sit: { descent: 0.6, forward: 0.4, settle: 0.3 },
-      mount: { leave: 0.2, transfer: 0.5, dwell: 0.3, lift: 0.1 },
+      mount: { leave: 0.2, transfer: 0.5, dwell: 0.3, lift: 0.25 },
       approach: 0.7,
     },
   };

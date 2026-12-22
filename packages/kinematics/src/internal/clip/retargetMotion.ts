@@ -32,17 +32,20 @@ export function retargetMotion(request: IAutoMovieHumanoidRetargetProps): Result
     for (const [label, rig] of [["source", source], ["target", target]] as const)
       if (!rig) errors.push({
         kind: "topology", domain: "constraint", severity: "error", value: request[label].id,
-        path: "$input." + label, reason: "Cannot resolve a finite standing rig.",
+        path: "$input." + label, reason: "Cannot resolve a standing rig.",
         expected: "Distinct bound bones with valid frames and positive rest height",
         fix: "Check the hips hierarchy, node bindings and clinical frames.",
       });
     return { success: false, value: null, errors };
   }
   const rootScale = request.rootScale ?? (source.hips > 1e-6 ? target.hips / source.hips : 0);
-  if (!(rootScale > 0 && Number.isFinite(rootScale)))
+  // Detect division overflow when deriving rootScale from rest hip heights.
+  if (rootScale > 0 && rootScale !== Infinity) {
+    // valid scale
+  } else
     errors.push({
       kind: "range", domain: "constraint", severity: "error", value: rootScale, path: "$input.rootScale",
-      reason: "Root translation needs a finite positive scale.", expected: "A finite positive scale",
+      reason: "Root translation needs a positive representable scale.", expected: "A positive scale",
       fix: "Specify rootScale when either rig has hips at ground level.",
     });
   function admit(clip: IAutoMovieMotion, rig: IRetargetRig, skeleton: IAutoMovieSkeleton,

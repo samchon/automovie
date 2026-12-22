@@ -42,9 +42,14 @@ export function prepareGltfGeometry(
   const evidence: IAutoMovieExportObservation[] = [];
   let indices: number | undefined;
   const count: number = mesh.positions.length / 3;
-  if (mesh.reliefWeights && (mesh.reliefWeights.length !== count ||
-    mesh.reliefWeights.some((weight: number): boolean => !Number.isFinite(weight) || weight < 0)))
-    return refuse("Relief requires a finite nonnegative slope factor per vertex.");
+  if (mesh.reliefWeights) {
+    const relief: ArrayLike<number> = mesh.reliefWeights;
+    if (relief.length !== count)
+      return refuse("Relief requires a finite nonnegative slope factor per vertex.");
+    for (let i: number = 0; i < count; ++i)
+      if (relief[i]! < 0)
+        return refuse("Relief requires a finite nonnegative slope factor per vertex.");
+  }
   if (
     mesh.contact &&
     (!mesh.skin ||

@@ -110,12 +110,13 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     // Sibling demands share one immutable overlay. A live edit replaces the
     // forest, and a retained binding must not keep an expired source alive.
     const overlays = bound.length ? new WeakMap<IForest, { forest: IForest; suffix: string }>() : undefined;
+    let owner: IAutoMovieCompilerRequest | undefined;
     function run<Value, Kind extends string, Fallback = null>(
       site: IAutoMovieCompilerRequest.ISite,
       operation: (context: IAutoMovieCompilerQueryContext) =>
         IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
     ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind | "stale">, Fallback | null> {
-      idle();
+      if (writing) idle();
       const current: IForest | undefined = snapshot(entry);
       const base: IForest | undefined = typeof source === "string" ? current : pins.get(source);
       if (!base || !current) return {
@@ -123,27 +124,64 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
       let forest: IForest = base;
-      let namespace: string = JSON.stringify([entry, base === current ? null : base.revision]);
+      let namespace: string = `${entry.length}:${entry}:${base === current ? "" : base.revision}`;
       const prepared = site.local ? undefined : overlays?.get(base);
       if (prepared) {
         forest = prepared.forest;
         namespace += prepared.suffix;
       } else if (bound.length || site.local) {
-        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(admission);
+        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = admission.length
+          ? structuredClone(admission) : [];
         const identities: unknown[] = [];
         const local: IRoot | undefined = site.local && snapshotRoot(emptyForest(), site.local, site.segments ?? [], errors, 0);
         const overlaid: readonly IRoot[] = local ? [...bound, local] : bound;
-        for (const root of overlaid)
-          identities.push([...root.node.fields].map(([name, field]) => [name, field.digest]));
+        for (let i: number = 0; i < overlaid.length; ++i) {
+          const entries: [string, string][] = [];
+          for (const [name, field] of overlaid[i]!.node.fields) entries.push([name, field.digest]);
+          identities.push(entries);
+        }
         if (errors.length) return { success: false, value: null, errors };
         forest = overlayForest(base, overlaid);
         const suffix: string = digest(identities);
         if (!local) overlays?.set(base, { forest, suffix });
         namespace += suffix;
       }
+      if (active) {
+        if (forest === active.forest && namespace === active.namespace) {
+          const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
+            operation(active.context!);
+          return report(forest, site, result);
+        }
+        const saved: IRequest = active;
+        const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
+        const nested: IRequest = {
+          store, entry, forest, namespace, stack: new Map(saved.stack), transient: saved.transient,
+          admitted: saved.admitted, frame, owner: owner ?? saved.owner,
+        };
+        active = nested;
+        try {
+          nested.context = createContext(nested, frame);
+          const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
+            operation(nested.context);
+          if (saved.frame) {
+            saved.frame.durability = Math.min(saved.frame.durability, frame.durability);
+            saved.frame.changed = Math.max(saved.frame.changed, frame.changed);
+            if (frame.durability < 2 || frame.untracked) saved.frame.untracked = true;
+          }
+          return report(forest, site, result);
+        } catch (error) {
+          if (nested.refusal && error === nested.refusal)
+            return { success: false, value: null, errors: [structuredClone(nested.refusal)] };
+          throw error;
+        } finally {
+          nested.context = undefined;
+          nested.names = undefined;
+          active = saved;
+        }
+      }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
       const request: IRequest = {
-        store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame,
+        store, entry, forest, namespace, stack: new Map(), transient: new Set(), admitted: [], frame, owner,
       };
       active = request;
       store.peak = store.bytes;
@@ -170,6 +208,21 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       extend(local: IAutoMovieDeclaration): IBinding {
         return bind(source, [local], bound, [...admission]);
       },
+      setOwner(next: IAutoMovieCompilerRequest): void {
+        owner = next;
+      },
+      observe<T>(name: string, operation: () => T): T {
+        if (!store.observe) return operation();
+        const current: IForest | undefined = typeof source === "string" ? entries.get(entry) : pins.get(source);
+        const revision: number = current?.revision ?? store.revision;
+        let complete: (() => void) | undefined;
+        store.observe({ type: "service", name, entry, revision }, (close) => { complete = close; });
+        try {
+          return operation();
+        } finally {
+          complete?.();
+        }
+      },
     });
   }
   function close(): void {
@@ -183,6 +236,10 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     store.values = new WeakMap();
     store.allocations.clear();
     store.queries.clear();
+    store.sieveHead = undefined;
+    store.sieveTail = undefined;
+    store.sieveHand = undefined;
+    store.sieveCount = 0;
     store.bytes = 0;
     store.peak = 0;
   }
@@ -191,7 +248,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   ): (context: IAutoMovieCompilerQueryContext,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
-    idle();
+    if (writing) idle();
     // A pinned view may first access this family after close. Let its request
     // report stale before dispatch, without repopulating the closed registry.
     if (closed) return (): never => { throw new Error("Closed compiler session"); };

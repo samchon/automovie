@@ -98,10 +98,7 @@ export function raiseSolidBlendGuide(
             : surface.jet(halfSpan, v);
         if (!middle.success) return middle;
         centre = middle.value;
-        if (
-          (middle.warnings === undefined || middle.warnings.length === 0) &&
-          Number.isFinite(v)
-        ) {
+        if (middle.warnings === undefined || middle.warnings.length === 0) {
           if (midCache1.size >= MID_CACHE_LIMIT) midCache1.clear();
           midCache1.set(v, {
             p: [centre.p[0], centre.p[1], centre.p[2]],
@@ -149,10 +146,7 @@ export function raiseSolidBlendGuide(
         const middle = surface.jet(halfSpan, v);
         if (!middle.success) return middle;
         centre = middle.value;
-        if (
-          (middle.warnings === undefined || middle.warnings.length === 0) &&
-          Number.isFinite(v)
-        ) {
+        if (middle.warnings === undefined || middle.warnings.length === 0) {
           if (midCache2.size >= MID_CACHE_LIMIT) midCache2.clear();
           midCache2.set(v, {
             p: [centre.p[0], centre.p[1], centre.p[2]],

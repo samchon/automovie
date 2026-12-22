@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -15,12 +14,15 @@ import { samplePeak } from "./samplePeak";
 
 type Observation = Frame | { point: Vector; normal?: Vector };
 
+const UP: Vector = { x: 0, y: 1, z: 0 };
+const FORWARD: Vector = { x: 0, y: 0, z: 1 };
+
 export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure, extremum }) => {
   const prepared = comparisonFrames(reader, "motion.compareFrames", [["first", first], ["second", second]]);
   if (!prepared.success) return prepared;
   const { frame } = prepared.value;
   function normal(row: Observation): Vector | undefined {
-    return "point" in row ? row.normal : Q.rotateVector(row.rotation, { x: 0, y: 1, z: 0 });
+    return "point" in row ? row.normal : Q.rotateVector(row.rotation, UP);
   }
   let pinned: Observation | null = null;
   if (firstAt) {
@@ -46,17 +48,17 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
       if (!axis) return null;
       const size = Math.hypot(axis.x, axis.y, axis.z);
       if (!(size > 0 && Number.isFinite(size))) return null;
-      return V.dot(V.subtract(q, p), { x: axis.x / size, y: axis.y / size, z: axis.z / size });
+      return (q.x - p.x) * (axis.x / size) + (q.y - p.y) * (axis.y / size) + (q.z - p.z) * (axis.z / size);
     }
     if (measure === "elevation") {
       const up = normal(b);
       if (!("rotation" in a) || !up || !(V.length(up) > 0)) return null;
-      const axis = Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 });
+      const axis = Q.rotateVector(a.rotation, FORWARD);
       return Math.atan2(V.dot(axis, up), V.length(V.cross(axis, up))) / Q.DEG2RAD;
     }
     if (measure === "drift") {
       if (!("rotation" in b)) return null;
-      const relative = Rigid.prepareLocalPoint(b)(p);
+      const relative = Q.rotateVector(Q.inverse(b.rotation), V.subtract(p, b.position));
       origin ??= relative;
       return V.distance(relative, origin);
     }
@@ -64,7 +66,7 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
       if (!("rotation" in a)) return null;
       const toward = V.subtract(q, p);
       if (!(V.length(toward) > 0)) return null;
-      return V.angleBetween(Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 }), toward) / Q.DEG2RAD;
+      return V.angleBetween(Q.rotateVector(a.rotation, FORWARD), toward) / Q.DEG2RAD;
     }
     const u = normal(a);
     const v = normal(b);

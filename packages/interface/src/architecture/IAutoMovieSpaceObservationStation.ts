@@ -4,7 +4,7 @@ import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubje
 /**
  * One required interior viewpoint of one logical space.
  *
- * Produced by `AutoMovieCoreBuiltEnvironment.spaceObservationStations`. The
+ * Produced by `IAutoMovieCompilerEnvironment.stations`. The
  * population is closed and derived: four outward views from the interior
  * centre, four inward views from the corners of the space's own extent, and one
  * threshold view for every opening on one of its boundaries, in that order with

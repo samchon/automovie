@@ -99,6 +99,7 @@ function join(
   // Adjacent cuts share the host skin. Bound the host fillets by the
   // overlap reserved at the root, independently of the exposed section.
   const wing: boolean = feature.part.name.startsWith("nose.ala.");
+  const nostril: boolean = feature.part.name.startsWith("nose.nostril.");
   const groove: boolean = feature.part.name === "sulcus.mentolabial" ||
     feature.part.name === "philtrum";
   const halfExtent: number = feature.part.name.startsWith("nose.") || groove
@@ -115,7 +116,13 @@ function join(
     ? 2 * HUMAN_HEAD_TREE_COUNT
     : HUMAN_HEAD_TREE_COUNT;
   const hostWidth: IAutoMovieConstructionCurvatureWidth =
-    lip || groove || wing ? { ...width } : width;
+    lip || groove || wing || nostril ? { ...width } : width;
+  if (nostril) {
+    // The nostril opening shares the narrow alar underside with the wing's
+    // own root fillet; reserve half the host-side inset so the rail stays
+    // strictly inside nose.ala without consuming the entire face strip.
+    hostWidth.cap /= 2;
+  }
   if (wing || groove) {
     // Turn over the exposed flank to the centre of the section while
     // preserving the narrow host strip alongside the next opening.

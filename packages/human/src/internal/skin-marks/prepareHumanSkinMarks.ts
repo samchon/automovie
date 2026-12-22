@@ -63,7 +63,7 @@ export function prepareHumanSkinMarks(
   input: IHumanSkinMarksInput,
 ): IHumanSkinMarks {
   const seed: number = input.appearance.seed ?? 0;
-  if (!(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff))
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
     throw new RangeError(
       "prepareHumanSkinMarks: seed outside the unsigned 32-bit range",
     );
@@ -73,15 +73,23 @@ export function prepareHumanSkinMarks(
       "prepareHumanSkinMarks: filter radii need one value per triangle",
     );
   let widest: number = 0;
-  for (
-    const radius of
-    typeof filter === "number" ? [filter] : Array.from(filter)
-  ) {
-    if (!(Number.isFinite(radius) && radius >= 0))
+  if (typeof filter === "number") {
+    // Reject infinite filter radius before building mark spatial cells.
+    if (filter < 0 || filter === Infinity)
       throw new RangeError(
         "prepareHumanSkinMarks: filter radius must be finite and non-negative",
       );
-    widest = Math.max(widest, radius);
+    widest = filter;
+  } else {
+    for (let i: number = 0; i < filter.length; ++i) {
+      const radius: number = filter[i]!;
+      // Reject infinite filter radius before building mark spatial cells.
+      if (radius < 0 || radius === Infinity)
+        throw new RangeError(
+          "prepareHumanSkinMarks: filter radius must be finite and non-negative",
+        );
+      if (radius > widest) widest = radius;
+    }
   }
   const freckles: IAutoMovieHumanFreckles | null = admitFreckles(
     input.appearance.freckles,
@@ -108,16 +116,16 @@ export function prepareHumanSkinMarks(
   const rest: Float64Array = new Float64Array(positions.length);
   for (let i: number = 0; i < positions.length; ++i) {
     const x: number = positions[i]!;
-    if (!Number.isFinite(x))
+    if (Math.abs(x) < Infinity) rest[i] = x;
+    else
       throw new RangeError(
         `prepareHumanSkinMarks: position component ${i} is not finite`,
       );
-    rest[i] = x;
   }
   const corners: Int32Array = new Int32Array(indices.length);
   for (let i: number = 0; i < indices.length; ++i) {
     const v: number = indices[i]!;
-    if (!(Number.isInteger(v) && v >= 0 && v < vertexCount))
+    if (!Number.isInteger(v) || v < 0 || v >= vertexCount)
       throw new RangeError(
         `prepareHumanSkinMarks: index ${i} names no vertex`,
       );
@@ -252,7 +260,7 @@ export function prepareHumanSkinMarks(
       const sum: number = wa + wb + wc;
       if (sum === 0) continue;
       const mean: number = (field.density * areaOf(i) * sum) / 3;
-      if (!(mean > 0)) continue;
+      if (mean <= 0) continue;
       const lo: number = key[2 * i]!;
       const hi: number = key[2 * i + 1]!;
       const count: number = drawPoisson(mean, lo, hi, stream);
@@ -341,27 +349,34 @@ export function prepareHumanSkinMarks(
       table(columns, contrasts[f]!, corners),
   );
   // Field of each mark, the fields' marks following one another.
-  const field: Uint8Array = Uint8Array.from(
-    tables.flatMap((entry: IHumanSkinMarkTable, f: number): number[] =>
-      new Array<number>(entry.count).fill(f),
-    ),
-  );
-  const markCount: number = field.length;
+  const markCount: number = tables[0]!.count + tables[1]!.count + tables[2]!.count;
   if (markCount === 0) return emptyMarks(filter, triangleCount, contrasts);
 
-  const centres: Float64Array = Float64Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.centre),
-  );
-  const radii: Float64Array = Float64Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.radius),
-  );
-  const holding: Int32Array = Int32Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.triangle),
-  );
-  // The widest filter bounds every sample's reach.
-  const reach: Float64Array = radii.map(
-    (radius: number): number => (radius + widest) / MM_PER_M,
-  );
+  const field: Uint8Array = new Uint8Array(markCount);
+  const centres: Float64Array = new Float64Array(3 * markCount);
+  const radii: Float64Array = new Float64Array(markCount);
+  const holding: Int32Array = new Int32Array(markCount);
+  const reach: Float64Array = new Float64Array(markCount);
+  const invMmPerM: number = 1 / MM_PER_M;
+  for (let f: number = 0, cursor: number = 0; f < 3; ++f) {
+    const cols: IMarkColumns = all[f]!;
+    const n: number = cols.radius.length;
+    const colCentres: number[] = cols.centre;
+    const colRadii: number[] = cols.radius;
+    const colTriangles: number[] = cols.triangle;
+    for (let i: number = 0; i < n; ++i, ++cursor) {
+      field[cursor] = f;
+      const r: number = colRadii[i]!;
+      radii[cursor] = r;
+      reach[cursor] = (r + widest) * invMmPerM;
+      holding[cursor] = colTriangles[i]!;
+      const dst: number = 3 * cursor;
+      const src: number = 3 * i;
+      centres[dst] = colCentres[src]!;
+      centres[dst + 1] = colCentres[src + 1]!;
+      centres[dst + 2] = colCentres[src + 2]!;
+    }
+  }
   const physical: readonly number[] = AutoMovieGeometryMath.resolveMeshPhysicalVertices({
     positions,
     ...(input.physicalVertices === undefined
@@ -400,9 +415,7 @@ export function prepareHumanSkinMarks(
       w2: number,
       out: [number, number, number],
     ): void {
-      if (
-        !(Number.isInteger(triangle) && triangle >= 0 && triangle < triangleCount)
-      )
+      if (!Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount)
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );
@@ -414,9 +427,10 @@ export function prepareHumanSkinMarks(
       const end: number = offsets[triangle + 1]!;
       if (begin < end) {
         const kernel: number = typeof filter === "number" ? filter : filter[triangle]!;
-        const a: number = 3 * corners[3 * triangle]!;
-        const b: number = 3 * corners[3 * triangle + 1]!;
-        const c: number = 3 * corners[3 * triangle + 2]!;
+        const tri: number = 3 * triangle;
+        const a: number = 3 * corners[tri]!;
+        const b: number = 3 * corners[tri + 1]!;
+        const c: number = 3 * corners[tri + 2]!;
         const px: number = w0 * rest[a]! + w1 * rest[b]! + w2 * rest[c]!;
         const py: number =
           w0 * rest[a + 1]! + w1 * rest[b + 1]! + w2 * rest[c + 1]!;
@@ -424,15 +438,25 @@ export function prepareHumanSkinMarks(
           w0 * rest[a + 2]! + w1 * rest[b + 2]! + w2 * rest[c + 2]!;
         for (let e: number = begin; e < end; ++e) {
           const m: number = marks[e]!;
-          const dx: number = px - centres[3 * m]!;
-          const dy: number = py - centres[3 * m + 1]!;
-          const dz: number = pz - centres[3 * m + 2]!;
-          const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz) * MM_PER_M;
+          const m3: number = 3 * m;
+          const dx: number = px - centres[m3]!;
+          const dy: number = py - centres[m3 + 1]!;
+          const dz: number = pz - centres[m3 + 2]!;
+          const rMm: number = radii[m]!;
+          const limitM: number = (rMm + kernel) * invMmPerM;
+          const d2: number = dx * dx + dy * dy + dz * dz;
+          if (d2 >= limitM * limitM) continue;
+          const distance: number = Math.sqrt(d2) * MM_PER_M;
           const f: number = field[m]!;
-          out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(radii[m]!, kernel, distance));
+          out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(rMm, kernel, distance));
         }
       }
-      for (let f: number = 0; f < 3; ++f) out[f] = 1 - out[f]!;
+      out[0] = 1 - out[0];
+      out[1] = 1 - out[1];
+      out[2] = 1 - out[2];
+    },
+    hasMarks(triangle: number): boolean {
+      return offsets[triangle]! < offsets[triangle + 1]!;
     },
   };
 }
@@ -477,7 +501,7 @@ function table(
     centre: Float64Array.from(columns.centre),
     radiusMm: Float64Array.from(columns.radius),
     point(mark: number): IAutoMovieHumanSkinPoint {
-      if (!(Number.isInteger(mark) && mark >= 0 && mark < count))
+      if (!Number.isInteger(mark) || mark < 0 || mark >= count)
         throw new RangeError(`IHumanSkinMarkTable.point: no mark ${mark}`);
       const t: number = 3 * triangle[mark]!;
       return {
@@ -517,6 +541,9 @@ function emptyMarks(
     acne: table(emptyColumns(), contrasts[2], none),
     filterRadiusMm: filter,
     retainedBytes: 0,
+    hasMarks(): boolean {
+      return false;
+    },
     sample(
       triangle: number,
       _w0: number,
@@ -524,9 +551,7 @@ function emptyMarks(
       _w2: number,
       out: [number, number, number],
     ): void {
-      if (
-        !(Number.isInteger(triangle) && triangle >= 0 && triangle < triangleCount)
-      )
+      if (!Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount)
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );
@@ -540,11 +565,11 @@ function admitFreckles(
   field: IAutoMovieHumanFreckles | undefined,
 ): IAutoMovieHumanFreckles | null {
   if (field === undefined) return null;
-  if (!(field.density >= 0 && field.density <= 40))
+  if (field.density < 0 || field.density > 40)
     throw new RangeError("prepareHumanSkinMarks: freckle density outside [0, 40]");
-  if (!(field.diameterMm >= 2 && field.diameterMm <= 6))
+  if (field.diameterMm < 2 || field.diameterMm > 6)
     throw new RangeError("prepareHumanSkinMarks: freckle diameter outside [2, 6] mm");
-  if (!(field.contrast >= 0 && field.contrast <= 1))
+  if (field.contrast < 0 || field.contrast > 1)
     throw new RangeError("prepareHumanSkinMarks: freckle contrast outside [0, 1]");
   return field.density === 0 || field.contrast === 0 ? null : field;
 }
@@ -554,11 +579,12 @@ function admitMoles(
   field: IAutoMovieHumanMoles | undefined,
 ): IAutoMovieHumanMoles | null {
   if (field === undefined) return null;
-  if (!(field.count >= 0 && field.count <= 200))
+  if (field.count < 0 || field.count > 200)
     throw new RangeError("prepareHumanSkinMarks: mole count outside [0, 200]");
-  if (!(field.diameterMm >= 1 && field.diameterMm <= 6))
+  if (field.diameterMm < 1 || field.diameterMm > 6)
     throw new RangeError("prepareHumanSkinMarks: mole diameter outside [1, 6] mm");
-  if (!(field.contrast >= 0 && field.contrast <= 1))
+  const validContrast: boolean = field.contrast >= 0 && field.contrast <= 1;
+  if (!validContrast)
     throw new RangeError("prepareHumanSkinMarks: mole contrast outside [0, 1]");
   return field.count === 0 || field.contrast === 0 ? null : field;
 }
@@ -568,11 +594,11 @@ function admitAcne(
   field: IAutoMovieHumanAcne | undefined,
 ): IAutoMovieHumanAcne | null {
   if (field === undefined) return null;
-  if (!(field.density >= 0 && field.density <= 10))
+  if (field.density < 0 || field.density > 10)
     throw new RangeError("prepareHumanSkinMarks: acne density outside [0, 10]");
-  if (!(field.diameterMm >= 3 && field.diameterMm <= 10))
+  if (field.diameterMm < 3 || field.diameterMm > 10)
     throw new RangeError("prepareHumanSkinMarks: acne diameter outside [3, 10] mm");
-  if (!(field.severity >= 0 && field.severity <= 1))
+  if (field.severity < 0 || field.severity > 1)
     throw new RangeError("prepareHumanSkinMarks: acne severity outside [0, 1]");
   return field.density === 0 || field.severity === 0 ? null : field;
 }
@@ -590,7 +616,7 @@ function admitWeights(
   const copy: Float64Array = new Float64Array(vertexCount);
   for (let v: number = 0; v < vertexCount; ++v) {
     const value: number = values[v]!;
-    if (!(value >= 0 && value <= 1))
+    if (value < 0 || value > 1)
       throw new RangeError(
         `prepareHumanSkinMarks: ${field} weight of vertex ${v} outside [0, 1]`,
       );

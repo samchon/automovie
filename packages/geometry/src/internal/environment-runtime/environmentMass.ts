@@ -19,12 +19,12 @@ export function environmentMass(
   rise: number = 0,
 ): { scene: IAutoMovieModel; shapes: IAutoMoviePhysicalShape[] } {
   const material: IAutoMovieMaterial = environmentMaterial(id, finish);
-  if (!(height > 0)) throw new RangeError("Expected positive construction thickness");
+  if (height <= 0) throw new RangeError("Expected positive construction thickness");
   let forms: IModelForm[];
   let frame: IAutoMovieRigidTransform;
   if (outline.type === "rectangle") {
     const { x, z, width, depth } = outline;
-    if (!(width > 0 && depth > 0)) throw new RangeError("Expected positive construction spans");
+    if (width <= 0 || depth <= 0) throw new RangeError("Expected positive construction spans");
     frame = environmentFrame({ x: x + width / 2, y: (height + rise) / 2, z: z + depth / 2 });
     if (rise) {
       const points: IAutoMovieVector3[] = [];

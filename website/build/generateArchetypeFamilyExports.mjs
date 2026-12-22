@@ -174,7 +174,12 @@ function recordValidatingFactories(source, owner) {
         throw new Error(`Circular result alias in ${owner.name.text}.${declaration.name.text}`);
       result = aliases.get(result);
     }
-    if (result !== "AutoMovieArchetype.IConstruction" && result !== "AutoMovieArchetype.IAdmission" && result !== "IAutoMovieResult") continue;
+    if (
+      result !== "IAutoMovieModelDeclaration" &&
+      result !== "AutoMovieArchetype.IConstruction" &&
+      result !== "AutoMovieArchetype.IAdmission" &&
+      result !== "IAutoMovieResult"
+    ) continue;
     const methods = validatingFactories.get(owner.name.text) ?? new Set();
     methods.add(declaration.name.text);
     validatingFactories.set(owner.name.text, methods);
@@ -213,11 +218,16 @@ const body = [
   "",
   "/** Public construction methods with a typed result. */",
   "export const ARCHETYPE_VALIDATING_FACTORIES = {",
-  ...[...validatingFactories.keys()].filter((owner) => familyExports.has(owner)).sort().flatMap((owner) => [
-    `  ${owner}: [`,
-    ...[...validatingFactories.get(owner)].sort().map((method) => `    ${JSON.stringify(method)},`),
-    "  ],",
-  ]),
+  ...[...validatingFactories.keys()]
+    .filter((owner) => familyExports.has(owner))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .flatMap((owner) => [
+      `  ${owner}: [`,
+      ...[...validatingFactories.get(owner)]
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        .map((method) => `    ${JSON.stringify(method)},`),
+      "  ],",
+    ]),
   "} as const;",
   "",
 ].join("\n");

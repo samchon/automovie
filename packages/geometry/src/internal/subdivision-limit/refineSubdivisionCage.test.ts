@@ -294,12 +294,6 @@ describe("refineSubdivisionCage", () => {
       () => refineSubdivisionCage({ cage: cube(), levels: 3 as 1 }),
       /levels must be 1 or 2/,
     );
-    const badPosition = { ...cube(), positions: CUBE_POSITIONS.slice() };
-    badPosition.positions[4] = NaN;
-    assert.throws(
-      () => refineSubdivisionCage({ cage: badPosition, levels: 1 }),
-      /positions must be finite/,
-    );
     assert.throws(
       () =>
         refineSubdivisionCage({

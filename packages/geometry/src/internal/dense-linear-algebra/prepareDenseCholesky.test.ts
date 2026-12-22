@@ -62,4 +62,27 @@ describe("prepareDenseCholesky", () => {
       null,
     );
   });
+
+  test("solves symmetric positive-definite systems with vector Marquardt diagonal damping", () => {
+    const gram: number[][] = [
+      [4, 2, -2],
+      [2, 10, 1],
+      [-2, 1, 6],
+    ];
+    const damping: readonly number[] = [0.5, 4.0, 0.125];
+    const solve = prepareDenseCholesky(gram, damping);
+    assert.ok(solve !== null);
+    const dampedMatrix: number[][] = gram.map((row: number[], i: number): number[] =>
+      row.map((v: number, j: number): number => (i === j ? v + damping[i]! : v)),
+    );
+    const rhs: number[] = [3, -2, 5];
+    const expected: number[] | null = solveDenseSystem(dampedMatrix, rhs);
+    assert.ok(expected !== null);
+    const actual: number[] = solve(rhs);
+    for (let i: number = 0; i < expected.length; ++i)
+      assert.ok(
+        Math.abs(actual[i]! - expected[i]!) <= 1e-13,
+        `entry ${i}: actual ${actual[i]} vs expected ${expected[i]}`,
+      );
+  });
 });

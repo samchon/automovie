@@ -54,18 +54,16 @@ const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
 const quaternionNormalizationDivisor = AutoMovieGeometryRotationOperations.quaternionNormalizationDivisor;
 
-const MODULE_COMPOSE_SCRATCH: Float64Array = new Float64Array(4);
-const MODULE_LOCAL_SCRATCH: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const MODULE_DOT_SCRATCH: Float64Array = new Float64Array(4);
-// Re-entrancy-guarded overwritten candidate-pair scratch (Proposal 7).
-let modulePairsScratch: number[] | undefined = [];
-
 /**
  * Prepare projection into a joint's clinical rotation domain.
  */
 export function jointProjectionPrepare(
   props: AutoMovieGeometryMotionJointProjection.IProps,
 ): IAutoMoviePrepareJointRotationProjection.IProjector {
+  const composeScratch: Float64Array = new Float64Array(4);
+  const localScratch: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const dotScratch: Float64Array = new Float64Array(4);
+  let pairsScratch: number[] | undefined = [];
   const constraint: IAutoMovieJointRotationDomain["constraint"] =
     props.domain.constraint;
   const boneName: AutoMovieHumanoidBone = props.domain.bone;
@@ -165,17 +163,17 @@ export function jointProjectionPrepare(
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   ): IAutoMovieQuaternion => {
     composeInto(
-      MODULE_COMPOSE_SCRATCH,
+      composeScratch,
       0,
       joint.flexion,
       joint.abduction,
       joint.twist,
     );
     return {
-      x: MODULE_COMPOSE_SCRATCH[0]!,
-      y: MODULE_COMPOSE_SCRATCH[1]!,
-      z: MODULE_COMPOSE_SCRATCH[2]!,
-      w: MODULE_COMPOSE_SCRATCH[3]!,
+      x: composeScratch[0]!,
+      y: composeScratch[1]!,
+      z: composeScratch[2]!,
+      w: composeScratch[3]!,
     };
   };
   const readJointRotation: (
@@ -479,12 +477,12 @@ export function jointProjectionPrepare(
         lw = vw * inv;
       }
 
-      MODULE_LOCAL_SCRATCH.x = lx;
-      MODULE_LOCAL_SCRATCH.y = ly;
-      MODULE_LOCAL_SCRATCH.z = lz;
-      MODULE_LOCAL_SCRATCH.w = lw;
+      localScratch.x = lx;
+      localScratch.y = ly;
+      localScratch.z = lz;
+      localScratch.w = lw;
       const decomposed: IAutoMovieResolvedJointAngles =
-        readJointRotation(MODULE_LOCAL_SCRATCH);
+        readJointRotation(localScratch);
       const rawF: number | null = decomposed.flexion;
       const rawA: number | null = decomposed.abduction;
       const rawT: number | null = decomposed.twist;
@@ -552,14 +550,14 @@ export function jointProjectionPrepare(
             twist: refT,
           };
           if (!requested) return joint;
-          composeInto(MODULE_COMPOSE_SCRATCH, 0, refF, refA, refT);
+          composeInto(composeScratch, 0, refF, refA, refT);
           return {
             joint,
             quaternion: {
-              x: MODULE_COMPOSE_SCRATCH[0]!,
-              y: MODULE_COMPOSE_SCRATCH[1]!,
-              z: MODULE_COMPOSE_SCRATCH[2]!,
-              w: MODULE_COMPOSE_SCRATCH[3]!,
+              x: composeScratch[0]!,
+              y: composeScratch[1]!,
+              z: composeScratch[2]!,
+              w: composeScratch[3]!,
             },
           };
         }
@@ -572,7 +570,7 @@ export function jointProjectionPrepare(
           ly,
           lz,
           lw,
-          MODULE_DOT_SCRATCH,
+          dotScratch,
         );
         const r0Raw: number | null =
           firstSlot === 0 ? refF : firstSlot === 1 ? refA : refT;
@@ -593,14 +591,14 @@ export function jointProjectionPrepare(
                 ? (r1Raw - secondNeutral) / secondSign
                 : r1Raw;
         }
-        const borrowedPairs: number[] | undefined = modulePairsScratch;
-        modulePairsScratch = undefined;
+        const borrowedPairs: number[] | undefined = pairsScratch;
+        pairsScratch = undefined;
         const pairsBuf: number[] = borrowedPairs ?? [];
         try {
-          const m00: number = MODULE_DOT_SCRATCH[0]!;
-          const m01: number = MODULE_DOT_SCRATCH[1]!;
-          const m10: number = MODULE_DOT_SCRATCH[2]!;
-          const m11: number = MODULE_DOT_SCRATCH[3]!;
+          const m00: number = dotScratch[0]!;
+          const m01: number = dotScratch[1]!;
+          const m10: number = dotScratch[2]!;
+          const m11: number = dotScratch[3]!;
           let pairs: number[] | null = null;
           if (canInteriorSvd && liveClamp === svdOwnedClamp) {
             const scale: number = Math.max(
@@ -868,14 +866,14 @@ export function jointProjectionPrepare(
                       twist: ct,
                     };
                     if (!requested) return joint;
-                    composeInto(MODULE_COMPOSE_SCRATCH, 0, cf, ca, ct);
+                    composeInto(composeScratch, 0, cf, ca, ct);
                     return {
                       joint,
                       quaternion: {
-                        x: MODULE_COMPOSE_SCRATCH[0]!,
-                        y: MODULE_COMPOSE_SCRATCH[1]!,
-                        z: MODULE_COMPOSE_SCRATCH[2]!,
-                        w: MODULE_COMPOSE_SCRATCH[3]!,
+                        x: composeScratch[0]!,
+                        y: composeScratch[1]!,
+                        z: composeScratch[2]!,
+                        w: composeScratch[3]!,
                       },
                     };
                   }
@@ -917,7 +915,7 @@ export function jointProjectionPrepare(
             );
           }
         } finally {
-          if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
+          if (borrowedPairs !== undefined) pairsScratch = borrowedPairs;
         }
         const local: IAutoMovieQuaternion = { x: lx, y: ly, z: lz, w: lw };
         const raw: IAutoMovieJointPose = {
@@ -975,7 +973,7 @@ export function jointProjectionPrepare(
         ly,
         lz,
         lw,
-        MODULE_DOT_SCRATCH,
+        dotScratch,
       );
       const r0Raw: number | null =
         firstSlot === 0
@@ -1004,15 +1002,15 @@ export function jointProjectionPrepare(
               ? (r1Raw - secondNeutral) / secondSign
               : r1Raw;
       }
-      const borrowedPairs: number[] | undefined = modulePairsScratch;
-      modulePairsScratch = undefined;
+      const borrowedPairs: number[] | undefined = pairsScratch;
+      pairsScratch = undefined;
       const pairsBuf: number[] = borrowedPairs ?? [];
       try {
         const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-          MODULE_DOT_SCRATCH[0]!,
-          MODULE_DOT_SCRATCH[1]!,
-          MODULE_DOT_SCRATCH[2]!,
-          MODULE_DOT_SCRATCH[3]!,
+          dotScratch[0]!,
+          dotScratch[1]!,
+          dotScratch[2]!,
+          dotScratch[3]!,
           refRig0,
           refRig1,
           pairsBuf,
@@ -1020,7 +1018,7 @@ export function jointProjectionPrepare(
         if (pairs !== null)
           return scoreBox!(local, reference, pairs, clamp, requested);
       } finally {
-        if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
+        if (borrowedPairs !== undefined) pairsScratch = borrowedPairs;
       }
       return sweep!({ local, raw, clamp, requested });
     };

@@ -73,12 +73,42 @@ export function prepareClosure(
     support = { kind: "person", subject: id, type: "bone", bone: carrier };
     const world = Rigid.prepareCompose(other.root);
     const forearm = carrier === "leftHand" ? "leftLowerArm" : carrier === "rightHand" ? "rightLowerArm" : undefined;
-    for (const segment of geometry.segments) {
-      if (segment.bone !== carrier && segment.bone !== forearm) continue;
-      const posed = segment.bone === carrier ? bone : forearm && other.bones?.[Index[forearm]];
-      if (!posed) continue;
-      const frame = world(Rigid.bone(posed));
-      for (const shape of segment.shapes) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
+    const handIndex = Index[`${side}Hand`];
+    const addPartnerShapes = (
+      otherPose: Reader.ISubject,
+      mapFrame: (frame: ReturnType<typeof world>) => ReturnType<typeof world>,
+    ): void => {
+      if (!otherPose.bones) return;
+      const otherWorld = Rigid.prepareCompose(otherPose.root);
+      for (const segment of geometry.segments) {
+        if (segment.bone !== carrier && segment.bone !== forearm) continue;
+        const posed = segment.bone === carrier
+          ? otherPose.bones[Index[carrier]]
+          : forearm ? otherPose.bones[Index[forearm]] : undefined;
+        if (!posed) continue;
+        const frame = mapFrame(otherWorld(Rigid.bone(posed)));
+        for (const shape of segment.shapes) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
+      }
+    };
+    addPartnerShapes(other, (frame) => frame);
+    if (release > close) {
+      const toCloseWrist = Rigid.prepareCompose(wrist);
+      const samples = 8;
+      for (let k = 1; k <= samples; ++k) {
+        const t = close + (release - close) * (k / samples);
+        const sampleInstant: Reader.IInstant = k === samples
+          ? { filmSecond: t, side: "left" }
+          : { filmSecond: t };
+        const ownerAtT = read(performer, sampleInstant);
+        if (!ownerAtT || "success" in ownerAtT) continue;
+        const handAtT = ownerAtT.bones?.[handIndex];
+        if (!handAtT) continue;
+        const otherAtT = id === performer ? ownerAtT : read(id, sampleInstant);
+        if (!otherAtT || "success" in otherAtT || !otherAtT.bones) continue;
+        const wristAtT = Rigid.prepareCompose(ownerAtT.root)(Rigid.bone(handAtT));
+        const relative = Rigid.prepareRelative(wristAtT);
+        addPartnerShapes(otherAtT, (frame) => toCloseWrist(relative(frame)));
+      }
     }
   } else {
     const frame = prop?.fixed ? prop.frame : context.props.carrier?.(id, undefined, instant);
@@ -112,8 +142,7 @@ export function prepareClosure(
       if (!angles) continue;
       const [flexion, abduction, twist] = angles;
       const admitted = clamp({ bone: record.bone, flexion, abduction, twist });
-      if (!angles.every(Number.isFinite) || admitted.flexion !== flexion ||
-          admitted.abduction !== abduction || admitted.twist !== twist)
+      if (admitted.flexion !== flexion || admitted.abduction !== abduction || admitted.twist !== twist)
         return motionFailure("motion.hand", "range", record.bone, "an admissible digit aperture",
           "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
     }
@@ -144,13 +173,13 @@ export function prepareClosure(
     let peak: number | undefined;
     for (const item of row.defaults) {
       if (item.key !== "grip.preshapePeak") continue;
-      if (item.unit !== "" || typeof item.value !== "number" || !(item.value > 0 && item.value < 1) ||
-          item.source.type === "provisional" ||
-          !(item.source.type === "cited" ? item.source.citation : item.source.formula).trim() ||
-          (peak !== undefined && item.value !== peak))
-        return motionFailure("motion.hand", "range", item.key, "one sourced fraction inside the approach",
-          "The peak aperture is not defined unambiguously.", [action, side, item.key]);
-      peak = item.value;
+      if (item.unit === "" && typeof item.value === "number" && item.value > 0 && item.value < 1 &&
+          item.source.type !== "provisional" &&
+          (item.source.type === "cited" ? item.source.citation : item.source.formula).trim() &&
+          (peak === undefined || item.value === peak)) {
+        peak = item.value;
+      } else return motionFailure("motion.hand", "range", item.key, "one sourced fraction inside the approach",
+        "The peak aperture is not defined unambiguously.", [action, side, item.key]);
     }
     // Open the web before the palms meet and retain it until the fingers
     // separate. Explicitly keyed hand shapes keep their authored aperture.
@@ -166,7 +195,8 @@ export function prepareClosure(
   if (terminal > release) key(terminal, {});
   const track = poseKeys({ instants }, { frame: "entry", channels: [`${side}Hand`], keys },
     owner.root, entered, Object.values(chain).flat(), Sampling.prepareMinimumJerk());
-  if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
+  // Detect division overflow in digit rate computation.
+  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "distinct representable digit keys",
       "The aperture or closure collapses on this clock.", [action, side]);
   if (close < row.interval.end) contacts.push({ performer, action, counterpart: id, start: close,

@@ -206,6 +206,7 @@ function strikeGuardParams(
     depth: { type: "knee", degrees: 30 },
     tuck: 10,
     lift: 0.05,
+    lead: "left",
     gloves: GLOVES[style],
     rearSeconds,
     leadSeconds,
@@ -275,6 +276,7 @@ function stepParams(
   return {
     timing: { phases },
     feet: { steps: footfalls, lift: 0.05 },
+    lead: "left",
     gloves: GLOVES[style],
   };
 }
@@ -302,6 +304,8 @@ function flinchParams(
 ): SceneBuildTypes.ActionParams<"flinch"> {
   return {
     target,
+    rise: 0.2,
+    recover: 0.4,
     lean: 11.25,
     duck: 15,
     shift: 0.03,
@@ -320,8 +324,9 @@ function handBlow(options: {
   feint?: number;
   miss?: true;
   leadTelegraph?: true;
+  lead?: AutoMovieHumanSide;
 }): SceneBuildTypes.ActionParams<"jab"> {
-  const { entity, region, kind, style, feint, miss, leadTelegraph } = options;
+  const { entity, region, kind, style, feint, miss, leadTelegraph, lead } = options;
   const bend: IAutoMovieMotionHumanReach.IElbow =
     kind === "leadHook" || kind === "rearHook"
       ? { type: "forearmLevel" }
@@ -358,6 +363,7 @@ function handBlow(options: {
     body: { type: "entered", props: {} },
     tracking: "corrected",
     ...(feint === undefined && !miss ? { recourse: ["step"] } : {}),
+    ...(lead === undefined ? {} : { lead }),
     telegraph: leadTelegraph ? 0.4 : 0.6,
   };
 }
@@ -1769,6 +1775,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             kind: "rearHook",
             style: "kickboxing",
             miss: true,
+            lead: "left",
           }),
           { anchor: "br-swing" },
         ),

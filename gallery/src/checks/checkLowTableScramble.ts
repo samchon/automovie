@@ -1,5 +1,5 @@
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -30,10 +30,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     .find(({ program }): boolean => program === "scramble");
   assert(scramble, `${label}: the athlete has no scramble`);
   const duration: number = scramble.interval.end - scramble.interval.start;
-  assert(
-    Number.isFinite(duration) && duration > 0,
-    `${label}: invalid scramble duration`,
-  );
+  assert(duration > 0, `${label}: invalid scramble duration`);
   const contacts = played.performance.contacts.filter(
     (contact) => contact.performer === "ath" && contact.action === scramble.action,
   );
@@ -56,7 +53,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const released: number = readPerformance.eventTime(scramble, "handsFree");
   const bearing = contacts.filter(({ start, end }) => start <= released && released < end);
   assert.deepEqual(
-    bearing.map(({ part }) => part).sort(),
+    bearing.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
     ["leftFoot", "rightFoot"],
     `${label}: both feet bear at the hand release`,
   );

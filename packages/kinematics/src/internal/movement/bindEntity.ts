@@ -6,6 +6,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieEntity,
   IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionPose as Pose,
@@ -41,6 +42,7 @@ export function bindEntity(
   model: IAutoMovieEntity | null,
   entry: Frame = origin,
   inputs: IEntityClock.IInputs = {},
+  onFailure?: (finding: IAutoMovieCompilerFinding) => void,
 ): Moved.IBody | null {
   const { start, end, channels, source, instants } = clock;
   const orbit = clock.orbit && bindOrbit(clock.orbit);
@@ -127,10 +129,22 @@ export function bindEntity(
     : null;
   const withers = inputs.dimensions?.withersHeight ??
     (source.type === "legged" && source.table.scaling === "absolute" ? source.table.reference : undefined);
-  const stride = source.type === "legged" && clock.stride && rig && withers !== undefined
-    ? prepareStridePose(source, clock.stride, rig.prepared, withers, inputs.dimensions ?? {},
-      inputs.readPerformance)
-    : null;
+  const strideResult =
+    source.type === "legged" && clock.stride && rig && withers !== undefined
+      ? prepareStridePose(
+          source,
+          clock.stride,
+          rig.prepared,
+          withers,
+          inputs.dimensions ?? {},
+          inputs.readPerformance,
+        )
+      : null;
+  if (strideResult && !strideResult.success) {
+    onFailure?.(strideResult.errors[0]!);
+    return null;
+  }
+  const stride = strideResult?.success ? strideResult.value : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
   const sail = clock.sail && prepareSailReader(clock.sail);
   if (clock.sail && !sail) return null;
@@ -236,7 +250,6 @@ export function bindEntity(
         if (rig && !rig.admits(sample)) return null;
       }
     } catch (error) {
-      if (stride) throw error;
       if (error instanceof RangeError) return null;
       throw error;
     }

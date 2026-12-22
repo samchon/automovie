@@ -372,13 +372,22 @@ export async function test_e2e_human_skin_store(): Promise<void> {
             new URL(request.url()).pathname,
           );
         if (match === null) return;
-        storedFiles.add(locate(match[1]!, match[2]!));
-        if (request.method() === "PUT")
+        if (request.method() === "PUT") {
+          storedFiles.add(locate(match[1]!, match[2]!));
           uploads.push(request.postDataBuffer()?.byteLength ?? 0);
+        }
       });
       // First: real Node-side preparation in packages/human via vite's esbuild,
       // followed by a warm hit — neither run prepares inside Chromium.
       const loadHostTube: string = `Tube.loadHumanSkinTube("${key}")`;
+      tab.on("response", (response): void => {
+        if (response.status() !== 200) return;
+        const match: RegExpExecArray | null =
+          /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
+            new URL(response.url()).pathname,
+          );
+        if (match !== null) storedFiles.add(locate(match[1]!, match[2]!));
+      });
       const [hostCoordinates, hostStages]: [number, number] =
         await tab.evaluate<[number, number]>(loadHostTube);
       assert.ok(hostCoordinates > 0);
@@ -388,20 +397,17 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         0,
       ]);
       assert.deepEqual(uploads, []);
-      // Second: browser fallback upload when the entry lacks the prepare
-      // export — one Blob PUT covers both reads without copying bytes into
-      // Playwright messages.
+      // Second: missing host preparation when the entry lacks the prepare
+      // export — loadHumanCaptureSkin rejects instead of building or uploading
+      // a fallback skin inside Chromium.
       const fallbackKey: string = randomBytes(32).toString("hex");
       const loadFallbackTube: string = `Tube.loadHumanSkinTube("${fallbackKey}", "src/executable/subjects.ts")`;
-      const [coordinates, stages]: [number, number] =
-        await tab.evaluate<[number, number]>(loadFallbackTube);
-      assert.ok(coordinates > 0 && stages > 0);
-      assert.deepEqual(await tab.evaluate<[number, number]>(loadFallbackTube), [
-        coordinates,
-        0,
-      ]);
-      assert.deepEqual(uploads, [0]);
-      assert.equal(storedFiles.size, 2);
+      await assert.rejects(
+        tab.evaluate<[number, number]>(loadFallbackTube),
+        /Prepared human skin unavailable/u,
+      );
+      assert.deepEqual(uploads, []);
+      assert.equal(storedFiles.size, 1);
       for (const storedFile of storedFiles)
         assert.ok((await readFile(storedFile)).length > 40);
     } finally {

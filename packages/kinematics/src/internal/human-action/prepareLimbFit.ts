@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryChainFitOperations as Fit,
   AutoMovieGeometryChainPlant as Plant,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
@@ -86,7 +87,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   // is the exact solution. Off-axis offsets cannot use this identity.
   const axis = b.axes.twist;
   const wrist = Q.rotateVector(tip.rest.rotation, c.axes.twist);
-  const coaxial = 128 * Number.EPSILON;
+  const coaxial = Math.sin(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD);
   const transfer = arm && b.hinge && b.constraint?.twist && c.constraint?.twist === null &&
     b.axes.twistPlacement === "distal" && b.axes.rotationOrder !== "flexion-abduction-twist" &&
     c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
@@ -94,7 +95,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     V.length(V.cross(wrist, axis)) <= coaxial;
   const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
-  function prepareArm() {
+  function prepareChain() {
     const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((item) =>
       item.bone === upper ? { ...item, constraint: a.constraint } :
       item.bone === lower ? { ...item, constraint: b.constraint } :
@@ -106,7 +107,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const place = constants && anchor ? Plant.preparePlaceChainPlant(constants) : null;
     return { source, anchor, place, search: prepareArmSwivel() };
   }
-  let armRig: ReturnType<typeof prepareArm> | undefined;
+  let chainRig: ReturnType<typeof prepareChain> | undefined;
   return function fit(
     root: Frame, pose: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
@@ -140,7 +141,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
         // At full extension a pole cannot displace the middle joint.
         // Retain the exact effector attitude instead of reconstructing
         // a singular rotation and introducing twist on locked axes.
-        (goal.rotation && Number.isFinite(V.length(goal.bend)) &&
+        (goal.rotation &&
           V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
@@ -206,13 +207,13 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
           break;
         }
       }
-      // The pole chooses one point on the elbow circle. If it violates ROM,
+      // The pole chooses one point on the hinge circle. If it violates ROM,
       // use Geometry's hinged chain solver (Core 2765abcd37, prepareSolveChainFit)
-      // to intersect the shoulder, forearm twist and wrist ranges. Keep the
-      // original refusal unless the displayed FK also achieves the hand frame.
-      if (arm && hinge && target && solution.reachError <= 0.001 &&
+      // to intersect the proximal, hinge and distal ranges analytically. Keep
+      // the original refusal unless the displayed FK also achieves the frame.
+      if (hinge && target && solution.reachError <= 0.001 &&
           limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-        const { source, anchor, place, search } = armRig ??= prepareArm();
+        const { source, anchor, place, search } = chainRig ??= prepareChain();
         const aim = V.add(origin, point);
         const bend = V.add(origin, pole);
         const candidate = search(pose, aim, bend, target, () => {
@@ -259,20 +260,24 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       const got = Rigid.preparePoint(actual)(point);
       contacts.push({ requested: want, actual: got, errorMetres: V.distance(want, got), boundMetres });
     }
-    const points = new Map<string, { point: Frame["position"]; bound: number | null }>();
+    const points: { point: Frame["position"]; bound: number | null }[] = [];
     function include(point: Frame["position"], bound: number | null): void {
-      const key = JSON.stringify([point.x, point.y, point.z]);
-      const known = points.get(key);
-      if (!known) points.set(key, { point, bound });
-      else if (bound !== null) known.bound = Math.min(known.bound ?? Infinity, bound);
+      const known = points.find(
+        (entry) =>
+          entry.point.x === point.x &&
+          entry.point.y === point.y &&
+          entry.point.z === point.z,
+      );
+      if (!known) points.push({ point, bound });
+      else if (bound !== null) known.bound = known.bound === null ? bound : Math.min(known.bound, bound);
     }
     if (goal.contact) include(goal.contact, null);
     for (const limit of goal.limits ?? []) {
-      if (!(limit.bound >= 0 && Number.isFinite(limit.bound))) return motionFailure("motion.fit",
+      if (limit.bound < 0) return motionFailure("motion.fit",
         "parameter", limb, "a finite nonnegative bound", "Invalid contact limit.", [limb, "limits"]);
       include(limit.contact, limit.bound);
     }
-    for (const { point, bound } of points.values()) contact(point, bound);
+    for (const { point, bound } of points) contact(point, bound);
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch, swivel,
@@ -281,10 +286,10 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       contacts, limits,
     };
     const value = { pose: updated, bones: posed, observation };
-    if (goal.reach === "exact" && !(error <= 0.001)) errors.push(...motionFailure("motion.fit", "reach",
+    if (goal.reach === "exact" && error > 0.001) errors.push(...motionFailure("motion.fit", "reach",
       error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
     for (const [i, point] of contacts.entries())
-      if (point.boundMetres !== null && !(point.errorMetres <= point.boundMetres))
+      if (point.boundMetres !== null && point.errorMetres > point.boundMetres)
         errors.push(...motionFailure("motion.fit", "reach", point.errorMetres,
           "a point within its physical bound", "The fitted contact misses its target.", [limb, "contacts", i]).errors);
     for (const limit of limits) if (limit.excessDegrees > Rom.ROM_TOLERANCE)

@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryVector3,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
 } from "@automovie/geometry";
 import { AutoMovieHumanSurfaceOperations as Surface } from "@automovie/human";
 import type {
@@ -194,14 +194,15 @@ export function prepareSiteContacts(
           const aimed: IContactAim = aim(clip);
           if (errors.length) return { motion, contacts: [] };
           tally.add(clip, aimed, clip.bones);
+          // Reject binary64 overflow in computed contact residuals or effector position.
           if (
-            ![
-              tally.slip,
-              tally.gap,
-              tally.turned,
-              tally.penetration,
-              ...Object.values(aimed.effector.position),
-            ].every(Number.isFinite)
+            Math3.overflowsBinary64(tally.slip) ||
+            Math3.overflowsBinary64(tally.gap) ||
+            Math3.overflowsBinary64(tally.turned) ||
+            Math3.overflowsBinary64(tally.penetration) ||
+            Math3.overflowsBinary64(aimed.effector.position.x) ||
+            Math3.overflowsBinary64(aimed.effector.position.y) ||
+            Math3.overflowsBinary64(aimed.effector.position.z)
           ) {
             errors.push({
               domain: "constraint",
@@ -289,9 +290,13 @@ export function prepareSiteContacts(
               ? solve(step.effector)
               : refineContactPose(
                   step.effector,
-                  AutoMovieGeometryRigidTransform.preparePoint(
-                    step.contact.aim.support,
-                  )(step.contact.aim.local),
+                  AutoMovieGeometryVector3.add(
+                    step.contact.aim.support.position,
+                    AutoMovieGeometryQuaternion.rotateVector(
+                      step.contact.aim.support.rotation,
+                      step.contact.aim.local,
+                    ),
+                  ),
                   step.contact.site.point,
                   solve,
                 ));
@@ -418,14 +423,14 @@ function checkedSupport(
       const prior = observed.get(time);
       if (prior) return prior;
       const { position, rotation } = support(time);
-      // Geometry's UNIT_QUATERNION_EPSILON is a length tolerance.
+      // Geometry's UNIT_QUATERNION_EPSILON is a length tolerance; reject overflow in moving support position.
       if (
-        ![position.x, position.y, position.z].every(Number.isFinite) ||
-        !(
-          Math.abs(
-            Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1,
-          ) <= 1e-6
-        )
+        Math3.overflowsBinary64(position.x) ||
+        Math3.overflowsBinary64(position.y) ||
+        Math3.overflowsBinary64(position.z) ||
+        Math.abs(
+          Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1,
+        ) > 1e-6
       ) {
         errors.push({
           domain: "constraint",

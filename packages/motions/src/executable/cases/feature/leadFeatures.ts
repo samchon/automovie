@@ -130,6 +130,6 @@ function dog(hand: "right" | "left"): IAutoMovieMotionPerformance.IProp {
       }, 1),
     frame: hand === "right"
       ? { position: { x: -0.75, y: 0, z: 0.05 }, rotation: AutoMovieGeometryQuaternion.identity() }
-      : { position: { x: 0.75, y: 0, z: 0.05 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+      : { position: { x: 0.75, y: 0, z: 0.65 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
   });
 }

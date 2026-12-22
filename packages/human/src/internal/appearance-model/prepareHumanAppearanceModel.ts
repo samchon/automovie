@@ -68,9 +68,20 @@ export function prepareHumanAppearanceModel(
   const lashes: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
     skin,
   );
-  let scalp: { readonly key: string; readonly part: IAutoMovieModelPart | null } | undefined;
+  let scalp: {
+    readonly style: IAutoMovieHumanScalpHair["style"];
+    readonly length: number;
+    readonly curl: IAutoMovieHumanScalpHair["curl"];
+    readonly hairline: IAutoMovieHumanScalpHair["hairline"];
+    readonly part: IAutoMovieModelPart | null;
+  } | undefined;
   const bindings: Map<string, IBoundHair> = new Map();
   const paintings: Map<string, IAutoMovieImage> = new Map();
+  let hairCards: {
+    readonly colorId: string;
+    readonly normalId: string;
+    readonly images: readonly [IAutoMovieImage, IAutoMovieImage];
+  } | undefined;
 
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
@@ -99,7 +110,21 @@ export function prepareHumanAppearanceModel(
       const material: IAutoMovieMaterial = humanHairMaterial(color, true, seed);
       parts.push(hair);
       materials.push(material);
-      images.push(...strands(color, seed, material));
+      const colorId: string = assetOf(material.baseColorTexture);
+      const normalId: string = assetOf(material.normalTexture);
+      if (
+        hairCards === undefined ||
+        hairCards.colorId !== colorId ||
+        hairCards.normalId !== normalId
+      ) {
+        const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
+        hairCards = {
+          colorId,
+          normalId,
+          images: [encode(colorId, baked.color), encode(normalId, baked.normal)],
+        };
+      }
+      images.push(hairCards.images[0], hairCards.images[1]);
       losses.push(fibre(hair.id), {
         part: hair.id,
         feature: "physics",
@@ -190,13 +215,14 @@ export function prepareHumanAppearanceModel(
   };
 
   function cut(hair: IAutoMovieHumanScalpHair): IAutoMovieModelPart | null {
-    const key: string = JSON.stringify([
-      hair.style,
-      hair.length,
-      hair.curl,
-      hair.hairline,
-    ]);
-    if (scalp?.key === key) return scalp.part;
+    if (
+      scalp !== undefined &&
+      scalp.style === hair.style &&
+      scalp.length === hair.length &&
+      scalp.curl === hair.curl &&
+      scalp.hairline === hair.hairline
+    )
+      return scalp.part;
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
     let part: IAutoMovieModelPart | null = null;
     if (prepared !== null) {
@@ -219,7 +245,13 @@ export function prepareHumanAppearanceModel(
         geometry: { type: "mesh", mesh: prepared.create() },
       };
     }
-    scalp = { key, part };
+    scalp = {
+      style: hair.style,
+      length: hair.length,
+      curl: hair.curl,
+      hairline: hair.hairline,
+      part,
+    };
     return part;
   }
 }
@@ -230,19 +262,6 @@ interface IBoundHair {
   readonly sample: unknown;
   readonly bound: IHumanAttachmentPart;
   readonly part: IAutoMovieModelPart;
-}
-
-/** Encode the images a card material binds. Equal ids always hold equal bytes. */
-function strands(
-  color: AutoMovieHumanHairColor,
-  seed: number,
-  material: IAutoMovieMaterial,
-): IAutoMovieImage[] {
-  const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
-  return [
-    encode(assetOf(material.baseColorTexture), baked.color),
-    encode(assetOf(material.normalTexture), baked.normal),
-  ];
 }
 
 function encode(id: string, image: IAutoMovieEncodePng.IProps): IAutoMovieImage {
@@ -286,15 +305,28 @@ function digest(appearance: IHumanAppearanceSource): string {
     )
       ? skin?.seed ?? 0
       : undefined;
-  return AutoMovieGeometryPicture.digestAutoMovieBytes(Uint8Array.from(
-    AutoMovieGeometryPicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields)),
-  )).slice("sha256:".length);
-}
-
-function sortFields(_key: string, value: unknown): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return value;
-  return Object.fromEntries(Object.entries(value).sort(
-    ([a]: [string, unknown], [b]: [string, unknown]): number => a < b ? -1 : 1,
-  ));
+  const tokens: string[] = [];
+  function push(tag: string, value: string | number | undefined): void {
+    const encoded: string = value === undefined ? "" : String(value);
+    tokens.push(`${tag}:${encoded.length}:${encoded}`);
+  }
+  push("b.l.c", browPair?.left.color);
+  push("b.l.d", browPair?.left.density);
+  push("b.l.t", browPair?.left.thickness);
+  push("b.r.c", browPair?.right.color);
+  push("b.r.d", browPair?.right.density);
+  push("b.r.t", browPair?.right.thickness);
+  push("h.c", hair?.color);
+  push("h.u", hair?.curl);
+  push("h.l", hair?.hairline);
+  push("h.n", hair?.length);
+  push("h.s", hair?.style);
+  push("l.l.c", lashPair?.left.color);
+  push("l.l.n", lashPair?.left.length);
+  push("l.r.c", lashPair?.right.color);
+  push("l.r.n", lashPair?.right.length);
+  push("s", seed);
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(
+    Uint8Array.from(AutoMovieGeometryPicture.utf8Bytes(tokens.join("|"))),
+  ).slice("sha256:".length);
 }

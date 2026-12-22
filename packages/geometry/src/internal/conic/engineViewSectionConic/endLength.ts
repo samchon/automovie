@@ -62,20 +62,24 @@ export function endLength(
     const y3: number = stack[base + 10]!;
     const w3: number = stack[base + 11]!;
 
-    const p0x: number = sx * (x0 / w0);
-    const p0y: number = sy * (y0 / w0);
-    const p1x: number = sx * (x1 / w1);
-    const p1y: number = sy * (y1 / w1);
-    const p2x: number = sx * (x2 / w2);
-    const p2y: number = sy * (y2 / w2);
-    const p3x: number = sx * (x3 / w3);
-    const p3y: number = sy * (y3 / w3);
+    const invW0: number = 1 / w0;
+    const invW1: number = 1 / w1;
+    const invW2: number = 1 / w2;
+    const invW3: number = 1 / w3;
+    const p0x: number = sx * (x0 * invW0);
+    const p0y: number = sy * (y0 * invW0);
+    const p1x: number = sx * (x1 * invW1);
+    const p1y: number = sy * (y1 * invW1);
+    const p2x: number = sx * (x2 * invW2);
+    const p2y: number = sy * (y2 * invW2);
+    const p3x: number = sx * (x3 * invW3);
+    const p3y: number = sy * (y3 * invW3);
 
-    const lower: number = Math.hypot(p3x - p0x, p3y - p0y);
+    const lower: number = fastHypot2(p3x - p0x, p3y - p0y);
     const upper: number =
-      Math.hypot(p1x - p0x, p1y - p0y) +
-      Math.hypot(p2x - p1x, p2y - p1y) +
-      Math.hypot(p3x - p2x, p3y - p2y);
+      fastHypot2(p1x - p0x, p1y - p0y) +
+      fastHypot2(p2x - p1x, p2y - p1y) +
+      fastHypot2(p3x - p2x, p3y - p2y);
     const floor: number = 64 * Number.EPSILON * (upper + lower);
     if (upper - lower <= Math.max(2 * curTol, floor)) {
       total += (lower + upper) / 2;
@@ -147,3 +151,12 @@ export function endLength(
 }
 
 const CONTROL_STRIDE: number = 12;
+
+function fastHypot2(dx: number, dy: number): number {
+  const ax: number = dx < 0 ? -dx : dx;
+  const ay: number = dy < 0 ? -dy : dy;
+  const max: number = ax > ay ? ax : ay;
+  if (max === 0) return 0;
+  if (max > 1e-150 && max < 1e150) return Math.sqrt(dx * dx + dy * dy);
+  return Math.hypot(dx, dy);
+}

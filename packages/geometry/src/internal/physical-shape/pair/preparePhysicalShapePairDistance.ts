@@ -26,10 +26,6 @@ import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
 
-// Re-entrancy-guarded overwritten GJK workspace; nested calls allocate fresh.
-let sharedGjkWork: IHullSegmentWorkspace | undefined =
-  createHullSegmentWorkspace();
-
 /**
  * Prepare the signed distance of two placed shapes.
  *
@@ -68,8 +64,20 @@ export function preparePhysicalShapePairDistance(
       return distance < best ? distance : best;
     };
   }
-  return (poseA, poseB, best = Infinity) =>
-    readShapePairDistance(a, b, poseA, poseB, best);
+  // Instance-owned GJK workspace reused across sequential distance queries on
+  // this prepared pair; re-entrant calls allocate fresh. Zero module globals.
+  let instanceGjkWork: IHullSegmentWorkspace | undefined =
+    createHullSegmentWorkspace();
+  return (poseA, poseB, best = Infinity) => {
+    const borrowed: IHullSegmentWorkspace | undefined = instanceGjkWork;
+    instanceGjkWork = undefined;
+    const work: IHullSegmentWorkspace = borrowed ?? createHullSegmentWorkspace();
+    try {
+      return readShapePairDistance(a, b, poseA, poseB, best, work);
+    } finally {
+      if (borrowed !== undefined) instanceGjkWork = borrowed;
+    }
+  };
 }
 
 /**
@@ -201,6 +209,7 @@ function readShapePairDistance(
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
   best: number,
+  work: IHullSegmentWorkspace,
 ): number {
   const frameA: IPhysicalShapeFrame = a.frame(poseA);
   const frameB: IPhysicalShapeFrame = b.frame(poseB);
@@ -249,8 +258,15 @@ function readShapePairDistance(
 
   // One direct convex-vs-convex GJK distance solve for separated cores.
   if (a.gjkReady && b.gjkReady) {
-    const gjk: number = solveConvexPairGjk(a, b, frameA, frameB, best);
-    if (!Number.isNaN(gjk)) return gjk < best ? gjk : best;
+    const gjk: number | null = solveConvexPairGjk(
+      a,
+      b,
+      frameA,
+      frameB,
+      best,
+      work,
+    );
+    if (gjk !== null) return gjk < best ? gjk : best;
   }
 
   // Exact signed wire-vs-solid fallback for penetrating or degenerate cores.
@@ -263,7 +279,7 @@ function readShapePairDistance(
  * (JoltPhysics `GJKClosestPoint.h`, 7f019b736a, MIT).
  *
  * Returns the exact signed distance (`||v|| - (rA + rB)`), `best` on early
- * separating-axis pruning, or `NaN` when the convex cores touch/penetrate so
+ * separating-axis pruning, or `null` when the convex cores touch/penetrate so
  * the caller falls back to exact signed wire-vs-solid depth.
  */
 function solveConvexPairGjk(
@@ -272,7 +288,8 @@ function solveConvexPairGjk(
   frameA: IPhysicalShapeFrame,
   frameB: IPhysicalShapeFrame,
   best: number,
-): number {
+  work: IHullSegmentWorkspace,
+): number | null {
   // Inverse of A's rotation (unit conjugate).
   const aq: IAutoMovieQuaternion = frameA.rotation;
   const bq: IAutoMovieQuaternion = frameB.rotation;
@@ -309,6 +326,9 @@ function solveConvexPairGjk(
   const dcx: number = frameB.centre.x - frameA.centre.x;
   const dcy: number = frameB.centre.y - frameA.centre.y;
   const dcz: number = frameB.centre.z - frameA.centre.z;
+  // Guard before rotation multiplication so wide separations cannot overflow binary64.
+  if (Math.abs(dcx) >= 1e140 || Math.abs(dcy) >= 1e140 || Math.abs(dcz) >= 1e140)
+    return null;
   const ttx: number = 2 * (iay * dcz - iaz * dcy);
   const tty: number = 2 * (iaz * dcx - iax * dcz);
   const ttz: number = 2 * (iax * dcy - iay * dcx);
@@ -316,15 +336,8 @@ function solveConvexPairGjk(
   const ty: number = dcy + iaw * tty + (iaz * ttx - iax * ttz);
   const tz: number = dcz + iaw * ttz + (iax * tty - iay * ttx);
 
-  if (
-    !Number.isFinite(tx) ||
-    !Number.isFinite(ty) ||
-    !Number.isFinite(tz) ||
-    Math.abs(tx) >= 1e140 ||
-    Math.abs(ty) >= 1e140 ||
-    Math.abs(tz) >= 1e140
-  )
-    return Number.NaN;
+  if (Math.abs(tx) >= 1e140 || Math.abs(ty) >= 1e140 || Math.abs(tz) >= 1e140)
+    return null;
 
   const coreA: IConvexCore = a.core;
   const coreB: IConvexCore = b.core;
@@ -332,12 +345,7 @@ function solveConvexPairGjk(
   const tol: number = Math.max(a.tolerance, b.tolerance);
   const tolSq: number = tol * tol;
 
-  const borrowed: IHullSegmentWorkspace | undefined = sharedGjkWork;
-  sharedGjkWork = undefined;
-  const work: IHullSegmentWorkspace = borrowed ?? createHullSegmentWorkspace();
-
-  try {
-    const supports: readonly IHullSegmentVertex[] = work.supports;
+  const supports: readonly IHullSegmentVertex[] = work.supports;
 
     // Support of Minkowski difference (CoreA - CoreB) in A's local frame.
     function support(
@@ -452,7 +460,7 @@ function solveConvexPairGjk(
       const vy: number = v.y;
       const vz: number = v.z;
       const vv: number = vx * vx + vy * vy + vz * vz;
-      if (vv <= tolSq) return Number.NaN;
+      if (vv <= tolSq) return null;
 
       let free: number = 0;
       while ((used & (1 << free)) !== 0) ++free;
@@ -475,13 +483,13 @@ function solveConvexPairGjk(
           break;
         }
       }
-      if (duplicate) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
+      if (duplicate) return vDotW > 0 ? vLen - radiusSum : null;
 
       simplex.vertices[simplex.size++] = next;
-      if (!reduceHullSegmentSimplex(simplex, reduced, work)) return Number.NaN;
+      if (!reduceHullSegmentSimplex(simplex, reduced, work)) return null;
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, work.ray);
       const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
-      if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
+      if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : null;
 
       const previous: IHullSegmentSimplex = simplex;
       simplex = reduced;
@@ -491,10 +499,7 @@ function solveConvexPairGjk(
       for (let i: number = 0; i < simplex.size; ++i)
         used |= 1 << simplex.vertices[i]!.slot;
     }
-    return Number.NaN;
-  } finally {
-    if (borrowed !== undefined) sharedGjkWork = borrowed;
-  }
+    return null;
 }
 
 /** Read one shape's wires against the other shape, in their original order. */

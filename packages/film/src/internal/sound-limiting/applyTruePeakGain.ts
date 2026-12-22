@@ -19,27 +19,36 @@ export function applyTruePeakGain(
   release: number,
 ): number {
   const frames: number = required.length;
-  function value(index: number): number {
-    return index >= 0 && index < frames ? required[index]! : 1;
-  }
 
   // Hold, for virtual frames −lookAhead … frames − 1.
-  const deque: Int32Array = new Int32Array(lookAhead + 2);
+  const cap: number = lookAhead + 2;
+  const deque: Int32Array = new Int32Array(cap);
   let head: number = 0;
   let size: number = 0;
   for (let index: number = -lookAhead; index < frames + lookAhead; ++index) {
-    const x: number = value(index);
-    while (size > 0 && value(deque[(head + size - 1) % deque.length]!) >= x)
+    const x: number = index >= 0 && index < frames ? required[index]! : 1;
+    while (size > 0) {
+      let tail: number = head + size - 1;
+      if (tail >= cap) tail -= cap;
+      const tailIdx: number = deque[tail]!;
+      const tailVal: number =
+        tailIdx >= 0 && tailIdx < frames ? required[tailIdx]! : 1;
+      if (tailVal < x) break;
       --size;
-    deque[(head + size) % deque.length] = index;
+    }
+    let insert: number = head + size;
+    if (insert >= cap) insert -= cap;
+    deque[insert] = index;
     ++size;
     const k: number = index - lookAhead;
     if (k < -lookAhead) continue;
     while (deque[head]! < k) {
-      head = (head + 1) % deque.length;
+      if (++head === cap) head = 0;
       --size;
     }
-    work[k + lookAhead] = value(deque[head]!);
+    const frontIdx: number = deque[head]!;
+    work[k + lookAhead] =
+      frontIdx >= 0 && frontIdx < frames ? required[frontIdx]! : 1;
   }
 
   // Release.

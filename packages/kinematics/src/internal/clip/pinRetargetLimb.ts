@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -28,7 +29,9 @@ export function pinRetargetLimb(
   const { motion, contacts = {} } = request;
   const tolerance = contacts.tolerance ?? 0.02;
   const budget = tolerance * rootScale;
-  const pins = motion.keyframes.map(() => new Map<Bone, {chain: IAutoMoviePlantChain; point: IAutoMovieVector3}>());
+  const pins: (Map<Bone, {chain: IAutoMoviePlantChain; point: IAutoMovieVector3}> | undefined)[] =
+    new Array(motion.keyframes.length);
+  const pinAt = (index: number) => (pins[index] ??= new Map());
   const frames: ReturnType<IRetargetRig["frames"]>[] = [];
   function read(i: number, bone: Bone): IAutoMovieVector3 {
     return (frames[i] ??= source.frames(motion.keyframes[i]!.pose)).get(bone)!.position;
@@ -48,7 +51,7 @@ export function pinRetargetLimb(
         const first = motion.keyframes.findIndex(key => key.time === start);
         const point = V.scale(read(first, foot), rootScale);
         for (let i = first; i < pins.length && motion.keyframes[i]!.time < (release ?? Infinity); ++i)
-          pins[i]!.set(foot, {chain, point});
+          pinAt(i).set(foot, {chain, point});
       }
       continue;
     }
@@ -56,10 +59,12 @@ export function pinRetargetLimb(
     const ground = contacts.groundY ?? source.floor;
     let previous: IAutoMovieVector3 | undefined;
     let anchor: IAutoMovieVector3 | undefined;
-    for (const [i, key] of motion.keyframes.entries()) {
+    for (let i = 0; i < motion.keyframes.length; ++i) {
+      const key = motion.keyframes[i]!;
       const point = read(i, foot);
       const y = typeof ground === "function" ? ground(point.x, point.z) : ground;
-      if (!Number.isFinite(y)) {
+      // Reject binary64 overflow in sampled terrain height.
+      if (Math3.overflowsBinary64(y)) {
         errors.push({
           domain: "constraint", kind: "range", severity: "error",
           path: "$input.contacts.groundY", location: { filmTime: key.time }, value: y,
@@ -73,9 +78,9 @@ export function pinRetargetLimb(
       if (grounded && previous && V.distance(previous, point) <= speed * (key.time - motion.keyframes[i-1]!.time)) {
         if (!anchor) {
           anchor = V.scale(previous, rootScale);
-          pins[i-1]!.set(foot, {chain, point: anchor});
+          pinAt(i - 1).set(foot, {chain, point: anchor});
         }
-        pins[i]!.set(foot, {chain, point: anchor});
+        pinAt(i).set(foot, {chain, point: anchor});
       } else anchor = undefined;
       previous = grounded ? point : undefined;
     }
@@ -83,14 +88,16 @@ export function pinRetargetLimb(
   for (const {upper, lower, hand, start, end} of contacts.hands ?? []) {
     const chain = {upper, lower, effector: hand};
     if (!available(chain)) continue;
-    for (const [i, {time}] of motion.keyframes.entries())
+    for (let i = 0; i < motion.keyframes.length; ++i) {
+      const time = motion.keyframes[i]!.time;
       if (time >= start && time <= end)
-        pins[i]!.set(hand, {chain, point: V.scale(read(i, hand), rootScale)});
+        pinAt(i).set(hand, {chain, point: V.scale(read(i, hand), rootScale)});
+    }
   }
   const worst = new Map<Bone, IAutoMovieConstraintError>();
   const keyframes = carried.keyframes.map((key, i) => {
-    const goals = pins[i]!;
-    if (!goals.size) return key;
+    const goals = pins[i];
+    if (!goals?.size) return key;
     let pose = key.pose;
     let resolved = target.frames(pose);
     for (const [bone, {chain, point}] of goals) {

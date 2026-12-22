@@ -17,6 +17,16 @@ export interface ITravelClock {
   readonly together?: { x: number; z: number };
   readonly armSwing?: number;
   readonly elbows?: number;
+  /** Mean pelvis drop in metres for a crouched walk (positive lowers root). */
+  readonly pelvisDrop?: number;
+  /** Heel elevation in degrees about the ball of the foot for tiptoe gaits. */
+  readonly heels?: number;
+  /** Authored arm carriage for styled gaits (shoulder swing, elbow flexion and elbow swing, deg). */
+  readonly arms?: {
+    readonly shoulder: number;
+    readonly elbow: number;
+    readonly swing: number;
+  };
   readonly entry: IAutoMovieRigidTransform;
   readonly exit: IAutoMovieRigidTransform;
   readonly seconds: number;

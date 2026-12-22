@@ -27,6 +27,11 @@ export function preparePerformanceClock(
 export namespace preparePerformanceClock {
   /** Scope and declaration kind distinguish models with the same local name. */
   export function key(model: Pick<IAutoMovieMotionMovementGait["model"], "id" | "target" | "scope">): string {
-    return JSON.stringify([model.target, model.id, model.scope?.map(({ type, id }) => [type, id])]);
+    let out = `${model.target.length}:${model.target}:${model.id.length}:${model.id}`;
+    if (model.scope) {
+      out += ":";
+      for (const { type, id } of model.scope) out += `|${type.length}:${type}:${id.length}:${id}`;
+    }
+    return out;
   }
 }

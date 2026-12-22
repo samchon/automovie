@@ -24,10 +24,6 @@ import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 import { sameSkinPoseMorphs } from "./sameSkinPoseMorphs";
 import { sameSparseMorphWeights } from "./sameSparseMorphWeights";
 
-const _point: THREE.Vector3 = new THREE.Vector3();
-const _offsets8: Int32Array = new Int32Array(8);
-const _weights8: Float64Array = new Float64Array(8);
-
 /**
  * Bring the pose's vertices to the current key: the skin, the joint table, the
  * position attribute and the live morphs. Bulk queries can pass
@@ -127,97 +123,322 @@ export function evaluateSkinPose(
   const w1: THREE.TypedArray | null =
     weights1 !== null ? readPackedSkinAttribute(weights1, 4) : null;
   const eightSlot: boolean = indices1 !== null && weights1 !== null;
-  const off8: Int32Array = _offsets8;
-  const wgt8: Float64Array = _weights8;
+  const off8: Int32Array = pose.offsets8;
+  const wgt8: Float64Array = pose.weights8;
+  const stretch: Float64Array | null = pose.stretch;
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
   let maxX: number = -Infinity;
   let maxY: number = -Infinity;
   let maxZ: number = -Infinity;
-  for (let v: number = 0; v < count; ++v) {
-    let px: number;
-    let py: number;
-    let pz: number;
-    if (sparseMorphing) {
-      const bx: number = p !== null ? p[v * 3]! : position.getX(v);
-      const by: number = p !== null ? p[v * 3 + 1]! : position.getY(v);
-      const bz: number = p !== null ? p[v * 3 + 2]! : position.getZ(v);
-      evaluateSparseMorphPosition(
-        sparseLayout!,
-        v,
-        bx,
-        by,
-        bz,
-        influences,
-        _point,
-      );
-      px = _point.x;
-      py = _point.y;
-      pz = _point.z;
-    } else if (stockMorphing) {
-      morph.call(mesh, v, _point);
-      px = _point.x;
-      py = _point.y;
-      pz = _point.z;
-    } else if (p !== null) {
-      px = p[v * 3]!;
-      py = p[v * 3 + 1]!;
-      pz = p[v * 3 + 2]!;
+  if (
+    !stockMorphing &&
+    p !== null &&
+    s !== null &&
+    w !== null &&
+    (!eightSlot || (s1 !== null && w1 !== null))
+  ) {
+    if (!eightSlot) {
+      if (!sparseMorphing) {
+        if (dual) {
+          for (let v: number = 0; v < count; ++v) {
+          const i3: number = v * 3;
+          const i4: number = v * 4;
+            blendDualSkinVertex(
+              t,
+              s[i4]! * SKIN_JOINT_STRIDE,
+              s[i4 + 1]! * SKIN_JOINT_STRIDE,
+              s[i4 + 2]! * SKIN_JOINT_STRIDE,
+              s[i4 + 3]! * SKIN_JOINT_STRIDE,
+              w[i4]!,
+              w[i4 + 1]!,
+              w[i4 + 2]!,
+              w[i4 + 3]!,
+              p[i3]!,
+              p[i3 + 1]!,
+              p[i3 + 2]!,
+              true,
+              posed,
+              i3,
+              stretch,
+            );
+            const x: number = posed[i3]!;
+            const y: number = posed[i3 + 1]!;
+            const z: number = posed[i3 + 2]!;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          }
+        } else {
+          for (let v: number = 0; v < count; ++v) {
+          const i3: number = v * 3;
+          const i4: number = v * 4;
+            blendLinearSkinVertex(
+              t,
+              s[i4]! * SKIN_JOINT_STRIDE,
+              s[i4 + 1]! * SKIN_JOINT_STRIDE,
+              s[i4 + 2]! * SKIN_JOINT_STRIDE,
+              s[i4 + 3]! * SKIN_JOINT_STRIDE,
+              w[i4]!,
+              w[i4 + 1]!,
+              w[i4 + 2]!,
+              w[i4 + 3]!,
+              p[i3]!,
+              p[i3 + 1]!,
+              p[i3 + 2]!,
+              posed,
+              i3,
+            );
+            const x: number = posed[i3]!;
+            const y: number = posed[i3 + 1]!;
+            const z: number = posed[i3 + 2]!;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          }
+        }
+      } else {
+        const posOffsets: Uint32Array = sparseLayout!.posOffsets;
+        const posEntries: Float32Array = sparseLayout!.posEntries;
+        const sparseWeights: Float64Array = new Float64Array(
+          sparseLayout!.targetCount,
+        );
+        for (let i: number = 0; i < sparseWeights.length; ++i)
+          sparseWeights[i] = influences[i] ?? 0;
+        for (let v: number = 0; v < count; ++v) {
+          const i3: number = v * 3;
+          const i4: number = v * 4;
+          let dx: number = 0;
+          let dy: number = 0;
+          let dz: number = 0;
+          const start: number = posOffsets[v]!;
+          const end: number = posOffsets[v + 1]!;
+          for (let e: number = start; e < end; ++e) {
+            const src: number = e * 4;
+            const weight: number = sparseWeights[posEntries[src + 3]!]!;
+            if (weight === 0) continue;
+            dx += posEntries[src]! * weight;
+            dy += posEntries[src + 1]! * weight;
+            dz += posEntries[src + 2]! * weight;
+          }
+          const px: number = p[i3]! + dx;
+          const py: number = p[i3 + 1]! + dy;
+          const pz: number = p[i3 + 2]! + dz;
+          const a: number = s[i4]! * SKIN_JOINT_STRIDE;
+          const b: number = s[i4 + 1]! * SKIN_JOINT_STRIDE;
+          const c: number = s[i4 + 2]! * SKIN_JOINT_STRIDE;
+          const d: number = s[i4 + 3]! * SKIN_JOINT_STRIDE;
+          if (dual)
+            blendDualSkinVertex(
+              t,
+              a,
+              b,
+              c,
+              d,
+              w[i4]!,
+              w[i4 + 1]!,
+              w[i4 + 2]!,
+              w[i4 + 3]!,
+              px,
+              py,
+              pz,
+              true,
+              posed,
+              i3,
+              stretch,
+            );
+          else
+            blendLinearSkinVertex(
+              t,
+              a,
+              b,
+              c,
+              d,
+              w[i4]!,
+              w[i4 + 1]!,
+              w[i4 + 2]!,
+              w[i4 + 3]!,
+              px,
+              py,
+              pz,
+              posed,
+              i3,
+            );
+          const x: number = posed[i3]!;
+          const y: number = posed[i3 + 1]!;
+          const z: number = posed[i3 + 2]!;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z;
+          if (z > maxZ) maxZ = z;
+        }
+      }
     } else {
-      px = position.getX(v);
-      py = position.getY(v);
-      pz = position.getZ(v);
+      const posOffsets: Uint32Array | null = sparseMorphing
+        ? sparseLayout!.posOffsets
+        : null;
+      const posEntries: Float32Array | null = sparseMorphing
+        ? sparseLayout!.posEntries
+        : null;
+      let sparseWeights: Float64Array | null = null;
+      if (sparseMorphing) {
+        sparseWeights = new Float64Array(sparseLayout!.targetCount);
+        for (let i: number = 0; i < sparseWeights.length; ++i)
+          sparseWeights[i] = influences[i] ?? 0;
+      }
+      for (let v: number = 0; v < count; ++v) {
+        const i3: number = v * 3;
+        const i4: number = v * 4;
+        let px: number = p[i3]!;
+        let py: number = p[i3 + 1]!;
+        let pz: number = p[i3 + 2]!;
+        if (
+          posOffsets !== null &&
+          posEntries !== null &&
+          sparseWeights !== null
+        ) {
+          let dx: number = 0;
+          let dy: number = 0;
+          let dz: number = 0;
+          const start: number = posOffsets[v]!;
+          const end: number = posOffsets[v + 1]!;
+          for (let e: number = start; e < end; ++e) {
+            const src: number = e * 4;
+            const weight: number = sparseWeights[posEntries[src + 3]!]!;
+            if (weight === 0) continue;
+            dx += posEntries[src]! * weight;
+            dy += posEntries[src + 1]! * weight;
+            dz += posEntries[src + 2]! * weight;
+          }
+          px += dx;
+          py += dy;
+          pz += dz;
+        }
+        off8[0] = s[i4]! * SKIN_JOINT_STRIDE;
+        off8[1] = s[i4 + 1]! * SKIN_JOINT_STRIDE;
+        off8[2] = s[i4 + 2]! * SKIN_JOINT_STRIDE;
+        off8[3] = s[i4 + 3]! * SKIN_JOINT_STRIDE;
+        off8[4] = s1![i4]! * SKIN_JOINT_STRIDE;
+        off8[5] = s1![i4 + 1]! * SKIN_JOINT_STRIDE;
+        off8[6] = s1![i4 + 2]! * SKIN_JOINT_STRIDE;
+        off8[7] = s1![i4 + 3]! * SKIN_JOINT_STRIDE;
+        wgt8[0] = w[i4]!;
+        wgt8[1] = w[i4 + 1]!;
+        wgt8[2] = w[i4 + 2]!;
+        wgt8[3] = w[i4 + 3]!;
+        wgt8[4] = w1![i4]!;
+        wgt8[5] = w1![i4 + 1]!;
+        wgt8[6] = w1![i4 + 2]!;
+        wgt8[7] = w1![i4 + 3]!;
+        if (dual)
+          blendDualSkinVertex8(t, off8, wgt8, px, py, pz, true, posed, i3, stretch);
+        else blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, i3);
+        const x: number = posed[i3]!;
+        const y: number = posed[i3 + 1]!;
+        const z: number = posed[i3 + 2]!;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
     }
-    const a: number =
-      (s !== null ? s[v * 4]! : indices.getX(v)) * SKIN_JOINT_STRIDE;
-    const b: number =
-      (s !== null ? s[v * 4 + 1]! : indices.getY(v)) * SKIN_JOINT_STRIDE;
-    const c: number =
-      (s !== null ? s[v * 4 + 2]! : indices.getZ(v)) * SKIN_JOINT_STRIDE;
-    const d: number =
-      (s !== null ? s[v * 4 + 3]! : indices.getW(v)) * SKIN_JOINT_STRIDE;
-    const wa: number = w !== null ? w[v * 4]! : weights.getX(v);
-    const wb: number = w !== null ? w[v * 4 + 1]! : weights.getY(v);
-    const wc: number = w !== null ? w[v * 4 + 2]! : weights.getZ(v);
-    const wd: number = w !== null ? w[v * 4 + 3]! : weights.getW(v);
-    if (eightSlot) {
-      off8[0] = a;
-      off8[1] = b;
-      off8[2] = c;
-      off8[3] = d;
-      off8[4] =
-        (s1 !== null ? s1[v * 4]! : indices1!.getX(v)) * SKIN_JOINT_STRIDE;
-      off8[5] =
-        (s1 !== null ? s1[v * 4 + 1]! : indices1!.getY(v)) * SKIN_JOINT_STRIDE;
-      off8[6] =
-        (s1 !== null ? s1[v * 4 + 2]! : indices1!.getZ(v)) * SKIN_JOINT_STRIDE;
-      off8[7] =
-        (s1 !== null ? s1[v * 4 + 3]! : indices1!.getW(v)) * SKIN_JOINT_STRIDE;
-      wgt8[0] = wa;
-      wgt8[1] = wb;
-      wgt8[2] = wc;
-      wgt8[3] = wd;
-      wgt8[4] = w1 !== null ? w1[v * 4]! : weights1!.getX(v);
-      wgt8[5] = w1 !== null ? w1[v * 4 + 1]! : weights1!.getY(v);
-      wgt8[6] = w1 !== null ? w1[v * 4 + 2]! : weights1!.getZ(v);
-      wgt8[7] = w1 !== null ? w1[v * 4 + 3]! : weights1!.getW(v);
-      if (dual)
-        blendDualSkinVertex8(t, off8, wgt8, px, py, pz, true, posed, v * 3, pose.stretch);
-      else blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, v * 3);
-    } else if (dual)
-      blendDualSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, true, posed, v * 3, pose.stretch);
-    else
-      blendLinearSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, posed, v * 3);
-    const x: number = posed[v * 3]!;
-    const y: number = posed[v * 3 + 1]!;
-    const z: number = posed[v * 3 + 2]!;
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z;
-    if (z > maxZ) maxZ = z;
+  } else {
+    const point: THREE.Vector3 = pose.envelopeWorkspace.point;
+    for (let v: number = 0; v < count; ++v) {
+      let px: number;
+      let py: number;
+      let pz: number;
+      if (sparseMorphing) {
+        const bx: number = p !== null ? p[v * 3]! : position.getX(v);
+        const by: number = p !== null ? p[v * 3 + 1]! : position.getY(v);
+        const bz: number = p !== null ? p[v * 3 + 2]! : position.getZ(v);
+        evaluateSparseMorphPosition(
+          sparseLayout!,
+          v,
+          bx,
+          by,
+          bz,
+          influences,
+          point,
+        );
+        px = point.x;
+        py = point.y;
+        pz = point.z;
+      } else if (stockMorphing) {
+        morph.call(mesh, v, point);
+        px = point.x;
+        py = point.y;
+        pz = point.z;
+      } else if (p !== null) {
+        px = p[v * 3]!;
+        py = p[v * 3 + 1]!;
+        pz = p[v * 3 + 2]!;
+      } else {
+        px = position.getX(v);
+        py = position.getY(v);
+        pz = position.getZ(v);
+      }
+      const a: number =
+        (s !== null ? s[v * 4]! : indices.getX(v)) * SKIN_JOINT_STRIDE;
+      const b: number =
+        (s !== null ? s[v * 4 + 1]! : indices.getY(v)) * SKIN_JOINT_STRIDE;
+      const c: number =
+        (s !== null ? s[v * 4 + 2]! : indices.getZ(v)) * SKIN_JOINT_STRIDE;
+      const d: number =
+        (s !== null ? s[v * 4 + 3]! : indices.getW(v)) * SKIN_JOINT_STRIDE;
+      const wa: number = w !== null ? w[v * 4]! : weights.getX(v);
+      const wb: number = w !== null ? w[v * 4 + 1]! : weights.getY(v);
+      const wc: number = w !== null ? w[v * 4 + 2]! : weights.getZ(v);
+      const wd: number = w !== null ? w[v * 4 + 3]! : weights.getW(v);
+      if (eightSlot) {
+        off8[0] = a;
+        off8[1] = b;
+        off8[2] = c;
+        off8[3] = d;
+        off8[4] =
+          (s1 !== null ? s1[v * 4]! : indices1!.getX(v)) * SKIN_JOINT_STRIDE;
+        off8[5] =
+          (s1 !== null ? s1[v * 4 + 1]! : indices1!.getY(v)) * SKIN_JOINT_STRIDE;
+        off8[6] =
+          (s1 !== null ? s1[v * 4 + 2]! : indices1!.getZ(v)) * SKIN_JOINT_STRIDE;
+        off8[7] =
+          (s1 !== null ? s1[v * 4 + 3]! : indices1!.getW(v)) * SKIN_JOINT_STRIDE;
+        wgt8[0] = wa;
+        wgt8[1] = wb;
+        wgt8[2] = wc;
+        wgt8[3] = wd;
+        wgt8[4] = w1 !== null ? w1[v * 4]! : weights1!.getX(v);
+        wgt8[5] = w1 !== null ? w1[v * 4 + 1]! : weights1!.getY(v);
+        wgt8[6] = w1 !== null ? w1[v * 4 + 2]! : weights1!.getZ(v);
+        wgt8[7] = w1 !== null ? w1[v * 4 + 3]! : weights1!.getW(v);
+        if (dual)
+          blendDualSkinVertex8(t, off8, wgt8, px, py, pz, true, posed, v * 3, stretch);
+        else blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, v * 3);
+      } else if (dual)
+        blendDualSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, true, posed, v * 3, stretch);
+      else
+        blendLinearSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, posed, v * 3);
+      const x: number = posed[v * 3]!;
+      const y: number = posed[v * 3 + 1]!;
+      const z: number = posed[v * 3 + 2]!;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
   }
   if (count === 0) pose.extent.makeEmpty();
   else {

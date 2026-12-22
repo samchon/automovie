@@ -25,13 +25,33 @@ export function measureAimedSites(
   type Target = typeof targets[number];
   type Point = NonNullable<ReturnType<typeof aimedFrames>>["from"];
   function find({ entity, site }: { entity: string; site?: string }): Target | undefined {
-    const attachment = call.facts?.attachments?.find((item) => item.id === entity);
-    if (!attachment || !selection)
-      return targets.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
+    const attachments = call.facts?.attachments;
+    let attachment: NonNullable<typeof attachments>[number] | undefined;
+    if (attachments) {
+      for (let i = 0; i < attachments.length; ++i) {
+        if (attachments[i]!.id === entity) {
+          attachment = attachments[i]!;
+          break;
+        }
+      }
+    }
+    if (!attachment || !selection) {
+      for (let i = 0; i < targets.length; ++i) {
+        const item = targets[i]!;
+        if (item.id === entity && item.site === site && (initial || item.fixed)) return item;
+      }
+      return undefined;
+    }
     const frame = attachmentAtEntry(attachment, call, selection);
     if (!frame) return;
     if (site === undefined) return { id: entity, frame, fixed: false };
-    const local = attachment.sites.find((item) => item.id === site);
+    let local: (typeof attachment.sites)[number] | undefined;
+    for (let i = 0; i < attachment.sites.length; ++i) {
+      if (attachment.sites[i]!.id === site) {
+        local = attachment.sites[i]!;
+        break;
+      }
+    }
     return local && { id: entity, site, frame: Rigid.prepareCompose(frame)(local.frame),
       aperture: local.aperture, fixed: false };
   }
@@ -45,9 +65,10 @@ export function measureAimedSites(
   // An operation often returns along the same reach after its stroke.
   let previous: { target: Target; socket: string; reach: number } | undefined;
   let pair: { from: Point; to: Point; reach: number } | undefined;
-  for (const [i, phase] of sequence.phases.entries()) {
+  for (let i = 0; i < sequence.phases.length; ++i) {
+    const phase = sequence.phases[i]!;
     const { length } = phase;
-    if (typeof length === "number" ||
+    if (!length || typeof length === "number" ||
         (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
     const frames = aimedFrames(length);
     if (frames) {
@@ -69,7 +90,7 @@ export function measureAimedSites(
     let measured = length;
     if (length.type === "aimed" && typeof length.target !== "number") {
       const width = target.aperture;
-      if (width === undefined || !(width > 0)) continue;
+      if (width === undefined || width <= 0) continue;
       measured = { ...length, target: width };
     }
     if (previous?.target !== target || previous.socket !== aim.socket) {

@@ -154,7 +154,7 @@ export function prepareSkinCorrectives(
         ++k
       )
         z += inputs[hidden.columns[k]!]! * hidden.values[k]!;
-      if (!(z > 0)) continue;
+      if (z <= 0) continue;
       const end: number = output.starts[unit + 1]!;
       for (let k: number = output.starts[unit]!; k < end; ++k) {
         const at: number = output.columns[k]!;

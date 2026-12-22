@@ -29,7 +29,9 @@ export namespace AutoMovieRecoveryMeshSections {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryMeshSections,
-    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    | IAutoMovieRecoveryError.IInterruption
+    | IAutoMovieRecoveryError.IAdmission
+    | IAutoMovieRecoveryError.IUndecided,
     IAutoMovieRecoveryMeshSections | null
   > {
     return extractRecoveryMeshSections(

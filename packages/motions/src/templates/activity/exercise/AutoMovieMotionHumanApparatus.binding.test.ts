@@ -54,6 +54,7 @@ test("entered hanging hold omits contact start while keeping supported and held 
   const grips = AutoMovieMotionHumanBar.grips({
     bar: { type: "site", entity: "apparatus", site: "bar" },
     grip: "overhand",
+    width: 0.6,
   });
   for (const play of [
     AutoMovieMotionHumanApparatus.hold({ apparatus: "bar", ...grips, approach: 0.8, hold: 2, entry: "hanging" }),

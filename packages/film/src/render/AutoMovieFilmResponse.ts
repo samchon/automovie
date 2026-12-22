@@ -5,14 +5,53 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieToneMapping,
+  IAutoMovieCameraIntent,
   IAutoMovieFilmOptics,
+  IAutoMovieFilmView,
   IAutoMoviePlanFilmSamples,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { filmLensFromView } from "../internal/render/filmLensFromView";
+import { resolveFilmLens } from "../internal/render/resolveFilmLens";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /** Public operations for Auto Movie Engine Film Response. */
 export namespace AutoMovieFilmResponse {
+  /** Input for resolving lens depth-of-field parameters from directorial camera intent. */
+  export interface IResolveFilmLensInput {
+    /** Directorial camera intent carrying fNumber, focus, and optional focusPull. */
+    readonly intent: Pick<
+      IAutoMovieCameraIntent,
+      "focus" | "focusPull" | "fNumber"
+    >;
+    /** World camera position in metres at the sampled instant. */
+    readonly cameraPosition: IAutoMovieVector3;
+    /** World camera forward direction vector at the sampled instant (need not be pre-normalized). */
+    readonly cameraForward: IAutoMovieVector3;
+    /** Shot-local time in seconds. */
+    readonly shotSecond: number;
+  }
+
+  /**
+   * Resolve directorial camera intent into lens depth-of-field parameters at
+   * one shot second, returning null when the intent omits fNumber or focus, or
+   * when the resolved target lies on or behind the camera plane.
+   */
+  export function resolveAutoMovieFilmLens(
+    input: IResolveFilmLensInput,
+  ): IAutoMovieFilmOptics.ILens | null {
+    return resolveFilmLens(input);
+  }
+
+  /** Project a compiled film view's solved focus and aperture onto IAutoMovieFilmOptics.ILens. */
+  export function autoMovieFilmLensFromView(
+    view: Pick<IAutoMovieFilmView, "focus" | "settings">,
+  ): IAutoMovieFilmOptics.ILens {
+    return filmLensFromView(view);
+  }
+
   /**
    * The linear part of a film's camera response, as one row-major 3 × 3 matrix
    * applied to linear Rec. 709 scene values: the exposure scale times the white

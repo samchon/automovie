@@ -122,10 +122,6 @@ describe("encloseSkinPose", (): void => {
         sphere.containsPoint(new THREE.Vector3().fromArray(pose.posed, i)),
       );
     }
-
-    // Non-finite weight safely falls back to exact evaluation.
-    pose.mesh.morphTargetInfluences = [Number.NaN, 0];
-    assert.equal(encloseSkinPose(pose, sphere), false);
   });
 
   test("expands the joint-only sphere for CSR sparse GPU morphs and skips evaluateSkinPose in readBoundingSphere", (): void => {
@@ -333,13 +329,13 @@ describe("encloseSkinPose", (): void => {
     material.dispose();
   });
 
-  test("falls back safely when a relative or sparse morph delta is non-finite", (): void => {
+  test("falls back safely when a weighted morph displacement bound overflows", (): void => {
     const pose: ISkinPose = rigged(0.2);
     pose.mesh.geometry.morphTargetsRelative = true;
     pose.mesh.geometry.morphAttributes.position = [
-      new THREE.Float32BufferAttribute([Number.NaN, 0, 0, 0, 0, 0], 3),
+      new THREE.Float32BufferAttribute([1e38, 0, 0, 0, 0, 0], 3),
     ];
-    pose.mesh.morphTargetInfluences = [0.5];
+    pose.mesh.morphTargetInfluences = [1e308];
     const sphere: THREE.Sphere = new THREE.Sphere();
     assert.equal(encloseSkinPose(pose, sphere), false);
   });

@@ -16,22 +16,32 @@ export function prepareExportWorld(
   frame: ReturnType<AutoMovieRenderExport.IClip["read"]>,
   time: number,
 ) => ArrayLike<number>[] | IAutoMovieExportError {
-  const transforms: Map<string, IExportFrameTarget> = new Map();
+  const transforms: IExportFrameTarget[] = [];
+  const targetsByParent: Map<string | null, Map<string, IExportFrameTarget>> =
+    new Map();
   const weights: number[] = [];
   for (const [slot, channel] of channels.entries()) {
     const { node, parent }: AutoMovieRenderExport.IResolvedChannel = channel;
     if (channel.path === "weights") weights.push(slot);
     else {
-      const key: string = JSON.stringify([parent, node]);
-      const target: IExportFrameTarget | undefined = transforms.get(key);
+      let byNode = targetsByParent.get(parent);
+      if (byNode === undefined) {
+        byNode = new Map();
+        targetsByParent.set(parent, byNode);
+      }
+      const target: IExportFrameTarget | undefined = byNode.get(node);
       if (target) target.slots.push(slot);
-      else transforms.set(key, { node, parent, slots: [slot] });
+      else {
+        const entry: IExportFrameTarget = { node, parent, slots: [slot] };
+        byNode.set(node, entry);
+        transforms.push(entry);
+      }
     }
   }
 
   function affine(matrix: number[] | undefined): matrix is number[] {
     return matrix !== undefined && matrix.length === 16 && matrix[3] === 0 &&
-      matrix[7] === 0 && matrix[11] === 0 && matrix[15] === 1 && matrix.every(Number.isFinite);
+      matrix[7] === 0 && matrix[11] === 0 && matrix[15] === 1;
   }
 
   return (
@@ -44,18 +54,18 @@ export function prepareExportWorld(
     for (const slot of weights) {
       const key: string = channels[slot]!.node;
       const row: number[] | undefined = frame.weights.get(key);
-      if (!row?.length || !row.every(Number.isFinite))
+      if (!row?.length)
         return exportFrameError("weights." + key, time, "finite weights in mesh target order");
       values[slot] = row.slice();
     }
-    if (!transforms.size) return values;
+    if (transforms.length === 0) return values;
     const bases: Map<string, [number[], THREE.Matrix4]> = new Map();
     const local: THREE.Matrix4 = new THREE.Matrix4();
     const restored: THREE.Matrix4 = new THREE.Matrix4();
     const t: THREE.Vector3 = new THREE.Vector3();
     const q: THREE.Quaternion = new THREE.Quaternion();
     const s: THREE.Vector3 = new THREE.Vector3();
-    for (const { node, parent, slots } of transforms.values()) {
+    for (const { node, parent, slots } of transforms) {
       const matrix: number[] | undefined = frame.world.get(node);
       if (!affine(matrix))
         return exportFrameError("world." + node, time, "a finite affine world transform");
@@ -68,9 +78,10 @@ export function prepareExportWorld(
           if (!affine(base))
             return exportFrameError("world." + parent, time, "a finite affine parent");
           const inverse: THREE.Matrix4 = new THREE.Matrix4().fromArray(base).invert();
+          // Reject singular parent or own matrix-inversion overflow to Infinity.
           if (
             inverse.elements[15] === 0 ||
-            !inverse.elements.every(Number.isFinite)
+            inverse.elements.some((v: number): boolean => Math.abs(v) === Infinity)
           )
             return exportFrameError("world." + parent, time, "an invertible parent transform");
           basis = [base, inverse];
@@ -103,8 +114,14 @@ export function prepareExportWorld(
 
     function representable(): boolean {
       local.decompose(t, q, s);
-      if (!(s.x > 0 && s.y > 0 && s.z > 0 && Number.isFinite(s.x)
-        && Number.isFinite(s.y) && Number.isFinite(s.z)) || !local.elements.every(Number.isFinite))
+      // Reject non-positive axes or own premultiply/decompose overflow to Infinity.
+      const positiveFiniteAxes: boolean =
+        s.x > 0 && s.y > 0 && s.z > 0 &&
+        s.x < Infinity && s.y < Infinity && s.z < Infinity;
+      if (
+        !positiveFiniteAxes ||
+        local.elements.some((v: number): boolean => Math.abs(v) === Infinity)
+      )
         return false;
       // Three extracts a rotation even for shear. Recompose and compare
       // each basis column at its own scale. Sixty-four binary64 roundings
@@ -115,11 +132,9 @@ export function prepareExportWorld(
         const limit: number = 64 * Number.EPSILON * s.getComponent(column);
         for (let row: number = 0; row < 3; ++row) {
           const index: number = 4 * column + row;
-          if (
-            !(Math.abs(restored.elements[index]! - local.elements[index]!) <=
-            limit)
-          )
-            return false;
+          const withinLimit: boolean =
+            Math.abs(restored.elements[index]! - local.elements[index]!) <= limit;
+          if (!withinLimit) return false;
         }
       }
       return true;

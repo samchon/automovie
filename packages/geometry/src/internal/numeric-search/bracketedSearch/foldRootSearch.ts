@@ -59,7 +59,7 @@ export function foldRootSearch<Carried>(
         : !probed && lower < inward && inward < upper
           ? inward
           : lower / 2 + upper / 2;
-    if (!(lower < nextX && nextX < upper)) break;
+    if (lower >= nextX || nextX >= upper) break;
     probed ||= nextX === inward;
     x = nextX;
     const [fx, next]: readonly [number | null, Carried] = f(x, carried);

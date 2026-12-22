@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelShapeStrap, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelAnchor, IAutoMovieModelShapeStrap, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
-import { betweenForm } from "../model-form/betweenForm";
+import { primitiveForm } from "../model-form/primitiveForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { prepareShortestArcTurn } from "../rotation/prepareShortestArcTurn";
 import { addScaled, dot, equals, subtract } from "../vectors/vector3";
 import type { IWrapEnd } from "./IWrapEnd";
 import type { IWrapSection } from "./IWrapSection";
@@ -19,7 +20,7 @@ export function strapForms(
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): readonly IModelForm[] {
-  if (!(shape.radius > 0 && (shape.gap ?? 0) >= 0))
+  if (shape.radius <= 0 || (shape.gap ?? 0) < 0)
     throw new RangeError("Specify a positive strap radius and a nonnegative gap");
   const cut: IWrapSection = wrapSection(shape, part, anchor);
   const { plane, ring, center, toward } = cut;
@@ -54,11 +55,48 @@ export function strapForms(
   if (!direct) externalRun(points, path, ring, sign, !!shape.loose);
   const model: (p: IAutoMovieVector3) => IAutoMovieVector3 =
     preparePoint({ position: plane.translation, rotation: plane.rotation });
-  const forms: IModelForm[] = [];
+  const segmentCount: number = points.length - 1;
+  const forms: IModelForm[] = new Array<IModelForm>(segmentCount);
+  const turnUp: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
+    prepareShortestArcTurn({ x: 0, y: 1, z: 0 });
+  let prevUx: number = Infinity;
+  let prevUy: number = Infinity;
+  let prevUz: number = Infinity;
+  let prevRot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   let p: IAutoMovieVector3 = model(points[0]!);
-  for (let i: number = 1; i < points.length; ++i) {
-    const q: IAutoMovieVector3 = model(points[i]!);
-    forms.push(betweenForm(p, q, shape.radius, true));
+  for (let i: number = 0; i < segmentCount; ++i) {
+    const q: IAutoMovieVector3 = model(points[i + 1]!);
+    const dx: number = q.x - p.x;
+    const dy: number = q.y - p.y;
+    const dz: number = q.z - p.z;
+    const ax: number = dx < 0 ? -dx : dx;
+    const ay: number = dy < 0 ? -dy : dy;
+    const az: number = dz < 0 ? -dz : dz;
+    const max: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
+    const height: number =
+      max === 0
+        ? 0
+        : max > 1e-150 && max < 1e150
+          ? Math.sqrt(dx * dx + dy * dy + dz * dz)
+          : Math.hypot(dx, dy, dz);
+    if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
+    const ux: number = dx / height;
+    const uy: number = dy / height;
+    const uz: number = dz / height;
+    if (ux !== prevUx || uy !== prevUy || uz !== prevUz) {
+      prevRot = turnUp({ x: ux, y: uy, z: uz });
+      prevUx = ux;
+      prevUy = uy;
+      prevUz = uz;
+    }
+    forms[i] = primitiveForm(
+      { type: "capsule", radius: shape.radius, height },
+      {
+        translation: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 },
+        rotation: { x: prevRot.x, y: prevRot.y, z: prevRot.z, w: prevRot.w },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    );
     p = q;
   }
   return forms;
@@ -93,7 +131,7 @@ export function strapForms(
     }
     if (low < high && !along) return null;
     if (!shape.loose || !to.exterior) return to.point;
-    if (low > high || !(high > 0))
+    if (low > high || high <= 0)
       throw new RangeError("A free strap needs a last contact on the requested side");
     return addScaled(from.point, subtract(to.point, from.point), high);
   }

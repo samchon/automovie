@@ -53,7 +53,11 @@ export function collisionCrossing(
   const sAB: ISign = certifiedSign(ab, boundAB);
   const sBC: ISign = certifiedSign(bc, boundBC);
   const sCA: ISign = certifiedSign(ca, boundCA);
-  if (Math.min(sAB, sBC, sCA) < 0 && Math.max(sAB, sBC, sCA) > 0) return 0;
+  if (
+    (sAB < 0 || sBC < 0 || sCA < 0) &&
+    (sAB > 0 || sBC > 0 || sCA > 0)
+  )
+    return 0;
   if (sAB === 0 || sBC === 0 || sCA === 0) return undefined;
   const ax: number = a.x - point.x;
   const bx: number = b.x - point.x;

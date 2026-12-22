@@ -17,9 +17,9 @@ export function modelLaw(
       throw new RangeError("A sphere needs exactly one mass and one specificGravity input");
     const mass: IModelMeasure = read(massInput);
     const gravity: IModelMeasure = read(gravityInput);
-    if (mass.unit !== "kg" || !(mass.value > 0))
+    if (mass.unit !== "kg" || mass.value <= 0)
       throw new RangeError("Sphere mass must be positive in kilograms");
-    if (gravity.unit !== "" || !(gravity.value > 0))
+    if (gravity.unit !== "" || gravity.value <= 0)
       throw new RangeError("Specific gravity must be a positive ratio");
     // Invert Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-189.
     // Specific gravity uses the 1 g/cm³ reference (1000 kg/m³). Take roots
@@ -36,14 +36,15 @@ export function modelLaw(
     const width: number = positive("width", "m");
     const height: number = positive("height", "m");
     const value: number = mass / (7850 * width * height);
-    if (!(Number.isFinite(value) && value > 0)) throw new RangeError("Unrepresentable sheet thickness");
+    // Own sheet thickness division can overflow binary64.
+    if (value <= 0 || value === Infinity) throw new RangeError("Unrepresentable sheet thickness");
     return { value, unit: "m" };
 
     function positive(name: string, unit: "kg" | "m"): number {
       const id = inputs.get(name);
       if (!id) throw new RangeError(`Missing sheet ${name}`);
       const measure = read(id);
-      if (!(measure.unit === unit && measure.value > 0 && Number.isFinite(measure.value)))
+      if (measure.unit !== unit || measure.value <= 0)
         throw new RangeError(`Expected positive sheet ${name} in ${unit}`);
       return measure.value;
     }
@@ -56,7 +57,7 @@ export function modelLaw(
     if (law.inputs.length !== 1 || law.inputs[0]!.variable !== "totalLength")
       throw new RangeError("Rainbow trout mass requires totalLength");
     const length: IModelMeasure = read(law.inputs[0]!.dimension);
-    if (length.unit !== "m" || !(length.value >= 0.254 && length.value <= 0.381))
+    if (length.unit !== "m" || length.value < 0.254 || length.value > 0.381)
       throw new RangeError("Total length outside the selected rainbow trout population");
     return { value: 0.00933 * powBinary64(100 * length.value, 3.03) / 1000, unit: "kg" };
   }
@@ -67,7 +68,7 @@ export function modelLaw(
   const diameter: IModelMeasure = read(law.inputs[0]!.dimension);
   const oak: boolean = match[1] === "whiteOak";
   const cm: number = diameter.value * 100;
-  if (diameter.unit !== "m" || !(cm >= 2.5 && cm <= (oak ? 230 : 210)))
+  if (diameter.unit !== "m" || cm < 2.5 || cm > (oak ? 230 : 210))
     throw new RangeError(`Diameter outside the supported range for ${law.source}`);
   const mass: number = Math.exp(oak ? -2.0127 + 2.4342 * Math.log(cm) : -2.2304 + 2.4435 * Math.log(cm));
   if (match[2] === "aboveground") return { value: mass, unit: "kg" };

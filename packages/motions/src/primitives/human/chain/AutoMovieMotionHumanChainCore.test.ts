@@ -106,6 +106,49 @@ describe("Human action placement", () => {
     assert.ok(nclose(body.interval.end, 4) && nclose(head.interval.end, 3));
   });
 
+  test("actions chained inside one overlay run in sequence, while separate overlays start together", () => {
+    const carrier: AutoMovieMotionHumanChainCore.IProps = hold("ride", 4);
+    const tilt = (id: string, seconds: number): AutoMovieMotionHumanChainCore.IProps => ({
+      ...hold(id, seconds),
+      name: "tilt",
+      law: {
+        ...hold(id, seconds).law,
+        parts: [{ type: "input", operation: "lookTilt", name: "head" }],
+        policy: { overlay: true },
+      },
+      binding: {
+        timing: { phases: [{ name: "hold", length: seconds, fixed: true }] },
+        operands: {
+          head: AutoMovieMotionHumanLook.tilt({
+            start: "start", end: "end", roll: 5, toward: "left",
+            rise: 0.25, fall: 0.25, peak: 1,
+          }),
+        },
+      },
+    });
+    const sequential: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a")
+      .play({ ...carrier, law: { ...carrier.law, policy: { yields: ["head"] } } })
+      .over((overlay: AutoMovieMotionHumanChainCore) =>
+        overlay.play(tilt("first", 1)).play(tilt("second", 1.5)),
+      )
+      .sync(0.5);
+    const [ride, first, second]: readonly IAutoMoviePerformanceReader.IAction[] = played(sequential);
+    assert.ok(ride && first && second);
+    assert.equal(first.overlay, "ride");
+    assert.equal(second.overlay, "ride");
+    assert.ok(nclose(first.entry, 0.5) && nclose(first.interval.end, 1.5));
+    assert.ok(nclose(second.entry, 1.5) && nclose(second.interval.end, 3.0));
+
+    const concurrent: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a")
+      .play({ ...carrier, law: { ...carrier.law, policy: { yields: ["head"] } } })
+      .over((overlay: AutoMovieMotionHumanChainCore) => overlay.play(hold("a1", 1)))
+      .over((overlay: AutoMovieMotionHumanChainCore) => overlay.play(hold("a2", 1.5)))
+      .sync(0.5);
+    const [, a1, a2]: readonly IAutoMoviePerformanceReader.IAction[] = played(concurrent);
+    assert.ok(a1 && a2);
+    assert.ok(nclose(a1.entry, 0.5) && nclose(a2.entry, 0.5));
+  });
+
   test("a share cut advances the next entry to the played exit", () => {
     const carrier: AutoMovieMotionHumanChainCore.IProps = hold("wait", 4);
     const next: AutoMovieMotionHumanChainCore.IProps = hold("again", 1);

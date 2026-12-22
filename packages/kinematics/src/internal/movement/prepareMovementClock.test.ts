@@ -482,3 +482,65 @@ test("the chariot and planted limbs follow the braking clock through the halt", 
     }
   }
 });
+
+test("prepareClinicalLimb converges to machine precision near a joint stop under adaptive LM damping", () => {
+  const clinicalJoint = (minFlex: number, maxFlex: number, minAbd: number, maxAbd: number): IAutoMovieJoint => ({
+    type: "spherical",
+    axes: { flexion: x, abduction: z, twist: y, rotationOrder: "flexion-abduction-twist" },
+    locked: ["twist"],
+    limit: {
+      type: "clinical",
+      constraint: {
+        flexion: { min: minFlex, max: maxFlex },
+        abduction: { min: minAbd, max: maxAbd },
+        twist: { min: 0, max: 0 },
+      },
+    },
+  });
+  const entity: IAutoMovieEntity = {
+    id: "clinical-lm",
+    profile: null,
+    sites: [],
+    slots: [],
+    bodies: [],
+    effectors: [
+      {
+        id: "foot",
+        kind: "hoof",
+        link: "lower",
+        chain: ["upper", "lower"],
+        contact: { position: { x: 0, y: -0.5, z: 0 }, rotation: Q.identity() },
+      },
+    ],
+    rig: {
+      id: "clinical-lm",
+      bones: [
+        { bone: "body", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } },
+        { bone: "upper", parent: "body", rest: at(0, 1, 0), joint: clinicalJoint(-40, 40, -10, 10) },
+        { bone: "lower", parent: "upper", rest: at(0, -0.5, 0), joint: clinicalJoint(-15, 90, 0, 0) },
+      ],
+    },
+  };
+  const prepared = prepareEntityRig(entity, new Set())!;
+  const rest = prepared.prepared.pose({ root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, links: {}, travels: {} });
+  const solve = prepareClinicalLimb(entity, rest, entity.effectors[0]!)!;
+  // Construct a reachable point with upper abduction pinned right at its +10 deg stop.
+  const qUpper = Q.multiply(Q.prepareAxisAngle(x)(22), Q.prepareAxisAngle(z)(10));
+  const qLower = Q.prepareAxisAngle(x)(35);
+  const targetPosed = prepared.prepared.pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    links: { upper: qUpper, lower: qLower },
+    travels: {},
+  });
+  const target = targetPosed.effectors.foot!.position;
+  const links: Record<string, { x: number; y: number; z: number; w: number }> = {};
+  const residual = solve(target, links);
+  assert.equal(residual, null, `expected exact convergence near stop, got ${JSON.stringify(residual)}`);
+  const verified = prepared.prepared.pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    links,
+    travels: {},
+  });
+  const actual = verified.effectors.foot!.position;
+  assert.ok(Math.hypot(actual.x - target.x, actual.y - target.y, actual.z - target.z) < 1e-7);
+});

@@ -1,4 +1,4 @@
-import { AutoMoviePhysicsBalance } from "@automovie/physics";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
@@ -32,15 +32,29 @@ export namespace SceneBuild {
     drop: number,
     settle: number,
     floorOffset: number,
+    compiler?: AutoMovieCompiler,
   ) {
-    const { release, air, distance, below } = AutoMoviePhysicsBalance.harmonicRelease(
-      pivot.x - hips.x, pivot.y - hips.y, drop,
-    );
-    return {
-      landing: { x: pivot.x + distance - hips.z, y: pivot.y - below - hips.y + floorOffset, z: pivot.z + hips.x },
-      release,
-      seconds: release + air + settle,
-    };
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    try {
+      const result = session.motion.harmonicRelease({
+        hips,
+        pivot,
+        drop,
+        floorOffset,
+        landingRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        settle,
+      });
+      if (!result.success)
+        throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return {
+        landing: result.value.landing,
+        release: result.value.release,
+        seconds: result.value.seconds,
+      };
+    } finally {
+      if (owned) session.close();
+    }
   }
 
   /** An action: a name, its parameters, and the optional members. */
@@ -180,7 +194,7 @@ export namespace SceneBuild {
     return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
   }
 
-  /** Place a gallery horse with the authored tack and body measurements. */
+  /** Place a saddled gallery horse with the authored riding tack and body measurements. */
   export function horse(
     subject: string,
     x: number,
@@ -188,7 +202,18 @@ export namespace SceneBuild {
     yaw: number,
     params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.horse(params));
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.saddledHorse(params));
+  }
+
+  /** Place a harnessed gallery horse with the authored draft tack and body measurements. */
+  export function harnessedHorse(
+    subject: string,
+    x: number,
+    z: number,
+    yaw: number,
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.harnessedHorse(params));
   }
 
   /** Place a gallery ox with its reference measurements and equipment. */
@@ -321,9 +346,10 @@ export namespace SceneBuild {
     cant: number,
     room: number,
     params: IPlaygroundComposition.IObjectParameters,
+    compiler?: AutoMovieCompiler,
   ): IPlaygroundComposition.IObject {
     const mouth: IAutoMovieVector3 =
-      ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
+      ArchetypeRegistry.build("createHolster", { kind, ...params }, undefined, compiler).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
@@ -679,6 +705,80 @@ export namespace SceneBuild {
         ? {}
         : { refusedUntil: about.refusedUntil }),
     };
+  }
+
+  /**
+   * Defer composition and take construction until first read, sharing one
+   * compiler session for all queries that build the scene so importing `SCENES`
+   * runs zero compilers at module load.
+   */
+  export function lazy(
+    meta: Omit<IScene, "composition" | "takes">,
+    build: (compiler: AutoMovieCompiler) => Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] },
+  ): IScene {
+    const record: IScene = { ...meta, composition: null, takes: [] };
+    let realized: (Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] }) | undefined;
+    function resolve(): Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] } {
+      if (realized === undefined) {
+        const compiler = new AutoMovieCompiler();
+        try {
+          realized = build(compiler);
+        } finally {
+          compiler.close();
+        }
+        Object.defineProperties(record, {
+          ...(realized.cast === undefined ? {} : {
+            cast: { value: realized.cast, enumerable: true, configurable: true, writable: true },
+          }),
+          composition: { value: realized.composition, enumerable: true, configurable: true, writable: true },
+          takes: { value: realized.takes, enumerable: true, configurable: true, writable: true },
+        });
+      }
+      return realized;
+    }
+    Object.defineProperties(record, {
+      composition: { enumerable: true, configurable: true, get: () => resolve().composition },
+      takes: { enumerable: true, configurable: true, get: () => resolve().takes },
+    });
+    return record;
+  }
+
+  /**
+   * Defer a standard `SceneBuild.scene(...)` record until its composition or
+   * takes are first read, building all queried models and trajectories in one
+   * shared compiler session.
+   */
+  export function lazyScene(
+    about: IAbout,
+    build: (compiler: AutoMovieCompiler) => IScene,
+    castOrder?: readonly string[],
+  ): IScene {
+    const subjects: readonly string[] = castOrder ?? Object.keys(about.roles);
+    return lazy(
+      {
+        id: about.id,
+        title: about.title,
+        summary: about.summary,
+        setting: about.setting,
+        cast: subjects.map((subject: string): IScene.ICast => ({
+          subject,
+          role: about.roles[subject] ?? subject,
+        })),
+        camera: {
+          view: about.view ?? "three-quarter",
+          ...(about.distance === undefined ? {} : { distance: about.distance }),
+        },
+        needs: about.needs,
+        ...(about.practicalLights === undefined
+          ? {}
+          : { practicalLights: about.practicalLights }),
+        ...(about.featured === undefined ? {} : { featured: about.featured }),
+        ...(about.refusedUntil === undefined
+          ? {}
+          : { refusedUntil: about.refusedUntil }),
+      },
+      (compiler) => build(compiler),
+    );
   }
 
   /**

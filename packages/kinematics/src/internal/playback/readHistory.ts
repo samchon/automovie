@@ -47,7 +47,8 @@ export function readHistory(
   const ownership: IAutoMoviePhysicalOwnershipEvent[] = [];
   const impulses: IAutoMoviePhysicalImpulseEvent[] = [];
   const contacts: Contact[] = [];
-  const ids = new Set(segments.map((row) => JSON.stringify([row.body, row.bone])));
+  const segKey = (body: string, bone: string): string => `${body.length}:${body}:${bone}`;
+  const ids = new Set(segments.map((row) => segKey(row.body, row.bone)));
   const entered: Set<string> = new Set();
   const bodies = new Set(segments.map((row) => row.body));
   const episodes: Set<string> = new Set();
@@ -57,7 +58,7 @@ export function readHistory(
       const bone = text();
       const kind = text();
       const time = number();
-      const key = JSON.stringify([body, bone]);
+      const key = segKey(body, bone);
       if (!ids.has(key) || (kind !== "dynamic" && kind !== "authored" && kind !== "return") ||
           time < (ownership[ownership.length - 1]?.time ?? 0) || time > end) return null;
       if (time === 0) entered.add(key);
@@ -75,7 +76,7 @@ export function readHistory(
       const a = side();
       const b = side();
       if (episodes.has(id) || ![a, b].every((s) => s.body === "floor" ||
-          ids.has(JSON.stringify([s.body, s.bone])))) return null;
+          ids.has(segKey(s.body, s.bone)))) return null;
       episodes.add(id);
       const samples: Contact.ISample[] = [];
       let total = 0;

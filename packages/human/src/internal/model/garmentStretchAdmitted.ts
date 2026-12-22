@@ -11,7 +11,10 @@ export function garmentStretchAdmitted(
   draw: Float32Array,
   stretch: number,
 ): boolean {
-  if (!Number.isFinite(stretch) || stretch < 0 || !draw.every(Number.isFinite)) return false;
+  if (stretch < 0) return false;
+  // Detects float32 conversion overflow in draw positions.
+  for (let i: number = 0; i < draw.length; ++i)
+    if (Math.abs(draw[i]!) === Infinity) return false;
   for (let i: number = 0; i < topology.indices.length; i += 3) {
     const values: number[] = [1, stretch];
     for (let j: number = 0; j < 3; ++j) {

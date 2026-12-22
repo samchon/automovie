@@ -1,43 +1,77 @@
 import type { IAutoMovieMeshPiece } from "@automovie/interface";
 
-import { createDisjointSet } from "../disjoint-set/createDisjointSet";
-import { findDisjointSet } from "../disjoint-set/findDisjointSet";
-import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
+import type { IMeshPieceEdge } from "./IMeshPieceEdge";
 import type { IPieceTally } from "./IPieceTally";
 import { orientableOf } from "./orientableOf";
+
+function findLoopRoot(parent: Int32Array, index: number): number {
+  let root: number = index;
+  while (parent[root] !== root) root = parent[root]!;
+  let cur: number = index;
+  while (parent[cur] !== root) {
+    const next: number = parent[cur]!;
+    parent[cur] = root;
+    cur = next;
+  }
+  return root;
+}
 
 /*
  * The record of one gathered piece.
  */
 export function summarize(tally: IPieceTally): IAutoMovieMeshPiece {
   // Boundary loops are the components of the edges one triangle uses.
-  const loops: number[] = createDisjointSet(tally.vertices.size);
-  const rims: Set<number> = new Set();
+  const vertCount: number = tally.vertices.size;
+  const loops: Int32Array = new Int32Array(vertCount);
+  for (let i: number = 0; i < vertCount; ++i) loops[i] = i;
+  const rimMark: Uint8Array = new Uint8Array(vertCount);
+  let hasRim: boolean = false;
   let manifold: boolean = !tally.fanless;
   let consistentlyWound: boolean = true;
-  for (const edge of tally.edges) {
-    if (edge.uses.length > 2) manifold = false;
-    if (
-      edge.uses.length > 1 &&
-      edge.forward.filter(Boolean).length * 2 !== edge.uses.length
-    )
-      consistentlyWound = false;
-    if (edge.uses.length !== 1) continue;
+  const edges: readonly IMeshPieceEdge[] = tally.edges;
+  for (let e: number = 0; e < edges.length; ++e) {
+    const edge: IMeshPieceEdge = edges[e]!;
+    const useCount: number = edge.uses.length;
+    if (useCount > 2) manifold = false;
+    if (useCount === 2) {
+      if (edge.forward[0] === edge.forward[1]) consistentlyWound = false;
+      continue;
+    }
+    if (useCount > 2) {
+      let forwardCount: number = 0;
+      for (let k: number = 0; k < useCount; ++k)
+        if (edge.forward[k]) ++forwardCount;
+      if (forwardCount * 2 !== useCount) consistentlyWound = false;
+      continue;
+    }
+    if (useCount !== 1) continue;
     const low: number = tally.vertices.get(edge.low)!.local;
     const high: number = tally.vertices.get(edge.high)!.local;
-    joinDisjointSet(loops, low, high);
-    rims.add(low).add(high);
+    const ra: number = findLoopRoot(loops, low);
+    const rb: number = findLoopRoot(loops, high);
+    if (ra !== rb) loops[rb] = ra;
+    rimMark[low] = 1;
+    rimMark[high] = 1;
+    hasRim = true;
   }
-  const boundaryLoops: number = new Set(
-    [...rims].map((vertex: number): number => findDisjointSet(loops, vertex)),
-  ).size;
-  const euler: number =
-    tally.vertices.size - tally.edges.length + tally.triangles.length;
+  let boundaryLoops: number = 0;
+  if (hasRim) {
+    const seenRoot: Uint8Array = new Uint8Array(vertCount);
+    for (let v: number = 0; v < vertCount; ++v) {
+      if (rimMark[v] === 0) continue;
+      const root: number = findLoopRoot(loops, v);
+      if (seenRoot[root] === 0) {
+        seenRoot[root] = 1;
+        ++boundaryLoops;
+      }
+    }
+  }
+  const euler: number = vertCount - edges.length + tally.triangles.length;
   const orientable: boolean | null = manifold ? orientableOf(tally) : null;
   return {
     firstTriangle: tally.firstTriangle,
-    vertices: tally.vertices.size,
-    edges: tally.edges.length,
+    vertices: vertCount,
+    edges: edges.length,
     faces: tally.triangles.length,
     boundaryLoops,
     euler,

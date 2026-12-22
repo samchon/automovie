@@ -26,46 +26,63 @@ export function prepareJointCorrectiveConfidence(
   normals: ArrayLike<number>,
   donor: Float64Array,
 ): (vertex: number, corners: Int32Array, shares: Float64Array) => number {
-  const groups = palette.map((name) => {
-    if (name.startsWith("rightUpperArm")) return 1;
-    if (name.startsWith("leftUpperArm")) return 2;
-    if (name === "rightShoulder") return 3;
-    if (name === "leftShoulder") return 4;
-    if (name === "chest" || name === "upperChest" || name === "spine") return 5;
-    if (name === "hips" || name.startsWith("leftUpperLeg") || name.startsWith("rightUpperLeg"))
-      return 6;
-    return 0;
-  });
-  const cosine2 = HUMAN_BODY_MATCH_COSINE ** 2;
+  const groups: Uint8Array = new Uint8Array(palette.length);
+  for (let i: number = 0; i < palette.length; ++i) {
+    const name = palette[i]!;
+    if (name.startsWith("rightUpperArm")) groups[i] = 1;
+    else if (name.startsWith("leftUpperArm")) groups[i] = 2;
+    else if (name === "rightShoulder") groups[i] = 3;
+    else if (name === "leftShoulder") groups[i] = 4;
+    else if (name === "chest" || name === "upperChest" || name === "spine")
+      groups[i] = 5;
+    else if (
+      name === "hips" ||
+      name.startsWith("leftUpperLeg") ||
+      name.startsWith("rightUpperLeg")
+    )
+      groups[i] = 6;
+  }
+  const cosine2 = HUMAN_BODY_MATCH_COSINE * HUMAN_BODY_MATCH_COSINE;
   return (vertex, corners, shares): number => {
-    let pelvis = 0;
-    let right = 0, left = 0, rightShoulder = 0, leftShoulder = 0, trunk = 0;
     const first = vertex * stride;
-    for (let k = first; k < first + stride; ++k) {
-      const w = weights[k]!;
-      if (w === 0) continue;
-      switch (groups[slots[k]!]) {
-        case 1: right += w; break;
-        case 2: left += w; break;
-        case 3: rightShoulder += w; break;
-        case 4: leftShoulder += w; break;
-        case 5: trunk += w; break;
-        case 6: pelvis += w; break;
-        case 0: break;
+    let mass: number;
+    let gain: number;
+    const w0 = weights[first]!;
+    if (w0 === 1) {
+      if (groups[slots[first]!] === 0) return 1;
+      mass = 1;
+      gain = 1;
+    } else {
+      let pelvis = 0;
+      let right = 0, left = 0, rightShoulder = 0, leftShoulder = 0, trunk = 0;
+      const end = first + stride;
+      for (let k = first; k < end; ++k) {
+        const w = weights[k]!;
+        if (w === 0) continue;
+        switch (groups[slots[k]!]) {
+          case 1: right += w; break;
+          case 2: left += w; break;
+          case 3: rightShoulder += w; break;
+          case 4: leftShoulder += w; break;
+          case 5: trunk += w; break;
+          case 6: pelvis += w; break;
+          default: break;
+        }
       }
+      mass = Math.min(1, right + left + rightShoulder + leftShoulder + trunk + pelvis);
+      if (!mass) return 1;
+      const overlap = armOverlap(right, trunk + rightShoulder) + armOverlap(left, trunk + leftShoulder);
+      gain = overlap === 0 ? 1 : Math.exp(-8 * overlap);
     }
-    const overlap = armOverlap(right, trunk + rightShoulder) + armOverlap(left, trunk + leftShoulder);
-    const mass = Math.min(1, right + left + rightShoulder + leftShoulder + trunk + pelvis);
-    if (!mass) return 1;
-    const gain = overlap === 0 ? 1 : Math.exp(-8 * overlap);
-    let x = 0, y = 0, z = 0;
-    for (let i = 0; i < 3; ++i) {
-      const j = 3 * corners[i]!;
-      const share = shares[i]!;
-      x += share * donor[j]!;
-      y += share * donor[j + 1]!;
-      z += share * donor[j + 2]!;
-    }
+    const j0 = 3 * corners[0]!;
+    const j1 = 3 * corners[1]!;
+    const j2 = 3 * corners[2]!;
+    const s0 = shares[0]!;
+    const s1 = shares[1]!;
+    const s2 = shares[2]!;
+    const x = s0 * donor[j0]! + s1 * donor[j1]! + s2 * donor[j2]!;
+    const y = s0 * donor[j0 + 1]! + s1 * donor[j1 + 1]! + s2 * donor[j2 + 1]!;
+    const z = s0 * donor[j0 + 2]! + s1 * donor[j1 + 2]! + s2 * donor[j2 + 2]!;
     const j = 3 * vertex;
     const dot = x * normals[j]! + y * normals[j + 1]! + z * normals[j + 2]!;
     if (dot <= 0) return gain * (1 - mass);

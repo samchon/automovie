@@ -39,7 +39,7 @@ export interface IAutoMovieCameraIntent {
 
   /**
    * The lens stop, finite and `> 0`, present exactly when the action authored
-   * `fNumber`. `AutoMovieCoreCamera.resolveAutoMovieLensAt` reads it with
+   * `fNumber`. `AutoMovieFilmResponse.resolveAutoMovieFilmLens` reads it with
    * `focus` and `focusPull`.
    */
   fNumber?: number;

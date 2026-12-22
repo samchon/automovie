@@ -13,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -99,38 +100,46 @@ function benchPressCase(input?: IPressEquipment): IMotionFeatureCase {
           id: "bench",
           location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 100, column: 11 },
           subject: AutoMovieArchetypeBench.create({ ...equipment.bench, kind: "flat" }, equipment.benchSeed),
-          frame: { position: { x: 0, y: 0, z: -0.65 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          frame: { position: { x: 0, y: 0, z: -0.56 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
         }),
-        {
-          ...AutoMovieMotionHumanObject.prop({
-            id: "bar",
-            location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 108, column: 13 },
-            subject: AutoMovieArchetypeBarbell.create({ ...equipment.bar, kind: "mens" }, equipment.barSeed),
-            frame: { position: { x: 0, y: 0.9, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
-          }),
-          held: { subject: "a", side: "right", site: "gripRight" },
-        },
+        AutoMovieMotionHumanObject.prop({
+          id: "bar",
+          location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 108, column: 13 },
+          subject: AutoMovieArchetypeBarbell.create({ ...equipment.bar, kind: "mens" }, equipment.barSeed),
+          frame: { position: { x: 0, y: 0.9, z: 0.28 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ];
     },
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      id: "press",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 118, column: 7 },
-      ...AutoMovieMotionHumanMat.benchPress({
-        count: 1,
-        on: { kind: "prop", subject: "bench", point: "surface" },
-        prop: "bar",
-        lead: "right",
-        supportGrip: "gripLeft",
-        frame: { type: "world", transform: at(0, 0) },
-        chest: at(-0.6, 0.7),
-        lockout: at(-0.6, 1),
-        enter: 3,
-        lower: 1.5,
-        hold: 0.5,
-        press: 1,
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        id: "takeLeft",
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 118, column: 7 },
+        ...AutoMovieMotionHumanHandling.pickUp({ prop: "bar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
+      })
+      .play({
+        id: "takeRight",
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 122, column: 7 },
+        ...AutoMovieMotionHumanHandling.pickUp({ prop: "bar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
+      })
+      .play({
+        id: "press",
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 126, column: 7 },
+        ...AutoMovieMotionHumanMat.benchPress({
+          count: 1,
+          on: { kind: "prop", subject: "bench", point: "surface" },
+          prop: "bar",
+          lead: "left",
+          supportGrip: "gripRight",
+          frame: { type: "link", link: "chest" },
+          chest: at(0.1, 0),
+          lockout: at(0.44, 0.06),
+          enter: 2.1,
+          lower: 0.75,
+          hold: 0.24,
+          press: 0.65,
+        }),
       }),
-    }),
     promises: [
       { type: "order", instants: ["lower1", "chest1", "press1", "locked"] },
       {
@@ -174,9 +183,10 @@ function bench(): IAutoMovieMotionPerformance.IProp {
   return {
     id: "bench", location,
     frame: {
-      position: { x: 0, y: 0.42, z: -0.45 },
+      position: { x: 0, y: 0.42, z: -0.82 },
       rotation: AutoMovieGeometryQuaternion.identity(),
     },
+    fixed: true,
     points: {
       edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
     },

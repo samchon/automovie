@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -25,52 +26,62 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
   read({ composition, performance, baked }): void {
     const { subject, wearer } = composition.garments![0]!;
     const body = readPerformance.bodyOf(composition, wearer);
-    const cut = playgroundTrousers.draft(body);
-    assert(cut.success && cut.value.topology !== null);
-    const { topology } = cut.value;
-    const track = baked.textiles?.find((textile) => textile.subject === subject);
-    assert(track, `${subject} is drawn`);
-    assert.equal(track.frames.length, baked.track.frames);
+    const compiler = new AutoMovieCompiler();
+    try {
+      const cut = playgroundTrousers.draft(body, compiler);
+      assert(cut.success && cut.value.topology !== null);
+      const { topology } = cut.value;
+      const track = baked.textiles?.find((textile) => textile.subject === subject);
+      assert(track, `${subject} is drawn`);
+      assert.equal(track.frames.length, baked.track.frames);
 
-    const place = readPerformance.prepareColliderPlacement(body, wearer);
-    const bones = readPerformance.bones(performance, wearer);
-    const clearance = measureWornCloth.prepareClearance(topology);
-    let lowest: number = Infinity;
-    let deepest: number = 0;
-    for (const [frame, { mesh: { positions } }] of track.frames.entries()) {
-      const time: number = AutoMovieRenderFrameGrid.time(frame, baked.duration, baked.track.fps);
-      const native = performance.soft(subject, { filmSecond: time });
-      if (!native.success) assert.fail(playgroundRefusal(native.errors, native.warnings).message);
-      assert.equal(positions.length, native.value.length);
-      assert(positions.every((value, i) => value === native.value[i]), `the drawn cloth differs at ${time} s`);
-      const posed = bones(time);
-      const gap: number = clearance(positions, place(posed));
-      assert(gap >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth lies ${-gap} m inside the body at ${time} s`);
-      const extension: number = measureWornCloth.extension(topology, positions);
-      assert(extension <= playgroundTrousers.STRETCH, `the cloth stretches by ${extension} at ${time} s`);
-      const { y } = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
-      if (y < lowest) {
-        lowest = y;
-        deepest = frame;
+      const place = readPerformance.prepareColliderPlacement(body, wearer, undefined, compiler);
+      const bones = readPerformance.bones(performance, wearer);
+      const inspect = measureWornCloth.prepare(topology, compiler);
+      let lowest: number = Infinity;
+      let deepest: number = 0;
+      let deepestTime: number = 0;
+      for (const [frame, { mesh: { positions } }] of track.frames.entries()) {
+        const time: number = AutoMovieRenderFrameGrid.time(frame, baked.duration, baked.track.fps);
+        const native = performance.soft(subject, { filmSecond: time });
+        if (!native.success) assert.fail(playgroundRefusal(native.errors, native.warnings).message);
+        assert.equal(positions.length, native.value.length);
+        assert(positions.every((value, i) => value === native.value[i]), `the drawn cloth differs at ${time} s`);
+        const posed = bones(time);
+        const gap: number = inspect.clearance(positions, place(posed));
+        assert(gap >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth lies ${-gap} m inside the body at ${time} s`);
+        const extension: number = inspect.extension(positions);
+        assert(extension <= playgroundTrousers.STRETCH, `the cloth stretches by ${extension} at ${time} s`);
+        const { y } = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+        if (y < lowest) {
+          lowest = y;
+          deepest = frame;
+          deepestTime = time;
+        }
       }
-    }
 
-    const first = track.frames[0]!.mesh.positions;
-    for (const positions of [first, track.frames.at(-1)!.mesh.positions]) {
-      const rise: number = measureWornCloth.rise(topology, positions, "waist");
-      assert(rise <= AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth stands ${rise} m above the waist`);
+      const first = track.frames[0]!.mesh.positions;
+      for (const positions of [first, track.frames.at(-1)!.mesh.positions]) {
+        const rise: number = inspect.rise(positions, "waist");
+        assert(rise <= AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth stands ${rise} m above the waist`);
+        for (const side of ["left", "right"] as const) {
+          const drop: number = inspect.drop(positions, "waist", `${side}.cuff`);
+          assert(Math.abs(drop - 1) <= playgroundTrousers.STRETCH, `the ${side} leg hangs ${drop} of its cut length`);
+        }
+      }
+      const atDeepest = bones(deepestTime);
       for (const side of ["left", "right"] as const) {
-        const drop: number = measureWornCloth.drop(topology, positions, "waist", `${side}.cuff`);
-        assert(Math.abs(drop - 1) <= playgroundTrousers.STRETCH, `the ${side} leg hangs ${drop} of its cut length`);
+        const knee = atDeepest[AutoMovieGeometryBoneIndex[`${side}LowerLeg`]]!.worldPosition.y;
+        const { span, area } = inspect.fold(track.frames[deepest]!.mesh.positions, {
+          panel: `${side}Back`,
+          height: knee,
+          reach: KNEE,
+        });
+        assert(area >= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee shrinks to ${area}`);
+        assert(span <= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee spans ${span} without a fold`);
       }
-    }
-    const standing = bones(0);
-    for (const side of ["left", "right"] as const) {
-      const knee = standing[AutoMovieGeometryBoneIndex[`${side}LowerLeg`]]!.worldPosition.y;
-      const patch = measureWornCloth.patch(topology, first, `${side}Back`, knee, KNEE);
-      const { span, area } = measureWornCloth.fold(topology, track.frames[deepest]!.mesh.positions, patch);
-      assert(area >= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee shrinks to ${area}`);
-      assert(span <= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee spans ${span} without a fold`);
+    } finally {
+      compiler.close();
     }
   },
 };

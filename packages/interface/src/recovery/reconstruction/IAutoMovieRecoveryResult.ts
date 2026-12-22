@@ -9,7 +9,14 @@ export type IAutoMovieRecoveryResult<T> =
   | (IAutoMovieResult.IFailure<T, IAutoMovieRecoveryError> &
       IAutoMovieRecoveryResult.IStatus<"partial">)
   | (IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError> &
-      IAutoMovieRecoveryResult.IStatus<IAutoMovieRecoveryResult.Termination>);
+      IAutoMovieRecoveryResult.IStatus<"undecided"> & {
+        /** Undecided stop findings carrying measured residuals, bounds or budgets. */
+        readonly undecided: readonly IAutoMovieRecoveryError.IUndecided[];
+      })
+  | (IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError> &
+      IAutoMovieRecoveryResult.IStatus<
+        Exclude<IAutoMovieRecoveryResult.Termination, "undecided">
+      >);
 
 /** Recovery status carried with the result. */
 export namespace IAutoMovieRecoveryResult {
@@ -26,5 +33,5 @@ export namespace IAutoMovieRecoveryResult {
   export type Coverage = "complete" | "partial";
 
   /** Why an operation stopped. An operation can retain a diagnostic value. */
-  export type Termination = "refused" | "failed" | "cancelled";
+  export type Termination = "refused" | "undecided" | "failed" | "cancelled";
 }

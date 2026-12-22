@@ -16,7 +16,8 @@ describe("executable human population audit", () => {
    * `pi (a + b)`, `h = ((a - b) / (a + b))²` (Almkvist and Berndt 1988, Amer.
    * Math. Monthly 95:585), doubled here for the higher terms at `h = 1/9`.
    */
-  const RAMANUJAN: number = (Math.PI * 15 * (1 / 9) ** 3) / 256;
+  const h: number = 1 / 9;
+  const RAMANUJAN: number = (Math.PI * 15 * h * h * h) / 256;
 
   /**
    * Exercise the stock population's measurement audit, bilateral input coverage

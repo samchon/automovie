@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject, AutoMovieMotionHumanTextile } from "@automovie/motions";
 
@@ -6,6 +5,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene } = SceneBuild;
 const TOP = SceneBuild.COUNTER_TOP;
@@ -66,13 +66,10 @@ const STAFF = object("staff", "createCloth", "flag", -0.22, 0.26, 0, STAFF_TOP,
   { width: 0.6, length: 0.95, staffLength: 1.6, staffDiameter: 0.026, thickness: 0.00035, arealMass: 0.105, staffMass: 0.695 });
 const FLAG = textile("flag", "createCloth", "flag", STAFF.x, STAFF_TOP, STAFF.z, STAFF.yaw,
   STAFF.params!, { ...grid(7, 9, 0, 1 / 120, 1), staff: STAFF.subject });
-const roll = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-const GRIP: number = SceneArchetype.model(STAFF).affordance("grip").frame.translation.y;
-
 /** Pose the staff around the gripped contact rather than the bottom of the shaft. */
-function staffPose(x: number, y: number, z: number, degrees: number): IAutoMovieRigidTransform {
-  const rotation = roll(degrees);
-  const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: GRIP, z: 0 });
+function staffPose(grip: number, x: number, y: number, z: number, degrees: number): IAutoMovieRigidTransform {
+  const rotation = sceneFrame.axisAngle({ x: 0, y: 0, z: 1 }, degrees);
+  const offset = sceneFrame.rotateVector(rotation, { x: 0, y: grip, z: 0 });
   return { position: { x: x - offset.x, y: y - offset.y, z }, rotation };
 }
 
@@ -93,76 +90,84 @@ const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH
   { length: 3, diameter: ROPE_DIAMETER, linearMass: 0.25 }, grid(1, 31, BAR, 1 / 180, 0.7));
 const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
-const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR, { length: 0.27, width: 0.115 });
-const SHOE_MODEL: SceneArchetype.Model = SceneArchetype.model(SHOE);
-const LEFT_EYE = SHOE_MODEL.affordance("laceLeft").frame.translation;
-const RIGHT_EYE = SHOE_MODEL.affordance("laceRight").frame.translation;
-const LACE_Z = SHOE.z + (LEFT_EYE.z + RIGHT_EYE.z) / 2;
-const LACE_HEIGHT = BAR + (LEFT_EYE.y + RIGHT_EYE.y) / 2;
+const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.44, 0, BAR, { length: 0.27, width: 0.115 });
 const LACE_DIAMETER = 0.0048;
-const LACE = textile("lace", "createCord", "lace", ROPE_X, LACE_HEIGHT, LACE_Z, 0,
-  { length: 1, diameter: LACE_DIAMETER, linearMass: 0.00175 }, { ...grid(1, 81, BAR, 1 / 480, 0.85), anchors: [
-    { id: "left-eye", particle: 38, position: null,
-      binding: { kind: "node", node: SHOE.subject, offset: LEFT_EYE } },
-    { id: "right-eye", particle: 42, position: null,
-      binding: { kind: "node", node: SHOE.subject, offset: RIGHT_EYE } },
-  ] });
-// Draped from the eyelet anchors onto the bar, particles 20 and 60 rest 0.438 m
-// apart at bar height, comfortably inside shoulder-width reach for every body.
-const LACE_GRIPS = spread(ROPE_X, 0.438, BAR, LACE_Z);
 
-export const SCENE_CLOTH_AND_ROPE: IScene = scene(
-  {
-    id: "cloth-and-rope", title: "Cloth and rope", setting: "work", needs: [],
-    summary: "A towel folded, a flag waved, a sheet shaken out, a rope pulled and a shoelace tied.",
-    roles: { folder: "folds the towel", waver: "waves the flag", shaker: "shakes the sheet", cord: "pulls the rope and ties the lace" },
+const CLOTH_AND_ROPE_ABOUT: SceneBuild.IAbout = {
+  id: "cloth-and-rope", title: "Cloth and rope", setting: "work", needs: [],
+  summary: "A towel folded, a flag waved, a sheet shaken out, a rope pulled and a shoelace tied.",
+  roles: { folder: "folds the towel", waver: "waves the flag", shaker: "shakes the sheet", cord: "pulls the rope and ties the lace" },
+};
+
+export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
+  CLOTH_AND_ROPE_ABOUT,
+  (compiler) => {
+    const grip: number = SceneArchetype.model(STAFF, undefined, compiler).affordance("grip").frame.translation.y;
+    const shoeModel: SceneArchetype.Model = SceneArchetype.model(SHOE, undefined, compiler);
+    const leftEye = shoeModel.affordance("laceLeft").frame.translation;
+    const rightEye = shoeModel.affordance("laceRight").frame.translation;
+    const laceZ = SHOE.z + (leftEye.z + rightEye.z) / 2;
+    const laceHeight = BAR + (leftEye.y + rightEye.y) / 2;
+    const lace = textile("lace", "createCord", "lace", ROPE_X, laceHeight, laceZ, 0,
+      { length: 1, diameter: LACE_DIAMETER, linearMass: 0.00175 }, { ...grid(1, 81, BAR, 1 / 480, 0.85), anchors: [
+        { id: "left-eye", particle: 38, position: null,
+          binding: { kind: "node", node: SHOE.subject, offset: leftEye } },
+        { id: "right-eye", particle: 42, position: null,
+          binding: { kind: "node", node: SHOE.subject, offset: rightEye } },
+      ] });
+    // Draped from the eyelet anchors onto the bar, particles 20 and 60 rest 0.438 m
+    // apart at bar height, comfortably inside shoulder-width reach for every body.
+    const laceGrips = spread(ROPE_X, 0.438, BAR, laceZ);
+    return scene(
+      CLOTH_AND_ROPE_ABOUT,
+      "cloth-and-rope",
+      [
+        person("folder", "f1", TOWEL_X, 0, 0, [act("foldTowel", {
+          prop: TOWEL.subject, approach: 0.5, hold: 0.55, withdraw: 0.4,
+          grasp: { left: { particle: 27, at: TOWEL_EDGE.left }, right: { particle: 13, at: TOWEL_EDGE.right } },
+          lift: { seconds: 0.42, to: spread(TOWEL_X, 0.58, 1.26, 0.29) },
+          fold: { seconds: 0.55, to: spread(TOWEL_X, 0.58, 1.17, 0.5) },
+        })]),
+        person("waver", "m1", 0, 0, 0, [
+          act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          act("waveFlag", {
+            flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: at(0, 0, 0),
+            outward: { seconds: 0.45, pose: staffPose(grip, -0.4, 1.2, 0.29, 24) },
+            inward: { seconds: 0.55, pose: staffPose(grip, -0.08, 1.26, 0.35, -24) },
+            settle: { seconds: 0.45, pose: staffPose(grip, -0.24, 1.22, 0.3, 0) },
+          }),
+        ]),
+        person("shaker", "m2", SHEET_X, 0, 0, [act("shakeSheet", {
+          prop: SHEET.subject, approach: 0.48, hold: 0.4, withdraw: 0.5,
+          grasp: { left: { particle: 4, at: SHEET_GRIPS.left }, right: { particle: 2, at: SHEET_GRIPS.right } },
+          open: { seconds: 0.45, to: spread(SHEET_X, 0.6, 1.39, 0.2) },
+          snap: { seconds: 0.29, to: spread(SHEET_X, 0.6, 1.18, 0.47) },
+          catch: { seconds: 0.4, to: spread(SHEET_X, 0.58, 1.29, 0.33) },
+        })]),
+        person("cord", "f2", ROPE_X, 0, 0, [
+          act("pullRope", {
+            prop: ROPE.subject, approach: 0.45, hold: 0.28, withdraw: 0.38,
+            grasp: { left: { particle: 24, at: ROPE_GRIPS.left }, right: { particle: 28, at: ROPE_GRIPS.right } },
+            pull: { seconds: 0.6, to: spread(ROPE_X, 0.4, 1.21, 0.14) },
+          }),
+          act("tieShoelace", {
+            prop: lace.subject, approach: 0.5, hold: 0.46, withdraw: 0.42,
+            grasp: { left: { particle: 20, at: laceGrips.left }, right: { particle: 60, at: laceGrips.right } },
+            cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.08, laceHeight + 0.10, laceZ - 0.08),
+              right: at(ROPE_X + 0.10, laceHeight + 0.015, laceZ + 0.03) } },
+            thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.07, laceHeight + 0.02, laceZ + 0.03),
+              right: at(ROPE_X + 0.06, laceHeight + 0.1, laceZ - 0.09) } },
+            cinch: { seconds: 0.64, to: spread(ROPE_X, 0.6, laceHeight + 0.025, laceZ - 0.04) },
+          }),
+        ]),
+      ],
+      [
+        TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, lace,
+        object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625, mass: 65 }),
+        object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP, mass: 34 }),
+        ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84, mass: 80 })),
+        ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { length: 1.55, depth: 0.84, mass: 80 })),
+      ],
+    );
   },
-  "cloth-and-rope",
-  [
-    person("folder", "f1", TOWEL_X, 0, 0, [act("foldTowel", {
-      prop: TOWEL.subject, approach: 0.5, hold: 0.55, withdraw: 0.4,
-      grasp: { left: { particle: 27, at: TOWEL_EDGE.left }, right: { particle: 13, at: TOWEL_EDGE.right } },
-      lift: { seconds: 0.42, to: spread(TOWEL_X, 0.58, 1.26, 0.29) },
-      fold: { seconds: 0.55, to: spread(TOWEL_X, 0.58, 1.17, 0.5) },
-    })]),
-    person("waver", "m1", 0, 0, 0, [
-      act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("waveFlag", {
-        flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: at(0, 0, 0),
-        outward: { seconds: 0.45, pose: staffPose(-0.4, 1.2, 0.29, 24) },
-        inward: { seconds: 0.55, pose: staffPose(-0.08, 1.26, 0.35, -24) },
-        settle: { seconds: 0.45, pose: staffPose(-0.24, 1.22, 0.3, 0) },
-      }),
-    ]),
-    person("shaker", "m2", SHEET_X, 0, 0, [act("shakeSheet", {
-      prop: SHEET.subject, approach: 0.48, hold: 0.4, withdraw: 0.5,
-      grasp: { left: { particle: 4, at: SHEET_GRIPS.left }, right: { particle: 2, at: SHEET_GRIPS.right } },
-      open: { seconds: 0.45, to: spread(SHEET_X, 0.6, 1.39, 0.2) },
-      snap: { seconds: 0.29, to: spread(SHEET_X, 0.6, 1.18, 0.47) },
-      catch: { seconds: 0.4, to: spread(SHEET_X, 0.58, 1.29, 0.33) },
-    })]),
-    person("cord", "f2", ROPE_X, 0, 0, [
-      act("pullRope", {
-        prop: ROPE.subject, approach: 0.45, hold: 0.28, withdraw: 0.38,
-        grasp: { left: { particle: 24, at: ROPE_GRIPS.left }, right: { particle: 28, at: ROPE_GRIPS.right } },
-        pull: { seconds: 0.6, to: spread(ROPE_X, 0.4, 1.21, 0.14) },
-      }),
-      act("tieShoelace", {
-        prop: LACE.subject, approach: 0.5, hold: 0.46, withdraw: 0.42,
-        grasp: { left: { particle: 20, at: LACE_GRIPS.left }, right: { particle: 60, at: LACE_GRIPS.right } },
-        cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.11, LACE_HEIGHT + 0.11, LACE_Z - 0.08),
-          right: at(ROPE_X + 0.11, LACE_HEIGHT + 0.015, LACE_Z + 0.04) } },
-        thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.10, LACE_HEIGHT + 0.015, LACE_Z + 0.095),
-          right: at(ROPE_X + 0.06, LACE_HEIGHT + 0.1, LACE_Z - 0.10) } },
-        cinch: { seconds: 0.64, to: spread(ROPE_X, 0.6, LACE_HEIGHT + 0.025, LACE_Z - 0.04) },
-      }),
-    ]),
-  ],
-  [
-    TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, LACE,
-    object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625, mass: 65 }),
-    object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP, mass: 34 }),
-    ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84, mass: 80 })),
-    ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { length: 1.55, depth: 0.84, mass: 80 })),
-  ],
 );

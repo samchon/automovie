@@ -2,8 +2,7 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { prepareRenderRig } from "./prepareRenderRig";
-import { readRenderRig } from "./readRenderRig";
+import { statelessModel } from "../compiler-services/statelessModel";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
@@ -50,10 +49,6 @@ export function prepareRenderContact(
   skeleton: IAutoMovieSkeleton,
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
-  const rest: readonly IAutoMovieResolvedBone[] =
-    readRenderRig(prepareRenderRig({ skeleton }), {
-      pose: { skeleton: skeleton.id, root: null, joints: [] },
-    }).bones;
   const buffers: IPreparedMeshBuffers | undefined =
     readPreparedMeshBuffers(source);
   const sourcePositions: Float32Array | readonly number[] =
@@ -78,19 +73,16 @@ export function prepareRenderContact(
       (target: IAutoMovieMeshMorphTarget): boolean => target.normals !== null,
     )
       ? source.targets.map(
-          (target: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget =>
-            target.normals === null
-              ? target
-              : {
-                  ...target,
-                  normals: Float32Array.from(
-                    target.normals,
-                    (value: number): number =>
-                      THREE.DataUtils.fromHalfFloat(
-                        THREE.DataUtils.toHalfFloat(value),
-                      ),
-                  ),
-                },
+          (target: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget => {
+            if (target.normals === null) return target;
+            const srcNormals: ArrayLike<number> = target.normals;
+            const quantized: Float32Array = new Float32Array(srcNormals.length);
+            for (let i: number = 0; i < srcNormals.length; ++i)
+              quantized[i] = THREE.DataUtils.fromHalfFloat(
+                THREE.DataUtils.toHalfFloat(srcNormals[i]!),
+              );
+            return { ...target, normals: quantized };
+          },
         )
       : source.targets;
 
@@ -116,6 +108,11 @@ export function prepareRenderContact(
             ? {}
             : { physicalVertices: source.physicalVertices }),
         } as unknown as IAutoMovieMesh);
+  const rest: readonly IAutoMovieResolvedBone[] =
+    statelessModel().prepareSkinContact({
+      mesh: contactSource,
+      skeleton,
+    }).restBones;
 
   // Validate structural contact/strain contracts eagerly so invalid meshes fail
   // at prepare time, while deferring heavy HRBF grid sampling (`prepareRegionIndex`)
@@ -130,7 +127,7 @@ export function prepareRenderContact(
   if (source.skin === null)
     throw new Error("Mesh contact needs a skinned mesh.");
   if (contact !== undefined) {
-    if (!(contact.clearance >= 0))
+    if (contact.clearance < 0)
       throw new Error("Implicit contact needs a nonnegative clearance.");
     const regionCount: number = contact.regions.length;
     for (const [a, b] of contact.pairs) {
@@ -270,7 +267,14 @@ export function prepareRenderContact(
         if (lz < minZ) minZ = lz;
         if (lz > maxZ) maxZ = lz;
       }
-      localBounds[r] = new Float64Array([minX, minY, minZ, maxX, maxY, maxZ]);
+      const box: Float64Array = new Float64Array(6);
+      box[0] = minX;
+      box[1] = minY;
+      box[2] = minZ;
+      box[3] = maxX;
+      box[4] = maxY;
+      box[5] = maxZ;
+      localBounds[r] = box;
     }
     templateLocalBounds = localBounds;
     return { members, localBounds };
@@ -581,9 +585,10 @@ export function prepareRenderContact(
         const start: number = onContact === undefined ? 0 : performance.now();
 
         if (dirtyRest) {
-          currentRest = readRenderRig(prepareRenderRig({ skeleton: currentSkeleton }), {
-            pose: { skeleton: currentSkeleton.id, root: null, joints: [] },
-          }).bones;
+          currentRest = statelessModel().prepareSkinContact({
+            mesh: contactSource,
+            skeleton: currentSkeleton,
+          }).restBones;
           dirtyRest = false;
         }
 
@@ -830,21 +835,40 @@ export function prepareRenderContact(
       values: ArrayLike<number>,
       delta?: Float64Array,
     ): void {
-      for (let i: number = 0; i < vertices.length; ++i) {
-        const v: number = vertices[i]!;
-        for (let at: number = first[v]!; at !== -1; at = next[at]!) {
-          const region: number = piece[at]!;
-          const attribute: THREE.BufferAttribute = ownGeometry(
-            region,
-          ).getAttribute(name) as THREE.BufferAttribute;
-          const local: number = at - starts[region]!;
-          attribute.setXYZ(
-            local,
-            values[3 * v]! + (delta?.[3 * i] ?? 0),
-            values[3 * v + 1]! + (delta?.[3 * i + 1] ?? 0),
-            values[3 * v + 2]! + (delta?.[3 * i + 2] ?? 0),
-          );
-          mark(attribute, local, local);
+      if (delta === undefined) {
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const v: number = vertices[i]!;
+          const o: number = 3 * v;
+          const x: number = values[o]!;
+          const y: number = values[o + 1]!;
+          const z: number = values[o + 2]!;
+          for (let at: number = first[v]!; at !== -1; at = next[at]!) {
+            const region: number = piece[at]!;
+            const attribute: THREE.BufferAttribute = ownGeometry(
+              region,
+            ).getAttribute(name) as THREE.BufferAttribute;
+            const local: number = at - starts[region]!;
+            attribute.setXYZ(local, x, y, z);
+            mark(attribute, local, local);
+          }
+        }
+      } else {
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const v: number = vertices[i]!;
+          const o: number = 3 * v;
+          const d: number = 3 * i;
+          const x: number = values[o]! + delta[d]!;
+          const y: number = values[o + 1]! + delta[d + 1]!;
+          const z: number = values[o + 2]! + delta[d + 2]!;
+          for (let at: number = first[v]!; at !== -1; at = next[at]!) {
+            const region: number = piece[at]!;
+            const attribute: THREE.BufferAttribute = ownGeometry(
+              region,
+            ).getAttribute(name) as THREE.BufferAttribute;
+            const local: number = at - starts[region]!;
+            attribute.setXYZ(local, x, y, z);
+            mark(attribute, local, local);
+          }
         }
       }
     }

@@ -16,7 +16,6 @@ export function prepareExpression({
   visemes?: IAutoMovieHumanVisemeWeights,
 ) => IExpressionChannels {
   function unit(value: number): number {
-    if (!Number.isFinite(value)) throw new RangeError("Expected a finite expression weight.");
     return Math.min(1, Math.max(0, value));
   }
   const owned = new Set(visemeJoints.map((row) => row.joint));

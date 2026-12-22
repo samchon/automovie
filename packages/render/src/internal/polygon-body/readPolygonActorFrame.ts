@@ -21,7 +21,7 @@ export function readPolygonActorFrame(
   const { position, rotation }: IAutoMovieRigidTransform =
     actorFrameAt(seconds);
   const { x, y, z, w }: IAutoMovieRigidTransform["rotation"] = rotation;
-  const normSquared: number = x ** 2 + y ** 2 + z ** 2 + w ** 2;
+  const normSquared: number = x * x + y * y + z * z + w * w;
   if (Math.abs(normSquared - 1) > 1e-6)
     return {
       success: false,

@@ -88,7 +88,7 @@ describe("playgroundVehicleTrajectory", (): void => {
 
     const horseWithJoints: IPlaygroundComposition.IObject = {
       subject: "horse",
-      producer: "createHorse", params: GALLERY_ANIMALS.horse(), gait: GALLERY_GAITS.equine,
+      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
       x: 0, z: 0, yaw: 0,
       trajectory: straight,
       joints: { neck: [{ seconds: 0, value: 0 }, { seconds: 1, value: 10 }] },
@@ -110,7 +110,7 @@ describe("playgroundVehicleTrajectory", (): void => {
 
     const horseLeader: IPlaygroundComposition.IObject = {
       subject: "leader",
-      producer: "createHorse", params: GALLERY_ANIMALS.horse(), gait: GALLERY_GAITS.equine,
+      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
       x: 0, z: 0, yaw: 0,
       trajectory: straight,
     };

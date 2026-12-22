@@ -32,10 +32,28 @@ export function refineDeliveryTrack(
   // The midpoint of a child is the parent's observed quarter point.
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
   const stack: [number, number, number, number[] | undefined][] = [];
-  const estimate: number[] = new Array<number>(track.width);
+  const width: number = track.width;
+  const isRotation: boolean = track.channel.path === "rotation";
+  const estimate: number[] = new Array<number>(width);
+  const a32: Float64Array = new Float64Array(width);
+  const d32: Float64Array = new Float64Array(width);
   const points: number[] = [];
   const ratios: number[] = [];
   const rows: number[][] = [];
+  let activeSlerp: ReturnType<typeof prepareDeliveryArc> | null = null;
+  function error(ratio: number, value: number[]): number {
+    if (activeSlerp !== null) {
+      const q: IAutoMovieQuaternion = activeSlerp(ratio);
+      estimate[0] = q.x;
+      estimate[1] = q.y;
+      estimate[2] = q.z;
+      estimate[3] = q.w;
+    } else {
+      for (let i: number = 0; i < width; ++i)
+        estimate[i] = a32[i]! + ratio * d32[i]!;
+    }
+    return trackResidual(track.channel.path, estimate, value);
+  }
   if (borrowed) {
     // The parent passed its own probes but failed a sibling's observation.
     // Reuse its original quarters as the children's exact midpoint clocks.
@@ -75,9 +93,16 @@ export function refineDeliveryTrack(
       inherited ? pivot : undefined,
     );
     if (invalid) return invalid;
-    const slerp: ReturnType<typeof prepareDeliveryArc> | null = track.channel.path === "rotation"
+    activeSlerp = isRotation
       ? prepareDeliveryArc(quaternion(a), quaternion(b))
       : null;
+    if (activeSlerp === null) {
+      for (let i: number = 0; i < width; ++i) {
+        const x: number = Math.fround(a[i]!);
+        a32[i] = x;
+        d32[i] = Math.fround(b[i]!) - x;
+      }
+    }
     let worst: number = 0;
     let witness: number = left;
     for (let i: number = 0; i < 3; ++i) {
@@ -157,20 +182,6 @@ export function refineDeliveryTrack(
         continue;
       }
     }
-    function error(ratio: number, value: number[]): number {
-      if (slerp) {
-        const q: IAutoMovieQuaternion = slerp(ratio);
-        estimate[0] = q.x;
-        estimate[1] = q.y;
-        estimate[2] = q.z;
-        estimate[3] = q.w;
-      } else
-        for (let i: number = 0; i < track.width; ++i) {
-          const x: number = Math.fround(a[i]!);
-          estimate[i] = x + ratio * (Math.fround(b[i]!) - x);
-        }
-      return trackResidual(track.channel.path, estimate, value);
-    }
     if (worst > tolerance) {
       const middle: number = points[1]!;
       track.keys.set(middle, rows[1]!);
@@ -193,7 +204,10 @@ export function refineDeliveryTrack(
   ): IAutoMovieExportError | null {
     const first: number = Math.fround(left - start);
     const last: number = Math.fround(right - start);
-    if (!Number.isFinite(last) || first >= last)
+    // Reject binary32 conversion overflow or collapsed encoded endpoints.
+    if (first < last && last < Infinity) {
+      // Valid encoded subinterval.
+    } else
       return deliveryTrackError("interval", address(), right, "Two distinct encoded instants",
         "Time precision leaves the interpolation error unresolved.", "Change the time origin or split the clip.");
     // Establish that the entire verification grid is usable before asking
@@ -202,11 +216,15 @@ export function refineDeliveryTrack(
       const time: number = i === 1 && pivot !== undefined
         ? pivot
         : left + (i + 1) * 0.25 * (right - left);
-      if (!(time > left && time < right))
+      if (time > left && time < right) {
+        // Distinct interior sample instant.
+      } else
         return deliveryTrackError("interval", address(), time, "Distinct verification instants",
           "The source clock cannot resolve this interval.", "Change the time origin.");
       const ratio: number = (time - start - first) / (last - first);
-      if (!(ratio > 0 && ratio < 1))
+      if (ratio > 0 && ratio < 1) {
+        // Interior encoded ratio.
+      } else
         return deliveryTrackError("interval", address(), time, "An interior encoded sample",
           `Rounding moved the check outside the encoded interval for [${left}, ${right}] seconds.`,
           "Check continuity at this interval or use a closer local time origin.");

@@ -126,7 +126,7 @@ export function solidClipRail(
       sample: AutoMovieGeometrySolidClip.ISample & { across?: [number, number] },
     ): ReturnType<typeof fail> | null {
       const via: number = index[sample.hostFace]!;
-      if (!(t > lo && t < hi) || seen.has(via))
+      if (t <= lo || t >= hi || seen.has(via))
         return fail(refuseGeometry("construction", `unresolved rail crossing on face ${via} at t ${t}`));
       seen.add(via);
       const failure = cross(face, via, lo, t, low, sample, seen);

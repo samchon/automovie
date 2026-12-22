@@ -242,6 +242,8 @@ const START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
 const END: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
 
 const DEFAULT_STARTLE: NonNullable<IStaging["startle"]> = {
+  rise: 0.2,
+  recover: 0.4,
   lean: 12,
   duck: 8,
   shift: 0.06,

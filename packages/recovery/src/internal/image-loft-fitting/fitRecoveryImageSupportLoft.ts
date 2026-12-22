@@ -78,45 +78,43 @@ export function fitRecoveryImageSupportLoft(
       throw new Error(
         "support-plane-budget-exhausted: every view retains both oriented supports",
       );
-    const normals: [number, number][] = [
-      ...prepared.directions.map(
-        (direction: (typeof prepared.directions)[number]): [number, number] => [
-          direction.c,
-          direction.s,
-        ],
-      ),
-      ...prepared.directions.map(
-        (direction: (typeof prepared.directions)[number]): [number, number] => [
-          -direction.c,
-          -direction.s,
-        ],
-      ),
-    ];
+    const dirCount: number = prepared.directions.length;
+    const planeCount: number = 2 * dirCount;
+    const normals: [number, number][] = new Array<[number, number]>(planeCount);
+    const loftPlanes: IAutoMovieConvexSupportLoft["planes"] = new Array<
+      IAutoMovieConvexSupportLoft["planes"][number]
+    >(planeCount);
+    for (let i: number = 0; i < dirCount; ++i) {
+      const direction = prepared.directions[i]!;
+      const pos: [number, number] = [direction.c, direction.s];
+      const neg: [number, number] = [-direction.c, -direction.s];
+      normals[i] = pos;
+      normals[i + dirCount] = neg;
+      loftPlanes[i] = { id: `support.${i}`, normal: pos };
+      loftPlanes[i + dirCount] = { id: `support.${i + dirCount}`, normal: neg };
+    }
     const query: IAutoMovieCreateSupportSectionQuery.Query =
       AutoMovieGeometrySupportSectionOperations.createSupportSectionQuery({
         normals,
         minimumDirectionSine: policy.generation.minimumDirectionSine,
       });
-    const offsets: number[] = new Array<number>(normals.length);
+    const offsets: number[] = new Array<number>(planeCount);
     const coordinates: Float64Array = new Float64Array(
-      normals.length * (normals.length - 1),
+      planeCount * (planeCount - 1),
     );
-    const samples: IAutoMovieRecoveryImageProfileSample[] =
-      prepared.stations.map(
-        (yMm: number, row: number): IAutoMovieRecoveryImageProfileSample => ({
-          yMm,
-          values: [
-            ...prepared.supports.map(
-              (view: (typeof prepared.supports)[number]): number =>
-                view[row].upperMm,
-            ),
-            ...prepared.supports.map(
-              (view: (typeof prepared.supports)[number]): number =>
-                -view[row].lowerMm,
-            ),
-          ],
-        }),
-      );
+    const stationCount: number = prepared.stations.length;
+    const samples: IAutoMovieRecoveryImageProfileSample[] = new Array<
+      IAutoMovieRecoveryImageProfileSample
+    >(stationCount);
+    for (let row: number = 0; row < stationCount; ++row) {
+      const vals: number[] = new Array<number>(planeCount);
+      for (let v: number = 0; v < dirCount; ++v) {
+        const s = prepared.supports[v]![row]!;
+        vals[v] = s.upperMm;
+        vals[v + dirCount] = -s.lowerMm;
+      }
+      samples[row] = { yMm: prepared.stations[row]!, values: vals };
+    }
     let last: string = "No coefficient space satisfied all observations";
     for (
       let count: number = 1;
@@ -131,36 +129,35 @@ export function fitRecoveryImageSupportLoft(
         );
       const fit: IAutoMovieRecoveryScalarProfilesFitting.IResult =
         fitRecoveryScalarProfiles(samples, count, policy.minimumSplineRatio);
+      const loftSpans: IAutoMovieConvexSupportLoft["spans"] = new Array<
+        IAutoMovieConvexSupportLoft["spans"][number]
+      >(fit.spans.length);
+      for (let s: number = 0; s < fit.spans.length; ++s) {
+        const span = fit.spans[s]!;
+        loftSpans[s] = {
+          interval: {
+            lowerY: span.interval[0],
+            upperY: span.interval[1],
+          },
+          offsets: span.profiles,
+        };
+      }
       const loft: IAutoMovieConvexSupportLoft = {
-        planes: normals.map(
-          (
-            normal: [number, number],
-            i: number,
-          ): IAutoMovieConvexSupportLoft["planes"][number] => ({
-            id: `support.${i}`,
-            normal,
-          }),
-        ),
-        spans: fit.spans.map(
-          (
-            span: (typeof fit.spans)[number],
-          ): IAutoMovieConvexSupportLoft["spans"][number] => ({
-            interval: {
-              lowerY: span.interval[0],
-              upperY: span.interval[1],
-            },
-            offsets: span.profiles,
-          }),
-        ),
+        planes: loftPlanes,
+        spans: loftSpans,
       };
       let residual: number = 0;
       for (let row: number = 0; row < samples.length; row++) {
-        const y: number = samples[row].yMm * 0.001;
-        const span: IAutoMovieConvexSupportLoft["spans"][number] =
-          loft.spans.find(
-            (field: IAutoMovieConvexSupportLoft["spans"][number]): boolean =>
-              y <= field.interval.upperY,
-          ) ?? loft.spans[loft.spans.length - 1];
+        const y: number = samples[row]!.yMm * 0.001;
+        let span: IAutoMovieConvexSupportLoft["spans"][number] =
+          loftSpans[loftSpans.length - 1]!;
+        for (let s: number = 0; s < loftSpans.length; ++s) {
+          const cand = loftSpans[s]!;
+          if (y <= cand.interval.upperY) {
+            span = cand;
+            break;
+          }
+        }
         const t: number =
           (y - span.interval.lowerY) /
           (span.interval.upperY - span.interval.lowerY);

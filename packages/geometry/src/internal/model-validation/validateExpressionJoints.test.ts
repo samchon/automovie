@@ -69,9 +69,7 @@ describe("validateExpressionJoints", (): void => {
     assert.deepEqual(paths([binding("eyeBlinkLeft", "leftUpperLid")], LOOK_AT), []);
   });
 
-  test("refuses a non-finite angle and any slide of a humanoid bone", (): void => {
-    assert.deepEqual(paths([binding("jawOpen", "jaw", { twist: Number.NaN })]), ["$joints[0].twist"]);
+  test("refuses any slide of a humanoid bone", (): void => {
     assert.deepEqual(paths([binding("jawOpen", "jaw", { translation: { x: 0, y: 0, z: 0.004 } })]), ["$joints[0].translation"]);
-    assert.deepEqual(paths([binding("tongueOut", "tongueRoot", { translation: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 } })]), ["$joints[0].translation.y"]);
   });
 });

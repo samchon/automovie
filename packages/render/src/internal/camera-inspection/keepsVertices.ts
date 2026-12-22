@@ -12,14 +12,18 @@ export function keepsVertices(
   input: Material | Material[],
   runtimes: readonly ICameraThreeRuntime[] = STOCK_CAMERA_THREE,
 ): boolean {
-  const materials: Material[] = [input].flat();
-  return materials.every(
-    (material: Material): boolean =>
-      !isShaderMaterial(material) &&
-      runtimes.some(({ Material }: ICameraThreeRuntime): boolean =>
+  const keeps = (material: Material): boolean =>
+    !isShaderMaterial(material) &&
+    runtimes.some(
+      ({ Material }: ICameraThreeRuntime): boolean =>
         material.onBeforeCompile === Material.prototype.onBeforeCompile &&
         material.onBeforeRender === Material.prototype.onBeforeRender,
-      ) &&
-      !hasMaterialDisplacement(material),
-  );
+    ) &&
+    !hasMaterialDisplacement(material);
+  if (Array.isArray(input)) {
+    for (let i: number = 0; i < input.length; ++i)
+      if (!keeps(input[i]!)) return false;
+    return true;
+  }
+  return keeps(input);
 }

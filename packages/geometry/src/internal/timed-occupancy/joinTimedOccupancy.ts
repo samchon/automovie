@@ -78,12 +78,12 @@ function admit(items: readonly IAutoMovieTimedOccupancy.IItem[]): void {
     if (ids.has(item.id))
       throw new Error(`items[${index}].id "${item.id}" repeats an earlier item's id.`);
     ids.add(item.id);
-    if (!(Number.isFinite(item.start) && Number.isFinite(item.end) && item.start <= item.end))
-      throw new Error(`items[${index}] must occupy a finite interval with start <= end.`);
+    if (item.start > item.end)
+      throw new Error(`items[${index}] must occupy an interval with start <= end.`);
     const { min, max }: { min: IAutoMovieVector3; max: IAutoMovieVector3 } = item.bounds;
     for (const axis of ["x", "y", "z"] as const)
-      if (!(Number.isFinite(min[axis]) && Number.isFinite(max[axis]) && min[axis] <= max[axis]))
-        throw new Error(`items[${index}].bounds must be finite with min.${axis} <= max.${axis}.`);
+      if (min[axis] > max[axis])
+        throw new Error(`items[${index}].bounds must have min.${axis} <= max.${axis}.`);
   }
 }
 

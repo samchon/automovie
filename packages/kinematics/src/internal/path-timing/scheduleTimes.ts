@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 
 import type { ITimeConflict } from "./ITimeConflict";
 import type { ITimeConstraint } from "./ITimeConstraint";
@@ -37,20 +40,27 @@ export function scheduleTimes(
     if (!neighbors.has(to)) neighbors.set(to, []);
     neighbors.get(from)!.push(to);
     neighbors.get(to)!.push(from);
-    for (const side of ["upper", "lower"] as const) {
-      const limit: ITimeConstraint["lower"] = row[side];
-      if (limit === undefined) continue;
+    if (row.upper !== undefined) {
+      const limit = row.upper;
       const lo: number = typeof limit === "number" ? limit : limit[0];
       const hi: number = typeof limit === "number" ? limit : limit[1];
-      if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo > hi)
-        return { success: false, type: "input", index };
+      if (lo > hi) return { success: false, type: "input", index };
       const [a, b] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
         lo, hi, Number.MIN_VALUE,
       ]);
       uncertain ||= a !== b;
-      edges.push(side === "upper"
-        ? { from, to, constraint: index, side, low: a, high: b }
-        : { from: to, to: from, constraint: index, side, low: -b, high: -a });
+      edges.push({ from, to, constraint: index, side: "upper", low: a, high: b });
+    }
+    if (row.lower !== undefined) {
+      const limit = row.lower;
+      const lo: number = typeof limit === "number" ? limit : limit[0];
+      const hi: number = typeof limit === "number" ? limit : limit[1];
+      if (lo > hi) return { success: false, type: "input", index };
+      const [a, b] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
+        lo, hi, Number.MIN_VALUE,
+      ]);
+      uncertain ||= a !== b;
+      edges.push({ from: to, to: from, constraint: index, side: "lower", low: -b, high: -a });
     }
   }
   // Compact the active vertices so even an invalid sparse count cannot
@@ -95,7 +105,8 @@ export function scheduleTimes(
       { significand: value < 0n ? -value : value, exponent: -1074 },
       { significand: 1n, exponent: 0 },
     );
-    if (!Number.isFinite(magnitude))
+    // Reject binary64 overflow in rounded dyadic schedule magnitude.
+    if (Math3.overflowsBinary64(magnitude))
       return { success: false, type: "uncertain", index: id };
     times[id] = value < 0n ? -magnitude : magnitude;
   }

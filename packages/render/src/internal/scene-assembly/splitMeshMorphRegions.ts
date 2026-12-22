@@ -1,8 +1,8 @@
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
-import * as THREE from "three";
 
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
@@ -67,10 +67,8 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const triangleCount: number = indices.length / 3;
 
   // Targets meeting at a vertex, or on a triangle, share a region.
-  const parent: Int32Array = Int32Array.from(
-    { length: targets.length },
-    (_: unknown, t: number): number => t,
-  );
+  const parent: Int32Array = new Int32Array(targets.length);
+  for (let t: number = 0; t < targets.length; ++t) parent[t] = t;
   const find = (t: number): number => {
     while (parent[t] !== t) {
       parent[t] = parent[parent[t]!]!;
@@ -84,12 +82,61 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
   };
   const owner: Int32Array = new Int32Array(vertexCount).fill(-1);
-  targets.forEach((target: IAutoMovieMeshMorphTarget, t: number): void =>
-    forEachMoved(target, vertexCount, (v: number): void => {
-      if (owner[v] === -1) owner[v] = t;
-      else join(owner[v]!, t);
-    }),
-  );
+  for (let t: number = 0; t < targets.length; ++t) {
+    const target: IAutoMovieMeshMorphTarget = targets[t]!;
+    const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+    const positions: ArrayLike<number> = target.positions;
+    const normals: ArrayLike<number> | null = target.normals;
+    if (vertices === null) {
+      if (normals === null) {
+        for (let k: number = 0; k < vertexCount; ++k) {
+          const o: number = 3 * k;
+          if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+            const existing: number = owner[k]!;
+            if (existing === -1) owner[k] = t;
+            else join(existing, t);
+          }
+        }
+      } else {
+        for (let k: number = 0; k < vertexCount; ++k) {
+          const o: number = 3 * k;
+          if (
+            positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+            normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
+          ) {
+            const existing: number = owner[k]!;
+            if (existing === -1) owner[k] = t;
+            else join(existing, t);
+          }
+        }
+      }
+    } else if (normals === null) {
+      const count: number = vertices.length;
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+          const v: number = vertices[k]!;
+          const existing: number = owner[v]!;
+          if (existing === -1) owner[v] = t;
+          else join(existing, t);
+        }
+      }
+    } else {
+      const count: number = vertices.length;
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        if (
+          positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+          normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
+        ) {
+          const v: number = vertices[k]!;
+          const existing: number = owner[v]!;
+          if (existing === -1) owner[v] = t;
+          else join(existing, t);
+        }
+      }
+    }
+  }
   for (let f: number = 0; f < triangleCount; ++f) {
     let first: number = -1;
     for (let k: number = 0; k < 3; ++k) {
@@ -106,34 +153,77 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   // Preserve source order within each group for the render weight indices.
   // https://github.com/networkx/networkx/blob/4fa222d2fb157e1b7f8c753c9f92e5907d1ddeb4/networkx/utils/union_find.py#L66-L82
   const regions: number[][] = [];
+  const pieceOfTarget: Int32Array = new Int32Array(targets.length);
   for (let t: number = 0; t < targets.length; ++t) {
     const root: number = find(t);
     if (regionOfRoot[root] === -1) {
       regionOfRoot[root] = regions.length;
       regions.push([]);
     }
-    regions[regionOfRoot[root]!]!.push(t);
+    const regionIndex: number = regionOfRoot[root]!;
+    regions[regionIndex]!.push(t);
+    pieceOfTarget[t] = 1 + regionIndex;
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
-  const active: Set<number> = new Set(mesh.contact?.pairs.flat());
+  let activeRegions: Uint8Array | null = null;
+  let hasActiveRegions: boolean = false;
+  if (mesh.contact !== undefined) {
+    const pairs: readonly (readonly [number, number])[] = mesh.contact.pairs;
+    if (pairs.length !== 0) {
+      let maxRegion: number = mesh.contact.regions.length;
+      for (let i: number = 0; i < pairs.length; ++i) {
+        const pair: readonly [number, number] = pairs[i]!;
+        if (pair[0] + 1 > maxRegion) maxRegion = pair[0] + 1;
+        if (pair[1] + 1 > maxRegion) maxRegion = pair[1] + 1;
+      }
+      activeRegions = new Uint8Array(maxRegion);
+      for (let i: number = 0; i < pairs.length; ++i) {
+        const pair: readonly [number, number] = pairs[i]!;
+        if (pair[0] >= 0) {
+          activeRegions[pair[0]] = 1;
+          hasActiveRegions = true;
+        }
+        if (pair[1] >= 0) {
+          activeRegions[pair[1]] = 1;
+          hasActiveRegions = true;
+        }
+      }
+    }
+  }
   const offset: number = regions.length + 1;
-  const pieceCount: number = active.size === 0 ? offset : 2 * offset;
+  const pieceCount: number = hasActiveRegions ? 2 * offset : offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);
   const start: Int32Array = new Int32Array(pieceCount + 1);
+  const vertexRegions: ArrayLike<number> | undefined =
+    mesh.contact?.vertexRegions;
   for (let f: number = 0; f < triangleCount; ++f) {
+    const f3: number = 3 * f;
+    const i0: number = indices[f3]!;
+    const i1: number = indices[f3 + 1]!;
+    const i2: number = indices[f3 + 2]!;
     let piece: number = 0;
-    for (let k: number = 0; k < 3 && piece === 0; ++k) {
-      const t: number = owner[indices[3 * f + k]!]!;
-      if (t !== -1) piece = 1 + regionOfRoot[find(t)]!;
-    }
-    if (mesh.contact !== undefined)
-      for (let k: number = 0; k < 3; ++k) {
-        if (!active.has(mesh.contact.vertexRegions[indices[3 * f + k]!]!))
-          continue;
-        piece += offset;
-        break;
+    const t0: number = owner[i0]!;
+    if (t0 !== -1) piece = pieceOfTarget[t0]!;
+    else {
+      const t1: number = owner[i1]!;
+      if (t1 !== -1) piece = pieceOfTarget[t1]!;
+      else {
+        const t2: number = owner[i2]!;
+        if (t2 !== -1) piece = pieceOfTarget[t2]!;
       }
+    }
+    if (activeRegions !== null && vertexRegions !== undefined) {
+      const r0: number = vertexRegions[i0]!;
+      const r1: number = vertexRegions[i1]!;
+      const r2: number = vertexRegions[i2]!;
+      if (
+        (r0 >= 0 && activeRegions[r0] === 1) ||
+        (r1 >= 0 && activeRegions[r1] === 1) ||
+        (r2 >= 0 && activeRegions[r2] === 1)
+      )
+        piece += offset;
+    }
     pieceOfTriangle[f] = piece;
     ++start[piece + 1];
   }
@@ -298,24 +388,6 @@ function gatherPiece(
   return piece;
 }
 
-function forEachMoved(
-  target: IAutoMovieMeshMorphTarget,
-  vertexCount: number,
-  visit: (v: number) => void,
-): void {
-  const vertices: readonly number[] | Uint32Array | null = target.indices ??
-    null;
-  const count: number = vertices === null ? vertexCount : vertices.length;
-  for (let k: number = 0; k < count; ++k) {
-    let moved: boolean = false;
-    for (let a: number = 0; a < 3 && !moved; ++a)
-      moved =
-        target.positions[3 * k + a] !== 0 ||
-        (target.normals !== null && target.normals[3 * k + a] !== 0);
-    if (moved) visit(vertices === null ? k : vertices[k]!);
-  }
-}
-
 function restrictTarget(
   target: IAutoMovieMeshMorphTarget,
   local: Int32Array,
@@ -416,11 +488,40 @@ function gatherFloat32(
   kept: ArrayLike<number>,
   size: number,
 ): Float32Array {
-  const out: Float32Array = new Float32Array(kept.length * size);
-  for (let i: number = 0; i < kept.length; ++i) {
-    const src: number = kept[i]! * size;
-    const dst: number = i * size;
-    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  const count: number = kept.length;
+  const out: Float32Array = new Float32Array(count * size);
+  if (size === 3) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 3;
+      const dst: number = i * 3;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+    }
+  } else if (size === 4) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 4;
+      const dst: number = i * 4;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+      out[dst + 3] = source[src + 3]!;
+    }
+  } else if (size === 2) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 2;
+      const dst: number = i * 2;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+    }
+  } else if (size === 1) {
+    for (let i: number = 0; i < count; ++i) out[i] = source[kept[i]!]!;
+  } else {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * size;
+      const dst: number = i * size;
+      for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+    }
   }
   return out;
 }
@@ -430,11 +531,23 @@ function gatherUint16(
   kept: ArrayLike<number>,
   size: number,
 ): Uint16Array {
-  const out: Uint16Array = new Uint16Array(kept.length * size);
-  for (let i: number = 0; i < kept.length; ++i) {
-    const src: number = kept[i]! * size;
-    const dst: number = i * size;
-    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  const count: number = kept.length;
+  const out: Uint16Array = new Uint16Array(count * size);
+  if (size === 4) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 4;
+      const dst: number = i * 4;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+      out[dst + 3] = source[src + 3]!;
+    }
+  } else {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * size;
+      const dst: number = i * size;
+      for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+    }
   }
   return out;
 }
@@ -454,30 +567,18 @@ function gather(
 }
 
 /**
- * Shade the whole mesh as its unsplit geometry would draw: `three.js`
- * `BufferGeometry.computeVertexNormals` over the Float32 positions, which sums
- * binary32 partial sums in triangle order. Exchange delivers the same
- * normals, so a split mesh draws what an unsplit one and its export show.
+ * Delegate whole-mesh area-weighted vertex normal shading to
+ * `@automovie/geometry` (`deriveAreaWeightedNormals32`) over Float32 positions
+ * so split meshes, unsplit meshes, and glTF export agree to 0 ULPs.
  */
 function shadeWhole(
   positions: Float32Array | readonly number[],
   indices: Uint16Array | Uint32Array | readonly number[],
 ): Float32Array {
-  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    positions instanceof Float32Array
-      ? new THREE.BufferAttribute(positions, 3)
-      : new THREE.Float32BufferAttribute(positions, 3),
+  const narrowed: Float32Array =
+    positions instanceof Float32Array ? positions : Float32Array.from(positions);
+  return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
+    narrowed,
+    indices,
   );
-  geometry.setIndex(
-    new THREE.BufferAttribute(
-      indices instanceof Uint16Array || indices instanceof Uint32Array
-        ? indices
-        : Uint32Array.from(indices),
-      1,
-    ),
-  );
-  geometry.computeVertexNormals();
-  return geometry.getAttribute("normal").array as Float32Array;
 }

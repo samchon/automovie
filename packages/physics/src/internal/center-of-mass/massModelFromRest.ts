@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
@@ -81,6 +82,8 @@ export function massModelFromRest(
       sum + s.mass,
     0,
   );
-  if (!Number.isFinite(mass) || mass <= 0) throw new Error("The mass model needs a positive total mass");
+  // Summing large finite segment masses can overflow binary64.
+  if (mass <= 0 || AutoMovieGeometryMath.overflowsBinary64(mass))
+    throw new Error("The mass model needs a positive total mass");
   return { mass, segments };
 }

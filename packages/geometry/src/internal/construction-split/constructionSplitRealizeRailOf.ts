@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
@@ -10,13 +9,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
-const cutConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.cutConstructionSplitCompose;
 
 /*
  * A child's rail from its declaration: its own cut, else the composed end's,
@@ -28,6 +28,7 @@ export function constructionSplitRealizeRailOf(
   derived: IAutoMovieConstructionSkinCut.ICut | undefined,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
+  preparedDerived?: IPreparedConstructionSkinCut,
 ): IAutoMovieResult<IConstructionSplitRealizeRail, IAutoMovieGeometryError, null> {
   const [first, last]: IConstructionSplitRealizeFace["domain"] = face.domain;
   if (child.cut === undefined && derived === undefined) {
@@ -53,6 +54,7 @@ export function constructionSplitRealizeRailOf(
     };
   }
   let made: IAutoMovieConstructionSkinCut.ICut | undefined = derived;
+  let preparedCut: IPreparedConstructionSkinCut | undefined = preparedDerived;
   let warnings: readonly IAutoMovieGeometryError[] | undefined;
   if (child.cut !== undefined) {
     if (hostBasis === null || face.read === null)
@@ -62,15 +64,20 @@ export function constructionSplitRealizeRailOf(
         expected: "The admitted host and child frames.",
         fix: "Supply the end frames for the declared cut.",
       });
+    const preparedSlot: { value: IPreparedConstructionSkinCut | null } = {
+      value: null,
+    };
     const own: ReturnType<typeof cutConstructionSplitCompose> = cutConstructionSplitCompose(
       child.cut,
       hostBasis,
       face.read,
       count,
+      preparedSlot,
     );
     if (!own.success) return own;
     warnings = own.warnings;
     made = own.value;
+    preparedCut = preparedSlot.value ?? undefined;
   }
   const rail: IAutoMovieConstructionSkinCut.ICut = made!;
   if (rail.reach.minimum <= first || rail.reach.maximum >= last)
@@ -83,16 +90,23 @@ export function constructionSplitRealizeRailOf(
       }),
       ...(warnings === undefined ? {} : { warnings }),
     };
+  const readers: IPreparedConstructionSkinCut | undefined = preparedCut;
+  const at = (psi: number): ReturnType<IConstructionSplitRealizeRail["at"]> => {
+    if (readers !== undefined) {
+      const root = readers.pointAt(psi);
+      return root.success ? { ...root, value: root.value.station } : root;
+    }
+    const root: ReturnType<typeof rail.at> = rail.at(psi);
+    return root.success ? { ...root, value: root.value.station } : root;
+  };
   return {
     success: true,
     ...(warnings === undefined ? {} : { warnings }),
     value: {
       station: (rail.reach.minimum + rail.reach.maximum) / 2,
-      at(psi: number): ReturnType<IConstructionSplitRealizeRail["at"]> {
-        const root: ReturnType<typeof rail.at> = rail.at(psi);
-        return root.success ? { ...root, value: root.value.station } : root;
-      },
+      at,
       cut: rail,
+      ...(readers === undefined ? {} : { preparedCut: readers }),
     },
   };
 }

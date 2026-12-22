@@ -63,7 +63,8 @@ export function humanBodyRootsJoin(
     winding !== 0
       ? winding * (base.pole?.end === "bottom" ? -1 : 1)
       : humanBodyRootsArea(root.root);
-  if (orientedArea === 0 || !Number.isFinite(orientedArea))
+  // Detects arithmetic overflow in the signed chart area.
+  if (orientedArea === 0 || Math.abs(orientedArea) === Infinity)
     return humanResultFailure(
       `The root of ${root.chain} on ${root.base} has no turning sense.`,
       "$input.root.root",

@@ -33,24 +33,32 @@ export function comparisonFrames(
       ? { x: x / length, y: 0, z: z / length }
       : { x: z / length, y: 0, z: -x / length } });
   }
+  const rigs = rigsOf(reader);
   const poses = new WeakMap<Reader.ISubject, ReturnType<typeof humanSignature>>();
   function signature(row: Reader.ISubject) {
     let value = poses.get(row);
     if (!value) {
-      value = humanSignature(row, rigsOf(reader)?.get(row.id));
+      value = humanSignature(row, rigs?.get(row.id));
       poses.set(row, value);
     }
     return value;
+  }
+  function findPerformer(performers: readonly Reader.ISubject[], id: string): Reader.ISubject | undefined {
+    for (let i = 0; i < performers.length; ++i) {
+      const row = performers[i]!;
+      if (row.id === id) return row;
+    }
+    return undefined;
   }
   function frame(ref: Motion.ComparisonFrame, sample: Reader.ISample, instant: Reader.IInstant): Observation | null {
     if (ref.type === "bearing") return bearings.get(ref) ?? null;
     if (ref.type === "world") return ref.transform;
     if (ref.type === "point") return ref;
     if (ref.type === "root") {
-      const owner = sample.performers.find((row) => row.id === ref.entity);
+      const owner = findPerformer(sample.performers, ref.entity);
       return owner ? owner.root : sampleProp(reader, sample, instant, ref.entity);
     }
-    const owner = sample.performers.find((row) => row.id === ref.performer);
+    const owner = findPerformer(sample.performers, ref.performer);
     if (!owner) return ref.type === "site" && ref.path.length === 1
       ? sampleProp(reader, sample, instant, ref.performer, ref.path[0]) : null;
     if (ref.type === "centerOfMass") {
@@ -68,13 +76,30 @@ export function comparisonFrames(
       return length > 0 && Number.isFinite(length)
         ? { point: a, normal: { x: delta.x / length, y: delta.y / length, z: delta.z / length } } : null;
     }
-    const matches = owner.frames.filter((f) => f.type === ref.type && f.performer === ref.performer &&
-      f.path.length === ref.path.length && f.path.every((part, i) => part === ref.path[i]) && f.feature === ref.feature);
-    if (matches.length === 1) {
-      const { translation, rotation } = matches[0]!.world;
+    const frames = owner.frames;
+    const pathLen = ref.path.length;
+    let match: Reader.IFrame | undefined;
+    let matchCount = 0;
+    for (let i = 0; i < frames.length; ++i) {
+      const f = frames[i]!;
+      if (f.type !== ref.type || f.performer !== ref.performer || f.path.length !== pathLen || f.feature !== ref.feature)
+        continue;
+      let samePath = true;
+      for (let j = 0; j < pathLen; ++j) {
+        if (f.path[j] !== ref.path[j]) {
+          samePath = false;
+          break;
+        }
+      }
+      if (!samePath) continue;
+      match = f;
+      if (++matchCount > 1) break;
+    }
+    if (matchCount === 1 && match) {
+      const { translation, rotation } = match.world;
       return { position: translation, rotation };
     }
-    if (matches.length || ref.path.length !== 1 || (ref.type !== "site" && ref.type !== "joint")) return null;
+    if (matchCount || pathLen !== 1 || (ref.type !== "site" && ref.type !== "joint")) return null;
     const pose = signature(owner);
     return (ref.type === "site" ? pose.site(ref.path[0]) : pose.joints.get(ref.path[0])) ?? null;
   }

@@ -21,41 +21,90 @@ export function refitRayHierarchyBoxes(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   triangles?: Float64Array,
+  outBox?: Float64Array,
 ): Float64Array {
   const { leftChild, rightChild, first, span, order } = tree;
-  const box: Float64Array = new Float64Array(6 * leftChild.length);
-  for (let node: number = leftChild.length - 1; node >= 0; --node) {
+  const nodeCount: number = leftChild.length;
+  const box: Float64Array =
+    outBox !== undefined && outBox.length >= 6 * nodeCount
+      ? outBox
+      : new Float64Array(6 * nodeCount);
+  for (let node: number = nodeCount - 1; node >= 0; --node) {
     const at: number = 6 * node;
-    if (leftChild[node]! >= 0) {
-      const l: number = 6 * leftChild[node]!;
+    const left: number = leftChild[node]!;
+    if (left >= 0) {
+      const l: number = 6 * left;
       const r: number = 6 * rightChild[node]!;
-      for (let axis: number = 0; axis < 3; ++axis) {
-        box[at + axis] = Math.min(box[l + axis]!, box[r + axis]!);
-        box[at + 3 + axis] = Math.max(box[l + 3 + axis]!, box[r + 3 + axis]!);
-      }
+      const l0: number = box[l]!;
+      const r0: number = box[r]!;
+      box[at] = l0 < r0 ? l0 : r0;
+      const l1: number = box[l + 1]!;
+      const r1: number = box[r + 1]!;
+      box[at + 1] = l1 < r1 ? l1 : r1;
+      const l2: number = box[l + 2]!;
+      const r2: number = box[r + 2]!;
+      box[at + 2] = l2 < r2 ? l2 : r2;
+      const l3: number = box[l + 3]!;
+      const r3: number = box[r + 3]!;
+      box[at + 3] = l3 > r3 ? l3 : r3;
+      const l4: number = box[l + 4]!;
+      const r4: number = box[r + 4]!;
+      box[at + 4] = l4 > r4 ? l4 : r4;
+      const l5: number = box[l + 5]!;
+      const r5: number = box[r + 5]!;
+      box[at + 5] = l5 > r5 ? l5 : r5;
       continue;
     }
-    for (let axis: number = 0; axis < 3; ++axis) {
-      let low: number = Infinity;
-      let high: number = -Infinity;
-      const end: number = first[node]! + span[node]!;
-      for (let i: number = first[node]!; i < end; ++i) {
-        const t: number = order[i]!;
-        const a: number = positions[3 * indices[3 * t]! + axis]!;
-        const b: number = positions[3 * indices[3 * t + 1]! + axis]!;
-        const c: number = positions[3 * indices[3 * t + 2]! + axis]!;
-        const min: number = Math.min(a, b, c);
-        const max: number = Math.max(a, b, c);
-        if (triangles !== undefined) {
-          triangles[6 * t + axis] = min;
-          triangles[6 * t + axis + 3] = max;
-        }
-        if (min < low) low = min;
-        if (max > high) high = max;
+    let lowX: number = Infinity;
+    let lowY: number = Infinity;
+    let lowZ: number = Infinity;
+    let highX: number = -Infinity;
+    let highY: number = -Infinity;
+    let highZ: number = -Infinity;
+    const end: number = first[node]! + span[node]!;
+    for (let i: number = first[node]!; i < end; ++i) {
+      const t: number = order[i]!;
+      const ti: number = 3 * t;
+      const pa: number = 3 * indices[ti]!;
+      const pb: number = 3 * indices[ti + 1]!;
+      const pc: number = 3 * indices[ti + 2]!;
+      const ax: number = positions[pa]!;
+      const bx: number = positions[pb]!;
+      const cx: number = positions[pc]!;
+      const minX: number = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
+      const maxX: number = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
+      const ay: number = positions[pa + 1]!;
+      const by: number = positions[pb + 1]!;
+      const cy: number = positions[pc + 1]!;
+      const minY: number = ay < by ? (ay < cy ? ay : cy) : by < cy ? by : cy;
+      const maxY: number = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy;
+      const az: number = positions[pa + 2]!;
+      const bz: number = positions[pb + 2]!;
+      const cz: number = positions[pc + 2]!;
+      const minZ: number = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz;
+      const maxZ: number = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
+      if (triangles !== undefined) {
+        const tb: number = 6 * t;
+        triangles[tb] = minX;
+        triangles[tb + 1] = minY;
+        triangles[tb + 2] = minZ;
+        triangles[tb + 3] = maxX;
+        triangles[tb + 4] = maxY;
+        triangles[tb + 5] = maxZ;
       }
-      box[at + axis] = low;
-      box[at + 3 + axis] = high;
+      if (minX < lowX) lowX = minX;
+      if (minY < lowY) lowY = minY;
+      if (minZ < lowZ) lowZ = minZ;
+      if (maxX > highX) highX = maxX;
+      if (maxY > highY) highY = maxY;
+      if (maxZ > highZ) highZ = maxZ;
     }
+    box[at] = lowX;
+    box[at + 1] = lowY;
+    box[at + 2] = lowZ;
+    box[at + 3] = highX;
+    box[at + 4] = highY;
+    box[at + 5] = highZ;
   }
   return box;
 }

@@ -4,10 +4,6 @@ import {
   AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
-import {
-  AutoMovieHumanBodyAnatomy,
-  AutoMovieHumanTrunkLandmarks,
-} from "@automovie/human";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDressing,
@@ -15,6 +11,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
@@ -22,7 +19,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionGarmentPose } from "@automovie/motions";
 
-import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 
@@ -41,45 +37,54 @@ const LOCATION: IAutoMovieCompilerLocation = {
 export function playgroundTrousers(
   garment: IPlaygroundComposition.IGarment,
   performer: IPlaygroundComposition.IPerformer,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<IAutoMovieMotionPerformance.IProp, IAutoMovieError, null> {
-  const cut = playgroundTrousers.draft(performer.body);
-  if (!cut.success) return cut;
-  const dressing: IAutoMovieDressing = playgroundTrousers.dressing(garment, performer);
-  const frame: IAutoMovieRigidTransform = {
-    position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
-    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
-  };
-  const prop: IAutoMovieMotionPerformance.IProp = {
-    id: garment.subject,
-    location: LOCATION,
-    frame,
-    points: {},
-    soft: AutoMovieMotionGarmentPose.follow({
-      wearer: performer.subject,
-      cloth: {
-        type: "layer",
-        dressing,
-        layer: garment.subject,
-        band: { joint: "hips", depth: playgroundTrousers.BAND },
-        // The wearer's displayed body joins the floor here as the cloth follows it.
-        colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
-        selfCollision: true,
-        solver: {
-          fixedStepDuration: 1 / 120,
-          maxSteps: 7200,
-          iterations: 10,
-          referenceSpeed: 1,
-          gravity: AutoMovieGeometryGravity.down(),
-          drag: 0,
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
+  try {
+    const cut = playgroundTrousers.draft(performer.body, session);
+    if (!cut.success) return cut;
+    const dressing: IAutoMovieDressing = playgroundTrousers.dressing(garment, performer, performer.body, session);
+    const frame: IAutoMovieRigidTransform = {
+      position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
+    };
+    const prop: IAutoMovieMotionPerformance.IProp = {
+      id: garment.subject,
+      location: LOCATION,
+      frame,
+      points: {},
+      soft: AutoMovieMotionGarmentPose.follow({
+        wearer: performer.subject,
+        cloth: {
+          type: "layer",
+          dressing,
+          layer: garment.subject,
+          band: { joint: "hips", depth: playgroundTrousers.BAND },
+          // The wearer's displayed body joins the floor here as the cloth follows it.
+          colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
+          selfCollision: true,
+          solver: {
+            // The shortest sewn edge on the fitted trouser mesh is ~7.5 mm;
+            // 240 Hz keeps the XPBD travel number dt*referenceSpeed/l_min <= 1.
+            fixedStepDuration: 1 / 240,
+            maxSteps: 14400,
+            iterations: 10,
+            referenceSpeed: 1,
+            gravity: AutoMovieGeometryGravity.down(),
+            drag: 0,
+          },
         },
-      },
-    }),
-  };
-  return {
-    success: true,
-    value: prop,
-    ...(cut.warnings === undefined ? {} : { warnings: cut.warnings }),
-  };
+      }),
+    };
+    return {
+      success: true,
+      value: prop,
+      ...(cut.warnings === undefined ? {} : { warnings: cut.warnings }),
+    };
+  } finally {
+    if (owned) session.close();
+  }
 }
 
 export namespace playgroundTrousers {
@@ -89,7 +94,9 @@ export namespace playgroundTrousers {
    * Development Process", Polymers 17(15) 2013, 2025, doi 10.3390/polym17152013:
    * density and thickness of table 1, and of table 4 the stiffnesses whose
    * simulated trousers came closest to the sewn ones. Bending is the mean of
-   * warp and weft. The study gives no damping.
+   * warp and weft. The study gives no damping. The indexed XPBD edge and
+   * dihedral compliances invert the mean warp/weft extensional stiffness and
+   * Grinspun equilateral-mesh hinge stiffness (`2 sqrt(3) * bending`).
    */
   export const FABRIC: IAutoMovieGarmentFabric = {
     id: "cotton-elastane-twill",
@@ -100,6 +107,10 @@ export namespace playgroundTrousers {
     shear: 89.21,
     bending: 3.6145e-6,
     damping: 0,
+    indexed: {
+      stretchCompliance: 2 / (691.472 + 425.985),
+      dihedralCompliance: 1 / (2 * Math.sqrt(3) * 3.6145e-6),
+    },
   };
 
   /**
@@ -126,8 +137,9 @@ export namespace playgroundTrousers {
   export function declare(
     body: string,
     id: string = "trousers",
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieGarmentDeclaration {
-    const tape = measure(body);
+    const tape = measure(body, compiler);
     const quarters = (value: number): AutoMovieArchetypeTrousers.IQuarters =>
       ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
     // FreeSewing's titan puts the fork `crotchDrop` of 2 % deeper than the
@@ -164,65 +176,64 @@ export namespace playgroundTrousers {
     garment: IPlaygroundComposition.IGarment,
     performer: Pick<IPlaygroundComposition.IPerformer, "subject" | "body">,
     cutForBody: string = performer.body,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieDressing {
-    return {
-      type: "dressing",
-      id: garment.subject,
-      location: LOCATION,
-      wearer: PlaygroundBodies.source(performer.body, performer.subject),
-      layers: [{
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    try {
+      return {
+        type: "dressing",
         id: garment.subject,
         location: LOCATION,
-        garment: declare(cutForBody, `${garment.subject}.cut`),
-        at: { x: 0, y: measure(performer.body).waistHeight, z: 0 },
-        fabric: FABRIC,
-        clearance: CLEARANCE,
-        stretch: STRETCH,
-      }],
-    };
+        wearer: PlaygroundBodies.source(performer.body, performer.subject),
+        layers: [{
+          id: garment.subject,
+          location: LOCATION,
+          garment: declare(cutForBody, `${garment.subject}.cut`, session),
+          at: { x: 0, y: measure(performer.body, session).waistHeight, z: 0 },
+          fabric: FABRIC,
+          clearance: CLEARANCE,
+          stretch: STRETCH,
+        }],
+      };
+    } finally {
+      if (owned) session.close();
+    }
   }
 
   /** Cut the trousers to a body's tape measures through the compiler SDK. */
   export function draft(
     body: string,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieError, null> {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      return compiler.model.product(declare(body), { type: "cut" });
+      return session.model.product(declare(body, "trousers", session), { type: "cut" });
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 }
 
 /**
- * A body's tape measures in metres, taken where FreeSewing's trouser block takes
- * them: `markdown/org/docs/measurements` of freesewing/freesewing `8a8de5a271`.
+ * Read a body's standing trouser block measurements in metres through the
+ * compiler model service.
  */
-function measure(body: string) {
-  const { parameters } = PLAYGROUND_BODIES[body]!;
-  const tape = AutoMovieHumanBodyAnatomy.resolve(parameters);
-  const { left, right } = parameters.extremities!.feet!;
-  // The inseam ends at the ankle.
-  const crotch = tape.inseam + (left.ankleHeight + right.ankleHeight) / 2;
-  const height = (share: number): number =>
-    AutoMovieHumanTrunkLandmarks.at(crotch, tape.cervicaleHeight, share);
-  // `crossseam` runs from the natural waist, ANSUR II's crotch length from the
-  // navel below it.
-  const above = tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.OMPHALION);
-  return {
-    waist: tape.waistCircumference / 1000,
-    waistHeight: tape.waistHeight / 1000,
-    hip: tape.hipCircumference / 1000,
-    // `waisttoseat`, down to where the buttocks stand out furthest.
-    waistToSeat: (tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.BUTTOCK)) / 1000,
-    crotchFront: (tape.crotchLength - tape.posteriorCrotchLength + above) / 1000,
-    crotchBack: (tape.posteriorCrotchLength + above) / 1000,
-    glutealFurrow: tape.glutealFurrowHeight / 1000,
-    inseam: tape.inseam / 1000,
-    thigh: tape.thighCircumference / 1000,
-    knee: tape.kneeCircumference / 1000,
-    kneeHeight: tape.midpatellaHeight / 1000,
-    heel: tape.heelAnkleCircumference / 1000,
-  };
+function measure(
+  body: string,
+  compiler?: AutoMovieCompiler,
+): IAutoMovieModelProducts.ITailorMeasurements {
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
+  try {
+    const result = session.model.product(PlaygroundBodies.source(body, body), {
+      type: "tailorMeasurements",
+    });
+    if (!result.success)
+      throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value;
+  } finally {
+    if (owned) session.close();
+  }
 }

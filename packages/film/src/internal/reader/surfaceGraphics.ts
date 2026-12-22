@@ -37,7 +37,7 @@ export function surfaceGraphics(
     const faces: IAutoMovieAffordance[] = (model.affordances ?? []).filter((item): boolean => item.id === surface);
     const face: IAutoMovieAffordance | undefined = faces[0];
     if (faces.length !== 1 || face?.kind !== "surface" ||
-      ![face.width, face.depth].every((n): boolean => n !== undefined && Number.isFinite(n) && n > 0))
+      face.width === undefined || face.depth === undefined || face.width <= 0 || face.depth <= 0)
       return fault("The selected affordance has no unique positive surface.");
     if (face.rides !== undefined) {
       const drivers: IAutoMovieAffordance[] = model.affordances!.filter((item): boolean => item.id === face.rides);
@@ -50,17 +50,17 @@ export function surfaceGraphics(
     if (keys[0]?.time !== 0) return fault("The track must open at zero.");
     let previous: number = -Infinity;
     for (const [j, key] of keys.entries()) {
-      if (!(key.time > previous && key.time < duration)) return fault("Invalid shot-local key time.", j);
+      if (key.time <= previous || key.time >= duration) return fault("Invalid shot-local key time.", j);
       previous = key.time;
       const { emission, layers } = key.graphic;
-      if (emission.kind === "emissive" && !(emission.luminance >= 0 && Number.isFinite(emission.luminance)))
+      if (emission.kind === "emissive" && emission.luminance < 0)
         return fault("Invalid emissive luminance.", j);
       for (const layer of layers) {
-        if (!(layer.x >= 0 && layer.y >= 0 && layer.width > 0 && layer.height > 0 &&
-          layer.x + layer.width <= 1 && layer.y + layer.height <= 1)) return fault("Layer outside the face.", j);
-        if (layer.kind === "text" && (!layer.text || !(layer.size > 0 && Number.isFinite(layer.size)) ||
+        if (layer.x < 0 || layer.y < 0 || layer.width <= 0 || layer.height <= 0 ||
+          layer.x + layer.width > 1 || layer.y + layer.height > 1) return fault("Layer outside the face.", j);
+        if (layer.kind === "text" && (!layer.text || layer.size <= 0 ||
           (layer.font !== undefined && !fonts.has(layer.font)) ||
-          (layer.lineHeight !== undefined && !(layer.lineHeight > 0 && Number.isFinite(layer.lineHeight)))))
+          (layer.lineHeight !== undefined && layer.lineHeight <= 0)))
           return fault("Invalid text size, contents or font.", j);
         if (layer.kind === "image" && !layer.asset.trim()) return fault("Missing image asset.", j);
         if (layer.kind === "feed" && (!layer.camera.trim() || !Number.isSafeInteger(layer.pixels) || layer.pixels <= 0))

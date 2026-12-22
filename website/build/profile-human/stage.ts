@@ -8,7 +8,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
   IAutoMovieDeclaration,
-  IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalShape,
@@ -272,16 +271,6 @@ export function rod(
   });
 }
 
-/** Read a compiled model declaration's physical shapes through the compiler. */
-export function modelSolids(declaration: IAutoMovieModelDeclaration): IAutoMoviePhysicalShape[] {
-  const compiler = createProfileCompiler();
-  try {
-    return Object.values(admitted(compiler.model.product(declaration, { type: "solids" }))).flat();
-  } finally {
-    compiler.close();
-  }
-}
-
 /** Read one named body measure for a playground body through the compiler. */
 export function bodyMeasure(bodyId: string, name: keyof IAutoMovieBodyMeasure): number {
   const compiler = createProfileCompiler();
@@ -302,11 +291,11 @@ export function stock(
   frame: IAutoMovieRigidTransform,
   params: Record<string, unknown> = {},
 ): IAutoMovieMotionPerformance.IProp {
-  const built = ArchetypeRegistry.build(producer, params);
+  const declaration = ArchetypeRegistry.declare(producer, params);
   return AutoMovieMotionHumanObject.prop({
     id: subject,
     location: profileEntityLocation,
-    subject: built.declaration,
+    subject: declaration,
     frame,
   });
 }

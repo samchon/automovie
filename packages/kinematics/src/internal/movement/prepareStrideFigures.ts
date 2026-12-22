@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryKinematicsJointRotation as JointRot,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as R,
@@ -51,7 +52,56 @@ export function prepareStrideFigures(
   function cycle(x: number): number {
     return x - Math.floor(x);
   }
+  const clinicalBlenders = new Map<
+    string,
+    {
+      readonly decompose: ReturnType<typeof JointRot.prepareDecomposeJointRotation>;
+      readonly compose: ReturnType<typeof JointRot.prepareJointToQuaternionOnBasis>;
+      readonly flex: (angleDeg: number) => Rotation;
+      readonly locked: {
+        readonly flexion: number | null;
+        readonly abduction: number | null;
+        readonly twist: number | null;
+      };
+    }
+  >();
+  for (const [name, bone] of bones) {
+    if (bone.joint.type !== "spherical" || bone.joint.limit.type !== "clinical") continue;
+    const { axes, limit, locked } = bone.joint;
+    const c = limit.constraint;
+    const lockVal = (axis: "flexion" | "abduction" | "twist"): number | null => {
+      const b = c[axis];
+      if (!b || locked?.includes(axis)) return 0;
+      if (b.min === b.max) return b.min;
+      return null;
+    };
+    clinicalBlenders.set(name, {
+      decompose: JointRot.prepareDecomposeJointRotation(axes),
+      compose: JointRot.prepareJointToQuaternionOnBasis(axes),
+      flex: Q.prepareAxisAngle(axes.flexion),
+      locked: {
+        flexion: lockVal("flexion"),
+        abduction: lockVal("abduction"),
+        twist: lockVal("twist"),
+      },
+    });
+  }
+  function flexTurn(link: string, angle: number): Rotation {
+    const clinical = clinicalBlenders.get(link);
+    return clinical ? clinical.flex(angle) : pitch(angle);
+  }
   function blend(pose: IFigurePose, link: string, goal: Rotation, weight: number): void {
+    const clinical = clinicalBlenders.get(link);
+    if (clinical) {
+      const from = clinical.decompose(pose.links[link] ?? Q.identity());
+      const to = clinical.decompose(goal);
+      pose.links[link] = clinical.compose({
+        flexion: clinical.locked.flexion ?? from.flexion + (to.flexion - from.flexion) * weight,
+        abduction: clinical.locked.abduction ?? from.abduction + (to.abduction - from.abduction) * weight,
+        twist: clinical.locked.twist ?? from.twist + (to.twist - from.twist) * weight,
+      });
+      return;
+    }
     pose.links[link] = Q.prepareSlerp(pose.links[link] ?? Q.identity(), goal)(weight);
   }
   function tilt(pose: Pose, angle: number, pivot: Point): void {
@@ -261,7 +311,7 @@ export function prepareStrideFigures(
         rotations.set(link, (t) => {
           const u = cycle((t - start) / duration - phase - flexed);
           const angle = flexion + (extension - flexion) * share(u <= span ? u / span : (1 - u) / (1 - span));
-          return pitch(joint.angle === "slope" ? slope - angle : (Math.sign(bend!) || 1) * (180 - angle) - bend!);
+          return flexTurn(link, joint.angle === "slope" ? slope - angle : (Math.sign(bend!) || 1) * (180 - angle) - bend!);
         });
       }
       for (const [link, angles] of Object.entries(figure.turns ?? {})) {

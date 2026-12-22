@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -12,9 +13,19 @@ export function projectPolygon(
 ): Reader.ISubject["polygon"] {
   if (!rig.display) return null;
   const world = Rigid.prepareCompose(root);
-  return rig.display.posed(bones.map((bone) => {
-    if (!bone) return undefined;
-    const pose = world({ position: bone.worldPosition, rotation: bone.worldRotation });
-    return { ...bone, worldPosition: pose.position, worldRotation: pose.rotation };
-  }));
+  const len = bones.length;
+  const posed: (IAutoMovieResolvedBone | undefined)[] = new Array(len);
+  const local: { position: Frame["position"]; rotation: Frame["rotation"] } = {
+    position: root.position,
+    rotation: root.rotation,
+  };
+  for (let i = 0; i < len; ++i) {
+    const bone = bones[i];
+    if (!bone) continue;
+    local.position = bone.worldPosition;
+    local.rotation = bone.worldRotation;
+    const pose = world(local);
+    posed[i] = { ...bone, worldPosition: pose.position, worldRotation: pose.rotation };
+  }
+  return rig.display.posed(posed);
 }

@@ -1,0 +1,52 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel as Model,
+  IAutoMovieModelProducts,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
+import { humanFinding } from "./humanFinding";
+
+export function prepareHumanSites(
+  names: readonly Model.IHumanoidSite["site"][],
+  measure: (name: Model.IHumanoidSite["site"]) =>
+    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, null>,
+): ReturnType<Model["prepareSites"]> {
+  const sites: IAutoMovieModelProducts.IHumanoidSite[] = [];
+  const errors: IAutoMovieCompilerFinding[] = [];
+  for (const site of names) {
+    const result = measure(site);
+    if (result.success) sites.push(result.value);
+    else errors.push(...result.errors);
+  }
+  if (errors.length) return { success: false, value: null, errors };
+  const frames = sites.map((site) => ({
+    bone: site.bone, index: Index[site.bone],
+    place: prepareResolveHumanoidSurfacePointNormal(site),
+    rotation: Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, site.normal, site.forward, 0),
+  }));
+  return { success: true, value: {
+    sites,
+    read(bones) {
+      const value: Model.IPlacedSite[] = [];
+      const missing: IAutoMovieCompilerFinding[] = [];
+      for (const { bone, index, place, rotation } of frames) {
+        const carrier = bones[index];
+        if (carrier?.bone !== bone) {
+          missing.push({ ...humanFinding("human.prepareSites", "reference", ["bones", index],
+            "the resolved " + bone + " carrier", "The requested site has no carrier.", bone),
+            path: "$.bones[" + index + "]" });
+          continue;
+        }
+        value.push({ ...place(carrier), rotation: Q.multiply(carrier.worldRotation, rotation) });
+      }
+      return missing.length ? { success: false, value: null, errors: missing } : { success: true, value };
+    },
+  } };
+}

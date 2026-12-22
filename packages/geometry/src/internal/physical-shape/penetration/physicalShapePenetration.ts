@@ -36,11 +36,6 @@ const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
 /** Dimensionless guard for a barycentric solve's products and division. */
 const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
-// Reusable EPA horizon edge storage (synchronous non-reentrant solver;
-// Jolt `EPAConvexHullBuilder` keeps reusable horizon storage per solve).
-const SHARED_HORIZON = new Uint32Array(6 * INITIAL_FACES);
-const SHARED_NEG_DIR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
 /**
  * Read how deep two overlapping convex colliders interpenetrate.
  *
@@ -58,12 +53,13 @@ export function physicalShapePenetration(
   supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
 ): IPhysicalShapePenetration | null {
   let unit = 1;
+  const negDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
-    SHARED_NEG_DIR.x = -d.x;
-    SHARED_NEG_DIR.y = -d.y;
-    SHARED_NEG_DIR.z = -d.z;
-    const b: IAutoMovieVector3 = supportB(SHARED_NEG_DIR);
+    negDir.x = -d.x;
+    negDir.y = -d.y;
+    negDir.z = -d.z;
+    const b: IAutoMovieVector3 = supportB(negDir);
     return {
       p: { x: (a.x - b.x) / unit, y: (a.y - b.y) / unit, z: (a.z - b.z) / unit },
       a,
@@ -119,113 +115,367 @@ function expand(
   const tolerance: number = 1e-10 * scale;
   const roundoff: number = PLANE_ROUNDOFF * scale;
 
+  // Flat call-local vertex buffers (zero per-vertex wrapper allocations in EPA).
+  let vCap: number = 128;
+  let vPx: Float64Array = new Float64Array(vCap);
+  let vPy: Float64Array = new Float64Array(vCap);
+  let vPz: Float64Array = new Float64Array(vCap);
+  let vAx: Float64Array = new Float64Array(vCap);
+  let vAy: Float64Array = new Float64Array(vCap);
+  let vAz: Float64Array = new Float64Array(vCap);
+  let vBx: Float64Array = new Float64Array(vCap);
+  let vBy: Float64Array = new Float64Array(vCap);
+  let vBz: Float64Array = new Float64Array(vCap);
+  let hFirst: Int32Array = new Int32Array(vCap);
+  let hStamp: Int32Array = new Int32Array(vCap);
+  let vCount: number = 4;
+  for (let i: number = 0; i < 4; ++i) {
+    const sv: IVertex = simplex[i]!;
+    vPx[i] = sv.p.x;
+    vPy[i] = sv.p.y;
+    vPz[i] = sv.p.z;
+    vAx[i] = sv.a.x;
+    vAy[i] = sv.a.y;
+    vAz[i] = sv.a.z;
+    vBx[i] = sv.b.x;
+    vBy[i] = sv.b.y;
+    vBz[i] = sv.b.z;
+  }
+
+  function growVerts(): void {
+    vCap *= 2;
+    const growF64 = (src: Float64Array): Float64Array => {
+      const dst: Float64Array = new Float64Array(vCap);
+      dst.set(src);
+      return dst;
+    };
+    const growI32 = (src: Int32Array): Int32Array => {
+      const dst: Int32Array = new Int32Array(vCap);
+      dst.set(src);
+      return dst;
+    };
+    vPx = growF64(vPx);
+    vPy = growF64(vPy);
+    vPz = growF64(vPz);
+    vAx = growF64(vAx);
+    vAy = growF64(vAy);
+    vAz = growF64(vAz);
+    vBx = growF64(vBx);
+    vBy = growF64(vBy);
+    vBz = growF64(vBz);
+    hFirst = growI32(hFirst);
+    hStamp = growI32(hStamp);
+  }
+
+  // Double-buffered flat call-local face arrays (zero per-face object allocations).
+  let fCap: number = INITIAL_FACES;
+  let fA: Int32Array = new Int32Array(fCap);
+  let fB: Int32Array = new Int32Array(fCap);
+  let fC: Int32Array = new Int32Array(fCap);
+  let fNx: Float64Array = new Float64Array(fCap);
+  let fNy: Float64Array = new Float64Array(fCap);
+  let fNz: Float64Array = new Float64Array(fCap);
+  let fDist: Float64Array = new Float64Array(fCap);
+  let nA: Int32Array = new Int32Array(fCap);
+  let nB: Int32Array = new Int32Array(fCap);
+  let nC: Int32Array = new Int32Array(fCap);
+  let nNx: Float64Array = new Float64Array(fCap);
+  let nNy: Float64Array = new Float64Array(fCap);
+  let nNz: Float64Array = new Float64Array(fCap);
+  let nDist: Float64Array = new Float64Array(fCap);
+
+  function ensureFaceCap(needed: number): void {
+    if (needed <= fCap) return;
+    while (fCap < needed) fCap *= 2;
+    const growI32 = (src: Int32Array): Int32Array => {
+      const dst: Int32Array = new Int32Array(fCap);
+      dst.set(src);
+      return dst;
+    };
+    const growF64 = (src: Float64Array): Float64Array => {
+      const dst: Float64Array = new Float64Array(fCap);
+      dst.set(src);
+      return dst;
+    };
+    fA = growI32(fA);
+    fB = growI32(fB);
+    fC = growI32(fC);
+    fNx = growF64(fNx);
+    fNy = growF64(fNy);
+    fNz = growF64(fNz);
+    fDist = growF64(fDist);
+    nA = growI32(nA);
+    nB = growI32(nB);
+    nC = growI32(nC);
+    nNx = growF64(nNx);
+    nNy = growF64(nNy);
+    nNz = growF64(nNz);
+    nDist = growF64(nDist);
+  }
+
+  function appendFace(
+    dstA: Int32Array,
+    dstB: Int32Array,
+    dstC: Int32Array,
+    dstNx: Float64Array,
+    dstNy: Float64Array,
+    dstNz: Float64Array,
+    dstDist: Float64Array,
+    at: number,
+    a: number,
+    b: number,
+    c: number,
+    flipFace: boolean,
+  ): boolean {
+    const pax: number = vPx[a]!;
+    const pay: number = vPy[a]!;
+    const paz: number = vPz[a]!;
+    const abx: number = vPx[b]! - pax;
+    const aby: number = vPy[b]! - pay;
+    const abz: number = vPz[b]! - paz;
+    const acx: number = vPx[c]! - pax;
+    const acy: number = vPy[c]! - pay;
+    const acz: number = vPz[c]! - paz;
+    const nx: number = aby * acz - abz * acy;
+    const ny: number = abz * acx - abx * acz;
+    const nz: number = abx * acy - aby * acx;
+    const length: number = vecLen(nx, ny, nz);
+    if (length <= 0) return false;
+    const ux: number = nx / length;
+    const uy: number = ny / length;
+    const uz: number = nz / length;
+    const dist: number = ux * pax + uy * pay + uz * paz;
+    if (flipFace) {
+      dstA[at] = a;
+      dstB[at] = c;
+      dstC[at] = b;
+      dstNx[at] = -ux;
+      dstNy[at] = -uy;
+      dstNz[at] = -uz;
+      dstDist[at] = -dist;
+    } else {
+      dstA[at] = a;
+      dstB[at] = b;
+      dstC[at] = c;
+      dstNx[at] = ux;
+      dstNy[at] = uy;
+      dstNz[at] = uz;
+      dstDist[at] = dist;
+    }
+    return true;
+  }
+
   // Bullet3 d3afe76132fc (`btGjkEpa2.cpp`, zlib) winds the entire tetrahedron
   // from its signed volume. A face through the origin cannot orient itself by
   // its plane distance, but the opposite vertex still determines its winding.
-  const vertices: IVertex[] = simplex;
-  const base: IFace | null = face(vertices, 0, 1, 2);
-  const v0p: IAutoMovieVector3 = vertices[0]!.p;
-  const v3p: IAutoMovieVector3 = vertices[3]!.p;
-  const reverse: boolean =
-    base !== null &&
-    base.normal.x * (v3p.x - v0p.x) +
-      base.normal.y * (v3p.y - v0p.y) +
-      base.normal.z * (v3p.z - v0p.z) >
+  let faceCount: number = 0;
+  let reverse: boolean = false;
+  if (appendFace(fA, fB, fC, fNx, fNy, fNz, fDist, 0, 0, 1, 2, false)) {
+    reverse =
+      fNx[0]! * (vPx[3]! - vPx[0]!) +
+        fNy[0]! * (vPy[3]! - vPy[0]!) +
+        fNz[0]! * (vPz[3]! - vPz[0]!) >
       0;
-  let faces: IFace[] = [];
-  const f0: IFace | null = base;
-  const f1: IFace | null = face(vertices, 0, 3, 1);
-  const f2: IFace | null = face(vertices, 0, 2, 3);
-  const f3: IFace | null = face(vertices, 1, 3, 2);
-  if (f0 !== null) faces.push(reverse ? flip(f0) : f0);
-  if (f1 !== null) faces.push(reverse ? flip(f1) : f1);
-  if (f2 !== null) faces.push(reverse ? flip(f2) : f2);
-  if (f3 !== null) faces.push(reverse ? flip(f3) : f3);
-
-  // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
-  // Alternate the face lists while keeping this solver's existing order.
-  let next: IFace[] = [];
-  let horizon: Uint32Array = SHARED_HORIZON;
-  let nearest: IFace | null = null;
-  while (faces.length > 0) {
-    nearest = faces[0]!;
-    for (let i: number = 1; i < faces.length; ++i) {
-      const candidate: IFace = faces[i]!;
-      if (candidate.distance < nearest.distance) nearest = candidate;
+    if (reverse) {
+      fB[0] = 2;
+      fC[0] = 1;
+      fNx[0] = -fNx[0]!;
+      fNy[0] = -fNy[0]!;
+      fNz[0] = -fNz[0]!;
+      fDist[0] = -fDist[0]!;
     }
-    const nn: IAutoMovieVector3 = nearest.normal;
-    const v: IVertex = support(nn);
-    const vp: IAutoMovieVector3 = v.p;
-    const upper = vp.x * nn.x + vp.y * nn.y + vp.z * nn.z;
-    if (!Number.isFinite(upper)) return undefined;
+    faceCount = 1;
+  }
+  if (appendFace(fA, fB, fC, fNx, fNy, fNz, fDist, faceCount, 0, 3, 1, reverse))
+    ++faceCount;
+  if (appendFace(fA, fB, fC, fNx, fNy, fNz, fDist, faceCount, 0, 2, 3, reverse))
+    ++faceCount;
+  if (appendFace(fA, fB, fC, fNx, fNy, fNz, fDist, faceCount, 1, 3, 2, reverse))
+    ++faceCount;
+
+  // Stamped per-vertex linked list for O(1)-amortized horizon edge cancellation
+  // preserving exact insertion order of surviving horizon edges without shifts.
+  let hCap: number = 3 * INITIAL_FACES;
+  let hFrom: Int32Array = new Int32Array(hCap);
+  let hTo: Int32Array = new Int32Array(hCap);
+  let hNext: Int32Array = new Int32Array(hCap);
+  let hAlive: Uint8Array = new Uint8Array(hCap);
+  let stamp: number = 0;
+  let horizonLen: number = 0;
+  let aliveEdges: number = 0;
+  const queryDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+  function addHorizon(from: number, to: number): void {
+    if (hStamp[to] === stamp) {
+      for (let e: number = hFirst[to]!; e !== -1; e = hNext[e]!) {
+        if (hAlive[e] === 1 && hTo[e] === from) {
+          hAlive[e] = 0;
+          --aliveEdges;
+          return;
+        }
+      }
+    }
+    const e: number = horizonLen++;
+    hFrom[e] = from;
+    hTo[e] = to;
+    hAlive[e] = 1;
+    ++aliveEdges;
+    if (hStamp[from] !== stamp) {
+      hStamp[from] = stamp;
+      hFirst[from] = e;
+      hNext[e] = -1;
+    } else {
+      hNext[e] = hFirst[from]!;
+      hFirst[from] = e;
+    }
+  }
+
+  let nearestIdx: number = -1;
+  while (faceCount > 0) {
+    nearestIdx = 0;
+    let nearestDist: number = fDist[0]!;
+    for (let i: number = 1; i < faceCount; ++i) {
+      const d: number = fDist[i]!;
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestIdx = i;
+      }
+    }
+    const nnx: number = fNx[nearestIdx]!;
+    const nny: number = fNy[nearestIdx]!;
+    const nnz: number = fNz[nearestIdx]!;
+    queryDir.x = nnx;
+    queryDir.y = nny;
+    queryDir.z = nnz;
+    const v: IVertex = support(queryDir);
+    const vpx: number = v.p.x;
+    const vpy: number = v.p.y;
+    const vpz: number = v.p.z;
+    const upper: number = vpx * nnx + vpy * nny + vpz * nnz;
+    // Own support dot product can overflow binary64 on huge scaled polytopes.
+    if (Math.abs(upper) === Infinity) return undefined;
     if (upper <= 0) return null;
-    if (upper - nearest.distance < tolerance) break;
+    if (upper - nearestDist < tolerance) break;
     // A polytope has finitely many support vertex pairs. A repeated
     // difference with an open gap means this hull cannot grow correctly.
-    for (const { p } of vertices)
-      if (p.x === vp.x && p.y === vp.y && p.z === vp.z) return undefined;
-    // Each visible face contributes at most three directed edges. Grow
-    // before collecting them. No part of the previous horizon is live.
-    if (6 * faces.length > horizon.length)
-      horizon = new Uint32Array(Math.max(2 * horizon.length, 6 * faces.length));
-    const index: number = vertices.push(v) - 1;
+    for (let i: number = 0; i < vCount; ++i)
+      if (vPx[i] === vpx && vPy[i] === vpy && vPz[i] === vpz) return undefined;
 
-    let edgeCount: number = 0;
-    let faceCount: number = 0;
-    for (let i: number = 0; i < faces.length; ++i) {
-      const f: IFace = faces[i]!;
-      const from: IAutoMovieVector3 = vertices[f.a]!.p;
+    if (vCount === vCap) growVerts();
+    const index: number = vCount++;
+    vPx[index] = vpx;
+    vPy[index] = vpy;
+    vPz[index] = vpz;
+    vAx[index] = v.a.x;
+    vAy[index] = v.a.y;
+    vAz[index] = v.a.z;
+    vBx[index] = v.b.x;
+    vBy[index] = v.b.y;
+    vBz[index] = v.b.z;
+
+    const maxEdges: number = 3 * faceCount;
+    if (maxEdges > hCap) {
+      while (hCap < maxEdges) hCap *= 2;
+      hFrom = new Int32Array(hCap);
+      hTo = new Int32Array(hCap);
+      hNext = new Int32Array(hCap);
+      hAlive = new Uint8Array(hCap);
+    }
+    ++stamp;
+    horizonLen = 0;
+    aliveEdges = 0;
+    let nextCount: number = 0;
+
+    for (let i: number = 0; i < faceCount; ++i) {
+      const fa: number = fA[i]!;
+      const fnx: number = fNx[i]!;
+      const fny: number = fNy[i]!;
+      const fnz: number = fNz[i]!;
       const facing: number =
-        f.normal.x * (vp.x - from.x) +
-        f.normal.y * (vp.y - from.y) +
-        f.normal.z * (vp.z - from.z);
+        fnx * (vpx - vPx[fa]!) +
+        fny * (vpy - vPy[fa]!) +
+        fnz * (vpz - vPz[fa]!);
       // MuJoCo da8449a12f4c (`horizonRec`, Apache-2.0) keeps faces whose
       // visibility is within roundoff. Cancelling their edges would open the
       // horizon on a coplanar face and create a spurious triangle.
       if (facing > roundoff) {
-        edgeCount = edge(horizon, edgeCount, f.a, f.b);
-        edgeCount = edge(horizon, edgeCount, f.b, f.c);
-        edgeCount = edge(horizon, edgeCount, f.c, f.a);
-      } else next[faceCount++] = f;
+        const fb: number = fB[i]!;
+        const fc: number = fC[i]!;
+        addHorizon(fa, fb);
+        addHorizon(fb, fc);
+        addHorizon(fc, fa);
+      } else {
+        nA[nextCount] = fa;
+        nB[nextCount] = fB[i]!;
+        nC[nextCount] = fC[i]!;
+        nNx[nextCount] = fnx;
+        nNy[nextCount] = fny;
+        nNz[nextCount] = fnz;
+        nDist[nextCount] = fDist[i]!;
+        ++nextCount;
+      }
     }
-    if (edgeCount === 0) return undefined;
-    const enclosesOrigin: boolean = nearest.distance > roundoff;
+    if (aliveEdges === 0) return undefined;
+    ensureFaceCap(nextCount + aliveEdges);
+    const enclosesOrigin: boolean = nearestDist > roundoff;
     let defect: boolean = false;
-    for (let i: number = 0; i < edgeCount; ++i) {
-      const f: IFace | null = face(
-        vertices,
-        horizon[2 * i]!,
-        horizon[2 * i + 1]!,
-        index,
-      );
-      if (f === null) continue;
-      if (enclosesOrigin && f.distance < 0) {
+    for (let i: number = 0; i < horizonLen; ++i) {
+      if (hAlive[i] === 0) continue;
+      if (
+        !appendFace(
+          nA,
+          nB,
+          nC,
+          nNx,
+          nNy,
+          nNz,
+          nDist,
+          nextCount,
+          hFrom[i]!,
+          hTo[i]!,
+          index,
+          false,
+        )
+      )
+        continue;
+      if (enclosesOrigin && nDist[nextCount]! < 0) {
         defect = true;
         break;
       }
-      next[faceCount++] = f;
+      ++nextCount;
     }
-    if (defect || faceCount === 0) return undefined;
-    next.length = faceCount;
-    const previous: IFace[] = faces;
-    faces = next;
-    next = previous;
+    if (defect || nextCount === 0) return undefined;
+    faceCount = nextCount;
+    let tmpI: Int32Array = fA; fA = nA; nA = tmpI;
+    tmpI = fB; fB = nB; nB = tmpI;
+    tmpI = fC; fC = nC; nC = tmpI;
+    let tmpF: Float64Array = fNx; fNx = nNx; nNx = tmpF;
+    tmpF = fNy; fNy = nNy; nNy = tmpF;
+    tmpF = fNz; fNz = nNz; nNz = tmpF;
+    tmpF = fDist; fDist = nDist; nDist = tmpF;
   }
-  if (nearest === null) return undefined;
-  if (nearest.distance <= 0) return undefined;
+  if (nearestIdx < 0) return undefined;
+  const finalDist: number = fDist[nearestIdx]!;
+  if (finalDist <= 0) return undefined;
 
   // The origin's projection on the nearest face, in barycentric weights.
-  const px: number = nearest.normal.x * nearest.distance;
-  const py: number = nearest.normal.y * nearest.distance;
-  const pz: number = nearest.normal.z * nearest.distance;
-  let witness: IFace = nearest;
-  let weights: [number, number, number] = barycentric(
+  const fnx: number = fNx[nearestIdx]!;
+  const fny: number = fNy[nearestIdx]!;
+  const fnz: number = fNz[nearestIdx]!;
+  const px: number = fnx * finalDist;
+  const py: number = fny * finalDist;
+  const pz: number = fnz * finalDist;
+  let witnessIdx: number = nearestIdx;
+  let weights: [number, number, number] = barycentricFlat(
     px,
     py,
     pz,
-    vertices[nearest.a]!.p,
-    vertices[nearest.b]!.p,
-    vertices[nearest.c]!.p,
+    fA[nearestIdx]!,
+    fB[nearestIdx]!,
+    fC[nearestIdx]!,
+    vPx,
+    vPy,
+    vPz,
   );
   // Jolt Physics 7f019b736a52 (`EPAConvexHullBuilder.h`, MIT) uses the
   // coplanar triangle that contains the projection of the origin. Retain the
@@ -236,30 +486,32 @@ function expand(
     weights[2] < -BARYCENTRIC_ROUNDOFF
   ) {
     const coplanarDistance: number = 4 * roundoff;
-    for (let i: number = 0; i < faces.length; ++i) {
-      const candidate: IFace = faces[i]!;
+    for (let i: number = 0; i < faceCount; ++i) {
       if (
-        candidate === nearest ||
-        Math.abs(candidate.distance - nearest.distance) > coplanarDistance ||
-        Math.abs(candidate.normal.x - nearest.normal.x) > COPLANAR_ROUNDOFF ||
-        Math.abs(candidate.normal.y - nearest.normal.y) > COPLANAR_ROUNDOFF ||
-        Math.abs(candidate.normal.z - nearest.normal.z) > COPLANAR_ROUNDOFF
+        i === nearestIdx ||
+        Math.abs(fDist[i]! - finalDist) > coplanarDistance ||
+        Math.abs(fNx[i]! - fnx) > COPLANAR_ROUNDOFF ||
+        Math.abs(fNy[i]! - fny) > COPLANAR_ROUNDOFF ||
+        Math.abs(fNz[i]! - fnz) > COPLANAR_ROUNDOFF
       )
         continue;
-      const projected: [number, number, number] = barycentric(
+      const projected: [number, number, number] = barycentricFlat(
         px,
         py,
         pz,
-        vertices[candidate.a]!.p,
-        vertices[candidate.b]!.p,
-        vertices[candidate.c]!.p,
+        fA[i]!,
+        fB[i]!,
+        fC[i]!,
+        vPx,
+        vPy,
+        vPz,
       );
       if (
         projected[0] >= -BARYCENTRIC_ROUNDOFF &&
         projected[1] >= -BARYCENTRIC_ROUNDOFF &&
         projected[2] >= -BARYCENTRIC_ROUNDOFF
       ) {
-        witness = candidate;
+        witnessIdx = i;
         weights = projected;
         break;
       }
@@ -268,21 +520,21 @@ function expand(
   const u: number = weights[0];
   const v: number = weights[1];
   const w: number = weights[2];
-  const first: IVertex = vertices[witness.a]!;
-  const second: IVertex = vertices[witness.b]!;
-  const third: IVertex = vertices[witness.c]!;
+  const wa: number = fA[witnessIdx]!;
+  const wb: number = fB[witnessIdx]!;
+  const wc: number = fC[witnessIdx]!;
   return {
-    depth: nearest.distance,
-    normal: nearest.normal,
+    depth: finalDist,
+    normal: { x: fnx, y: fny, z: fnz },
     pointA: {
-      x: first.a.x * u + second.a.x * v + third.a.x * w,
-      y: first.a.y * u + second.a.y * v + third.a.y * w,
-      z: first.a.z * u + second.a.z * v + third.a.z * w,
+      x: vAx[wa]! * u + vAx[wb]! * v + vAx[wc]! * w,
+      y: vAy[wa]! * u + vAy[wb]! * v + vAy[wc]! * w,
+      z: vAz[wa]! * u + vAz[wb]! * v + vAz[wc]! * w,
     },
     pointB: {
-      x: first.b.x * u + second.b.x * v + third.b.x * w,
-      y: first.b.y * u + second.b.y * v + third.b.y * w,
-      z: first.b.z * u + second.b.z * v + third.b.z * w,
+      x: vBx[wa]! * u + vBx[wb]! * v + vBx[wc]! * w,
+      y: vBy[wa]! * u + vBy[wb]! * v + vBy[wc]! * w,
+      z: vBz[wa]! * u + vBz[wb]! * v + vBz[wc]! * w,
     },
   };
 }
@@ -297,89 +549,6 @@ interface IVertex {
 
   /** The second shape's support point. */
   b: IAutoMovieVector3;
-}
-
-/** An EPA face, wound outward, with its plane. */
-interface IFace {
-  /** First vertex index. */
-  a: number;
-
-  /** Second vertex index. */
-  b: number;
-
-  /** Third vertex index. */
-  c: number;
-
-  /** Outward unit normal. */
-  normal: IAutoMovieVector3;
-
-  /** Distance from the origin along the normal, in metres. */
-  distance: number;
-}
-
-/** Add a directed horizon edge or remove its opposite, keeping the order. */
-function edge(
-  horizon: Uint32Array,
-  count: number,
-  from: number,
-  to: number,
-): number {
-  for (let i: number = 0; i < count; ++i)
-    if (horizon[2 * i] === to && horizon[2 * i + 1] === from) {
-      horizon.copyWithin(2 * i, 2 * (i + 1), 2 * count);
-      return count - 1;
-    }
-  horizon[2 * count] = from;
-  horizon[2 * count + 1] = to;
-  return count + 1;
-}
-
-/**
- * Build a face on three vertices as wound; null when degenerate.
- *
- * The unit normal follows the right-hand rule.
- */
-function face(
-  vertices: readonly IVertex[],
-  a: number,
-  b: number,
-  c: number,
-): IFace | null {
-  const pa: IAutoMovieVector3 = vertices[a]!.p;
-  const pb: IAutoMovieVector3 = vertices[b]!.p;
-  const pc: IAutoMovieVector3 = vertices[c]!.p;
-  const abx: number = pb.x - pa.x;
-  const aby: number = pb.y - pa.y;
-  const abz: number = pb.z - pa.z;
-  const acx: number = pc.x - pa.x;
-  const acy: number = pc.y - pa.y;
-  const acz: number = pc.z - pa.z;
-  const nx: number = aby * acz - abz * acy;
-  const ny: number = abz * acx - abx * acz;
-  const nz: number = abx * acy - aby * acx;
-  const length: number = vecLen(nx, ny, nz);
-  if (length <= 0) return null;
-  const ux: number = nx / length;
-  const uy: number = ny / length;
-  const uz: number = nz / length;
-  return {
-    a,
-    b,
-    c,
-    normal: { x: ux, y: uy, z: uz },
-    distance: ux * pa.x + uy * pa.y + uz * pa.z,
-  };
-}
-
-/** Wind a face the other way. */
-function flip(f: IFace): IFace {
-  return {
-    a: f.a,
-    b: f.c,
-    c: f.b,
-    normal: { x: -f.normal.x, y: -f.normal.y, z: -f.normal.z },
-    distance: -f.distance,
-  };
 }
 
 /** Find a difference tetrahedron reaching or enclosing the origin, or null. */
@@ -651,23 +820,29 @@ function setPerpendicular(
 }
 
 /** Read barycentric weights on a triangle's plane (Ericson 2005, 3.4). */
-function barycentric(
+function barycentricFlat(
   px: number,
   py: number,
   pz: number,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
+  a: number,
+  b: number,
+  c: number,
+  vx: Float64Array,
+  vy: Float64Array,
+  vz: Float64Array,
 ): [number, number, number] {
-  const v0x: number = b.x - a.x;
-  const v0y: number = b.y - a.y;
-  const v0z: number = b.z - a.z;
-  const v1x: number = c.x - a.x;
-  const v1y: number = c.y - a.y;
-  const v1z: number = c.z - a.z;
-  const v2x: number = px - a.x;
-  const v2y: number = py - a.y;
-  const v2z: number = pz - a.z;
+  const ax: number = vx[a]!;
+  const ay: number = vy[a]!;
+  const az: number = vz[a]!;
+  const v0x: number = vx[b]! - ax;
+  const v0y: number = vy[b]! - ay;
+  const v0z: number = vz[b]! - az;
+  const v1x: number = vx[c]! - ax;
+  const v1y: number = vy[c]! - ay;
+  const v1z: number = vz[c]! - az;
+  const v2x: number = px - ax;
+  const v2y: number = py - ay;
+  const v2z: number = pz - az;
   const d00: number = v0x * v0x + v0y * v0y + v0z * v0z;
   const d01: number = v0x * v1x + v0y * v1y + v0z * v1z;
   const d11: number = v1x * v1x + v1y * v1y + v1z * v1z;

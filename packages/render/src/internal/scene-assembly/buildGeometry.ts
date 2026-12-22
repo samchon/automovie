@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBicubicAtlasOperations, AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBicubicAtlasOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
@@ -194,7 +197,16 @@ export function buildGeometry(
         if (mesh.sourceTargets !== undefined)
           geo.userData.automovieSourceTargets = mesh.sourceTargets;
       }
-      if (normals === null) geo.computeVertexNormals();
+      if (normals === null) {
+        const positionArray: Float32Array = geo.getAttribute("position")
+          .array as Float32Array;
+        const derived: Float32Array =
+          AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
+            positionArray,
+            indices,
+          );
+        geo.setAttribute("normal", new THREE.BufferAttribute(derived, 3));
+      }
       writeOwnedGeometryPhysicalVertices(geo, mesh.physicalVertices);
       readGeometryPhysicalVertices(geo);
       bindCollisionGeometry(geo);

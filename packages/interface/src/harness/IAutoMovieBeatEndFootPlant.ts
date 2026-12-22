@@ -4,8 +4,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 /**
  * One stance target carried across a beat boundary by the ground-IK pass.
  *
- * `performShot` produces these through
- * `AutoMovieCoreMotionPlanting.preparePlantStanceFeet` for an actor whose
+ * Ground-IK foot-planting passes produce these for an actor whose
  * motion carries a gait cycle or resumed plants and whose rig has recognized
  * feet, converting model-space targets to world space under staging's
  * unit-scale, yaw-only actor transform. The default 24 Hz pass classifies foot

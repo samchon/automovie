@@ -13,16 +13,15 @@ import type {
   IAutoMovieResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFloor } from "./IFloor";
 import type { ITrajectory } from "./ITrajectory";
 import { firstLanding } from "./firstLanding";
-import { planeImpact } from "./planeImpact";
 import { prepareArc } from "./prepareArc";
 import { prepareDragArc } from "./prepareDragArc";
-import { sphereResponse } from "./sphereResponse";
 
 export function prepareTrajectory(
   launch: Launch,
@@ -68,7 +67,7 @@ export function prepareTrajectory(
     // A grounded performer may supply a measured support plane even in a
     // performance without an environment. Never bypass placed geometry.
     const plane = !floor && launch.rebound;
-    const impact = plane ? planeImpact({ ...path, radius: sphere.radius }, arc, {
+    const impact = plane ? Air.resolvePlaneImpact({ ...path, radius: sphere.radius }, arc, {
       id: "ground", point: { ...zero, y: plane.floor }, normal: { ...zero, y: 1 }, velocity: zero,
     }, origin.y - (plane.floor + sphere.radius)) : result?.value?.impact;
     if (typeof impact === "string") return motionFailure("motion.flight", "range", prop,
@@ -89,7 +88,7 @@ export function prepareTrajectory(
       break;
     }
     const restitution: number | undefined = body.body?.restitution;
-    if (restitution === undefined || !(restitution >= 0 && restitution <= 1))
+    if (restitution === undefined || restitution < 0 || restitution > 1)
       return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
         "The body has no admitted contact response.");
     const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
@@ -125,7 +124,7 @@ export function prepareTrajectory(
         coefficient = pair.value;
         friction.set(shape.id, coefficient);
       }
-      const response: ReturnType<typeof sphereResponse> = sphereResponse(impact, zero, sphere.radius, {
+      const response: ReturnType<typeof Air.resolveSphereImpactResponse> = Air.resolveSphereImpactResponse(impact, zero, sphere.radius, {
         restitution, friction: coefficient, gyration,
       }, angular);
       if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",

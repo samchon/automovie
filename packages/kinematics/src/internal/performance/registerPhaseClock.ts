@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -10,6 +11,16 @@ import { readDefence } from "../human-strike/readDefence";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { indexBeatCues } from "./indexBeatCues";
+
+/** Default phase durations in seconds for declared human timing keys. */
+const DEFAULT_PHASE_SECONDS: Readonly<Record<string, number>> = {
+  // Johansson & Westling (1984), Exp Brain Res 56:550: precision grip load phase (0.15 s).
+  "grip.load": 0.15,
+  // Finger closure on contact after hand arrival.
+  "grip.closure": 0.15,
+  // Hand-over overlap from receiver grip closure to giver release onset.
+  "handover.overlap": 0.1,
+};
 
 function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
   const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
@@ -24,17 +35,21 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       return source && input.defender ? readDefence(request, input.defender, source) : null;
     },
     quantity: (length) => {
+      if (length.type === "default") {
+        if (length.load !== undefined) return null;
+        return Object.hasOwn(DEFAULT_PHASE_SECONDS, length.key) ? DEFAULT_PHASE_SECONDS[length.key]! : null;
+      }
       if (length.type !== "range") return null;
       const proficiency = input.proficiency ?? input.defender?.proficiency;
       if (!proficiency) return null;
       const { range, share = 1 } = length;
-      if (!(share > 0 && Number.isFinite(share) && Number.isFinite(range.novice) && Number.isFinite(range.elite)))
-        return null;
+      if (share <= 0) return null;
       const s = proficiencyShare(proficiency, range.axis);
       const value = (range.novice + (range.elite - range.novice) * s) * share;
-      return value >= 0 && Number.isFinite(value) ? value : null;
+      // Reject arithmetic overflow in interpolated range duration.
+      return value >= 0 && !Math3.overflowsBinary64(value) ? value : null;
     },
-    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
+    beats: (entity, event) => events?.get(`${entity}\0${event}`)?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>

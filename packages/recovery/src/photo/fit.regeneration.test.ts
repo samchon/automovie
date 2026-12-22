@@ -51,3 +51,30 @@ test("a saved metric proposal regenerates after the portrait and the first edit 
   assert.ok(nclose(restored.head.face.eyePair.left.palpebralFissureHeight, 7.5, 1e-9));
   assert.ok(nclose(restored.head.face.eyePair.right.palpebralFissureHeight, 6, 1e-9));
 });
+
+test("baseline sex and distal extremities survive photo fitting and proposal assembly without aliasing", () => {
+  const extremities = {
+    hands: {
+      left: { handLength: 193, palmLength: 116, handBreadth: 90, thumbLength: 58 },
+      right: { handLength: 193, palmLength: 116, handBreadth: 90, thumbLength: 58 },
+    },
+    feet: {
+      left: { footLength: 268, footBreadth: 99, ankleHeight: 79 },
+      right: { footLength: 268, footBreadth: 99, ankleHeight: 79 },
+    },
+  };
+  const proposal: HumanPhoto.IProposal = {
+    baseline: {
+      head: createPhotoHead(),
+      sex: "male",
+      extremities,
+    },
+  };
+  const assembled = HumanPhoto.parameters(proposal);
+  extremities.hands.left.handLength = 210;
+  extremities.feet.right.footLength = 290;
+  assert.equal(assembled.body.anatomy.sex, "male");
+  assert.equal(assembled.body.anatomy.stature, undefined);
+  assert.equal(assembled.extremities?.hands?.left.handLength, 193);
+  assert.equal(assembled.extremities?.feet?.right.footLength, 268);
+});

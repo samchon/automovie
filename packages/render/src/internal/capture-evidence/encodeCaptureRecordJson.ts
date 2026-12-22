@@ -1,3 +1,6 @@
+/** Buffer threshold in UTF-16 code units before flushing a streamed JSON chunk. */
+const FLUSH_CHARS: number = 65_536;
+
 /**
  * Encode a JSON-serializable value into UTF-8 bytes without assembling one
  * monolithic JavaScript string, so records whose text exceeds V8's string
@@ -5,19 +8,31 @@
  */
 export function encodeCaptureRecordJson(value: unknown): Uint8Array {
   const encoder: TextEncoder = new TextEncoder();
-  const comma: Uint8Array = encoder.encode(",");
-  const colon: Uint8Array = encoder.encode(":");
-  const openArray: Uint8Array = encoder.encode("[");
-  const closeArray: Uint8Array = encoder.encode("]");
-  const openObject: Uint8Array = encoder.encode("{");
-  const closeObject: Uint8Array = encoder.encode("}");
-  const nullBytes: Uint8Array = encoder.encode("null");
+  try {
+    const text: string | undefined = JSON.stringify(value);
+    return encoder.encode(text === undefined ? "null" : text);
+  } catch (error: unknown) {
+    if (!(error instanceof RangeError)) throw error;
+  }
+
+  const buffer: string[] = [];
+  let pendingChars: number = 0;
   const chunks: Uint8Array[] = [];
   let total: number = 0;
 
-  function push(bytes: Uint8Array): void {
+  function flush(): void {
+    if (buffer.length === 0) return;
+    const bytes: Uint8Array = encoder.encode(buffer.join(""));
     chunks.push(bytes);
     total += bytes.byteLength;
+    buffer.length = 0;
+    pendingChars = 0;
+  }
+
+  function push(text: string): void {
+    buffer.push(text);
+    pendingChars += text.length;
+    if (pendingChars >= FLUSH_CHARS) flush();
   }
 
   function write(current: unknown): void {
@@ -29,24 +44,24 @@ export function encodeCaptureRecordJson(value: unknown): Uint8Array {
         ? (current as { toJSON: () => unknown }).toJSON()
         : current;
     if (resolved === null) {
-      push(nullBytes);
+      push("null");
       return;
     }
     if (typeof resolved !== "object") {
       const encoded: string | undefined = JSON.stringify(resolved);
-      push(encoded === undefined ? nullBytes : encoder.encode(encoded));
+      push(encoded === undefined ? "null" : encoded);
       return;
     }
     if (Array.isArray(resolved)) {
-      push(openArray);
+      push("[");
       for (let i: number = 0; i < resolved.length; ++i) {
-        if (i > 0) push(comma);
+        if (i > 0) push(",");
         write(resolved[i]);
       }
-      push(closeArray);
+      push("]");
       return;
     }
-    push(openObject);
+    push("{");
     let first: boolean = true;
     for (const [key, entry] of Object.entries(
       resolved as Record<string, unknown>,
@@ -57,16 +72,16 @@ export function encodeCaptureRecordJson(value: unknown): Uint8Array {
         typeof entry === "symbol"
       )
         continue;
-      if (!first) push(comma);
+      if (!first) push(",");
       first = false;
-      push(encoder.encode(JSON.stringify(key)));
-      push(colon);
+      push(`${JSON.stringify(key)}:`);
       write(entry);
     }
-    push(closeObject);
+    push("}");
   }
 
   write(value);
+  flush();
   const output: Uint8Array = new Uint8Array(total);
   let offset: number = 0;
   for (const chunk of chunks) {

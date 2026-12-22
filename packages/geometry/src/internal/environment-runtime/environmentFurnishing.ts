@@ -72,8 +72,9 @@ export function environmentFurnishing(
     const dz = depth + row.aisle;
     const columns = Math.floor((limits.max.x - limits.min.x - row.aisle) / dx);
     const lines = Math.floor((limits.max.z - limits.min.z - row.aisle) / dz);
-    if (!(dx > 0 && dz > 0 && Number.isFinite(dx + dz) && Number.isSafeInteger(columns) &&
-      Number.isSafeInteger(lines) && Number.isSafeInteger(columns * lines)))
+    // Row pitch sums dx + dz can overflow to Infinity.
+    if (dx <= 0 || dz <= 0 || dx + dz === Infinity || !Number.isSafeInteger(columns) ||
+      !Number.isSafeInteger(lines) || !Number.isSafeInteger(columns * lines))
       throw new EnvironmentFault([...field, "rows", row.id], "Row steps or grid capacity are not representable");
     const first = placed.length;
     const detached = new Map<number, IItem[]>();

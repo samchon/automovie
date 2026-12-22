@@ -6,4 +6,5 @@ export interface IFrame {
   changed: number;
   untracked: boolean;
   restored?: boolean;
+  cycleHeads?: Set<string>;
 }

@@ -24,7 +24,8 @@ export function prepareClosestPointOnSegmentXZ(
   const low = axis ? Math.min(start[axis], end[axis]) : 0;
   const high = axis ? Math.max(start[axis], end[axis]) : 0;
   return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
-    if (axis && Number.isFinite(high - low) && Number.isFinite(point.x) && Number.isFinite(point.z)) {
+    // Own span subtraction can overflow binary64 on wide representable segments.
+    if (axis && high - low !== Infinity) {
       const value = Math.max(low, Math.min(high, point[axis]));
       return axis === "x" ? { x: value, y: 0, z: flatStart.z } : { x: flatStart.x, y: 0, z: value };
     }

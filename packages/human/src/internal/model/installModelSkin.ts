@@ -195,8 +195,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
         }),
       );
       const { leftUpperLeg: left, rightUpperLeg: right } = joints;
-      if (!joints.hips || !joints.chest || !left || !right || !(left.z < right.z) ||
-          ![left.x, left.y, left.z, right.x, right.y, right.z].every(Number.isFinite)) return {
+      if (!joints.hips || !joints.chest || !left || !right || left.z >= right.z) return {
         success: false, value: null,
         errors: [humanFinding("human.wearer", "unsupported", ["wearer", "restBones"],
           "native hip and thorax landmarks", "Missing or reflected native skin landmarks.")],

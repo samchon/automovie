@@ -30,8 +30,8 @@ export function checkLayout(
     for (const id of [allowance.a, allowance.b])
       if (!items.has(id)) throw new Error(`Allowance ${i} names the unknown item "${id}".`);
     if (allowance.a === allowance.b) throw new Error(`Allowance ${i} names "${allowance.a}" twice.`);
-    if (!Number.isFinite(allowance.start) || !Number.isFinite(allowance.end) || allowance.start > allowance.end)
-      throw new Error(`Allowance ${i} has the interval [${allowance.start}, ${allowance.end}], not finite and ordered.`);
+    if (allowance.start > allowance.end)
+      throw new Error(`Allowance ${i} has the interval [${allowance.start}, ${allowance.end}], not ordered.`);
     const key: string = pairKey(allowance.a, allowance.b);
     const list: [number, number][] = allowed.get(key) ?? [];
     list.push([allowance.start, allowance.end]);

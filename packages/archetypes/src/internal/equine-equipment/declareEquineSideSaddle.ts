@@ -77,6 +77,7 @@ export function declareEquineSideSaddle(
         {
           id: "fixedHead",
           kind: "bar",
+          symmetry: "round",
           at: {
             part: "fixed-head",
             align: { y: "max" },
@@ -89,6 +90,7 @@ export function declareEquineSideSaddle(
         {
           id: "leapingHead",
           kind: "bar",
+          symmetry: "round",
           // Along the bar from its start to its end, the palm under it.
           at: {
             ...leaping.from,

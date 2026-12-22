@@ -28,7 +28,7 @@ export function samplePoissonDisk(
   const columns: number = Math.floor(width / cell) + 1;
   const rows: number = Math.floor(depth / cell) + 1;
   // Bound the actual allocation, including the border cells of thin strips.
-  if (!(columns * rows <= 1_000_000)) throw new RangeError("The planting exceeds one million cells");
+  if (columns * rows > 1_000_000) throw new RangeError("The planting exceeds one million cells");
   const grid: Int32Array = new Int32Array(columns * rows).fill(-1);
   const points: IAutoMoviePlanarPoint[] = [];
   const pool: number[] = [];
@@ -64,7 +64,7 @@ export function samplePoissonDisk(
 
   function free(point: IAutoMoviePlanarPoint): boolean {
     const { x, y } = point;
-    if (!(x >= 0 && y >= 0 && x <= width && y <= depth)) return false;
+    if (x < 0 || y < 0 || x > width || y > depth) return false;
     const column: number = Math.floor(x / cell);
     const row: number = Math.floor(y / cell);
     if (grid[row * columns + column] !== -1) return false;

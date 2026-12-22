@@ -16,45 +16,52 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
   Map<string, number>, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
   const values: Map<string, number> = new Map();
+  const failed: Set<string> = new Set();
   let unavailable: number = 0;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   for (const [i, figure] of (garment.figures ?? []).entries()) {
-    if (!figure.id.length || values.has(figure.id)) {
+    if (!figure.id.length || values.has(figure.id) || failed.has(figure.id)) {
       errors.push(familyFinding("garment.figures", "duplicate", ["figures", i, "id"],
         figure.id, "A figure needs its own name.", "Give this figure a unique nonempty identifier."));
       continue;
     }
-    const value: number = evaluate(figure.value, ["figures", i, "value"]);
-    values.set(figure.id, value);
+    const value: number | null = evaluate(figure.value, ["figures", i, "value"]);
+    if (value === null) failed.add(figure.id);
+    else values.set(figure.id, value);
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: values };
 
   function evaluate(
     expression: IAutoMovieGarmentDeclaration.Formula,
     path: (string | number)[],
-  ): number {
+  ): number | null {
     const before: number = errors.length + unavailable;
-    const result: number = termValue(expression, path);
-    if (before === errors.length + unavailable && !Number.isFinite(result))
-      errors.push(familyFinding("garment.figures", "range", path, null,
-        "The formula has no representable result.", "Use finite inputs and resolve conflicting minimum values."));
+    const result: number | null = termValue(expression, path);
+    // Own formula arithmetic can overflow binary64 or fail on singular angles/ties.
+    if (result === null || Math.abs(result) === Infinity) {
+      if (before === errors.length + unavailable)
+        errors.push(familyFinding("garment.figures", "range", path, null,
+          "The formula has no representable result.", "Use representable inputs and resolve conflicting minimum values."));
+      return null;
+    }
     return result;
   }
 
   function termValue(
     expression: IAutoMovieGarmentDeclaration.Formula,
     path: (string | number)[],
-  ): number {
+  ): number | null {
     if (typeof expression === "number") return expression;
     if (typeof expression === "string") {
-      const value: number | undefined = values.get(expression);
-      if (value !== undefined) {
-        if (!Number.isFinite(value)) ++unavailable;
-        return value;
+      if (failed.has(expression)) {
+        ++unavailable;
+        return null;
       }
+      const value: number | undefined = values.get(expression);
+      if (value !== undefined) return value;
       errors.push(familyFinding("garment.figures", "reference", path, expression,
         "The referenced figure is unavailable.", "Declare the figure before this use."));
-      return NaN;
+      return null;
     }
     switch (expression.type) {
       case "section":
@@ -64,39 +71,55 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         if (section) return expression.type === "section-height" ? section.center.y : section[expression.arc];
         errors.push(familyFinding("garment.figures", "reference", [...path, "section"], expression.section,
           "The dressing has no such measured section.", "Select a dressing with this section."));
-        return NaN;
+        return null;
       }
       case "tan": {
-        const angle: number = evaluate(expression.degrees, [...path, "degrees"]) % 180;
-        return Math.abs(angle) === 90 ? NaN : Math.tan(angle * Math.PI / 180);
+        const evaluated: number | null = evaluate(expression.degrees, [...path, "degrees"]);
+        if (evaluated === null) return null;
+        const angle: number = evaluated % 180;
+        return Math.abs(angle) === 90 ? null : Math.tan(angle * Math.PI / 180);
       }
       case "leastBy": {
         let least: number = Infinity;
-        let answer: number = NaN;
+        let answer: number | null = null;
+        let tied: boolean = false;
+        let ok: boolean = true;
         for (const [i, choice] of expression.values.entries()) {
-          const by: number = evaluate(choice.by, [...path, "values", i, "by"]);
-          const value: number = evaluate(choice.value, [...path, "values", i, "value"]);
+          const by: number | null = evaluate(choice.by, [...path, "values", i, "by"]);
+          const value: number | null = evaluate(choice.value, [...path, "values", i, "value"]);
+          if (by === null || value === null) {
+            ok = false;
+            continue;
+          }
           if (by < least) {
             least = by;
             answer = value;
-          } else if (by === least && value !== answer) answer = NaN;
+            tied = false;
+          } else if (by === least && value !== answer) {
+            tied = true;
+          }
         }
-        return answer;
+        return ok && !tied ? answer : null;
       }
       case "least":
       case "most":
       case "product":
       case "sum": {
-        let result: number = NaN;
+        let result: number | null = null;
+        let ok: boolean = true;
         for (const [i, term] of expression.values.entries()) {
-          const value: number = evaluate(term, [...path, "values", i]);
-          if (!i) result = value;
+          const value: number | null = evaluate(term, [...path, "values", i]);
+          if (value === null) {
+            ok = false;
+            continue;
+          }
+          if (result === null) result = value;
           else if (expression.type === "sum") result += value;
           else if (expression.type === "product") result *= value;
           else if (expression.type === "least") result = Math.min(result, value);
           else result = Math.max(result, value);
         }
-        return result;
+        return ok ? result : null;
       }
     }
   }

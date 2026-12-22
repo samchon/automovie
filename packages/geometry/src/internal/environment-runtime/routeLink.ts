@@ -13,7 +13,8 @@ export function routeLink(
     const b = points[i]!;
     length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   }
-  if (!sections.length || !Number.isFinite(length)) throw new RangeError("Invalid route section");
+  // Cumulative route section length can overflow to Infinity.
+  if (!sections.length || length === Infinity) throw new RangeError("Invalid route section");
   for (const portal of [from, to]) if (!state.portals.includes(portal)) state.portals.push(portal);
   if (direction !== "to-from") state.links.push({ connectorId, from: from.id, to: to.id, length, sections, fixtureId });
   if (direction !== "from-to") state.links.push({

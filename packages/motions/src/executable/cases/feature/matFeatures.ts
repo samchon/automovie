@@ -151,7 +151,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
           return AutoMovieMotionHumanChain.subject("a").play({
             id: name,
             location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 13 },
-            ...template({ ...(stage.sets?.[name] ?? DEFAULT_SETS[name]!), count: 2 }),
+            ...template({ ...(stage.sets?.[name] ?? DEFAULT_SETS[name]), count: 2 }),
           });
         },
         promises: [
@@ -281,6 +281,7 @@ function bench(input: IMatStage["bench"], edge: number, yaw: number): IAutoMovie
       id: SUBJECT,
       location: settings.location,
       subject: model, frame,
+      fixed: true,
     });
   } finally {
     compiler.close();

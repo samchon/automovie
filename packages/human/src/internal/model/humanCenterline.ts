@@ -60,7 +60,8 @@ export function humanCenterline(
 
 function unit(v: IAutoMovieVector3): IAutoMovieVector3 | null {
   const length: number = Math.hypot(v.x, v.y, v.z);
-  return length > 0 && Number.isFinite(length)
+  // Detects arithmetic overflow in vector norm.
+  return length > 0 && length < Infinity
     ? { x: v.x / length, y: v.y / length, z: v.z / length }
     : null;
 }

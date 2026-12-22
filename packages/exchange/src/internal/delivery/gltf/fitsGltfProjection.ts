@@ -8,6 +8,10 @@ export function fitsGltfProjection(
   const y: number = 1 / Math.tan(yfov / 2);
   const depth: number = 2 * near / (1 - near / far);
   return yfov > 0 && yfov < Math.PI && [y, y / aspect, depth].every(
-    (value: number): boolean => Math.fround(value) > 0 && Number.isFinite(Math.fround(value)),
+    (value: number): boolean => {
+      // Detect binary32 conversion overflow of perspective matrix coefficients.
+      const encoded: number = Math.fround(value);
+      return encoded > 0 && encoded < Infinity;
+    },
   );
 }

@@ -33,7 +33,7 @@ const LOCATION = {
 // Preserve the reference comparison from aae68a6b2c, pick-up-grasp/WIDENED.ts.
 // This 6 mm increment is a test input, independent of the contact tolerance.
 export function inspectReferenceGrip(widened: number = 0.006): void {
-  assert.ok(Number.isFinite(widened) && widened > 0);
+  assert.ok(widened > 0);
   for (const [name, parameters, massKg] of [
     ["f1", f1, 60],
     ["m2", m2, 85],

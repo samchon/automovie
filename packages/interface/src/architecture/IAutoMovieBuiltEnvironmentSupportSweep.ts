@@ -11,7 +11,7 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
    *
    * The requirement this answers asks for two capabilities in one sentence:
    * express what supports what, and find the floating or disconnected elements.
-   * {@link AutoMovieCoreBuiltEnvironment.environmentSupportStatus} is the
+   * Authored bearing-status evaluation answers the
    * first and cannot be the second, because it judges a relation the author
    * already named, and an oriel window nobody suspected is a query nobody
    * wrote. This sweeps the record instead and needs no declaration at all.
@@ -52,7 +52,7 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
     /** World height a body may rest on directly, in metres. Defaults to `0`. */
     groundY?: number;
 
-    /** Contact slack in metres. Defaults to `AutoMovieCoreSupportTolerance`. */
+    /** Contact slack in metres. Defaults to `AutoMovieGeometrySupportTolerance`. */
     tolerance?: number;
   }
 }

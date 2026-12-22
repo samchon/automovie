@@ -43,9 +43,10 @@ export function wearFrame(
   if (target.type !== "segment") return goalFrame(context, target, instant, owner);
   const { link, share, face } = target;
   const entity: string = target.entity ?? owner.id;
-  if (face || !(share >= 0 && share <= 1))
-    return motionFailure("motion.dressing", "service", link, "a point along the segment axis",
-      "A surface placement requires the posed collider and its face.");
+  if (!face && share >= 0 && share <= 1) {
+    // Valid share along segment axis.
+  } else return motionFailure("motion.dressing", "service", link, "a point along the segment axis",
+    "A surface placement requires the posed collider and its face.");
   const rig = context.rigs.get(entity);
   const children = rig && [...rig.parents].filter(([, parent]) => parent === link);
   if (children?.length !== 1 || !Object.hasOwn(Index, link))

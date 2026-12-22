@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieHumanBonePlacement,
-  IAutoMoviePerformanceReader,
-} from "@automovie/interface";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 
 import type { SceneTrack } from "../../scenes/SceneTrack";
+import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 
 /**
  * Prepare a per-frame polygon placement extractor for a fixed figure list.
@@ -19,44 +17,31 @@ export function prepareTakeFigurePlacements(
   actors: readonly Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">[],
   seconds: number,
 ) => SceneTrack.IPlacement[][] {
-  const uniqueSubjects: boolean =
-    new Set(figures.map((figure): string => figure.subject)).size === figures.length;
+  const resolveViews = prepareTakeFigurePlacementViews(figures);
   return (
     actors: readonly Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">[],
     seconds: number,
   ): SceneTrack.IPlacement[][] => {
-    let byId:
-      | Map<string, Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">>
-      | undefined;
-    if (!matchesOrdered(figures, actors, uniqueSubjects)) {
-      byId = new Map();
-      for (const actor of actors) byId.set(actor.id, actor);
-    }
-    return figures.map(
-      (figure, index: number): SceneTrack.IPlacement[] => {
-        const actor = byId === undefined ? actors[index] : byId.get(figure.subject);
-        const polygon: readonly IAutoMovieHumanBonePlacement[] | null | undefined =
-          actor?.polygon;
-        if (polygon === null || polygon === undefined)
-          throw new Error(`Missing polygon placements for ${figure.subject} at ${seconds} s.`);
-        return polygon.map((placement): SceneTrack.IPlacement => ({
+    const polygons = resolveViews(actors, seconds);
+    const out: SceneTrack.IPlacement[][] = new Array<SceneTrack.IPlacement[]>(polygons.length);
+    for (let i: number = 0; i < polygons.length; ++i) {
+      const polygon = polygons[i]!;
+      const copied: SceneTrack.IPlacement[] = new Array<SceneTrack.IPlacement>(polygon.length);
+      for (let j: number = 0; j < polygon.length; ++j) {
+        const placement = polygon[j]!;
+        copied[j] = {
           bone: placement.bone,
-          position: { ...placement.position },
-          rotation: { ...placement.rotation },
-        }));
-      },
-    );
+          position: { x: placement.position.x, y: placement.position.y, z: placement.position.z },
+          rotation: {
+            x: placement.rotation.x,
+            y: placement.rotation.y,
+            z: placement.rotation.z,
+            w: placement.rotation.w,
+          },
+        };
+      }
+      out[i] = copied;
+    }
+    return out;
   };
-}
-
-/** Check whether `actors` aligns 1-to-1 with a unique `figures` list in order. */
-function matchesOrdered(
-  figures: readonly { readonly subject: string }[],
-  actors: readonly Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">[],
-  uniqueSubjects: boolean,
-): boolean {
-  if (!uniqueSubjects || actors.length !== figures.length) return false;
-  for (let i: number = 0; i < figures.length; ++i)
-    if (actors[i]!.id !== figures[i]!.subject) return false;
-  return true;
 }

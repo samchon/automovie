@@ -32,43 +32,18 @@ export function prepareSketchSection(
   const lengths: number[] = new Array<number>(count);
   section.segments.forEach(
     (segment: IAutoMovieSweepSectionSketch.ISegment, i: number): void => {
-      const start: IAutoMovieSweepSectionSketch.IPoint = segment.p0;
       const end: IAutoMovieSweepSectionSketch.IPoint =
         segment.kind === "line"
           ? segment.p1
           : segment.kind === "conic"
             ? segment.p2
             : segment.p3;
-      const points: Array<
-        readonly [string, IAutoMovieSweepSectionSketch.IPoint]
-      > = [
-        ["start", start],
-        ["end", end],
-      ];
-      if (segment.kind === "conic") points.push(["control", segment.p1]);
-      if (segment.kind === "cubic") {
-        points.push(["first control", segment.p1]);
-        points.push(["second control", segment.p2]);
-      }
-      for (const [label, point] of points)
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.y))
-          throw new Error(
-            `sketch section segment ${i} ${label} point must be finite`,
-          );
-      if (
-        segment.kind === "conic" &&
-        !(Number.isFinite(segment.weight) && segment.weight > 0)
-      )
+      if (segment.kind === "conic" && segment.weight <= 0)
         throw new Error(
-          `sketch section segment ${i} conic weight must be positive and finite`,
+          `sketch section segment ${i} conic weight must be positive`,
         );
       const sharpness: number = segment.startSharpness ?? 0;
-      if (
-        !(
-          sharpness === Infinity ||
-          (Number.isFinite(sharpness) && sharpness >= 0 && sharpness <= 10)
-        )
-      )
+      if (sharpness !== Infinity && (sharpness < 0 || sharpness > 10))
         throw new Error(
           `sketch section segment ${i} sharpness must lie from 0 to 10 or Infinity`,
         );
@@ -77,9 +52,10 @@ export function prepareSketchSection(
         const derivative = derivativeOf(segment, node);
         length += weight * Math.hypot(derivative.x, derivative.y);
       }
-      if (!(length > 0) || !Number.isFinite(length))
+      // Own quadrature length can overflow binary64 on huge control polygons.
+      if (length <= 0 || length === Infinity)
         throw new Error(
-          `sketch section segment ${i} must have positive finite length`,
+          `sketch section segment ${i} must have positive representable length`,
         );
       lengths[i] = length;
       const next: IAutoMovieSweepSectionSketch.ISegment =
@@ -94,7 +70,8 @@ export function prepareSketchSection(
     (sum: number, value: number): number => sum + value,
     0,
   );
-  if (!(length > 0) || !Number.isFinite(length))
+  // Own total length sum can overflow binary64.
+  if (length <= 0 || length === Infinity)
     throw new Error("sketch section total length must be positive and finite");
   const total: number =
     section.parameterization === "segment" ? count : length;
@@ -106,8 +83,6 @@ export function prepareSketchSection(
     starts[count] = 1;
   }
   function sample(v: number): IAutoMovieSweepSectionSketch.ISample {
-    if (!Number.isFinite(v))
-      throw new Error("sketch section sample parameter must be finite");
     const at: number = positiveModulo(v, 1);
     let index: number = count - 1;
     for (let i: number = 0; i < count; ++i)

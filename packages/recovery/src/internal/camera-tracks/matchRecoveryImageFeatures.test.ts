@@ -92,13 +92,18 @@ describe("matchRecoveryImageFeatures", (): void => {
   });
 });
 
-/** One comparison short must refuse the search before producing any correspondence. */
+/** One comparison short leaves the search undecided before producing any correspondence. */
 function assertBudget(result: ReturnType<typeof matchRecoveryImageFeatures>, required: number): void {
   assert.ok(!result.success);
   assert.equal(result.value, null);
-  assert.equal(result.errors[0]?.kind, "camera-budget");
+  assert.equal(result.errors[0]?.kind, "undecided");
   assert.equal(result.errors[0]?.path, "$input.maxPairs");
-  assert.deepEqual(result.errors[0]?.value, { required, limit: required - 1 });
+  assert.deepEqual(result.errors[0]?.value, {
+    termination: "exhausted",
+    required,
+    limit: required - 1,
+    unit: "pairs",
+  });
   assert.match(result.errors[0]!.reason, /descriptor pair budget exhausted/u);
 }
 

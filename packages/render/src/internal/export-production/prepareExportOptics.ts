@@ -16,6 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
+import type { IExportChannelPathTrie } from "./IExportChannelPathTrie";
+import { claimExportChannelPath } from "./claimExportChannelPath";
 import { exportFrameError } from "./exportFrameError";
 import { exportOutputTime } from "./exportOutputTime";
 
@@ -29,15 +31,10 @@ export function prepareExportOptics(
   const end: number = offset + duration * rate;
   const errors: IAutoMovieExportError[] = [];
   if (!id.length) errors.push(exportFrameError("id", id, "a named occurrence"));
-  if (!(duration >= 0 && Number.isFinite(duration)))
+  if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite nonnegative duration"));
-  if (
-    !(offset >= 0 &&
-    rate > 0 &&
-    Number.isFinite(end) &&
-    (!duration ||
-    end > offset))
-  )
+  // Reject invalid shot-clock bounds or own arithmetic overflow in `offset + duration * rate`.
+  if (offset < 0 || rate <= 0 || end === Infinity || (duration > 0 && end <= offset))
     errors.push(exportFrameError("clock", end, "a representable forward shot interval"));
   if (errors.length) return { success: false, value: null, errors };
   const channels: IAutoMovieExportSource.IChannel[] = [];
@@ -47,7 +44,7 @@ export function prepareExportOptics(
     [duration, end],
   ]);
   const previous: Map<number, number[]>[] = [];
-  const seen: Set<string> = new Set();
+  const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
   const lights: Map<string, IAutoMovieLight> = new Map(
     scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
       light.id,
@@ -102,10 +99,14 @@ export function prepareExportOptics(
         );
         continue;
       }
-      const key: string = JSON.stringify([target.source, target.path]);
-      if (seen.has(key))
-        errors.push(exportFrameError(path, key, "one final curve per staged property"));
-      seen.add(key);
+      if (!claimExportChannelPath(seen, target.source, target.path))
+        errors.push(
+          exportFrameError(
+            path,
+            JSON.stringify([target.source, target.path]),
+            "one final curve per staged property",
+          ),
+        );
       const times: number[] = [];
       const limits: Map<number, number[]> = new Map();
       const width: number = track.values.length / track.times.length;

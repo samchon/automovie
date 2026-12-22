@@ -1,9 +1,10 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieConstraintError,
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { BakedTake } from "../baked/BakedTake";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
@@ -152,6 +153,7 @@ export namespace checkSceneTakes {
     job: ITakeJob,
     composition: IPlaygroundComposition,
     demand?: IAutoMoviePerformanceReader.IRequest,
+    compiler?: AutoMovieCompiler,
   ): IResult {
     let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
@@ -163,6 +165,7 @@ export namespace checkSceneTakes {
       undefined,
       undefined,
       demand,
+      compiler,
     );
     return prepareAdmission(composition, result, performance)(job);
   }

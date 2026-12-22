@@ -1,6 +1,6 @@
 # CLI
 
-`automovie` installs the scaffold, prints help and version information and launches production commands. The production's `@automovie/host` runs those commands. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`automovie` installs the scaffold, prints help and version information and launches production commands. The production's `@automovie/host` runs those commands. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |

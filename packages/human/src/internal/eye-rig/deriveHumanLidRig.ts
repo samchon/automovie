@@ -153,7 +153,7 @@ export function deriveHumanLidRig(input: {
     const fissure: Float64Array = new Float64Array(columns);
     for (let c: number = 0; c < columns; ++c)
       fissure[c] =
-        Number.isFinite(upperPhi[c]!) && Number.isFinite(lowerPhi[c]!)
+        upperPhi[c]! < Infinity && lowerPhi[c]! > -Infinity
           ? Math.max(0, upperPhi[c]! - lowerPhi[c]!)
           : 0;
     const smooth = (field: Float64Array): Float64Array =>
@@ -213,7 +213,7 @@ export function deriveHumanLidRig(input: {
       margins = a > b ? paths : [paths[1], paths[0]];
       contact = a > b ? a - b : b - a;
     }
-    if (!(contact > 0))
+    if (contact <= 0)
       throw new Error(`deriveHumanLidRig: the ${eye.bone} lids meet over the pupil at rest`);
 
     for (const v of vertices) {

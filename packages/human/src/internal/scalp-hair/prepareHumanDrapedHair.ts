@@ -93,20 +93,27 @@ export function prepareHumanDrapedHair(
   const points: number[] = [];
   const starts: number[] = [0];
   function lay(guide: readonly number[]): void {
+    const neck: number = cranium.neck;
     for (let k: number = 1; k < guide.length; k += 3)
-      if (guide[k]! < cranium.neck) throw new RangeError(shoulders);
-    for (const value of guide) points.push(value);
+      if (guide[k]! < neck) throw new RangeError(shoulders);
+    for (let k: number = 0; k < guide.length; ++k) points.push(guide[k]!);
     starts.push(points.length / 3);
   }
   if (hem !== null) {
-    if (roots.some((root: IRoot): boolean => root.position[1] <= hem))
-      throw new RangeError(`hair.length ${hair.length} mm cuts the bob above part of its hairline.`);
+    const rootPositions: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(roots.length);
+    for (let i: number = 0; i < roots.length; ++i) {
+      const pos: AutoMovieVector3Tuple = roots[i]!.position;
+      if (pos[1] <= hem)
+        throw new RangeError(`hair.length ${hair.length} mm cuts the bob above part of its hairline.`);
+      rootPositions[i] = pos;
+    }
     const bob: ReturnType<typeof prepareHumanBobComb> = prepareHumanBobComb(
       cranium,
-      roots.map((root: IRoot): AutoMovieVector3Tuple => root.position),
+      rootPositions,
       hem,
     );
-    for (const root of roots) {
+    for (let i: number = 0; i < roots.length; ++i) {
+      const root: IRoot = roots[i]!;
       const combed: number[] | null = bob.comb(
         root.position,
         root.normal,
@@ -124,43 +131,61 @@ export function prepareHumanDrapedHair(
     const flow: IHumanHairFlow = HUMAN_HAIR_FLOWS[
       hair.style === "short" ? "short" : hair.length <= BUZZ ? "buzz" : "crop"
     ];
-    const lengths: number[] = roots.map((root: IRoot): number =>
-      metres * shareHumanHairLength(cranium, flow, root.position));
-    const mean: number = slack *
-      lengths.reduce((sum: number, length: number): number => sum + length, 0) / roots.length;
-    roots.forEach((root: IRoot, index: number): void => {
+    const lengths: Float64Array = new Float64Array(roots.length);
+    let totalLength: number = 0;
+    for (let i: number = 0; i < roots.length; ++i) {
+      const len: number = metres * shareHumanHairLength(cranium, flow, roots[i]!.position);
+      lengths[i] = len;
+      totalLength += len;
+    }
+    const mean: number = (slack * totalLength) / roots.length;
+    for (let index: number = 0; index < roots.length; ++index) {
+      const root: IRoot = roots[index]!;
       const length: number = lengths[index]!;
       const axis: number = slack * length;
       const steps: number = count(axis);
-      function comb(extent: number): number[] {
-        return combHumanHair(cranium, flow, {
-          position: root.position, normal: root.normal, length: axis, mean, steps, extent, index,
-        });
-      }
       // Easing a curl or rounding a tight bend under an ear consumes arc.
       // Run the comb on until the guide holds the full straightened length.
+      let finished: boolean = false;
       for (let extent: number = steps; extent <= LONGEST * steps; extent *= 2) {
-        const combed: number[] = comb(extent);
+        const combed: number[] = combHumanHair(cranium, flow, {
+          position: root.position, normal: root.normal, length: axis, mean, steps, extent, index,
+        });
         const laid: number[] = helix === null
           ? combed
-          : curlHumanHair(cranium, combed, helix!, root.phase, axis);
+          : curlHumanHair(cranium, combed, helix, root.phase, axis);
         const rounded: boolean = roundHumanHairTurns(cranium, laid);
         // With no rounded turn the straight guide already holds its length.
-        if (helix === null && extent === steps && !rounded)
-          return lay(laid);
+        if (helix === null && extent === steps && !rounded) {
+          lay(laid);
+          finished = true;
+          break;
+        }
         const guide: number[] | null = cutHumanHair(laid, length);
-        if (guide !== null) return lay(guide);
+        if (guide !== null) {
+          lay(guide);
+          finished = true;
+          break;
+        }
       }
-      throw new Error("A draped guide never reaches its length.");
-    });
+      if (!finished) throw new Error("A draped guide never reaches its length.");
+    }
+  }
+  const rootNormals: Float64Array = new Float64Array(3 * roots.length);
+  for (let i: number = 0; i < roots.length; ++i) {
+    const n: AutoMovieVector3Tuple = roots[i]!.normal;
+    const i3: number = 3 * i;
+    rootNormals[i3] = n[0];
+    rootNormals[i3 + 1] = n[1];
+    rootNormals[i3 + 2] = n[2];
   }
   const strands: IHumanHairStrands = {
     points: Float64Array.from(points),
     starts: Uint32Array.from(starts),
-    normals: Float64Array.from(roots.flatMap((root: IRoot): AutoMovieVector3Tuple => root.normal)),
+    normals: rootNormals,
   };
   const cards: () => IAutoMovieMesh = prepareHumanHairCards(
-    strands, layout.width, helix === null ? hem : null, cranium.surface,
+    strands, layout.width, helix === null ? hem : null, cranium.surface, cranium.centre,
   );
   return {
     generation,

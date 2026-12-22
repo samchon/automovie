@@ -17,7 +17,7 @@ export function admitLayerStation(
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const bottom: number = chain.layers[0]!.y;
   const top: number = chain.layers[chain.layers.length - 1]!.y;
-  return !Number.isFinite(station) || station < bottom - 1e-9 || station > top + 1e-9
+  return station < bottom - 1e-9 || station > top + 1e-9
     ? refuseGeometry(
         "surface",
         `Station ${station} is outside chain ${chain.name}`,

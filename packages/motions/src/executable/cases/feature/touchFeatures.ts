@@ -175,18 +175,18 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
           });
       },
       promises: [
-        orderedHold("a", "blownKiss"),
+        orderedHold("a", "blownKiss", "send"),
         {
           type: "meet",
           a: { type: "region", subject: "a", region: "indexTipRight" },
           b: { type: "region", subject: "a", region: "mouth" },
-          during: held("a", "blownKiss"),
+          during: held("a", "blownKiss", "send"),
         },
         // The send follows the tap, and the hand leaves the lips for it.
         {
           type: "order",
           instants: [
-            { type: "event", subject: "a", event: "relax", action: "blownKiss" },
+            { type: "event", subject: "a", event: "send", action: "blownKiss" },
             {
               type: "event",
               subject: "a",
@@ -372,22 +372,22 @@ function rebound(subject: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject, event: "rebound", action: "highFive" };
 }
 
-/** The `ready` instant to the `relax` instant of an action of `a`. */
-function held(subject: string, action: string): IMotionFeatureCase.Span {
+/** The `ready` instant to the leave instant (`relax` by default) of an action. */
+function held(subject: string, action: string, leave: string = "relax"): IMotionFeatureCase.Span {
   return {
     type: "between",
     from: { type: "event", subject, event: "ready", action },
-    to: { type: "event", subject, event: "relax", action },
+    to: { type: "event", subject, event: leave, action },
   };
 }
 
-/** `ready` comes before `relax`. */
-function orderedHold(subject: string, action: string): IMotionFeaturePromise {
+/** `ready` comes before the leave instant (`relax` by default). */
+function orderedHold(subject: string, action: string, leave: string = "relax"): IMotionFeaturePromise {
   return {
     type: "order",
     instants: [
       { type: "event", subject, event: "ready", action },
-      { type: "event", subject, event: "relax", action },
+      { type: "event", subject, event: leave, action },
     ],
   };
 }

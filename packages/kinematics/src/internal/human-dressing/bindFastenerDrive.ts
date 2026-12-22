@@ -35,9 +35,10 @@ export function bindFastenerDrive(
     return refuse("The first contact must ride the slider.");
   const joint = model.joints.find(({ id }) => id === articulation);
   const axis = joint?.axes[0];
-  if (joint?.kind !== "slider" || joint.axes.length !== 1 || axis?.unit !== "m" ||
-      !axis.range || axis.range[0] !== 0 || !(axis.range[1] > 0 && Number.isFinite(axis.range[1])))
-    return refuse("The pull needs a linear slider with a zero stop and a positive stroke.");
+  if (joint?.kind === "slider" && joint.axes.length === 1 && axis?.unit === "m" &&
+      axis.range && axis.range[0] === 0 && axis.range[1] > 0) {
+    // Valid linear slider with zero stop and positive stroke.
+  } else return refuse("The pull needs a linear slider with a zero stop and a positive stroke.");
   if (fastener.type === "zip" && fastener.travel !== undefined && fastener.travel !== axis.range[1])
     return refuse("A partial stroke requires an explicit terminal slider coordinate.");
   const slider = model.affordances.find(({ id, kind }) => id === articulation && kind === "slider");
@@ -50,27 +51,29 @@ export function bindFastenerDrive(
   if (fastener.type === "button") {
     const { opening, opposite, turn } = fastener;
     const hole = model.affordances.find(({ id }) => id === opening.site);
-    if (opening.entity !== thumb.entity || opening.along || opposite || turn ||
-        hole?.kind !== "circular-aperture" || hole.rides || !hole.radius || !Number.isFinite(hole.radius))
-      return refuse("A translating sphere needs a stationary circular opening on its carrier.");
+    if (opening.entity === thumb.entity && !opening.along && !opposite && !turn &&
+        hole?.kind === "circular-aperture" && !hole.rides && hole.radius !== undefined &&
+        hole.radius > 0) {
+      // Valid stationary circular opening on carrier.
+    } else return refuse("A translating sphere needs a stationary circular opening on its carrier.");
     const normal = Q.rotateVector(hole.frame.rotation, { x: 0, y: 1, z: 0 });
     const face = Q.rotateVector(a.frame.rotation, { x: 0, y: 1, z: 0 });
     for (const part of parts) for (const shape of model.solids?.[part] ?? []) {
-      if (shape.kind !== "sphere" || !(shape.radius > 0)) continue;
+      if (shape.kind !== "sphere" || shape.radius <= 0) continue;
       const centre = shape.transform.position;
-      if (!(V.distance(V.addScaled(centre, face, shape.radius), a.frame.translation) <= Tolerance.FILM_RIGID)) continue;
+      if (V.distance(V.addScaled(centre, face, shape.radius), a.frame.translation) > Tolerance.FILM_RIGID) continue;
       // A sphere projects to a disk. A straight slider stays inside the
       // aperture cylinder if both endpoint disks fit, by convexity.
       const start = V.subtract(centre, hole.frame.translation);
       const end = V.addScaled(start, axis.direction, axis.range[1]);
       const before = V.dot(start, normal);
       const after = V.dot(end, normal);
-      if (!(before <= -shape.radius && after >= shape.radius &&
-          Math.max(V.length(V.cross(start, normal)), V.length(V.cross(end, normal))) + shape.radius <= hole.radius))
-        continue;
-      return { success: true, value: { articulation, input, opposite: {
-        position: { x: 0, y: -2 * shape.radius, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 },
-      } } };
+      if (before <= -shape.radius && after >= shape.radius &&
+          Math.max(V.length(V.cross(start, normal)), V.length(V.cross(end, normal))) + shape.radius <= hole.radius) {
+        return { success: true, value: { articulation, input, opposite: {
+          position: { x: 0, y: -2 * shape.radius, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 },
+        } } };
+      }
     }
     return refuse("The measured sphere must pass completely through the opening without touching its rim.");
   }

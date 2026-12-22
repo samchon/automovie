@@ -29,15 +29,17 @@ export function compileRecoveryImageLoft(
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "image-elliptic-loft-v1";
   try {
+    const { widthScale, depthScale, heightScale } = recipe.dimensions;
     if (
       !recipe.objectId.trim() ||
       !recipe.frame.trim() ||
       !recipe.loft.spans.length ||
-      ![
-        recipe.dimensions.widthScale,
-        recipe.dimensions.depthScale,
-        recipe.dimensions.heightScale,
-      ].every((value: number): boolean => value >= 0.25 && value <= 4)
+      widthScale < 0.25 ||
+      widthScale > 4 ||
+      depthScale < 0.25 ||
+      depthScale > 4 ||
+      heightScale < 0.25 ||
+      heightScale > 4
     )
       return interruptedRecovery(operator, refuseRecoveryAdmission("$input.recipe",
         { object: recipe.objectId, frame: recipe.frame, spans: recipe.loft.spans.length, dimensions: recipe.dimensions },
@@ -81,36 +83,52 @@ export function compileRecoveryImageLoft(
         warnings: realization.warnings?.map(recoveryGeometryFinding) ?? [] });
     const atlas: IAutoMovieCreateEllipticLoftAtlas.IResult = realization.value;
     const geometry: IAutoMovieBicubicAtlasGeometry = atlas.geometry;
+    const controls = geometry.controls;
+    const patches = geometry.patches;
     function point(
       patch: number,
       u: number,
       v: number,
     ): [number, number, number] {
-      const a: number[] = [
-        (1 - u) ** 3,
-        3 * u * (1 - u) ** 2,
-        3 * u * u * (1 - u),
-        u ** 3,
-      ];
-      const b: number[] = [
-        (1 - v) ** 3,
-        3 * v * (1 - v) ** 2,
-        3 * v * v * (1 - v),
-        v ** 3,
-      ];
-      const result: [number, number, number] = [0, 0, 0];
-      for (let row: number = 0; row < 4; row++)
-        for (let column: number = 0; column < 4; column++) {
-          const control: IAutoMovieBicubicAtlasGeometry["controls"][number] =
-            geometry.controls[
-              geometry.patches[patch].controlIds[4 * row + column]
-            ];
-          const weight: number = a[column] * b[row];
-          result[0] += weight * control.x;
-          result[1] += weight * control.y;
-          result[2] += weight * control.z;
-        }
-      return result;
+      const omU: number = 1 - u;
+      const a0: number = omU * omU * omU;
+      const a1: number = 3 * u * omU * omU;
+      const a2: number = 3 * u * u * omU;
+      const a3: number = u * u * u;
+      const omV: number = 1 - v;
+      const b0: number = omV * omV * omV;
+      const b1: number = 3 * v * omV * omV;
+      const b2: number = 3 * v * v * omV;
+      const b3: number = v * v * v;
+      const ids: readonly number[] = patches[patch]!.controlIds;
+      let rx: number = 0;
+      let ry: number = 0;
+      let rz: number = 0;
+      for (let row: number = 0; row < 4; row++) {
+        const bv: number = row === 0 ? b0 : row === 1 ? b1 : row === 2 ? b2 : b3;
+        const rowOff: number = 4 * row;
+        const c0 = controls[ids[rowOff]!]!;
+        const w0: number = a0 * bv;
+        rx += w0 * c0.x;
+        ry += w0 * c0.y;
+        rz += w0 * c0.z;
+        const c1 = controls[ids[rowOff + 1]!]!;
+        const w1: number = a1 * bv;
+        rx += w1 * c1.x;
+        ry += w1 * c1.y;
+        rz += w1 * c1.z;
+        const c2 = controls[ids[rowOff + 2]!]!;
+        const w2: number = a2 * bv;
+        rx += w2 * c2.x;
+        ry += w2 * c2.y;
+        rz += w2 * c2.z;
+        const c3 = controls[ids[rowOff + 3]!]!;
+        const w3: number = a3 * bv;
+        rx += w3 * c3.x;
+        ry += w3 * c3.y;
+        rz += w3 * c3.z;
+      }
+      return [rx, ry, rz];
     }
     const construction: ICompileRecoveryImageLoftConstructionItem[] = [];
     for (let span: number = 0; span < scaled.spans.length; span++)

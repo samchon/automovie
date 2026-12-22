@@ -15,7 +15,7 @@ export function projectInterval(
   terminal: boolean,
   interval: IAutoMovieMotionInterval,
 ): ReturnType<IAutoMovieProductionReader["project"]> {
-  if (!(Number.isFinite(interval.start) && Number.isFinite(interval.end) && interval.start <= interval.end))
+  if (interval.start > interval.end)
     return refuse("film.project", "clock", ["interval"], { ...interval }, "An ordered finite performance interval",
       "The requested interval has invalid endpoints.", "Use finite film seconds in increasing order.");
 
@@ -37,7 +37,7 @@ export function projectInterval(
   }
   const start: number = production(source.start);
   const end: number = production(source.end);
-  if (!(start < end))
+  if (start >= end)
     return refuse("film.project", "clock", ["interval"], source, "Distinct production endpoints",
       "This visible interval collapses on the production clock.", "Choose a longer interval or slower playback.");
   return { success: true, value: { start, end, source, endInclusive: terminal && source.end === last } };

@@ -52,15 +52,23 @@ export function music(cases: HumanCases): void {
   ]);
   function percussion(producer: string): IAutoMovieMotionPerformance.IProp[] {
     return [
-      inHand("stick", "createDrumstick", "grip"),
+      inHand("stick", "createDrumstick", "grip", "right", {
+        bead: 0.009,
+        grip: 0.105,
+        shaftFraction: 0.8,
+        neckRatio: 0.55,
+        mass: 0.05,
+      }),
       { ...stock("instrument", producer, pose(-0.22, 0.91, 0.5)), fixed: true },
     ];
   }
   stage(cases, act("cymbalStrike", {
     hand: "right", stick: "stick", cymbal: "instrument", height: 0.18,
+    raise: 0.25, fall: 0.15, rebound: 0.15, recover: 0.3,
   }), () => percussion("createCymbal"));
   stage(cases, act("sideDrumStrike", {
     hand: "right", stick: "stick", drum: "instrument", height: 0.18,
+    raise: 0.25, fall: 0.15, rebound: 0.15, recover: 0.3,
   }), () => percussion("createSideDrum"));
 
   stage(cases, act("turnPage", {

@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -19,6 +21,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { poseCurve } from "../human-action/poseCurve";
 import { poseKeys } from "../human-action/poseKeys";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
@@ -30,8 +33,8 @@ import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { lyingPatch } from "./lyingPatch";
 import { prepareInversion } from "./prepareInversion";
+import { prepareSupportBalanceModel } from "./prepareSupportBalanceModel";
 import { sameAttitude } from "./sameAttitude";
-import { supportBalance } from "./supportBalance";
 import { supportFootSpeed } from "./supportFootSpeed";
 import { supportPosture } from "./supportPosture";
 import { supportSocket } from "./supportSocket";
@@ -75,11 +78,36 @@ export function prepareBearings(
   } } : input, props);
   if (!plan.success) return plan;
   const { bearings, boundaries, flights } = plan.value;
+  const balance = props.balance === "free" ? undefined : prepareSupportBalanceModel(rig);
   const entry = new Map(input.joints.map((j) => [j.bone, j]));
   const authored = new Map<number, IKey>();
   const changes = new Set(boundaries);
   const flightTimes = new Set(flights.flatMap((f) => [f.start, f.end]));
   const landings = new Map(flights.map((f) => [f.end, f.start]));
+  // On a standing entry whose preceding action exited with a forward/lateral
+  // pelvic tilt (e.g. a pitched clean rest entering a snatch), measure authored
+  // IBodyShape pitch/roll from the level standing heading frame rather than
+  // stacking pitch on top of the entry tilt, while "entered" keys keep the
+  // exact entry attitude.
+  let levelRoot: Frame = root;
+  let entryPitch: number = 0;
+  let entryRoll: number = 0;
+  if (row.entryBase === "standing" && (root.rotation.x !== 0 || root.rotation.z !== 0)) {
+    const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+    if (Math.hypot(forward.x, forward.z) > 0) {
+      const levelRot = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward));
+      const rel = Q.multiply(Q.inverse(levelRot), root.rotation);
+      const relFwd = Q.rotateVector(rel, { x: 0, y: 0, z: 1 });
+      entryPitch = Math.atan2(-relFwd.y, relFwd.z) / Q.DEG2RAD;
+      const unpitched = Q.multiply(
+        Q.inverse(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(entryPitch)),
+        rel,
+      );
+      const relRight = Q.rotateVector(unpitched, { x: 1, y: 0, z: 0 });
+      entryRoll = Math.atan2(relRight.y, relRight.x) / Q.DEG2RAD;
+      levelRoot = { position: root.position, rotation: levelRot };
+    }
+  }
   let prior = -Infinity;
   let flightIndex = 0;
   for (const key of props.keys ?? []) {
@@ -92,6 +120,10 @@ export function prepareBearings(
     if (flying && key.stop) return fail("flights", "The root cannot stop in flight.", key.time, "timing");
     const posture = supportPosture(key, entry, rig.parents, rig, !flying);
     if (!posture) return fail("keys", "The posture needs another fit or an unresolved joint.", key.time);
+    if (key.posture === "entered" && (entryPitch !== 0 || entryRoll !== 0)) {
+      posture.pitch = entryPitch;
+      posture.roll = key.mirrored === true ? (entryRoll === 0 ? 0 : -entryRoll) : entryRoll;
+    }
     authored.set(second, { time: key.time, second, stop: key.stop ?? (!flying && changes.has(second)),
       posture, position: root.position });
     prior = second;
@@ -99,6 +131,10 @@ export function prepareBearings(
   if (!(end > start)) return fail("contacts", "A support track needs a positive interval.", end, "timing");
   const anchors = new Map(row.instants.map((a) => [a.filmSecond, a.name]));
   const first = supportPosture({ time: "start", posture: "entered" }, entry, rig.parents)!;
+  if (entryPitch !== 0 || entryRoll !== 0) {
+    first.pitch = entryPitch;
+    first.roll = entryRoll;
+  }
   const explicitStart = authored.has(start);
   if (!explicitStart) authored.set(start, { time: "start", second: start, stop: true,
     posture: first, position: root.position });
@@ -124,8 +160,11 @@ export function prepareBearings(
     }
   }
   complete(sorted);
-  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, root, input.joints, selected, rest);
+  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, levelRoot, input.joints, selected, rest);
   if (!preferred) return fail("keys", "The preferred posture could not be bound.");
+  const preferredYaw = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.yaw, stop: k.stop })), rest);
+  const preferredPitch = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.pitch, stop: k.stop })), rest);
+  const preferredRoll = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.roll, stop: k.stop })), rest);
   const knots = new Set([...boundaries, ...authored.keys()]);
   const keys: IKey[] = [];
   const fits = new Map<Limb, NonNullable<ReturnType<typeof prepareLimbFit>>>();
@@ -198,7 +237,7 @@ export function prepareBearings(
         const point = entered ? Rigid.preparePoint(root)(entered.position) : { ...destination, y: root.position.y };
         const previous = item.inherited ?? (entered && input.entry.find((c) => c.part === item.part));
         const rotation = entered ? Q.multiply(Q.multiply(root.rotation, entered.rotation),
-          { x: 0, y: 0, z: 1, w: 0 }) : root.rotation;
+          { x: 0, y: 0, z: 1, w: 0 }) : levelRoot.rotation;
         item.frame = { position: point, rotation };
         item.support = previous?.support ?? { kind: "ground", height: point.y };
       }
@@ -224,7 +263,93 @@ export function prepareBearings(
     const lift = source?.posture.root.y ?? 0;
     if (lift && (pin || active.size !== 2 || [...active].some((b) => !b.part.endsWith("Foot"))))
       return fail("keys", "A lifted posture requires two measured foot supports.", name);
-    const delta = lift ? { ...zero, y: lift } : pin ?? (count ? V.scale(sum, 1 / count) : zero);
+    let delta = lift ? { ...zero, y: lift } : pin ?? (count ? V.scale(sum, 1 / count) : zero);
+    // Ozz 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286: intersect every
+    // active leg's reach sphere with the vertical line through the preferred
+    // root translation so wide stances lower the pelvis to a reachable height
+    // while leaving already-reachable poses bit-identical.
+    if (!lift && !pin) {
+      interface ILegReach {
+        readonly ankleGoal: Vector;
+        readonly hipBase: Vector;
+        readonly maxReach: number;
+      }
+      const legReaches: ILegReach[] = [];
+      for (const item of active) {
+        if ((item.limb !== "leftLeg" && item.limb !== "rightLeg") || !item.frame) continue;
+        const side = item.limb === "leftLeg" ? "left" : "right";
+        const footBone = `${side}Foot` as const;
+        const upper = bones[Index[`${side}UpperLeg` as const]];
+        const lower = bones[Index[`${side}LowerLeg` as const]];
+        const foot = bones[Index[footBone]];
+        const socket = supportSocket(rig, bones, footBone, item.site);
+        if (!upper || !lower || !foot || !socket) continue;
+        const goalRot = Q.multiply(item.frame.rotation, { x: 0, y: 0, z: 1, w: 0 });
+        const ankleGoal = Rigid.prepareParent(socket)({
+          position: item.frame.position,
+          rotation: goalRot,
+        }).position;
+        const maxReach =
+          V.distance(upper.worldPosition, lower.worldPosition) +
+          V.distance(lower.worldPosition, foot.worldPosition);
+        legReaches.push({ ankleGoal, hipBase: position(upper.worldPosition), maxReach });
+      }
+      if (legReaches.length > 0) {
+        // Only engage reach-sphere projection when at least one planted leg
+        // actually exceeds its two-bone reach at the preferred root translation.
+        const stretched = legReaches.some((leg) => {
+          const rx = leg.hipBase.x + delta.x - leg.ankleGoal.x;
+          const ry = leg.hipBase.y + delta.y - leg.ankleGoal.y;
+          const rz = leg.hipBase.z + delta.z - leg.ankleGoal.z;
+          return Math.hypot(rx, ry, rz) > leg.maxReach;
+        });
+        if (stretched) {
+          let dx = delta.x;
+          let dy = delta.y;
+          let dz = delta.z;
+          // Stay 1e-6 of leg span inside the straight-leg singularity when
+          // projecting a stretched stance so two-bone IK always has a
+          // nondegenerate bend plane while unstretched poses stay untouched.
+          const margin = 1 - 1e-6;
+          // Project (dx, dz) onto the intersection of horizontal reach disks
+          // only when the mean horizontal placement exceeds a leg's reach.
+          for (let iter = 0; iter < 4; ++iter) {
+            let moved = false;
+            for (const leg of legReaches) {
+              const rx = leg.hipBase.x + dx - leg.ankleGoal.x;
+              const rz = leg.hipBase.z + dz - leg.ankleGoal.z;
+              const horiz = Math.hypot(rx, rz);
+              const rEff = leg.maxReach * margin;
+              if (horiz > rEff && horiz > 0) {
+                const scale = rEff / horiz;
+                dx = leg.ankleGoal.x - leg.hipBase.x + rx * scale;
+                dz = leg.ankleGoal.z - leg.hipBase.z + rz * scale;
+                moved = true;
+              }
+            }
+            if (!moved) break;
+          }
+          let maxDeltaY = Infinity;
+          for (const leg of legReaches) {
+            const rx = leg.hipBase.x + dx - leg.ankleGoal.x;
+            const rz = leg.hipBase.z + dz - leg.ankleGoal.z;
+            const horiz = Math.hypot(rx, rz);
+            const rEff = leg.maxReach * margin;
+            if (horiz <= rEff) {
+              const verticalSpan = Math.sqrt(
+                Math.max(0, (rEff - horiz) * (rEff + horiz)),
+              );
+              const upperY = leg.ankleGoal.y - leg.hipBase.y + verticalSpan;
+              if (upperY < maxDeltaY) maxDeltaY = upperY;
+            }
+          }
+          if (dy > maxDeltaY) dy = maxDeltaY;
+          if (dx !== delta.x || dy !== delta.y || dz !== delta.z) {
+            delta = { x: dx, y: dy, z: dz };
+          }
+        }
+      }
+    }
     const frame = { rotation: placed.rotation, position: V.add(origin, delta) };
     for (const item of active) {
       const limb = item.limb;
@@ -257,7 +382,7 @@ export function prepareBearings(
         if (preceding && transfer) {
           const lift = rest ? item.lift : preceding.lift ?? item.lift;
           if (lift === undefined) return fail("contacts", "A transfer needs an explicit lift or intermediate key.", limb);
-          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift, rest);
+          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift, rest, undefined, leg);
           if (!swing) return fail("contacts", "The swing cannot be represented.", limb, "range");
           knots.add(preceding.end + (item.start - preceding.end) / 2);
           chain.push({ start: preceding.end, end: item.start, at(t, base) {
@@ -302,16 +427,54 @@ export function prepareBearings(
           const point = world(socket.position);
           if (Math.abs(point.y - plane) <= FOOT_BEARING) targets.push({ ...point, y: plane });
         }
+        // Include measured lateral sole contact vertices on the bearing plane,
+        // matching prepareStanceFit's sole support patch.
+        const soleSocket = rig.sites.get(foot.site);
+        const solePlaced = soleSocket ? rigSite(rig, bones, foot.site) : undefined;
+        const footShapes = soleSocket
+          ? (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find(
+              (s) => s.bone === soleSocket.bone,
+            )?.shapes
+          : undefined;
+        if (soleSocket && solePlaced && footShapes?.length) {
+          const localSole = Rigid.prepareLocalPoint(soleSocket.frame);
+          const soleWorld = Rigid.prepareCompose(frame)(solePlaced);
+          for (const shape of footShapes) {
+            const core = Geometry.modelSolidCore(shape);
+            for (const p of core.points) {
+              const localPt = localSole(p);
+              if (Math.abs(localPt.y + core.radius) <= Film.FILM_REFINEMENT) {
+                const offset = Q.rotateVector(soleWorld.rotation, { x: localPt.x, y: 0, z: localPt.z });
+                if (Math.abs(offset.y) <= Film.FILM_REFINEMENT) {
+                  targets.push({
+                    x: soleWorld.position.x + offset.x,
+                    y: plane,
+                    z: soleWorld.position.z + offset.z,
+                  });
+                }
+              }
+            }
+          }
+        }
       }
-      const miss = supportBalance(rig, frame, bones, targets);
-      if (miss === undefined) return fail("balance", "Missing segment masses at a static key.", name);
-      if (!(miss === 0)) return fail("balance", `The fitted centre lies ${miss} m outside the support hull at ${name} ` +
-        `(support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
+      const evaluation = balance?.evaluate(frame, bones, targets, Film.FILM_REFINEMENT);
+      if (!evaluation || evaluation.status === "missingEvidence")
+        return fail("balance", "Missing segment masses at a static key.", name);
+      if (evaluation.status !== "supported") {
+        const miss: number = evaluation.margin < 0 ? -evaluation.margin : 0;
+        return fail("balance", `The fitted centre lies ${miss} m outside the support hull at ${name} ` +
+          `(status ${evaluation.status}, support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
+      }
     }
-    const posture = source ? { ...source.posture, joints: { ...source.posture.joints } } :
-      { ...first, joints: { ...first.joints } };
-    if (!source && turns)
-      return fail("keys", "A rotating support change needs a posture at its boundary.", name);
+    const posture = source
+      ? { ...source.posture, joints: { ...source.posture.joints } }
+      : {
+          ...first,
+          yaw: preferredYaw.at(second, false).value,
+          pitch: preferredPitch.at(second, false).value,
+          roll: preferredRoll.at(second, false).value,
+          joints: { ...first.joints },
+        };
     for (const joint of pose.joints) {
       const { bone, flexion, abduction, twist } = joint;
       if (flexion === null || abduction === null || twist === null) continue;
@@ -327,7 +490,7 @@ export function prepareBearings(
     if (authored.has(second)) previousKey = second;
   }
   complete(keys);
-  const body = poseKeys({ instants }, { keys, frame: "entry" }, root, input.joints, selected, rest);
+  const body = poseKeys({ instants }, { keys, frame: "entry" }, levelRoot, input.joints, selected, rest);
   const path = supportTrajectory(keys, flights, rest);
   if (!body || !path || !(body.spin <= Number.MAX_VALUE) || [...body.rates.values()].some((v) => !(v <= Number.MAX_VALUE)))
     return fail("flights", "Missing launch, absorption or representable pose rates.", action, "timing");

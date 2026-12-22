@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightReader as Flight,
@@ -11,14 +14,14 @@ import type {
 export function prepareArc({ origin, velocity, gravity, scope }: Omit<Launch, "radius">): Flight | null {
   const { start, end } = scope;
   const duration: number = end - start;
-  if (!(duration >= 0 && duration <= Number.MAX_VALUE)) return null;
+  if (duration < 0 || Math3.overflowsBinary64(duration)) return null;
   const half: number = duration / 2;
   // Bound both terms independently so that no intermediate read can overflow.
   for (const axis of ["x", "y", "z"] as const) {
     const speed: number = Math.abs(velocity[axis]);
     const change: number = duration * Math.abs(gravity[axis]);
-    if (!(speed + change <= Number.MAX_VALUE &&
-        Math.abs(origin[axis]) + duration * speed + half * change <= Number.MAX_VALUE)) return null;
+    if (Math3.overflowsBinary64(speed + change) ||
+        Math3.overflowsBinary64(Math.abs(origin[axis]) + duration * speed + half * change)) return null;
   }
   return {
     interval: { start, end },

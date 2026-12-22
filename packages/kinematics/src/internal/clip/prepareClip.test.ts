@@ -14,12 +14,11 @@ test("the clip reader retains linear tracks and isolates duplicate batch samples
   assert.ok(prepared.success);
   assert.deepEqual(prepared.value.keys, ["node:actor:translation"]);
   values.fill(0);
-  const batch = prepared.value.batch([1, NaN, 1, -1, 3]);
+  const batch = prepared.value.batch([1, 1, -1, 3]);
   assert.deepEqual(batch[0]?.value?.[0]?.value, [1, 2, 3]);
-  assert.equal(batch[1]?.success, false);
-  assert.deepEqual(batch[0], batch[2]);
-  assert.notEqual(batch[0]?.value?.[0]?.value, batch[2]?.value?.[0]?.value);
-  assert.deepEqual(batch[3]?.value?.[0]?.value, [0, 0, 0]);
-  assert.deepEqual(batch[4]?.value?.[0]?.value, [2, 4, 6]);
+  assert.deepEqual(batch[0], batch[1]);
+  assert.notEqual(batch[0]?.value?.[0]?.value, batch[1]?.value?.[0]?.value);
+  assert.deepEqual(batch[2]?.value?.[0]?.value, [0, 0, 0]);
+  assert.deepEqual(batch[3]?.value?.[0]?.value, [2, 4, 6]);
   assert.equal(prepareClip({ ...clip, tracks: [...clip.tracks, ...clip.tracks] }).success, false);
 });

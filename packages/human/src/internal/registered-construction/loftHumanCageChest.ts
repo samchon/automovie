@@ -28,7 +28,7 @@ export function loftHumanCageChest(
   const b = source.at(foot, 3 * Math.PI / 2).point[2] - z;
   const left = Math.max(a, b);
   const right = -Math.min(a, b);
-  if (!(top > 0 && bottom > 0 && left > 0 && right > 0 && side))
+  if (top <= 0 || bottom <= 0 || left <= 0 || right <= 0 || side === 0)
     throw new RangeError("Invalid chest footprint.");
 
   // Locate the axis of the dome on the anterior half of the trunk.
@@ -71,7 +71,7 @@ export function loftHumanCageChest(
   let bust = 0;
   for (let i = 1; i <= rows; ++i)
     if (Math.abs(level(i) - y) < Math.abs(level(bust) - y)) bust = i;
-  if (!(width > 0 && mid > 0 && mid < 1 && bust > 0 && bust < rows))
+  if (width <= 0 || mid <= 0 || mid >= 1 || bust <= 0 || bust >= rows)
     throw new RangeError("Chest apex outside the transverse lattice.");
   // Two doublings span the four trunk intervals with the same sixteen
   // intervals as the upper limb. Only the interior knot moves to the

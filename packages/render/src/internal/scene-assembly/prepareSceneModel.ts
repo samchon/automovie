@@ -63,6 +63,7 @@ import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
+import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
@@ -363,7 +364,11 @@ export function prepareSceneModel(
       }
 
       group.updateMatrixWorld(true);
-      const skeletons: Map<string, THREE.Skeleton> = new Map();
+      const skeletons: {
+        readonly dualQuaternion: boolean;
+        readonly joints: readonly AutoMovieSkinJoint[];
+        readonly skeleton: THREE.Skeleton;
+      }[] = [];
       const parts: Map<string, THREE.Object3D> = new Map();
       const partSkins: IPartSkinBinding[] = [];
       const shapeParts: Map<string, IPreparedShapePart> = new Map();
@@ -421,8 +426,21 @@ export function prepareSceneModel(
             applySceneObjectTransform(mesh, tpl.part.transform);
 
           if (isAutoMovieSkinnedMesh(mesh) && tpl.skin !== null) {
-            const palette: string = `${tpl.dualQuaternion}:${JSON.stringify(tpl.skin.joints)}`;
-            let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
+            let skeleton: THREE.Skeleton | undefined;
+            for (let s: number = 0; s < skeletons.length; ++s) {
+              const entry = skeletons[s]!;
+              if (
+                entry.dualQuaternion === tpl.dualQuaternion &&
+                entry.joints.length === tpl.skin.joints.length &&
+                entry.joints.every(
+                  (joint: AutoMovieSkinJoint, j: number): boolean =>
+                    joint === tpl.skin!.joints[j],
+                )
+              ) {
+                skeleton = entry.skeleton;
+                break;
+              }
+            }
             if (skeleton === undefined) {
               const jointBones: THREE.Bone[] = tpl.skin.joints.map(
                 (joint: AutoMovieSkinJoint): THREE.Bone => {
@@ -438,7 +456,11 @@ export function prepareSceneModel(
                 },
               );
               skeleton = buildSkinSkeleton(jointBones, tpl.dualQuaternion);
-              skeletons.set(palette, skeleton);
+              skeletons.push({
+                dualQuaternion: tpl.dualQuaternion,
+                joints: tpl.skin.joints,
+                skeleton,
+              });
               ownedSkeletons.push(skeleton);
             }
             group.add(mesh);
@@ -539,7 +561,10 @@ export function prepareSceneModel(
         throw error;
       }
 
-      if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
+      if (model.skeleton === null) {
+        bindCollisionAssembly(group, parts.values());
+        if (partSkins.length === 0) freezeStaticSceneTransforms(group);
+      }
       group.userData.automovieMorphBytes = morphBytes;
 
       const built: IAutoMovieRenderModelObject = {
@@ -576,7 +601,7 @@ export function prepareSceneModel(
               bones,
               frames: skeletonHelpers,
               rollHelpers,
-              skeletons: [...skeletons.values()],
+              skeletons: skeletons.map((entry): THREE.Skeleton => entry.skeleton),
               rebind: (
                 patched: IAutoMovieSkeleton,
                 nextRestFrames?: Readonly<

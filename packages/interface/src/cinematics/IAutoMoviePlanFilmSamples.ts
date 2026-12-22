@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmOptics } from "./IAutoMovieFilmOptics";
 
 /**
- * Data contracts of `AutoMovieCoreFilmResponse.planAutoMovieFilmSamples`, the
+ * Data contracts of `AutoMovieFilmResponse.planAutoMovieFilmSamples`, the
  * sub-frame samples a directly rendered frame averages for its shutter and its
  * lens.
  */

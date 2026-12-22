@@ -1,4 +1,4 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
 
 import type { IHumanCage } from "./IHumanCage";
 import { bridgeHumanCageBranch } from "./bridgeHumanCageBranch";
@@ -9,6 +9,7 @@ export function bridgeHumanCageShoulder(
   arm: IAutoMovieSolidSurface,
   port: number[],
   first: number[],
+  trunkPart?: IAutoMovieViewPart,
 ): void {
-  bridgeHumanCageBranch(cage, trunk, arm, port, first, "shoulder");
+  bridgeHumanCageBranch(cage, trunk, arm, port, first, "shoulder", trunkPart);
 }

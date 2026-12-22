@@ -1,4 +1,10 @@
 {
   "extends": "./tsconfig.sdk.json",
+  "compilerOptions": {
+    "outDir": "../node_modules/.cache/tsc-sdk-build",
+    "paths": {
+      "@automovie/*": ["../packages/*/lib/index.d.ts"]
+    }
+  },
   "include": ["../packages/*/lib/**/*.d.ts", "../packages/*/lib/**/*.d.mts", "../packages/*/lib/**/*.d.cts"]
 }

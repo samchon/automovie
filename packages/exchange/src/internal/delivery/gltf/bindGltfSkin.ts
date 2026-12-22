@@ -55,7 +55,8 @@ export function bindGltfSkin(
       helpers.set(helper.name, joint);
     }
   const values: Float32Array = new Float32Array(16 * count);
-  const joints: number[] = [];
+  const joints: number[] = new Array<number>(count);
+  const product: Float64Array | null = matrix ? new Float64Array(16) : null;
   let changed: boolean = false;
   for (let i: number = 0; i < count; ++i) {
     const name: string = skin.joints[i]!;
@@ -64,7 +65,7 @@ export function bindGltfSkin(
       const node: number | undefined = rig.parts.get(name);
       const bind: IAutoMovieTransform | undefined = skin.binds[i];
       if (node === undefined || !bind) return missing(name);
-      joints.push(node);
+      joints[i] = node;
       const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
         { position: bind.translation, rotation: bind.rotation },
       );
@@ -107,17 +108,36 @@ export function bindGltfSkin(
           ],
         });
       }
-      joints.push(joint.deform ?? joint.index);
+      joints[i] = joint.deform ?? joint.index;
       inverse = joint.inverse;
     }
-    const transform: number[] = matrix
-      ? AutoMovieGeometryMatrix4.multiply(inverse, matrix)
-      : inverse;
-    values.set(transform, 16 * i);
+    let transform: ArrayLike<number>;
+    if (matrix && product) {
+      for (let col: number = 0; col < 4; ++col) {
+        const c: number = col * 4;
+        const m0: number = matrix[c]!;
+        const m1: number = matrix[c + 1]!;
+        const m2: number = matrix[c + 2]!;
+        const m3: number = matrix[c + 3]!;
+        for (let row: number = 0; row < 4; ++row)
+          product[c + row] =
+            inverse[row]! * m0 +
+            inverse[4 + row]! * m1 +
+            inverse[8 + row]! * m2 +
+            inverse[12 + row]! * m3;
+      }
+      transform = product;
+    } else {
+      transform = inverse;
+    }
+    const base: number = 16 * i;
     for (let j: number = 0; j < 16; ++j) {
-      const value: number = values[16 * i + j]!;
-      if (!Number.isFinite(value)) return missing(name);
-      if (value !== transform[j]) changed = true;
+      const exact: number = transform[j]!;
+      const value: number = Math.fround(exact);
+      // Detect binary32 conversion overflow in the packed inverse bind matrix.
+      if (Math.abs(value) === Infinity) return missing(name);
+      values[base + j] = value;
+      if (value !== exact) changed = true;
     }
   }
   if (new Set(joints).size !== count) return missing("duplicate");

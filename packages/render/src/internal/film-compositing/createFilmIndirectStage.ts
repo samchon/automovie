@@ -90,6 +90,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     normal,
     normalVariants: new Map(),
     lastNormalVariants: new Set(),
+    leafIds: new Map(),
     occlusion,
     blur,
     quad,

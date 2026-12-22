@@ -89,7 +89,8 @@ export function sewPanels(
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
     const share: number = density * planarCross(flat[a]!, flat[b]!, flat[c]!) / 6;
-    if (!(share > 0 && Number.isFinite(share))) throw new RangeError("Invalid material triangle");
+    // Own triangle mass product can overflow binary64.
+    if (share <= 0 || share === Infinity) throw new RangeError("Invalid material triangle");
     for (const v of [a, b, c]) masses[particles[v]!]! += share;
   }
   return { panels: marked, topology: {

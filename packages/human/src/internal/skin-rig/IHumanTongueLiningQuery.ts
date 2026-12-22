@@ -35,6 +35,21 @@ export interface IHumanTongueLiningQuery {
     outNormal?: Float64Array,
     outNearest?: IHumanTongueLiningQuery.INearest,
   ): number;
+  /**
+   * Prepare an exact nearest-surface query specialized for callers that discard
+   * any vertex whose global closest triangle has `triReached[triangle] === 0`.
+   * Returns the exact distance and writes `outNearest` when the global closest
+   * triangle is reached, or returns `Infinity` when it is mathematically proven
+   * that the global closest triangle is unreached.
+   */
+  prepareReachedQuery?(
+    triReached: Uint8Array,
+  ): (
+    px: number,
+    py: number,
+    pz: number,
+    outNearest: IHumanTongueLiningQuery.INearest,
+  ) => number;
 }
 export namespace IHumanTongueLiningQuery {
   /** The nearest surface point and the triangle that carries it. */

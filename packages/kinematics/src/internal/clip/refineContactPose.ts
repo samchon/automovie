@@ -38,9 +38,10 @@ export function refineContactPose(
     anchor,
     point(nearest.bones),
   );
+  let residualLen: number = AutoMovieGeometryVector3.length(residual);
   for (
     let pass: number = 1;
-    pass < PASSES && AutoMovieGeometryVector3.length(residual) > TOLERANCE;
+    pass < PASSES && residualLen > TOLERANCE;
     ++pass
   ) {
     position = AutoMovieGeometryVector3.add(position, residual);
@@ -49,13 +50,11 @@ export function refineContactPose(
       anchor,
       point(next.bones),
     );
-    if (
-      AutoMovieGeometryVector3.length(left) >=
-      AutoMovieGeometryVector3.length(residual)
-    )
-      break;
+    const leftLen: number = AutoMovieGeometryVector3.length(left);
+    if (leftLen >= residualLen) break;
     nearest = next;
     residual = left;
+    residualLen = leftLen;
   }
   return nearest;
 }

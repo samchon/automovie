@@ -34,6 +34,7 @@ export function humanHeadTapeBrowMaximum(
   seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
   mode: IAutoMovieHumanHeadTapeBrow.Mode = "complete",
   symmetry: "none" | "sagittal" = "none",
+  allowLowerBoundary: boolean = false,
 ): IAutoMovieHumanHeadTape.IPath {
   if (
     reader.source.domain[0] > first ||
@@ -46,6 +47,9 @@ export function humanHeadTapeBrowMaximum(
   const span: number = brow - first;
   const cache: Map<number, IAutoMovieHumanHeadTape.IPath | null> =
     new Map();
+  const partitionCache: NonNullable<
+    Parameters<typeof humanHeadTapeSourceMeasure>[4]
+  > = { evaluators: new Map() };
   let evaluations: number = 0;
   function evaluate(back: number): IAutoMovieHumanHeadTape.IPath | null {
     if (back < first || back > brow)
@@ -76,7 +80,7 @@ export function humanHeadTapeBrowMaximum(
     // is the unchanged rule at the selected plane.
     const path: IAutoMovieHumanHeadTape.IPath = {
       plane,
-      ...humanHeadTapeSourceMeasure(reader, plane, 1, symmetry),
+      ...humanHeadTapeSourceMeasure(reader, plane, 1, symmetry, partitionCache),
       coordinates: [0, (back - first) / span],
       resolution: 0,
       evaluations,
@@ -257,13 +261,19 @@ export function humanHeadTapeBrowMaximum(
       throw new Error(
         "No original upper-head brow path passes the actual ear attachments",
       );
-    if (selected.coordinates[1] <= 2e-7)
+    if (!allowLowerBoundary && selected.coordinates[1] <= 2e-7)
       throw new Error(
         "Head brow tape maximum reaches its upper-head source ownership boundary",
       );
     return {
       ...selected,
-      ...humanHeadTapeSourceMeasure(reader, selected.plane, 2),
+      ...humanHeadTapeSourceMeasure(
+        reader,
+        selected.plane,
+        2,
+        "none",
+        partitionCache,
+      ),
       evaluations,
       resolution: 1e-7,
     };

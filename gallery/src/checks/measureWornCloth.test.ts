@@ -25,43 +25,44 @@ const strip: measureWornCloth.Topology = {
   ],
 };
 const hanging = worn((x, y) => [x, y, 0]);
-const whole = measureWornCloth.patch(strip, hanging, "leg", 0.1, 1);
+const whole = { panel: "leg", height: 0.1, reach: 1 } as const;
+const inspect = measureWornCloth.prepare(strip);
 
 test("hanging cloth keeps its length, area and height", (): void => {
-  assert(nclose(measureWornCloth.extension(strip, hanging), 0, 1e-12));
-  assert(nclose(measureWornCloth.drop(strip, hanging, "waist", "cuff"), 1, 1e-12));
-  assert(measureWornCloth.rise(strip, hanging, "waist") < 0);
-  const { span, area } = measureWornCloth.fold(strip, hanging, whole);
+  assert(nclose(inspect.extension(hanging), 0, 1e-12));
+  assert(nclose(inspect.drop(hanging, "waist", "cuff"), 1, 1e-12));
+  assert(inspect.rise(hanging, "waist") < 0);
+  const { span, area } = inspect.fold(hanging, whole);
   assert(nclose(span, 1, 1e-12));
   assert(nclose(area, 1, 1e-12));
 });
 
 test("stretched cloth reads its pull in any direction", (): void => {
   const pulled = worn((x, y) => [x, 1.2 * y, 0]);
-  assert(nclose(measureWornCloth.extension(strip, pulled), 0.2, 1e-12));
+  assert(nclose(inspect.extension(pulled), 0.2, 1e-12));
   const turn = Math.SQRT1_2;
   const bias = worn((x, y) => {
     const a = 1.2 * turn * (x + y);
     const b = turn * (y - x);
     return [turn * (a - b), turn * (a + b), 0];
   });
-  assert(nclose(measureWornCloth.extension(strip, bias), 0.2, 1e-12));
+  assert(nclose(inspect.extension(bias), 0.2, 1e-12));
 });
 
 test("a fold keeps its area over a short span, and shrunk cloth loses it", (): void => {
   const folded = worn((x, y) => [x, Math.min(y, 0.2 - y), y > 0.1 ? 0.001 : 0]);
-  const fold = measureWornCloth.fold(strip, folded, whole);
+  const fold = inspect.fold(folded, whole);
   assert(fold.span < 0.1);
   assert(fold.area > 0.99);
-  const shrunk = measureWornCloth.fold(strip, worn((x, y) => [x, y / 2, 0]), whole);
+  const shrunk = inspect.fold(worn((x, y) => [x, y / 2, 0]), whole);
   assert(nclose(shrunk.span, 0.5, 1e-12));
   assert(nclose(shrunk.area, 0.5, 1e-12));
 });
 
 test("lifted cuffs and cloth above the waist are seen", (): void => {
   const lifted = worn((x, y) => [x, 0.1 + y / 2, 0]);
-  assert(nclose(measureWornCloth.drop(strip, lifted, "waist", "cuff"), 0.5, 1e-12));
-  assert(measureWornCloth.rise(strip, worn((x, y) => [x, -y, 0]), "waist") > 0);
+  assert(nclose(inspect.drop(lifted, "waist", "cuff"), 0.5, 1e-12));
+  assert(inspect.rise(worn((x, y) => [x, -y, 0]), "waist") > 0);
 });
 
 test("a thread crossing a body between its ends is inside it", (): void => {
@@ -70,9 +71,8 @@ test("a thread crossing a body between its ends is inside it", (): void => {
     transform: { position: { x: 0.0125, y: 0.1, z: 0 }, rotation: IDENTITY },
   };
   const pose = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY };
-  const clearance = measureWornCloth.prepareClearance(strip);
-  assert(nclose(clearance(hanging, [{ pose, shapes: [ball] }]), -0.005, 1e-9));
-  assert.equal(clearance(worn((x, y) => [x, y, 0.1]), [{ pose, shapes: [ball] }]), Infinity);
+  assert(nclose(inspect.clearance(hanging, [{ pose, shapes: [ball] }]), -0.005, 1e-9));
+  assert.equal(inspect.clearance(worn((x, y) => [x, y, 0.1]), [{ pose, shapes: [ball] }]), Infinity);
 });
 
 function grid<T>(make: (x: number, y: number, i: number) => T): T[] {

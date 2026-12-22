@@ -9,7 +9,7 @@
  * `roof` and a record that calls it a `wall` derive the same population.
  *
  * The computed probe-oriented normal's world `+Y` component is compared with
- * `AutoMovieCoreEnvelopeFacadeLimit` (`Math.SQRT1_2`): above it is `roof`, below
+ * `Math.SQRT1_2` (45 degrees): above it is `roof`, below
  * its negative is `underside`, and everything else, a face at exactly
  * forty-five degrees included, is `facade`.
  */

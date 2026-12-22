@@ -168,8 +168,7 @@ function applyBounds(
     return;
   }
   const margin: number =
-    32 *
-    2 ** -23 *
+    MARGIN_SCALE *
     Math.max(
       1,
       Math.abs(bounds.min.x),
@@ -194,3 +193,6 @@ function applyBounds(
   proxy.padMaxZ = bounds.max.z + margin;
   proxy.bounded = true;
 }
+
+/** Exact binary64 value of `32 * 2^-23` (`2^-18`). */
+const MARGIN_SCALE: number = 32 / 8_388_608;

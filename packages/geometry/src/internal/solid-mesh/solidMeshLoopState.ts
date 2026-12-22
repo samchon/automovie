@@ -18,6 +18,7 @@ export function solidMeshLoopState(
     ]),
   };
   const points: [number, number][] = chart.chart;
+  const coords: Float64Array = new Float64Array(2 * points.length);
   const deltas: Float64Array = new Float64Array(2 * points.length);
   let low: number = Infinity;
   let high: number = -Infinity;
@@ -27,14 +28,16 @@ export function solidMeshLoopState(
   for (let k: number = 0; k < points.length; k++) {
     const a: [number, number] = points[k]!;
     const b: [number, number] = points[(k + 1) % points.length]!;
-    deltas[2 * k] = b[0] - a[0];
-    deltas[2 * k + 1] =
-      solidCycleShift(b[1], a[1], period) - a[1];
+    const k2: number = 2 * k;
+    coords[k2] = a[0];
+    coords[k2 + 1] = a[1];
+    deltas[k2] = b[0] - a[0];
+    deltas[k2 + 1] = solidCycleShift(b[1], a[1], period) - a[1];
     low = Math.min(low, a[0]);
     high = Math.max(high, a[0]);
     first = Math.min(first, phase);
     last = Math.max(last, phase);
-    phase += deltas[2 * k + 1]!;
+    phase += deltas[k2 + 1]!;
   }
   // The loop's phases unwrapped along its own walk: a box in phase exists
   // only when they stay inside half a period, so every point's nearest lift
@@ -44,6 +47,7 @@ export function solidMeshLoopState(
     chart,
     side: solidCyclePreparePolyline(chart, period),
     deltas,
+    coords,
     box: [
       low,
       high,

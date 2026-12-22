@@ -70,17 +70,10 @@ export function packHumanBodySkinWeights(props: {
   const usedMark: Uint8Array = new Uint8Array(paletteCount);
   const entrySlots: Int32Array = new Int32Array(paletteCount);
   const entryWeights: Float64Array = new Float64Array(paletteCount);
-  let usedCount: number = 0;
-  function add(slot: number, weight: number): void {
-    if (weight <= 0) return;
-    if (slot >= paletteCount)
-      throw new Error("A body weight names a joint outside the palette.");
-    if (usedMark[slot] === 0) {
-      usedMark[slot] = 1;
-      used[usedCount++] = slot;
-    }
-    accumulated[slot] = accumulated[slot]! + weight;
-  }
+  const rowStarts: Int32Array | undefined = rows?.starts;
+  const rowCounts: Int32Array | undefined = rows?.counts;
+  const rowSlots: Int32Array | undefined = rows?.slots;
+  const rowWeights: Float64Array | undefined = rows?.weights;
   for (let v: number = 0; v < count; ++v) {
     const outOff: number = slots * v;
     const first: number = coincident[v]!;
@@ -92,19 +85,107 @@ export function packHumanBodySkinWeights(props: {
       }
       continue;
     }
-    usedCount = 0;
-    const start: number = rows?.starts[v] ?? -1;
+    let usedCount: number = 0;
+    const start: number = rowStarts === undefined ? -1 : rowStarts[v]!;
     if (start >= 0) {
-      const end: number = start + rows!.counts[v]!;
-      for (let d: number = start; d < end; ++d)
-        add(rows!.slots[d]!, rows!.weights[d]!);
+      const rc: number = rowCounts![v]!;
+      if (rc === 1) {
+        const w0: number = rowWeights![start]!;
+        if (w0 > 1e-9) {
+          const s0: number = rowSlots![start]!;
+          if (s0 >= paletteCount)
+            throw new Error("A body weight names a joint outside the palette.");
+          outBoneIndices[outOff] = s0;
+          outWeights[outOff] = 1;
+          for (let k: number = 1; k < slots; ++k) {
+            outBoneIndices[outOff + k] = s0;
+            outWeights[outOff + k] = 0;
+          }
+          continue;
+        }
+      }
+      const end: number = start + rc;
+      for (let d: number = start; d < end; ++d) {
+        const weight: number = rowWeights![d]!;
+        if (weight <= 0) continue;
+        const slot: number = rowSlots![d]!;
+        if (slot >= paletteCount)
+          throw new Error("A body weight names a joint outside the palette.");
+        if (usedMark[slot] === 0) {
+          usedMark[slot] = 1;
+          used[usedCount++] = slot;
+        }
+        accumulated[slot] = accumulated[slot]! + weight;
+      }
     } else {
-      const inOff: number = inStride * v;
-      for (let k: number = 0; k < inStride; ++k)
-        add(
-          boneIndices[boneStart + inOff + k]!,
-          weights[weightStart + inOff + k]!,
-        );
+      const bOff: number = boneStart + inStride * v;
+      const wOff: number = weightStart + inStride * v;
+      let singleSlot: number = -1;
+      let singleWeight: number = 0;
+      let multiple: boolean = false;
+      for (let k: number = 0; k < inStride; ++k) {
+        const weight: number = weights[wOff + k]!;
+        if (weight <= 0) continue;
+        const slot: number = boneIndices[bOff + k]!;
+        if (slot >= paletteCount)
+          throw new Error("A body weight names a joint outside the palette.");
+        if (singleSlot === -1) {
+          singleSlot = slot;
+          singleWeight = weight;
+        } else if (singleSlot === slot) {
+          singleWeight += weight;
+        } else {
+          multiple = true;
+          break;
+        }
+      }
+      if (!multiple) {
+        if (singleSlot >= 0 && singleWeight > 1e-9) {
+          outBoneIndices[outOff] = singleSlot;
+          outWeights[outOff] = 1;
+          for (let k: number = 1; k < slots; ++k) {
+            outBoneIndices[outOff + k] = singleSlot;
+            outWeights[outOff + k] = 0;
+          }
+          continue;
+        }
+        if (singleSlot === -1) {
+          const fallback: number = slotTables.fallbackSlot;
+          outBoneIndices[outOff] = fallback;
+          outWeights[outOff] = 1;
+          for (let k: number = 1; k < slots; ++k) {
+            outBoneIndices[outOff + k] = fallback;
+            outWeights[outOff + k] = 0;
+          }
+          continue;
+        }
+      }
+      for (let k: number = 0; k < inStride; ++k) {
+        const weight: number = weights[wOff + k]!;
+        if (weight <= 0) continue;
+        const slot: number = boneIndices[bOff + k]!;
+        if (slot >= paletteCount)
+          throw new Error("A body weight names a joint outside the palette.");
+        if (usedMark[slot] === 0) {
+          usedMark[slot] = 1;
+          used[usedCount++] = slot;
+        }
+        accumulated[slot] = accumulated[slot]! + weight;
+      }
+    }
+    if (usedCount === 1) {
+      const s0: number = used[0]!;
+      const w0: number = accumulated[s0]!;
+      usedMark[s0] = 0;
+      accumulated[s0] = 0;
+      const outSlot: number = w0 > 1e-9 ? s0 : slotTables.fallbackSlot;
+      outBoneIndices[outOff] = outSlot;
+      outWeights[outOff] = 1;
+      for (let k: number = 1; k < slots; ++k) {
+        outBoneIndices[outOff + k] = outSlot;
+        outWeights[outOff + k] = 0;
+      }
+      continue;
     }
     for (let i: number = 0; i < usedCount; ++i) usedMark[used[i]!] = 0;
     packHumanSkinSlotWeights(

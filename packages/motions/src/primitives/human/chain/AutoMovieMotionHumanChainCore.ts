@@ -77,11 +77,36 @@ export class AutoMovieMotionHumanChainCore {
     );
     if (track.subject !== this.subject)
       throw new Error("An overlay must belong to its carrier's performer.");
+    let previous: IAutoMovieMotionPerformance.IAction | undefined;
+    const src = track.actions;
+    const overlaid: IAutoMovieMotionPerformance.IAction[] = new Array(src.length);
+    for (let i: number = 0; i < src.length; ++i) {
+      const action: IAutoMovieMotionPerformance.IAction = src[i]!;
+      if (action.overlay !== undefined) {
+        overlaid[i] = action;
+        continue;
+      }
+      const placed: IAutoMovieMotionPerformance.IAction =
+        previous !== undefined && action.at === undefined && !action.pins?.length
+          ? {
+              ...action,
+              overlay: carrier.id,
+              at: {
+                type: "instant",
+                performer: this.subject,
+                anchor: previous.id,
+                name: "end",
+                calls: [],
+                iterations: [],
+              },
+            }
+          : { ...action, overlay: carrier.id };
+      previous = placed;
+      overlaid[i] = placed;
+    }
     return new AutoMovieMotionHumanChainCore(this.subject, [
       ...this.actions,
-      ...track.actions.map((action: IAutoMovieMotionPerformance.IAction) =>
-        action.overlay === undefined ? { ...action, overlay: carrier.id } : action,
-      ),
+      ...overlaid,
     ]);
   }
 

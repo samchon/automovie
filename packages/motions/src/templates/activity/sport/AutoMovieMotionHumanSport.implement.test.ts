@@ -50,6 +50,23 @@ test("a level putt separates the face speed, through time and ball velocity", ()
   assert.deepEqual(play.binding?.timing?.phases.map((p) => p.length), [0.3, 0.32, 0.125, 0.375]);
 });
 
+test("a full golf drive keeps trunk turns spinal alongside the hip bow", () => {
+  const play = Sport.implementHit({
+    kind: "golfDrive", hand: "right", tool: "driver", ball: "ball", target: root,
+    support: { site: "supportGrip", freedom: { type: "fixed" } },
+    ready: 0.4, swing: 0.3, recovery: 0.55, follow: 0.25, followSeconds: 0.1,
+    speed: 12, velocity: { x: 0, y: 2, z: 20 },
+    lean: 30, windup: { target: root },
+    turn: { backswing: -48, finish: 52, finishAfter: 0.28 },
+  });
+  const swing = play.binding?.groups?.swing ?? [];
+  const bow = swing.find((part) => part.type === "trunkLean");
+  const turns = swing.filter((part) => part.type === "trunkTurn");
+  assert.ok(bow && bow.props.share === "hips" && bow.props.angle === 30);
+  assert.equal(turns.length, 2);
+  for (const turn of turns) assert.equal(turn.props.share, undefined);
+});
+
 test("the split releases both soles together and lands at their individual targets", () => {
   const beat = { seconds: 0.25, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } };
   const play = Sport.racket({

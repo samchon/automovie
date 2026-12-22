@@ -9,6 +9,7 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { ICompiledMorphDictionary } from "./ICompiledMorphDictionary";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { writeExpressionWeights } from "./writeExpressionWeights";
 
@@ -35,12 +36,15 @@ export function prepareApplySceneExpression(
   const meshes: THREE.Mesh[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
   const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
+  const compiledDictionaries: Map<THREE.Mesh, ICompiledMorphDictionary> =
+    new Map();
   let boundObject: THREE.Group | null = null;
 
   function indexHierarchy(root: THREE.Group): void {
     meshes.length = 0;
     posedMeshes.length = 0;
     foreignSkinnedMeshes.length = 0;
+    compiledDictionaries.clear();
     root.traverse((object: THREE.Object3D): void => {
       if (isMesh(object)) meshes.push(object);
       if (isAutoMovieSkinnedMesh(object)) posedMeshes.push(object);
@@ -66,7 +70,7 @@ export function prepareApplySceneExpression(
     });
     if (!result.success)
       throw new Error(result.errors.map((error) => error.reason).join(" "), { cause: result.errors });
-    writeExpressionWeights(target, meshes, result.value);
+    writeExpressionWeights(target, meshes, result.value, compiledDictionaries);
 
     // Morphs precede skinning, so a skinned mesh's bounds follow the new weights.
     for (let i: number = 0; i < posedMeshes.length; ++i)

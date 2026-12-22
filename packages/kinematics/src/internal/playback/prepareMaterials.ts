@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieSoftAnchor,
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
@@ -11,6 +12,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { retainedPropsOf } from "../performance/retainedProps";
+import { rigsOf } from "../performance/retainedRigs";
 import type { IReplayInput } from "./IReplayInput";
 import { boundariesFor } from "./boundariesFor";
 import { integrateReplay } from "./integrateReplay";
@@ -29,8 +31,9 @@ function bindMaterial(domain: IReplayInput["domain"], history: Soft.IHistory, we
     const next = history.frames[step + 1];
     if (wearer && next && seconds > step * dt) {
       const fraction = (seconds - step * dt) / dt;
+      const oneMinus = 1 - fraction;
       for (let i = 0; i < positions.length; ++i)
-        positions[i] = positions[i]! * (1 - fraction) + next[i]! * fraction;
+        positions[i] = positions[i]! * oneMinus + next[i]! * fraction;
     }
     return draw({ step, positions });
   }
@@ -48,12 +51,15 @@ export function prepareMaterials(
   const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
   const inputs = new Map<string, IReplayInput>();
-  for (const [i, prop] of props.entries()) {
+  const performerSet = new Set(performers);
+  const rigs = rigsOf(base);
+  for (let i = 0; i < props.length; ++i) {
+    const prop = props[i]!;
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
     const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
     const wearer = soft.type === "clothFollow" ? soft.wearer : undefined;
-    if (wearer !== undefined && !performers.includes(wearer)) {
+    if (wearer !== undefined && !performerSet.has(wearer)) {
       errors.push(...motionFailure("motion.soft", "service", prop.id, "a resolved cloth or lattice and wearer",
         "This material requires an unavailable rest mesh or attachment.", path).errors);
       continue;
@@ -63,8 +69,86 @@ export function prepareMaterials(
       errors.push(...resolved.errors);
       continue;
     }
-    const { domain, span } = resolved.value;
-    if (unavailable?.size && ((wearer !== undefined && unavailable.has(wearer)) ||
+    let domain = resolved.value.domain;
+    const span = resolved.value.span;
+    let grips: Map<number, boundariesFor.IMaterialGrip[]> | undefined;
+    for (let c = 0; c < base.contacts.length; ++c) {
+      const contact = base.contacts[c]!;
+      if (contact.kind !== "grip" || contact.support.kind !== "prop"
+          || contact.support.subject !== prop.id
+          || contact.support.materialParticle === undefined
+          || (contact.part !== "leftHand" && contact.part !== "rightHand")) continue;
+      const particle = contact.support.materialParticle;
+      const socket = contact.part === "leftHand" ? "gripLeft" : "gripRight";
+      const site = rigs?.get(contact.performer)?.sites.get(socket);
+      const pos = site?.frame.position;
+      const offset = pos ? { x: pos.x, y: pos.y, z: pos.z } : { x: 0, y: 0, z: 0 };
+      grips ??= new Map();
+      let list = grips.get(particle);
+      if (!list) {
+        list = [];
+        grips.set(particle, list);
+      }
+      list.push({
+        start: contact.start,
+        end: contact.end,
+        actor: contact.performer,
+        bone: contact.part,
+        offset,
+      });
+    }
+    if (grips) {
+      const existingParticles = new Set<number>();
+      const existingIds = new Set<string>();
+      for (let a = 0; a < domain.anchors.length; ++a) {
+        const anchor = domain.anchors[a]!;
+        existingParticles.add(anchor.particle);
+        existingIds.add(anchor.id);
+      }
+      const added: IAutoMovieSoftAnchor[] = [];
+      for (const [particle, windows] of grips) {
+        if (existingParticles.has(particle)) {
+          grips.delete(particle);
+          continue;
+        }
+        const first = windows[0]!;
+        let anchorId = `grip-${first.actor}-${first.bone}-${particle}`;
+        let suffix = 1;
+        while (existingIds.has(anchorId)) {
+          anchorId = `grip-${first.actor}-${first.bone}-${particle}-${suffix}`;
+          ++suffix;
+        }
+        existingIds.add(anchorId);
+        added.push({
+          id: anchorId,
+          particle,
+          position: null,
+          binding: {
+            kind: "actor-bone",
+            actor: first.actor,
+            bone: first.bone,
+            offset: first.offset,
+          },
+        });
+      }
+      if (added.length) {
+        domain = { ...domain, anchors: [...domain.anchors, ...added] };
+      }
+      if (!grips.size) grips = undefined;
+    }
+    let unavailableGrip = false;
+    if (unavailable?.size && grips) {
+      for (const windows of grips.values()) {
+        for (let g = 0; g < windows.length; ++g) {
+          if (unavailable.has(windows[g]!.actor)) {
+            unavailableGrip = true;
+            break;
+          }
+        }
+        if (unavailableGrip) break;
+      }
+    }
+    if (unavailable?.size && (unavailableGrip || (wearer !== undefined && unavailable.has(wearer)) ||
         domain.anchors.some(({ binding }) => binding && unavailable.has(
           binding.kind === "node" ? binding.node : binding.actor)) ||
         domain.colliders.some((row) => row.kind === "body-capsule" && unavailable.has(row.actor)) ||
@@ -73,7 +157,7 @@ export function prepareMaterials(
         "A participant in this material failed physical preparation.", path).errors);
       continue;
     }
-    const boundaries = boundariesFor(domain, base, path, performers, span);
+    const boundaries = boundariesFor(domain, base, path, performers, span, undefined, grips);
     if (!boundaries.success) {
       errors.push(...boundaries.errors);
       continue;
@@ -101,7 +185,7 @@ export function prepareMaterials(
   const value = preparePerformanceReader(base, base.interval, (instant) => {
     const result = base.read(instant);
     if (!result.success) return result;
-    const effects: Reader.IEffect[] = [...result.value.effects];
+    const effects: Reader.IEffect[] = result.value.effects.slice();
     for (const [subject, material] of materials)
       effects.push({ type: "cloth", subject, surface: material.surface(instant.filmSecond) });
     return { success: true, value: { ...result.value, effects } };
@@ -121,7 +205,7 @@ export function prepareMaterials(
   };
   value.softLoad = (prop, performer, side, instant) => {
     const domain = active(prop, instant);
-    return domain && performers.includes(performer)
+    return domain && performerSet.has(performer)
       ? { success: true, value: domain.load(performer, side, instant.filmSecond) }
       : base.softLoad(prop, performer, side, instant);
   };

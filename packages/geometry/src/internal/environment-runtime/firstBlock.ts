@@ -11,7 +11,8 @@ export function firstBlock({
 }: IAutoMovieCompilerEnvironment.IPassage): IAutoMovieMotionHumanObstacle.IBlock | null {
   const travel: IAutoMovieVector3 = subtract(to, from);
   const distance: number = Math.hypot(travel.x, travel.z);
-  if (!(need.height > 0 && need.breadth >= 0 && Number.isFinite(distance)))
+  // Horizontal travel distance between distant endpoints can overflow to Infinity.
+  if (need.height <= 0 || need.breadth < 0 || distance === Infinity)
     throw new RangeError("Invalid dimensions or path");
   const forward: IAutoMovieVector3 = distance ? { x: travel.x / distance, y: 0, z: travel.z / distance }
     : { x: 0, y: 0, z: 1 };
@@ -19,7 +20,7 @@ export function firstBlock({
   let best: IAutoMovieMotionHumanObstacle.IBlock | null = null;
   for (const obstacle of obstacles) {
     const { footprint, bottom, top, subject } = obstacle;
-    if (footprint.length < 3 || !(bottom < top)) throw new RangeError(`Invalid obstacle ${subject}`);
+    if (footprint.length < 3 || bottom >= top) throw new RangeError(`Invalid obstacle ${subject}`);
     if (bottom >= need.height || top <= 0) continue;
     let start: number = 0;
     let end: number = distance;
@@ -41,8 +42,8 @@ export function firstBlock({
     let blocked: IAutoMovieMotionHumanObstacle.IBlock | null = { subject, at, distance: start, cause: "solid" };
     for (const opening of obstacle.apertures ?? []) {
       const { across, width, height } = opening;
-      if (!(width > 0 && height > 0 && across.y === 0 &&
-        Math.abs(Math.hypot(across.x, across.z) - 1) <= 8 * Number.EPSILON))
+      if (width <= 0 || height <= 0 || across.y !== 0 ||
+        Math.abs(Math.hypot(across.x, across.z) - 1) > 8 * Number.EPSILON)
         throw new RangeError(`Invalid aperture ${opening.id}`);
       const offset: number = (at.x - opening.at.x) * across.x + (at.z - opening.at.z) * across.z;
       const far: number = offset + (end - start) * (forward.x * across.x + forward.z * across.z);

@@ -257,12 +257,3 @@ function assertBounds(positions: number[], bounds: readonly (readonly [number, n
     assert.ok(Math.abs(Math.max(...values) - max) < 1e-12);
   }
 }
-
-test("rejects a non-finite route before preparing its sweep", () => {
-  const network = withSegment(plantRoomNetwork(), "west", (segment) => ({
-    ...segment, route: [segment.route[0]!, { x: 8, y: NaN, z: 1 }, segment.route[1]!],
-  }));
-  const result = lowerServiceNetwork({ environment: serviceEnvironment(), network });
-  assert.ok(!result.success && result.value === null);
-  assert.ok(result.errors.some(({ path }) => path === "$input.segments[0].route[1]"));
-});

@@ -86,7 +86,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
             lift: stage.lift ?? 0.08,
             deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } },
             pickUp: { reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 },
-            putDown: { carry: 0.45, placed: 0.12, release: 0.35, releaseSeconds: 0.15 },
+            putDown: { carry: 0.45, placed: 0.12, release: 0.35, releaseSeconds: 0.15, setback: 0.08, retreat: 0.08 },
           },
         );
       },

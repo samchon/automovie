@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -10,6 +9,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -29,23 +29,6 @@ const KITCHEN_PAN: IPlaygroundComposition.IObject = fixture(
   TOP,
   { mass: 1.2 },
 );
-const KITCHEN_PAN_MODEL: SceneArchetype.Model = SceneArchetype.model(KITCHEN_PAN);
-const KITCHEN_PAN_INSIDE = KITCHEN_PAN_MODEL.affordance("inside");
-const KITCHEN_PAN_RIM = KITCHEN_PAN_MODEL.affordance("rim");
-const KITCHEN_STIR_CENTRE: IAutoMovieMotionFrameTarget = {
-  type: "offset",
-  of: { type: "site", entity: "pan", site: "inside" },
-  axes: "world",
-  transform: {
-    position: {
-      x: 0,
-      y: (KITCHEN_PAN_RIM.frame.translation.y - KITCHEN_PAN_INSIDE.frame.translation.y) / 2,
-      z: 0,
-    },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
-const KITCHEN_STIR_RADIUS: number = KITCHEN_PAN_INSIDE.width! / 4;
 
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
@@ -67,7 +50,7 @@ const SPOON_TRANSVERSE = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
 
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
-const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieGeometryQuaternion.DEG2RAD);
+const MOP_LIFT: number = 0.06 * Math.sin((MOP_TILT * Math.PI) / 180);
 
 /** A fixture keeps its authored frame while hands use its contacts. */
 function fixture(
@@ -112,50 +95,72 @@ function washerDoor(
  * https://pubmed.ncbi.nlm.nih.gov/2753016/
  * https://pubmed.ncbi.nlm.nih.gov/11733124/
  */
-const KITCHEN_PREP_AND_CLEAR: IScene = scene(
-    {
-      id: "kitchen-prep-and-clear",
-      title: "Kitchen prep and cleanup",
-      summary:
-        "A cook stirs a saucepan, sets the spoon in a cleanup tray, and clears the counter.",
-      setting: "work",
-      roles: { cook: "cook" },
-      needs: [],
-    },
-    "kitchen-prep-and-clear",
-    [
-      person("cook", "f1", 0, 0, 0, [
-        act("pickUp", {
-          prop: "spoon",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "face", line: "square" },
-        }),
-        act("useTool", {
-          prop: "spoon",
-          side: "right",
-          on: KITCHEN_STIR_CENTRE,
-          count: 2,
-          cycleSeconds: 0.7,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: {
-            type: "trace",
-            path: {
-              type: "circle",
-              radius: KITCHEN_STIR_RADIUS,
-              turns: 1,
-              start: "near",
-              opening: { type: "site", entity: "pan", site: "rim" },
+const KITCHEN_PREP_ABOUT: SceneBuild.IAbout = {
+  id: "kitchen-prep-and-clear",
+  title: "Kitchen prep and cleanup",
+  summary:
+    "A cook stirs a saucepan, sets the spoon in a cleanup tray, and clears the counter.",
+  setting: "work",
+  roles: { cook: "cook" },
+  needs: [],
+};
+
+const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
+  KITCHEN_PREP_ABOUT,
+  (compiler) => {
+    const panModel: SceneArchetype.Model = SceneArchetype.model(KITCHEN_PAN, undefined, compiler);
+    const panInside = panModel.affordance("inside");
+    const panRim = panModel.affordance("rim");
+    const stirCentre: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: { type: "site", entity: "pan", site: "inside" },
+      axes: "world",
+      transform: {
+        position: {
+          x: 0,
+          y: (panRim.frame.translation.y - panInside.frame.translation.y) / 2,
+          z: 0,
+        },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const stirRadius: number = panInside.width! / 4;
+    return scene(
+      KITCHEN_PREP_ABOUT,
+      "kitchen-prep-and-clear",
+      [
+        person("cook", "f1", 0, 0, 0, [
+          act("pickUp", {
+            prop: "spoon",
+            handle: "grip",
+            hand: "right",
+            lift: 0.08,
+            reach: 0.45,
+            gripClosed: 0.12,
+            liftOff: 0.2,
+            lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
+            use: { tip: "face", line: "square" },
+          }),
+          act("useTool", {
+            prop: "spoon",
+            side: "right",
+            on: stirCentre,
+            count: 2,
+            cycleSeconds: 0.7,
+            approach: 0.45,
+            recover: 0.45,
+            stroke: {
+              type: "trace",
+              path: {
+                type: "circle",
+                radius: stirRadius,
+                turns: 1,
+                start: "near",
+                opening: { type: "site", entity: "pan", site: "rim" },
+              },
             },
-          },
-        }),
+          }),
         act("putDown", {
           type: "world",
           prop: "spoon",
@@ -201,6 +206,8 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
       },
     ],
   );
+  },
+);
 
 export const SCENES_HOUSEHOLD: readonly IScene[] = [
   KITCHEN_PREP_AND_CLEAR,
@@ -300,7 +307,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           ready: MOP_PARKED,
           far: {
             position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
+            rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, -MOP_TILT),
           },
           recovered: MOP_PARKED,
           strokeSeconds: 1,

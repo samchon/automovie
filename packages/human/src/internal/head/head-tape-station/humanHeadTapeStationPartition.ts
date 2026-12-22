@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryLoftViewRead,
 } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewSource,
@@ -13,7 +12,6 @@ import type {
 
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanResultReason } from "../../result/humanResultReason";
-import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
 
 /**
  * Keep quadrature inside each original scalar span instead of integrating
@@ -22,74 +20,100 @@ import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
 export function humanHeadTapeStationPartition(
   reader: IAutoMovieHumanHeadTapeSource.IReader,
   plane: IAutoMovieHumanHeadTapeSource.IPlane,
+  symmetry: "none" | "sagittal" = "none",
+  cache?: {
+    stations?: readonly number[];
+    readonly evaluators: Map<
+      number,
+      {
+        readonly frame: IAutoMovieLoftSectionFrame;
+        readonly native: (phase: number) => [number, number];
+      }
+    >;
+  },
 ): number[] {
-  const cuts: number[] = [
-    0,
-    Math.PI / 2,
-    Math.PI,
-    (3 * Math.PI) / 2,
-    2 * Math.PI,
-  ];
+  const half: boolean = symmetry === "sagittal";
+  const cuts: number[] = half
+    ? [0, Math.PI / 2, Math.PI]
+    : [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI];
   if (plane.b === 0) return cuts;
-  const fields: readonly IAutoMovieViewOutline.IOutline[] = [
-    ...reader.source.extents,
-    ...(reader.source.fullness.kind === "top"
-      ? reader.source.fullness.shoulders
-      : [
-          reader.source.fullness.owner,
-          ...(reader.source.fullness.departures ?? []),
-        ]),
-  ];
-  const stations: number[] = [
-    ...new Set([
-      ...reader.part.stations,
-      ...fields.flatMap((outline: IAutoMovieViewOutline.IOutline): number[] =>
-        outline.knots.map(
-          (knot: IAutoMovieViewPart.IKnot): number => knot.station,
+  let allStations: readonly number[] | undefined = cache?.stations;
+  if (allStations === undefined) {
+    const fields: readonly IAutoMovieViewOutline.IOutline[] = [
+      ...reader.source.extents,
+      ...(reader.source.fullness.kind === "top"
+        ? reader.source.fullness.shoulders
+        : [
+            reader.source.fullness.owner,
+            ...(reader.source.fullness.departures ?? []),
+          ]),
+    ];
+    allStations = [
+      ...new Set([
+        ...reader.part.stations,
+        ...fields.flatMap((outline: IAutoMovieViewOutline.IOutline): number[] =>
+          outline.knots.map(
+            (knot: IAutoMovieViewPart.IKnot): number => knot.station,
+          ),
         ),
-      ),
-      ...reader.source.caps.flatMap(
-        (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): number[] =>
-          cap.near === null ? [cap.pole] : [cap.pole, cap.near],
-      ),
-    ]),
-  ].filter(
-    (station: number): boolean =>
-      station > plane.range.start && station < plane.range.end,
-  );
-  for (const station of stations) {
-    const inputsResult = AutoMovieGeometryLoftViewRead.values(
-      reader.source,
-      station,
-    );
-    if (!inputsResult.success)
-      throw new Error(`Head tape original span: ${humanResultReason(inputsResult)}`);
-    const inputs = inputsResult.value;
-    const native: (phase: number) => [number, number] =
-      humanCalibratedSection(AutoMovieGeometryLoftSectionNative.point(inputs));
-    const frame: IAutoMovieLoftSectionFrame = reader.part.axis.at(station);
-    if (
-      Math.hypot(
-        frame.u[0] - 1,
-        frame.u[1],
-        frame.u[2],
-        frame.v[0],
-        frame.v[1],
-        frame.v[2] - 1,
-      ) >
-      64 * Number.EPSILON
-    )
-      throw new Error(
-        "Head tape source-span partition requires its authored upright X/Z chart",
+        ...reader.source.caps.flatMap(
+          (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): number[] =>
+            cap.near === null ? [cap.pole] : [cap.pole, cap.near],
+        ),
+      ]),
+    ];
+    if (cache !== undefined) cache.stations = allStations;
+  }
+  const quarterLimit: number = half ? 2 : 4;
+  for (const station of allStations) {
+    if (station <= plane.range.start || station >= plane.range.end) continue;
+    let prepared = cache?.evaluators.get(station);
+    if (prepared === undefined) {
+      const inputsResult = AutoMovieGeometryLoftViewRead.values(
+        reader.source,
+        station,
       );
-    function residual(phase: number): number {
-      const local: ReturnType<typeof native> = native(phase);
-      const point: AutoMovieVector3Tuple = humanHeadTapeStationVector(frame, local).map(
-        (x: number, i: number): number => x + frame.origin[i]!,
-      ) as AutoMovieVector3Tuple;
-      return point[1] - plane.a - plane.b * point[0];
+      if (!inputsResult.success)
+        throw new Error(
+          `Head tape original span: ${humanResultReason(inputsResult)}`,
+        );
+      const inputs = inputsResult.value;
+      const native: (phase: number) => [number, number] =
+        humanCalibratedSection(
+          AutoMovieGeometryLoftSectionNative.point(inputs),
+        );
+      const frame: IAutoMovieLoftSectionFrame = reader.part.axis.at(station);
+      if (
+        Math.hypot(
+          frame.u[0] - 1,
+          frame.u[1],
+          frame.u[2],
+          frame.v[0],
+          frame.v[1],
+          frame.v[2] - 1,
+        ) >
+        64 * Number.EPSILON
+      )
+        throw new Error(
+          "Head tape source-span partition requires its authored upright X/Z chart",
+        );
+      prepared = { frame, native };
+      cache?.evaluators.set(station, prepared);
     }
-    for (let quarter: number = 0; quarter < 4; quarter++) {
+    const { frame, native } = prepared;
+    const ox: number = frame.origin[0];
+    const oy: number = frame.origin[1];
+    const ux: number = frame.u[0];
+    const uy: number = frame.u[1];
+    const vx: number = frame.v[0];
+    const vy: number = frame.v[1];
+    function residual(phase: number): number {
+      const local: [number, number] = native(phase);
+      const px: number = ux * local[0] + vx * local[1] + ox;
+      const py: number = uy * local[0] + vy * local[1] + oy;
+      return py - plane.a - plane.b * px;
+    }
+    for (let quarter: number = 0; quarter < quarterLimit; quarter++) {
       let low: number = (quarter * Math.PI) / 2;
       let high: number = ((quarter + 1) * Math.PI) / 2;
       const start: number = residual(low);

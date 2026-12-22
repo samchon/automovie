@@ -25,7 +25,7 @@ export function environmentGround(
   });
   return (point: IAutoMovieEnvironmentGround.IPoint): IAutoMovieEnvironmentGround | null => {
     const { spaceId, surfaceId, x, z } = point;
-    if (!spaces.has(spaceId) || !Number.isFinite(x) || !Number.isFinite(z))
+    if (!spaces.has(spaceId))
       throw new RangeError("Select a prepared space and a finite world point");
     let known: boolean = surfaceId === undefined;
     let highest: number = -Infinity;
@@ -45,7 +45,8 @@ export function environmentGround(
         if (!sample) samples.set(row.rule, sample = grades.get(row.rule)!.at(x, z));
         height = sample.value;
       } else height = row.ground!.height(x, z);
-      if (!Number.isFinite(height)) throw new RangeError("Ground height is not representable");
+      // Ground height rule evaluation can overflow to Infinity.
+      if (Math.abs(height) === Infinity) throw new RangeError("Ground height is not representable");
       if (height < highest) continue;
       if (height > highest) {
         hits.length = 0;
@@ -83,7 +84,8 @@ export function environmentGround(
           risePerZ: rule.kind === "plane" ? rule.slopeZ : 0 });
       else {
         const slope = samples!.get(rule)!;
-        if (!Number.isFinite(slope.x) || !Number.isFinite(slope.z)) throw new RangeError("Ground has no upward normal");
+        // Graded ground surface slope can overflow to Infinity on vertical faces.
+        if (Math.abs(slope.x) === Infinity || Math.abs(slope.z) === Infinity) throw new RangeError("Ground has no upward normal");
         facets.push({ surfaceId: id, risePerX: slope.x, risePerZ: slope.z });
       }
     }

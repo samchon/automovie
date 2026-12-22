@@ -124,11 +124,11 @@ const BORE_FORWARD = AutoMovieGeometryQuaternion.multiply(
   AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
 );
 
-function buttGoal(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
+function buttGoal(y: number, pitchDegrees = 0, x = 0): IAutoMovieMotionFrameTarget {
   return {
     type: "world",
     transform: {
-      position: { x: -0.14, y, z: 0.02 },
+      position: { x: x - 0.14, y, z: 0.02 },
       rotation: AutoMovieGeometryQuaternion.multiply(
         AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
         BORE_FORWARD,
@@ -282,13 +282,16 @@ describe("AutoMovieMotionHumanRifle", () => {
       soldiers: ["a"],
       misfireCount: 1,
     });
-    function soldier(subject: string, rifle: string): AutoMovieMotionHumanChainCore {
+    function soldier(subject: string, rifle: string, x: number): AutoMovieMotionHumanChainCore {
+      const aim = buttGoal(1.4, 0, x);
+      const recoil = buttGoal(1.42, -8, x);
+      const misfire = buttGoal(1.38, 4, x);
       return AutoMovieMotionHumanChain.subject(subject)
         .play({ id: "stand", location, ...heldPose("stand", 0.3) })
         .play({
           id: "presentRifle",
           location,
-          ...Rifle.presentRifle({ rifle, goal: AIM_GOAL, yaw: 25, raise: 0.6, hold: 0.4 }),
+          ...Rifle.presentRifle({ rifle, goal: aim, yaw: 25, raise: 0.6, hold: 0.4 }),
         })
         .sync({ type: "cue", track: "commands", event: "present", index: 0 })
         .play({
@@ -296,15 +299,15 @@ describe("AutoMovieMotionHumanRifle", () => {
           location,
           ...Rifle.fireRifle({
             rifle,
-            goal: AIM_GOAL,
-            recoil: RECOIL_GOAL,
+            goal: aim,
+            recoil,
             yaw: 25,
             press: 0.12,
             rise: 0.08,
             recover: 0.25,
             hold: 0.4,
             outcome: track.misfires,
-            misfire: { goal: MISFIRE_GOAL, recover: 0.36 },
+            misfire: { goal: misfire, recover: 0.36 },
           }),
         })
         .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
@@ -316,8 +319,8 @@ describe("AutoMovieMotionHumanRifle", () => {
       props: [rifleProp("rifle", "a", 0), rifleProp("rifleB", "b", 1)],
       cues: { drum: track.drum, commands: track.commands },
       performers: [
-        performerOf(soldier("a", "rifle"), 0),
-        performerOf(soldier("b", "rifleB"), 1),
+        performerOf(soldier("a", "rifle", 0), 0),
+        performerOf(soldier("b", "rifleB", 1), 1),
       ],
     });
     if (!result.success) assert.fail(JSON.stringify(result.errors));

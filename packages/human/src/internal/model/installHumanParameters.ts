@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanInput,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -16,8 +17,9 @@ import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
+import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
 
-type IParameters = Parameters<typeof humanParameterRig>[0];
+type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 
 interface IBody {
@@ -45,11 +47,46 @@ export function installHumanParameters(
     execute: (_context, key) => humanBoneObservations(key.input.rows, key.input.posture),
   });
   const generate = registry.register<
-    IParameters, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
+    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig", keying: "content",
-    execute: (_context, key) => humanParameterRig(key.input),
+    execute: (context, key) => {
+      const result = humanParameterRig(key.input);
+      // Pre-populate independently backdated child memos so consumers of
+      // skeleton or observations backdate when their slice is unchanged.
+      if (result.success && context.specify !== undefined) {
+        context.specify("human.parameterRigSkeleton", key.input, {
+          success: true,
+          value: result.value.skeleton,
+        });
+        context.specify("human.parameterRigObservations", key.input, {
+          success: true,
+          value: result.value.observations,
+        });
+      }
+      return result;
+    },
+  });
+  registry.register<
+    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["skeleton"],
+    IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.parameterRigSkeleton", keying: "content",
+    execute: (context, key) => {
+      const rig = generate(context, key);
+      return rig.success ? { success: true, value: rig.value.skeleton } : rig;
+    },
+  });
+  registry.register<
+    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["observations"],
+    IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.parameterRigObservations", keying: "content",
+    execute: (context, key) => {
+      const rig = generate(context, key);
+      return rig.success ? { success: true, value: rig.value.observations } : rig;
+    },
   });
   return {
     stations(context, member, posture) {
@@ -65,7 +102,14 @@ export function installHumanParameters(
           ["bones", posture], "one registration per posture", "Both absolute and relative landmarks were supplied.")] };
       return stations(context, { type: "content", input: { posture, rows } });
     },
-    generate: (context, parameters) => generate(context, { type: "content", input: parameters }),
+    generate(context, parameters) {
+      // Omit unread ear surface details and unused head arc/depth fields from
+      // the parameter-rig key so unrelated edits never invalidate calibration.
+      return generate(context, {
+        type: "content",
+        input: projectHumanParameterRigInput(parameters),
+      });
+    },
     admit(context, member) {
       const parameters = member.child("parameters");
       if (!parameters?.child("body") || !parameters.child("head"))

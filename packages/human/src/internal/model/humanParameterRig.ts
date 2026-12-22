@@ -1,31 +1,55 @@
 import type {
-  IAutoMovieHumanBodyMeasures,
+  IAutoMovieGeometryError,
+  IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanHeadLane,
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
-  IAutoMovieModelProducts,
+  IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkContext,
+  IAutoMovieHumanTrunkSection,
+  IAutoMovieHumanTrunkSolver,
+  IAutoMovieHumanTrunkState,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanShoulderDatumCreate } from "../arm/shoulder-datum/humanShoulderDatumCreate";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyLawSourcesFromDefinition } from "../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
 import { humanCanonicalFeet } from "../canonical-body/canonical-bind/humanCanonicalFeet";
 import { humanCanonicalBodyDimensions } from "../canonical-body/canonical-body/humanCanonicalBodyDimensions";
-import { humanBodyLawPrepare } from "../body-anatomy/body-law/humanBodyLawPrepare";
+import { humanHeadMedianProfileProfileAt } from "../head/head-median-profile/humanHeadMedianProfileProfileAt";
+import { humanHeadNeckScalarsAxis } from "../head/head-neck-scalars/humanHeadNeckScalarsAxis";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { humanSkeletonLawBody } from "../kinematics/skeleton-law/humanSkeletonLawBody";
+import { humanSkeletonLawComplete } from "../kinematics/skeleton-law/humanSkeletonLawComplete";
+import { humanTrunkKeysColumn } from "../trunk/trunk-keys/humanTrunkKeysColumn";
+import { humanTrunkSolverContext } from "../trunk/trunk-solver/humanTrunkSolverContext";
+import { humanTrunkSolverConverge } from "../trunk/trunk-solver/humanTrunkSolverConverge";
+import type { IHumanParameterRig } from "./IHumanParameterRig";
 import { humanCalibrationRig } from "./humanCalibrationRig";
 import { humanFinding } from "./humanFinding";
 
-type IRig = Required<Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">> & {
-  measures: IAutoMovieHumanBodyMeasures;
-  observations: readonly IObservation[];
-};
+export namespace humanParameterRig {
+  export interface IInput {
+    readonly body: IAutoMovieHumanParameters["body"];
+    readonly head: Omit<IAutoMovieHumanParameters["head"], "earPair"> & {
+      readonly earPair?: IAutoMovieHumanParameters["head"]["earPair"];
+    };
+    readonly extremities?: IAutoMovieHumanParameters["extremities"];
+  }
+}
+
+type IRig = IHumanParameterRig;
 type IPoint = IAutoMovieVector3;
 type IObservation = IAutoMovieHumanInput.IObservation;
 
 // A generated subject has one native calibration. The T drawing straightens
 // those same stations. Keep missing tapes out of the observation record.
 export function humanParameterRig(
-  parameters: Omit<IAutoMovieHumanParameters, "pose">,
+  parameters: humanParameterRig.IInput,
 ): IAutoMovieResult<IRig, ReturnType<typeof humanFinding>, null> {
   const producer = "human.skeleton";
   const errors: ReturnType<typeof humanFinding>[] = [];
@@ -50,23 +74,137 @@ export function humanParameterRig(
   }
 }
 
-function calibrate(
-  parameters: Omit<IAutoMovieHumanParameters, "pose">,
+function mapGeometryErrors(
+  errors: readonly IAutoMovieGeometryError[],
   producer: string,
-): IAutoMovieResult<IRig, ReturnType<typeof humanFinding>, null> {
-  // Resolve optional sites once, after admission and any declared survey.
-  // Original caliper presence controls the choice of trunk section.
-  const definition = humanBodyAnatomyPrepare(parameters);
-  const sources = humanBodyLawSourcesFromDefinition(definition);
-  const source = humanBodyLawPrepare(parameters, sources);
-  if (!source.success) return {
-    success: false, value: null,
-    errors: source.errors.map((error) => ({
+): IAutoMovieResult.IFailure<null, ReturnType<typeof humanFinding>> {
+  return {
+    success: false,
+    value: null,
+    errors: errors.map((error) => ({
       ...humanFinding(producer, "unsupported", ["parameters"], error.expected, error.reason, error.path),
       fix: error.fix,
     })),
   };
-  const { bones } = source.value.anatomy;
+}
+
+function calibrate(
+  parameters: humanParameterRig.IInput,
+  producer: string,
+): IAutoMovieResult<IRig, ReturnType<typeof humanFinding>, null> {
+  // Resolve optional sites once, after admission and any declared survey.
+  // Original caliper presence controls the choice of trunk section.
+  // Compute only the trunk spine axis, body joints and head/eye landmarks
+  // needed by the skeleton law, skipping unused head surface/caliper/ear
+  // construction and trunk surface reliefs.
+  const fullParameters: IAutoMovieHumanParameters = {
+    body: parameters.body,
+    head: {
+      ...parameters.head,
+      earPair:
+        parameters.head.earPair ??
+        ({ left: {}, right: {} } as IAutoMovieHumanParameters["head"]["earPair"]),
+    },
+    ...(parameters.extremities === undefined
+      ? {}
+      : { extremities: parameters.extremities }),
+  };
+  const definition = humanBodyAnatomyPrepare(fullParameters);
+  const sources = humanBodyLawSourcesFromDefinition(definition);
+  const admitted = sources.common();
+  if (!admitted.success) return mapGeometryErrors(admitted.errors, producer);
+  const boundary = sources.neckBoundary();
+  if (!boundary.success) return mapGeometryErrors(boundary.errors, producer);
+
+  const fixed: IAutoMovieHumanTrunkSolver.IFixed = {
+    inputs: sources.trunkInputs,
+    stature: sources.stature,
+    crotch: sources.limbs.crotch,
+    neckBoundary: boundary.value.seat,
+    rawNeck: sources.neckRaw,
+  };
+  const ctx: IAutoMovieHumanTrunkContext = humanTrunkSolverContext(fixed);
+  const st: IAutoMovieHumanTrunkState = humanTrunkSolverConverge(fixed);
+  const col: IAutoMovieHumanTrunkColumn.IColumn = humanTrunkKeysColumn(ctx, st);
+  const { shoulder, glenohumeral } = humanShoulderDatumCreate(
+    sources.trunkInputs,
+    sources.stature,
+    ctx.seat.side,
+    st.shoulderZ,
+  );
+  const axis: [number, number][] = Array.from(
+    { length: 65 },
+    (_: unknown, i: number): [number, number] => {
+      const y: number = ctx.fixed.crotch + (i / 64) * (ctx.seat.y - ctx.fixed.crotch);
+      const s: IAutoMovieHumanTrunkSection = col.at(y);
+      return [y, (s.front + s.back) / 2];
+    },
+  );
+
+  const actual = admitted.value;
+  const plan: IAutoMovieHumanHeadLayout = actual.pose.neck.layout;
+  const tragion: number = actual.pose.places.tragion!;
+  const neckBase = humanHeadNeckScalarsAxis(plan.neck).point(actual.neckSource.bottom[1]);
+  const body = humanSkeletonLawBody(
+    { stature: sources.stature, diagnostics: sources.diagnostics },
+    {
+      arms: sources.limbs.arms,
+      feet: sources.limbs.feet,
+      legs: sources.limbs.legs,
+      trunk: {
+        crotch: sources.limbs.crotch,
+        shoulder,
+        glenohumeral,
+        axis,
+      },
+      sex: definition.measures.sex,
+      limbs: sources.limbRest(),
+      neckBase,
+      neckRadius: plan.neck.radius,
+    },
+  );
+  if (!body.success) return mapGeometryErrors(body.errors, producer);
+
+  const face: IAutoMovieHumanHeadPrior.IFace = HUMAN_HEAD_PRIOR_PRIOR.face;
+  const seat: number =
+    humanHeadMedianProfileProfileAt(plan, plan.nasion) -
+    face.eyeRecess * plan.scale;
+  const eyes: IAutoMovieHumanEyeSeat[] = (["left", "right"] as const).map(
+    (side: "left" | "right"): IAutoMovieHumanEyeSeat => ({
+      side,
+      centre: [
+        seat - face.marginForward * plan.scale,
+        plan[side].pupilHeight,
+        (side === "left" ? 1 : -1) * plan[side].place,
+      ],
+      radius: face.radius * plan.scale,
+    }),
+  );
+  const upperSupport = actual.upperSupport;
+  if (upperSupport === undefined)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          producer,
+          "unsupported",
+          ["parameters", "head"],
+          "an upper support axis",
+          "Missing upper support axis from common head placement.",
+        ),
+      ],
+    };
+  const head: Pick<IAutoMovieHumanHeadLane.IOutput, "skeleton" | "eyes"> = {
+    eyes,
+    skeleton: {
+      neckBase,
+      occiput: upperSupport.part.axis.at(tragion).origin,
+      crown: upperSupport.part.axis.at(plan.vertex).origin,
+      neckRadius: plan.neck.radius,
+    },
+  };
+  const { bones } = humanSkeletonLawComplete(body.value, head, sources.stature);
   const calibrated = humanCalibrationRig(bones, producer);
   if (!calibrated.success) return calibrated;
   const { skeleton, bind, canonical } = calibrated.value;

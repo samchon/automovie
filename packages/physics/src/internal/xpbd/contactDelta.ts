@@ -3,8 +3,30 @@
 import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import type { IBody } from "./IBody";
 import type { IContact } from "./IContact";
 import { angularMobility } from "./angularMobility";
+
+function projectContact(
+  a: IBody,
+  b: IBody,
+  ra: Vector,
+  rb: Vector,
+  dt: number,
+  axis: Vector,
+  error: number,
+  lower: number,
+): number {
+  const ta: Vector = V.cross(ra, axis);
+  const tb: Vector = V.cross(rb, axis);
+  const mobility: number = a.inverseMass + b.inverseMass + angularMobility(a, ta) + angularMobility(b, tb);
+  const magnitude: number = Math.max(lower, -0.8 * error / (dt * mobility));
+  a.change = V.addScaled(a.change, axis, -magnitude);
+  b.change = V.addScaled(b.change, axis, magnitude);
+  a.torque = V.addScaled(a.torque, ta, -magnitude);
+  b.torque = V.addScaled(b.torque, tb, magnitude);
+  return magnitude;
+}
 
 // newton/_src/solvers/xpbd/kernels.py:1708-1740,1909-2079,2184-2200.
 // Sliding friction uses the material points' tangential displacement.
@@ -18,24 +40,14 @@ export function contactDelta(contact: IContact, dt: number): void {
   contact.delta = 0;
   if (gap >= 0) return;
   contact.separation = Math.min(contact.separation, gap);
-  function project(axis: Vector, error: number, lower: number): number {
-    const ta: Vector = V.cross(ra, axis);
-    const tb: Vector = V.cross(rb, axis);
-    const mobility: number = a.inverseMass + b.inverseMass + angularMobility(a, ta) + angularMobility(b, tb);
-    const magnitude: number = Math.max(lower, -0.8 * error / (dt * mobility));
-    a.change = V.addScaled(a.change, axis, -magnitude);
-    b.change = V.addScaled(b.change, axis, magnitude);
-    a.torque = V.addScaled(a.torque, ta, -magnitude);
-    b.torque = V.addScaled(b.torque, tb, magnitude);
-    return magnitude;
-  }
-  contact.delta = project(normal, gap, 0);
+  contact.delta = projectContact(a, b, ra, rb, dt, normal, gap, 0);
   ++a.count;
   ++b.count;
   const friction: number = contact.friction ?? (!a.inverseMass && a.shape ? b.friction : (a.friction + b.friction) / 2);
   if (friction > 0) {
     const slip: Vector = V.addScaled(difference, normal, -gap);
     const distance: number = V.length(slip);
-    if (distance > 0) project(V.scale(slip, 1 / distance), distance, -friction * contact.delta);
+    if (distance > 0)
+      projectContact(a, b, ra, rb, dt, V.scale(slip, 1 / distance), distance, -friction * contact.delta);
   }
 }

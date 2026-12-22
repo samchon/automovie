@@ -16,8 +16,8 @@ export function humanCageTapeSupport(
   const index = landmarks.indexOf(level);
   const lower = landmarks[index - 1];
   const upper = landmarks[index + 1];
-  if (index < 0 || upper === undefined || !(upper > level) ||
-      (lower !== undefined && !(lower < level)))
+  if (index < 0 || upper === undefined || upper <= level ||
+      (lower !== undefined && lower >= level))
     throw new RangeError("Expected ascending trunk tape levels.");
   const controls: number[] = [];
   const influence = new Map<number, number>();

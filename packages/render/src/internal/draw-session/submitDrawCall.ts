@@ -25,6 +25,7 @@ import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspe
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
+import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatrices";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import type { IDrawFilm } from "./IDrawFilm";
@@ -255,32 +256,35 @@ export async function submitDrawCall(
       render: (): void => {
         if (picture.filler) drawPicture(resolved.camera);
         else if (composites) drawBeautyOverlay(beauty, resolved.camera);
-        else if (shade === "beauty" || shade === "graphics")
-          drawPicture(resolved.camera);
-        else {
-          loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
-          loaded.shadeDraw.draw({
-            renderer,
-            webgl: true,
-            scene: scene.scene,
-            camera: resolved.camera,
-            shade,
-            depth: call.request.depth,
-            pose: call.request.pose,
-            width,
-            height,
-            ...(landmarks === undefined
-              ? {}
-              : {
-                  landmarks,
-                  onLandmarks: (
-                    states: readonly IAutoMovieWholeBodyLandmarkState[],
-                  ): void => {
-                    drawnLandmarks = states;
-                  },
-                }),
+        else
+          withFrozenSceneMatrices(scene.scene, (): void => {
+            if (shade === "beauty" || shade === "graphics")
+              drawPicture(resolved.camera);
+            else {
+              loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
+              loaded.shadeDraw.draw({
+                renderer,
+                webgl: true,
+                scene: scene.scene,
+                camera: resolved.camera,
+                shade,
+                depth: call.request.depth,
+                pose: call.request.pose,
+                width,
+                height,
+                ...(landmarks === undefined
+                  ? {}
+                  : {
+                      landmarks,
+                      onLandmarks: (
+                        states: readonly IAutoMovieWholeBodyLandmarkState[],
+                      ): void => {
+                        drawnLandmarks = states;
+                      },
+                    }),
+              });
+            }
           });
-        }
       },
       width,
       height,

@@ -12,6 +12,10 @@ const TOLERANCE: number = 1e-3;
 const LEAST: number = 6;
 /** Share of the way that a relaxing step may leave, its `newton/semi_implicit/beta_tol`. */
 const UNTAKEN: number = 1e-3;
+/** Maximum L-BFGS secant pairs retained between exact LDL^T factorizations. */
+const LBFGS_HISTORY: number = 5;
+/** Maximum consecutive lagged-factor L-BFGS steps before refreshing exact LDL^T. */
+const MAX_FACTOR_REUSE: number = 3;
 
 /**
  * Minimize the energy of one implicit Euler step after another.
@@ -95,17 +99,40 @@ export function prepareGarmentDescent(props: {
   const still: Uint8Array = new Uint8Array(count);
   for (const i of held) still[i] = 1;
   const barrier = prepareGarmentBarrier(activation);
-  const { clear, add, solve } = prepareGarmentSystem(still);
+  const { clear, add, solve, reuseSolve } = prepareGarmentSystem(still);
   const free: Float64Array = new Float64Array(size);
   const before: Float64Array = new Float64Array(size);
   const elastic: Float64Array = new Float64Array(size);
   const push: Float64Array = new Float64Array(size);
   const gradient: Float64Array = new Float64Array(size);
+  const prevX: Float64Array = new Float64Array(size);
+  const prevGrad: Float64Array = new Float64Array(size);
+  const lbfgsS: readonly Float64Array[] = Array.from({ length: LBFGS_HISTORY }, () => new Float64Array(size));
+  const lbfgsY: readonly Float64Array[] = Array.from({ length: LBFGS_HISTORY }, () => new Float64Array(size));
+  const lbfgsRho: Float64Array = new Float64Array(LBFGS_HISTORY);
+  const lbfgsAlpha: Float64Array = new Float64Array(LBFGS_HISTORY);
   const scaled: Float64Array = new Float64Array(9);
   let pairs: IGarmentPair[] = contacts.collect();
   let stiffness: { value: number; limit: number } | undefined;
   let linear: number | null = 0;
   const progress = { iterations: 0, speed: 0, share: 0 };
+
+  const addPushForce = (i: number, fx: number, fy: number, fz: number): void => {
+    if (i >= count || still[i]) return;
+    push[3 * i]! += fx;
+    push[3 * i + 1]! += fy;
+    push[3 * i + 2]! += fz;
+  };
+  const addElasticBlock = (row: number, column: number, values: Float64Array): void => {
+    for (let i: number = 0; i < 9; ++i) scaled[i] = square * values[i]!;
+    add(row, column, scaled);
+  };
+  const addBarrierBlock = (row: number, column: number, values: Float64Array): void => {
+    if (row >= count || column >= count) return;
+    const k: number = stiffness?.value ?? 0;
+    for (let i: number = 0; i < 9; ++i) scaled[i] = k * values[i]!;
+    add(row, column, scaled);
+  };
 
   /**
    * Write the gradient of every energy but the barrier's and the barrier's at unit
@@ -115,14 +142,14 @@ export function prepareGarmentDescent(props: {
   function slope(terms: readonly IGarmentTerm[]): boolean {
     if (!potential.evaluate(cloth, elastic).success) return false;
     push.fill(0);
-    barrier.differentiate(pairs, positions, (i, fx, fy, fz): void => {
-      if (i >= count || still[i]) return;
-      push[3 * i]! += fx;
-      push[3 * i + 1]! += fy;
-      push[3 * i + 2]! += fz;
-    });
-    for (let i: number = 0; i < size; ++i)
-      gradient[i] = square * elastic[i]! + masses[Math.floor(i / 3)]! * (cloth[i]! - free[i]!);
+    barrier.differentiate(pairs, positions, addPushForce);
+    for (let p: number = 0; p < count; ++p) {
+      const m: number = masses[p]!;
+      const b: number = 3 * p;
+      gradient[b] = square * elastic[b]! + m * (cloth[b]! - free[b]!);
+      gradient[b + 1] = square * elastic[b + 1]! + m * (cloth[b + 1]! - free[b + 1]!);
+      gradient[b + 2] = square * elastic[b + 2]! + m * (cloth[b + 2]! - free[b + 2]!);
+    }
     for (const term of terms) term.force(gradient);
     for (const i of held) gradient.fill(0, 3 * i, 3 * i + 3);
     if (stiffness === undefined && pairs.length > 0)
@@ -160,21 +187,18 @@ export function prepareGarmentDescent(props: {
       /** Write the Newton step over the gradient, or return null without a positive definite tangent. */
       function newton(): number | null {
         clear();
+        scaled.fill(0);
         for (let i: number = 0; i < count; ++i) {
-          scaled.fill(0);
-          for (const k of [0, 4, 8]) scaled[k] = masses[i]!;
+          const m: number = masses[i]!;
+          scaled[0] = m;
+          scaled[4] = m;
+          scaled[8] = m;
           add(i, i, scaled);
         }
         for (const term of terms) term.stiffen(add);
-        const taut: boolean = potential.tangent(cloth, (row, column, values): void => {
-          for (let i: number = 0; i < 9; ++i) scaled[i] = square * values[i]!;
-          add(row, column, scaled);
-        });
-        return taut && barrier.differentiate(pairs, positions, (): void => {}, (row, column, values): void => {
-          if (row >= count || column >= count) return;
-          for (let i: number = 0; i < 9; ++i) scaled[i] = (stiffness?.value ?? 0) * values[i]!;
-          add(row, column, scaled);
-        }) ? solve(direction) : null;
+        const tangentFn = relaxing && potential.preconditioner ? potential.preconditioner : potential.tangent;
+        const taut: boolean = tangentFn(cloth, addElasticBlock);
+        return taut && barrier.differentiate(pairs, positions, null, addBarrierBlock, count) ? solve(direction) : null;
       }
 
       let energy: number = NaN;
@@ -182,6 +206,14 @@ export function prepareGarmentDescent(props: {
       let closing: (() => boolean) | undefined;
       const record: number[] = [];
       let untaken: number = 1;
+      let hasFactor: boolean = false;
+      let prevValid: boolean = false;
+      let reuseAge: number = 0;
+      let lastAlpha: number = 1;
+      let lastFactorStiffness: number = 0;
+      let lastFactorPairs: number = 0;
+      let lbfgsCount: number = 0;
+      let lbfgsHead: number = 0;
       for (let iteration: number = 0; ; ++iteration) {
         if (iteration === steps || !slope(terms)) return false;
         if (iteration === 0) energy = total() ?? NaN;
@@ -193,11 +225,95 @@ export function prepareGarmentDescent(props: {
               gradient[3 * i]!, gradient[3 * i + 1]!, gradient[3 * i + 2]!) / (square * masses[i]!));
           if (rest(peak)) return null;
         }
-        for (let i: number = 0; i < size; ++i) direction[i] = -gradient[i]!;
-        if (!descending) {
-          linear = newton();
-          descending = linear === null;
+        if (prevValid && hasFactor) {
+          const slot: number = lbfgsHead;
+          const sBuf: Float64Array = lbfgsS[slot]!;
+          const yBuf: Float64Array = lbfgsY[slot]!;
+          let sy: number = 0;
+          let ss: number = 0;
+          let yy: number = 0;
+          for (let i: number = 0; i < size; ++i) {
+            const si: number = cloth[i]! - prevX[i]!;
+            const yi: number = gradient[i]! - prevGrad[i]!;
+            sBuf[i] = si;
+            yBuf[i] = yi;
+            sy += si * yi;
+            ss += si * si;
+            yy += yi * yi;
+          }
+          if (sy > 1e-12 * Math.sqrt(ss * yy)) {
+            lbfgsRho[slot] = 1 / sy;
+            lbfgsHead = (slot + 1) % LBFGS_HISTORY;
+            if (lbfgsCount < LBFGS_HISTORY) ++lbfgsCount;
+          }
         }
+        const curStiffness: number = stiffness?.value ?? 0;
+        const nearEnd: boolean = record.length >= 2 && Math.max(...record) <= 5 * TOLERANCE;
+        const canReuse: boolean =
+          !descending &&
+          hasFactor &&
+          reuseAge < MAX_FACTOR_REUSE &&
+          lastAlpha >= 0.5 &&
+          curStiffness === lastFactorStiffness &&
+          Math.abs(pairs.length - lastFactorPairs) <= Math.max(8, lastFactorPairs >> 5) &&
+          !nearEnd;
+        let usedReuse: boolean = false;
+        if (canReuse) {
+          for (let i: number = 0; i < size; ++i) direction[i] = -gradient[i]!;
+          for (let k: number = 0; k < lbfgsCount; ++k) {
+            const idx: number = (lbfgsHead - 1 - k + LBFGS_HISTORY) % LBFGS_HISTORY;
+            const sBuf: Float64Array = lbfgsS[idx]!;
+            const yBuf: Float64Array = lbfgsY[idx]!;
+            let sq: number = 0;
+            for (let i: number = 0; i < size; ++i) sq += sBuf[i]! * direction[i]!;
+            const ak: number = lbfgsRho[idx]! * sq;
+            lbfgsAlpha[k] = ak;
+            for (let i: number = 0; i < size; ++i) direction[i]! -= ak * yBuf[i]!;
+          }
+          if (reuseSolve(direction)) {
+            for (let k: number = lbfgsCount - 1; k >= 0; --k) {
+              const idx: number = (lbfgsHead - 1 - k + LBFGS_HISTORY) % LBFGS_HISTORY;
+              const sBuf: Float64Array = lbfgsS[idx]!;
+              const yBuf: Float64Array = lbfgsY[idx]!;
+              let yq: number = 0;
+              for (let i: number = 0; i < size; ++i) yq += yBuf[i]! * direction[i]!;
+              const coeff: number = lbfgsAlpha[k]! - lbfgsRho[idx]! * yq;
+              for (let i: number = 0; i < size; ++i) direction[i]! += coeff * sBuf[i]!;
+            }
+            for (const i of held) direction.fill(0, 3 * i, 3 * i + 3);
+            let gd: number = 0;
+            let gg: number = 0;
+            let dd: number = 0;
+            for (let i: number = 0; i < size; ++i) {
+              const gi: number = gradient[i]!;
+              const di: number = direction[i]!;
+              gd += gi * di;
+              gg += gi * gi;
+              dd += di * di;
+            }
+            if (gd < 0 && gd * gd >= 1e-4 * gg * dd) {
+              usedReuse = true;
+              ++reuseAge;
+              linear = 0;
+            }
+          }
+        }
+        if (!usedReuse) {
+          for (let i: number = 0; i < size; ++i) direction[i] = -gradient[i]!;
+          if (!descending) {
+            linear = newton();
+            descending = linear === null;
+            hasFactor = !descending;
+            reuseAge = 0;
+            lbfgsCount = 0;
+            lbfgsHead = 0;
+            lastFactorStiffness = curStiffness;
+            lastFactorPairs = pairs.length;
+          }
+        }
+        prevX.set(cloth);
+        prevGrad.set(gradient);
+        prevValid = true;
 
         before.set(cloth);
         const move = (part: number): void => {
@@ -211,9 +327,20 @@ export function prepareGarmentDescent(props: {
         let next: number | null;
         for (;;) {
           move(alpha);
-          pairs = contacts.collect();
-          next = total();
-          if ((next !== null && next <= energy) || !(alpha > 0)) break;
+          if (alpha > 0) {
+            const sum: number | null = store();
+            if (sum === null || sum > energy) {
+              alpha /= 2;
+              continue;
+            }
+            pairs = contacts.collect();
+            const near: number | null = barrier.energy(pairs, positions);
+            next = near === null ? null : sum + (stiffness?.value ?? 0) * near;
+          } else {
+            pairs = contacts.collect();
+            next = total();
+          }
+          if ((next !== null && next <= energy) || alpha <= 0) break;
           alpha /= 2;
         }
         energy = next!;
@@ -233,13 +360,21 @@ export function prepareGarmentDescent(props: {
         progress.share = alpha;
         record.push(speed);
         if (record.length > 3) record.shift();
+        lastAlpha = alpha;
         // Three Newton steps in a row must meet the tolerance. A gradient step never does.
         if (!descending && iteration >= LEAST) untaken *= 1 - alpha;
-        const done: boolean = !descending &&
+        let done: boolean = !descending &&
           ((record.length === 3 && Math.max(...record) <= TOLERANCE) || (relaxing && untaken <= UNTAKEN));
+        if (done && usedReuse) {
+          // Certify convergence with an exact fresh Newton factorization.
+          done = false;
+          hasFactor = false;
+        }
         if (alpha < 1e-8 && feasible > 1e-8) {
-          // A tiny step is expected once the Newton step itself is.
-          if (!descending && speed < TOLERANCE) record.splice(0, 3, speed, speed, speed);
+          if (usedReuse) {
+            // Reused factor stalled; refresh exact Newton before falling back to gradient.
+            hasFactor = false;
+          } else if (!descending && speed < TOLERANCE) record.splice(0, 3, speed, speed, speed);
           else descending = true;
         } else descending = false;
         if (!gate) {

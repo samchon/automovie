@@ -15,8 +15,7 @@ export function placeCamera(input: IPlacement): IAutoMovieResolvedCamera | null 
     rotation: AutoMovieGeometryQuaternion.multiply(parent.rotation, origin.rotation),
   } : origin;
   const { x, y, z, w } = frame.rotation;
-  if (![x, y, z, w, frame.position.x, frame.position.y, frame.position.z].every(Number.isFinite) ||
-    Math.hypot(x, y, z, w) === 0) return null;
+  if (Math.hypot(x, y, z, w) === 0) return null;
   const normalized: IAutoMovieResolvedCamera = { position: frame.position,
     rotation: AutoMovieGeometryQuaternion.normalize(frame.rotation) };
   const rotation: IAutoMovieQuaternion | null = aim ?

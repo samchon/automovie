@@ -9,27 +9,40 @@ import type {
 export function interruptedRecovery(
   operator: AutoMovieRecoveryOperator,
   interruption: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError>,
-): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError> & IAutoMovieRecoveryResult.IStatus<IAutoMovieRecoveryResult.Termination>;
+): Extract<
+  IAutoMovieRecoveryResult<never>,
+  IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError>
+>;
 
 export function interruptedRecovery<T>(
   operator: AutoMovieRecoveryOperator,
   interruption: IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError>,
-): Extract<IAutoMovieRecoveryResult<T>, IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>>;
+): Extract<
+  IAutoMovieRecoveryResult<T>,
+  IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>
+>;
 
 export function interruptedRecovery<T>(
   operator: AutoMovieRecoveryOperator,
   interruption: IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError>,
-): Extract<IAutoMovieRecoveryResult<T>, IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>> {
+): Extract<
+  IAutoMovieRecoveryResult<T>,
+  IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>
+> {
   if (interruption.errors.some(({ kind }): boolean => kind === "cancelled"))
     return { ...interruption, operator, type: "cancelled" };
+  if (interruption.value !== null)
+    return { ...interruption, value: interruption.value, operator, type: "partial" };
+  const undecided: IAutoMovieRecoveryError.IUndecided[] =
+    interruption.errors.filter(
+      (finding: IAutoMovieRecoveryError): finding is IAutoMovieRecoveryError.IUndecided =>
+        finding.kind === "undecided",
+    );
+  if (undecided.length > 0 && undecided.length === interruption.errors.length)
+    return { ...interruption, operator, type: "undecided", undecided };
   if (
-    interruption.value === null &&
-    interruption.errors.some((
-    { kind },
-  ): boolean => kind === "camera-budget")
+    interruption.errors.some(({ kind }): boolean => kind === "camera-budget")
   )
     return { ...interruption, operator, type: "failed" };
-  return interruption.value === null
-    ? { ...interruption, operator, type: "refused" }
-    : { ...interruption, value: interruption.value, operator, type: "partial" };
+  return { ...interruption, operator, type: "refused" };
 }

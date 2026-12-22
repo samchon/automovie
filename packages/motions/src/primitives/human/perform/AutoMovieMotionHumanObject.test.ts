@@ -5,6 +5,10 @@ import {
   AutoMovieArchetypeScissors,
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerLocation,
@@ -183,9 +187,9 @@ test("the thumb ring moves around the pivot while the finger ring remains fixed"
 /** The chain's mass, kilograms, a staged test input. */
 const CHAIN_MASS: number = 0.05;
 
-/** The cord's solver, a staged test input: a 240 Hz step under standard gravity. */
+/** The cord's solver, a staged test input: a 600 Hz step under standard gravity (CFL <= 1 at 24 links). */
 const SOLVER: IAutoMovieSoftSolver = {
-  fixedStepDuration: 1 / 240,
+  fixedStepDuration: 1 / 600,
   gravity: { x: 0, y: -9.80665, z: 0 },
   drag: 0,
   iterations: 20,
@@ -262,8 +266,18 @@ test("grip sockets turn with their own hands and worn objects follow their named
   if (!sample.success) assert.fail(JSON.stringify(sample.errors));
   const [right, left, rightHand, leftHand, head] = sample.value.performers[0]!.frames;
   assert.ok(right && left && rightHand && leftHand && head);
-  assert.deepEqual(right.world.rotation, rightHand.world.rotation);
-  assert.deepEqual(left.world.rotation, leftHand.world.rotation);
+  const gripLocal = AutoMovieGeometryRotationOperations.aimPlane(
+    { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+    { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }, 0,
+  );
+  assert.ok(AutoMovieGeometryQuaternion.angle(
+    right.world.rotation,
+    AutoMovieGeometryQuaternion.multiply(rightHand.world.rotation, gripLocal),
+  ) <= 1e-12);
+  assert.ok(AutoMovieGeometryQuaternion.angle(
+    left.world.rotation,
+    AutoMovieGeometryQuaternion.multiply(leftHand.world.rotation, gripLocal),
+  ) <= 1e-12);
   for (const [socket, near, far] of [[right, rightHand, leftHand], [left, leftHand, rightHand]] as const) {
     const offset = distance(socket.world.translation, near.world.translation);
     assert.ok(offset > REFINEMENT);

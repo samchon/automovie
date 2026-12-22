@@ -153,7 +153,7 @@ test("a rope pull takes two particles and leaves the root free", () => {
   assert.deepEqual(grips.map(({ support }) => {
     assert.equal(support.kind, "prop");
     return support.materialParticle;
-  }).sort(), [0, 4]);
+  }).sort((a, b) => (a ?? 0) - (b ?? 0)), [0, 4]);
   assert.equal(prepare(play, [AutoMovieMotionHumanObject.prop(placement)]).success, false);
 });
 
@@ -184,17 +184,19 @@ function flagFixture() {
     width: 0.755, length: 1.215, thickness: 0.00035, arealMass: 0.105,
     staffLength: 1.95, staffDiameter: 0.0275, staffMass: 0.695,
   });
+  // Place the staff origin so its grip site (y = 0.5975 m) sits in front of the right shoulder.
+  const staffFrame = { position: { x: -0.18, y: 0.65, z: 0.3 }, rotation: ROTATION };
   const staff = AutoMovieMotionHumanObject.prop({
-    id: "staff", location, frame, subject, held: { subject: "a", side: "right", site: "grip" },
+    id: "staff", location, frame: staffFrame, subject, held: { subject: "a", side: "right", site: "grip" },
   });
-  const panel = { id: "flag", location, frame, subject };
+  const panel = { id: "flag", location, frame: staffFrame, subject };
   const params: Textile.IWave = {
     flag: panel.id, staff: staff.id, side: "right", frame: at(0, 0, 0),
-    outward: { seconds: 0.25, pose: { ...frame, position: { ...frame.position, x: -0.03 } } },
-    inward: { seconds: 0.25, pose: frame },
-    settle: { seconds: 0.25, pose: { ...frame, position: { ...frame.position, z: 0.32 } } },
+    outward: { seconds: 0.25, pose: { ...staffFrame, position: { ...staffFrame.position, x: -0.21 } } },
+    inward: { seconds: 0.25, pose: staffFrame },
+    settle: { seconds: 0.25, pose: { ...staffFrame, position: { ...staffFrame.position, z: 0.32 } } },
   };
-  return { staff, panel, params };
+  return { staff, panel, params, staffFrame };
 }
 
 test("a right-hand grip alone cannot wave a missing, loose or differently mounted flag", () => {
@@ -209,7 +211,7 @@ test("a right-hand grip alone cannot wave a missing, loose or differently mounte
 });
 
 test("the waving hand retains the staff through reversal and the authored closing pose", () => {
-  const { staff, panel, params } = flagFixture();
+  const { staff, panel, params, staffFrame } = flagFixture();
   const props = [staff, AutoMovieMotionHumanObject.textile(panel, { ...GRID, staff: staff.id })];
   const reader = performance(Textile.waveFlag(params), props);
   watch(reader, "reversed", { extended: 0.25, reversed: 0.5, settled: 0.75 });
@@ -222,7 +224,7 @@ test("the waving hand retains the staff through reversal and the authored closin
   }), props);
   watch(slower, "reversed", { extended: 0.4, reversed: 0.65, settled: 0.9 });
   const moved = performance(Textile.waveFlag({
-    ...params, settle: { ...params.settle, pose: { ...frame, position: { ...frame.position, z: 0.5 } } },
+    ...params, settle: { ...params.settle, pose: { ...staffFrame, position: { ...staffFrame.position, z: 0.42 } } },
   }), props);
   assert.notDeepEqual(readPerformance(moved, 0.75).performers[0]!.frames,
     readPerformance(reader, 0.75).performers[0]!.frames);

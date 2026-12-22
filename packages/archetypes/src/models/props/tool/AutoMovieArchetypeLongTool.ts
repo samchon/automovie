@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeLongTool {
    *   middle of an axe's handle, a sling's finger loop or an atlatl's handle.
    * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
    * - `point`: the floor point under an axe's head.
-   * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft.
+   * - `upperGrip`, `lowerGrip`: a broom's or mop's two hand places on its shaft.
    * - `face`: the working end: a broom's, mop's or shovel's face down onto the
    *   ground, an axe's edge toward `+Z`, a rammer head's or handspike's lower
    *   end, or a worm's point.

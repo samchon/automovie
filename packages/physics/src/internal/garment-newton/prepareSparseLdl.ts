@@ -60,7 +60,8 @@ export function prepareSparseLdl(
       }
       for (let k: number = 0; k < n; ++k) {
         let size: number = 0;
-        for (let p: number = ap[k]!; p < ap[k + 1]!; ++p) {
+        const pEnd: number = ap[k + 1]!;
+        for (let p: number = ap[k]!; p < pEnd; ++p) {
           const b: number = ai[p]!;
           if (b === k) {
             d[k] = ax[p]!;
@@ -69,7 +70,7 @@ export function prepareSparseLdl(
           y[b] = ax[p]!;
           let at: number = b;
           let length: number = 0;
-          while (at !== -1 && at < k && !marks[at]) {
+          while (at !== -1 && at < k && marks[at] === 0) {
             marks[at] = 1;
             path[length++] = at;
             at = tree[at]!;
@@ -83,8 +84,9 @@ export function prepareSparseLdl(
           const value: number = y[c]!;
           for (let j: number = lp[c]!; j < end; ++j) y[li[j]!]! -= lx[j]! * value;
           li[end] = k;
-          lx[end] = value * inverse[c]!;
-          pivot -= value * lx[end]!;
+          const factor: number = value * inverse[c]!;
+          lx[end] = factor;
+          pivot -= value * factor;
           next[c] = end + 1;
           y[c] = 0;
           marks[c] = 0;
@@ -99,12 +101,14 @@ export function prepareSparseLdl(
     solve: (x): void => {
       for (let i: number = 0; i < n; ++i) {
         const value: number = x[i]!;
-        for (let j: number = lp[i]!; j < lp[i + 1]!; ++j) x[li[j]!]! -= lx[j]! * value;
+        const end: number = lp[i + 1]!;
+        for (let j: number = lp[i]!; j < end; ++j) x[li[j]!]! -= lx[j]! * value;
       }
       for (let i: number = 0; i < n; ++i) x[i]! *= inverse[i]!;
       for (let i: number = n - 1; i >= 0; --i) {
         let value: number = x[i]!;
-        for (let j: number = lp[i]!; j < lp[i + 1]!; ++j) value -= lx[j]! * x[li[j]!]!;
+        const end: number = lp[i + 1]!;
+        for (let j: number = lp[i]!; j < end; ++j) value -= lx[j]! * x[li[j]!]!;
         x[i] = value;
       }
     },

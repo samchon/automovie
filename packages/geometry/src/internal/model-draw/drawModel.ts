@@ -54,7 +54,7 @@ export function drawModel(
   const activeInputs: Set<string> = new Set();
   for (const [key, source] of Object.entries(draw.wearer ?? {}).sort(compare)) {
     const value = source && measured?.[source];
-    if (!source || !value || !(value > 0 && Number.isFinite(value)))
+    if (!source || !value || value <= 0)
       refuse(["wearer", key], "Missing positive wearer measurement.");
     else if (draw.units[key] !== (source === "mass" ? "kg" : "m"))
       refuse(["wearer", key], "Wrong unit for wearer measurement.");
@@ -172,13 +172,14 @@ export function drawModel(
           : low + Math.ceil((high - low) / 2);
         else {
           const sum: number = low + high;
-          value = Number.isFinite(sum) ? sum / 2 : low / 2 + high / 2;
+          // Sum of large like-sign bounds can overflow to Infinity.
+          value = Math.abs(sum) === Infinity ? low / 2 + high / 2 : sum / 2;
         }
       } else if (low !== high) {
         const u: number = random("dimension", name);
         value = band.whole ? low + Math.floor(u * (high - low + 1)) : low + u * (high - low);
       }
-      if (!(value >= low && value <= high)) throw new RangeError("Nonrepresentable measurement");
+      if (value < low || value > high) throw new RangeError("Nonrepresentable measurement");
       values.set(name, value);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -236,7 +237,8 @@ export function drawModel(
     let total: number = 0;
     for (const [name, factor] of terms)
       if (factor) total += factor * values.get(name)!;
-    if (!(Number.isFinite(total) && total >= (row.minimum ?? -Infinity) && total <= (row.maximum ?? Infinity)))
+    // Weighted sum of dimensions can overflow to Infinity.
+    if (Math.abs(total) === Infinity || total < (row.minimum ?? -Infinity) || total > (row.maximum ?? Infinity))
       refuse(["constraints", index], row.reason);
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: {
@@ -269,7 +271,8 @@ export function drawModel(
           if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
           return resolve(q.dimension);
         });
-      if (!Number.isFinite(result.value)) throw new RangeError(`Nonfinite dimension ${name}`);
+      // Law or arithmetic evaluation can overflow to Infinity.
+      if (Math.abs(result.value) === Infinity) throw new RangeError(`Nonfinite dimension ${name}`);
       if (result.unit !== undefined && result.unit !== unit) throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
       if ("source" in law) figures.set(name, law.source);

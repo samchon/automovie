@@ -113,10 +113,10 @@ export function bearingPose(
     ];
     const choices: IArmChoice[] = [];
     let failure: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
-    // The station fixes the palm normal. Try the proximal projection
-    // first, followed by its perpendiculars and reversed tangent, with a
-    // downward-forward elbow hint if the resting bend collides.
-    for (const spin of [0, 90, -90, 180]) {
+    // The station fixes the palm normal. Seed alignBearing with the proximal
+    // tangent branch first and its reversed branch second; alignBearing then
+    // optimizes the continuous arm, trunk and torso yaw/pitch/roll jointly.
+    for (const spin of [0, 180]) {
       const goal = wrist({ position: target.position, rotation: Q.multiply(spinTurn(spin), aligned) });
       for (const bend of bends) {
         const fitted = fit(owner.root, owner.pose, owner.bones, {
@@ -165,64 +165,53 @@ export function bearingPose(
   }
   let bestFailure: IAutoMovieResult<{ bearer: IHeld; borne: IHeld }, IAutoMovieCompilerFinding, null> | undefined;
   let bestDepth = Infinity;
-  // Prefer the authored bearing heading first. If that orientation traps the
-  // borne torso across the bearer's neck or arm, test draped yaw offsets around
-  // the exact pinned anchor with fresh arm seeds.
-  for (const yawOffset of [0, -60, -90, 60, 90]) {
-    const turn = Q.prepareAxisAngle(up)(key.turn + yawOffset);
-    const rotation = Q.multiply(base.rotation, Q.multiply(turn, tip));
-    const root = { rotation, position: V.subtract(center, Q.rotateVector(rotation, socket.position)) };
-    const secondBody = { ...borne, pose, root, bones: skeleton };
-    const branches: IArmChoice[][] = [];
-    let failedReach: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
-    for (const spec of holds) {
-      const owner = spec.owner === 0 ? firstBody : secondBody;
-      const other = spec.owner === 0 ? secondBody : firstBody;
-      const list = candidates(owner, other, spec.side, spec.region);
-      if (!list.success) {
-        failedReach = { success: false, value: null, errors: list.errors };
-        break;
-      }
-      branches.push(list.value);
+  // Start from the authored bearing heading; alignBearing optimizes continuous
+  // pitch, roll, yaw and arm/trunk joints jointly over both bodies.
+  const turn = Q.prepareAxisAngle(up)(key.turn);
+  const rotation = Q.multiply(base.rotation, Q.multiply(turn, tip));
+  const root = { rotation, position: V.subtract(center, Q.rotateVector(rotation, socket.position)) };
+  const secondBody = { ...borne, pose, root, bones: skeleton };
+  const branches: IArmChoice[][] = [];
+  for (const spec of holds) {
+    const owner = spec.owner === 0 ? firstBody : secondBody;
+    const other = spec.owner === 0 ? secondBody : firstBody;
+    const list = candidates(owner, other, spec.side, spec.region);
+    if (!list.success) return { success: false, value: null, errors: list.errors };
+    branches.push(list.value);
+  }
+  const totalAttempts = holds.length ? branches.reduce((n, list) => n * list.length, 1) : 1;
+  const tried: number[] = holds.map(() => 0);
+  for (let attempt = 0; attempt < totalAttempts; ++attempt) {
+    let rem = attempt;
+    for (let h = 0; h < holds.length; ++h) {
+      const len = branches[h]!.length;
+      tried[h] = rem % len;
+      rem = Math.floor(rem / len);
     }
-    if (failedReach) {
-      if (!bestFailure) bestFailure = failedReach;
-      continue;
+    const bodies: [typeof firstBody, typeof secondBody] = [
+      { ...firstBody, pose: { ...firstBody.pose, joints: [...firstBody.pose.joints] } },
+      { ...secondBody, pose: { ...secondBody.pose, joints: [...secondBody.pose.joints] } },
+    ];
+    for (const [h, spec] of holds.entries()) {
+      const body = bodies[spec.owner];
+      const choice = branches[h]![tried[h]!]!;
+      const merged = new Map(body.pose.joints.map((j) => [j.bone, j]));
+      const prefix = spec.side;
+      for (const j of choice.pose.joints)
+        if (j.bone.startsWith(prefix)) merged.set(j.bone, j);
+      const nextPose: IAutoMoviePose = { ...body.pose, joints: [...merged.values()] };
+      body.pose = nextPose;
+      body.bones = body.rig.resolve!(nextPose);
     }
-    const maxAttempts = holds.length ? Math.min(4, branches.reduce((n, list) => n * list.length, 1)) : 1;
-    const tried: number[] = holds.map(() => 0);
-    for (let attempt = 0; attempt < maxAttempts; ++attempt) {
-      let rem = attempt;
-      for (let h = 0; h < holds.length; ++h) {
-        const len = branches[h]!.length;
-        tried[h] = rem % len;
-        rem = Math.floor(rem / len);
-      }
-      const bodies: [typeof firstBody, typeof secondBody] = [
-        { ...firstBody, pose: { ...firstBody.pose, joints: [...firstBody.pose.joints] } },
-        { ...secondBody, pose: { ...secondBody.pose, joints: [...secondBody.pose.joints] } },
-      ];
-      for (const [h, spec] of holds.entries()) {
-        const body = bodies[spec.owner];
-        const choice = branches[h]![tried[h]!]!;
-        const merged = new Map(body.pose.joints.map((j) => [j.bone, j]));
-        const prefix = spec.side;
-        for (const j of choice.pose.joints)
-          if (j.bone.startsWith(prefix)) merged.set(j.bone, j);
-        const nextPose: IAutoMoviePose = { ...body.pose, joints: [...merged.values()] };
-        body.pose = nextPose;
-        body.bones = body.rig.resolve!(nextPose);
-      }
-      const aligned = alignBearing(bodies[0], bodies[1], key);
-      if (aligned.success) {
-        for (const contact of planned) contacts.push(contact);
-        return aligned;
-      }
-      const metric = typeof aligned.errors[0]?.value === "number" ? aligned.errors[0].value : Infinity;
-      if (!bestFailure || metric < bestDepth) {
-        bestFailure = aligned;
-        bestDepth = metric;
-      }
+    const aligned = alignBearing(bodies[0], bodies[1], key);
+    if (aligned.success) {
+      for (const contact of planned) contacts.push(contact);
+      return aligned;
+    }
+    const metric = aligned.errors[0]?.witness?.measured ?? Infinity;
+    if (!bestFailure || metric < bestDepth) {
+      bestFailure = aligned;
+      bestDepth = metric;
     }
   }
   return bestFailure!;

@@ -64,7 +64,7 @@ export function bindHumanBodyCorrectives(
   }
 
   const { joints, folds, rows, network }: IHumanBodyCorrectiveTemplate =
-    readHumanBodyCorrectiveTemplate();
+    readHumanBodyCorrectiveTemplate(registration.template);
   const fitted: IAutoMovieQuaternion[] = fitHumanTemplateJoints(
     joints,
     rows,
@@ -104,30 +104,79 @@ export function bindHumanBodyCorrectives(
   const reached: Uint8Array = new Uint8Array(rows.starts.length - 1);
   for (let k: number = 0; k < output.columns.length; k += 3)
     reached[output.columns[k]! / 3] = 1;
+  const templateIndices = registration.template.indices;
+  const templateTriCount: number = (templateIndices.length / 3) | 0;
+  const triReached: Uint8Array = new Uint8Array(templateTriCount);
+  for (let t: number = 0; t < templateTriCount; ++t) {
+    const o: number = 3 * t;
+    if (
+      reached[templateIndices[o]!] === 1 ||
+      reached[templateIndices[o + 1]!] === 1 ||
+      reached[templateIndices[o + 2]!] === 1
+    )
+      triReached[t] = 1;
+  }
   const nearest: IHumanTongueLiningQuery.INearest = {
     triangle: 0,
     point: new Float64Array(3),
   };
   const corner: Int32Array = new Int32Array(3);
   const share: Float64Array = new Float64Array(3);
-  const moved: number[] = [];
-  const corners: number[] = [];
-  const shares: number[] = [];
+  const vertexCount: number = Math.ceil(positions.length / 3);
+  const movedBuf: Uint32Array = new Uint32Array(vertexCount);
+  const cornersBuf: Uint16Array = new Uint16Array(3 * vertexCount);
+  const sharesBuf: Float32Array = new Float32Array(3 * vertexCount);
+  let movedCount: number = 0;
   const spacing2: number = meanSquaredEdge(registration);
+  const precomputed = registration.nearest;
+  const preTriangles = precomputed?.triangles;
+  const prePoints = precomputed?.points;
+  const preDistances = precomputed?.distances;
+  const preLen: number = preTriangles?.length ?? 0;
+  const surface = registration.surface;
+  const queryReached = surface.prepareReachedQuery?.(triReached);
+  const templatePositions = registration.positions;
   for (let v: number = 0; 3 * v < positions.length; ++v) {
-    const distance: number = registration.surface.queryWithin(
-      positions[3 * v]!,
-      positions[3 * v + 1]!,
-      positions[3 * v + 2]!,
-      Infinity,
-      undefined,
-      nearest,
-    );
-    for (let k: number = 0; k < 3; ++k)
-      corner[k] = registration.template.indices[3 * nearest.triangle + k]!;
-    if (corner.every((c: number): boolean => reached[c] === 0)) continue;
+    const cachedTri: number = v < preLen ? preTriangles![v]! : -1;
+    let distance: number;
+    if (cachedTri >= 0) {
+      if (triReached[cachedTri] === 0) continue;
+      distance = preDistances![v]!;
+      nearest.triangle = cachedTri;
+      const o: number = 3 * v;
+      nearest.point[0] = prePoints![o]!;
+      nearest.point[1] = prePoints![o + 1]!;
+      nearest.point[2] = prePoints![o + 2]!;
+    } else if (queryReached !== undefined) {
+      const o: number = 3 * v;
+      distance = queryReached(
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
+        nearest,
+      );
+      if (distance === Infinity) continue;
+    } else {
+      const o: number = 3 * v;
+      distance = surface.queryWithin(
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
+        Infinity,
+        undefined,
+        nearest,
+      );
+      if (triReached[nearest.triangle] === 0) continue;
+    }
+    const tOff: number = 3 * nearest.triangle;
+    const c0: number = templateIndices[tOff]!;
+    const c1: number = templateIndices[tOff + 1]!;
+    const c2: number = templateIndices[tOff + 2]!;
+    corner[0] = c0;
+    corner[1] = c1;
+    corner[2] = c2;
     shareHumanTemplateTriangle(
-      registration.positions,
+      templatePositions,
       corner,
       nearest.point,
       share,
@@ -137,15 +186,20 @@ export function bindHumanBodyCorrectives(
       65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v, corner, share) ?? 1),
     );
     if (total === 0) continue;
-    moved.push(v);
-    corners.push(...corner);
+    const outIdx: number = movedCount++;
+    const out3: number = 3 * outIdx;
+    movedBuf[outIdx] = v;
+    cornersBuf[out3] = c0;
+    cornersBuf[out3 + 1] = c1;
+    cornersBuf[out3 + 2] = c2;
     const second: number = Math.round(total * share[1]!);
     const third: number = Math.min(
       Math.round(total * share[2]!),
       total - second,
     );
-    for (const part of [total - second - third, second, third])
-      shares.push(part / 65_535);
+    sharesBuf[out3] = (total - second - third) / 65_535;
+    sharesBuf[out3 + 1] = second / 65_535;
+    sharesBuf[out3 + 2] = third / 65_535;
   }
 
   return {
@@ -185,9 +239,9 @@ export function bindHumanBodyCorrectives(
       );
       return [x, y, z, w];
     }),
-    moved: Uint32Array.from(moved),
-    corners: Uint16Array.from(corners),
-    shares: Float32Array.from(shares),
+    moved: movedBuf.slice(0, movedCount),
+    corners: cornersBuf.slice(0, 3 * movedCount),
+    shares: sharesBuf.slice(0, 3 * movedCount),
   };
 }
 
@@ -195,13 +249,37 @@ export function bindHumanBodyCorrectives(
 function meanSquaredEdge(registration: IHumanBodyTemplateRegistration): number {
   const { positions, template: { indices } } = registration;
   let sum: number = 0;
-  for (let i: number = 0; i < indices.length; ++i) {
+  for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
-    const b: number = 3 * indices[i % 3 === 2 ? i - 2 : i + 1]!;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const delta: number = positions[a + axis]! - positions[b + axis]!;
-      sum += delta * delta;
-    }
+    const b: number = 3 * indices[i + 1]!;
+    const c: number = 3 * indices[i + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const bx: number = positions[b]!;
+    const by: number = positions[b + 1]!;
+    const bz: number = positions[b + 2]!;
+    const cx: number = positions[c]!;
+    const cy: number = positions[c + 1]!;
+    const cz: number = positions[c + 2]!;
+    const d0x: number = ax - bx;
+    const d0y: number = ay - by;
+    const d0z: number = az - bz;
+    sum += d0x * d0x;
+    sum += d0y * d0y;
+    sum += d0z * d0z;
+    const d1x: number = bx - cx;
+    const d1y: number = by - cy;
+    const d1z: number = bz - cz;
+    sum += d1x * d1x;
+    sum += d1y * d1y;
+    sum += d1z * d1z;
+    const d2x: number = cx - ax;
+    const d2y: number = cy - ay;
+    const d2z: number = cz - az;
+    sum += d2x * d2x;
+    sum += d2y * d2y;
+    sum += d2z * d2z;
   }
   return sum / indices.length;
 }

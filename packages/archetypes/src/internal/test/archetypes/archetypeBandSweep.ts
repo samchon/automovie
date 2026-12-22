@@ -41,7 +41,7 @@ export namespace archetypeBandSweep {
     for (const { row, low, high } of measured) {
       const slack: number =
         row.tolerance ?? 1e-9 * Math.max(1, Math.abs(row.maximum));
-      if (!(low >= row.minimum - slack && high <= row.maximum + slack))
+      if (low < row.minimum - slack || high > row.maximum + slack)
         findings.push(
           `${row.name}: measured ${low} to ${high}, outside ${row.minimum} to ${row.maximum} (${row.source})`,
         );

@@ -82,12 +82,11 @@ function createScratch(capacity: number): IScoreScratch {
   };
 }
 
-let sharedScratch: IScoreScratch = createScratch(32);
-let sharedBusy: boolean = false;
-
 const HALF_DEG2RAD: number = DEG2RAD * 0.5;
 const ONE_MINUS_GAMMA: number = 1 - GAMMA;
 const ERROR_FLOOR: number = 4 * Number.MIN_VALUE;
+/** Sentinel value for an unoccupied angle cache or box-bound slot. */
+const UNSET_ANGLE: number = Infinity;
 /**
  * Rank the analytic box projector's admitted candidates under the
  * normalized-dot, summation-error and nearest-reference tie policy. The query
@@ -110,6 +109,8 @@ export function prepareJointProjectionScores(
   ) => void,
   basis?: IAutoMovieJointAxes,
 ): IJointProjectionScorer {
+  let sharedScratch: IScoreScratch = createScratch(32);
+  let sharedBusy: boolean = false;
   const slot0: 0 | 1 | 2 = axisSlot(mobile[0]!);
   const frame0: IAutoMovieAxisFrame | undefined =
     slot0 === 0
@@ -277,35 +278,35 @@ export function prepareJointProjectionScores(
   function ensureTrigCache(): Float64Array {
     if (trigCache === undefined) {
       trigCache = new Float64Array(45);
-      trigCache[0] = NaN;
-      trigCache[5] = NaN;
-      trigCache[10] = NaN;
-      trigCache[15] = NaN;
-      trigCache[20] = NaN;
-      trigCache[25] = NaN;
-      trigCache[30] = NaN;
-      trigCache[35] = NaN;
-      trigCache[40] = NaN;
+      trigCache[0] = UNSET_ANGLE;
+      trigCache[5] = UNSET_ANGLE;
+      trigCache[10] = UNSET_ANGLE;
+      trigCache[15] = UNSET_ANGLE;
+      trigCache[20] = UNSET_ANGLE;
+      trigCache[25] = UNSET_ANGLE;
+      trigCache[30] = UNSET_ANGLE;
+      trigCache[35] = UNSET_ANGLE;
+      trigCache[40] = UNSET_ANGLE;
     }
     return trigCache;
   }
 
   // Cached rig-angle box endpoints per composition axis for pinning slots A/B,
   // plus precomputed half-angle cos/sin for mobile axes 0 and 1 (bilinear screen).
-  let b1Min: number = NaN;
-  let b1Max: number = NaN;
-  let b2Min: number = NaN;
-  let b2Max: number = NaN;
-  let b3Min: number = NaN;
-  let b3Max: number = NaN;
-  let m0Min: number = NaN;
-  let m0Max: number = NaN;
+  let b1Min: number = UNSET_ANGLE;
+  let b1Max: number = UNSET_ANGLE;
+  let b2Min: number = UNSET_ANGLE;
+  let b2Max: number = UNSET_ANGLE;
+  let b3Min: number = UNSET_ANGLE;
+  let b3Max: number = UNSET_ANGLE;
+  let m0Min: number = UNSET_ANGLE;
+  let m0Max: number = UNSET_ANGLE;
   let m0MinCos: number = 1;
   let m0MinSin: number = 0;
   let m0MaxCos: number = 1;
   let m0MaxSin: number = 0;
-  let m1Min: number = NaN;
-  let m1Max: number = NaN;
+  let m1Min: number = UNSET_ANGLE;
+  let m1Max: number = UNSET_ANGLE;
   let m1MinCos: number = 1;
   let m1MinSin: number = 0;
   let m1MaxCos: number = 1;
@@ -367,22 +368,22 @@ export function prepareJointProjectionScores(
 
       if (hasBasis) {
         const rfMin: number = cachedFNull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedFMin, hasFFrame, fNeutral, fSign);
         const rfMax: number = cachedFNull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedFMax, hasFFrame, fNeutral, fSign);
         const raMin: number = cachedANull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedAMin, hasAFrame, aNeutral, aSign);
         const raMax: number = cachedANull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedAMax, hasAFrame, aNeutral, aSign);
         const rtMin: number = cachedTNull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedTMin, hasTFrame, tNeutral, tSign);
         const rtMax: number = cachedTNull
-          ? NaN
+          ? UNSET_ANGLE
           : toRigBound(cachedTMax, hasTFrame, tNeutral, tSign);
         b1Min = order === 0 ? rfMin : order === 1 ? raMin : rtMin;
         b1Max = order === 0 ? rfMax : order === 1 ? raMax : rtMax;
@@ -395,11 +396,11 @@ export function prepareJointProjectionScores(
         const r0b: number = slot0 === 0 ? rfMax : slot0 === 1 ? raMax : rtMax;
         m0Min = r0a <= r0b ? r0a : r0b;
         m0Max = r0a <= r0b ? r0b : r0a;
-        if (Number.isFinite(m0Min)) {
+        if (m0Min !== UNSET_ANGLE) {
           m0MinCos = Math.cos(m0Min * HALF_DEG2RAD);
           m0MinSin = Math.sin(m0Min * HALF_DEG2RAD);
         }
-        if (Number.isFinite(m0Max)) {
+        if (m0Max !== UNSET_ANGLE) {
           m0MaxCos = Math.cos(m0Max * HALF_DEG2RAD);
           m0MaxSin = Math.sin(m0Max * HALF_DEG2RAD);
         }
@@ -408,11 +409,11 @@ export function prepareJointProjectionScores(
           const r1b: number = slot1 === 0 ? rfMax : slot1 === 1 ? raMax : rtMax;
           m1Min = r1a <= r1b ? r1a : r1b;
           m1Max = r1a <= r1b ? r1b : r1a;
-          if (Number.isFinite(m1Min)) {
+          if (m1Min !== UNSET_ANGLE) {
             m1MinCos = Math.cos(m1Min * HALF_DEG2RAD);
             m1MinSin = Math.sin(m1Min * HALF_DEG2RAD);
           }
-          if (Number.isFinite(m1Max)) {
+          if (m1Max !== UNSET_ANGLE) {
             m1MaxCos = Math.cos(m1Max * HALF_DEG2RAD);
             m1MaxSin = Math.sin(m1Max * HALF_DEG2RAD);
           }
@@ -495,9 +496,9 @@ export function prepareJointProjectionScores(
             q1w = Math.cos(h1);
             const slotOff: number = isRef
               ? 10
-              : deg1 === b1Min || Number.isNaN(tc[0]!)
+              : deg1 === b1Min || tc[0] === UNSET_ANGLE
                 ? 0
-                : deg1 === b1Max || Number.isNaN(tc[5]!)
+                : deg1 === b1Max || tc[5] === UNSET_ANGLE
                   ? 5
                   : -1;
             if (slotOff >= 0) {
@@ -551,9 +552,9 @@ export function prepareJointProjectionScores(
               q2w = Math.cos(h2);
               const slotOff: number = isRef
                 ? 25
-                : deg2 === b2Min || Number.isNaN(tc[15]!)
+                : deg2 === b2Min || tc[15] === UNSET_ANGLE
                   ? 15
-                  : deg2 === b2Max || Number.isNaN(tc[20]!)
+                  : deg2 === b2Max || tc[20] === UNSET_ANGLE
                     ? 20
                     : -1;
               if (slotOff >= 0) {
@@ -595,9 +596,9 @@ export function prepareJointProjectionScores(
               q3w = Math.cos(h3);
               const slotOff: number = isRef
                 ? 40
-                : deg3 === b3Min || Number.isNaN(tc[30]!)
+                : deg3 === b3Min || tc[30] === UNSET_ANGLE
                   ? 30
-                  : deg3 === b3Max || Number.isNaN(tc[35]!)
+                  : deg3 === b3Max || tc[35] === UNSET_ANGLE
                     ? 35
                     : -1;
               if (slotOff >= 0) {
@@ -1256,7 +1257,7 @@ export function prepareJointProjectionScores(
           let maxVal: number = -1;
           let maxErr: number = 0;
 
-          if (!(refApprox < cutoff)) {
+          if (refApprox >= cutoff) {
             maxVal = composeAndScoreIntoSlot(
               buf,
               0,
@@ -1749,9 +1750,7 @@ export function prepareJointProjectionScores(
 const SCREEN_MARGIN: number = 1e-9;
 
 function sameDouble(a: number, b: number): boolean {
-  return a === b
-    ? a !== 0 || 1 / a === 1 / b
-    : Number.isNaN(a) && Number.isNaN(b);
+  return a === b && (a !== 0 || 1 / a === 1 / b);
 }
 
 function toRigBound(

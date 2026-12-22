@@ -20,7 +20,7 @@ export function revolveProfile(
   { profile, segments }: IAutoMovieRevolveProfile.IProps,
   budget: IFormBudget,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
-  if (!(Number.isSafeInteger(segments) && segments >= 3))
+  if (!Number.isSafeInteger(segments) || segments < 3)
     return refuseGeometry("surface", "Revolution requires at least three whole sectors.", {
       path: "$input.segments", value: segments,
     });
@@ -32,7 +32,7 @@ export function revolveProfile(
   let triangles: number = 0;
   for (const [i, point] of profile.entries()) {
     const previous: IAutoMovieProfilePoint | undefined = profile[i - 1];
-    if (!(point.x >= 0 && point.x <= Number.MAX_VALUE && Math.abs(point.y) <= Number.MAX_VALUE) || (previous && previous.x === point.x &&
+    if (point.x < 0 || (previous && previous.x === point.x &&
       (point.x === 0 || previous.y === point.y)))
       return refuseGeometry("surface", "Meridian radii must be nonnegative and each edge must sweep a surface.", {
         path: `$input.profile[${i}]`, value: point,

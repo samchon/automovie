@@ -14,12 +14,14 @@ export const BIBI_BLOCK = {
   /**
    * Sports design for 30% extension across both girths with a band 5%
    * shorter than the hem. Retain the block's minimum armhole depth
-   * and deepest ribbing (`waistband.mjs` 56-65 and `cuff.mjs` 16, 34-39).
+   * and deepest ribbing (`waistband.mjs` 56-65 and `cuff.mjs` 16, 34-39),
+   * tapering the underbust hem directly toward the ribcage waist width.
    */
   close: {
     girth: { chest: 1 / 1.3, waist: 1 / 1.3 },
     underarm: 1 + 0.1,
     waist: 0.5,
+    underbustChestShare: 0.3,
     band: { height: 0.15, length: 0.95 },
   },
 

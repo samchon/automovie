@@ -4,11 +4,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
-
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";

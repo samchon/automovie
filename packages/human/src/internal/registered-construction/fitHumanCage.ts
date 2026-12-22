@@ -51,7 +51,7 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
             const b = points[(i + 1) % points.length]!;
             measure += Math.hypot(b[0] - a[0], b[1] - a[1]);
           }
-        if (!(measure > 0 && target > 0)) throw new RangeError(`Collapsed ${name} tape`);
+        if (measure <= 0 || target <= 0) throw new RangeError(`Collapsed ${name} tape`);
         const error: number = Math.abs(measure - target);
         if (error <= 1) continue;
         if (error > worst) {

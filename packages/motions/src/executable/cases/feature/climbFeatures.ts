@@ -48,7 +48,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
   const barProp = () => rim(stage.bar ?? DEFAULT_GYM_BAR);
   const stayEntry = () => stage.stay ?? DEFAULT_STAY;
   const startHang = () => hung(stayEntry());
-  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip });
+  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip, width: stayEntry().width });
   return [
     {
       name: "climb-ledge-hang",
@@ -135,7 +135,15 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
         location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 136, column: 9 },
-        ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12 }),
+        ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({
+          ladder: "ladder",
+          rungs: 3,
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
+          grips: "rungs",
+          seconds: 12,
+        }),
       }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
@@ -193,6 +201,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           ladder: "ladder",
           rungs: 3,
           landing: { prop: "deck", point: "top" },
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
+          grips: "rungs",
           seconds: 16,
         }),
       }),
@@ -567,6 +579,7 @@ function ledge(): IAutoMovieMotionPerformance.IProp {
       position: { x: 0, y: 0.5, z: 0.4 },
       rotation: IDENTITY,
     },
+    fixed: true,
     points: {
       top: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
     },
@@ -710,7 +723,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 const DEFAULT_GYM_BAR: barFeatures.GymBar = {
   location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 716, column: 3 },
   kind: "gym",
-  height: 2.2,
+  height: 2.07,
   length: 1.15,
   diameter: 0.031,
   upright: 0.03,
@@ -719,12 +732,13 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
-  mount: { reach: 0.6, lift: 0.6 },
+  width: 0.6,
+  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
   out: 0.8,
-  back: 0.8,
-  shoulder: 45,
+  back: 0.7,
+  shoulder: 135,
   elbow: 110,
-  spread: 30,
+  spread: 45,
 };
 
 const DEFAULT_LADDER: NonNullable<IClimbStage["ladder"]> = {

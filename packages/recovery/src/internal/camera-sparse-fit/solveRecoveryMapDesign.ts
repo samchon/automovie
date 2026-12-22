@@ -43,40 +43,38 @@ export function solveRecoveryMapDesign(
     orthogonalityTolerance: 1e-12,
   };
   let gradient: number = 0;
-  for (let column: number = 0; column < width; column++)
-    gradient = Math.max(
-      gradient,
-      Math.abs(
-        rows.reduce(
-          (sum: number, row: number[], at: number): number =>
-            sum + row[column]! * right[at]!,
-          0,
-        ),
-      ),
-    );
+  const rowCount: number = rows.length;
+  for (let column: number = 0; column < width; column++) {
+    let sum: number = 0;
+    for (let at: number = 0; at < rowCount; at++)
+      sum += rows[at]![column]! * right[at]!;
+    const absSum: number = Math.abs(sum);
+    if (absSum > gradient) gradient = absSum;
+  }
   const augmented: number[][] = solveRows.slice();
-  if (damping > 0)
-    for (let row: number = 0; row < width; row++)
-      augmented.push(
-        Array.from({ length: width }, (_: unknown, at: number): number =>
-          at === row ? Math.sqrt(damping) : 0,
-        ),
-      );
+  if (damping > 0) {
+    const rootDamping: number = Math.sqrt(damping);
+    for (let row: number = 0; row < width; row++) {
+      const diag: number[] = new Array<number>(width).fill(0);
+      diag[row] = rootDamping;
+      augmented.push(diag);
+    }
+  }
   const factors: IAutoMovieSingularDecomposition =
     damping === 0
       ? rank
       : AutoMovieGeometryMath.decomposeSingularMatrix(augmented, options);
   const step: number[] = new Array<number>(width).fill(0);
+  const solveRightLen: number = solveRight.length;
   for (let component: number = 0; component < width; component++) {
-    const coefficient: number =
-      solveRight.reduce(
-        (sum: number, value: number, at: number): number =>
-          sum + factors.leftColumns[component]![at]! * value,
-        0,
-      ) / factors.singularValues[component]!;
+    const leftCol: readonly number[] = factors.leftColumns[component]!;
+    let dot: number = 0;
+    for (let at: number = 0; at < solveRightLen; at++)
+      dot += leftCol[at]! * solveRight[at]!;
+    const coefficient: number = dot / factors.singularValues[component]!;
+    const rightCol: readonly number[] = factors.rightColumns[component]!;
     for (let at: number = 0; at < width; at++)
-      step[at] +=
-        (coefficient * factors.rightColumns[component]![at]!) / scales[at]!;
+      step[at] = step[at]! + (coefficient * rightCol[at]!) / scales[at]!;
   }
   return { step, designRatio, gradient };
 }

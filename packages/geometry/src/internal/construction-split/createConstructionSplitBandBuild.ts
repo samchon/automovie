@@ -12,6 +12,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
@@ -23,6 +24,7 @@ const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 export function createConstructionSplitBandBuild(
   input: IAutoMovieConstructionSplitBand.IInput,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
+  railPoint?: IPreparedConstructionSkinCut["pointAt"],
 ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand, IAutoMovieGeometryError, null> {
   const n: number = input.count;
   const m: number = n / 2;
@@ -255,6 +257,7 @@ export function createConstructionSplitBandBuild(
       "common",
       [],
       trace,
+      railPoint,
     );
   return !made.success
     ? made

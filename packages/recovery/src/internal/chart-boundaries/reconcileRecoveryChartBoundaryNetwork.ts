@@ -19,7 +19,11 @@ import {
  */
 export function reconcileRecoveryChartBoundaryNetwork(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
-): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<
+  IAutoMovieRecoveryChartBoundaryNetwork.IResult,
+  IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+  null
+> {
   const registered: ReturnType<typeof createRecoveryChartBoundaryNetworkRegistry> = createRecoveryChartBoundaryNetworkRegistry(
     input,
   );

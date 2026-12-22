@@ -16,7 +16,7 @@ type Pull = Pick<AutoMovieMotionHumanBar.IPullUp, "shoulder" | "elbow" | "spread
 
 interface IBarStage {
   gym?: barFeatures.GymBar;
-  parallel?: Extract<AutoMovieArchetypeParallelBars.IParams, { kind: "parallelBars" }> & { seed?: number };
+  parallel?: AutoMovieArchetypeParallelBars.IParams & { seed?: number };
   overhand?: Cycle & Pull;
   underhand?: Cycle & Pull;
   hanging?: Cycle & { knee: number };
@@ -47,7 +47,10 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
           location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 51, column: 11 },
-          ...AutoMovieMotionHumanBar.pullUp({ ...(stage[grip] ?? DEFAULT_PULL), bar: BAR, count: 2, grip }),
+          ...AutoMovieMotionHumanBar.pullUp({
+            ...(stage[grip] ?? (grip === "underhand" ? DEFAULT_UNDERHAND_PULL : DEFAULT_PULL)),
+            bar: BAR, count: 2, grip, width,
+          }),
         });
       },
       promises: [
@@ -90,7 +93,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangingKneeRaise",
           location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 94, column: 11 },
-          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, count: 2 }),
+          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, width: 0.6, count: 2 }),
         });
       },
       promises: [
@@ -218,7 +221,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 };
 
 export namespace barFeatures {
-  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
+  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip" | "width">;
   export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
 
   export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
@@ -235,7 +238,7 @@ export namespace barFeatures {
 const DEFAULT_GYM_BAR: barFeatures.GymBar = {
   location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 235, column: 3 },
   kind: "gym",
-  height: 2.2,
+  height: 2.07,
   length: 1.15,
   diameter: 0.031,
   upright: 0.03,
@@ -244,35 +247,47 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 
 const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
   location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 245, column: 3 },
-  kind: "parallelBars",
-  spacing: 0.5,
+  kind: "dipStation",
+  spacing: 0.55,
   upright: 0.025,
-  mass: 150,
+  mass: 30,
+  height: 1.05,
+  diameter: 0.04,
+  length: 0.6,
+  posts: 0.4,
   seed: 1,
 };
 
 const DEFAULT_CYCLE: Cycle = {
-  mount: { reach: 0.6, lift: 0.6 },
+  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
   out: 0.8,
-  back: 0.8,
-  exit: { land: 0.5, release: 0.4 },
+  back: 0.7,
+  exit: { land: 0.4, release: 0.3, elevation: 20 },
 };
 
 const DEFAULT_PULL: Cycle & Pull = {
   ...DEFAULT_CYCLE,
-  shoulder: 45,
+  shoulder: 135,
   elbow: 110,
-  spread: 30,
+  spread: 45,
+};
+
+const DEFAULT_UNDERHAND_PULL: Cycle & Pull = {
+  ...DEFAULT_CYCLE,
+  shoulder: 135,
+  elbow: 110,
+  spread: 20,
 };
 
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
-  mount: { reach: 0.6, lift: 0.6 },
+  width: 0.6,
+  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
   out: 0.8,
-  back: 0.8,
-  shoulder: 45,
+  back: 0.7,
+  shoulder: 135,
   elbow: 110,
-  spread: 30,
+  spread: 45,
 };
 
 const DEFAULT_HANGING_KNEE: Cycle & { knee: number } = {

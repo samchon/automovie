@@ -4,29 +4,16 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-interface IRingTrigTable {
-  readonly phases: Float64Array;
-  readonly cos: Float64Array;
-  readonly sin: Float64Array;
-}
-
-const TRIG_TABLE_MAX: number = 16;
-const TRIG_TABLES: Map<number, IRingTrigTable> = new Map<
-  number,
-  IRingTrigTable
->();
-
 /**
  * Sample one un-relieved conic section ring directly into world coordinates
  * without building a full view loft.
  *
  * Evaluates `AutoMovieGeometryViewChain.of` once and marches monotonically through
  * its rational-Bezier arcs at `phaseCount` uniform phases `2 * pi * j / phaseCount`
- * with cached trigonometric tables and zero per-phase heap allocations, placing
- * each planar chart point `(u, v)` onto `frame` as
- * `frame.origin + u * frame.u + v * frame.v`. Returns `null` if the chain
- * faults or any ray has no admitted intersection so callers can fall back to
- * the full view-loft path.
+ * with zero per-phase heap allocations, placing each planar chart point `(u, v)`
+ * onto `frame` as `frame.origin + u * frame.u + v * frame.v`. Returns `null` if
+ * the chain faults or any ray has no admitted intersection so callers can fall
+ * back to the full view-loft path.
  */
 export function sampleHumanConicRing(
   input: IAutoMovieViewChain.IInput,
@@ -39,11 +26,8 @@ export function sampleHumanConicRing(
   const arcs: readonly IAutoMovieViewChain.IArc[] = section.arcs;
   const arcCount: number = arcs.length;
   if (arcCount === 0) return null;
-  const trig: IRingTrigTable = trigTableFor(phaseCount);
-  const phases: Float64Array = trig.phases;
-  const cosPhi: Float64Array = trig.cos;
-  const sinPhi: Float64Array = trig.sin;
   const twoPi: number = 2 * Math.PI;
+  const step: number = twoPi / phaseCount;
   const firstPhase: number = arcs[0]!.span[0];
   const out: Float64Array = new Float64Array(3 * phaseCount);
   const ox: number = frame.origin[0];
@@ -58,7 +42,7 @@ export function sampleHumanConicRing(
   let cursor: number = 0;
 
   for (let j: number = 0; j < phaseCount; ++j) {
-    const phi: number = phases[j]!;
+    const phi: number = step * j;
     let offset: number = (phi - firstPhase) % twoPi;
     if (offset < 0) offset += twoPi;
     const p: number = firstPhase + offset;
@@ -89,8 +73,8 @@ export function sampleHumanConicRing(
     }
     const arc: IAutoMovieViewChain.IArc = arcs[index]!;
     if (p > arc.span[1]) return null;
-    const dx: number = cosPhi[j]!;
-    const dy: number = sinPhi[j]!;
+    const dx: number = Math.cos(phi);
+    const dy: number = Math.sin(phi);
     const p0x: number = arc.start[0];
     const p0y: number = arc.start[1];
     const ax: number = arc.control[0];
@@ -157,26 +141,4 @@ export function sampleHumanConicRing(
     out[off + 2] = oz + bestX * uz + bestY * vz;
   }
   return out;
-}
-
-function trigTableFor(phaseCount: number): IRingTrigTable {
-  const existing: IRingTrigTable | undefined = TRIG_TABLES.get(phaseCount);
-  if (existing !== undefined) return existing;
-  const twoPi: number = 2 * Math.PI;
-  const phases: Float64Array = new Float64Array(phaseCount);
-  const cos: Float64Array = new Float64Array(phaseCount);
-  const sin: Float64Array = new Float64Array(phaseCount);
-  for (let j: number = 0; j < phaseCount; ++j) {
-    const phi: number = (twoPi * j) / phaseCount;
-    phases[j] = phi;
-    cos[j] = Math.cos(phi);
-    sin[j] = Math.sin(phi);
-  }
-  const created: IRingTrigTable = { phases, cos, sin };
-  if (TRIG_TABLES.size >= TRIG_TABLE_MAX) {
-    const oldest: number | undefined = TRIG_TABLES.keys().next().value;
-    if (oldest !== undefined) TRIG_TABLES.delete(oldest);
-  }
-  TRIG_TABLES.set(phaseCount, created);
-  return created;
 }

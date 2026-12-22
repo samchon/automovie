@@ -48,19 +48,20 @@ describe("extractRecoveryMeshSections", (): void => {
       for (let k: number = 1; k < rows.length; k++) assert.ok(rows[k - 1][0] <= rows[k][0]);
   });
 
-  test("refuses an invalid policy, a flat sweep and exhausted station budgets", (): void => {
+  test("refuses an invalid policy or flat sweep and reports undecided on exhausted station budgets", (): void => {
     const cases = [
-      [extractRecoveryMeshSections({ ...input, stepMm: 0 }), /Invalid automatic section policy/u],
-      [extractRecoveryMeshSections({ ...input, cornerDegrees: 180 }), /Invalid automatic section policy/u],
-      [extractRecoveryMeshSections(input, undefined, 1), /at least two automatic stations/u],
-      [extractRecoveryMeshSections({ ...input, axis: [1, 1, 1], reference: [1, -1, 0], verticesMm: [[0, 0, 0], [1, -1, 0], [0, 1, -1], [1, 0, -1]] }), /no representable physical extent/u],
-      [extractRecoveryMeshSections({ ...input, maxSections: 2 }), /station budget exhausted/u],
-      [extractRecoveryMeshSections({ ...input, triangles: [[0, 2, 4]] }), /Valid source triangle addresses/u],
+      [extractRecoveryMeshSections({ ...input, stepMm: 0 }), "admission", /Invalid automatic section policy/u],
+      [extractRecoveryMeshSections({ ...input, cornerDegrees: 180 }), "admission", /Invalid automatic section policy/u],
+      [extractRecoveryMeshSections(input, undefined, 1), "admission", /at least two automatic stations/u],
+      [extractRecoveryMeshSections({ ...input, axis: [1, 1, 1], reference: [1, -1, 0], verticesMm: [[0, 0, 0], [1, -1, 0], [0, 1, -1], [1, 0, -1]] }), "admission", /no representable physical extent/u],
+      [extractRecoveryMeshSections({ ...input, maxSections: 2 }), "undecided", /station budget exhausted/u],
+      [extractRecoveryMeshSections({ ...input, triangles: [[0, 2, 4]] }), "admission", /Valid source triangle addresses/u],
     ] as const;
-    for (const [refused, reason] of cases) {
-      assert.equal(refused.success, false);
-      assert.match(refused.errors[0]!.reason, reason);
-      assert.equal(refused.value, null);
+    for (const [stopped, kind, reason] of cases) {
+      assert.equal(stopped.success, false);
+      assert.equal(stopped.errors[0]?.kind, kind);
+      assert.match(stopped.errors[0]!.reason, reason);
+      assert.equal(stopped.value, null);
     }
   });
 });

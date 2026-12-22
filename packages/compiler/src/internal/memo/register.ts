@@ -13,6 +13,7 @@ import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { evaluate } from "./evaluate";
+import { memoKey } from "./memoKey";
 
 // Salsa 72657530fc98 src/zalsa.rs:495–534. Keep the erased implementation
 // private to a registration. No consumer can fetch an arbitrary name as Value.
@@ -27,7 +28,9 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
   if (previous && previous.definition !== definition)
     throw new Error("Duplicate compiler query: " + definition.name);
   const query: IQuery = previous ?? {
-    name: definition.name, definition,
+    name: definition.name, keying: definition.keying, definition,
+    ...(definition.opaque ? { opaque: true } : {}),
+    ...(definition.cycle ? { cycle: definition.cycle as IQuery["cycle"] } : {}),
     execute: definition.execute as IQuery["execute"],
     allocations: definition.allocations as IQuery["allocations"],
   };
@@ -42,39 +45,77 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     if (key.type !== definition.keying || (key.type === "occurrence") !== !!key.occurrence)
       throw new Error("Wrong query key mode");
     const frame: IFrame = request.frame;
-    const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
-      ? store.values.get(key.input) : undefined;
     let input: string;
     let normalize: (() => IAutoMovieCompilerRegistry.IKey<unknown>) | undefined;
-    if (argument) input = argument.inputDigest ??= digest(key.input);
-    else {
-      const encoded: IEncoding = encode(key.input, store.handles);
-      input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-      if (encoded.shared) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
-      else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
+    const primitive: string | undefined = memoKey.primitiveInput(key.input);
+    if (primitive !== undefined) {
+      input = primitive;
+    } else {
+      const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
+        ? store.values.get(key.input) : undefined;
+      if (argument) {
+        input = memoKey.objectInput(argument.inputDigest ??= digest(key.input));
+      } else {
+        // Honor explicit context.intern() tokens while hashing implicit saveMemo /
+        // context.specify outputs by canonical value so composite keys match across archive restores.
+        const encoded: IEncoding = encode(key.input, store.handles, store.values, true);
+        input = memoKey.objectInput(AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
+        if (encoded.shared && !encoded.interns)
+          normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
+        else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
+      }
     }
-    const content: string = digest([query.name, key.type, input, key.occurrence]);
-    const capture = !request.stack.size ? store.capture : undefined;
+    const content: string = memoKey.content(query.name, key.type, input, key.occurrence);
+    let capture: IStore["capture"];
+    if (store.capture && !query.opaque) {
+      let allOpaque: boolean = true;
+      for (const name of request.stack.values()) {
+        if (!store.queries.get(name)?.opaque) {
+          allOpaque = false;
+          break;
+        }
+      }
+      if (allOpaque) capture = store.capture;
+    }
     const shared = store.memos.has(content);
     // An immutable hit needs a local address only when archiving the request.
-    const local = !shared || capture ? digest([request.namespace, content]) : content;
+    const local = !shared || capture ? memoKey.local(request.namespace, content) : content;
     const id: string = shared ? content : local;
     const memo: IMemo = evaluate(request, id, query, key, true, content, normalize);
-    if (!request.stack.size) {
-      if (!memo.untracked) capture?.set(local, memo.value!.result);
-    } else if (memo.durability !== 2 || memo.untracked) {
-      // An immutable answer cannot invalidate its caller. Retaining a
-      // reference would keep a header alive even after value eviction.
-      if (!request.seen?.has(memo.id)) {
-        (request.seen ??= new Set()).add(memo.id);
-        frame.reads.push({ type: "query", id: memo.id });
-        frame.durability = Math.min(frame.durability, memo.durability);
-        frame.changed = Math.max(frame.changed, memo.changed);
-        frame.untracked ||= memo.untracked;
+    if (memo.provisional) {
+      if (memo.cycleHeads) {
+        frame.cycleHeads ??= new Set();
+        for (const head of memo.cycleHeads) frame.cycleHeads.add(head);
+      }
+      frame.durability = Math.min(frame.durability, memo.durability);
+      frame.changed = Math.max(frame.changed, memo.changed);
+      frame.untracked ||= memo.untracked;
+      for (const read of memo.reads) {
+        if (read.type === "input") frame.reads.push(read);
+        else if (!request.seen?.has(read.id) && store.memos.has(read.id)) {
+          (request.seen ??= new Set()).add(read.id);
+          frame.reads.push(read);
+        }
+      }
+    } else {
+      if (capture && !memo.untracked) {
+        capture.rows.set(local, memo.value!.result);
+        capture.memos.add(memo);
+      }
+      if (request.stack.size > 0 && (memo.durability !== 2 || memo.untracked)) {
+        // An immutable answer cannot invalidate its caller. Retaining a
+        // reference would keep a header alive even after value eviction.
+        if (!request.seen?.has(memo.id)) {
+          (request.seen ??= new Set()).add(memo.id);
+          frame.reads.push({ type: "query", id: memo.id });
+          frame.durability = Math.min(frame.durability, memo.durability);
+          frame.changed = Math.max(frame.changed, memo.changed);
+          frame.untracked ||= memo.untracked;
+        }
       }
     }
     const result: ReturnType<IQuery["execute"]> = memo.value!.result;
-    return (request.stack.size === 0 ? structuredClone(result) : result) as
+    return (request.stack.size === 0 && !query.opaque ? structuredClone(result) : result) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
   };
 }

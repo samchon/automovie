@@ -16,26 +16,43 @@ export function prepareJointRates(
 ) {
   let older: Map<string, Frame> | undefined;
   let start = 0;
-  const moves = new Map<string, Vector>();
+  const moves = new Map<string, { x: number; y: number; z: number }>();
+  const lastVec = { x: 0, y: 0, z: 0 };
   function opposed(a: Vector, b: Vector): number {
     const dot = V.dot(a, b);
     return dot < 0 ? -dot / Math.max(V.length(a), V.length(b)) : 0;
   }
   return (before: Map<string, Frame>, current: Map<string, Frame>, middle: number, end: number) => {
     const from = before.get("hips"), to = current.get("hips");
-    const travel = from && to && V.subtract(to.position, from.position);
+    const travel = from && to ? V.subtract(to.position, from.position) : undefined;
     if (!travel) unresolved("speed", middle, "Joint speed needs both hip observations.");
+    const dt = end - middle;
     let refined: Map<number, ReturnType<typeof sample>> | undefined;
     for (const [name, frame] of current) {
       const prior = before.get(name);
       if (!prior) continue;
-      const move = V.subtract(frame.position, prior.position);
-      if (travel && !V.equals(move, travel))
-        record("speed", middle, name, V.distance(move, travel) / (end - middle), SPEED);
-      const last = moves.get(name);
-      moves.set(name, move);
-      if (!last || !older) continue;
-      const coarse = opposed(last, move);
+      const fp = frame.position;
+      const pp = prior.position;
+      const mx = fp.x - pp.x;
+      const my = fp.y - pp.y;
+      const mz = fp.z - pp.z;
+      let move = moves.get(name);
+      const hasLast = move !== undefined;
+      if (move) {
+        lastVec.x = move.x;
+        lastVec.y = move.y;
+        lastVec.z = move.z;
+        move.x = mx;
+        move.y = my;
+        move.z = mz;
+      } else {
+        move = { x: mx, y: my, z: mz };
+        moves.set(name, move);
+      }
+      if (travel && (mx !== travel.x || my !== travel.y || mz !== travel.z))
+        record("speed", middle, name, V.distance(move, travel) / dt, SPEED);
+      if (!hasLast || !older) continue;
+      const coarse = opposed(lastVec, move);
       if (coarse <= REVERSAL) continue;
       const count = Math.max(2, Math.ceil((end - start) * 24 - 1e-9));
       if (!Number.isSafeInteger(count)) {

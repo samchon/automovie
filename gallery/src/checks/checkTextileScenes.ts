@@ -1,6 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { playgroundRefusal } from "../playground/package/playgroundRefusal";
 import { readPerformance } from "../takes/package/readPerformance";

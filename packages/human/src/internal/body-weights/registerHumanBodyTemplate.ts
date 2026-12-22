@@ -69,6 +69,8 @@ export function registerHumanBodyTemplate(
     positions,
     indices,
     { key: source, restPositions: original },
+    false,
+    true,
   );
   onSubStage?.({
     stage: "bodyTransfer",

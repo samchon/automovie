@@ -13,15 +13,23 @@ export function prepareRecoveryMeshIncidence(
   vertices: IAutoMovieRecoveryInput["verticesMm"],
 ): IAutoMovieRecoveryMeshIncidencePreparation.IResult {
   const aliases: Map<string, number> = new Map();
-  const canon: Int32Array = Int32Array.from(
-    vertices.map((p: Readonly<AutoMovieVector3Tuple>, i: number): number => {
-      if (!input.exactCoordinateAliases) return i;
+  const vertexCount: number = vertices.length;
+  const canon: Int32Array = new Int32Array(vertexCount);
+  if (!input.exactCoordinateAliases) {
+    for (let i: number = 0; i < vertexCount; ++i) canon[i] = i;
+  } else {
+    for (let i: number = 0; i < vertexCount; ++i) {
+      const p: Readonly<AutoMovieVector3Tuple> = vertices[i]!;
       // Finite coordinates print as JSON would, -0 as 0, so exact aliases are unchanged.
       const key: string = `${p[0]},${p[1]},${p[2]}`;
-      if (!aliases.has(key)) aliases.set(key, i);
-      return aliases.get(key)!;
-    }),
-  );
+      let found: number | undefined = aliases.get(key);
+      if (found === undefined) {
+        found = i;
+        aliases.set(key, i);
+      }
+      canon[i] = found;
+    }
+  }
   const mesh: IPrepareRecoveryMeshIncidenceMesh = {
     vertices,
     triangles: input.triangles,
@@ -32,17 +40,30 @@ export function prepareRecoveryMeshIncidence(
   function edgeKey(a: number, b: number): string {
     return a < b ? `${a},${b}` : `${b},${a}`;
   }
-  for (let ti: number = 0; ti < mesh.triangles.length; ti++) {
-    const t: [number, number, number] = mesh.triangles[ti]!;
-    for (let k: number = 0; k < 3; k++) {
-      const a: number = canon[t[k]!]!,
-        b: number = canon[t[(k + 1) % 3]!]!;
-      const key: string = edgeKey(a, b);
-      if (!faceEdges.has(key)) faceEdges.set(key, new Set());
-      if (!vertexFaces.has(a)) vertexFaces.set(a, new Set());
-      faceEdges.get(key)!.add(ti);
-      vertexFaces.get(a)!.add(ti);
+  function addEdge(a: number, b: number, ti: number): void {
+    const key: string = a < b ? `${a},${b}` : `${b},${a}`;
+    let set: Set<number> | undefined = faceEdges.get(key);
+    if (set === undefined) {
+      set = new Set();
+      faceEdges.set(key, set);
     }
+    set.add(ti);
+    let vSet: Set<number> | undefined = vertexFaces.get(a);
+    if (vSet === undefined) {
+      vSet = new Set();
+      vertexFaces.set(a, vSet);
+    }
+    vSet.add(ti);
+  }
+  const triCount: number = mesh.triangles.length;
+  for (let ti: number = 0; ti < triCount; ti++) {
+    const t: [number, number, number] = mesh.triangles[ti]!;
+    const a: number = canon[t[0]]!;
+    const b: number = canon[t[1]]!;
+    const c: number = canon[t[2]]!;
+    addEdge(a, b, ti);
+    addEdge(b, c, ti);
+    addEdge(c, a, ti);
   }
   return { aliases, canon, mesh, faceEdges, vertexFaces, edgeKey };
 }

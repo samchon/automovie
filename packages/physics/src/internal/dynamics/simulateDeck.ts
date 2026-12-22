@@ -13,7 +13,6 @@ import type { AutoMoviePhysicsDeck as Deck } from "../../physics/dynamics/AutoMo
 import type { IBody } from "../xpbd/IBody";
 import { massBody } from "../xpbd/massBody";
 import { prepareBoxStep } from "../xpbd/prepareBoxStep";
-import { representable } from "../xpbd/representable";
 import { deckImpulse } from "./deckImpulse";
 
 /** One shared XPBD history from release through the last requested film second. */
@@ -22,7 +21,7 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
   // single Jacobi pass of simulateRigidScene and simulateFreeBodies.
   const rate: number = 120;
   const count: number = Math.round(duration * rate);
-  if (!rows.length || !(count > 0 && count < 0xffff_ffff && Number.isFinite(floor)) ||
+  if (!rows.length || count <= 0 || count >= 0xffff_ffff ||
       Math.abs(count - duration * rate) > Number.EPSILON * Math.max(1, count))
     throw new RangeError("A deck needs a whole number of 120 Hz intervals.");
   const zero: Vector = { x: 0, y: 0, z: 0 };
@@ -41,17 +40,17 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
     const { profile, from, fixed, velocity, spin } = row;
     const exact = (row.delay ?? 0) * rate;
     const tick = Math.round(exact);
-    if (!(tick >= 0 && tick < count && Math.abs(tick - exact) <= Number.EPSILON * Math.max(1, count)))
+    if (tick < 0 || tick >= count || Math.abs(tick - exact) > Number.EPSILON * Math.max(1, count))
       throw new RangeError("A deck release must fall on a 120 Hz interval before the end.");
     ticks.push(tick);
     releases.add(tick);
     const segment = profile.segments[0];
     if (profile.segments.length !== 1 || !segment || profile.joints.length || !segment.shapes.length ||
-        !representable(velocity) || !representable(spin) || (fixed && (V.length(velocity) || V.length(spin))))
+        (fixed && (V.length(velocity) || V.length(spin))))
       throw new RangeError("A deck body needs a single placed rigid segment.");
     const { centerOfMass, inertia, inertiaRotation, mass } = segment;
-    if (!(mass > 0 && mass === profile.mass && inertia.x <= inertia.y + inertia.z &&
-        inertia.y <= inertia.x + inertia.z && inertia.z <= inertia.x + inertia.y))
+    if (mass <= 0 || mass !== profile.mass || inertia.x > inertia.y + inertia.z ||
+        inertia.y > inertia.x + inertia.z || inertia.z > inertia.x + inertia.y)
       throw new RangeError("The segment needs its profile mass and physical principal moments.");
     issues.unitQuaternion("inertiaRotation", inertiaRotation, "principal axes");
     issues.unitQuaternion("from", from.rotation, "placement");
@@ -62,19 +61,17 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
     const response = new Map<string, number>();
     const colliders = [...segment.shapes, ...segment.contactShapes ?? []].map((item) => {
       const material = materials.get(item.material);
-      if (!material || response.has(item.id) || !(material.friction >= 0 && material.friction <= 1 &&
-          material.restitution >= 0 && material.restitution <= 1 && material.compliance === 0))
+      if (!material || response.has(item.id) || material.friction < 0 || material.friction > 1 ||
+          material.restitution < 0 || material.restitution > 1 || material.compliance !== 0)
         throw new RangeError("Each deck collider needs a distinct identity and a rigid material.");
       response.set(item.id, material.restitution);
       issues.unitQuaternion("transform", item.transform.rotation, "collider");
       const shape: IAutoMoviePhysicalShape = { ...item, transform: relative(item.transform) };
       if (shape.kind === "hull") {
-        if (!shape.points.every(representable)) throw new RangeError("Invalid hull vertex.");
         shape.hull = Hull.build(shape.points);
         if (!shape.hull.faces.length) throw new RangeError("A hull needs positive volume.");
-      } else if (shape.kind === "box" ? !Object.values(shape.halfExtents).every((n) => n > 0 && Number.isFinite(n))
-        : !(shape.radius > 0 && Number.isFinite(shape.radius)) ||
-          (shape.kind === "capsule" && !(shape.halfLength >= 0 && Number.isFinite(shape.halfLength))))
+      } else if (shape.kind === "box" ? (shape.halfExtents.x <= 0 || shape.halfExtents.y <= 0 || shape.halfExtents.z <= 0)
+        : shape.radius <= 0 || (shape.kind === "capsule" && shape.halfLength < 0))
         throw new RangeError("Invalid collider dimensions.");
       return { shape, friction: material.friction };
     });
@@ -140,7 +137,7 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
       const frame: Frame = { position: body.center, rotation: body.orientation };
       if (body.inverseMass) for (const measure of bounds[i]!) {
         const { min, max } = measure(frame);
-        if (!(min.x >= -extent && max.x <= extent && min.z >= -extent && max.z <= extent && max.y >= floor - 2 * extent))
+        if (min.x < -extent || max.x > extent || min.z < -extent || max.z > extent || max.y < floor - 2 * extent)
           throw new RangeError("The body left the backup floor domain.");
       }
       if (!(k % 16)) track.frames.push(rows[i]!.fixed ? rows[i]!.from : origins[i]!(frame));

@@ -9,8 +9,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import { BakedTake, SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
-import type { IScene, ITake } from "@automovie/gallery";
+import { BakedTake, SCENES, SCENE_FPS, SceneTake, type IScene, type ITake } from "@automovie/gallery";
 import { checkEntityTakeSurfaces } from "@automovie/gallery/checks";
 import {
   PlaygroundBodies,
@@ -64,7 +63,10 @@ function job(id: string): IBakeJob {
     id,
     composition: trial.composition,
     view: "three-quarter",
-    from: MotionUsage.OPENING,
+    from:
+      trial.composition.performers[0]?.actions[0]?.name === "stand"
+        ? MotionUsage.OPENING
+        : 0,
   };
 }
 
@@ -156,7 +158,7 @@ function joins(
     for (const { entry, action } of built.actions
       .filter(({ performer }) => performer === subject)
       .slice(1)) {
-      if (!(entry > JOIN_HALF && entry < end - JOIN_HALF)) continue;
+      if (entry <= JOIN_HALF || entry >= end - JOIN_HALF) continue;
       const a: IAutoMovieTransform = readHips(built, [subject], entry - JOIN_HALF)[0]!;
       const b: IAutoMovieTransform = readHips(built, [subject], entry + JOIN_HALF)[0]!;
       const moved: number = Math.hypot(
@@ -220,65 +222,68 @@ function qualify(id: string): void {
   for (const performer of item.composition.performers)
     PlaygroundBodies.source(performer.body, performer.subject);
   const setupMs: number = performance.now() - setupStart;
-  const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    item.composition,
-    SCENE_FPS,
-    (result, prepared, sampled, packed): void => {
-      built = result;
-      preparationMs = prepared;
-      samplingMs = sampled;
-      packingMs = packed;
-    },
-  );
-  assert("track" in made, "message" in made ? made.message : undefined);
-  const start: number = performance.now();
-  const encoded: Uint8Array = BakedTake.encode(made);
-  const compressed: Buffer = gzipSync(encoded, { level: 9 });
-  const poster: string = FigurePoster.draw(made, {
-    view: item.view,
-    from: item.from,
-    ghosts: item.kind === "scene" ? 3 : 5,
-    window: item.kind === "scene" ? 1.6 : undefined,
-    props: PropShapes.of(item.composition.objects ?? [], made),
-  });
-  const bakeMs: number = performance.now() - start;
-  const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
-  assert(poster.startsWith("<svg"), "the take has no SVG poster");
-  assert.equal(decoded.duration, made.duration);
-  assert.equal(decoded.track.frames, made.track.frames);
-  assert.deepEqual(decoded.track.values, made.track.values);
-  const endToEndMs: number = preparationMs + samplingMs + packingMs;
-  const timing = {
-    id,
-    frames: made.track.frames,
-    setupMs: Math.round(setupMs),
-    preparationMs: Math.round(preparationMs),
-    samplingMs: Math.round(samplingMs),
-    packingMs: Math.round(packingMs),
-    bakeMs: Math.round(bakeMs),
-    endToEndMs: Math.round(endToEndMs),
-    take: createHash("sha256").update(encoded).digest("hex"),
-  };
-  if (built === undefined) {
-    assert(item.composition.entityMotion !== undefined);
-    checkEntityTakeSurfaces(item.composition.entityMotion, made, decoded);
-    console.log(JSON.stringify({
-      ...timing,
-      encodedBytes: encoded.byteLength,
-      compressedBytes: compressed.byteLength,
-    }));
-    return;
-  }
-  const film: IAutoMoviePerformanceReader = built;
-  const subjects: string[] = item.composition.performers.map(({ subject }) => subject);
-  const seekMs: number = seek(film, subjects);
-  const joined: number = joins(film, subjects);
-  const frame: { p95: number; max: number } = latency(film, SCENE_FPS);
-  // The physical witnesses of support, contact and continuity the compiler
-  // reads of any performance.
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let verdicts: IAutoMovieMotionHumanVerdicts.IReport;
   try {
+    const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+      item.composition,
+      SCENE_FPS,
+      (result, prepared, sampled, packed): void => {
+        built = result;
+        preparationMs = prepared;
+        samplingMs = sampled;
+        packingMs = packed;
+      },
+      undefined,
+      undefined,
+      undefined,
+      compiler,
+    );
+    assert("track" in made, "message" in made ? made.message : undefined);
+    const start: number = performance.now();
+    const encoded: Uint8Array = BakedTake.encode(made);
+    const compressed: Buffer = gzipSync(encoded, { level: 9 });
+    const poster: string = FigurePoster.draw(made, {
+      view: item.view,
+      from: item.from,
+      ghosts: item.kind === "scene" ? 3 : 5,
+      window: item.kind === "scene" ? 1.6 : undefined,
+      props: PropShapes.of(item.composition.objects ?? [], made, compiler),
+    });
+    const bakeMs: number = performance.now() - start;
+    const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
+    assert(poster.startsWith("<svg"), "the take has no SVG poster");
+    assert.equal(decoded.duration, made.duration);
+    assert.equal(decoded.track.frames, made.track.frames);
+    assert.deepEqual(decoded.track.values, made.track.values);
+    const endToEndMs: number = preparationMs + samplingMs + packingMs;
+    const timing = {
+      id,
+      frames: made.track.frames,
+      setupMs: Math.round(setupMs),
+      preparationMs: Math.round(preparationMs),
+      samplingMs: Math.round(samplingMs),
+      packingMs: Math.round(packingMs),
+      bakeMs: Math.round(bakeMs),
+      endToEndMs: Math.round(endToEndMs),
+      take: createHash("sha256").update(encoded).digest("hex"),
+    };
+    if (built === undefined) {
+      assert(item.composition.entityMotion !== undefined);
+      checkEntityTakeSurfaces(item.composition.entityMotion, made, decoded);
+      console.log(JSON.stringify({
+        ...timing,
+        encodedBytes: encoded.byteLength,
+        compressedBytes: compressed.byteLength,
+      }));
+      return;
+    }
+    const film: IAutoMoviePerformanceReader = built;
+    const subjects: string[] = item.composition.performers.map(({ subject }) => subject);
+    const seekMs: number = seek(film, subjects);
+    const joined: number = joins(film, subjects);
+    const frame: { p95: number; max: number } = latency(film, SCENE_FPS);
+    // The physical witnesses of support, contact and continuity the compiler
+    // reads of any performance.
     const assessed = compiler.motion.humanVerdicts(film, {
       numerator: SCENE_FPS,
       denominator: 1,
@@ -287,48 +292,48 @@ function qualify(id: string): void {
       assessed.success,
       assessed.success ? undefined : assessed.errors.map(({ reason }) => reason).join("\n"),
     );
-    verdicts = assessed.value;
+    const verdicts: IAutoMovieMotionHumanVerdicts.IReport = assessed.value;
+    console.log(
+      JSON.stringify({
+        ...timing,
+        seekMs: Math.round(seekMs),
+        // The historical end-to-end target of an eligible workload (#4327).
+        targetGapMs: Math.round(endToEndMs - TARGET_MS),
+        frameP95Ms: Number(frame.p95.toFixed(2)),
+        frameMaxMs: Number(frame.max.toFixed(2)),
+        joins: joined,
+        verdicts: {
+          clean: verdicts.clean,
+          ...(verdicts.errors === undefined ? {} : { errors: verdicts.errors }),
+          findings: verdicts.findings.map(
+            ({
+              check,
+              subject,
+              act,
+              value,
+            }: IAutoMovieMotionHumanVerdicts.IFinding) => ({
+              check,
+              subject,
+              act,
+              value,
+            }),
+          ),
+        },
+      }),
+    );
+    // A gallery take that plays must also hold its physical witnesses.
+    assert(
+      verdicts.clean,
+      `${id} fails its motion verdicts: ${verdicts.findings
+        .map(
+          ({ check, subject }: IAutoMovieMotionHumanVerdicts.IFinding): string =>
+            `${check} (${subject})`,
+        )
+        .join(", ")}`,
+    );
   } finally {
     compiler.close();
   }
-  console.log(
-    JSON.stringify({
-      ...timing,
-      seekMs: Math.round(seekMs),
-      // The historical end-to-end target of an eligible workload (#4327).
-      targetGapMs: Math.round(endToEndMs - TARGET_MS),
-      frameP95Ms: Number(frame.p95.toFixed(2)),
-      frameMaxMs: Number(frame.max.toFixed(2)),
-      joins: joined,
-      verdicts: {
-        clean: verdicts.clean,
-        ...(verdicts.errors === undefined ? {} : { errors: verdicts.errors }),
-        findings: verdicts.findings.map(
-          ({
-            check,
-            subject,
-            act,
-            value,
-          }: IAutoMovieMotionHumanVerdicts.IFinding) => ({
-            check,
-            subject,
-            act,
-            value,
-          }),
-        ),
-      },
-    }),
-  );
-  // A gallery take that plays must also hold its physical witnesses.
-  assert(
-    verdicts.clean,
-    `${id} fails its motion verdicts: ${verdicts.findings
-      .map(
-        ({ check, subject }: IAutoMovieMotionHumanVerdicts.IFinding): string =>
-          `${check} (${subject})`,
-      )
-      .join(", ")}`,
-  );
 }
 
 /** The historical end-to-end target of an eligible workload, milliseconds. */

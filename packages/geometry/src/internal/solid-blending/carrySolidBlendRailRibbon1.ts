@@ -65,10 +65,7 @@ export function carrySolidBlendRailRibbon1(
         : surface.jet(edgeAt.p[0], edgeAt.p[1]);
     if (!zeroRead.success) return zeroRead;
     const zeroJet1: ISolidSurfaceJet1 = zeroRead.value;
-    if (
-      (zeroRead.warnings === undefined || zeroRead.warnings.length === 0) &&
-      Number.isFinite(c)
-    ) {
+    if (zeroRead.warnings === undefined || zeroRead.warnings.length === 0) {
       if (clockCache.size >= CLOCK_CACHE_LIMIT) clockCache.clear();
       clockCache.set(c, {
         edge: edgeAt,

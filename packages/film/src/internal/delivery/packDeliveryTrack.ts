@@ -19,7 +19,9 @@ export function packDeliveryTrack(
     track.interpolation === "sampled" ? "LINEAR" : track.interpolation;
   const times: number[] = [];
   const values: number[][] = [];
-  for (const [i, t] of keys.entries()) {
+  const cubic: boolean = interpolation === "CUBICSPLINE";
+  for (let i: number = 0; i < keys.length; ++i) {
+    const t: number = keys[i]!;
     const tuple: Float64Array = read(t);
     const relative: number = t - keys[0]!;
     const encoded: number = Math.fround(relative);
@@ -29,31 +31,42 @@ export function packDeliveryTrack(
         trackResidual(track.path, tuple, previous) === 0) continue;
       return null;
     }
-    if (!(Number.isFinite(encoded) && (i === 0 || encoded > Math.fround(times[i - 1]!)))) return null;
+    // Reject binary32 conversion overflow or non-increasing encoded key times.
+    if (Math.abs(encoded) < Infinity && (i === 0 || encoded > Math.fround(times[i - 1]!))) {
+      // Valid encoded timestamp.
+    } else return null;
     times.push(relative);
-    const cubic: boolean = interpolation === "CUBICSPLINE";
     if (!reserve((1 + tuple.length * (cubic ? 3 : 1)) * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
     if (cubic) {
-      if (!track.derivative || !tuple.every((v): boolean => v === Math.fround(v))) return null;
+      if (!track.derivative) return null;
+      for (let k: number = 0; k < tuple.length; ++k)
+        if (tuple[k] !== Math.fround(tuple[k]!)) return null;
       const data: number[] = new Array<number>(tuple.length * 3).fill(0);
-      for (const [k, v] of tuple.entries()) data[tuple.length + k] = v;
-      for (const sign of [-1, 1]) {
+      for (let k: number = 0; k < tuple.length; ++k) data[tuple.length + k] = tuple[k]!;
+      for (let sign: number = -1; sign <= 1; sign += 2) {
         const neighbor: number | undefined = keys[i + sign];
         if (neighbor === undefined) continue;
         if (!reserve(0, 1)) return null;
         const rate: ArrayLike<number> = track.derivative(t, sign < 0 ? "before" : "after");
         if (rate.length !== tuple.length) return null;
+        const base: number = (sign + 1) * tuple.length;
         for (let j: number = 0; j < rate.length; ++j) {
           const value: number = rate[j]!;
-          if (!Number.isFinite(value) || value !== Math.fround(value) ||
-            (track.path === "scale" && !(tuple[j]! + (neighbor - t) * value / 3 > 0))) return null;
-          data[(sign + 1) * tuple.length + j] = value;
+          // Reject binary32 conversion overflow, non-binary32 tangent, or non-positive cubic scale control.
+          if (
+            Math.abs(value) < Infinity &&
+            value === Math.fround(value) &&
+            (track.path !== "scale" || tuple[j]! + (neighbor - t) * value / 3 > 0)
+          )
+            data[base + j] = value;
+          else return null;
         }
       }
       values.push(data);
       continue;
     }
-    const row: number[] = Array.from(tuple);
+    const row: number[] = new Array<number>(tuple.length);
+    for (let j: number = 0; j < tuple.length; ++j) row[j] = tuple[j]!;
     if (track.path === "rotation" && previous) {
       let source: number = 0;
       let target: number = 0;

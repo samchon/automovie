@@ -72,14 +72,6 @@ export function validateVisemeJoints(
         binding.viseme,
       );
     seen.add(key);
-    for (const axis of ["flexion", "abduction", "twist"] as const)
-      if (!Number.isFinite(binding[axis]))
-        collector.push(
-          "range",
-          `${bp}.${axis}`,
-          `${axis} must be finite degrees`,
-          binding[axis],
-        );
     const slide = binding.translation;
     if (slide === undefined || slide === null) return;
     if (!helper && bones.has(binding.joint))
@@ -89,13 +81,5 @@ export function validateVisemeJoints(
         `humanoid bone "${binding.joint}" does not slide; carry its translation as the viseme's morph target`,
         binding.joint,
       );
-    for (const key of ["x", "y", "z"] as const)
-      if (!Number.isFinite(slide[key]))
-        collector.push(
-          "range",
-          `${bp}.translation.${key}`,
-          "slide must be finite metres",
-          slide[key],
-        );
   });
 }

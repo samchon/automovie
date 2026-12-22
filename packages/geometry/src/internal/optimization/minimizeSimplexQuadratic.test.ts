@@ -107,4 +107,32 @@ describe("minimizeSimplexQuadratic", () => {
     assert.throws(() => minimizeSimplexQuadratic(1, [{ indices: [0], values: [1], offset: 0 }], 0, budget));
     assert.throws(() => minimizeSimplexQuadratic(1, [{ indices: [2], values: [1], offset: 0 }], 1e-9, budget));
   });
+
+  test("converges on a 128-atom 64-dimensional sparse simplex quadratic problem", () => {
+    const width: number = 64;
+    const atomCount: number = 128;
+    const atoms: IAutoMovieSimplexAtom[] = [];
+    for (let a: number = 0; a < atomCount; ++a) {
+      const indices: number[] = [];
+      const values: number[] = [];
+      for (let k: number = 0; k < 8; ++k) {
+        const idx: number = (a * 3 + k * 7) % width;
+        if (!indices.includes(idx)) indices.push(idx);
+      }
+      indices.sort((x: number, y: number): number => x - y);
+      for (let k: number = 0; k < indices.length; ++k) {
+        values.push(Math.sin((a + 1) * 0.37 + indices[k]! * 0.19));
+      }
+      atoms.push({ indices, values, offset: 0.05 * Math.cos(a * 0.23) });
+    }
+    const largeBudget = {
+      maxIterations: 2000,
+      maxEntries: 50_000,
+      maxWork: 200_000_000,
+    };
+    const result = minimizeSimplexQuadratic(width, atoms, 1e-4, largeBudget);
+    assert.ok(result.success);
+    assert.ok(result.value.gap <= 1e-4, `gap ${result.value.gap}`);
+    assert.equal(result.value.converged, true);
+  });
 });

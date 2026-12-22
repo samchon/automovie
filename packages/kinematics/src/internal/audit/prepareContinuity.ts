@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -21,8 +22,11 @@ export function prepareContinuity(
     if (displayed) return displayed(subject, filmSecond);
     const row = reader.read({ filmSecond });
     if (!row.success) return null;
-    const performer = row.value.performers.find((p) => p.id === subject);
-    return performer ? worldJoints(performer) : null;
+    const performers = row.value.performers;
+    for (let i = 0; i < performers.length; ++i) {
+      if (performers[i]!.id === subject) return worldJoints(performers[i]!);
+    }
+    return null;
   }
   function record(check: string, bone: string, time: number, value: number, limit: number): void {
     const key = check + "/" + bone;
@@ -38,7 +42,7 @@ export function prepareContinuity(
       if (!last) return false;
       const distance = V.distance(first.position, last.position);
       const turn = turns ? Q.angle(first.rotation, last.rotation) / Q.DEG2RAD : 0;
-      if (!(distance <= Number.MAX_VALUE && turn <= Number.MAX_VALUE)) return false;
+      if (Math3.overflowsBinary64(distance) || Math3.overflowsBinary64(turn)) return false;
       if (distance <= Film.FILM_JUMP && turn <= Film.FILM_SITE_ATTITUDE) continue;
       const mid = start + (end - start) / 2;
       if (remaining && start < mid && mid < end) {

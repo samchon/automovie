@@ -5,7 +5,6 @@ import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IDrawnEdges } from "./IDrawnEdges";
 import type { IRigidTopologyCache } from "./IRigidTopologyCache";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
-import { RIGID_TOPOLOGY_CACHES } from "./RIGID_TOPOLOGY_CACHES";
 import { buildDrawnEdges } from "./buildDrawnEdges";
 import { buildSurfaceComponents } from "./buildSurfaceComponents";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
@@ -24,13 +23,7 @@ export function readRigidTopologyCache(
   readonly edges: () => IDrawnEdges;
   readonly directedCycle: () => boolean;
 } {
-  let cache: IRigidTopologyCache | undefined =
-    RIGID_TOPOLOGY_CACHES.get(topology);
-  if (cache === undefined) {
-    cache = {};
-    RIGID_TOPOLOGY_CACHES.set(topology, cache);
-  }
-  const entry: IRigidTopologyCache = cache;
+  const entry: IRigidTopologyCache = (topology.rigidCache ??= {});
   function readLocalSurface(): ICollisionTriangleSurface {
     if (entry.localSurface !== undefined) return entry.localSurface;
     const values: THREE.Vector3[] = Array.from(

@@ -80,9 +80,11 @@ export namespace IAutoMovieRunCaptureProps {
   export interface IResume {
     /**
      * Digest of what the draw reads beyond the plan and the revision, such as
-     * the props, the backend and uncommitted source.
+     * the props, the backend and uncommitted source, or null when the source
+     * cannot be proven (outside a git checkout), in which case reuse is refused
+     * and no journal is opened.
      */
-    source: string;
+    source: string | null;
 
     /** Reuse the proven stills of an interrupted run; false only journals. */
     reuse: boolean;

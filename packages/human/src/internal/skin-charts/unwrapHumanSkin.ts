@@ -2,6 +2,7 @@ import type { IHumanSkinCharts } from "./IHumanSkinCharts";
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
 import { packHumanSkinBoxes } from "./packHumanSkinBoxes";
 import { segmentHumanSkinCharts } from "./segmentHumanSkinCharts";
+import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartition";
 
 /**
  * Chart a rest surface and lay the charts out on one square image.
@@ -37,29 +38,44 @@ export function unwrapHumanSkin(
     physical,
     groups,
   );
+  validateHumanSkinChartPartition(corners.length / 3, charts);
   const { count, chart, frames }: IHumanSkinCharts = charts;
   const fine: Uint8Array = new Uint8Array(count);
   const low: Float64Array = new Float64Array(2 * count).fill(Infinity);
   const high: Float64Array = new Float64Array(2 * count).fill(-Infinity);
 
-  function place(v: number, c: number, axis: number): number {
-    const at: number = 9 * c + 3 * axis;
-    return positions[3 *
-      v]! * frames[at]! + positions[3 * v +
-      1]! * frames[at +
-      1]! +
-      positions[3 * v + 2]! * frames[at + 2]!;
-  }
-
-  for (let i: number = 0; i < corners.length; ++i) {
-    const t: number = (i / 3) | 0;
+  const triCount: number = corners.length / 3;
+  for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
     const c: number = chart[t]!;
     if (groups[t] === 1) fine[c] = 1;
-    for (let axis: number = 0; axis < 2; ++axis) {
-      const value: number = place(corners[i]!, c, axis);
-      low[2 * c + axis] = Math.min(low[2 * c + axis]!, value);
-      high[2 * c + axis] = Math.max(high[2 * c + axis]!, value);
+    const f: number = 9 * c;
+    const f0: number = frames[f]!;
+    const f1: number = frames[f + 1]!;
+    const f2: number = frames[f + 2]!;
+    const f3: number = frames[f + 3]!;
+    const f4: number = frames[f + 4]!;
+    const f5: number = frames[f + 5]!;
+    const c2: number = 2 * c;
+    let loU: number = low[c2]!;
+    let hiU: number = high[c2]!;
+    let loW: number = low[c2 + 1]!;
+    let hiW: number = high[c2 + 1]!;
+    for (let k: number = 0; k < 3; ++k) {
+      const v3: number = 3 * corners[tri + k]!;
+      const px: number = positions[v3]!;
+      const py: number = positions[v3 + 1]!;
+      const pz: number = positions[v3 + 2]!;
+      const u: number = px * f0 + py * f1 + pz * f2;
+      const w: number = px * f3 + py * f4 + pz * f5;
+      if (u < loU) loU = u;
+      if (u > hiU) hiU = u;
+      if (w < loW) loW = w;
+      if (w > hiW) hiW = w;
     }
+    low[c2] = loU;
+    high[c2] = hiU;
+    low[c2 + 1] = loW;
+    high[c2 + 1] = hiW;
   }
 
   const density: Float64Array = new Float64Array(count);
@@ -102,36 +118,49 @@ export function unwrapHumanSkin(
     origins[i] = places[i]! + GUTTER - low[i]! * density[i >> 1]!;
 
   const total: number = positions.length / 3;
-  const sources: number[] = Array.from(
-    { length: total },
-    (_: unknown, v: number): number => v,
-  );
+  const sources: number[] = new Array<number>(total);
+  for (let v: number = 0; v < total; ++v) sources[v] = v;
   const uvs: number[] = new Array<number>(2 * total).fill(0);
   const home: Int32Array = new Int32Array(total).fill(-1);
   const copies: Map<number, number> = new Map();
   const indices: Uint32Array = new Uint32Array(corners.length);
-  for (let i: number = 0; i < corners.length; ++i) {
-    const v: number = corners[i]!;
-    const c: number = chart[(i / 3) | 0]!;
-    let split: number | undefined;
-    if (home[v] === c) split = v;
-    else if (home[v] === -1) {
-      home[v] = c;
-      split = v;
-    } else split = copies.get(v * count + c);
-    if (split === undefined) {
-      split = sources.length;
-      copies.set(v * count + c, split);
-      sources.push(v);
-      uvs.push(0, 0);
+  for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
+    const c: number = chart[t]!;
+    const f: number = 9 * c;
+    const d: number = density[c]!;
+    const c2: number = 2 * c;
+    const o0: number = origins[c2]!;
+    const o1: number = origins[c2 + 1]!;
+    for (let k: number = 0; k < 3; ++k) {
+      const i: number = tri + k;
+      const v: number = corners[i]!;
+      let split: number | undefined;
+      let writeUv: boolean = false;
+      if (home[v] === c) split = v;
+      else if (home[v] === -1) {
+        home[v] = c;
+        split = v;
+        writeUv = true;
+      } else split = copies.get(v * count + c);
+      if (split === undefined) {
+        split = sources.length;
+        copies.set(v * count + c, split);
+        sources.push(v);
+        uvs.push(0, 0);
+        writeUv = true;
+      }
+      indices[i] = split;
+      if (writeUv) {
+        const v3: number = 3 * v;
+        const px: number = positions[v3]!;
+        const py: number = positions[v3 + 1]!;
+        const pz: number = positions[v3 + 2]!;
+        uvs[2 * split] =
+          (o0 + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / size;
+        uvs[2 * split + 1] =
+          (o1 + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / size;
+      }
     }
-    indices[i] = split;
-    for (let axis: number = 0; axis < 2; ++axis)
-      uvs[2 * split +
-        axis] =
-        (origins[2 * c +
-        axis]! +
-        place(v, c, axis) * density[c]!) / size;
   }
   return {
     size,

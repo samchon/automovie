@@ -9,16 +9,14 @@ import type { IHumanBodyCorrectiveTemplate } from "./IHumanBodyCorrectiveTemplat
 import { decodeHumanBodyCorrectiveSource } from "./decodeHumanBodyCorrectiveSource";
 
 /**
- * Read SOMA-X's corrective network on its template, decoded on first use.
+ * Read SOMA-X's corrective network on its template.
  *
  * Its twist joints count as their segments, as in `soma/body/soma.py`
  * `_repose_public_bind_pose` (NVIDIA SOMA-X 01ab5b5, Apache-2.0).
  */
-export function readHumanBodyCorrectiveTemplate(): IHumanBodyCorrectiveTemplate {
-  const cached: IHumanBodyCorrectiveTemplate | undefined = cache.get(
-    HUMAN_BODY_CORRECTIVES_SOMA,
-  );
-  if (cached !== undefined) return cached;
+export function readHumanBodyCorrectiveTemplate(
+  decodedTemplate?: IHumanBodyWeightTemplate,
+): IHumanBodyCorrectiveTemplate {
   const { joints: source }: IHumanBodyWeightSource = HUMAN_BODY_WEIGHTS_SOMA;
   const kept: number[] = [];
   const folds: number[] = source.map(
@@ -28,14 +26,13 @@ export function readHumanBodyCorrectiveTemplate(): IHumanBodyCorrectiveTemplate 
   source.forEach(({ parent }: IHumanBodyWeightSource.IJoint, i: number): void => {
     if (folds[i] === -1) folds[i] = folds[parent]!;
   });
-  const template: IHumanBodyWeightTemplate = decodeHumanBodyWeightSource(
-    HUMAN_BODY_WEIGHTS_SOMA,
-  );
+  const template: IHumanBodyWeightTemplate =
+    decodedTemplate ?? decodeHumanBodyWeightSource(HUMAN_BODY_WEIGHTS_SOMA);
   const rows: IHumanBodyWeightRows = foldHumanBodyWeightRows(
     template.joints,
     folds,
   );
-  const read: IHumanBodyCorrectiveTemplate = {
+  return {
     joints: kept.map(
       (i: number): IHumanBodyWeightSource.IJoint => ({
         ...source[i]!,
@@ -55,8 +52,4 @@ export function readHumanBodyCorrectiveTemplate(): IHumanBodyCorrectiveTemplate 
       },
     },
   };
-  cache.set(HUMAN_BODY_CORRECTIVES_SOMA, read);
-  return read;
 }
-
-const cache: WeakMap<object, IHumanBodyCorrectiveTemplate> = new WeakMap();

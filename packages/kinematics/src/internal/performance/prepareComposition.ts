@@ -23,6 +23,7 @@ import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
+import { locomoteToRoute } from "../human-travel/locomoteToRoute";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareWindowTravel } from "../human-travel/prepareWindowTravel";
 import { travelFilmTime } from "../human-travel/travelFilmTime";
@@ -59,6 +60,7 @@ import { repeatSeconds } from "../phase-clock/repeatSeconds";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
+import { resolveProportionalFactors } from "./resolveProportionalFactors";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { measureAimedSites } from "./measureAimedSites";
 import type { registerPhaseClock } from "./registerPhaseClock";
@@ -139,6 +141,7 @@ export function prepareComposition(
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
   const follow = followers[0];
   let route = parts.find((item) => item.type === "travel");
+  const locomote = !route ? parts.find((item) => item.type === "stepLocomote") : undefined;
   // Resolve each unbound operation once, including operations inside a
   // fraction, conditional or split. A named input keeps its part identity.
   const owners = new Map<Context.IData<Phases.Length>, IHumanAction.Part>();
@@ -164,8 +167,8 @@ export function prepareComposition(
     const sense = length.sense ?? "seen";
     if (actor?.seed === undefined || length.discipline || length.skill) return;
     const seed = Random.deriveSeed(String(actor.seed), input.performer, selection!.action, occurrence.root,
-      ...occurrence.path, JSON.stringify(occurrence.iterations), "latency", sense,
-      JSON.stringify(length.stimulus ?? null), String(length.repeat ?? 0));
+      ...occurrence.path, `[${occurrence.iterations.join(",")}]`, "latency", sense,
+      length.stimulus === undefined ? "null" : `s:${length.stimulus}`, String(length.repeat ?? 0));
     choices.set(length, responseDelay("reaction", seed, actor.profile?.attributes?.morale, 0, sense));
   }, entered(length) {
     if (!selection) return undefined;
@@ -216,6 +219,8 @@ export function prepareComposition(
   if (selectionErrors.length) return { success: false, value: null, errors: selectionErrors };
   const drivesTravel = route && timedParts.has(route);
   const windowed = route && !route.props.steps && timing.type !== "agreed" && !drivesTravel ? route : undefined;
+  const timedLocomote = locomote && timedParts.has(locomote) ? locomote : undefined;
+  const timedRoute = (route && !windowed ? route : undefined) ?? timedLocomote;
   let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
   let agreedTravel: ReturnType<typeof clock> | undefined;
@@ -301,13 +306,27 @@ export function prepareComposition(
     if (!sharedRoute.success) return sharedRoute;
     ({ route, travel, start: leadStart } = sharedRoute.value);
     parts.push(route);
-  } else if (route && !windowed) {
+  } else if (timedRoute) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.travel", "reference", input.performer,
       "a resolved entry placement", "The route has no placed origin.");
-    const { target, steps, start, end } = route.props;
+    let activeRoute: Extract<IHumanAction.Part, { type: "travel" }>;
+    if (timedRoute.type === "stepLocomote") {
+      const converted = locomoteToRoute(timedRoute, frame, {
+        hipHeight: measure("hipHeight"),
+        thigh: measure("thigh"),
+        shank: measure("shank"),
+      });
+      if (!converted.success) return converted;
+      activeRoute = converted.value;
+      route = activeRoute;
+      parts[parts.indexOf(timedRoute)] = activeRoute;
+    } else {
+      activeRoute = timedRoute;
+    }
+    const { target, steps, start, end } = activeRoute.props;
     let seconds: number | undefined;
-    if (placed && shared && timing.type === "agreed" && !steps && route.props.pace === undefined) {
+    if (placed && shared && timing.type === "agreed" && !steps && activeRoute.props.pace === undefined) {
       // All roles use the same boundaries. Resolve them before creating
       // footfalls so the closing foot lands on the agreed release.
       agreedTravel = shared.agree(shared.call, command, input, request);
@@ -318,16 +337,16 @@ export function prepareComposition(
         if (from !== undefined && until !== undefined) seconds = until - from;
       }
     }
-    const travelContext = resolveTravelContext(route);
+    const travelContext = resolveTravelContext(activeRoute);
     const hasOtherPhase = sequence.phases.length > 1;
-    const planned = prepareTravelClock({ entry: frame, part: route, seconds, allowStationary: hasOtherPhase, measure: {
+    const planned = prepareTravelClock({ entry: frame, part: activeRoute, seconds, allowStationary: hasOtherPhase, measure: {
       hipHeight: steps ? undefined : measure("hipHeight"),
       thigh: steps ? undefined : measure("thigh"),
       shank: steps ? undefined : measure("shank"),
       stature: "kind" in target && target.kind === "point" && target.frame === "stature"
         ? measure("stature") : undefined,
-      upperArm: typeof route.props.gap?.distance === "object" ? measure("upperArm") : undefined,
-      forearm: typeof route.props.gap?.distance === "object" ? measure("forearm") : undefined,
+      upperArm: typeof activeRoute.props.gap?.distance === "object" ? measure("upperArm") : undefined,
+      forearm: typeof activeRoute.props.gap?.distance === "object" ? measure("forearm") : undefined,
     }, ...(travelContext ? { resolved: travelContext } : {}) });
     if (!planned.success) return planned;
     travel = planned.value;
@@ -359,7 +378,7 @@ export function prepareComposition(
     item.type === "typing" || item.type === "voice" || (item.type === "pressSites" && item.props.arms !== "kept"));
   const scoresClock = passage && timedParts.has(passage);
   const typingReach = (props: Extract<IHumanAction.Part, { type: "typing" | "pressSites" }>["props"]): number | undefined => {
-    const target = "contacts" in props ? props.contacts[0]?.target : undefined;
+    const target = "contacts" in props ? props.contacts?.[0]?.target : undefined;
     const keyboard = "text" in props ? props.keyboard :
       target && "type" in target && target.type === "site" ? target.entity : undefined;
     if (!keyboard) return undefined;
@@ -508,7 +527,7 @@ export function prepareComposition(
     lastFootfall: travel.footfalls.at(-1)?.time ?? 0, arrive: travel.seconds,
   };
   function bindLength(length: Context.IData<Phases.Length>): Context.IData<Phases.Length> {
-    if (typeof length === "number") return length;
+    if (!length || typeof length === "number") return length;
     if (length.type === "part") return { ...length, of: bindLength(length.of) };
     if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
     if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
@@ -531,7 +550,7 @@ export function prepareComposition(
     if (length.type !== "operation") return length;
     const owner = owners.get(length);
     if (!owner) return length;
-    const measured = owner === route ? travel && { seconds: travel.seconds, anchors: travelAnchors }
+    const measured = owner === route || owner === timedLocomote ? travel && { seconds: travel.seconds, anchors: travelAnchors }
       : owner === shift ? scoot
       : owner === swim ? water?.value : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
       : owner === stairs || owner === transition || owner === answer || owner.type === "intercept" ? operation
@@ -542,12 +561,17 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
+  const performerProficiency = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
   let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water && !scoot ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
       return { ...phase, length: bindLength(phase.length) };
     }) };
+  if (performerProficiency) {
+    declared = resolveProportionalFactors(declared, performerProficiency);
+    resolved = resolveProportionalFactors(resolved, performerProficiency);
+  }
   if (shared && timing.type !== "agreed")
     declared = measureAimedSites(declared, shared.call, request.start, selection);
   if (binding?.cycle) {
@@ -583,7 +607,7 @@ export function prepareComposition(
     declared = { ...declared, phases };
   }
   const responder = selection && declared.phases.some(({ length }) =>
-    typeof length !== "number" && length.type === "reaction")
+    length !== undefined && typeof length !== "number" && length.type === "reaction")
     ? selection.performers.find(({ id }) => id === input.performer) : undefined;
   const defender = responder?.profile && responder.seed !== undefined ? {
     proficiency: responder.profile.skills?.defend ?? responder.profile.proficiency,
@@ -601,7 +625,7 @@ export function prepareComposition(
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
   if (water) {
-    if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => !(span > 0)))
+    if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => span <= 0))
       return motionFailure("motion.swim", "timing", input.performer, "one positive phase per cycle",
         "The water rhythm requires an independent cycle clock.");
     operation = water.value.place(phases.value);
@@ -740,7 +764,7 @@ export function prepareComposition(
   if (climbPart?.type === "climb") {
     const startAt = phases.value.instants.find((a) => a.name === climbPart.props.start)?.filmSecond;
     const endAt = phases.value.instants.find((a) => a.name === climbPart.props.end)?.filmSecond;
-    if (startAt === undefined || endAt === undefined || !(endAt > startAt))
+    if (startAt === undefined || endAt === undefined || endAt <= startAt)
       return motionFailure("motion.climb", "timing", climbPart.props.start, "ordered climb boundaries",
         "Both climb boundaries must be placed with a positive duration.");
     const planned = prepareLadderClimbClock({
@@ -781,8 +805,11 @@ export function prepareComposition(
       const skill = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
       // Vickers 1996, J Exp Psychol Hum Percept Perform 22:342, free throws.
       // HUMAN_VARIATION_MECHANISMS.quietEye at c86e551ac2^.
-      const lead = skill ? 0.357 + (0.972 - 0.357) * proficiencyShare(skill, "anticipation") : NaN;
-      if (open === undefined || contact === undefined || !(open >= lead && contact >= open))
+      if (!skill || open === undefined || contact === undefined)
+        return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
+          "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
+      const lead = 0.357 + (0.972 - 0.357) * proficiencyShare(skill, "anticipation");
+      if (open < lead || contact < open)
         return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
           "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
       anchors[part.props.arrival!] = open - lead;
@@ -790,7 +817,7 @@ export function prepareComposition(
       const { start, end, count, firstEvent, stroke } = part.props;
       const from = phases.value.instants.find((item) => item.name === start)?.filmSecond;
       const to = phases.value.instants.find((item) => item.name === end)?.filmSecond;
-      if (from === undefined || to === undefined || !(from < to && Number.isSafeInteger(count) && count > 0))
+      if (from === undefined || to === undefined || from >= to || !Number.isSafeInteger(count) || count <= 0)
         return motionFailure("motion.phase", "timing", count, "an ordered repeat window and positive count",
           "The first stroke has no measured cycle.", ["timing"]);
       anchors[firstEvent!] = from + (to - from) / count * repeatSeconds.point(stroke.type, 1);

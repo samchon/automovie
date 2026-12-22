@@ -28,12 +28,12 @@ export function radialForms(
     case "tube": {
       if (segments < 3 || shape.stations.length < 2) throw new RangeError("A tube needs stations and three sectors");
       for (const station of shape.stations)
-        if (!((station.inner ?? 0) >= 0 && station.outer >= (station.inner ?? 0)))
+        if ((station.inner ?? 0) < 0 || station.outer < (station.inner ?? 0))
           throw new RangeError("Inner radius exceeds tube wall");
       for (let i: number = 1; i < shape.stations.length; ++i) {
         const a = shape.stations[i - 1]!;
         const b = shape.stations[i]!;
-        if (!(a.y < b.y)) throw new RangeError("Tube station heights must increase");
+        if (a.y >= b.y) throw new RangeError("Tube station heights must increase");
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
           for (const p of [a, b]) {
@@ -62,7 +62,7 @@ export function radialForms(
       break;
     }
     case "torus": {
-      if (shape.winds && (shape.winds.after?.length || !(plan!.length <= shape.winds.length)))
+      if (shape.winds && (shape.winds.after?.length || plan!.length > shape.winds.length))
         throw new RangeError("Resolve remaining rope length before winding the coil");
       const turns: number = plan!.turns;
       const profile: IAutoMovieProfilePoint[] | undefined = shape.sides === undefined
@@ -85,9 +85,9 @@ export function radialForms(
       const { x, y, z } = shape.radii;
       const { from, to } = shape.type === "dome" ? shape.latitude : { from: -90, to: 90 };
       const rows: number = shape.latitudes;
-      if (!(Math.min(x, y, z) > 0 && from >= -90 && to <= 90 && from < to &&
-        Number.isSafeInteger(rows) && rows >= (shape.type === "dome" ? 1 : 2) &&
-        (rows + 1) * directions.length * 3 <= 0xffffffff))
+      if (Math.min(x, y, z) <= 0 || from < -90 || to > 90 || from >= to ||
+        !Number.isSafeInteger(rows) || rows < (shape.type === "dome" ? 1 : 2) ||
+        (rows + 1) * directions.length * 3 > 0xffffffff)
         throw new RangeError("Invalid ellipsoid dimensions or latitudes");
       if (shape.type === "ellipsoid" && shape.arc && !full && shape.arc.to - shape.arc.from > 180)
         throw new RangeError("A partial ellipsoid cannot be more than half a turn");
@@ -106,7 +106,7 @@ export function radialForms(
       const apothem: number = Math.cos(half) * Math.cos(sector);
       const outer: number = shape.touch === "face" ? 1 / apothem : 1;
       const inner: number = outer - shape.wall / (Math.min(x, y, z) * apothem);
-      if (!(inner > 0 && inner < outer)) throw new RangeError("Dome wall exceeds the inner clearance");
+      if (inner <= 0 || inner >= outer) throw new RangeError("Dome wall exceeds the inner clearance");
       for (let j: number = 0; j < rows; ++j)
         for (let i: number = 0; i < segments; ++i) {
           const corners: IAutoMovieVector3[] = [];

@@ -1,4 +1,5 @@
 import type { AutoMovieRecoverySceneWorkKind } from "../recovery/reconstruction/AutoMovieRecoverySceneWorkKind";
+import type { AutoMovieSolverTermination } from "./AutoMovieSolverTermination";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
@@ -9,7 +10,8 @@ export type IAutoMovieRecoveryError =
   | IAutoMovieRecoveryError.IDiagnostic
   | IAutoMovieRecoveryError.IFeasibleCapacity
   | IAutoMovieRecoveryError.IGeometry
-  | IAutoMovieRecoveryError.ISceneBudget;
+  | IAutoMovieRecoveryError.ISceneBudget
+  | IAutoMovieRecoveryError.IUndecided;
 
 /** Recovery findings grouped by the data each one carries. */
 export namespace IAutoMovieRecoveryError {
@@ -114,5 +116,32 @@ export namespace IAutoMovieRecoveryError {
 
     /** Remaining work or resident capacity. */
     readonly limit: number;
+  }
+
+  /** A fit or refinement stopped without proving infeasibility. */
+  export interface IUndecided extends IAutoMovieErrorBase<"recovery", "undecided"> {
+    /** Stop cause and measured residual, bound or budget ceiling. */
+    readonly value: IUndecidedValue;
+  }
+
+  /** Measured residual, bound or budget ceiling at an undecided recovery stop. */
+  export interface IUndecidedValue {
+    /** Typed stop cause (never "infeasible"). */
+    readonly termination: Exclude<AutoMovieSolverTermination, "infeasible">;
+
+    /** Measured residual at stop, when produced by a fit or refinement. */
+    readonly residual?: number;
+
+    /** Admitted residual tolerance or interval bound, in `unit`. */
+    readonly bound?: number;
+
+    /** Required work or count that exceeded `limit`, when budget-limited. */
+    readonly required?: number;
+
+    /** Declared budget ceiling, in `unit`. */
+    readonly limit?: number;
+
+    /** Unit of residual/bound/required/limit (e.g. "mm", "px", "pairs", "iterations"). */
+    readonly unit?: string;
   }
 }

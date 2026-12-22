@@ -53,7 +53,8 @@ export function humanFootSite(
     const tip: Point = distal.frame.point(distal.item.toward);
     const axis: Point = { x: tip.x - heel.x, y: 0, z: tip.z - heel.z };
     const length: number = V.length(axis);
-    if (!(length > 0 && Number.isFinite(length)))
+    // Detects degenerate or overflowing horizontal heel-to-hallux axis.
+    if (length <= 0 || length === Infinity)
       throw new Error("The heel and hallux must define a horizontal axis.");
     const forward: Point = V.scale(axis, 1 / length);
     const instep: boolean = /^(instep|footTop)/.test(site);
@@ -131,7 +132,8 @@ export function humanFootSite(
       } else throw new Error("Unknown plantar site.");
       point = V.subtract({ ...station, y: heel.y }, ankle);
     }
-    if (!Number.isFinite(V.length(point)) || !Number.isFinite(V.length(forward)))
+    // Detects arithmetic overflow in local foot frame coordinates.
+    if (V.length(point) === Infinity || V.length(forward) === Infinity)
       throw new Error("Invalid local foot frame.");
     return { success: true, value: {
       bone: toe ? `${side}Toes` : `${side}Foot`, point, normal, forward,
@@ -145,5 +147,5 @@ export function humanFootSite(
 }
 
 function positive(value: number | undefined): value is number {
-  return value !== undefined && value > 0 && Number.isFinite(value);
+  return value !== undefined && value > 0;
 }

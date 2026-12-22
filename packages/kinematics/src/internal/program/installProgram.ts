@@ -36,10 +36,8 @@ export function installProgram(
       gait(context, { type: "content", input: [skeleton, declaration, samples] })),
     adopt: (input) => request.run({}, (context) => adopt(context, { type: "content", input })),
     retarget(input) {
-      const result = request.run({}, (context) => {
-        context.untracked();
-        return { success: true, value: context.service("motion.clip.retarget", retargetMotion, input) };
-      });
+      const result = request.run({}, (context) =>
+        ({ success: true, value: context.service("motion.clip.retarget", retargetMotion, input) }));
       if (result.success) return result.value;
       return { success: false, value: null, errors: result.errors.map((error) => ({
         domain: "constraint", kind: "type", severity: "error", path: error.path, value: error.value,

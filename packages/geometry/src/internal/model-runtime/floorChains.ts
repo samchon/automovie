@@ -25,14 +25,14 @@ export function floorChains(elements: Map<string, IAutoMovieModelElement>): void
       if (resolved.has(name) || modelPartName(bar.from.part) !== parent || modelPartName(bar.to.part) !== parent ||
         (i && (bar.from.align?.y !== "max" || bar.to.align?.y !== "max" || bar.from.offset || bar.to.offset)) ||
         bar.from.reach || !bar.to.reach || bar.to.axes !== "model" || bar.to.facing ||
-        bar.length || bar.clear || bar.rim || !(typeof bar.radius === "number" && bar.radius > 0))
+        bar.length || bar.clear || bar.rim || typeof bar.radius !== "number" || bar.radius <= 0)
         throw new RangeError(`Expected a consecutive chain of measured bars at ${name}`);
       resolved.add(name);
       const offset = { x: 0, y: 0, z: 0, ...bar.to.reach };
       const delta = bar.to.turn ? rotateVector(prepareFromEuler()({
         x: 0, y: 0, z: 0, ...bar.to.turn, order: "XYZ",
       }), offset) : offset;
-      if (!(length(delta) > 0)) throw new RangeError(`Empty floor chain bar ${name}`);
+      if (length(delta) <= 0) throw new RangeError(`Empty floor chain bar ${name}`);
       return { name, delta, bar, radius: bar.radius };
     });
     const last = bars[bars.length - 1]!;
@@ -51,10 +51,11 @@ export function floorChains(elements: Map<string, IAutoMovieModelElement>): void
       start.y = down - rotateVector(shortestArcBetween({ x: 0, y: 1, z: 0 }, tangent), rim).y;
     } else {
       const drop = last.bar.round ? last.radius : last.radius * (Math.hypot(tangent.x, tangent.z) / length(tangent));
-      if (!(down > 0 && tangent.y < 0)) throw new RangeError(`Floor chain ${id} must descend`);
+      if (down <= 0 || tangent.y >= 0) throw new RangeError(`Floor chain ${id} must descend`);
       factor = (start.y - drop) / down;
     }
-    if (!(factor > 0 && Number.isFinite(factor) && start.y > 0)) throw new RangeError(`No floor solution on ${id}`);
+    // Own scale factor division can overflow binary64.
+    if (factor <= 0 || factor === Infinity || start.y <= 0) throw new RangeError(`No floor solution on ${id}`);
     let from = start;
     for (const { name, delta, bar } of bars) {
       const to = add(from, scale(delta, factor));

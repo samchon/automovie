@@ -173,3 +173,65 @@ test("respondAutoMovieFilmColor keeps the linear hue of saturated highlights und
     assert.ok(Math.abs(aces - expected) > 10, `${sample} ACES hue shift`);
   }
 });
+
+test("resolveAutoMovieFilmLens resolves static focus, linear focusPull, behind-camera rejection and view projection", (): void => {
+  const cameraPosition = { x: 0, y: 1.6, z: 4 };
+  const cameraForward = { x: 0, y: 0, z: -2 };
+  const intent = {
+    fNumber: 2.8,
+    focus: { x: 0, y: 1.6, z: 1 },
+    focusPull: { start: 1, end: 3, to: { x: 0, y: 1.6, z: -1 } },
+  };
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent,
+      cameraPosition,
+      cameraForward,
+      shotSecond: 0.5,
+    }),
+    { fNumber: 2.8, focusDistance: 3 },
+  );
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent,
+      cameraPosition,
+      cameraForward,
+      shotSecond: 2,
+    }),
+    { fNumber: 2.8, focusDistance: 4 },
+  );
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent,
+      cameraPosition,
+      cameraForward,
+      shotSecond: 4,
+    }),
+    { fNumber: 2.8, focusDistance: 5 },
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { focus: { x: 0, y: 1.6, z: 5 }, fNumber: 2.8 },
+      cameraPosition,
+      cameraForward,
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { focus: null, fNumber: 2.8 },
+      cameraPosition,
+      cameraForward,
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.deepEqual(
+    AutoMovieFilmResponse.autoMovieFilmLensFromView({
+      focus: 3.5,
+      settings: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+    }),
+    { fNumber: 4, focusDistance: 3.5 },
+  );
+});

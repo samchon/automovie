@@ -22,7 +22,7 @@ export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.
       for (let k: number = 1; k < points.length; ++k) {
         const a = points[k - 1]!;
         const b = points[k]!;
-        if (!(b.leader > a.leader) || (follows.reversible && !(sign * (b.follower - a.follower) > 0)))
+        if (b.leader <= a.leader || (follows.reversible && sign * (b.follower - a.follower) <= 0))
           throw new RangeError(`Ambiguous transmission table at ${id}`);
       }
       if (record.drives && Object.hasOwn(record.drives, id)) {
@@ -85,7 +85,8 @@ export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.
       throw new RangeError(`Invalid coordinates for ${id}`);
     for (const [index, axis] of joint.axes.entries()) {
       const x: number = row[index]!;
-      if (!Number.isFinite(x) || (axis.range && !(x >= axis.range[0] && x <= axis.range[1])))
+      // Ratio coupling division or multiplication can overflow to Infinity.
+      if (Math.abs(x) === Infinity || (axis.range && (x < axis.range[0] || x > axis.range[1])))
         throw new RangeError(`Coordinate outside travel on ${id}.${axis.channel}`);
     }
   }

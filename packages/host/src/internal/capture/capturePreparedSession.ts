@@ -27,7 +27,7 @@ import { resolveCaptureFolder } from "./resolveCaptureFolder";
 
 /** Capture and publish one prepared subject, closing its session on completion or failure. */
 export async function capturePreparedSession(
-  host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
+  host: Pick<IOpenedCaptureHost, "render" | "root" | "observe" | "compiler">,
   session: Pick<
     AutoMovieRenderDrawSession,
     "subject" | "speak" | "drawing" | "close"
@@ -77,22 +77,18 @@ export async function capturePreparedSession(
       let totalFrames: number;
       if (session.subject.schedule) totalFrames = session.subject.schedule.frames.length;
       else {
-        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-        try {
-          const count = compiler.film.clock.frameCount(durationSeconds, frameRate);
-          if (!count.success)
-            return {
-              success: false, value: null, warnings,
-              errors: count.errors.map((issue): IAutoMovieVideoEncodingError => ({
-                domain: "video-encoding", kind: "clock", severity: "error",
-                path: issue.path, value: durationSeconds, expected: issue.expected,
-                reason: issue.reason, fix: issue.fix,
-              })),
-            };
-          totalFrames = count.value;
-        } finally {
-          compiler.close();
-        }
+        const compiler: AutoMovieCompiler = (host.compiler ??= new AutoMovieCompiler());
+        const count = compiler.film.clock.frameCount(durationSeconds, frameRate);
+        if (!count.success)
+          return {
+            success: false, value: null, warnings,
+            errors: count.errors.map((issue): IAutoMovieVideoEncodingError => ({
+              domain: "video-encoding", kind: "clock", severity: "error",
+              path: issue.path, value: durationSeconds, expected: issue.expected,
+              reason: issue.reason, fix: issue.fix,
+            })),
+          };
+        totalFrames = count.value;
       }
       const dialogue: IAutoMovieResult<
         IAutoMovieMixFilmSound.ILine[],

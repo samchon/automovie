@@ -20,11 +20,7 @@ export function preparePhotoChart(
       success: false, value: null,
       errors: [recoveryFinding("$input.view", "refused", "Use a positive, representable image extent.")],
     };
-  if (
-    camera.uncertaintyPx !== null &&
-    !(Number.isFinite(camera.uncertaintyPx) &&
-    camera.uncertaintyPx >= 0)
-  )
+  if (camera.uncertaintyPx !== null && camera.uncertaintyPx < 0)
     return {
       success: false, value: null,
       errors: [recoveryFinding(

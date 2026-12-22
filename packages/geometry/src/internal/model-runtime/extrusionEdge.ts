@@ -11,14 +11,14 @@ export function extrusionEdge(
   ring: readonly IAutoMovieModelOutlinePoint[],
   { edge, at }: IAutoMovieModelAnchor.IEdge,
 ): IAutoMovieTransform {
-  if (!Number.isSafeInteger(edge) || edge < 0 || edge >= ring.length || !(at >= 0 && at <= 1))
+  if (!Number.isSafeInteger(edge) || edge < 0 || edge >= ring.length || at < 0 || at > 1)
     throw new RangeError("Expected an existing outline edge and a fraction in [0,1]");
   const a = ring[edge]!;
   const b = ring[(edge + 1) % ring.length]!;
   if (!("x" in a) || !("x" in b)) throw new RangeError("An edge needs two straight outline vertices");
   const dx: number = b.x - a.x;
   const dy: number = b.y - a.y;
-  if (!(Math.hypot(dx, dy) > 0)) throw new RangeError("Zero length outline edge");
+  if (Math.hypot(dx, dy) <= 0) throw new RangeError("Zero length outline edge");
   const sign: number = Math.sign(measurePlanarArea(ring.flatMap((p): IAutoMovieProfilePoint[] => {
     if ("x" in p) return [p];
     if ("center" in p) return ellipsePoints(p);

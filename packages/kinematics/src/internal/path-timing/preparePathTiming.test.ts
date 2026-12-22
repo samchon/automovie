@@ -31,7 +31,7 @@ test("two unit spans from rest have peak speed 1 to 2 and duration 2 to 4", () =
     assert.ok(!miss.success && miss.type === "timing");
   }
   // The first speed above one shortens four seconds by two ulps.
-  const duration: number = 4 - 2 ** -51;
+  const duration: number = 4 - 2 * Number.EPSILON;
   const bracket: ReturnType<typeof realizePathTiming> = realizePathTiming(path.value, { duration });
   assert.ok(bracket.success && nclose(bracket.value.duration, 4, 0));
   const [a, b] = bracket.value.bracket;

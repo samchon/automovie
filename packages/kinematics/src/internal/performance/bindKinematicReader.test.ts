@@ -7,8 +7,10 @@ import { test } from "vitest";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { MotionEnvelope } from "./MotionEnvelope";
 import { bindKinematicReader } from "./bindKinematicReader";
+import { cloneSubjectSample } from "./cloneSubjectSample";
 import { prepareRootTracks } from "./prepareRootTracks";
 import type { IRig } from "./retainedRigs";
+import { selectWindow } from "./selectWindow";
 
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const identity = { position: { x: 0, y: 0, z: 0 }, rotation };
@@ -142,4 +144,119 @@ test("a retained release has exactly one rigid carrier before launch, including 
   const clipped = bindKinematicReader(snapshot, { interval: { start: 1.25, end: 1.5 } }, source);
   assert.ok(clipped.success);
   assert.deepEqual(clipped.value.prop("ball", { filmSecond: 1.5 }), advanced);
+});
+
+test("keypoints demand retains resolved bones across bindKinematicReader and selectWindow", () => {
+  const interval = { start: 0, end: 1 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "keypoints" }, environment: undefined,
+    performers: [], simulations: [], groupContacts: [], forces: [], props: [],
+    timing: { interval, actions: [], performers: ["a"], calls: [], events: [], cues: [], interactions: [], tracks: [] },
+  };
+  const rig: IRig = { parents: new Map([["hips", null]]), sites: new Map() };
+  const bones = K.indexResolvedBones([{
+    bone: "hips", localRotation: rotation, worldRotation: rotation, worldPosition: { x: 0, y: 1, z: 0 },
+  }]);
+  const actor: Reader.ISubject = {
+    id: "a", root: identity, motion: { expression: null, pose: { skeleton: "body", root: null, joints: [] } },
+    placement: null, bones, frames: [], clinical: null, polygon: null, velocity: null, angularVelocity: null,
+    limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const baseBinding = {
+    performers: [actor], plans: [prepareRootTracks(actor, [], [], interval, [], rig)],
+    rigs: new Map([["a", rig]]), pending: new Set<never>(), simulations: [], domains: false,
+    props: { declarations: [], sites: new Map() },
+  };
+
+  const withKeypoints = bindKinematicReader(snapshot, { keypoints: ["a"] }, { ...baseBinding, recording: false });
+  assert.ok(withKeypoints.success);
+  const sampleWith = withKeypoints.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleWith.success && sampleWith.value.performers[0]!.bones !== null);
+
+  const withoutKeypoints = bindKinematicReader(snapshot, {}, { ...baseBinding, recording: false });
+  assert.ok(withoutKeypoints.success);
+  const sampleWithout = withoutKeypoints.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleWithout.success && sampleWithout.value.performers[0]!.bones === null);
+
+  const recorded = bindKinematicReader(snapshot, {}, { ...baseBinding, recording: true });
+  assert.ok(recorded.success);
+  const projected = selectWindow(recorded.value, { keypoints: ["a"] }, true, false);
+  assert.ok(projected.success);
+  const sampleProjected = projected.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleProjected.success && sampleProjected.value.performers[0]!.bones !== null);
+  const stripped = selectWindow(recorded.value, {}, true, false);
+  assert.ok(stripped.success);
+  const sampleStripped = stripped.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleStripped.success && sampleStripped.value.performers[0]!.bones === null);
+
+  const framed = selectWindow(recorded.value, {
+    performers: ["a"],
+    frames: [{ type: "joint", performer: "a", path: ["hips"] }],
+  }, true, false);
+  assert.ok(framed.success);
+  const sampleFramed = framed.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleFramed.success);
+  assert.deepEqual(sampleFramed.value.performers[0]!.frames.map((row) => row.path), [["hips"]]);
+  assert.equal(sampleFramed.value.performers[0]!.frames[0]!.world.translation.y, 1);
+});
+
+test("cloneSubjectSample matches structuredClone bit-for-bit and isolates nested buffers", () => {
+  const bones = K.indexResolvedBones([{
+    bone: "hips", localRotation: rotation, worldRotation: rotation, worldPosition: { x: 0.1, y: 0.95, z: -0.2 },
+  }]);
+  const sample: Reader.ISubject = {
+    id: "a",
+    placement: null,
+    root: { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    frames: [{
+      type: "joint", performer: "a", path: ["hips"],
+      world: { translation: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    }],
+    bones,
+    polygon: [{ bone: "hips", position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }],
+    motion: {
+      pose: {
+        skeleton: "body",
+        root: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+        joints: [{ bone: "spine", flexion: 5, abduction: null, twist: -3 }],
+        helpers: [{ bone: "tongueBlade", flexion: 1, abduction: 0, twist: 0, translation: { x: 0, y: 0.01, z: 0 }, scale: null }],
+        compression: 0.02,
+      },
+      expression: { preset: "neutral", intensity: 0.5, blendshapes: [{ channel: "jawOpen", weight: 0.2 }] },
+    },
+    clinical: null,
+    velocity: { x: 0.5, y: 0, z: -0.5 },
+    angularVelocity: { x: 0, y: 0.1, z: 0 },
+    surfaces: [],
+    bindings: [],
+    travel: [{ joint: "slider", channel: "slider", unit: "m", value: 0.25, rate: 0.1, driven: true }],
+    limbs: [{
+      limb: "rightArm", action: "reach", reach: "exact", branch: 0, swivel: 12, twist: -4,
+      requested: identity, actual: identity, positionErrorMetres: 0.0001, orientationErrorDegrees: 0.2,
+      contacts: [{ requested: { x: 0, y: 1, z: 0 }, actual: { x: 0, y: 1, z: 0 }, errorMetres: 0, boundMetres: 0.005 }],
+      limits: [{ joint: "rightHand", axis: "flexion", requestedDegrees: 10, appliedDegrees: 10, actualDegrees: 10, excessDegrees: 0 }],
+    }],
+    layers: [],
+    coverage: null,
+  };
+  const cloned = cloneSubjectSample(sample);
+  assert.deepEqual(cloned, structuredClone(sample));
+  // Mutating nested fields on the clone must never alias the source.
+  (cloned.root.position as { x: number }).x = 99;
+  (cloned.bones![0]!.worldPosition as { y: number }).y = 99;
+  assert.notEqual(cloned.frames[0]!.path, sample.frames[0]!.path);
+  (cloned.frames[0]!.world.translation as { x: number }).x = 99;
+  cloned.motion!.pose.joints[0]!.flexion = 99;
+  cloned.motion!.expression!.blendshapes![0]!.weight = 0.99;
+  (cloned.polygon![0]!.position as { x: number }).x = 99;
+  (cloned.travel[0] as { value: number }).value = 99;
+  (cloned.limbs[0]!.contacts[0]!.actual as { z: number }).z = 99;
+  assert.equal(sample.root.position.x, 1);
+  assert.equal(sample.bones![0]!.worldPosition.y, 0.95);
+  assert.equal(sample.frames[0]!.world.translation.x, 1);
+  assert.equal(sample.motion!.pose.joints[0]!.flexion, 5);
+  assert.equal(sample.motion!.expression!.blendshapes![0]!.weight, 0.2);
+  assert.equal(sample.polygon![0]!.position.x, 0);
+  assert.equal(sample.travel[0]!.value, 0.25);
+  assert.equal(sample.limbs[0]!.contacts[0]!.actual.z, 0);
 });

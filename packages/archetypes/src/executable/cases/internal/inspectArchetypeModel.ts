@@ -36,7 +36,9 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const { id, kind, width, depth, height, length } of model.affordances) {
+  for (const { id, kind, symmetry, width, depth, height, length } of model.affordances) {
+    if ((kind === "bar" || kind === "handle" || kind === "rein") && symmetry === undefined)
+      findings.push('"' + id + '": ' + kind + " affordance is missing declared symmetry");
     const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
     const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
     const across = linear ? length : area ? width : undefined;
@@ -67,12 +69,13 @@ function inspectMass(model: IAutoMovieModelPublication.IRest): string[] {
     model.properties;
   if (properties === null) return [];
   const { mass, centerOfMass, inertia } = properties;
-  if (
-    ![mass, ...Object.values(centerOfMass), ...Object.values(inertia)].every(
-      Number.isFinite,
-    ) ||
-    !(mass > 0)
-  )
+  // Compiled solid mass/inertia sums can overflow to Infinity on degenerate volumes.
+  const overflows: boolean = [
+    mass,
+    ...Object.values(centerOfMass),
+    ...Object.values(inertia),
+  ].some((value: number): boolean => Math.abs(value) === Infinity);
+  if (overflows || mass <= 0)
     return [`its mass of ${mass} kg has no finite centre and inertia`];
   let sum: number = 0;
   for (const part of Object.values(model.masses)) sum += part;

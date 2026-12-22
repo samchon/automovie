@@ -3,39 +3,29 @@ import type * as THREE from "three";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
+import type { ISkinPose } from "./ISkinPose";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 
-interface ISparseMorphRadiusCache {
-  readonly version: number;
-  readonly radii: Float64Array;
-}
-
-interface IStockMorphRadiusCache {
-  readonly version: number;
-  readonly radius: number;
-}
-
-const SPARSE_MORPH_RADII: WeakMap<ISparseMorphLayout, ISparseMorphRadiusCache> =
-  new WeakMap();
-const STOCK_MORPH_RADII: WeakMap<SkinPoseAttribute, IStockMorphRadiusCache> =
-  new WeakMap();
+type IMorphRadiusCache = Pick<ISkinPose, "sparseMorphRadii" | "stockMorphRadii">;
 
 /**
  * Compute an exact conservative upper bound `sum_t |w_t| * max_v ||delta_{t,v}||`
  * on the local morph displacement of any vertex in `geometry` (metres), in
- * `O(T_active)` time using cached per-target maxima.
+ * `O(T_active)` time using per-pose cached per-target maxima when `cache` is
+ * supplied.
  *
- * Returns `0` when no morph target is active. Returns `null` when a non-finite
- * influence is present or when active stock morph targets are absolute
+ * Returns `0` when no morph target is active. Returns `null` when an
+ * arithmetic overflow occurs or when active stock morph targets are absolute
  * (`geometry.morphTargetsRelative === false`), signalling the caller to fall
  * back to exact CPU evaluation.
  */
 export function computeMorphDisplacementBound(
   geometry: THREE.BufferGeometry,
   influences: readonly number[] | undefined,
+  cache?: IMorphRadiusCache,
 ): number | null {
   if (
     influences === undefined ||
@@ -47,15 +37,17 @@ export function computeMorphDisplacementBound(
   const sparseLayout: ISparseMorphLayout | undefined =
     readSparseMorphLayout(geometry);
   if (sparseLayout !== undefined) {
-    const radii: Float64Array = readSparseMorphRadii(sparseLayout);
+    const radii: Float64Array = readSparseMorphRadii(sparseLayout, cache);
     let margin: number = 0;
     const count: number = Math.min(sparseLayout.targetCount, influences.length);
     for (let t: number = 0; t < count; ++t) {
       const weight: number = influences[t]!;
       if (weight === 0) continue;
       const radius: number = radii[t]!;
-      if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+      // Guard own squared-length / weighted-sum arithmetic overflow to Infinity.
+      if (radius === Infinity) return null;
       margin += Math.abs(weight) * radius;
+      if (margin === Infinity) return null;
     }
     return margin;
   }
@@ -72,17 +64,26 @@ export function computeMorphDisplacementBound(
   for (let t: number = 0; t < count; ++t) {
     const weight: number = influences[t]!;
     if (weight === 0) continue;
-    const radius: number = readStockMorphRadius(targets[t]!);
-    if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+    const radius: number = readStockMorphRadius(targets[t]!, cache);
+    // Guard own squared-length / weighted-sum arithmetic overflow to Infinity.
+    if (radius === Infinity) return null;
     margin += Math.abs(weight) * radius;
+    if (margin === Infinity) return null;
   }
   return margin;
 }
 
-function readSparseMorphRadii(layout: ISparseMorphLayout): Float64Array {
-  const cached: ISparseMorphRadiusCache | undefined =
-    SPARSE_MORPH_RADII.get(layout);
-  if (cached !== undefined && cached.version === layout.version)
+function readSparseMorphRadii(
+  layout: ISparseMorphLayout,
+  cache?: IMorphRadiusCache,
+): Float64Array {
+  const cached: IMorphRadiusCache["sparseMorphRadii"] =
+    cache?.sparseMorphRadii ?? null;
+  if (
+    cached !== null &&
+    cached.layout === layout &&
+    cached.version === layout.version
+  )
     return cached.radii;
 
   const targetCount: number = layout.targetCount;
@@ -97,22 +98,27 @@ function readSparseMorphRadii(layout: ISparseMorphLayout): Float64Array {
     const dy: number = entries[o + 1]!;
     const dz: number = entries[o + 2]!;
     const sq: number = dx * dx + dy * dy + dz * dz;
-    if (!Number.isFinite(sq)) maxSq[target] = Infinity;
+    // Detect own squared-norm overflow to Infinity.
+    if (sq === Infinity) maxSq[target] = Infinity;
     else if (sq > maxSq[target]!) maxSq[target] = sq;
   }
   const radii: Float64Array = new Float64Array(targetCount);
   for (let t: number = 0; t < targetCount; ++t) {
     const s: number = maxSq[t]!;
-    radii[t] = !Number.isFinite(s) ? Infinity : s > 0 ? Math.sqrt(s) : 0;
+    radii[t] = s === Infinity ? Infinity : s > 0 ? Math.sqrt(s) : 0;
   }
-  SPARSE_MORPH_RADII.set(layout, { version: layout.version, radii });
+  if (cache !== undefined)
+    cache.sparseMorphRadii = { layout, version: layout.version, radii };
   return radii;
 }
 
-function readStockMorphRadius(attribute: SkinPoseAttribute): number {
+function readStockMorphRadius(
+  attribute: SkinPoseAttribute,
+  cache?: IMorphRadiusCache,
+): number {
   const version: number = readSkinAttributeVersion(attribute);
-  const cached: IStockMorphRadiusCache | undefined =
-    STOCK_MORPH_RADII.get(attribute);
+  const cached: { readonly version: number; readonly radius: number } | undefined =
+    cache?.stockMorphRadii.get(attribute);
   if (cached !== undefined && cached.version === version) return cached.radius;
 
   const count: number = attribute.count;
@@ -125,7 +131,8 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = packed[o + 1]!;
       const dz: number = packed[o + 2]!;
       const sq: number = dx * dx + dy * dy + dz * dz;
-      if (!Number.isFinite(sq)) {
+      // Detect own squared-norm overflow to Infinity.
+      if (sq === Infinity) {
         maxSq = Infinity;
         break;
       }
@@ -137,18 +144,16 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = attribute.getY(v);
       const dz: number = attribute.getZ(v);
       const sq: number = dx * dx + dy * dy + dz * dz;
-      if (!Number.isFinite(sq)) {
+      // Detect own squared-norm overflow to Infinity.
+      if (sq === Infinity) {
         maxSq = Infinity;
         break;
       }
       if (sq > maxSq) maxSq = sq;
     }
   }
-  const radius: number = !Number.isFinite(maxSq)
-    ? Infinity
-    : maxSq > 0
-      ? Math.sqrt(maxSq)
-      : 0;
-  STOCK_MORPH_RADII.set(attribute, { version, radius });
+  const radius: number =
+    maxSq === Infinity ? Infinity : maxSq > 0 ? Math.sqrt(maxSq) : 0;
+  cache?.stockMorphRadii.set(attribute, { version, radius });
   return radius;
 }

@@ -132,38 +132,59 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionCondition.clear": () => {
     const a = ballModel("a");
     const b = ballModel("b");
-    return judgePlan(
-      AutoMovieMotionCondition.clear({
-        movers: [{ subject: "a", margin: 0.1 }, { subject: "b", margin: 0.1 }],
-        from: 0,
-        to: 2,
-      }),
-      [
-        {
-          root: a,
-          movement: {
-            type: "entity",
-            model: modelRef("a", "model"),
-            course: { type: "translation", frame: origin, velocity: { x: 0, y: 0, z: 0.5 } },
-            start: 0,
-            end: 2,
-          },
-        },
-        {
-          root: b,
-          movement: {
-            type: "entity",
-            model: modelRef("b", "model"),
-            course: {
-              type: "placement",
-              placement: { ...origin, position: { x: 1, y: 0, z: 0 } },
-            },
-            start: 0,
-            end: 2,
-          },
-        },
-      ],
+    const placedA = compileMovement(
+      {
+        type: "entity",
+        model: modelRef("a", "model"),
+        course: { type: "placement", placement: origin },
+      },
+      [a],
     );
+    const placedB = compileMovement(
+      {
+        type: "entity",
+        model: modelRef("b", "model"),
+        course: {
+          type: "placement",
+          placement: { ...origin, position: { x: 1, y: 0, z: 0 } },
+        },
+      },
+      [b],
+    );
+    const compiler: AutoMovieCompiler = createProfileCompiler();
+    let verdict;
+    try {
+      verdict = admitted(
+        compiler.motion.judge(
+          [placedA, placedB],
+          AutoMovieMotionCondition.clear({
+            movers: [{ subject: "a", margin: 0.1 }, { subject: "b", margin: 0.1 }],
+            from: 0,
+            to: 2,
+          }),
+        ),
+      );
+    } finally {
+      compiler.close();
+    }
+    const traveller = compileMovement(
+      {
+        type: "entity",
+        model: modelRef("a", "model"),
+        course: { type: "translation", frame: origin, velocity: { x: 0, y: 0, z: 0.5 } },
+        start: 0,
+        end: 2,
+      },
+      [a],
+    ).bodies[0]!;
+    return {
+      duration: 2,
+      read: (t: number) => ({
+        root: traveller.pose(t).root,
+        holds: verdict.holds.length,
+        breaches: verdict.breaches.length,
+      }),
+    };
   },
   "AutoMovieMotionCondition.facing": () => {
     const a = ballModel("a");
@@ -315,7 +336,6 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
         to: 2,
       }),
       [
-        { root: belt, movement: AutoMovieMotionFixture.conveyor(walkway) },
         {
           root: walker,
           movement: {
@@ -326,6 +346,7 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
             end: 2,
           },
         },
+        { root: belt, movement: AutoMovieMotionFixture.conveyor(walkway) },
       ],
     );
   },

@@ -251,25 +251,34 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   body: "m-average",
 };
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number) {
-  return { type: "world" as const, transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
-
 const VISIT = { approach: 0.45, hold: 0.4, recover: 0.45 } as const;
 
 const DEFAULT_RUB_EYES: NonNullable<IFaceStage["rubEyes"]> = {
   ...VISIT,
   strokeSeconds: 0.5,
-  to: world(-0.04, 1.56, 0.14),
+  to: {
+    type: "proportional",
+    of: { type: "site", site: "noseBridge" },
+    axes: "heading",
+    x: { metres: -0.025 },
+  },
 };
 
 const DEFAULT_APPLY_CREAM: NonNullable<IFaceStage["applyCream"]> = {
   ...VISIT,
   strokeSeconds: 0.6,
-  left: world(0.06, 1.5, 0.14),
-  right: world(-0.06, 1.5, 0.14),
+  left: {
+    type: "proportional",
+    of: { type: "site", site: "cheekLeft" },
+    axes: "heading",
+    y: { metres: 0.03 },
+  },
+  right: {
+    type: "proportional",
+    of: { type: "site", site: "cheekRight" },
+    axes: "heading",
+    y: { metres: 0.03 },
+  },
 };
 
 const DEFAULT_BLOW_NOSE: NonNullable<IFaceStage["blowNose"]> = {
@@ -279,34 +288,86 @@ const DEFAULT_BLOW_NOSE: NonNullable<IFaceStage["blowNose"]> = {
 const DEFAULT_APPLY_LIPSTICK: NonNullable<IFaceStage["applyLipstick"]> = {
   ...VISIT,
   strokeSeconds: 0.45,
-  to: world(0.02, 1.48, 0.15),
+  to: {
+    type: "proportional",
+    of: { type: "site", site: "mouth" },
+    axes: "heading",
+    x: { metres: 0.03 },
+  },
 };
 
 const DEFAULT_LIGHT_CIGARETTE: NonNullable<IFaceStage["lightCigarette"]> = {
   ...VISIT,
-  target: world(-0.04, 1.46, 0.24),
+  target: {
+    type: "proportional",
+    of: { type: "site", site: "mouth" },
+    axes: "heading",
+    z: { metres: 0.1 },
+  },
 };
 
 const DEFAULT_CHECK_WATCH: NonNullable<IFaceStage["checkWatch"]> = {
   ...VISIT,
-  target: world(0.08, 1.24, 0.34),
+  target: {
+    type: "proportional",
+    of: { type: "link", link: "chest" },
+    axes: "heading",
+    x: { shares: { shoulderHalfWidth: 0.4 } },
+    y: { metres: 0.05 },
+    z: { shares: { forearm: 0.85 } },
+  },
 };
 
 const DEFAULT_CHECK_PHONE: NonNullable<IFaceStage["checkPhone"]> = {
   ...VISIT,
-  head: 20,
-  target: world(-0.06, 1.22, 0.36),
+  head: 18,
+  target: {
+    type: "proportional",
+    of: { type: "link", link: "chest" },
+    axes: "heading",
+    x: { shares: { shoulderHalfWidth: -0.5 } },
+    y: { metres: -0.05 },
+    z: { shares: { forearm: 0.9 } },
+    facing: {
+      y: { x: 0, y: 0, z: -1 },
+      z: { x: 0, y: 1, z: 0 },
+    },
+  },
 };
 
 const DEFAULT_SELFIE: NonNullable<IFaceStage["selfie"]> = {
   ...VISIT,
-  target: world(-0.14, 1.52, 0.52),
+  target: {
+    type: "proportional",
+    of: { type: "link", link: "chest" },
+    axes: "heading",
+    x: { shares: { shoulderHalfWidth: -0.4 } },
+    y: { metres: 0.15 },
+    z: { shares: { forearm: 1.4 } },
+    facing: {
+      y: { x: 0, y: 0, z: -1 },
+      z: { x: 0, y: 1, z: 0 },
+    },
+  },
 };
 
 const DEFAULT_FAN_SELF: NonNullable<IFaceStage["fanSelf"]> = {
   ...VISIT,
   hand: "right",
   strokeSeconds: 1.2,
-  target: world(-0.18, 1.48, 0.24),
-  to: world(-0.12, 1.44, 0.28),
+  target: {
+    type: "proportional",
+    of: { type: "site", site: "cheekRight" },
+    axes: "heading",
+    x: { metres: -0.12 },
+    z: { metres: 0.1 },
+  },
+  to: {
+    type: "proportional",
+    of: { type: "site", site: "cheekRight" },
+    axes: "heading",
+    x: { metres: -0.18 },
+    y: { metres: 0.04 },
+    z: { metres: 0.14 },
+  },
 };

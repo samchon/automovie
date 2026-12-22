@@ -74,8 +74,9 @@ export function appendServiceNetworkNodes(
     }
     if (node.maintenance !== null)
       for (const axis of ["x", "y", "z"] as const)
-        if (!Number.isFinite(node.position[axis] + node.maintenance.max[axis]) ||
-            !Number.isFinite(node.position[axis] + node.maintenance.min[axis]) ||
+        // Adding node position and maintenance offset can overflow to Infinity.
+        if (Math.abs(node.position[axis] + node.maintenance.max[axis]) === Infinity ||
+            Math.abs(node.position[axis] + node.maintenance.min[axis]) === Infinity ||
             node.maintenance.max[axis] <= node.maintenance.min[axis])
           out.push(
             "range",

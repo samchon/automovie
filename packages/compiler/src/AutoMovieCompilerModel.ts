@@ -17,6 +17,14 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.product;
   }
 
+  public get checkForm(): IAutoMovieCompilerModel["checkForm"] {
+    return this.services.model.checkForm;
+  }
+
+  public get prepareSites(): IAutoMovieCompilerModel["prepareSites"] {
+    return this.services.model.prepareSites;
+  }
+
   public get tangents(): IAutoMovieCompilerModel["tangents"] {
     return this.services.model.tangents;
   }
@@ -35,5 +43,9 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
 
   public get prepare(): IAutoMovieCompilerModel["prepare"] {
     return this.services.model.prepare;
+  }
+
+  public get prepareSkinContact(): IAutoMovieCompilerModel["prepareSkinContact"] {
+    return this.services.model.prepareSkinContact;
   }
 }

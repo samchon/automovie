@@ -1,6 +1,6 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -30,7 +30,7 @@ function guide(
   const start: number = -2 * rank * STEP;
   const lane: number = side * (front ? 1 : 3) * STEP;
   const line = to(lane, 2 * STEP);
-  const yaw: number = AutoMovieGeometryVector3.heading(to(lane, line.z - start));
+  const yaw: number = sceneFrame.heading(to(lane, line.z - start));
   const wait: number = (4 - rank) * BEAT;
   return person(subject, body, 0, start, yaw, [
     act("travel", {

@@ -18,6 +18,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
 import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
+import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { flipCameraPlane } from "./flipCameraPlane";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
@@ -135,30 +136,63 @@ export function measureCameraNearClip(
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    const directIndex: ArrayLike<number> | null =
+      index !== null &&
+      index.getX === STOCK_ATTRIBUTE_X &&
+      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
+        ? index.array
+        : null;
     let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
         isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
+      if (!opaque && deepest?.opaque === true) continue;
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
-        for (let k: number = 0; k < 3; ++k) {
-          const vertex: number = index === null ? i + k : index.getX(i + k);
-          readVertex ??= prepareCameraWorldVertices(
-            mesh,
-            index,
-            shareVertices,
-          );
-          readVertex(vertex, corners[k]!);
+        readVertex ??= prepareCameraWorldVertices(
+          mesh,
+          index,
+          shareVertices,
+        );
+        const c0: Vector3 = corners[0]!;
+        const c1: Vector3 = corners[1]!;
+        const c2: Vector3 = corners[2]!;
+        if (index === null) {
+          readVertex(i, c0);
+          readVertex(i + 1, c1);
+          readVertex(i + 2, c2);
+        } else if (directIndex !== null) {
+          readVertex(directIndex[i]!, c0);
+          readVertex(directIndex[i + 1]!, c1);
+          readVertex(directIndex[i + 2]!, c2);
+        } else {
+          readVertex(index.getX(i), c0);
+          readVertex(index.getX(i + 1), c1);
+          readVertex(index.getX(i + 2), c2);
         }
+        // Affine plane distance cannot dip below 0 inside a triangle whose
+        // three corners all lie on or behind the near plane.
+        if (
+          near.distanceToPoint(c0) >= 0 &&
+          near.distanceToPoint(c1) >= 0 &&
+          near.distanceToPoint(c2) >= 0
+        )
+          continue;
         let count: number = 3;
-        for (let k: number = 0; k < 3; ++k) polygon[k]!.copy(corners[k]!);
-        for (const plane of sides) {
-          count = clipInspectionPolygon(polygon, count, plane, scratch);
+        let src: Vector3[] = polygon;
+        let dst: Vector3[] = scratch;
+        src[0]!.copy(c0);
+        src[1]!.copy(c1);
+        src[2]!.copy(c2);
+        for (let s: number = 0; s < sides.length; ++s) {
+          count = clipInspectionPolygon(src, count, sides[s]!, dst);
           if (count === 0) break;
-          for (let k: number = 0; k < count; ++k) polygon[k]!.copy(scratch[k]!);
+          const next: Vector3[] = src;
+          src = dst;
+          dst = next;
         }
         for (let k: number = 0; k < count; ++k) {
-          const point: Vector3 = polygon[k]!;
+          const point: Vector3 = src[k]!;
           const distance: number = near.distanceToPoint(point);
           const tolerance: number =
             slack + inspectionPlaneRoundingSlack(near, point);

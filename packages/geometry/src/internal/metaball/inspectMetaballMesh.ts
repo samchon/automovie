@@ -15,7 +15,8 @@ export function inspectMetaballMesh(mesh: IAutoMovieMesh): string | null {
   const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
   if (topology.degenerate || !topology.watertight)
     return "Welding collapses a face or breaks two-face edge incidence.";
-  if (!(topology.volume > 0 && topology.volume <= Number.MAX_VALUE))
+  // Enclosed mesh volume accumulation can overflow binary64.
+  if (topology.volume <= 0 || topology.volume === Infinity)
     return "The enclosed volume is not positive and representable.";
   for (const piece of measureMeshPieces(mesh, false, welded))
     if (!piece.manifold || !piece.consistentlyWound)

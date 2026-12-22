@@ -25,7 +25,7 @@ export function buildPolyhedron(
     if (
       corners.some(
         (corner: IAutoMovieVector3): boolean =>
-          !(Math.abs(dot(subtract(corner, origin), normal)) <= FACE_EPSILON),
+          Math.abs(dot(subtract(corner, origin), normal)) > FACE_EPSILON,
       )
     )
       throw new Error(`polyhedron face[${face}] is not planar`);
@@ -47,7 +47,8 @@ export function buildPolyhedron(
         cross(incoming, outgoing),
         normal,
       );
-      if (!(turn >= -FACE_EPSILON && Number.isFinite(turn)))
+      // Own cross-product dot can overflow binary64 on large coordinates.
+      if (turn < -FACE_EPSILON || turn === Infinity)
         throw new Error(`polyhedron face[${face}] must be convex`);
       turning += Math.atan2(
         Math.max(0, turn),
@@ -57,18 +58,26 @@ export function buildPolyhedron(
     }
     // A closed planar ring turns a whole number of times; one turn is 2 pi,
     // so anything past 3 pi winds at least twice and its fan overlaps itself.
-    if (!(turning <= 3 * Math.PI))
+    if (turning > 3 * Math.PI)
       throw new Error(`polyhedron face[${face}] must be convex`);
     const frame: IBuildPolyhedronFrame = surfaceUvFrame(normal);
     const base: number = positions.length / 3;
+    const nx: number = normal.x === 0 ? 0 : normal.x;
+    const ny: number = normal.y === 0 ? 0 : normal.y;
+    const nz: number = normal.z === 0 ? 0 : normal.z;
     for (const corner of corners) {
-      positions.push(corner.x, corner.y, corner.z);
-      normals.push(normal.x, normal.y, normal.z);
+      positions.push(
+        corner.x === 0 ? 0 : corner.x,
+        corner.y === 0 ? 0 : corner.y,
+        corner.z === 0 ? 0 : corner.z,
+      );
+      normals.push(nx, ny, nz);
       const u: number = dot(corner, frame.u);
       const v: number = dot(corner, frame.v);
-      if (!Number.isFinite(u) || !Number.isFinite(v))
+      // Own UV dot product can overflow binary64 on large coordinates.
+      if (Math.abs(u) === Infinity || Math.abs(v) === Infinity)
         throw new Error(`polyhedron face[${face}] needs representable texture coordinates`);
-      uvs.push(u, v);
+      uvs.push(u === 0 ? 0 : u, v === 0 ? 0 : v);
     }
     for (let index: number = 1; index + 1 < corners.length; ++index)
       indices.push(base, base + index, base + index + 1);

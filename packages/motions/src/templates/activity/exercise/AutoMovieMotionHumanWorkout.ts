@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
@@ -638,13 +637,12 @@ export namespace AutoMovieMotionHumanWorkout {
           { effector: { type: "foot", side: lead }, target: props.step[lead], lift: props.lift, start: bot, end: con },
           { effector: { type: "foot", side: lead }, lift: props.lift, start: top, end: next },
         );
-        const effort: IAutoMovieMotionHumanPose.IBodyShape = mirrored
-          ? mirrorBodyShape(props.effort) : props.effort;
+        const mirror = mirrored ? { mirrored: true as const } : {};
         keys.push(
           { time: ecc, posture: props.rest, stop: true },
-          { time: bot, posture: effort, stop: true },
+          { time: bot, posture: props.effort, ...mirror, stop: true },
           ...(props.tempo.bottomPauseDuration === 0 ? [] : [
-            { time: con, posture: effort, stop: true },
+            { time: con, posture: props.effort, ...mirror, stop: true },
           ]),
           { time: top, posture: props.rest, stop: true },
         );
@@ -676,13 +674,12 @@ export namespace AutoMovieMotionHumanWorkout {
           { effector: { type: "foot", side: stance }, start: ecc, end: next },
           { effector: { type: "foot", side: active }, start: top, end: next },
         );
-        const effort: IAutoMovieMotionHumanPose.IBodyShape = mirrored
-          ? mirrorBodyShape(props.effort) : props.effort;
+        const mirror = mirrored ? { mirrored: true as const } : {};
         keys.push(
           { time: ecc, posture: props.rest, stop: true },
-          { time: bot, posture: effort, stop: true },
+          { time: bot, posture: props.effort, ...mirror, stop: true },
           ...(props.tempo.bottomPauseDuration === 0 ? [] : [
-            { time: con, posture: effort, stop: true },
+            { time: con, posture: props.effort, ...mirror, stop: true },
           ]),
           { time: top, posture: props.rest, stop: true },
         );
@@ -949,49 +946,6 @@ export namespace AutoMovieMotionHumanWorkout {
   export function hangRings(props: IHang): IPlay {
     return AutoMovieMotionHumanApparatus.hold({ ...props, apparatus: "rings" });
   }
-}
-
-function mirrorBodyShape(
-  shape: IAutoMovieMotionHumanPose.IBodyShape,
-): IAutoMovieMotionHumanPose.IBodyShape {
-  const joints: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {};
-  const negateAngle = (
-    angle: IAutoMovieMotionHumanPose.Angle,
-  ): IAutoMovieMotionHumanPose.Angle =>
-    typeof angle === "number"
-      ? -angle
-      : "share" in angle && typeof angle.share === "number"
-        ? { ...angle, share: -angle.share }
-        : angle;
-  for (const [bone, value] of Object.entries(shape.joints) as [
-    AutoMovieHumanoidBone,
-    NonNullable<IAutoMovieMotionHumanPose.IBodyShape["joints"][AutoMovieHumanoidBone]>,
-  ][]) {
-    const mirrored: AutoMovieHumanoidBone = bone.startsWith("left")
-      ? (`right${bone.slice(4)}` as AutoMovieHumanoidBone)
-      : bone.startsWith("right")
-        ? (`left${bone.slice(5)}` as AutoMovieHumanoidBone)
-        : bone;
-    if (mirrored !== bone) {
-      joints[mirrored] = value;
-      continue;
-    }
-    if ("0" in value) {
-      joints[bone] = [value[0], negateAngle(value[1]), negateAngle(value[2])];
-    } else {
-      joints[bone] = {
-        ...value,
-        ...(value.abduction === undefined ? {} : { abduction: negateAngle(value.abduction) }),
-        ...(value.twist === undefined ? {} : { twist: negateAngle(value.twist) }),
-      };
-    }
-  }
-  return {
-    ...shape,
-    ...(typeof shape.yaw === "number" ? { yaw: -shape.yaw } : {}),
-    ...(typeof shape.roll === "number" ? { roll: -shape.roll } : {}),
-    joints,
-  };
 }
 
 function machineRide(

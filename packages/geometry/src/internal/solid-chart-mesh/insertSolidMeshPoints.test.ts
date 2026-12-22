@@ -216,4 +216,43 @@ describe("insertSolidMeshPoints", () => {
       ),
     );
   });
+
+  test("inserts 1,225 interior grid points into a square preserving Euler count and total area", (): void => {
+    const side: number = 35;
+    const vertices: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map([
+      [0, [0, 0]],
+      [1, [1, 0]],
+      [2, [1, 1]],
+      [3, [0, 1]],
+    ]);
+    let nextId: number = 4;
+    for (let i: number = 1; i <= side; ++i)
+      for (let j: number = 1; j <= side; ++j)
+        vertices.set(nextId++, [i / (side + 1), j / (side + 1)]);
+    const constraints = [
+      { a: 0, b: 1, turn: 0 },
+      { a: 1, b: 2, turn: 0 },
+      { a: 2, b: 3, turn: 0 },
+      { a: 3, b: 0, turn: 0 },
+    ];
+    const baseTriangles: Triangle[] = [
+      { vertices: [0, 1, 2], lifts: [0, 0, 0] },
+      { vertices: [0, 2, 3], lifts: [0, 0, 0] },
+    ];
+    const inserted: IAutoMovieResult<Triangle[], IAutoMovieGeometryError, null> =
+      insertSolidMeshPoints(vertices, constraints, baseTriangles, keepAll);
+    assert.ok(inserted.success, inserted.success ? "" : readGeometryFailureReason(inserted));
+    if (!inserted.success) return;
+    assert.equal(inserted.value.length, 2 + 2 * side * side);
+    let totalArea: number = 0;
+    for (const tri of inserted.value) {
+      const p0 = vertices.get(tri.vertices[0])!;
+      const p1 = vertices.get(tri.vertices[1])!;
+      const p2 = vertices.get(tri.vertices[2])!;
+      const area: number = ((p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0])) / 2;
+      assert.ok(area > 0);
+      totalArea += area;
+    }
+    assert.ok(nclose(totalArea, 1, 1e-12));
+  });
 });

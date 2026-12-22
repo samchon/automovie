@@ -1,7 +1,14 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
+import { orient2d } from "../binary64/orient2d";
 import { isNormalBinary64 } from "./isNormalBinary64";
+
+// Any nonzero coordinate difference inside [1e-135, 1e135] guarantees every
+// degree-2 product in Shewchuk's exact orient2d expansion stays well within
+// normal binary64 range [2^-1022, 2^1023] with zero overflow or underflow.
+const SHEWCHUK_MIN_DIFF: number = 1e-135;
+const SHEWCHUK_MAX_DIFF: number = 1e135;
 
 export function orientSolidChart(
   a: Readonly<AutoMovieVector2Tuple>,
@@ -51,6 +58,23 @@ export function orientSolidChart(
     Math.abs(determinant) > bound
   )
     return determinant > 0 ? 1 : -1;
+  const ax0: number = Math.abs(x0);
+  const ay0: number = Math.abs(y0);
+  const ax1: number = Math.abs(x1);
+  const ay1: number = Math.abs(y1);
+  if (
+    ax0 >= SHEWCHUK_MIN_DIFF &&
+    ax0 <= SHEWCHUK_MAX_DIFF &&
+    ay0 >= SHEWCHUK_MIN_DIFF &&
+    ay0 <= SHEWCHUK_MAX_DIFF &&
+    ax1 >= SHEWCHUK_MIN_DIFF &&
+    ax1 <= SHEWCHUK_MAX_DIFF &&
+    ay1 >= SHEWCHUK_MIN_DIFF &&
+    ay1 <= SHEWCHUK_MAX_DIFF
+  ) {
+    const exactShewchuk: number = orient2d(ax, ay, bx, by, cx, cy);
+    return exactShewchuk > 0 ? 1 : exactShewchuk < 0 ? -1 : 0;
+  }
   const values: bigint[] = finiteBinary64Grid([ax, ay, bx, by, cx, cy]);
   const exact: bigint =
     (values[2]! - values[0]!) * (values[5]! - values[1]!) -

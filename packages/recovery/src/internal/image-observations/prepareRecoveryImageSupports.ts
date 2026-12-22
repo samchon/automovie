@@ -96,59 +96,55 @@ export function prepareRecoveryImageSupports(
       "$input.views", { lowerMm: lower, upperMm: upper },
       "missing-common-support: views have no shared physical station interval",
     );
+  const viewCount: number = observation.views.length;
   const directions: IPrepareRecoveryImageSupportsDirection[] =
-    observation.views.map(
-      (
-        view: IAutoMovieRecoveryImageObservation["views"][number],
-      ): { c: number; s: number } => ({
-        c: Math.cos(view.camera.azimuthRadians),
-        s: Math.sin(view.camera.azimuthRadians),
-      }),
-    );
-  const stations: number[] = [
-    ...new Set(
-      observation.views.flatMap(
-        (view: IAutoMovieRecoveryImageObservation["views"][number]): number[] =>
-          view.rows
-            .filter(
-              (row: (typeof view.rows)[number]): boolean =>
-                row.yMm >= lower && row.yMm <= upper,
-            )
-            .map((row: (typeof view.rows)[number]): number => row.yMm),
-      ),
-    ),
-  ].sort((a: number, b: number): number => a - b);
+    new Array<IPrepareRecoveryImageSupportsDirection>(viewCount);
+  const stationSet: Set<number> = new Set();
+  for (let v: number = 0; v < viewCount; v++) {
+    const view: IAutoMovieRecoveryImageObservation["views"][number] =
+      observation.views[v]!;
+    directions[v] = {
+      c: Math.cos(view.camera.azimuthRadians),
+      s: Math.sin(view.camera.azimuthRadians),
+    };
+    const vRows = view.rows;
+    for (let r: number = 0; r < vRows.length; r++) {
+      const yMm: number = vRows[r]!.yMm;
+      if (yMm >= lower && yMm <= upper) stationSet.add(yMm);
+    }
+  }
+  const stations: number[] = Array.from(stationSet);
+  stations.sort((a: number, b: number): number => a - b);
   if (stations.length < 4)
     return refuse(
       "$input.views", { lowerMm: lower, upperMm: upper, stations: stations.length },
       "insufficient-common-support: four common-domain stations required",
     );
+  const stationCount: number = stations.length;
   const supports: IPrepareRecoveryImageSupportsSupportItem[][] =
-    observation.views.map(
-      (
-        view: IAutoMovieRecoveryImageObservation["views"][number],
-      ): { lowerMm: number; upperMm: number }[] => {
-        let cursor: number = 0;
-        return stations.map(
-          (station: number): { lowerMm: number; upperMm: number } => {
-            while (
-              cursor + 1 < view.rows.length &&
-              view.rows[cursor + 1].yMm < station
-            )
-              cursor++;
-            const a: (typeof view.rows)[number] = view.rows[cursor],
-              b: (typeof view.rows)[number] =
-                view.rows[Math.min(cursor + 1, view.rows.length - 1)];
-            const t: number =
-              a.yMm === b.yMm ? 0 : (station - a.yMm) / (b.yMm - a.yMm);
-            return {
-              lowerMm: a.lowerMm * (1 - t) + b.lowerMm * t,
-              upperMm: a.upperMm * (1 - t) + b.upperMm * t,
-            };
-          },
-        );
-      },
-    );
+    new Array<IPrepareRecoveryImageSupportsSupportItem[]>(viewCount);
+  for (let v: number = 0; v < viewCount; v++) {
+    const vRows = observation.views[v]!.rows;
+    const rowLen: number = vRows.length;
+    const lastRow: number = rowLen - 1;
+    const items: IPrepareRecoveryImageSupportsSupportItem[] =
+      new Array<IPrepareRecoveryImageSupportsSupportItem>(stationCount);
+    let cursor: number = 0;
+    for (let s: number = 0; s < stationCount; s++) {
+      const station: number = stations[s]!;
+      while (cursor + 1 < rowLen && vRows[cursor + 1]!.yMm < station) cursor++;
+      const a = vRows[cursor]!;
+      const b = vRows[cursor + 1 < rowLen ? cursor + 1 : lastRow]!;
+      const t: number =
+        a.yMm === b.yMm ? 0 : (station - a.yMm) / (b.yMm - a.yMm);
+      const oneMinusT: number = 1 - t;
+      items[s] = {
+        lowerMm: a.lowerMm * oneMinusT + b.lowerMm * t,
+        upperMm: a.upperMm * oneMinusT + b.upperMm * t,
+      };
+    }
+    supports[v] = items;
+  }
   return {
     success: true,
     value: { lower, upper, directions, stations, supports },

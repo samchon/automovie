@@ -514,16 +514,15 @@ export function prepareLadderClimbTrack(
 
   let rise: ((time: number) => number) | undefined;
   let release: ((time: number) => IAutoMovieJointPose[]) | undefined;
-  function at(second: number, _left: boolean): ITravelPose {
-    const clamped = Math.max(interval.start, Math.min(interval.end, second));
-    const localT = Math.max(0, Math.min(clock.seconds, clamped - startOffset));
+  const pitchAxis = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+
+  // Closed-form pelvis + foot/hand target sampler shared by preparation and at().
+  function sampleTargets(localT: number) {
     const sampled = samplePelvis(localT);
     const pelvis = sampled.frame;
     const spineDeg = spineAt(sampled.lean);
     const chestDeg = chestAt(sampled.lean);
 
-    // Sample all four limb end-effector targets first so we can clamp pelvis height
-    // inside both leg reach spheres and both arm reach spheres.
     const footTargets: Record<Side, { pos: Vector; rot: Frame["rotation"]; planted: boolean; onLadder: boolean }> = {
       left: { pos: zero, rot: climbRotation, planted: true, onLadder: false },
       right: { pos: zero, rot: climbRotation, planted: true, onLadder: false },
@@ -540,8 +539,6 @@ export function prepareLadderClimbTrack(
         footTargets[side] = { pos: V.copy(state.position), rot: Q.copy(state.rotation), planted: true, onLadder: state.onLadder };
       } else {
         const u = (localT - fSpan.start) / (fSpan.end - fSpan.start);
-        // Rise vertically clear of both origin and target bearing heights before any
-        // horizontal pullback/travel, then descend vertically at touchdown (matching stairs).
         const pullback = fSpan.from.onLadder ? rungRadius + Math.max(0, clock.forefoot - legs[side].ballLocal.z) : 0;
         const peakY = Math.max(fSpan.from.position.y, fSpan.to.position.y) + 2 * rungRadius;
         const lift = peakY - fSpan.from.position.y;
@@ -552,8 +549,6 @@ export function prepareLadderClimbTrack(
         const dropStart = (lift + across) / length;
         const tHoriz = across > 0 ? Math.max(0, Math.min(1, (u - liftEnd) / (dropStart - liftEnd))) : u;
         const wH = mj.share(tHoriz);
-        // Withdraw only once clear of the higher bearing, then replace
-        // the ball over the next crown before descent.
         const pullArc = mj.share(2 * Math.min(tHoriz, 1 - tHoriz));
         const baseX = fSpan.from.position.x + (fSpan.to.position.x - fSpan.from.position.x) * wH;
         const baseZ = fSpan.from.position.z + (fSpan.to.position.z - fSpan.from.position.z) * wH;
@@ -613,8 +608,6 @@ export function prepareLadderClimbTrack(
       }
     }
 
-    // Clamp pelvis Y continuously inside both leg reach spheres and arm reach spheres
-    // (using exact leg.reach so standing flat on the floor has zero jump at toe-off).
     let minPelvisY = -Infinity;
     let maxPelvisY = Infinity;
     for (const side of ["left", "right"] as const) {
@@ -649,47 +642,175 @@ export function prepareLadderClimbTrack(
     if (rise && localT > spans.leftHand.at(-1)!.start) pelvis.position.y = rise(localT);
     if (pelvis.position.y > maxPelvisY) pelvis.position.y = maxPelvisY;
     if (pelvis.position.y < minPelvisY && minPelvisY <= maxPelvisY) pelvis.position.y = minPelvisY;
+    return { pelvis, footTargets, handTargets, spineDeg, chestDeg };
+  }
 
-    const pitchAxis = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  // Audit #4: solve foot pitch during preparation with certified upper bound
+  // (refusing with witness if vertical pitch 90 deg still violates dorsiflexion).
+  function solveFootPitchAt(
+    side: Side,
+    localT: number,
+  ): { readonly ok: true; readonly pitch: number } | { readonly ok: false; readonly reason: string } {
+    const { pelvis, footTargets } = sampleTargets(localT);
+    const leg = legs[side];
+    const target = footTargets[side];
+    if (target.planted && !target.onLadder) return { ok: true, pitch: 0 };
+    const hipWorld = V.add(pelvis.position, Q.rotateVector(pelvis.rotation, leg.hip));
+    const hipToBall = Q.rotateVector(Q.inverse(target.rot), V.subtract(target.pos, hipWorld));
+    const diff = (leg.shin - leg.thigh) * (leg.shin + leg.thigh);
+    const excess = (angle: number) => {
+      const local = V.subtract(hipToBall, Q.rotateVector(pitchAxis(angle), leg.ballLocal));
+      const span = V.length(local);
+      if (span === 0) return 0;
+      const cosine = (span * span + diff) / (2 * span * leg.shin);
+      const altitude = span * Math.sqrt(Math.max(0, 1 - cosine * cosine));
+      const projected = Math.hypot(local.y, local.z);
+      const shin = Math.atan2(altitude, Math.sqrt(Math.max(0, projected * projected - altitude * altitude))) -
+        Math.atan2(local.z, -local.y);
+      return (shin - leg.restPitch) / Q.DEG2RAD - angle - leg.dorsiflexion;
+    };
+    const e0 = excess(0);
+    if (e0 <= 0) return { ok: true, pitch: 0 };
+    const maxPitch = 90;
+    const eHi = excess(maxPitch);
+    if (eHi > 0) {
+      return {
+        ok: false,
+        reason: `Unloaded ankle dorsiflexion on ${side}Foot still exceeds limit by ${eHi} deg at max foot pitch ${maxPitch} deg (localT=${localT} s, excess0=${e0} deg).`,
+      };
+    }
+    const pitchTolerance: number = Rom.ROM_TOLERANCE / 4;
+    let lo = 0;
+    let hi = maxPitch;
+    while (hi - lo > pitchTolerance) {
+      const mid = (lo + hi) / 2;
+      if (excess(mid) > 0) lo = mid;
+      else hi = mid;
+    }
+    return { ok: true, pitch: hi };
+  }
+
+  interface IPitchKey { readonly time: number; readonly pitch: number }
+  interface IPitchSegment { readonly start: number; readonly end: number; readonly keys: readonly IPitchKey[] }
+  let preparedFootPitch: Record<Side, readonly IPitchSegment[]> = { left: [], right: [] };
+
+  function buildFootPitchCurves(): IAutoMovieCompilerFinding | null {
+    const built: Record<Side, IPitchSegment[]> = { left: [], right: [] };
+    for (const side of ["left", "right"] as const) {
+      for (const span of spans[`${side}Foot`]) {
+        const aTime = Math.max(0, Math.min(clock.seconds, span.start));
+        const bTime = Math.max(aTime, Math.min(clock.seconds, span.end));
+        if (bTime === aTime) {
+          const solved = solveFootPitchAt(side, aTime);
+          if (!solved.ok)
+            return motionFailure(owner, "range", `${side}Foot`, "an unloaded ankle pitch within clinical dorsiflexion", solved.reason).errors[0]!;
+          built[side].push({ start: aTime, end: bTime, keys: [{ time: aTime, pitch: solved.pitch }] });
+          continue;
+        }
+        // Sample inside span endpoints to keep span-local planted/onLadder state exact.
+        const seedTimes = new Set<number>([aTime, bTime]);
+        if (span.moving) {
+          const spanLen = span.end - span.start;
+          const pullback = span.from.onLadder ? rungRadius + Math.max(0, clock.forefoot - legs[side].ballLocal.z) : 0;
+          const peakY = Math.max(span.from.position.y, span.to.position.y) + 2 * rungRadius;
+          const lift = peakY - span.from.position.y;
+          const drop = peakY - span.to.position.y;
+          const across = V.horizontalDistance(span.from.position, span.to.position) + 2 * pullback;
+          const length = lift + drop + across;
+          if (length > 0 && spanLen > 0) {
+            for (const u of [lift / length, (lift + across) / length]) {
+              const tPhase = span.start + u * spanLen;
+              if (tPhase > aTime && tPhase < bTime) seedTimes.add(tPhase);
+            }
+          }
+          for (let k = 1; k < 8; ++k) {
+            seedTimes.add(aTime + ((bTime - aTime) * k) / 8);
+          }
+        } else {
+          seedTimes.add(aTime + 0.5 * (bTime - aTime));
+        }
+        for (const pk of pelvisKeys) {
+          if (pk.time > aTime && pk.time < bTime) seedTimes.add(pk.time);
+        }
+        const sorted = [...seedTimes].sort((x, y) => x - y);
+        let keys: IPitchKey[] = [];
+        for (const t of sorted) {
+          // Bias boundary probes slightly into the open span if moving so footTargets matches the span.
+          const probeT = span.moving && t === aTime ? Math.min(bTime, aTime + 1e-9)
+            : span.moving && t === bTime ? Math.max(aTime, bTime - 1e-9) : t;
+          const solved = solveFootPitchAt(side, probeT);
+          if (!solved.ok)
+            return motionFailure(owner, "range", `${side}Foot`, "an unloaded ankle pitch within clinical dorsiflexion", solved.reason).errors[0]!;
+          keys.push({ time: t, pitch: solved.pitch });
+        }
+        for (;;) {
+          const next: IPitchKey[] = [keys[0]!];
+          let split = false;
+          for (let i = 0; i + 1 < keys.length; ++i) {
+            const ka = keys[i]!;
+            const kb = keys[i + 1]!;
+            const dt = kb.time - ka.time;
+            if (dt > 1 / 240) {
+              const mid = ka.time + 0.5 * dt;
+              const solvedMid = solveFootPitchAt(side, mid);
+              if (!solvedMid.ok)
+                return motionFailure(owner, "range", `${side}Foot`, "an unloaded ankle pitch within clinical dorsiflexion", solvedMid.reason).errors[0]!;
+              const interp = 0.5 * (ka.pitch + kb.pitch);
+              if (Math.abs(interp - solvedMid.pitch) > Rom.ROM_TOLERANCE / 4) {
+                next.push({ time: mid, pitch: solvedMid.pitch });
+                split = true;
+              }
+            }
+            next.push(kb);
+          }
+          keys = next;
+          if (!split) break;
+        }
+        built[side].push({ start: aTime, end: bTime, keys });
+      }
+    }
+    preparedFootPitch = built;
+    return null;
+  }
+
+  function readFootPitch(side: Side, localT: number): number {
+    const segs = preparedFootPitch[side];
+    if (!segs.length) return 0;
+    let lo = 0;
+    let hi = segs.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (segs[mid]!.end < localT) lo = mid + 1;
+      else hi = mid;
+    }
+    const keys = segs[lo]!.keys;
+    if (keys.length === 1 || localT <= keys[0]!.time) return keys[0]!.pitch;
+    if (localT >= keys[keys.length - 1]!.time) return keys[keys.length - 1]!.pitch;
+    let klo = 0;
+    let khi = keys.length - 1;
+    while (khi - klo > 1) {
+      const mid = (klo + khi) >> 1;
+      if (keys[mid]!.time <= localT) klo = mid;
+      else khi = mid;
+    }
+    const ka = keys[klo]!;
+    const kb = keys[khi]!;
+    const dt = kb.time - ka.time;
+    const alpha = dt > 0 ? (localT - ka.time) / dt : 0;
+    return ka.pitch + (kb.pitch - ka.pitch) * alpha;
+  }
+
+  function at(second: number, _left: boolean): ITravelPose {
+    const clamped = Math.max(interval.start, Math.min(interval.end, second));
+    const localT = Math.max(0, Math.min(clock.seconds, clamped - startOffset));
+    const { pelvis, footTargets, handTargets, spineDeg, chestDeg } = sampleTargets(localT);
+
     function legGoal(side: Side): Goal {
       const leg = legs[side];
       const target = footTargets[side];
-      let footRot = target.rot;
-      let anklePos = V.subtract(target.pos, Q.rotateVector(footRot, leg.ballLocal));
-      // Pivot the foot about its fixed ball bearing point whenever knee bend would push
-      // dorsiflexion past the unloaded ankle limit (continuous across swing and rung-planted states).
-      const hipWorld = V.add(pelvis.position, Q.rotateVector(pelvis.rotation, leg.hip));
-      if (!target.planted || target.onLadder) {
-        // Pitch changes the ankle centre as well as the orientation.
-        // Re-evaluate the shin triangle about the same ball for each
-        // pitch. Bracket the unloaded limit before committing the pose.
-        const hipToBall = Q.rotateVector(Q.inverse(target.rot), V.subtract(target.pos, hipWorld));
-        const diff = (leg.shin - leg.thigh) * (leg.shin + leg.thigh);
-        const excess = (angle: number) => {
-          const local = V.subtract(hipToBall, Q.rotateVector(pitchAxis(angle), leg.ballLocal));
-          const span = V.length(local);
-          if (!span) return 0;
-          const cosine = (span * span + diff) / (2 * span * leg.shin);
-          // A twist-free ankle has its shin forward axis in the foot's
-          // sagittal plane. The hip-to-ankle projection onto that axis
-          // must still span the full triangle altitude (IK-Geo sp_4).
-          const altitude = span * Math.sqrt(Math.max(0, 1 - cosine * cosine));
-          const projected = Math.hypot(local.y, local.z);
-          const shin = Math.atan2(altitude, Math.sqrt(Math.max(0, projected * projected - altitude * altitude))) -
-            Math.atan2(local.z, -local.y);
-          return (shin - leg.restPitch) / Q.DEG2RAD - angle - leg.dorsiflexion;
-        };
-        if (excess(0) > 0) {
-          let lo = 0, hi = 90;
-          while (hi - lo > Rom.ROM_TOLERANCE) {
-            const mid = (lo + hi) / 2;
-            if (excess(mid) > 0) lo = mid;
-            else hi = mid;
-          }
-          footRot = Q.multiply(target.rot, pitchAxis(hi));
-          anklePos = V.subtract(target.pos, Q.rotateVector(footRot, leg.ballLocal));
-        }
-      }
+      const pitchDeg = !target.planted || target.onLadder ? readFootPitch(side, localT) : 0;
+      const footRot = pitchDeg > 0 ? Q.multiply(target.rot, pitchAxis(pitchDeg)) : target.rot;
+      const anklePos = V.subtract(target.pos, Q.rotateVector(footRot, leg.ballLocal));
       // Keep the knee pole directly over the ankle's lateral offset so lateral foot
       // shifts (e.g., stepping onto a landing deck) induce zero ankle abduction/twist.
       const anklePelvis = Q.rotateVector(Q.inverse(pelvis.rotation), V.subtract(anklePos, pelvis.position));
@@ -847,6 +968,8 @@ export function prepareLadderClimbTrack(
       return released.map((sample) => sample(share));
     };
   }
+  const pitchFailure = buildFootPitchCurves();
+  if (pitchFailure) return { success: false, value: null, errors: [pitchFailure] };
   return {
     success: true,
     value: {

@@ -14,6 +14,8 @@ import type {
 
 import type { IRig } from "../performance/retainedRigs";
 import type { ITrunkBalanceState } from "./ITrunkBalanceState";
+import { legSegmentLengths } from "./legSegmentLengths";
+import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { plantedLeg } from "./plantedLeg";
 
 /** Place a sagittal stance and distribute the remaining clinical spinal angles. */
@@ -21,11 +23,9 @@ export function prepareTrunkPosture(rig: IRig, entered: readonly IAutoMovieJoint
   const skeleton = rig.skeleton;
   if (!skeleton) return undefined;
   const hip = bones[Index.leftUpperLeg]?.worldPosition;
-  const shin = bones[Index.leftLowerLeg]?.worldPosition;
-  const foot = bones[Index.leftFoot]?.worldPosition;
-  if (!hip || !shin || !foot) return undefined;
-  const thigh = hip.y - shin.y, calf = shin.y - foot.y, height = thigh + calf;
-  if (!(thigh > 0 && calf > 0 && Number.isFinite(height))) return undefined;
+  const legs = legSegmentLengths(bones, "left");
+  if (!hip || !legs) return undefined;
+  const { thigh, calf } = legs;
 
   const entry = new Map(entered.map((j) => [j.bone, j]));
   const rangeOf = (bone: Bone) => {
@@ -53,14 +53,13 @@ export function prepareTrunkPosture(rig: IRig, entered: readonly IAutoMovieJoint
   };
   const spineTwist = twistRange("spine"), chestTwist = twistRange("chest");
   return function posture(state: ITrunkBalanceState, u: number) {
-    const pitch = state.share === "spine" ? 0
-      : state.share === "rhythm" && state.angleDeg > 0 ? 0.64 * state.angleDeg : state.angleDeg;
+    const pitch = lumbopelvicRhythm.pelvisPitch(state.angleDeg, state.share);
     const spineDelta = (state.angleDeg - pitch) * u;
     let spineVal = spineEntry, chestVal = chestEntry;
     if (spineDelta !== 0 && spineRange && chestRange) {
       const total = spineEntry + chestEntry + spineDelta;
       spineVal = Math.max(spineRange.min, total - chestRange.max,
-        Math.min(spineRange.max, total - chestRange.min, spineEntry + (28 / 36) * spineDelta));
+        Math.min(spineRange.max, total - chestRange.min, spineEntry + lumbopelvicRhythm.lumbarOfSpinal * spineDelta));
       chestVal = total - spineVal;
     }
     const twist = state.twistDeg ?? 0;

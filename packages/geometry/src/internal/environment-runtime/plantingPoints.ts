@@ -14,12 +14,12 @@ export function plantingPoints(
   area: IAutoMovieEnvironmentPlanting["area"], spacing: number, random: IAutoMovieRandom,
   accept: (point: IAutoMovieVector3, index: number) => boolean, count?: number,
 ): IAutoMovieVector3[] {
-  if (!(spacing > 0 && Number.isFinite(spacing))) throw new RangeError("A planting needs a positive spacing");
+  if (spacing <= 0) throw new RangeError("A planting needs a positive spacing");
   let x: number, z: number, width: number, depth: number;
   let inside: (point: IAutoMovieVector3) => boolean;
   if (area.type === "disk") {
     const { center, radius } = area;
-    if (!(radius > 0)) throw new RangeError("A planting disk needs a positive radius");
+    if (radius <= 0) throw new RangeError("A planting disk needs a positive radius");
     x = center.x - radius;
     z = center.z - radius;
     width = 2 * radius;
@@ -42,7 +42,7 @@ export function plantingPoints(
     width = right - x;
     depth = back - z;
   }
-  if (!(width > 0 && depth > 0)) throw new RangeError("A planting needs a nonempty area");
+  if (width <= 0 || depth <= 0) throw new RangeError("A planting needs a nonempty area");
   const sites = samplePoissonDisk(width, depth, spacing, random.stream("places"));
   const order = random.stream("order");
   const ranked = sites.map((_, index) => ({ index, key: order.uint32(index) }));

@@ -79,7 +79,7 @@ export function blendDualSkinVertex8(
     const w: number = weights[k]!;
     if (w === 0) continue;
     const o: number = offsets[k]!;
-    const a: number = dualSkinHemisphereSign(t, o, p) * w;
+    const a: number = o === p ? w : dualSkinHemisphereSign(t, o, p) * w;
     rx += a * t[o + 16]!;
     ry += a * t[o + 17]!;
     rz += a * t[o + 18]!;

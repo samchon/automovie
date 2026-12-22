@@ -9,12 +9,32 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
-
-import { probeSolidMeshDistance } from "./probeSolidMeshDistance";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
 
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
-const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+const orientSolidChart =
+  AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+
+/** Scalar point-to-segment distance matching `probeSolidMeshDistance` bitwise. */
+function segmentDistance(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx: number = bx - ax;
+  const dy: number = by - ay;
+  const length: number = Math.hypot(dx, dy);
+  const x: number = px - ax;
+  const y: number = py - ay;
+  if (length === 0) return Math.hypot(x, y);
+  const u: number = dx / length;
+  const v: number = dy / length;
+  const at: number = Math.max(0, Math.min(length, x * u + y * v));
+  return Math.hypot(x - at * u, y - at * v);
+}
 
 /*
  * A witnessed probe on the left of one boundary edge, null when that edge
@@ -26,7 +46,11 @@ export function probeSolidMeshCorridor(
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
   index?: ISolidMeshProbeIndex,
-): IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<
+  Readonly<AutoMovieVector2Tuple> | null,
+  IAutoMovieGeometryError,
+  null
+> {
   const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
   const end: Readonly<AutoMovieVector2Tuple> = [
@@ -43,10 +67,14 @@ export function probeSolidMeshCorridor(
   const edgeB: number = edge.b;
   const edgeTurn: number = edge.turn;
   const midU: number = middle[0];
-  const midV: number = first[1] === end[1]
-    ? first[1]
-    : first[1] / 2 + end[1] / 2;
+  const midY: number = middle[1];
+  const midV: number =
+    first[1] === end[1] ? first[1] : first[1] / 2 + end[1] / 2;
   const stride: number = period ?? 0;
+  const firstX: number = first[0];
+  const firstY: number = first[1];
+  const endX: number = end[0];
+  const endY: number = end[1];
   if (index !== undefined) {
     const edgeUMin: Float64Array = index.edgeUMin;
     const edgeUMax: Float64Array = index.edgeUMax;
@@ -94,21 +122,11 @@ export function probeSolidMeshCorridor(
           const dY: number = by + (image + ot) * stride;
           if (
             same &&
-            ((ax === first[0] &&
-              cy === first[1] &&
-              bx === end[0] &&
-              dY === end[1]) ||
-              (bx === first[0] &&
-                dY === first[1] &&
-                ax === end[0] &&
-                cy === end[1]))
+            ((ax === firstX && cy === firstY && bx === endX && dY === endY) ||
+              (bx === firstX && dY === firstY && ax === endX && cy === endY))
           )
             continue;
-          const dist: number = probeSolidMeshDistance(
-            middle,
-            [ax, cy],
-            [bx, dY],
-          );
+          const dist: number = segmentDistance(midU, midY, ax, cy, bx, dY);
           if (dist < clearance) clearance = dist;
         }
       }
@@ -118,56 +136,44 @@ export function probeSolidMeshCorridor(
       const other: IAutoMovieSolidMeshConstraints.ISegment = edges[i]!;
       const a: Readonly<AutoMovieVector2Tuple> = vertices.get(other.a)!;
       const b: Readonly<AutoMovieVector2Tuple> = vertices.get(other.b)!;
-      const uMin: number = a[0] < b[0] ? a[0] : b[0];
-      const uMax: number = a[0] > b[0] ? a[0] : b[0];
+      const ax: number = a[0];
+      const ay: number = a[1];
+      const bx: number = b[0];
+      const by: number = b[1];
+      const uMin: number = ax < bx ? ax : bx;
+      const uMax: number = ax > bx ? ax : bx;
       if (uMax <= midU - clearance || uMin >= midU + clearance) continue;
       const same: boolean =
         (other.a === edgeA && other.b === edgeB && other.turn === edgeTurn) ||
         (other.a === edgeB && other.b === edgeA && other.turn === -edgeTurn);
       const shiftStart: number =
-        period === undefined ? 0 : Math.round((midV - a[1]) / period) - 1;
+        period === undefined ? 0 : Math.round((midV - ay) / period) - 1;
       const shiftEnd: number = period === undefined ? 0 : shiftStart + 2;
       for (let image: number = shiftStart; image <= shiftEnd; ++image) {
-        const cy: number = a[1] + image * stride;
-        const dY: number = b[1] + (image + other.turn) * stride;
+        const cy: number = ay + image * stride;
+        const dY: number = by + (image + other.turn) * stride;
         if (
           same &&
-          ((a[0] === first[0] &&
-            cy === first[1] &&
-            b[0] === end[0] &&
-            dY === end[1]) ||
-            (b[0] === first[0] &&
-              dY === first[1] &&
-              a[0] === end[0] &&
-              cy === end[1]))
+          ((ax === firstX && cy === firstY && bx === endX && dY === endY) ||
+            (bx === firstX && dY === firstY && ax === endX && cy === endY))
         )
           continue;
-        const dist: number = probeSolidMeshDistance(
-          middle,
-          [a[0], cy],
-          [b[0], dY],
-        );
+        const dist: number = segmentDistance(midU, midY, ax, cy, bx, dY);
         if (dist < clearance) clearance = dist;
       }
     }
   }
   // Another constraint through this edge's midpoint, or an edge too short to measure, leaves this edge no corridor.
-  if (!(clearance > 0) || !(length > 0)) return { success: true, value: null };
+  if (clearance <= 0 || length <= 0) return { success: true, value: null };
   for (let attempt: number = 0; attempt < 64; attempt++) {
     const step: number = clearance / 4;
     const probe: Readonly<AutoMovieVector2Tuple> = [
-      middle[0] - (dy / length) * step,
-      middle[1] + (dx / length) * step,
+      midU - (dy / length) * step,
+      midY + (dx / length) * step,
     ];
     if (orientSolidChart(first, end, probe) > 0) {
-      const witness: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> = witnessSolidChartTriangle(
-        vertices,
-        edges,
-        edge,
-        probe,
-        period,
-        index,
-      );
+      const witness: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
+        witnessSolidChartTriangle(vertices, edges, edge, probe, period, index);
       if (!witness.success) return witness;
       if (witness.value) return { success: true, value: probe };
     }

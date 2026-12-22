@@ -67,9 +67,9 @@ export function measureCameraOcclusionPixels(
   }
   if (
     (factor !== 1 && factor !== 2) ||
-    ![width, height, sampleWidth * sampleHeight * 4].every(
-      (value: number): boolean => value > 0,
-    )
+    width <= 0 ||
+    height <= 0 ||
+    sampleWidth * sampleHeight * 4 <= 0
   )
     return unsupported("invalid delivery pixel audit request");
 
@@ -131,14 +131,20 @@ export function measureCameraOcclusionPixels(
     mask: binding.mask,
   });
   const required: IAutoMovieSemanticMaskEntry | undefined = roots.get(target);
+  let duplicateTargetRoot: boolean = false;
+  if (required !== undefined) {
+    for (const [node, entry] of roots) {
+      if (node !== target && entry.id === required.id) {
+        duplicateTargetRoot = true;
+        break;
+      }
+    }
+  }
   if (
     required === undefined ||
     required.slot !== null ||
     required.kind === "instance-set" ||
-    [...roots].some(
-      ([node, entry]: [THREE.Object3D, IAutoMovieSemanticMaskEntry]): boolean =>
-        node !== target && entry.id === required.id,
-    )
+    duplicateTargetRoot
   )
     return unsupported("ambiguous required subject mask root");
 
@@ -153,6 +159,7 @@ export function measureCameraOcclusionPixels(
     max: new THREE.Vector3(-Infinity, -Infinity, -Infinity),
   };
   const drawables: ICameraOcclusionDrawable[] = [];
+  const bounds: THREE.Box3 = new THREE.Box3();
   let reason: string | undefined;
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (reason !== undefined || !object.layers.test(camera.layers)) return;
@@ -180,9 +187,11 @@ export function measureCameraOcclusionPixels(
       reason = "unsupported opaque coverage in delivery scene";
       return;
     }
-    const bounds: THREE.Box3 = new THREE.Box3()
-      .setFromBufferAttribute(position)
-      .applyMatrix4(object.matrixWorld);
+    if (object.geometry.boundingBox === null)
+      object.geometry.computeBoundingBox();
+    const localBounds: THREE.Box3 | null = object.geometry.boundingBox;
+    if (localBounds === null) bounds.makeEmpty();
+    else bounds.copy(localBounds).applyMatrix4(object.matrixWorld);
     const range: ICameraOcclusionDrawRange | undefined = projectRange(
       bounds,
       projection,
@@ -223,7 +232,13 @@ export function measureCameraOcclusionPixels(
     return unsupported("unsupported delivery framebuffer");
 
   // A second, composite pass is needed only when a blocker may cover the subject.
-  const depthMargin: number = 16 / (2 ** depthBits - 1);
+  const maxDepthValue: number =
+    depthBits < 31
+      ? (1 << depthBits) - 1
+      : depthBits === 31
+        ? 2147483647
+        : 4294967295;
+  const depthMargin: number = 16 / maxDepthValue;
   let passes: 1 | 2 = 1;
   for (const drawable of drawables) {
     if (drawable.required) continue;

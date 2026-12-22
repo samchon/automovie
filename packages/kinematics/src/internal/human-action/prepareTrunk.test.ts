@@ -21,6 +21,7 @@ import type { IRig } from "../performance/retainedRigs";
 import { lookOrder } from "../performance/lookOrder";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareHumanTracks } from "./prepareHumanTracks";
+import { prepareGazeDwell } from "./prepareGazeDwell";
 
 function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], y: number, x = 0): IAutoMovieBone {
   return { bone, parent, rest: { ...Transform.identity(), translation: { x, y, z: 0 } }, constraint: null };
@@ -79,12 +80,76 @@ test("a raised-heel crouch rolls about both toe joints and needs the measured pi
   }
 });
 
-test("a live gaze reads one partner pose per active seek and a frozen gaze only its entry", () => {
+test("prepared gaze evaluates partner poses only during preparation and runs zero reads on arbitrary seeks", () => {
   const eyes: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
     bone("leftEye", "head", 0.05, 0.03), bone("rightEye", "head", 0.05, -0.03)] };
   const solve = K.prepareResolvePose(eyes, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   const observer: IRig = { ...rig, skeleton: eyes, parents: new Map(eyes.bones.map((b) => [b.bone, b.parent])),
     resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  const reads: number[] = [];
+  const final: number[] = [];
+  const headDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => (t) => {
+    reads.push(t);
+    return { ...actor.root, position: { x: t, y: 1.65, z: 2 } };
+  }, () => ({ root: actor.root, joints: [] }), undefined, "head");
+  if (!headDwell.success) assert.fail(JSON.stringify(headDwell.errors));
+  const fullDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => (t) => {
+    reads.push(t);
+    return { ...actor.root, position: { x: t, y: 1.65, z: 2 } };
+  }, () => ({ root: actor.root, joints: [] }), () => (t) => {
+    final.push(t);
+    return { ...actor.root, position: { x: t + 0.1, y: 1.65, z: 2 } };
+  }, "final");
+  if (!fullDwell.success) assert.fail(JSON.stringify(fullDwell.errors));
+  const prepReads = reads.length;
+  const prepFinal = final.length;
+  assert.ok(prepReads > 0 && prepFinal > 0);
+  // Seek in arbitrary orders: ZERO partner or finalObserve reads after preparation.
+  for (const t of [2, 1, 2, 0.5, 2.5, 0, 3, 1.5]) {
+    const head: { readonly joints: readonly IAutoMovieJointPose[] } = headDwell.value.read(t, false);
+    const complete: { readonly joints: readonly IAutoMovieJointPose[] } = fullDwell.value.read(t, false);
+    assert.equal(complete.joints.length, head.joints.length + 2);
+    const twist = (joints: readonly IAutoMovieJointPose[]) => joints.find((j) => j.bone === "head")!.twist!;
+    assert.ok(nclose(twist(head.joints), twist(complete.joints), 1e-12));
+  }
+  assert.equal(reads.length, prepReads);
+  assert.equal(final.length, prepFinal);
+  // Full-interval verification refuses when head return leaves a 57-degree moving target outside eye ROM.
+  const unreachable = prepareGazeDwell.verify(
+    { start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" } },
+    "a", observer,
+    (t, left) => {
+      const sample = fullDwell.value.read(t, left);
+      return { root: actor.root, bones: observer.resolve!({ skeleton: eyes.id, root: null, joints: [...sample.joints] }) };
+    },
+    () => (t) => ({ ...actor.root, position: { x: t + 0.1, y: 1.65, z: 2 } }),
+    fullDwell.value,
+  );
+  assert.ok(!unreachable.success);
+  assert.equal(unreachable.errors[0]!.termination, "infeasible");
+  assert.ok(unreachable.errors[0]!.witness && unreachable.errors[0]!.witness.measured! > 5);
+  // Full-interval verification certifies a reachable moving target across the entire fixation window.
+  const reachableTarget = (t: number) => ({ ...actor.root, position: { x: 0.3 * t, y: 1.65, z: 2 } });
+  const reachableDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => reachableTarget,
+  () => ({ root: actor.root, joints: [] }), () => reachableTarget, "final");
+  assert.ok(reachableDwell.success);
+  const verified = prepareGazeDwell.verify(
+    { start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" } },
+    "a", observer,
+    (t, left) => {
+      const sample = reachableDwell.value.read(t, left);
+      return { root: actor.root, bones: observer.resolve!({ skeleton: eyes.id, root: null, joints: [...sample.joints] }) };
+    },
+    () => reachableTarget,
+    reachableDwell.value,
+  );
+  assert.ok(verified.success, verified.success ? undefined : JSON.stringify(verified.errors));
   for (const track of ["live", "frozen"] as const) {
     const gaze = action({ type: "lookAt", props: { ...span, track,
       target: { type: "site", entity: "partner", site: "face" } } });
@@ -93,23 +158,29 @@ test("a live gaze reads one partner pose per active seek and a frozen gaze only 
     const other = action({ type: "lookAt", props: { ...span,
       target: { type: "site", entity: "a", site: "face" } } });
     assert.equal(lookOrder(index, [gaze, { ...other, row: { ...other.row, performer: "partner" } }]), undefined);
-    const reads: number[] = [];
+    const partnerReads: number[] = [];
     const plan = prepareHumanTracks(actor, observer, [gaze], undefined, undefined, undefined, undefined,
       (id, site) => {
         assert.deepEqual([id, site], ["partner", "face"]);
         return (t) => {
-          reads.push(t);
+          partnerReads.push(t);
           return { position: { x: t - 1.5, y: 1.65, z: 1 }, rotation: actor.root.rotation };
         };
       });
     assert.ok(plan.success);
-    for (const t of [2, 1, 2]) {
+    const preparedCount = partnerReads.length;
+    if (track === "frozen") assert.equal(preparedCount, 1);
+    else assert.ok(preparedCount > 1);
+    for (const t of [2, 1, 2, 0.5, 2.5, 3, 0]) {
       const posed = plan.value.at(t, false);
-      const right = track === "live" && t === 2;
-      for (const eye of [Index.leftEye, Index.rightEye])
-        assert.equal(posed.bones![eye]!.worldRotation.y > 0, right);
+      if (t === 1 || t === 2) {
+        const right = track === "live" && t === 2;
+        for (const eye of [Index.leftEye, Index.rightEye])
+          assert.equal(posed.bones![eye]!.worldRotation.y > 0, right);
+      }
     }
-    assert.deepEqual(reads, track === "live" ? [0, 2, 1, 2] : [0]);
+    // Zero partner observations during playback reads regardless of seek order.
+    assert.equal(partnerReads.length, preparedCount);
   }
 });
 
@@ -419,4 +490,247 @@ test("a trunk lean or crouch entered from flexed legs fits both planted legs ind
         assert.ok(vclose(world(posed.bones![foot]!.worldPosition), bentActor.bones![foot]!.worldPosition, 1e-4));
     }
   }
+});
+
+test("joint addition reports typed infeasible termination and witness on locked clavicle twist while admitting in-range protraction", () => {
+  const shoulderSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("rightShoulder", "chest", 0.15, -0.08),
+    ],
+  };
+  const fk = K.prepareResolvePose(shoulderSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const shoulderRig: IRig = {
+    ...rig,
+    skeleton: shoulderSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(shoulderSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const shoulderActor = {
+    ...actor,
+    bones: shoulderRig.resolve!({ skeleton: shoulderSkeleton.id, root: null, joints: [] }),
+  };
+
+  const refused = prepareHumanTracks(shoulderActor, shoulderRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftShoulder: [0, 0, 6] } },
+  })]);
+  assert.equal(refused.success, false);
+  const err = refused.errors[0]!;
+  assert.equal(err.kind, "range");
+  assert.deepEqual(err.segments, ["leftShoulder", "twist"]);
+  assert.equal(err.termination, "infeasible");
+  assert.deepEqual(err.witness, {
+    task: "leftShoulder.twist",
+    measured: 6,
+    bound: 0,
+    unit: "deg",
+    signedSlack: -6,
+    romExcessDegrees: 6,
+  });
+
+  const admitted = prepareHumanTracks(shoulderActor, shoulderRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftShoulder: [12, 6, 0], rightShoulder: [12, 6, 0] } },
+  })]);
+  assert.ok(admitted.success, admitted.success ? undefined : JSON.stringify(admitted.errors));
+  const atPeak = admitted.value.at(1, false);
+  const left = atPeak.motion?.pose.joints.find((j) => j.bone === "leftShoulder");
+  assert.ok(left && nclose(left.flexion ?? 0, 12, 1e-12) && nclose(left.abduction ?? 0, 6, 1e-12) && nclose(left.twist ?? 0, 0, 1e-12));
+});
+
+test("constant-hold joint addition certifies swing-twist joints via joint ROM scan", () => {
+  const armSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("leftUpperArm", "leftShoulder", 0, 0.12),
+    ],
+  };
+  const fk = K.prepareResolvePose(armSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const armRig: IRig = {
+    ...rig,
+    skeleton: armSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(armSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const armActor = {
+    ...actor,
+    bones: armRig.resolve!({ skeleton: armSkeleton.id, root: null, joints: [] }),
+  };
+
+  const hold = { start: "start", end: "end", rise: 0, fall: 0 };
+  const admitted = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...hold, angles: { leftUpperArm: [0, 10, 0] } },
+  })]);
+  assert.ok(admitted.success, admitted.success ? undefined : JSON.stringify(admitted.errors));
+  const atMid = admitted.value.at(1.5, false);
+  const upperArm = atMid.motion?.pose.joints.find((j) => j.bone === "leftUpperArm");
+  assert.ok(upperArm && nclose(upperArm.abduction ?? 0, 100, 1e-12));
+
+  const excessive = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...hold, angles: { leftUpperArm: [0, 0, 160] } },
+  })]);
+  assert.equal(excessive.success, false);
+  assert.equal(excessive.errors[0]!.kind, "range");
+  assert.equal(excessive.errors[0]!.termination, "infeasible");
+  assert.equal(excessive.errors[0]!.witness?.task, "leftUpperArm.twist");
+});
+
+test("trunkTurn resolves self-referenced aimed archery targets against the entered rig", () => {
+  const eyeSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [...skeleton.bones, bone("rightEye", "head", 0.05, -0.03)],
+  };
+  const fk = K.prepareResolvePose(eyeSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const eyeRig: IRig = {
+    ...rig,
+    skeleton: eyeSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(eyeSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const eyeActor = {
+    ...actor,
+    bones: eyeRig.resolve!({ skeleton: eyeSkeleton.id, root: null, joints: [] }),
+  };
+  const turned = prepareHumanTracks(eyeActor, eyeRig, [action({
+    type: "trunkTurn",
+    props: {
+      start: "start", end: "end", rise: 0.5, fall: 0,
+      by: {
+        type: "target",
+        target: {
+          type: "proportional",
+          of: {
+            type: "aimed",
+            at: { type: "link", link: "rightEye" },
+            toward: { type: "world", transform: { position: { x: 8, y: 1.6, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            roll: { type: "root" },
+          },
+          x: { metres: 10 },
+        },
+        most: 35,
+        track: "live",
+      },
+    },
+  })]);
+  assert.ok(turned.success, turned.success ? undefined : JSON.stringify(turned.errors));
+  const atPeak = turned.value.at(1.5, false);
+  const spine = atPeak.motion?.pose.joints.find((j) => j.bone === "spine")?.twist ?? 0;
+  const chest = atPeak.motion?.pose.joints.find((j) => j.bone === "chest")?.twist ?? 0;
+  assert.ok(Math.abs(spine + chest) > 10 && Math.abs(spine + chest) <= 35 + 1e-6);
+});
+
+test("trunkTurn share hips pivots the pelvis over planted feet and admits sub-refinement anatomical toe asymmetry in raised crouch", () => {
+  const turned = prepareHumanTracks(actor, rig, [action({
+    type: "trunkTurn",
+    props: { ...span, by: { type: "yaw", degrees: 25 }, share: "hips" },
+  })]);
+  assert.ok(turned.success, turned.success ? undefined : JSON.stringify(turned.errors));
+  const initialBones = actor.bones!;
+  for (const t of [0, 0.5, 1, 2, 2.5, 3]) {
+    const posed = turned.value.at(t, true);
+    const frame = posed.route?.root ?? posed.pose?.frame ?? actor.root;
+    const world = Rigid.preparePoint(frame);
+    for (const side of ["left", "right"] as const) {
+      const foot = Index[`${side}Foot`];
+      assert.ok(vclose(world(posed.bones![foot]!.worldPosition), initialBones[foot]!.worldPosition, 1e-3));
+    }
+  }
+
+  // Real human skeletons can differ by nanometres between left and right toe
+  // sockets; a raised-heel crouch admits asymmetry bounded by FILM_REFINEMENT / 2.
+  const asymRig: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      { ...bone("leftToes", "leftFoot", -0.06), rest: { ...Transform.identity(), translation: { x: 0, y: -0.06, z: 0.15 } } },
+      { ...bone("rightToes", "rightFoot", -0.06), rest: { ...Transform.identity(), translation: { x: 0, y: -0.06 - 1e-8, z: 0.15 + 1e-8 } } },
+    ],
+  };
+  const fk = K.prepareResolvePose(asymRig, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const measured: IRig = {
+    ...rig,
+    skeleton: asymRig,
+    resolve: (p) => K.indexResolvedBones(fk(p)),
+    parents: new Map(asymRig.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const initial = measured.resolve!({ skeleton: asymRig.id, root: null, joints: [] });
+  const crouch = prepareHumanTracks({ ...actor, bones: initial }, measured, [action({
+    type: "trunkCrouch",
+    props: { ...span, depth: { type: "knee", degrees: 150, heels: "up" }, pitch: 20 },
+  })]);
+  assert.ok(crouch.success, crouch.success ? undefined : JSON.stringify(crouch.errors));
+});
+
+test("ramped coupled addition certifies swing-twist paths, lateral trunkLean shifts hips over planted feet, and deep flat-heel crouch transfers excess pitch to spine", () => {
+  const armSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("leftUpperArm", "leftShoulder", 0, 0.12),
+    ],
+  };
+  const fk = K.prepareResolvePose(armSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const armRig: IRig = {
+    ...rig,
+    skeleton: armSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(armSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const armActor = {
+    ...actor,
+    bones: armRig.resolve!({ skeleton: armSkeleton.id, root: null, joints: [] }),
+  };
+
+  // Ramped coupled addition within swing-twist ROM succeeds; exceeding ROM fails with witness.
+  const ramped = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftUpperArm: [75, 55, 0] } },
+  })]);
+  assert.ok(ramped.success, ramped.success ? undefined : JSON.stringify(ramped.errors));
+  const outOfRange = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftUpperArm: [0, 0, 160] } },
+  })]);
+  assert.equal(outOfRange.success, false);
+  assert.equal(outOfRange.errors[0]!.kind, "range");
+
+  // Lateral standing weight shift (azimuth = 90) moves hips laterally with both ankles planted.
+  const shifted = prepareHumanTracks(actor, rig, [action({
+    type: "trunkLean",
+    props: { ...span, toward: { type: "heading", azimuth: 90 }, shift: 0.1 },
+  })]);
+  assert.ok(shifted.success, shifted.success ? undefined : JSON.stringify(shifted.errors));
+  for (const t of [0, 0.5, 1, 2, 3]) {
+    const posed = shifted.value.at(t, true);
+    const frame = posed.route?.root ?? posed.pose?.frame ?? actor.root;
+    const world = Rigid.preparePoint(frame);
+    for (const side of ["left", "right"] as const) {
+      const foot = Index[`${side}Foot`];
+      assert.ok(vclose(world(posed.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-3));
+    }
+    if (t === 1) {
+      const hips = world(posed.bones![Index.hips]!.worldPosition);
+      assert.ok(nclose(hips.x, 0.1, 1e-4), `expected hips.x = 0.1, got ${hips.x}`);
+    }
+  }
+
+  // Deep flat-heel crouch (145 deg knee, 25 deg pitch) transfers excess pelvic pitch to spine within hip ROM.
+  const deep = prepareHumanTracks(actor, rig, [action({
+    type: "trunkCrouch",
+    props: { ...span, depth: { type: "knee", degrees: 145 }, pitch: 25 },
+  })]);
+  assert.ok(deep.success, deep.success ? undefined : JSON.stringify(deep.errors));
+  const peak = deep.value.at(1, false);
+  const leftHip = peak.motion!.pose.joints.find((j) => j.bone === "leftUpperLeg");
+  const leftKnee = peak.motion!.pose.joints.find((j) => j.bone === "leftLowerLeg");
+  assert.ok(leftHip && leftHip.flexion! <= 120 + 1e-9);
+  assert.ok(leftKnee && nclose(leftKnee.flexion!, 145, 1e-9));
 });

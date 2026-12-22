@@ -22,7 +22,7 @@ export function expandArchetypePromise(
     );
   if (group.length === 0)
     return [{ ...rest, name: `${promise.name} [no part "${each}…"]`, read: { type: "extent", parts: [`${each}…`], along: "y" } }];
-  const chained: boolean = JSON.stringify(rest).includes('"$next"');
+  const chained: boolean = usesNext(rest);
   return group
     .filter((_: string, index: number): boolean => !chained || index + 1 < group.length)
     .map(
@@ -33,6 +33,14 @@ export function expandArchetypePromise(
           group[index + 1] ?? "",
         ) as IArchetypePromise,
     );
+}
+
+function usesNext(value: unknown): boolean {
+  if (value === "$next") return true;
+  if (Array.isArray(value)) return value.some(usesNext);
+  if (typeof value === "object" && value !== null)
+    return Object.values(value).some(usesNext);
+  return false;
 }
 
 function substitute(value: unknown, part: string, next: string): unknown {

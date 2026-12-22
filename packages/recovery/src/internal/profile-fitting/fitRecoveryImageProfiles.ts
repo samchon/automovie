@@ -20,33 +20,37 @@ export function fitRecoveryImageProfiles(
 ): IAutoMovieRecoveryImageProfilesFitting.IResult {
   const fitted: IAutoMovieRecoveryScalarProfilesFitting.IResult =
     fitRecoveryScalarProfiles(samples, spans, minimumRankRatio);
-  const result: IAutoMovieEllipticLoft = {
-    spans: fitted.spans.map(
-      (
-        span: (typeof fitted.spans)[number],
-      ): IAutoMovieEllipticLoft["spans"][number] => {
-        if (
-          span.profiles
-            .slice(0, 2)
-            .some((profile: number[]): boolean =>
-              profile.some((value: number): boolean => value <= 0),
-            )
-        )
-          throw new Error(
-            "unsupported-profile: fitted radius Bernstein controls must remain positive",
-          );
-        return {
-          interval: {
-            lowerY: span.interval[0],
-            upperY: span.interval[1],
-          },
-          radiusX: span.profiles[0],
-          radiusZ: span.profiles[1],
-          centreX: span.profiles[2],
-          centreZ: span.profiles[3],
-        };
+  const fittedSpans = fitted.spans;
+  const outSpans: IAutoMovieEllipticLoft["spans"] = new Array<
+    IAutoMovieEllipticLoft["spans"][number]
+  >(fittedSpans.length);
+  for (let i: number = 0; i < fittedSpans.length; ++i) {
+    const span = fittedSpans[i]!;
+    const rx = span.profiles[0]!;
+    const rz = span.profiles[1]!;
+    if (
+      rx[0] <= 0 ||
+      rx[1] <= 0 ||
+      rx[2] <= 0 ||
+      rx[3] <= 0 ||
+      rz[0] <= 0 ||
+      rz[1] <= 0 ||
+      rz[2] <= 0 ||
+      rz[3] <= 0
+    )
+      throw new Error(
+        "unsupported-profile: fitted radius Bernstein controls must remain positive",
+      );
+    outSpans[i] = {
+      interval: {
+        lowerY: span.interval[0],
+        upperY: span.interval[1],
       },
-    ),
-  };
-  return { loft: result, rankRatio: fitted.rankRatio };
+      radiusX: rx,
+      radiusZ: rz,
+      centreX: span.profiles[2]!,
+      centreZ: span.profiles[3]!,
+    };
+  }
+  return { loft: { spans: outSpans }, rankRatio: fitted.rankRatio };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
@@ -234,7 +235,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
           },
           equals: {
             read: { type: "dimension", id: "scale" },
-            times: 1 - (2 ** (-n / 12) + 2 ** (-(n - 1) / 12)) / 2,
+            times: 1 - (AutoMovieGeometryMath.pow(2, -n / 12) + AutoMovieGeometryMath.pow(2, -(n - 1) / 12)) / 2,
           },
           within: 1e-6,
         }),

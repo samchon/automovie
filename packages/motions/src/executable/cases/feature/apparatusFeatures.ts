@@ -225,10 +225,11 @@ const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
 
 const DEFAULT_ENTRY: barFeatures.HangingEntry = {
   grip: "overhand",
-  mount: { reach: 0.6, lift: 0.6 },
+  width: 0.6,
+  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
   out: 0.8,
-  back: 0.8,
-  shoulder: 45,
+  back: 0.7,
+  shoulder: 135,
   elbow: 110,
-  spread: 30,
+  spread: 45,
 };

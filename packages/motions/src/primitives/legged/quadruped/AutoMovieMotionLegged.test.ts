@@ -79,8 +79,7 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
   return output.value;
 }
 
-function fitted(tempo: number, mismatch: boolean, path = course("dog")) {
-  const model = dog("dog");
+function fitted(tempo: number, mismatch: boolean, path = course("dog"), model = dog("dog")) {
   const other = movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 83, column: 31 }, id: "cat" }, 3));
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
@@ -182,44 +181,55 @@ test("a camel's walk, with no measured spread, keeps its stride time at any temp
 });
 
 test("dog trot carries diagonal contact times into the posed export interval", (): void => {
-  const bound = fitted(0, false, {
-    table: AutoMovieMotionQuadrupedGait.dogTrot({
-      reference: 0.55,
-      follow: { fore: 0.3, hind: 0.3 },
-      bob: 0,
-      nod: { range: 0, timing: "bob" },
-      lift: { fore: 0.04, hind: 0.04 },
-      fold: { fore: 45, hind: 30 },
-    }),
-    trajectory: {
-      start: { x: 0, z: 0, heading: 0 },
-      legs: [{ kind: "straight", length: 20 }],
-      cruise: 2.69,
-      startSpeed: 2.69,
-      endSpeed: 2.69,
-    },
-  });
-  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
-  const [steps, move] = bound.value;
-  assert.ok(steps?.type === "leggedFootfalls" && move?.type === "leggedMove");
-  if (!steps.value.success) assert.fail(JSON.stringify(steps.value.errors));
-  if (!move.value.success) assert.fail(JSON.stringify(move.value.errors));
-  const { strides, stances } = steps.value.value;
-  assert.equal(strides[0]?.gait, "trot");
-  assert.ok(Math.abs(strides[0]!.end - strides[0]!.start - 0.57) < 1e-9);
-  const fore = stances.find((stance) => stance.effector === "leftFore");
-  const hind = stances.find((stance) => stance.effector === "rightHind");
-  assert.ok(fore && hind);
-  assert.equal(fore.start, hind.start);
-  assert.ok(Math.abs(fore.end - fore.start - 0.23) < 1e-9);
-  assert.ok(Math.abs(hind.end - hind.start - 0.21) < 1e-9);
-  assert.deepEqual(move.value.value.footfalls.stances, stances);
-  const plan = move.value.value.plan;
-  assert.notDeepEqual(plan.pose(0).links, plan.pose(0.4).links);
-  // The six-metre profile ends just after the right forepaw releases.
-  const finish = 6 / 2.69;
-  const final = plan.pose(finish);
-  assert.ok(Math.abs(final.root.position.z - 6) < 1e-9);
-  plan.pose(3 * 0.57 + 0.57 / 2 + 0.23);
-  assert.deepEqual(plan.pose(finish), final);
+  const variants: readonly [string, IMovementModel][] = [
+    ["pet", dog("dog")],
+    ["reference", movementModel(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location }, 1))],
+  ];
+  for (const [label, model] of variants) {
+    const bound = fitted(0, false, {
+      table: AutoMovieMotionQuadrupedGait.dogTrot({
+        reference: 0.55,
+        follow: { fore: 0.3, hind: 0.3 },
+        bob: 0,
+        nod: { range: 0, timing: "bob" },
+        lift: { fore: 0.04, hind: 0.04 },
+        fold: { fore: 45, hind: 30 },
+      }),
+      trajectory: {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: 2.69,
+        startSpeed: 2.69,
+        endSpeed: 2.69,
+      },
+    }, model);
+    if (!bound.success) assert.fail(`${label}: ${JSON.stringify(bound.errors)}`);
+    const [steps, move] = bound.value;
+    assert.ok(steps?.type === "leggedFootfalls" && move?.type === "leggedMove", label);
+    if (!steps.value.success) assert.fail(`${label}: ${JSON.stringify(steps.value.errors)}`);
+    if (!move.value.success) assert.fail(`${label}: ${JSON.stringify(move.value.errors)}`);
+    const { strides, stances } = steps.value.value;
+    assert.equal(strides[0]?.gait, "trot", label);
+    if (label === "pet") {
+      assert.ok(Math.abs(strides[0]!.end - strides[0]!.start - 0.57) < 1e-9);
+      const fore = stances.find((stance) => stance.effector === "leftFore");
+      const hind = stances.find((stance) => stance.effector === "rightHind");
+      assert.ok(fore && hind);
+      assert.equal(fore.start, hind.start);
+      assert.ok(Math.abs(fore.end - fore.start - 0.23) < 1e-9);
+      assert.ok(Math.abs(hind.end - hind.start - 0.21) < 1e-9);
+    }
+    assert.deepEqual(move.value.value.footfalls.stances, stances);
+    const plan = move.value.value.plan;
+    assert.notDeepEqual(plan.pose(0).links, plan.pose(0.4).links, label);
+    plan.pose(0.23);
+    for (const stance of stances)
+      if (stance.end <= 0.4) plan.pose(stance.end);
+    // The six-metre profile ends just after the right forepaw releases.
+    const finish = 6 / 2.69;
+    const final = plan.pose(finish);
+    assert.ok(Math.abs(final.root.position.z - 6) < 1e-9, label);
+    plan.pose(3 * 0.57 + 0.57 / 2 + 0.23);
+    assert.deepEqual(plan.pose(finish), final, label);
+  }
 });

@@ -18,4 +18,15 @@ export interface IHumanBodyTemplateRegistration {
 
   /** The closest point query over the registered surface. */
   readonly surface: IHumanTongueLiningQuery;
+
+  /**
+   * Optional exact nearest-surface hits recorded during body-weight transfer
+   * for unreflected (`z >= 0`) vertices within the match radius, reusable by
+   * `bindHumanBodyCorrectives` to avoid duplicate BVH searches.
+   */
+  readonly nearest?: {
+    readonly triangles: Int32Array;
+    readonly points: Float64Array;
+    readonly distances: Float64Array;
+  };
 }

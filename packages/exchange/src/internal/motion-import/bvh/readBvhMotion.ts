@@ -31,10 +31,11 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  if (!(metersPerUnit > 0 && Number.isFinite(metersPerUnit)))
+  const validScale: boolean = metersPerUnit > 0;
+  if (!validScale)
     throw new Error("BVH metersPerUnit must be finite and positive.");
   if (basis !== undefined &&
-      !(Math.abs(Math.hypot(basis.x, basis.y, basis.z, basis.w) - 1) <= 1e-4))
+      Math.abs(Math.hypot(basis.x, basis.y, basis.z, basis.w) - 1) > 1e-4)
     throw new Error("BVH basis must be a unit quaternion.");
   const rotation: IAutoMovieQuaternion | undefined =
     basis === undefined ? undefined : Quaternion.normalize(basis);
@@ -47,7 +48,8 @@ export function readBvhMotion(
       y: v.y * metersPerUnit,
       z: v.z * metersPerUnit,
     });
-    if (!(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)))
+    // Detect overflow of scaled BVH point coordinates.
+    if (Math.abs(p.x) === Infinity || Math.abs(p.y) === Infinity || Math.abs(p.z) === Infinity)
       throw new Error("BVH point exceeds the metre range.");
     return p;
   }
@@ -61,7 +63,8 @@ export function readBvhMotion(
   input.expect("Time:");
   const step: number = input.number();
   const duration: number = (frames - 1) * step;
-  if (!(step > 0 && Number.isFinite(duration)))
+  // Detect overflow of the total BVH clip duration.
+  if (step <= 0 || duration === Infinity)
     throw new Error("BVH Frame Time must give an increasing finite clock.");
   const tracks: IAutoMovieTrack[] = [];
   let values: number = 0;
@@ -91,32 +94,60 @@ export function readBvhMotion(
     throw new Error("BVH frame and channel counts do not fit the input.");
   if (frames * values > maxValues)
     throw new Error("BVH tracks exceed maxValues.");
+  for (let t: number = 0; t < tracks.length; ++t) {
+    const item: IAutoMovieTrack = tracks[t]!;
+    item.times = new Array<number>(frames);
+    item.values = new Array<number>(
+      frames *
+        (item.channel.kind === "node" && item.channel.path === "rotation"
+          ? 4
+          : 3),
+    );
+  }
   const turn: Record<"x" | "y" | "z", (angle: number) => IAutoMovieQuaternion> = {
     x: Quaternion.prepareAxisAngle(convert({ x: 1, y: 0, z: 0 })),
     y: Quaternion.prepareAxisAngle(convert({ x: 0, y: 1, z: 0 })),
     z: Quaternion.prepareAxisAngle(convert({ x: 0, y: 0, z: 1 })),
   };
+  const scratchPosition: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (let frame: number = 0; frame < frames; ++frame) {
     const time: number = frame * step;
-    for (const joint of joints) {
-      const position: IAutoMovieVector3 = { ...joint.offset };
+    const tOffset: number = frame * 3;
+    const rOffset: number = frame * 4;
+    for (let j: number = 0; j < joints.length; ++j) {
+      const joint: IBvhJoint = joints[j]!;
+      const hasTranslation: boolean = joint.translationTrack !== undefined;
+      if (hasTranslation) {
+        scratchPosition.x = joint.offset.x;
+        scratchPosition.y = joint.offset.y;
+        scratchPosition.z = joint.offset.z;
+      }
       let q: IAutoMovieQuaternion | undefined;
-      for (const { kind, axis } of joint.channels) {
+      const jointChannels: readonly IBvhChannel[] = joint.channels;
+      for (let c: number = 0; c < jointChannels.length; ++c) {
+        const ch: IBvhChannel = jointChannels[c]!;
         const value: number = input.number();
-        if (kind === "position") position[axis] = value;
+        if (ch.kind === "position") scratchPosition[ch.axis] = value;
         else {
-          const spin: IAutoMovieQuaternion = turn[axis](value % 360);
+          const spin: IAutoMovieQuaternion = turn[ch.axis](value % 360);
           q = q === undefined ? spin : Quaternion.multiply(q, spin);
         }
       }
-      if (joint.translationTrack !== undefined) {
-        const { x, y, z }: IAutoMovieVector3 = point(position);
-        joint.translationTrack.times.push(time);
-        joint.translationTrack.values.push(x, y, z);
+      if (hasTranslation) {
+        const { x, y, z }: IAutoMovieVector3 = point(scratchPosition);
+        const tr: IAutoMovieTrack = joint.translationTrack!;
+        tr.times[frame] = time;
+        tr.values[tOffset] = x;
+        tr.values[tOffset + 1] = y;
+        tr.values[tOffset + 2] = z;
       }
       if (joint.rotationTrack !== undefined) {
-        joint.rotationTrack.times.push(time);
-        joint.rotationTrack.values.push(q!.x, q!.y, q!.z, q!.w);
+        const rt: IAutoMovieTrack = joint.rotationTrack;
+        rt.times[frame] = time;
+        rt.values[rOffset] = q!.x;
+        rt.values[rOffset + 1] = q!.y;
+        rt.values[rOffset + 2] = q!.z;
+        rt.values[rOffset + 3] = q!.w;
       }
     }
   }

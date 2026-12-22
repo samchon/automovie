@@ -23,7 +23,7 @@ export function inspectArchetypeFamilyBands(
   ];
   return Object.entries(family.BANDS).flatMap(
     ([dimension, band]: [string, IAutoMovieModelBand]): string[] => {
-      if (!(band.minimum < band.maximum)) return [];
+      if (band.minimum >= band.maximum) return [];
       const findings: string[] = [];
       let moves: boolean = false;
       let fixed: boolean = false;

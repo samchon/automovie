@@ -168,7 +168,7 @@ function deckMovement(): IAutoMovieMotionMovementRigid {
   const half = { x: 1, y: 0.05, z: 2 };
   const surface = solid("lane", { x: 0, y: -half.y, z: -2 }, { ...shape, id: "bed", kind: "box", halfExtents: half }, moments(half));
   const radius = 0.1;
-  const moment = 0.4 * radius ** 2;
+  const moment = 0.4 * radius * radius;
   const ballRigid: IAutoMovieMotionHumanPrecisionDeck.IBall = {
     ...solid("ball", { x: 0, y: radius, z: -0.4 }, { ...shape, id: "ball", kind: "sphere", radius }, { x: moment, y: moment, z: moment }),
     velocity: { x: 0, y: 0, z: 2 },
@@ -483,7 +483,7 @@ test("vegetation bends a branch in the authored wind without a rig", (): void =>
   assert.ok(moved.value.bodies.length === 1);
   const { rotation } = moved.value.bodies[0]!.pose(1).root;
   // Local +X of the branch leans toward world +X while still pointing up.
-  assert.ok(1 - 2 * (rotation.y ** 2 + rotation.z ** 2) > 1e-6);
+  assert.ok(1 - 2 * (rotation.y * rotation.y + rotation.z * rotation.z) > 1e-6);
   assert.ok(rotation.x * rotation.y + rotation.w * rotation.z > 0);
 });
 

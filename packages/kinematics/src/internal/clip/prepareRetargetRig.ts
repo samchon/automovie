@@ -4,9 +4,11 @@ import {
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRomTolerance,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -60,8 +62,7 @@ export function prepareRetargetRig(
       if (K.validateClinicalJointAxesBasis(axis, bone).length) return null;
       const basis: IAutoMovieJointAxes = K.normalizeClinicalJointAxes(axis, bone);
       const frame: IAutoMovieRestFrame | undefined = (rest ?? AutoMovieHumanoidRestFrame)[bone];
-      if (frame && Object.values(frame).some(axis => axis &&
-          (Math.abs(axis.sign) !== 1 || !Number.isFinite(axis.neutral)))) return null;
+      if (frame && Object.values(frame).some(axis => axis && Math.abs(axis.sign) !== 1)) return null;
       const constraint: IAutoMovieJointConstraint | null = item.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone] ?? null;
       description.boneMap[bone] = name;
       description.jointAxes[bone] = basis;
@@ -87,7 +88,8 @@ export function prepareRetargetRig(
     top = Math.max(top, transform.position.y);
   }
   const hips: number | undefined = bind.get("hips")?.position.y;
-  if (hips === undefined || !Number.isFinite(top - floor) || !(top - floor > 1e-6)) return null;
+  // Reject degenerate or binary64-overflowing skeleton height span.
+  if (hips === undefined || Math3.overflowsBinary64(top - floor) || top - floor <= 1e-6) return null;
   description.height = top - floor;
   // VRMC_vrm_animation-1.0, how_to_transform_human_pose.md, "When the target
   // model has few bones" (94e82dd346). Multiply turns in rest-world space
@@ -118,18 +120,23 @@ export function prepareRetargetRig(
   }
   function frames(pose: IAutoMoviePose): Map<Bone, IAutoMovieRigidTransform> {
     const output: Map<Bone, IAutoMovieRigidTransform> = new Map();
-    const joints: Map<Bone, IAutoMovieJointPose> = new Map(pose.joints.map((joint) => [joint.bone, joint]));
+    const joints: Map<Bone, IAutoMovieJointPose> = new Map();
+    for (let i = 0; i < pose.joints.length; ++i) {
+      const joint = pose.joints[i]!;
+      joints.set(joint.bone, joint);
+    }
     const root: IAutoMovieRigidTransform | null = pose.root ?
       { position: pose.root.translation, rotation: pose.root.rotation } : null;
-    for (const item of ordered) {
+    for (let i = 0; i < ordered.length; ++i) {
+      const item = ordered[i]!;
       const { bone, parent } = item;
       const base: IAutoMovieRigidTransform | null = parent === null ? root : output.get(parent)!;
       const joint: IAutoMovieJointPose | undefined = joints.get(bone);
-      const local: IAutoMovieRigidTransform = {
-        position: item.rest.translation,
-        rotation: joint ? Q.multiply(item.rest.rotation, compose.get(bone)!(joint)) : item.rest.rotation,
-      };
-      output.set(bone, base ? Rigid.prepareCompose(base)(local) : local);
+      const localRot = joint ? Q.multiply(item.rest.rotation, compose.get(bone)!(joint)) : item.rest.rotation;
+      output.set(bone, base ? {
+        position: V.add(base.position, Q.rotateVector(base.rotation, item.rest.translation)),
+        rotation: Q.multiply(base.rotation, localRot),
+      } : { position: item.rest.translation, rotation: localRot });
     }
     return output;
   }

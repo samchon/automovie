@@ -13,14 +13,15 @@ export function collectFilmOverlays(
   const overlays: Map<THREE.Object3D, number> = new Map();
   scene.traverse((object: THREE.Object3D): void => {
     if (!isDrawn(object) || object.layers.mask === 0) return;
-    const materials: THREE.Material[] = [object.material].flat();
-    if (
-      materials.length !== 0 &&
-      materials.every(
-        (entry: THREE.Material): boolean => entry.toneMapped === false,
-      )
-    )
+    const material: THREE.Material | THREE.Material[] = object.material;
+    if (Array.isArray(material)) {
+      if (material.length === 0) return;
+      for (let i: number = 0; i < material.length; ++i)
+        if (material[i]!.toneMapped !== false) return;
       overlays.set(object, object.layers.mask);
+    } else if (material.toneMapped === false) {
+      overlays.set(object, object.layers.mask);
+    }
   });
   return overlays;
 }

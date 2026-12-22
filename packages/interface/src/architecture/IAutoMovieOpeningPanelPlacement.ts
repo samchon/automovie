@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * Where one movable panel stands, in world space, at one operating state.
  *
- * Produced by `AutoMovieCoreBuiltEnvironment.openingPanelPlacements`, one per
+ * Produced by built-environment opening panel placement derivation, one per
  * panel in authored order; without a named state the record's own current state
  * is used, and a state the opening does not declare throws. A state is a
  * configuration, not a moment: a door swinging on screen is a shot motion clip

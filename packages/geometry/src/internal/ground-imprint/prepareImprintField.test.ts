@@ -55,7 +55,7 @@ test("rejects overlapping loaded interiors and out-of-domain material", () => {
   assert.ok(!result.success);
   assert.equal(result.errors[0]!.path, "$input.contacts[1].outline");
   const invalid = Imprint.field({ level: 0,
-    material: { ...material, compression: NaN, repose: Infinity }, contacts: [] });
+    material: { ...material, compression: -0.1, repose: 95 }, contacts: [] });
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map((error) => error.path), ["$input.material.compression", "$input.material.repose"]);
 });

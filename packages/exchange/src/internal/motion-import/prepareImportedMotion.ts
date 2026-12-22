@@ -286,7 +286,8 @@ function normalizeRotations(
         turned[at + 2]!,
         turned[at + 3]!,
       );
-      if (!(length > 0 && Number.isFinite(length)))
+      // Detect overflow or degeneracy of the quaternion length.
+      if (length <= 0 || length === Infinity)
         throw new Error("A rotation key must have finite nonzero length.");
       if (!cubic)
         for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;

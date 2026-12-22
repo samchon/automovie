@@ -53,6 +53,10 @@ export function enteredSupports(
     if (!incoming.some((c) => c.part === `${side}Foot` && (c.kind === "plant" || c.kind === "pivot") && bearsLoad(c)))
       return motionFailure("motion.entry", "base", side, "a bearing foot on entry",
         "The preceding support does not place weight on this foot.", ["require", "planted", index]);
+  for (const [index, bearing] of (required?.bearing ?? []).entries())
+    if (!incoming.some((c) => c.part === bearing.part && c.kind === bearing.kind && bearsLoad(c)))
+      return motionFailure("motion.entry", "base", bearing.part, "an entered load-bearing support",
+        "The preceding support does not carry this body part.", ["require", "bearing", index]);
   if (required?.stationary) {
     const failure = admitStationary(row, incoming, station);
     if (failure) return failure;
@@ -61,7 +65,7 @@ export function enteredSupports(
   if (parts.some((p) => (p.type === "bearPerson" && p.props.role === "borne") ||
       p.type === "support" || p.type === "ride" || p.type === "footwork" ||
       p.type === "footSlide" || p.type === "footPlant" ||
-      p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" ||
+      p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" || p.type === "stepLunge" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))
     return { success: true, value: [] };
   const contacts: Reader.IContact[] = [];

@@ -13,33 +13,47 @@ export function momentSweepSections(
   // A caller-supplied surface can provide its profile directly.
   const compiled: IAutoMovieSweepSurface & Partial<ICompiledSweepSurface> =
     surface;
-  const cos: Float64Array = Float64Array.from(
-    { length: SWEEP_VOLUME_DIRECTIONS },
-    (_: unknown, d: number): number =>
-      Math.cos((2 * Math.PI * (d + 0.5)) / SWEEP_VOLUME_DIRECTIONS),
-  );
-  const sin: Float64Array = Float64Array.from(
-    { length: SWEEP_VOLUME_DIRECTIONS },
-    (_: unknown, d: number): number =>
-      Math.sin((2 * Math.PI * (d + 0.5)) / SWEEP_VOLUME_DIRECTIONS),
-  );
+  const cos: Float64Array = new Float64Array(SWEEP_VOLUME_DIRECTIONS);
+  const sin: Float64Array = new Float64Array(SWEEP_VOLUME_DIRECTIONS);
+  const angleStep: number = (2 * Math.PI) / SWEEP_VOLUME_DIRECTIONS;
+  const invDirections: number = 1 / SWEEP_VOLUME_DIRECTIONS;
+  const areaFactor: number = Math.PI * invDirections;
+  const momentFactor: number = (2 * Math.PI) / (3 * SWEEP_VOLUME_DIRECTIONS);
+  for (let d: number = 0; d < SWEEP_VOLUME_DIRECTIONS; ++d) {
+    const angle: number = angleStep * (d + 0.5);
+    cos[d] = Math.cos(angle);
+    sin[d] = Math.sin(angle);
+  }
   for (let i: number = 0; i < SWEEP_VOLUME_STEPS; ++i) {
     const u: number = (i + 0.5) / SWEEP_VOLUME_STEPS;
     const row: ISweepSectionRow | undefined = compiled.prepareRow?.(u);
     let area: number = 0;
     let mx: number = 0;
     let my: number = 0;
-    for (let d: number = 0; d < SWEEP_VOLUME_DIRECTIONS; ++d) {
-      const v: number = (d + 0.5) / SWEEP_VOLUME_DIRECTIONS;
-      const r: number =
-        row === undefined ? surface.profile(u, v) : row.profile(v);
-      area += r * r;
-      mx += r * r * r * cos[d]!;
-      my += r * r * r * sin[d]!;
+    if (row === undefined) {
+      for (let d: number = 0; d < SWEEP_VOLUME_DIRECTIONS; ++d) {
+        const r: number = surface.profile(u, (d + 0.5) * invDirections);
+        const r2: number = r * r;
+        const r3: number = r2 * r;
+        area += r2;
+        mx += r3 * cos[d]!;
+        my += r3 * sin[d]!;
+      }
+    } else {
+      const readProfile: (v: number) => number = row.profile;
+      for (let d: number = 0; d < SWEEP_VOLUME_DIRECTIONS; ++d) {
+        const r: number = readProfile((d + 0.5) * invDirections);
+        const r2: number = r * r;
+        const r3: number = r2 * r;
+        area += r2;
+        mx += r3 * cos[d]!;
+        my += r3 * sin[d]!;
+      }
     }
-    out[3 * i] = (area * Math.PI) / SWEEP_VOLUME_DIRECTIONS;
-    out[3 * i + 1] = (mx * 2 * Math.PI) / (3 * SWEEP_VOLUME_DIRECTIONS);
-    out[3 * i + 2] = (my * 2 * Math.PI) / (3 * SWEEP_VOLUME_DIRECTIONS);
+    const base: number = 3 * i;
+    out[base] = area * areaFactor;
+    out[base + 1] = mx * momentFactor;
+    out[base + 2] = my * momentFactor;
   }
   return out;
 }

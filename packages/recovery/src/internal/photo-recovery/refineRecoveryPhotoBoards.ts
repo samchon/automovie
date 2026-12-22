@@ -1,8 +1,12 @@
 import type {
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryRegularizationUpdate,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { updateRecoveryRegularization } from "../camera-sparse-fit/updateRecoveryRegularization";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardDesign } from "./IRecoveryPhotoBoardDesign";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
@@ -14,7 +18,6 @@ import type { IRecoveryPhotoStep } from "./IRecoveryPhotoStep";
 import { evaluateRecoveryPhotoTrial } from "./evaluateRecoveryPhotoTrial";
 import { factorRecoveryPhotoStep } from "./factorRecoveryPhotoStep";
 import { linearizeRecoveryPhotoBoards } from "./linearizeRecoveryPhotoBoards";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 import { stepRecoveryPhotoBoards } from "./stepRecoveryPhotoBoards";
 
 /**
@@ -33,7 +36,12 @@ export function refineRecoveryPhotoBoards(
   freeLens: boolean,
   policy: IRecoveryPhotoCalibrationPolicy,
   budget: IRecoveryPhotoBoardBudget,
-): IRecoveryPhotoBoardSolution {
+  path: string = "$input.boards",
+): IAutoMovieResult<
+  IRecoveryPhotoBoardSolution,
+  IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IDiagnostic,
+  null
+> {
   let state: IRecoveryPhotoBoardState = initial;
   let current: IRecoveryPhotoBoardTrial | null = evaluateRecoveryPhotoTrial(
     views,
@@ -41,7 +49,13 @@ export function refineRecoveryPhotoBoards(
     policy.lossPx,
   );
   if (current === null)
-    throw recoveryPhotoNumericalError("photo-board: invalid starting pose or chart");
+    return undecidedRecoveryFinding(
+      path,
+      { termination: "seed" },
+      "A valid starting pose and chart with positive corner depth.",
+      "photo-board: invalid starting pose or chart",
+      "Provide a starting pose and lens with positive depth on all anchors.",
+    );
   let damping: number = 1e-4;
   let rejection: number = 2;
   let design: IRecoveryPhotoBoardDesign | null = null;
@@ -50,38 +64,98 @@ export function refineRecoveryPhotoBoards(
     if (design === null || fit === null) {
       design = linearizeRecoveryPhotoBoards(current, state.lens, freeLens);
       if (design === null)
-        throw recoveryPhotoNumericalError("photo-board: invalid projection derivative");
+        return undecidedRecoveryFinding(
+          path,
+          {
+            termination: "singular",
+            residual: current.maximumErrorPx,
+            bound: policy.tolerancePx,
+            unit: "px",
+          },
+          "A nonsingular board projection Jacobian.",
+          "photo-board: invalid projection derivative",
+          "Supply well-conditioned board views with positive depth.",
+        );
       fit = factorRecoveryPhotoStep(design, policy.minimumRatio, budget);
-      if (!Number.isFinite(fit.gradient))
-        throw recoveryPhotoNumericalError("photo-board: unresolved gradient");
+      // Detects overflow of this operation's own gradient norm arithmetic.
+      if (fit.gradient === Infinity)
+        return undecidedRecoveryFinding(
+          path,
+          {
+            termination: "nonfinite",
+            residual: current.maximumErrorPx,
+            bound: policy.tolerancePx,
+            unit: "px",
+          },
+          "A representable Gauss-Newton gradient.",
+          "photo-board: undecided gradient overflow",
+          "Rescale board geometry or improve the initial pose estimate.",
+        );
       if (fit.gradient <= policy.gradientPx) {
         if (current.maximumErrorPx > policy.tolerancePx)
-          throw recoveryPhotoNumericalError("photo-board: anchor reprojection exceeds tolerance");
+          return {
+            success: false,
+            value: null,
+            errors: [
+              recoveryFinding(
+                path,
+                "refused",
+                "photo-board: anchor reprojection exceeds tolerance",
+              ),
+            ],
+          };
         let radius: number = 0;
         for (const group of current.rays)
           for (const ray of group)
-            radius =
-            Math.max(radius, Math.hypot(ray.x, ray.y));
-        return { ...state, radius, maximumErrorPx: current.maximumErrorPx };
+            radius = Math.max(radius, Math.hypot(ray.x, ray.y));
+        return {
+          success: true,
+          value: { ...state, radius, maximumErrorPx: current.maximumErrorPx },
+        };
       }
     }
     if (trial === budget.maxRefinementIterations) break;
     const step: number[] = fit.solve(damping);
-    if (!step.every(Number.isFinite))
-      throw recoveryPhotoNumericalError("photo-board: unresolved camera increment");
+    // Detects overflow of this operation's own damped linear solve.
+    let stepOverflow: boolean = false;
+    for (let k: number = 0; k < step.length; k++) {
+      if (Math.abs(step[k]!) === Infinity) {
+        stepOverflow = true;
+        break;
+      }
+    }
+    if (stepOverflow)
+      return undecidedRecoveryFinding(
+        path,
+        {
+          termination: "nonfinite",
+          residual: current.maximumErrorPx,
+          bound: policy.tolerancePx,
+          unit: "px",
+        },
+        "A representable Gauss-Newton parameter increment.",
+        "photo-board: undecided camera increment overflow",
+        "Improve conditioning or supply better-separated board orientations.",
+      );
     // With right = -r, the undamped model decrease is bᵀJd - ‖Jd‖²/2.
     let predicted: number = 0;
-    for (const [i, row] of design.rows.entries()) {
+    const designRows: readonly (readonly number[])[] = design.rows;
+    const designRight: readonly number[] = design.right;
+    for (let i: number = 0; i < designRows.length; i++) {
+      const row: readonly number[] = designRows[i]!;
       let change: number = 0;
       for (let k: number = 0; k < row.length; k++) change += row[k]! * step[k]!;
-      predicted += change * (design.right[i]! - change / 2);
+      predicted += change * (designRight[i]! - change / 2);
     }
-    const candidate: IRecoveryPhotoBoardState | null = predicted > 0 && Number.isFinite(predicted)
-      ? stepRecoveryPhotoBoards(state, step)
-      : null;
-    const next: IRecoveryPhotoBoardTrial | null = candidate === null
-      ? null
-      : evaluateRecoveryPhotoTrial(views, candidate, policy.lossPx);
+    // Detects overflow of this operation's own predicted-decrease sum.
+    const candidate: IRecoveryPhotoBoardState | null =
+      predicted > 0 && predicted !== Infinity
+        ? stepRecoveryPhotoBoards(state, step)
+        : null;
+    const next: IRecoveryPhotoBoardTrial | null =
+      candidate === null
+        ? null
+        : evaluateRecoveryPhotoTrial(views, candidate, policy.lossPx);
     if (candidate !== null && next !== null) {
       const update: IAutoMovieRecoveryRegularizationUpdate =
         updateRecoveryRegularization(
@@ -89,11 +163,12 @@ export function refineRecoveryPhotoBoards(
           current.cost - next.cost,
           predicted,
         );
+      // Detects overflow of this operation's own gain ratio.
       if (
         update.supported &&
         update.ratio !== null &&
         update.ratio > 1e-3 &&
-        Number.isFinite(update.ratio)
+        update.ratio !== Infinity
       ) {
         state = candidate;
         current = next;
@@ -107,7 +182,31 @@ export function refineRecoveryPhotoBoards(
     damping *= rejection;
     rejection *= 2;
     if (damping >= 1e32)
-      throw recoveryPhotoNumericalError("photo-board: trust region exhausted before convergence");
+      return undecidedRecoveryFinding(
+        path,
+        {
+          termination: "stalled",
+          residual: current.maximumErrorPx,
+          bound: policy.tolerancePx,
+          unit: "px",
+        },
+        "A convergent trust-region step before damping reaches 1e32.",
+        "photo-board: trust region exhausted before convergence",
+        "Supply better-conditioned views or relax the gradient stopping tolerance.",
+      );
   }
-  throw recoveryPhotoNumericalError("photo-board: refinement budget exhausted");
+  return undecidedRecoveryFinding(
+    path,
+    {
+      termination: "exhausted",
+      residual: current.maximumErrorPx,
+      bound: policy.tolerancePx,
+      required: budget.maxRefinementIterations + 1,
+      limit: budget.maxRefinementIterations,
+      unit: "px",
+    },
+    "Convergence within the declared refinement iteration budget.",
+    "photo-board: refinement budget exhausted",
+    "Increase maxRefinementIterations or improve the initial board seed.",
+  );
 }

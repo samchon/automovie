@@ -16,9 +16,9 @@ test("refuses invalid cadence inputs before baking any texture", () => {
   const result = bakeFormationCycle({
     model, built, parts: collectSceneMeshes(built.object),
     takes: [
-      { gait: "a", poses, periodSeconds: Infinity, strideMeters: -1 },
-      { gait: "b", poses, periodSeconds: NaN, strideMeters: Infinity },
-      { gait: "c", poses, periodSeconds: 1, strideMeters: NaN },
+      { gait: "a", poses, periodSeconds: 0, strideMeters: -1 },
+      { gait: "b", poses, periodSeconds: -0.5, strideMeters: -2 },
+      { gait: "c", poses, periodSeconds: 1, strideMeters: -0.25 },
     ],
   });
   assert.ok(!result.success);

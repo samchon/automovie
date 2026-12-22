@@ -6,6 +6,12 @@ import type { IAutoMovieDeliveryCropNdc } from "./IAutoMovieDeliveryCropNdc";
 
 import type { ISphereSideScales } from "./ISphereSideScales";
 
+function planeScale(slope: number): number {
+  return slope >= -1e150 && slope <= 1e150
+    ? Math.sqrt(1 + slope * slope)
+    : Math.hypot(1, slope);
+}
+
 export function sphereMeetsSidePlanes(
   local: IAutoMovieVector3,
   depth: number,
@@ -21,12 +27,12 @@ export function sphereMeetsSidePlanes(
   const bottomDistance: number = -local.y + depth * halfY * crop.bottom;
   return (
     rightDistance <=
-      radius * (scales?.right ?? Math.hypot(1, halfX * crop.right)) &&
+      radius * (scales?.right ?? planeScale(halfX * crop.right)) &&
     leftDistance <=
-      radius * (scales?.left ?? Math.hypot(1, halfX * crop.left)) &&
+      radius * (scales?.left ?? planeScale(halfX * crop.left)) &&
     topDistance <=
-      radius * (scales?.top ?? Math.hypot(1, halfY * crop.top)) &&
+      radius * (scales?.top ?? planeScale(halfY * crop.top)) &&
     bottomDistance <=
-      radius * (scales?.bottom ?? Math.hypot(1, halfY * crop.bottom))
+      radius * (scales?.bottom ?? planeScale(halfY * crop.bottom))
   );
 }

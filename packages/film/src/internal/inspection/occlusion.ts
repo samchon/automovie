@@ -6,7 +6,7 @@ export function occlusion(input: IAutoMovieCameraInspection): ReturnType<IAutoMo
   const { framing, pixels, witnesses, maxOcclusionRatio: limit } = input;
   if (framing === "outside" || framing === "before-near" || framing === "past-far")
     return { success: true, value: { status: "not-applicable" } };
-  if (limit !== undefined && !(limit >= 0 && limit <= 1))
+  if (limit !== undefined && (limit < 0 || limit > 1))
     return refuse("film.occlusion", "presentation", ["maxOcclusionRatio"], limit, "An inclusive unit fraction",
       "The occlusion threshold is invalid.", "Specify a fraction from zero through one.");
   if (!pixels && witnesses && ![witnesses.clear, witnesses.blocked, witnesses.uncertain ?? 0].every(

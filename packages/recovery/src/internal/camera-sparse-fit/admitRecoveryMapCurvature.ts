@@ -28,14 +28,12 @@ export function admitRecoveryMapCurvature(
       "Capacity for the already retained fit state and its fixed curvature metadata.", "camera-curvature: bounded requested metadata required",
       "Provide at least one retained entry and enough capacity for the required metadata.");
   if (
-    ![
-      cameraWidth,
-      points,
-      observations,
-      baseRetained,
-      maxResidentEntries,
-      maxLinearEntries,
-    ].every((value: number): boolean => value > 0)
+    cameraWidth <= 0 ||
+    points <= 0 ||
+    observations <= 0 ||
+    baseRetained <= 0 ||
+    maxResidentEntries <= 0 ||
+    maxLinearEntries <= 0
   )
     return refuseRecoveryAdmission("$input", { cameraWidth, points, observations, baseRetained, maxResidentEntries, maxLinearEntries },
       "Positive fit populations and work limits.", "camera-curvature: positive safe fit bounds required",
@@ -43,9 +41,10 @@ export function admitRecoveryMapCurvature(
   const width: number = cameraWidth + 3 * points;
   const coefficients: number = width + observations * (cameraWidth + 3);
   const seed: number = 4 * observations + 256;
+  const cw2: number = cameraWidth * cameraWidth;
   const optional: number =
     8 *
-      (cameraWidth ** 2 +
+      (cw2 +
         3 * points * cameraWidth +
         9 * points +
         coefficients +
@@ -57,18 +56,22 @@ export function admitRecoveryMapCurvature(
   const work: number =
     131072 * (observations + 1) +
     128 *
-      (points * cameraWidth ** 2 +
-        cameraWidth ** 3 +
-        observations * cameraWidth ** 2 +
+      (points * cw2 +
+        cw2 * cameraWidth +
+        observations * cw2 +
         points * cameraWidth +
-        cameraWidth ** 2 +
+        cw2 +
         width +
         observations +
         1);
   if (
-    ![width, coefficients, seed, optional, fixed, complete, work].every(
-      (value: number): boolean => value > 0,
-    )
+    width <= 0 ||
+    coefficients <= 0 ||
+    seed <= 0 ||
+    optional <= 0 ||
+    fixed <= 0 ||
+    complete <= 0 ||
+    work <= 0
   )
     return refuseRecoveryAdmission("$input.maxResidentEntries", { width, coefficients, seed, optional, fixed, complete, work },
       "Positive representable work and storage estimates.", "camera-curvature: bounded requested metadata required",

@@ -8,39 +8,58 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone as Bone,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { limbFitViolation } from "../human-goals/limbFitViolation";
+import { solveContactSpin } from "../human-goals/solveContactSpin";
+import { digitChains } from "../human-hand/digitChains";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
+import type { CoupledGripManifold } from "./CoupledGripManifold";
+import type { ICoupledGripKey } from "./ICoupledGripKey";
 import { prepareRigidPath } from "./prepareRigidPath";
+import type { SelectLiftGripResult } from "./SelectLiftGripResult";
+import { solveCoupledGrip } from "./solveCoupledGrip";
 import { transverseGrip } from "./transverseGrip";
+import { transverseWrap } from "./transverseWrap";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
   context: Pick<ICustodyAction, "row" | "base">, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
   ball: boolean, diameter?: number, opposed = false,
-  precisionRound = false, extraFrames?: readonly IFrameKey[],
-): { handle: Frame; poses: IAutoMoviePose[] } | undefined {
-  if (!rig.skeleton || !rig.human) return;
+  precisionRound = false, extraFrames?: readonly IFrameKey[], maxAlong?: number,
+  transitionChecks?: readonly {
+    readonly basePose: IAutoMoviePose;
+    readonly restPose: IAutoMoviePose;
+    readonly u: number;
+  }[],
+): SelectLiftGripResult {
+  if (!rig.skeleton || !rig.human)
+    return { status: "missingEvidence", target: side, reason: "The performer has no human articulated rig." };
   const fit = prepareLimbFit(rig, `${side}Arm`);
-  if (!fit) return;
+  if (!fit)
+    return { status: "missingEvidence", target: `${side}Arm`, reason: "The reaching arm lacks a complete joint chain." };
+  const skeletonId = rig.skeleton.id;
   const parent = Rigid.prepareParent(grip);
   const elbow = Index[`${side}LowerArm`];
   const frames = keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose, carrySocket }, index) => ({
-    place: Rigid.prepareCompose(pose), rotation: pose.rotation, carrySocket,
+    time, place: Rigid.prepareCompose(pose), rotation: pose.rotation, carrySocket,
     actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
   }));
   const elbowWorld = owner.bones?.[elbow]
     ? Rigid.preparePoint(owner.root)(owner.bones[elbow]!.worldPosition) : undefined;
-  const extras = (extraFrames ?? []).map(({ time, pose, carrySocket }) => ({
-    carrySocket, place: Rigid.prepareCompose(pose),
+  const extras = (extraFrames ?? []).map(({ time, pose, carrySocket, spin, opening }) => ({
+    time, carrySocket, spin, opening, place: Rigid.prepareCompose(pose),
     actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
   }));
   const options: Frame[] = opposed
@@ -67,12 +86,14 @@ export function selectLiftGrip(
     // from shoulder to centre, then test opposing palm orientations.
     const hand = Index[`${side}Hand`];
     const upper = Index[`${side}UpperArm`];
-    if (!V.length(grip.position)) return;
+    if (!V.length(grip.position))
+      return { status: "missingEvidence", target: side, reason: "The grip socket lies at the wrist origin." };
     // Only entry and exit propose candidates, keeping work linear in key count.
     for (const { actor, place, rotation } of frames.length > 1 ? [frames[0]!, frames.at(-1)!] : frames) {
       const wrist = actor?.bones?.[hand];
       const shoulder = actor?.bones?.[upper];
-      if (!actor || !wrist || !shoulder) return;
+      if (!actor || !wrist || !shoulder)
+        return { status: "missingEvidence", target: owner.id, reason: "A key actor lacks posed shoulder or wrist bones." };
       const centre = place(handle).position;
       const ray = V.subtract(centre, Rigid.preparePoint(actor.root)(shoulder.worldPosition));
       if (!V.length(ray)) continue;
@@ -148,14 +169,71 @@ export function selectLiftGrip(
       }).position : { x: 0, y: 1, z: 0 };
       const baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
       const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-      for (const deg of [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90, 90, -90])
-        options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) });
+      const flips: readonly Frame["rotation"][] = [
+        Q.identity(),
+        { x: 0, y: 0, z: 1, w: 0 },
+        transverseWrap(1),
+        transverseWrap(-1),
+      ];
+      for (const flip of flips) {
+        for (const deg of [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90, 90, -90]) {
+          options.push({
+            position: handle.position,
+            rotation: Q.multiply(handle.rotation, Q.multiply(roll(deg), flip)),
+          });
+        }
+      }
     }
   }
   const shoulderPos = owner.bones?.[Index[`${side}UpperArm`]]?.worldPosition;
   const elbowPos = owner.bones?.[elbow]?.worldPosition;
   const upper = shoulderPos && elbowPos ? V.distance(shoulderPos, elbowPos) : 0;
   const elbowStepLimit = 2 * upper * Math.sin(Film.FILM_SITE_ATTITUDE * Q.DEG2RAD / 2);
+  const geometry = rig.geometry ?? rig.segments ?? rig.profile;
+  const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+  for (const chain of Object.values(digitChains(side))) {
+    for (const bone of chain) armBones.add(bone);
+  }
+  const selfPairs = geometry ? preparePairs(geometry, null, armBones, true) : undefined;
+  const slots = geometry
+    ? geometry.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
+    : [];
+  const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+  const selfDepthOf = (bones: IAutoMovieResolvedBones): number => {
+    if (!selfPairs) return 0;
+    const map = new Map<string, Frame>();
+    for (const { bone, index } of slots) {
+      const b = bones[index];
+      if (b) map.set(bone, Rigid.bone(b));
+    }
+    return selfPairs(map, map)?.depth ?? 0;
+  };
+  const carryInteriorDepth = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): number => {
+    if (!selfPairs || !rig.resolve) return 0;
+    const armSet = new Set<Bone>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+    const mapA = new Map(poseA.joints.map((j) => [j.bone, j]));
+    const mapB = new Map(poseB.joints.map((j) => [j.bone, j]));
+    const baseJoints = poseA.joints.filter((j) => !armSet.has(j.bone));
+    let worst = 0;
+    for (const u of [0.25, 0.5, 0.75]) {
+      const joints = [...baseJoints];
+      for (const bone of armSet) {
+        const ja = mapA.get(bone);
+        const jb = mapB.get(bone);
+        const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
+        const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
+        joints.push({
+          bone,
+          flexion: af + (bf - af) * u,
+          abduction: aa + (ba - aa) * u,
+          twist: at + (bt - at) * u,
+        });
+      }
+      worst = Math.max(worst, selfDepthOf(rig.resolve({ ...poseA, joints })));
+    }
+    return worst;
+  };
+  let bestFilmClear: Extract<SelectLiftGripResult, { readonly status: "admitted" }> | undefined;
   const first = keys[0], next = keys[1];
   // Read the same minimum-jerk trajectory as the hold, including the
   // acceleration extrema and peak velocity. Reuse these poses across wraps.
@@ -170,29 +248,86 @@ export function selectLiftGrip(
     }
     return value;
   };
+  let bestWitness: {
+    keyIndex: number;
+    keyTime: number;
+    positionErrorMetres: number;
+    romExcessDegrees: number;
+    score: number;
+  } | undefined;
+  const recordMiss = (
+    keyIndex: number,
+    keyTime: number,
+    res: ReturnType<NonNullable<ReturnType<typeof prepareLimbFit>>>,
+  ): void => {
+    const obs = res.value?.observation;
+    const posErr = obs?.positionErrorMetres ?? Infinity;
+    const romErr = obs ? obs.limits.reduce((m, l) => Math.max(m, l.excessDegrees), 0) : Infinity;
+    const score = posErr / 0.001 + romErr;
+    if (!bestWitness || score < bestWitness.score)
+      bestWitness = { keyIndex, keyTime, positionErrorMetres: posErr, romExcessDegrees: romErr, score };
+  };
   for (const local of options) {
     const poses: IAutoMoviePose[] = [];
     const elbows: Frame["position"][] = [];
-    for (const { place, actor, carrySocket } of frames) {
+    let maxSelfDepth = 0;
+    for (const [keyIndex, { time, place, actor, carrySocket }] of frames.entries()) {
       const middle = actor?.bones?.[elbow];
-      if (!actor?.bones || !middle) return;
+      if (!actor?.bones || !middle)
+        return {
+          status: "missingEvidence",
+          target: owner.id,
+          reason: `The performer lacks posed arm bones at lift key ${keyIndex} (${time.toFixed(3)} s).`,
+        };
       const wrist = parent(carrySocket ?? place(local));
       const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
           bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, context.row.action);
-      if (!result.success) break;
+      if (!result.success) {
+        recordMiss(keyIndex, time, result);
+        break;
+      }
+      maxSelfDepth = Math.max(maxSelfDepth, selfDepthOf(result.value.bones));
+      if (maxSelfDepth > Film.FILM_SELF) break;
       poses.push(result.value.pose);
       const solvedElbow = result.value.bones[elbow]?.worldPosition;
       if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
     if (!poses.length || poses.length !== frames.length) continue;
+    if (poses.length >= 3) {
+      maxSelfDepth = Math.max(maxSelfDepth, carryInteriorDepth(poses[poses.length - 2]!, poses[poses.length - 1]!));
+      if (maxSelfDepth > Film.FILM_SELF) continue;
+    }
+    if (transitionChecks?.length && selfPairs && rig.resolve) {
+      const armSet = new Set<Bone>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+      const solvedMap = new Map(poses[0]!.joints.map((j) => [j.bone, j]));
+      for (const { basePose, restPose, u } of transitionChecks) {
+        const restMap = new Map(restPose.joints.map((j) => [j.bone, j]));
+        const joints = basePose.joints.filter((j) => !armSet.has(j.bone));
+        for (const bone of armSet) {
+          const ja = solvedMap.get(bone);
+          const jb = restMap.get(bone);
+          const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
+          const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
+          joints.push({
+            bone,
+            flexion: af + (bf - af) * u,
+            abduction: aa + (ba - aa) * u,
+            twist: at + (bt - at) * u,
+          });
+        }
+        maxSelfDepth = Math.max(maxSelfDepth, selfDepthOf(rig.resolve({ ...basePose, joints })));
+        if (maxSelfDepth > Film.FILM_SELF) break;
+      }
+      if (maxSelfDepth > Film.FILM_SELF) continue;
+    }
     if (lift && first && next && elbows.length >= 2) {
       const point = (time: number): Frame["position"] | undefined => {
         const { actor, pose } = sample(time);
         const middle = actor?.bones?.[elbow];
         if (!actor?.bones || !middle) return;
         const wrist = parent(Rigid.prepareCompose(pose)(local));
-        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
+        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] },
           actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
             bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, context.row.action);
         const joint = result.success && result.value.bones[elbow];
@@ -201,7 +336,9 @@ export function selectLiftGrip(
       const continuous = (a: number, b: number, from: Frame["position"], to: Frame["position"]): boolean => {
         if (V.distance(from, to) <= elbowStepLimit) return true;
         const mid = a + (b - a) / 2;
-        if (!(a < mid && mid < b)) return false;
+        if (a < mid && mid < b) {
+          // Representable midpoint exists.
+        } else return false;
         const start = sample(a).pose;
         const end = sample(b).pose;
         const travel = V.distance(start.position, end.position) +
@@ -223,21 +360,182 @@ export function selectLiftGrip(
       }
       if (!smooth) continue;
     }
-    if (!extras.length) return { handle: local, poses };
+    if (!extras.length) {
+      const admitted: Extract<SelectLiftGripResult, { readonly status: "admitted" }> = {
+        status: "admitted",
+        handle: local,
+        poses,
+      };
+      if (maxSelfDepth <= clearanceLimit) return admitted;
+      bestFilmClear ??= admitted;
+      continue;
+    }
     let fitsExtra = true;
-    for (const { place, actor, carrySocket } of extras) {
+    let stage0Spins: Map<object, number> | undefined;
+    for (const [extraIdx, { time, place, actor, carrySocket, spin, opening }] of extras.entries()) {
       const middle = actor?.bones?.[elbow];
-      if (!actor?.bones || !middle) { fitsExtra = false; break; }
+      if (!actor?.bones || !middle)
+        return {
+          status: "missingEvidence",
+          target: owner.id,
+          reason: `The performer lacks posed arm bones at subsequent target ${extraIdx} (${time.toFixed(3)} s).`,
+        };
+      const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+      const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
+      if (spin) {
+        const bones = actor.bones;
+        const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (angle) => {
+          let worst = 0;
+          for (const frame of spin.poses(angle)) {
+            const wrist = parent(Rigid.prepareCompose(frame)(local));
+            worst = Math.max(worst, limbFitViolation(fit(actor.root, basePose, bones, {
+              point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+            }, context.row.action)));
+          }
+          return worst;
+        });
+        if (chosen === undefined) {
+          fitsExtra = false;
+          break;
+        }
+        if (spin.stage) {
+          stage0Spins ??= new Map();
+          stage0Spins.set(spin.stage, chosen);
+        }
+        continue;
+      }
+      if (opening) {
+        const bones = actor.bones;
+        const midDeg = (opening.minDeg + opening.maxDeg) / 2;
+        const chosen = solveContactSpin(opening.minDeg, opening.maxDeg, midDeg, (deg) => {
+          let worst = 0;
+          for (const frame of opening.posesAt(deg)) {
+            const wrist = parent(Rigid.prepareCompose(frame)(local));
+            worst = Math.max(worst, limbFitViolation(fit(actor.root, basePose, bones, {
+              point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+            }, context.row.action)));
+          }
+          return worst;
+        });
+        if (chosen === undefined) {
+          fitsExtra = false;
+          break;
+        }
+        if (opening.stage) {
+          stage0Spins ??= new Map();
+          stage0Spins.set(opening.stage, chosen);
+        }
+        continue;
+      }
       const wrist = parent(carrySocket ?? place(local));
-      if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+      const extraRes = fit(actor.root, basePose,
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
-          bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position },
-        context.row.action).success) {
+          bend, contact: grip.position },
+        context.row.action);
+      if (!extraRes.success) {
+        recordMiss(frames.length + extraIdx, time, extraRes);
         fitsExtra = false;
         break;
       }
     }
-    if (fitsExtra) return { handle: local, poses };
+    if (fitsExtra) {
+      const admitted: Extract<SelectLiftGripResult, { readonly status: "admitted" }> = {
+        status: "admitted",
+        handle: local,
+        poses,
+        ...(stage0Spins ? { solvedSpins: stage0Spins } : {}),
+      };
+      if (maxSelfDepth <= clearanceLimit) return admitted;
+      bestFilmClear ??= admitted;
+    }
   }
-  return undefined;
+  if (bestFilmClear) return bestFilmClear;
+  // Stage 1: Coupled G1 projected LM over declared attachment manifold,
+  // bounded downstream spins/openings, and per-key elbow swivels.
+  let manifold: CoupledGripManifold;
+  if (opposed) {
+    const idHandle: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+    const baseWrap = handleWraps(side, idHandle)[0]!.rotation;
+    manifold = { kind: "opposed", side, baseRotation: baseWrap };
+  } else if (ball) {
+    manifold = { kind: "ball", seedRotation: options[1]?.rotation ?? handle.rotation };
+  } else if (diameter !== undefined) {
+    manifold = { kind: "round", diameter, includeAxial: true, ...(maxAlong && maxAlong > 0 ? { maxAlong } : {}) };
+  } else if (precisionRound) {
+    manifold = { kind: "precisionRound" };
+  } else {
+    manifold = { kind: "half" };
+  }
+  const coupledKeys: ICoupledGripKey[] = [];
+  for (const frame of frames) {
+    if (!frame.actor) {
+      return {
+        status: "missingEvidence",
+        target: owner.id,
+        reason: `The performer lacks a base pose at lift key (${frame.time.toFixed(3)} s).`,
+      };
+    }
+    coupledKeys.push({
+      time: frame.time,
+      actor: frame.actor,
+      place: frame.place,
+      carrySocket: frame.carrySocket,
+    });
+  }
+  for (const extra of extras) {
+    if (!extra.actor) {
+      return {
+        status: "missingEvidence",
+        target: owner.id,
+        reason: `The performer lacks a base pose at downstream target (${extra.time.toFixed(3)} s).`,
+      };
+    }
+    coupledKeys.push({
+      time: extra.time,
+      actor: extra.actor,
+      place: extra.place,
+      carrySocket: extra.carrySocket,
+      spin: extra.spin,
+      opening: extra.opening,
+    });
+  }
+  const coupled = solveCoupledGrip({
+    rig,
+    side,
+    action: context.row.action,
+    grip,
+    handle,
+    manifold,
+    keys: coupledKeys,
+    liftKeyCount: frames.length,
+  });
+  if (coupled.status === "admitted") {
+    return {
+      status: "admitted",
+      handle: coupled.handle,
+      poses: coupled.poses,
+      ...(coupled.solvedSpins ? { solvedSpins: coupled.solvedSpins } : {}),
+      ...(coupled.swivelDeg !== undefined ? { swivelDeg: coupled.swivelDeg } : {}),
+      ...(coupled.endSwivelDeg !== undefined ? { endSwivelDeg: coupled.endSwivelDeg } : {}),
+    };
+  }
+  if (coupled.status === "missingEvidence") return coupled;
+
+  const witness = bestWitness ?? {
+    keyIndex: 0,
+    keyTime: frames[0]?.time ?? context.row.entry,
+    positionErrorMetres: coupled.witness.positionMetres ?? Infinity,
+    romExcessDegrees: coupled.witness.romExcessDegrees ?? Infinity,
+  };
+  return {
+    status: "undecided",
+    termination: coupled.termination,
+    witness: coupled.witness,
+    reason: coupled.reason,
+    keyIndex: witness.keyIndex,
+    keyTime: coupled.witness.filmSecond ?? witness.keyTime,
+    positionErrorMetres: coupled.witness.positionMetres ?? witness.positionErrorMetres,
+    romExcessDegrees: coupled.witness.romExcessDegrees ?? witness.romExcessDegrees,
+    triedCandidates: options.length + coupled.triedCandidates,
+  };
 }

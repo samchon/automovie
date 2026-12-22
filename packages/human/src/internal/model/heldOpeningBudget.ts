@@ -43,7 +43,8 @@ export function heldOpeningBudget(
   let tape: Interval = [0, 0];
   for (const [i, p] of hull.entries()) tape = add(tape, distance(p, hull[(i + 1) % hull.length]!));
   const maximum: number = multiply(length, add([1, 1], [stretch, stretch]))[1];
-  if (!Number.isFinite(maximum) || !(tape[0] > 0)) return null;
+  // Detects arithmetic overflow in outward-interval rim budget.
+  if (maximum === Infinity || tape[0] <= 0) return null;
   return { minimum: tape[0], maximum };
 }
 

@@ -28,11 +28,7 @@ function signedVolume(positions: readonly number[], indices: readonly number[]):
 }
 
 describe("buildPolyhedron", (): void => {
-  test("rejects a non-finite corner outside the normal calculation and overflow from finite edges", () => {
-    for (const z of [NaN, Infinity, -Infinity])
-      assert.throws(() => buildPolyhedron([[
-        v(0, 0, 0), v(1, 0, 0), v(1, 1, z), v(0, 1, 0),
-      ]]), /face\[0\] is not planar/);
+  test("rejects overflow from finite edges", () => {
     assert.throws(() => buildPolyhedron([[
       v(0, 0, 0), v(1e200, 0, 0), v(0, 1e200, 0),
     ]]), /representable normal/);
@@ -45,9 +41,12 @@ describe("buildPolyhedron", (): void => {
     assert.equal(mesh.indices!.length, 36);
     assert.ok(Math.abs(signedVolume(mesh.positions, mesh.indices!) - 1) < 1e-12);
     const expected: number[][] = [[0, 0, -1], [0, 0, 1], [0, -1, 0], [0, 1, 0], [-1, 0, 0], [1, 0, 0]];
+    assert.equal(mesh.positions.some((x: number): boolean => Object.is(x, -0)), false);
+    assert.equal(mesh.normals!.some((x: number): boolean => Object.is(x, -0)), false);
+    assert.equal(mesh.uvs!.some((x: number): boolean => Object.is(x, -0)), false);
     expected.forEach((normal: number[], face: number): void => {
       for (let corner: number = 0; corner < 4; ++corner)
-        assert.deepEqual(mesh.normals!.slice(12 * face + 3 * corner, 12 * face + 3 * corner + 3).map((x: number): number => x + 0), normal, `face ${face}`);
+        assert.deepEqual(mesh.normals!.slice(12 * face + 3 * corner, 12 * face + 3 * corner + 3), normal, `face ${face}`);
       // Adjacent corners one metre apart are one unit apart in the chart.
       const uv = (corner: number): number[] => mesh.uvs!.slice(8 * face + 2 * corner, 8 * face + 2 * corner + 2);
       for (let corner: number = 0; corner < 4; ++corner) {

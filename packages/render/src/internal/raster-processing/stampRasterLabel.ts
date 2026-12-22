@@ -7,6 +7,9 @@ import { RASTER_LABEL_GLYPHS } from "./RASTER_LABEL_GLYPHS";
 import { fillRasterRectangle } from "./fillRasterRectangle";
 import { readRasterLabelBox } from "./readRasterLabelBox";
 
+const DARK_RGB: readonly [number, number, number] = [16, 16, 16];
+const WHITE_RGB: readonly [number, number, number] = [255, 255, 255];
+
 /**
  * Burn a short caption, such as a film second or a mark's label, into a
  * picture, white on a dark box, so a thumbnail on a contact sheet still says
@@ -32,21 +35,39 @@ export function stampRasterLabel(
     scale,
     at,
   );
-  fillRasterRectangle(raster, left, top, width, height, [16, 16, 16]);
-  for (const [n, character] of [...text.toLowerCase()].entries()) {
-    const rows: readonly number[] = RASTER_LABEL_GLYPHS[character] ?? [
-      0, 0, 0, 0, 0,
-    ];
-    for (let row: number = 0; row < 5; row++)
-      for (let column: number = 0; column < 3; column++)
-        if ((rows[row]! >> (2 - column)) & 1)
+  fillRasterRectangle(raster, left, top, width, height, DARK_RGB);
+  const lower: string = text.toLowerCase();
+  let n: number = 0;
+  for (const character of lower) {
+    const rows: readonly number[] | undefined = RASTER_LABEL_GLYPHS[character];
+    if (rows !== undefined) {
+      const baseX: number = left + pad + n * 4 * scale;
+      for (let row: number = 0; row < 5; ++row) {
+        const bits: number = rows[row]!;
+        if (bits === 0) continue;
+        const py: number = top + pad + row * scale;
+        if ((bits & 4) !== 0)
+          fillRasterRectangle(raster, baseX, py, scale, scale, WHITE_RGB);
+        if ((bits & 2) !== 0)
           fillRasterRectangle(
             raster,
-            left + pad + (n * 4 + column) * scale,
-            top + pad + row * scale,
+            baseX + scale,
+            py,
             scale,
             scale,
-            [255, 255, 255],
+            WHITE_RGB,
           );
+        if ((bits & 1) !== 0)
+          fillRasterRectangle(
+            raster,
+            baseX + scale * 2,
+            py,
+            scale,
+            scale,
+            WHITE_RGB,
+          );
+      }
+    }
+    ++n;
   }
 }

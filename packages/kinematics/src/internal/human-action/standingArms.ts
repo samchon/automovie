@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose,
@@ -69,9 +70,16 @@ export function standingArms(
   const vertical = candidate(0);
   if (vertical) return vertical;
   // On the descending quarter circle toward the body a straight upper
-  // arm moves monotonically inward. Keep the clear endpoint of each bracket.
-  let lo = 0, hi = 90;
-  let best;
+  // arm moves monotonically inward. Bound the upper bracket by the clinical
+  // shoulder abduction ROM and verify it clears before bisecting.
+  const maxAbduction = Math.min(
+    90,
+    Rom.leftUpperArm?.abduction?.max ?? 90,
+    Rom.rightUpperArm?.abduction?.max ?? 90,
+  );
+  let lo = 0;
+  let hi = maxAbduction;
+  let best: ReturnType<typeof candidate>;
   while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
     const mid = (lo + hi) / 2;
     const result = candidate(mid);

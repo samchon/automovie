@@ -6,10 +6,11 @@ export function exposure(input: {
   readonly focalLength: number;
 }): Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure"> | null {
   const { aperture, shutter, iso, circleOfConfusion } = input.settings;
-  if (![aperture, shutter, iso, circleOfConfusion].every((n: number): boolean => n > 0 && Number.isFinite(n)))
+  if (aperture <= 0 || shutter <= 0 || iso <= 0 || circleOfConfusion <= 0)
     return null;
   const pupilDiameter: number = input.focalLength / aperture;
   const gain: number = 1 / (1.2 * (aperture * aperture / shutter) * (100 / iso));
-  return gain > 0 && Number.isFinite(gain) && pupilDiameter > 0 && Number.isFinite(pupilDiameter)
+  // Own-arithmetic overflow check on ratio division.
+  return gain > 0 && gain !== Infinity && pupilDiameter > 0 && pupilDiameter !== Infinity
     ? { pupilDiameter, exposure: gain } : null;
 }

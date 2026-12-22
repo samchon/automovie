@@ -25,20 +25,36 @@ export function placeHumanBrowStrips(
   turn: IAutoMovieQuaternion = IDENTITY,
 ): void {
   const { corners, weights, offsets }: IHumanBrowSupport = support;
-  const [x, y, z]: IAutoMovieVector3[] = [
-    { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
-  ].map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieGeometryQuaternion.rotateVector(turn, axis));
-  for (let i: number = 0; i < offsets.length; i += 3)
-    KEYS.forEach((key: "x" | "y" | "z", k: number): void => {
-      out[i + k] =
-        weights[i]! * posed[3 * corners[i]! + k]! +
-        weights[i + 1]! * posed[3 * corners[i + 1]! + k]! +
-        weights[i + 2]! * posed[3 * corners[i + 2]! + k]! +
-        offsets[i]! * x![key] + offsets[i + 1]! * y![key] + offsets[i + 2]! * z![key];
-    });
+  const rx: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, AXIS_X);
+  const ry: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, AXIS_Y);
+  const rz: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, AXIS_Z);
+  const xx: number = rx.x;
+  const xy: number = rx.y;
+  const xz: number = rx.z;
+  const yx: number = ry.x;
+  const yy: number = ry.y;
+  const yz: number = ry.z;
+  const zx: number = rz.x;
+  const zy: number = rz.y;
+  const zz: number = rz.z;
+  for (let i: number = 0; i < offsets.length; i += 3) {
+    const c0: number = 3 * corners[i]!;
+    const c1: number = 3 * corners[i + 1]!;
+    const c2: number = 3 * corners[i + 2]!;
+    const w0: number = weights[i]!;
+    const w1: number = weights[i + 1]!;
+    const w2: number = weights[i + 2]!;
+    const o0: number = offsets[i]!;
+    const o1: number = offsets[i + 1]!;
+    const o2: number = offsets[i + 2]!;
+    out[i] = w0 * posed[c0]! + w1 * posed[c1]! + w2 * posed[c2]! + o0 * xx + o1 * yx + o2 * zx;
+    out[i + 1] = w0 * posed[c0 + 1]! + w1 * posed[c1 + 1]! + w2 * posed[c2 + 1]! + o0 * xy + o1 * yy + o2 * zy;
+    out[i + 2] = w0 * posed[c0 + 2]! + w1 * posed[c1 + 2]! + w2 * posed[c2 + 2]! + o0 * xz + o1 * yz + o2 * zz;
+  }
 }
 
-const KEYS: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
+const AXIS_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const AXIS_Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const AXIS_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

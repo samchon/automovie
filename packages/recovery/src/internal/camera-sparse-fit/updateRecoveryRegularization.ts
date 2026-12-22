@@ -55,8 +55,9 @@ export function updateRecoveryRegularization(
     return result;
   }
   result.ratio = ratio;
+  const delta: number = 2 * ratio - 1;
   const factor: number =
-    ratio >= 1 ? 1 / 3 : Math.max(1 / 3, 1 - (2 * ratio - 1) ** 3);
+    ratio >= 1 ? 1 / 3 : Math.max(1 / 3, 1 - delta * delta * delta);
   result.factor = factor;
   const next: number = damping * factor;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.

@@ -25,8 +25,8 @@ export function bracketedMinimum(
 ): AutoMovieGeometryMath.IBracketedMinimumResult {
   if (tolerance <= 0)
     throw new Error("A bracketed minimum needs a positive tolerance");
-  let a: number = Math.min(low, high);
-  let b: number = Math.max(low, high);
+  let a: number = low < high ? low : high;
+  let b: number = low < high ? high : low;
   let x: number = a + GOLDEN_SHARE * (b - a);
   let w: number = x;
   let v: number = x;
@@ -36,36 +36,42 @@ export function bracketedMinimum(
   let d: number = 0;
   let e: number = 0;
   for (let k: number = 1; k < limit; k++) {
-    const middle: number = (a + b) / 2;
-    const near: number = MINIMUM_ARGUMENT_TOLERANCE * Math.abs(x) + tolerance;
-    if (Math.abs(x - middle) <= 2 * near - (b - a) / 2) break;
-    let parabolic: boolean = false;
-    if (Math.abs(e) > near) {
+    const middle: number = (a + b) * 0.5;
+    const absX: number = x < 0 ? -x : x;
+    const near: number = MINIMUM_ARGUMENT_TOLERANCE * absX + tolerance;
+    const twoNear: number = 2 * near;
+    const xm: number = x - middle;
+    if ((xm < 0 ? -xm : xm) <= twoNear - (b - a) * 0.5) break;
+    const absE: number = e < 0 ? -e : e;
+    if (absE > near) {
       // The parabola through (v, fv), (w, fw) and (x, fx).
-      const r: number = (x - w) * (fx - fv);
-      let q: number = (x - v) * (fx - fw);
-      let p: number = (x - v) * q - (x - w) * r;
+      const xw: number = x - w;
+      const xv: number = x - v;
+      const r: number = xw * (fx - fv);
+      let q: number = xv * (fx - fw);
+      let p: number = xv * q - xw * r;
       q = 2 * (q - r);
       if (q > 0) p = -p;
       else q = -q;
-      if (
-        Math.abs(p) < Math.abs(0.5 * q * e) &&
-        p > q * (a - x) &&
-        p < q * (b - x)
-      ) {
+      const absP: number = p < 0 ? -p : p;
+      const halfQE: number = 0.5 * q * e;
+      const absHalfQE: number = halfQE < 0 ? -halfQE : halfQE;
+      if (absP < absHalfQE && p > q * (a - x) && p < q * (b - x)) {
         e = d;
         d = p / q;
-        const u: number = x + d;
-        if (u - a < 2 * near || b - u < 2 * near) d = x < middle ? near : -near;
-        parabolic = true;
+        const uPar: number = x + d;
+        if (uPar - a < twoNear || b - uPar < twoNear)
+          d = x < middle ? near : -near;
+      } else {
+        e = x < middle ? b - x : a - x;
+        d = GOLDEN_SHARE * e;
       }
-    }
-    if (!parabolic) {
+    } else {
       e = x < middle ? b - x : a - x;
       d = GOLDEN_SHARE * e;
     }
-    const u: number =
-      Math.abs(d) >= near ? x + d : x + (d > 0 ? near : -near);
+    const absD: number = d < 0 ? -d : d;
+    const u: number = absD >= near ? x + d : x + (d > 0 ? near : -near);
     const fu: number = f(u);
     if (fu <= fx) {
       if (u < x) b = x;

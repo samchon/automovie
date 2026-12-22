@@ -11,7 +11,9 @@ export function indexedClothFaceWeights(
   a: Vector,
   b: Vector,
   c: Vector,
+  scratch?: Float64Array,
 ): IndexedClothStencil {
+  const weights: Float64Array = scratch ?? new Float64Array(3);
   closestPointOnTriangle(
     p.x,
     p.y,
@@ -25,10 +27,7 @@ export function indexedClothFaceWeights(
     c.x,
     c.y,
     c.z,
-    WEIGHTS,
+    weights,
   );
-  return [1, 0 - WEIGHTS[0]!, 0 - WEIGHTS[1]!, 0 - WEIGHTS[2]!];
+  return [1, 0 - weights[0]!, 0 - weights[1]!, 0 - weights[2]!];
 }
-
-/** The face's own weights, read before the next call overwrites them. */
-const WEIGHTS: Float64Array = new Float64Array(3);

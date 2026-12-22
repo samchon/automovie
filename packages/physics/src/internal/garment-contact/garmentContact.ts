@@ -25,13 +25,11 @@ export function garmentContact(
     errors.push(...refuseGeometry("mesh", reason, { path }).errors);
   }
   for (const field of ["clearance", "selfClearance", "activation"] as const)
-    if (!(trial[field] >= 0 && Number.isFinite(trial[field])))
-      reject(field, "Expected a finite nonnegative distance.");
-  if (!(timeTolerance > 0 &&
-    timeTolerance <= 1))
+    if (trial[field] < 0)
+      reject(field, "Expected a nonnegative distance.");
+  if (timeTolerance <= 0 || timeTolerance > 1)
     reject("timeTolerance", "Invalid time fraction.");
-  if (!(Number.isSafeInteger(budget) &&
-    budget > 0))
+  if (!Number.isSafeInteger(budget) || budget <= 0)
     reject("budget", "Expected a positive interval count.");
   const count: number = cloth.start.length / 3;
   const stream: boolean = !!wearer &&

@@ -3,9 +3,11 @@ import {
   AutoMovieGeometryHumanoidJointAxes as Axes,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
@@ -32,8 +34,7 @@ import { rigSite, type IRig } from "../performance/retainedRigs";
 const up: Vector = { x: 0, y: 1, z: 0 };
 
 function smooth(t: number): number {
-  const u = Math.min(1, Math.max(0, t));
-  return u * u * (3 - 2 * u);
+  return Unit.smoothstep(Math.min(1, Math.max(0, t)));
 }
 
 function targetOwner(target: Target): string | undefined {
@@ -70,7 +71,7 @@ function segmentRadius(rig: IRig | undefined, bone: AutoMovieHumanoidBone): numb
       if (r > radius) radius = r;
     }
   }
-  return radius > 0 && Number.isFinite(radius) ? radius : undefined;
+  return radius > 0 && !AutoMovieGeometryMath.overflowsBinary64(radius) ? radius : undefined;
 }
 
 function solveForearmBlock(
@@ -134,10 +135,10 @@ function solveForearmBlock(
   function solve(base: ReturnType<typeof support>, bend: ReturnType<typeof elbowPlane>) {
     const direction = V.subtract(local.position, base.shoulder);
     const projection = (V.dot(direction, direction) - length2) / 2;
-    if (!(bend.scale > 0) || Math.abs(projection - bend.bias) > bend.scale) return;
+    if (bend.scale <= 0 || Math.abs(projection - bend.bias) > bend.scale) return;
     const angle = Math.acos((projection - bend.bias) / bend.scale);
     const flexion = (angle + bend.phase) / Q.DEG2RAD;
-    if (!(flexion >= flex.min && flexion <= flex.max)) return;
+    if (flexion < flex.min || flexion > flex.max) return;
     const forearm = bend.turn(flexion);
     const vector = V.add(elbow!.rest.translation, Q.rotateVector(forearm, contact));
     const outward = Q.rotateVector(forearm, normal);
@@ -159,7 +160,7 @@ function solveForearmBlock(
     const lowerRotation = Q.multiply(rotation, forearm);
     const align = V.dot(Q.rotateVector(lowerRotation, normal), wantNormal);
     const across = V.dot(Q.rotateVector(lowerRotation, tangent), wantTangent);
-    if (!(align > 0)) return;
+    if (align <= 0) return;
     const joints: IAutoMovieJointPose[] = [base.pose, { bone: upper, ...angles },
       { bone: lower, flexion, abduction: 0, twist: bend.twist }];
     return { score: align + across, joints };
@@ -202,7 +203,7 @@ export function prepareOfferBlocks(
       if (part.type !== "offerLimb") continue;
       const start = times.get(part.props.start);
       const end = times.get(part.props.end);
-      if (start === undefined || end === undefined || !(start < end))
+      if (start === undefined || end === undefined || start >= end)
         return motionFailure("motion.strike", "timing", part.props.end,
           "an offer window closing after it opens", "The offered limb has an invalid window.",
           [row.action, "offerLimb"]);

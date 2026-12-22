@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerLocation,
@@ -88,8 +88,14 @@ function fingers(reader: IAutoMoviePerformanceReader, time: number, left: number
   const clinical = readPerformance(reader, time).performers[0]!.clinical;
   assert.ok(clinical);
   const arms = clinical.pose.arms;
-  assert.ok(nclose(arms?.left.hand?.middle?.mcpFlexion ?? 0, left, 1e-7));
-  assert.ok(nclose(arms?.right.hand?.middle?.mcpFlexion ?? 0, right, 1e-7));
+  assert.ok(
+    nclose(arms?.left.hand?.middle?.mcpFlexion ?? 0, left, 1e-7),
+    `t=${time}: left middle mcpFlexion=${arms?.left.hand?.middle?.mcpFlexion}, expected=${left}`,
+  );
+  assert.ok(
+    nclose(arms?.right.hand?.middle?.mcpFlexion ?? 0, right, 1e-7),
+    `t=${time}: right middle mcpFlexion=${arms?.right.hand?.middle?.mcpFlexion}, expected=${right}`,
+  );
 }
 
 const phrase: Expressive.IFingerspell = {
@@ -128,8 +134,15 @@ test("coincident letter keys and an occupied signing hand refuse", () => {
 });
 
 test("the palm reaches an imaginary wall without support and returns", () => {
-  const position = { x: 0, y: 1.2, z: 0.5 };
-  const rotation = { x: -Math.sin(Math.PI / 4), y: 0, z: 0, w: Math.cos(Math.PI / 4) };
+  const position = { x: -0.18, y: 1.42, z: 0.34 };
+  // Press the right palm against a vertical wall at +Z with fingers pointing up (+Y).
+  // palmRight has normal along -Y and forward along -X in rest pose, so +Y=+Z and +X=+Y
+  // places the palm flat on the wall with the thumb medial (+X) and wrist within ROM.
+  const rotation = AutoMovieGeometryTransform.facing(
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 0, z: 1 },
+    { x: 0, y: 1, z: 0 },
+  ).rotation;
   const mime: Expressive.IMimeWall = {
     side: "right", approach: 0.75, hold: 0.5, recover: 0.75,
     wall: { type: "world", transform: { position, rotation } },

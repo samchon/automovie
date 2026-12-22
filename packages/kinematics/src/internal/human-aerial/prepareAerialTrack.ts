@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryOutwardIntervalOperations as Outward,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
@@ -57,12 +58,29 @@ export function prepareAerialTrack(
       (flight && !(release < touch)) || (push && times.get(push.props.start) !== start) ||
       (landing && (times.get(landing.props.end) !== end || times.get(landing.props.time) !== touch)))
     return fail("time", "The action is missing a push, flight or landing boundary.");
-  // Adding a film origin rounds both endpoints. Allow only the rounding
-  // of those additions, never a pace change to the ballistic interval.
-  const error: number = Number.EPSILON * Math.abs(release) + Number.EPSILON * Math.abs(touch) + Number.EPSILON * seconds;
-  if (!(Math.abs(touch - release - seconds) <= error) ||
-      (clock.pushSeconds !== undefined && !(Math.abs(release - start - clock.pushSeconds) <=
-        Number.EPSILON * (Math.abs(start) + Math.abs(release) + clock.pushSeconds))))
+  // Adding a film origin rounds both endpoints. Certify via outward intervals
+  // that the placed endpoints enclose the prepared ballistic duration.
+  const flightInterval = Outward.addOutwardIntervals(
+    Outward.pointOutwardInterval(touch),
+    Outward.encloseOutwardInterval(-release, -release),
+  );
+  const flightSlack = Outward.addOutwardIntervals(
+    Outward.encloseOutwardInterval(flightInterval[0] - Number.EPSILON * Math.abs(release), flightInterval[1] + Number.EPSILON * Math.abs(touch)),
+    Outward.encloseOutwardInterval(-seconds, -seconds),
+  );
+  const pushValid =
+    clock.pushSeconds === undefined ||
+    (() => {
+      const pushInterval = Outward.addOutwardIntervals(
+        Outward.pointOutwardInterval(release),
+        Outward.encloseOutwardInterval(-start, -start),
+      );
+      return (
+        pushInterval[0] - Number.EPSILON * Math.abs(start) <= clock.pushSeconds &&
+        clock.pushSeconds <= pushInterval[1] + Number.EPSILON * Math.abs(release)
+      );
+    })();
+  if (flightSlack[0] > Number.EPSILON * seconds || flightSlack[1] < -Number.EPSILON * seconds || !pushValid)
     return fail("end", "The placed clock changes the duration of the prepared trajectory.");
   const knots: Set<number> = new Set([start, cut, release, touch, end]);
   for (const time of Object.values(clock.anchors)) knots.add(release + time);

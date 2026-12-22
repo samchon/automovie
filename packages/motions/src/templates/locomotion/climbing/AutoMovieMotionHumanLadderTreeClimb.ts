@@ -74,9 +74,9 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   }
 
   /** A fixed ladder route between the floor and an upper landing. */
-  export interface ILadderAccess extends Pick<IAutoMovieMotionHumanBaseClimbLadder, "lead" | "facing"> {
-    /** Select custom support sites on the ladder model. */
-    holds?: IAutoMovieMotionHumanBaseClimbLadder["holds"];
+  export interface ILadderAccess extends Required<
+    Pick<IAutoMovieMotionHumanBaseClimbLadder, "holds" | "lead" | "facing" | "grips">
+  > {
     /** The fixed ladder with numbered rungs and a bar on each side. */
     ladder: string;
 
@@ -95,9 +95,8 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   }
 
   /** A climb between holds on a fixed ladder. */
-  export interface ILadderClimb extends Omit<
-    IAutoMovieMotionHumanBaseClimbLadder,
-    "type" | "landing"
+  export interface ILadderClimb extends Required<
+    Omit<IAutoMovieMotionHumanBaseClimbLadder, "type" | "landing">
   > {
     /**
      * Seconds for the whole climb.

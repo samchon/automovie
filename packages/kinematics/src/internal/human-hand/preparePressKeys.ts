@@ -69,12 +69,13 @@ export function preparePressKeys(
     for (const [index, contact] of props.contacts.entries()) {
       const { digit, target, travel } = contact;
       const path = [action, "contacts", index];
-      if (!digit || !("type" in target) || target.type === "string" || contact.drive !== undefined ||
-          (contact.side ?? side) !== side || contact.touch !== props.start || contact.time !== first.time ||
-          contact.hold !== first.hold || contact.rest !== first.rest || travel === undefined ||
-          !(travel >= 0 && Number.isFinite(travel)))
-        return motionFailure("motion.hand", "service", index, "one timed chord on a fixed wrist",
-          "The contact requires a separate choice, clock or articulation.", path);
+      if (digit && "type" in target && target.type !== "string" && contact.drive === undefined &&
+          (contact.side ?? side) === side && contact.touch === props.start && contact.time === first.time &&
+          contact.hold === first.hold && contact.rest === first.rest && travel !== undefined &&
+          travel >= 0) {
+        // Valid timed chord contact on fixed wrist.
+      } else return motionFailure("motion.hand", "service", index, "one timed chord on a fixed wrist",
+        "The contact requires a separate choice, clock or articulation.", path);
       const goal = goalFrame(context, target, instant, actor);
       if (!goal.success) return goal;
       let solve = solvers.get(digit);
@@ -88,9 +89,10 @@ export function preparePressKeys(
       const point = time === first.time || time === first.hold
         ? Rigid.preparePoint(goal.value)({ x: 0, y: -travel, z: 0 }) : goal.value.position;
       const fit = solve(pose, point);
-      if (!(fit.residual <= tolerance))
-        return motionFailure("motion.hand", "reach", fit.residual, "a press within " + tolerance + " m",
-          "The fingertip misses its prescribed key travel.", [...path, time]);
+      if (fit.residual <= tolerance) {
+        // Fingertip meets prescribed key travel.
+      } else return motionFailure("motion.hand", "reach", fit.residual, "a press within " + tolerance + " m",
+        "The fingertip misses its prescribed key travel.", [...path, time]);
       for (const joint of fit.joints) {
         if (joints[joint.bone]) return motionFailure("motion.hand", "duplicate", digit, "one contact per digit",
           "Two keys claim the same finger.", path);
@@ -103,7 +105,8 @@ export function preparePressKeys(
   }
   const track = poseKeys(row, { frame: "entry", channels: [`${side}Hand`], keys },
     entry.root, entered, rig.parents.keys(), Sampling.prepareMinimumJerk());
-  if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
+  // Detect division overflow in digit rate computation.
+  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "ordered press boundaries",
       "The chord has no representable downstroke or return.", [action, "contacts"]);
   return { success: true, value: track };

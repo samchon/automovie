@@ -55,7 +55,8 @@ export function buildingWalls(
         const q = ring[(j + 1) % ring.length]!;
         return sum + p.x * q.z - p.z * q.x;
       }, 0);
-      if (!area || !Number.isFinite(area)) throw new EnvironmentFault([...field, "outline"], "Invalid room area");
+      // Signed polygon area sum can overflow to Infinity on huge coordinates.
+      if (!area || Math.abs(area) === Infinity) throw new EnvironmentFault([...field, "outline"], "Invalid room area");
       if ((area > 0) === (i === 0)) ring.reverse();
       vertices.push(...ring);
     }
@@ -93,7 +94,7 @@ export function buildingWalls(
   }
   for (const [i, spec] of (level.walls ?? []).entries()) {
     const matches = find(spec);
-    if (!matches.length || (spec.thickness !== undefined && !(spec.thickness > 0)))
+    if (!matches.length || (spec.thickness !== undefined && spec.thickness <= 0))
       throw new EnvironmentFault([...path, "walls", i], "Invalid wall reference or thickness");
     for (const wall of matches) {
       wall.thickness = spec.thickness ?? wall.thickness;

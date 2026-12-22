@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieHumanBindBone,
@@ -148,14 +149,14 @@ export namespace SceneTrack {
    */
   export function record(
     count: number,
-    read: (frame: number, seconds: number) => IPlacement[][],
+    read: (frame: number, seconds: number) => readonly (readonly IPlacement[])[],
     address: IFilmAddress,
     figures: readonly string[][],
     measure: boolean,
   ): IRecording {
     let previous: number = 0;
     let seconds: number = address.time(0);
-    const first: IPlacement[][] = read(0, seconds);
+    const first: readonly (readonly IPlacement[])[] = read(0, seconds);
     const orders: string[][] = [
       ...figures,
       ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
@@ -167,7 +168,7 @@ export namespace SceneTrack {
       const before: number = measure ? performance.now() : 0;
       previous = seconds;
       seconds = address.time(frame);
-      const pose: IPlacement[][] = read(frame, seconds);
+      const pose: readonly (readonly IPlacement[])[] = read(frame, seconds);
       if (measure) samplingMs += performance.now() - before;
       return pose;
     }, orders, { subjects: address.subjects, time: () => seconds });
@@ -209,17 +210,22 @@ export namespace SceneTrack {
     );
     const stride: number = width * STRIDE;
     let values: Values = new Int16Array(count * stride);
+    let wide: boolean = false;
     let k: number = 0;
     for (let frame: number = 0; frame < count; ++frame) {
       const groups = read(frame);
       if (groups.length !== orders.length)
         throw new Error(`Frame ${frame} gives other groups than its order`);
-      for (const [group, placements] of groups.entries()) {
+      for (let group: number = 0; group < groups.length; ++group) {
+        const placements = groups[group]!;
         const order = orders[group]!;
-        if (placements.length !== order.length ||
-            placements.some((p, index) => p.bone !== order[index]))
+        if (placements.length !== order.length)
           throw new Error(`Frame ${frame} gives group ${group} other entries than its order`);
-        for (const placement of placements) {
+        for (let index: number = 0; index < placements.length; ++index)
+          if (placements[index]!.bone !== order[index])
+            throw new Error(`Frame ${frame} gives group ${group} other entries than its order`);
+        for (let index: number = 0; index < placements.length; ++index) {
+          const placement = placements[index]!;
           const { position } = placement;
           const x = Math.round(position.x * POSITION_SCALE);
           const y = Math.round(position.y * POSITION_SCALE);
@@ -239,15 +245,17 @@ export namespace SceneTrack {
                 location: {
                   subject: address?.subjects[group],
                   filmTime: address?.time(frame),
-                  ...(placement.bone === "frame" &&
-                      Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
-                    ? { point: position } : {}),
+                  ...(placement.bone === "frame" ? { point: position } : {}),
                 },
               }],
             };
-          if (values instanceof Int16Array &&
-              (x < -32767 || x > 32767 || y < -32767 || y > 32767 || z < -32767 || z > 32767))
+          if (
+            !wide &&
+            (x < -32767 || x > 32767 || y < -32767 || y > 32767 || z < -32767 || z > 32767)
+          ) {
             values = new Int32Array(values);
+            wide = true;
+          }
           values[k] = x;
           values[k + 1] = y;
           values[k + 2] = z;
@@ -399,17 +407,23 @@ export namespace SceneTrack {
     }
     function sample(seconds: number): IPlacement[][] {
       seek(seconds);
-      return orders.map((order: string[], group: number): IPlacement[] =>
-        order.map((bone: string, entry: number): IPlacement => {
+      const out: IPlacement[][] = new Array<IPlacement[]>(orders.length);
+      for (let group: number = 0; group < orders.length; ++group) {
+        const order: string[] = orders[group]!;
+        const base: number = offsets[group]!;
+        const row: IPlacement[] = new Array<IPlacement>(order.length);
+        for (let entry: number = 0; entry < order.length; ++entry) {
           const placement: IPlacement = {
-            bone,
+            bone: order[entry]!,
             position: { x: 0, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           };
-          read(offsets[group]! + entry * STRIDE, placement);
-          return placement;
-        }),
-      );
+          read(base + entry * STRIDE, placement);
+          row[entry] = placement;
+        }
+        out[group] = row;
+      }
+      return out;
     }
     return { width, offsets, seek, read, sample, sweep };
   }
@@ -458,41 +472,29 @@ export namespace SceneTrack {
     into: ITransform["rotation"],
   ): void {
     const s: number = ROTATION_SCALE;
-    const ax: number = v[a]! / s;
-    const ay: number = v[a + 1]! / s;
-    const az: number = v[a + 2]! / s;
-    const aw: number = v[a + 3]! / s;
-    let bx: number = v[b]! / s;
-    let by: number = v[b + 1]! / s;
-    let bz: number = v[b + 2]! / s;
-    let bw: number = v[b + 3]! / s;
-
-    let cos: number = ax * bx + ay * by + az * bz + aw * bw;
-    if (cos < 0) {
-      cos = -cos;
-      bx = -bx;
-      by = -by;
-      bz = -bz;
-      bw = -bw;
-    }
-
-    // Nearly equal rotations blend linearly, where the arc's sine vanishes.
-    let p: number = 1 - t;
-    let q: number = t;
-    if (t !== 0 && cos < 0.9995) {
-      const angle: number = Math.acos(cos);
-      const sin: number = Math.sin(angle);
-      p = Math.sin((1 - t) * angle) / sin;
-      q = Math.sin(t * angle) / sin;
-    }
-    const x: number = p * ax + q * bx;
-    const y: number = p * ay + q * by;
-    const z: number = p * az + q * bz;
-    const w: number = p * aw + q * bw;
-    const length: number = Math.hypot(x, y, z, w) || 1;
-    into.x = x / length;
-    into.y = y / length;
-    into.z = z / length;
-    into.w = w / length;
+    const ax: number = v[a]!;
+    const ay: number = v[a + 1]!;
+    const az: number = v[a + 2]!;
+    const aw: number = v[a + 3]!;
+    const bx: number = v[b]!;
+    const by: number = v[b + 1]!;
+    const bz: number = v[b + 2]!;
+    const bw: number = v[b + 3]!;
+    const result: IAutoMovieQuaternion =
+      t === 0 || (ax === bx && ay === by && az === bz && aw === bw)
+        ? AutoMovieGeometryQuaternion.normalize({
+            x: ax / s,
+            y: ay / s,
+            z: az / s,
+            w: aw / s,
+          })
+        : AutoMovieGeometryQuaternion.prepareSlerp(
+            { x: ax / s, y: ay / s, z: az / s, w: aw / s },
+            { x: bx / s, y: by / s, z: bz / s, w: bw / s },
+          )(t);
+    into.x = result.x;
+    into.y = result.y;
+    into.z = result.z;
+    into.w = result.w;
   }
 }

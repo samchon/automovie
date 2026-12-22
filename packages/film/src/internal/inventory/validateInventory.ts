@@ -12,13 +12,13 @@ export function validateInventory(
   }
   if (settings) {
     const ratio: number = settings.pixelRatio;
-    if (!(Number.isFinite(ratio) && ratio > 0))
+    if (ratio <= 0)
       errors.push(inventoryError("$input.settings.pixelRatio", ratio, "A raster needs a finite positive pixel ratio."));
     for (const axis of ["width", "height"] as const) {
       const side: number = settings[axis];
       const path: string = "$input.settings." + axis;
       count(path, side, 1);
-      if (subject.film && Number.isSafeInteger(side) && side > 0 && Number.isFinite(ratio) && ratio > 0)
+      if (subject.film && Number.isSafeInteger(side) && side > 0 && ratio > 0)
         count(path, Math.round(side * ratio), 1);
     }
   }

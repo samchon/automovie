@@ -28,6 +28,8 @@ export namespace AutoMovieMotionHumanBar {
 
   export interface IOverhead extends ISet {
     bar: IAutoMovieMotionFrameTargetSite;
+    /** Lateral separation between the left and right hand stations along the bar, metres. */
+    width: number;
   }
 
   export interface IPullUp extends IOverhead {
@@ -43,12 +45,14 @@ export namespace AutoMovieMotionHumanBar {
     right: IAutoMovieMotionFrameTargetSite;
   }
 
-  /** Paired left and right hand targets on an overhead bar with grip-specific width and orientation. */
+  /** Paired left and right hand targets on an overhead bar with authored width and grip orientation. */
   export function grips<Site extends IAutoMovieMotionFrameTargetSite = IAutoMovieMotionFrameTargetSite>(props: {
     bar: Site;
     grip: "overhand" | "underhand";
+    /** Lateral separation between the left and right hand stations along the bar, metres. */
+    width: number;
   }): Record<"left" | "right", IAutoMovieMotionFrameTargetOffset<Site>> {
-    const width: number = props.grip === "underhand" ? 0.4 : 0.6;
+    const { width } = props;
     const overhand: boolean = props.grip === "overhand";
     return {
       left: {
@@ -114,7 +118,7 @@ export namespace AutoMovieMotionHumanBar {
     const { mount, exit, count } = props;
     const suspended: boolean = "bar" in props;
     const stations: Record<"left" | "right", IAutoMovieMotionFrameTarget> = "bar" in props
-      ? grips({ bar: props.bar, grip: grip ?? "overhand" })
+      ? grips({ bar: props.bar, grip: grip ?? "overhand", width: props.width })
       : { left: props.left, right: props.right };
     const rest: string = suspended ? "hang" : "support";
     const overhead = suspended ? {

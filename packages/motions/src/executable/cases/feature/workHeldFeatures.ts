@@ -23,7 +23,7 @@ function squeezed(): IMotionFeatureCase {
     subject: AutoMovieArchetypeFireExtinguisher.create({
       location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 23, column: 49 },
     }),
-    frame: { position: { x: -0.25, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    frame: { position: { x: -0.25, y: 0.55, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
@@ -57,7 +57,7 @@ function squeezed(): IMotionFeatureCase {
           carry: {
             type: "world",
             transform: {
-              position: { x: -0.25, y: 0.85, z: 0.35 },
+              position: { x: -0.25, y: 1.05, z: 0.3 },
               rotation: AutoMovieGeometryQuaternion.identity(),
             },
           },

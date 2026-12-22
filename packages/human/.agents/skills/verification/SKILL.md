@@ -57,4 +57,4 @@ Measure construction, realization, binding, posing, archive size and cold-versus
 
 Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and shared boundaries. Treat exemplar differences as diagnostic evidence.
 
-Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer control curves and conic lofts on star-shaped sections. [Anatomical consistency](../../../docs/testing/consistency.md)
+Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer control curves and conic lofts on star-shaped sections under [anatomical consistency](../../../docs/testing/consistency.md).

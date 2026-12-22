@@ -22,6 +22,10 @@ test("reports every refused action before capture can read a partial display", (
         handle: "grip",
         hand: "right",
         lift: 0.1,
+        reach: 0.4,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.3,
       }),
     });
     const second = AutoMovieMotionHumanChain.subject("receiver").play({
@@ -32,6 +36,10 @@ test("reports every refused action before capture can read a partial display", (
         handle: "grip",
         hand: "right",
         lift: 0.1,
+        reach: 0.4,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.3,
       }),
     });
     assert.throws(() => requireCapturePerformance(compiler, {

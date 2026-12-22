@@ -37,7 +37,7 @@ export class ProfileEntityRefusal extends Error {
 /** An incomplete plan must never contribute a successful timing. */
 export function admitted<T>(result: IAutoMovieResult<T, IAutoMovieError, unknown>): NonNullable<T> {
   if (!result.success) throw new ProfileEntityRefusal(result.errors);
-  if (result.value == null) throw new Error("Missing entity plan");
+  if (result.value === null || result.value === undefined) throw new Error("Missing entity plan");
   return result.value;
 }
 
@@ -131,6 +131,8 @@ export function compileMovement(
     const outcome: IAutoMovieMotionOutput | undefined = outputs[0];
     if (outcome?.type !== "movement")
       throw new Error("The movement program returned no movement output");
+    if (!outcome.value.success && performance !== undefined)
+      admitted(compiler.motion.prepare(performance));
     return admitted(outcome.value);
   } finally {
     compiler.close();

@@ -78,6 +78,10 @@ export function* climbCases(
             ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({
               ladder: "ladder",
               rungs: RUNGS,
+              holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+              lead: "right",
+              facing: 35,
+              grips: "rungs",
               seconds: (RUNGS * 60) / 17,
             }),
           }),

@@ -32,8 +32,12 @@ export namespace AutoMovieArchetypeBroom {
    *   places along it in a two-hand grip round the `shaftDiameter`. Its frame
    *   sits on the axis at the shaft's middle, with `+X` up the shaft and `+Y`
    *   toward `-Z`; any turn about it is the same grasp.
+   * - `upperGrip`: the upper hand's place at 0.73 of the clear shaft above the
+   *   head, a power grip round the `shaftDiameter`, facing as `shaft`.
+   * - `lowerGrip`: the lower hand's place at 0.53 of the clear shaft above the
+   *   head, a power grip round the `shaftDiameter`, facing as `shaft`.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "shaft" | "upperGrip" | "lowerGrip";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw

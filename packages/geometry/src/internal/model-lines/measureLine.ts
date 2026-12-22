@@ -23,13 +23,15 @@ export function measureLine(
   const b: IAutoMovieVector3 = anchor(line.to);
   const delta: IAutoMovieVector3 = subtract(b, a);
   const gap: number = length(delta);
-  if (!(gap > 0 && Number.isFinite(gap)))
+  // Own anchor separation norm can overflow binary64.
+  if (gap <= 0 || gap === Infinity)
     throw new RangeError(`Line ${line.id} needs distinct anchors at a representable distance`);
   const direction: IAutoMovieVector3 = normalizationScale(delta) ? normalize(delta) : scale(delta, 1 / gap);
   const from: IAutoMovieVector3 = extend(line.from, a, -1);
   const to: IAutoMovieVector3 = extend(line.to, b, 1);
   const metres: number = from === a && to === b ? gap : distance(from, to);
-  if (!(metres > 0 && Number.isFinite(metres)))
+  // Own overhang span distance can overflow binary64.
+  if (metres <= 0 || metres === Infinity)
     throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
   const slack: boolean = line.length !== null && metres < line.length;
   return { span: { from, to, length: metres, slack }, direction, frames };
@@ -52,7 +54,7 @@ export function measureLine(
     end: IAutoMovieCompiledModel.ILineEnd, point: IAutoMovieVector3, sign: number,
   ): IAutoMovieVector3 {
     if (end.overhang === undefined) return point;
-    if (!(end.overhang >= 0 && Number.isFinite(end.overhang)))
+    if (end.overhang < 0)
       throw new RangeError(`Line ${line.id} needs a nonnegative overhang at ${end.affordance}`);
     const frame: IAutoMovieTransform = frames.get(end.affordance)!;
     const turn: IAutoMovieQuaternion = shortestArcBetween(axis(frame, "x"), direction);

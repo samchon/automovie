@@ -20,7 +20,8 @@ export function posedMesh(part: IAutoMovieModelPart, source: IAutoMovieMesh): IA
   function apply(values: number[], place: (v: IAutoMovieVector3) => IAutoMovieVector3): void {
     for (let k: number = 0; k < values.length; k += 3) {
       const { x, y, z } = place({ x: values[k]!, y: values[k + 1]!, z: values[k + 2]! });
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+      // Rigid placement of distant coordinates can overflow to Infinity.
+      if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity)
         throw new RangeError(`Unrepresentable placement on ${part.id}`);
       values[k] = x;
       values[k + 1] = y;

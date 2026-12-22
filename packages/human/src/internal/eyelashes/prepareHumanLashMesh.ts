@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSet } from "./IHumanLashSet";
@@ -52,7 +53,12 @@ export function prepareHumanLashMesh(
         const b: number = a + 1;
         const c: number = a + corners + 1;
         const d: number = a + corners;
-        indices.set([a, b, c, a, c, d], triangle);
+        indices[triangle] = a;
+        indices[triangle + 1] = b;
+        indices[triangle + 2] = c;
+        indices[triangle + 3] = a;
+        indices[triangle + 4] = c;
+        indices[triangle + 5] = d;
         triangle += 6;
       }
   }
@@ -67,20 +73,29 @@ export function prepareHumanLashMesh(
     sines[j] = representation === "tube" ? Math.sin(angle) : 2 * j - 1;
   }
   const radii: Float64Array = new Float64Array(set.count * rings);
-  const turns: Float64Array = new Float64Array(set.count * rings);
+  const turnSin: Float64Array = new Float64Array(set.count * rings);
+  const turnCos: Float64Array = new Float64Array(set.count * rings);
   let lash: number = 0;
   for (const row of set.rows) {
-    const { taper, taperStart, curvatureRatio }: IHumanLashRow["law"] = row.law;
+    const { taper, curvatureRatio }: IHumanLashRow["law"] = row.law;
     for (const root of row.roots) {
       for (let k: number = 0; k < rings; ++k) {
         const x: number = k / segments;
-        const fall: number = x <= taperStart
-          ? 0
-          : (x - taperStart) / (1 - taperStart);
-        radii[lash * rings + k] = root.radius * (1 - (1 - taper) * fall);
-        turns[lash * rings +
-          k] =
-          turnHumanLash(root.lift, root.curl, curvatureRatio, x);
+        // Proximal-full distal-sharp taper (SamG-Coder/HumanGenProc@63a1591eea,
+        // crates/procedural/src/brows.rs:124, MIT): exact 1 at root, exact
+        // `taper` at tip, monotonically non-increasing along the shaft.
+        const shape: number =
+          k === segments
+            ? 0
+            : AutoMovieGeometryMath.pow(
+                Math.max(0, 1 - AutoMovieGeometryMath.pow(x, 2.25)),
+                0.82,
+              );
+        const slot: number = lash * rings + k;
+        radii[slot] = root.radius * (taper + (1 - taper) * shape);
+        const psi: number = turnHumanLash(root.lift, root.curl, curvatureRatio, x);
+        turnSin[slot] = Math.sin(psi);
+        turnCos[slot] = Math.cos(psi);
       }
       ++lash;
     }
@@ -110,10 +125,11 @@ export function prepareHumanLashMesh(
         const bz: number = gx * ay - gy * ax;
         for (let k: number = 0; k < rings; ++k) {
           const ring: number = index * rings + k;
-          const psi: number = turns[ring]!;
-          const nx: number = -Math.sin(psi) * gx + Math.cos(psi) * ax;
-          const ny: number = -Math.sin(psi) * gy + Math.cos(psi) * ay;
-          const nz: number = -Math.sin(psi) * gz + Math.cos(psi) * az;
+          const sinPsi: number = turnSin[ring]!;
+          const cosPsi: number = turnCos[ring]!;
+          const nx: number = -sinPsi * gx + cosPsi * ax;
+          const ny: number = -sinPsi * gy + cosPsi * ay;
+          const nz: number = -sinPsi * gz + cosPsi * az;
           const radius: number = radii[ring]!;
           const px: number = points[3 * ring]!;
           const py: number = points[3 * ring + 1]!;

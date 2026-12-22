@@ -45,9 +45,9 @@ import { corner } from "./corner";
 export function expandInspectionSweep(
   props: IAutoMovieInspectionSweepProps,
 ): IAutoMovieResult<IAutoMovieInspectionSweepUnit[], IAutoMovieCaptureAdmissionError, null> {
-  if (!Number.isFinite(props.margin) || props.margin < 0)
+  if (props.margin < 0)
     return refuseCaptureAdmission(
-      "selection", "margin", props.margin, "A finite nonnegative sweep margin.",
+      "selection", "margin", props.margin, "A nonnegative sweep margin.",
       `Sweep margin ${props.margin} is negative`, "Choose a nonnegative distance in metres.",
     );
   for (const [index, object] of props.objects.entries())

@@ -1,7 +1,8 @@
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+const orientSolidChart =
+  AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * The planner's triangle rule in one output cover: a phase span under half the
@@ -13,21 +14,25 @@ export function representedSolidChartTriangle(
   period: number | undefined,
   indexed: boolean,
 ): boolean {
-  const phases: number[] = points.map(
-    (point: Readonly<AutoMovieVector2Tuple>): number => point[1],
-  );
-  const span: number = Math.max(...phases) - Math.min(...phases);
-  if (
-    period !== undefined &&
-    (span > period / 2 || (indexed && span === period / 2))
-  )
-    return false;
+  const p0: Readonly<AutoMovieVector2Tuple> = points[0]!;
+  const p1: Readonly<AutoMovieVector2Tuple> = points[1]!;
+  const p2: Readonly<AutoMovieVector2Tuple> = points[2]!;
+  if (period !== undefined) {
+    const v0: number = p0[1];
+    const v1: number = p1[1];
+    const v2: number = p2[1];
+    const maxV: number = v0 > v1 ? (v0 > v2 ? v0 : v2) : v1 > v2 ? v1 : v2;
+    const minV: number = v0 < v1 ? (v0 < v2 ? v0 : v2) : v1 < v2 ? v1 : v2;
+    const span: number = maxV - minV;
+    if (span > period / 2 || (indexed && span === period / 2)) return false;
+  }
   const center: Readonly<AutoMovieVector2Tuple> = [
-    points[0]![0] / 3 + points[1]![0] / 3 + points[2]![0] / 3,
-    points[0]![1] / 3 + points[1]![1] / 3 + points[2]![1] / 3,
+    p0[0] / 3 + p1[0] / 3 + p2[0] / 3,
+    p0[1] / 3 + p1[1] / 3 + p2[1] / 3,
   ];
-  return points.every(
-    (point: Readonly<AutoMovieVector2Tuple>, index: number): boolean =>
-      orientSolidChart(point, points[(index + 1) % 3]!, center) > 0,
+  return (
+    orientSolidChart(p0, p1, center) > 0 &&
+    orientSolidChart(p1, p2, center) > 0 &&
+    orientSolidChart(p2, p0, center) > 0
   );
 }

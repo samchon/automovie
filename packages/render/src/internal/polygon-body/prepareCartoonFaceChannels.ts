@@ -20,7 +20,7 @@ export function prepareCartoonFaceChannels(
     intensity: number,
     channel: string,
   ): void {
-    if (!(intensity >= 0 && intensity <= 1)) {
+    if (intensity < 0 || intensity > 1) {
       errors.push(
         cartoonCueFinding(
           {

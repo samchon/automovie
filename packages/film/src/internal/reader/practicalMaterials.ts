@@ -26,7 +26,7 @@ export function practicalMaterials(
       return refuse("film.material", "presentation", ["practicalSurfaces", i, "keys"], track.node,
         "An opening material", "The first key must be at zero.", "Add the opening key.");
     for (const [j, key] of track.keys.entries()) {
-      if (!(key.time > previous && key.time < duration) ||
+      if (key.time <= previous || key.time >= duration ||
         selected[0]!.model.materials.filter((item): boolean => item.id === key.material).length !== 1)
         return refuse("film.material", "presentation", ["practicalSurfaces", i, "keys", j], key.material,
           "Ordered shot-local keys naming available materials", "Invalid key time or material.",

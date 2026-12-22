@@ -41,6 +41,8 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
     } else if (part.type === "custodyPlace" || part.type === "custodyMove") {
       select(part.type === "custodyPlace" ? part.props.side : part.props.lead);
       select(part.props.support?.side);
+    } else if (part.type === "custodyGive" || part.type === "custodyReceive") {
+      select(part.props.side);
     } else if (part.type === "moveHeld") {
       select(part.held.side);
       if (part.props.support && part.held.side) select(part.held.side === "left" ? "right" : "left");

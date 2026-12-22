@@ -16,11 +16,11 @@ export function resolveBound(
   if (bound.type === "frame")
     return Number.isSafeInteger(bound.frame) && bound.frame >= 0 && prepareFrameClock(bound.rate)
       ? frameTime(bound.frame, bound.rate) : null;
-  if (bound.type === "second") return Number.isFinite(bound.seconds) && bound.seconds >= 0 ? exactSeconds(bound.seconds) : null;
+  if (bound.type === "second") return bound.seconds >= 0 ? exactSeconds(bound.seconds) : null;
   const result: ReturnType<typeof motion.instant> = motion.instant(performance, bound);
   if (!result.success) {
     reject(result.errors);
     return null;
   }
-  return Number.isFinite(result.value) ? exactSeconds(result.value) : null;
+  return exactSeconds(result.value);
 }

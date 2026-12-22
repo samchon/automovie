@@ -42,25 +42,43 @@ export function projectRecoveryBoardCorner(
       yLens.push(fy * y * r2, fy * y * r4, fy * vertical, fy * cross);
     }
   }
-  const xRow: number[] = [];
-  const yRow: number[] = [];
-  function column(dx: number, dy: number): void {
-    const dv: number = xy * dx + yy * dy;
-    xRow.push(fx * (xx * dx + xy * dy) + skew * dv);
-    yRow.push(fy * dv);
-  }
   const iz: number = 1 / depth;
   const xz: number = -x / depth;
   const yz: number = -y / depth;
-  column(xz * b, -iz * c + yz * b);
-  column(iz * c - xz * a, -yz * a);
-  column(-iz * b, iz * a);
-  column(iz, 0);
-  column(0, iz);
-  column(xz, yz);
-  if (
-    ![xRow, yRow, xLens, yLens].every((row: number[]): boolean => row.every(Number.isFinite))
-  )
-    return null;
+  const dx0: number = xz * b;
+  const dy0: number = -iz * c + yz * b;
+  const dv0: number = xy * dx0 + yy * dy0;
+  const dx1: number = iz * c - xz * a;
+  const dy1: number = -yz * a;
+  const dv1: number = xy * dx1 + yy * dy1;
+  const dx2: number = -iz * b;
+  const dy2: number = iz * a;
+  const dv2: number = xy * dx2 + yy * dy2;
+  const dv3: number = xy * iz;
+  const dv4: number = yy * iz;
+  const dv5: number = xy * xz + yy * yz;
+  const xRow: number[] = [
+    fx * (xx * dx0 + xy * dy0) + skew * dv0,
+    fx * (xx * dx1 + xy * dy1) + skew * dv1,
+    fx * (xx * dx2 + xy * dy2) + skew * dv2,
+    fx * (xx * iz) + skew * dv3,
+    fx * (xy * iz) + skew * dv4,
+    fx * (xx * xz + xy * yz) + skew * dv5,
+  ];
+  const yRow: number[] = [
+    fy * dv0,
+    fy * dv1,
+    fy * dv2,
+    fy * dv3,
+    fy * dv4,
+    fy * dv5,
+  ];
+  // Detects arithmetic overflow in the analytic pose and lens Jacobian rows.
+  for (let i: number = 0; i < 6; i++)
+    if (Math.abs(xRow[i]!) === Infinity || Math.abs(yRow[i]!) === Infinity)
+      return null;
+  for (let i: number = 0; i < xLens.length; i++)
+    if (Math.abs(xLens[i]!) === Infinity || Math.abs(yLens[i]!) === Infinity)
+      return null;
   return { pose: [xRow, yRow], lens: [xLens, yLens] };
 }

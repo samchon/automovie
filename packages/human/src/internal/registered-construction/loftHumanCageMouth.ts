@@ -7,7 +7,6 @@ import type {
 
 import type { IHumanCage } from "./IHumanCage";
 import type { IHumanCageVertex } from "./IHumanCageVertex";
-import { blendHumanCageVertex } from "./blendHumanCageVertex";
 import { bridgeHumanCage } from "./bridgeHumanCage";
 import { capHumanCage } from "./capHumanCage";
 import { humanCageSurface } from "./humanCageSurface";
@@ -17,8 +16,8 @@ export function loftHumanCageMouth(
   body: IAutoMovieHumanBodyLaw.IDefinition,
   mouth: IAutoMovieHumanOralAnatomy,
 ): void {
-  const upper = humanCageSurface(body, "lip.upper");
-  const lower = humanCageSurface(body, "lip.lower");
+  const upper = humanCageSurface(body, "lip.upper", cage.surfaces);
+  const lower = humanCageSurface(body, "lip.lower", cage.surfaces);
   const host: number[] = cage.loops.get("mouth")!;
   // Clockwise in the registered face, starting at the upper midpoint.
   // Reflection happens only at mesh publication. A single sample at
@@ -71,9 +70,16 @@ export function loftHumanCageMouth(
       const band: number[] = wet.map((id, i) => {
         const a: IHumanCageVertex = cage.vertices[id]!;
         const b: IHumanCageVertex = cage.vertices[ring[i]!]!;
-        const middle: IHumanCageVertex = blendHumanCageVertex(a, b, 1 / 2);
-        return cage.vertices.push({ owner: "band.mouth", point: middle.point,
-          station: a.point[0] - middle.point[0], phase: 2 * Math.PI * i / count }) - 1;
+        // Carry the labial mucosa posteriorly across the lip thickness at the
+        // wet-line height before flaring vertically into the oral vestibule,
+        // keeping the interior band behind both outer vermilion borders.
+        const point: AutoMovieVector3Tuple = [
+          a.point[0] + 0.75 * (b.point[0] - a.point[0]),
+          a.point[1],
+          a.point[2] + 0.75 * (b.point[2] - a.point[2]),
+        ];
+        return cage.vertices.push({ owner: "band.mouth", point,
+          station: a.point[0] - point[0], phase: 2 * Math.PI * i / count }) - 1;
       });
       bridgeHumanCage(cage, wet, band, true);
       previous = band;

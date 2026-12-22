@@ -14,7 +14,6 @@ import { resolveProductionFrameRate } from "../production-clock/resolveProductio
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
-import { filterRoomToneBand } from "./filterRoomToneBand";
 import { prepareRoomToneBanks } from "./prepareRoomToneBanks";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -117,37 +116,160 @@ export function mixProductionRoomTone(
 
     const prepared: IRoomTonePreparedBank = banks.get(bed.tiltDbPerOctave)!;
     const bank: readonly IRoomToneBand[] = prepared.bands;
-    const state: Float64Array = new Float64Array(bank.length * 8);
+    const bandCount: number = bank.length;
+    // Stage 2 consumes stage 1's output directly, so each band keeps 4 scalars
+    // [y0_1, y0_2, y1_1, y1_2] while all bands share input history (in1, in2).
+    const state: Float64Array = new Float64Array(bandCount * 4);
+    const gains: Float64Array = new Float64Array(bandCount);
+    const b0s: Float64Array = new Float64Array(bandCount);
+    const a1s: Float64Array = new Float64Array(bandCount);
+    const a2s: Float64Array = new Float64Array(bandCount);
+    for (let k: number = 0; k < bandCount; ++k) {
+      const band: IRoomToneBand = bank[k]!;
+      gains[k] = band.gain;
+      b0s[k] = band.b0;
+      a1s[k] = band.a1;
+      a2s[k] = band.a2;
+    }
     const scale: number =
       powBinary64(10, bed.levelDbfs / 20) / Math.sqrt(prepared.power / 3);
     const noise: IAutoMovieRandom = createRandom(
       deriveSeed(String(bed.seed), "room-tone"),
     );
-    for (let at: number = first - warmUp; at < last; ++at) {
-      const x: number = 2 * noise.float(at - first + warmUp) - 1;
-      let y: number = 0;
-      for (let k: number = 0; k < bank.length; ++k) {
-        const band: IRoomToneBand = bank[k]!;
-        y += band.gain * filterRoomToneBand(band, state, k * 8, x);
-      }
-      if (at < first) continue;
+    const sampleOrigin: number = first - warmUp;
+    const BLOCK: number = 4096;
+    const xs: Float64Array = new Float64Array(BLOCK);
+    const ys: Float64Array = new Float64Array(BLOCK);
+    let in1: number = 0;
+    let in2: number = 0;
 
-      // Equal-power fades over the crossfade length at each edge.
-      const inside: number = Math.min(
-        1,
-        Math.max(0, (at - fadeIn + 0.5) / crossfade),
-      );
-      const outside: number = Math.min(
-        1,
-        Math.max(0, (at - fadeOut + 0.5) / crossfade),
-      );
-      const value: number =
-        scale *
-        y *
-        Math.sin((Math.PI / 2) * inside) *
-        Math.cos((Math.PI / 2) * outside);
-      pcm[at * 2] += value;
-      pcm[at * 2 + 1] += value;
+    function processBlock(blockStart: number, len: number, accumulate: boolean): void {
+      const baseIndex: number = blockStart - sampleOrigin;
+      for (let i: number = 0; i < len; ++i)
+        xs[i] = 2 * noise.float(baseIndex + i) - 1;
+      if (accumulate) ys.fill(0, 0, len);
+      for (let k: number = 0; k < bandCount; ++k) {
+        const b0: number = b0s[k]!;
+        const a1: number = a1s[k]!;
+        const a2: number = a2s[k]!;
+        const gain: number = gains[k]!;
+        const sOff: number = k * 4;
+        let x1: number = in1;
+        let x2: number = in2;
+        let y01: number = state[sOff]!;
+        let y02: number = state[sOff + 1]!;
+        let y11: number = state[sOff + 2]!;
+        let y12: number = state[sOff + 3]!;
+        if (accumulate) {
+          for (let i: number = 0; i < len; ++i) {
+            const x: number = xs[i]!;
+            const y0: number = b0 * x - b0 * x2 - a1 * y01 - a2 * y02;
+            const y1: number = b0 * y0 - b0 * y02 - a1 * y11 - a2 * y12;
+            x2 = x1;
+            x1 = x;
+            y02 = y01;
+            y01 = y0;
+            y12 = y11;
+            y11 = y1;
+            ys[i] = ys[i]! + gain * y1;
+          }
+        } else {
+          for (let i: number = 0; i < len; ++i) {
+            const x: number = xs[i]!;
+            const y0: number = b0 * x - b0 * x2 - a1 * y01 - a2 * y02;
+            const y1: number = b0 * y0 - b0 * y02 - a1 * y11 - a2 * y12;
+            x2 = x1;
+            x1 = x;
+            y02 = y01;
+            y01 = y0;
+            y12 = y11;
+            y11 = y1;
+          }
+        }
+        state[sOff] = y01;
+        state[sOff + 1] = y02;
+        state[sOff + 2] = y11;
+        state[sOff + 3] = y12;
+      }
+      if (len === 1) {
+        in2 = in1;
+        in1 = xs[0]!;
+      } else if (len >= 2) {
+        in2 = xs[len - 2]!;
+        in1 = xs[len - 1]!;
+      }
+    }
+
+    for (let at: number = sampleOrigin; at < first; at += BLOCK) {
+      const len: number = Math.min(BLOCK, first - at);
+      processBlock(at, len, false);
+    }
+
+    // Split steady interior samples from fade edges: inside the bed where
+    // inside === 1 and outside === 0, sin(pi/2) === 1 and cos(0) === 1
+    // identically in binary64, avoiding trig/clamp calls on every sample.
+    const fadeInEnd: number = Math.min(last, fadeIn + crossfade);
+    const fadeOutStart: number = Math.max(first, fadeOut);
+    const halfPi: number = Math.PI / 2;
+    const disjointFades: boolean = fadeInEnd <= fadeOutStart;
+    for (let blockStart: number = first; blockStart < last; blockStart += BLOCK) {
+      const len: number = Math.min(BLOCK, last - blockStart);
+      processBlock(blockStart, len, true);
+      const blockEnd: number = blockStart + len;
+      if (disjointFades) {
+        if (blockStart >= fadeInEnd && blockEnd <= fadeOutStart) {
+          for (let i: number = 0; i < len; ++i) {
+            const value: number = scale * ys[i]!;
+            const out: number = (blockStart + i) * 2;
+            pcm[out] = pcm[out]! + value;
+            pcm[out + 1] = pcm[out + 1]! + value;
+          }
+        } else {
+          for (let i: number = 0; i < len; ++i) {
+            const at: number = blockStart + i;
+            let value: number;
+            if (at < fadeInEnd) {
+              const inside: number = Math.min(
+                1,
+                Math.max(0, (at - fadeIn + 0.5) / crossfade),
+              );
+              value = scale * ys[i]! * Math.sin(halfPi * inside);
+            } else if (at < fadeOutStart) {
+              value = scale * ys[i]!;
+            } else {
+              const outside: number = Math.min(
+                1,
+                Math.max(0, (at - fadeOut + 0.5) / crossfade),
+              );
+              value = scale * ys[i]! * Math.cos(halfPi * outside);
+            }
+            const out: number = at * 2;
+            pcm[out] = pcm[out]! + value;
+            pcm[out + 1] = pcm[out + 1]! + value;
+          }
+        }
+      } else {
+        for (let i: number = 0; i < len; ++i) {
+          const at: number = blockStart + i;
+          // Equal-power fades over the crossfade length at each edge.
+          const inside: number = Math.min(
+            1,
+            Math.max(0, (at - fadeIn + 0.5) / crossfade),
+          );
+          const outside: number = Math.min(
+            1,
+            Math.max(0, (at - fadeOut + 0.5) / crossfade),
+          );
+          const value: number =
+            scale *
+            ys[i]! *
+            Math.sin(halfPi * inside) *
+            Math.cos(halfPi * outside);
+          const out: number = at * 2;
+          pcm[out] = pcm[out]! + value;
+          pcm[out + 1] = pcm[out + 1]! + value;
+        }
+      }
     }
   });
 }

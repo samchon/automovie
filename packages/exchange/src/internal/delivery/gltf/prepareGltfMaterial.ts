@@ -227,9 +227,10 @@ export function prepareGltfMaterial(
     if (transform) {
       const x: number = Math.fround(transform.scale.x);
       const y: number = Math.fround(transform.scale.y);
-      if (x === 0 || y === 0 || !Number.isFinite(x) || !Number.isFinite(y)
-        || !Number.isFinite(Math.fround(transform.offset.x))
-        || !Number.isFinite(Math.fround(transform.offset.y))) {
+      // Detect binary32 conversion overflow or collapse in UV scale/offset.
+      if (x === 0 || y === 0 || Math.abs(x) === Infinity || Math.abs(y) === Infinity
+        || Math.abs(Math.fround(transform.offset.x)) === Infinity
+        || Math.abs(Math.fround(transform.offset.y)) === Infinity) {
         refuse(
           id,
           "The UV transform collapses or overflows at shader precision.",
@@ -254,7 +255,7 @@ export function prepareGltfMaterial(
     };
     // Three r187 caches textures by source and sampler, then assigns sRGB
     // on the shared texture. Split identical filters across decode spaces.
-    const key: string = JSON.stringify([state, space]);
+    const key: string = `${state.wrapS}:${state.wrapT}:${state.magFilter}:${state.minFilter}:${space}`;
     let sampling: number | undefined = samplers.get(key);
     if (sampling === undefined) {
       sampling = asset.samplers.length;

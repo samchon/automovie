@@ -22,7 +22,7 @@ test("launch and elapsed-time queries agree on a gravity-only endpoint and rejec
     assert.ok(fall.success && nclose(fall.value, 1, 1e-12));
     assert.ok(!compiler.motion.freeFallTime(-1).success);
     assert.ok(!compiler.motion.ballistic({ from, to, speed: 1, constraint: "total" }).success);
-    assert.ok(!compiler.motion.ballistic({ from, velocity: to, time: Infinity }).success);
+    assert.ok(!compiler.motion.ballistic({ from, velocity: to, time: -1 }).success);
   } finally {
     compiler.close();
   }

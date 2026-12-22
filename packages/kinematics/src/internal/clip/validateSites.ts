@@ -40,7 +40,7 @@ export function validateSites(
     max: number,
     label: string,
   ): void {
-    if (!(Number.isFinite(value) && value >= min && value <= max))
+    if (value < min || value > max)
       push(
         "range",
         path,
@@ -48,13 +48,7 @@ export function validateSites(
         value,
       );
   }
-  if (
-    !(
-      rate > 0 &&
-      Number.isFinite(rate) &&
-      Math.ceil(duration * rate) < 0xffff_ffff
-    )
-  )
+  if (rate <= 0 || Math.ceil(duration * rate) >= 0xffff_ffff)
     push(
       "range",
       "$input.contacts.sampleRate",
@@ -104,8 +98,6 @@ export function validateSites(
         `the ${effector} already holds another contact at this time`,
         start,
       );
-    if (contact.at && !Object.values(contact.at).every(Number.isFinite))
-      push("range", base + ".at", "Supply a finite support point.", contact.at);
     windows.push([effector, start, end]);
     if (
       contacts.plants?.some(({ foot }): boolean => foot === effector) ||
@@ -128,13 +120,6 @@ export function validateSites(
           "$input.contacts.sockets." + name + ".bone",
           "The target does not carry this socket's bone.",
           frame.bone,
-        );
-      if (!Object.values(frame.point).every(Number.isFinite))
-        push(
-          "range",
-          "$input.contacts.sockets." + name + ".point",
-          "Supply a finite socket position.",
-          frame.point,
         );
     }
 }

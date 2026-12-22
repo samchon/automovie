@@ -22,7 +22,7 @@ export function garmentSource(
 ): IAutoMovieExportSource {
   const { model: id, revision } = request;
   const histories: IAutoMovieGarmentHistory[] = [];
-  if (!Number.isFinite(t) || !layers.length)
+  if (!layers.length)
     errors.push(exportError("interval", "evaluation", t, "A snapshot of one or more layers at a finite time.",
       "The outfit or sample time is missing.", "Select layers and a recorded second."));
   const subjects: Set<string> = new Set();
@@ -33,8 +33,8 @@ export function garmentSource(
       !subject.trim() ||
       subjects.has(subject) ||
       material !== finish.id ||
-      !(t >= start &&
-      t <= end)
+      t < start ||
+      t > end
     )
       errors.push(exportError("binding", "layers", subject, "Distinct subjects with matching material and time.",
         "Layer identity or accepted interval does not match.", "Bind the accepted generation at this second."));

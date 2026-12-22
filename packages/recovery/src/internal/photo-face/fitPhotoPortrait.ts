@@ -50,27 +50,31 @@ export function fitPhotoPortrait(
   head: IAutoMovieHumanHeadIdentity, face: IPhotoFace, mmPerPixel: number | undefined, model: IFaceModel | undefined,
 ): IPhotoFaceFit {
   const points: IPhotoFacePoint[] = face.points;
-  function chord(a: number, b: number): number {
+  function chord(a: number, b: number): number | null {
     const p: IPhotoFacePoint | undefined = points[a];
     const q: IPhotoFacePoint | undefined = points[b];
-    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : NaN;
+    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : null;
   }
 
   const fitted: IPhotoFacePoseFit | null = estimatePhotoFacePose(points);
-  const r00: number = fitted ? fitted.rotation[0][0] : NaN;
-  const r10: number = fitted ? fitted.rotation[1][0] : NaN;
-  const transverse: number = Math.hypot(r00, r10);
+  const r00: number = fitted ? fitted.rotation[0][0] : 0;
+  const r10: number = fitted ? fitted.rotation[1][0] : 0;
+  const transverse: number = fitted ? Math.hypot(r00, r10) : 0;
   const frontal: boolean = fitted !== null && Math.abs(fitted.pose.yaw) <= PHOTO_FRONTAL_DEGREES &&
     Math.abs(fitted.pose.pitch) <= PHOTO_FRONTAL_DEGREES;
   const lipGap: number | null = measurePhotoLipGap(points);
   const closed: boolean = lipGap !== null && lipGap <= PHOTO_LIP_CONTACT;
-  const cheeks: number = chord(234, 454) / transverse;
-  const implied: number = head.faceWidth / cheeks;
+  const cheekChord: number | null = chord(234, 454);
+  const cheeks: number = cheekChord !== null && transverse > 0
+    ? cheekChord / transverse
+    : 0;
+  const implied: number = cheeks > 0 ? head.faceWidth / cheeks : 0;
+  // Detects arithmetic overflow in the inferred face-width scale.
   const scale: IPhotoFaceScale | null = mmPerPixel !== undefined
-    ? mmPerPixel > 0 && Number.isFinite(mmPerPixel)
+    ? mmPerPixel > 0
       ? { type: "measured", mmPerPixel }
       : null
-    : implied > 0 && Number.isFinite(implied)
+    : implied > 0 && implied < Infinity
       ? { type: "assumed", faceWidth: head.faceWidth, mmPerPixel: implied }
       : null;
 
@@ -117,7 +121,7 @@ export function fitPhotoPortrait(
     return value;
   }
   function span(
-    field: string, lips: boolean, pixels: () => number, min: number, max: number, corrected?: number,
+    field: string, lips: boolean, pixels: () => number | null, min: number, max: number, corrected?: number,
   ): number | undefined {
     const reason: PhotoFaceOmissionReason | null = blocked(lips);
     if (reason !== null) return omit(field, reason);
@@ -125,12 +129,21 @@ export function fitPhotoPortrait(
       estimates.push({ field, value: corrected, learned: true });
       return corrected;
     }
-    const length: number = pixels();
-    if (!Number.isFinite(length)) return omit(field, "landmarks");
-    const value: number = length * scale!.mmPerPixel;
-    if (!(value >= min && value <= max)) return omit(field, "domain");
-    estimates.push({ field, value });
-    return value;
+    const length: number | null = pixels();
+    // Plain positive acceptance rejects overflowed or unmeasured spans.
+    if (length !== null && length >= 0 && length < Infinity) {
+      const value: number = length * scale!.mmPerPixel;
+      if (value >= min && value <= max) {
+        estimates.push({ field, value });
+        return value;
+      }
+      return omit(field, "domain");
+    }
+    return omit(field, "landmarks");
+  }
+  function transverseChord(a: number, b: number): number | null {
+    const c: number | null = chord(a, b);
+    return c !== null && transverse > 0 ? c / transverse : null;
   }
   function alare(
     outline: readonly number[],
@@ -143,45 +156,49 @@ export function fitPhotoPortrait(
       if (!point) return undefined;
       // Photo rows run down, so the transverse axis is (r00, -r10).
       const lateral: number = side * (point.x * r00 - point.y * r10);
-      if (!Number.isFinite(lateral)) return undefined;
-      if (lateral > extent) {
-        extent = lateral;
-        best = point;
+      // Plain positive acceptance ensures a representable projection on every outline sample.
+      if (Math.abs(lateral) < Infinity) {
+        if (lateral > extent) {
+          extent = lateral;
+          best = point;
+        }
+      } else {
+        return undefined;
       }
     }
     return best;
   }
-  function alarWidth(): number {
+  function alarWidth(): number | null {
     const right: IPhotoFacePoint | undefined = alare(
       PHOTO_ALAR_OUTLINES[0],
       -1,
     );
     const left: IPhotoFacePoint | undefined = alare(PHOTO_ALAR_OUTLINES[1], 1);
-    return right && left
+    return right && left && transverse > 0
       ? Math.hypot(right.x - left.x, right.y - left.y) / transverse
-      : NaN;
+      : null;
   }
 
   const faceWidth: number | undefined =
     mmPerPixel === undefined
       ? undefined
-      : span("faceWidth", false, () => cheeks, 50, 200);
+      : span("faceWidth", false, () => (cheeks > 0 ? cheeks : null), 50, 200);
   const mandibularWidth: number | undefined =
-    span("mandibularWidth", false, () => chord(172, 397) / transverse, 40, 180);
+    span("mandibularWidth", false, () => transverseChord(172, 397), 40, 180);
   const upperLipHeight: number | undefined = learned(4, 8, 40);
   const upperFacialHeight: number | undefined = learned(5, 40, 120);
   const intercanthalWidth: number | undefined =
     span(
       "face.intercanthalWidth",
       false,
-      () => chord(133, 362) / transverse,
+      () => transverseChord(133, 362),
       10,
       60,
     );
   const leftLength: number | undefined = span(
     "face.eyePair.left.palpebralFissureLength",
     false,
-    () => chord(362, 263) / transverse,
+    () => transverseChord(362, 263),
     10,
     50,
     correction(0, 10, 50),
@@ -197,7 +214,7 @@ export function fitPhotoPortrait(
   const rightLength: number | undefined = span(
     "face.eyePair.right.palpebralFissureLength",
     false,
-    () => chord(133, 33) / transverse,
+    () => transverseChord(133, 33),
     10,
     50,
     correction(1, 10, 50),
@@ -221,7 +238,7 @@ export function fitPhotoPortrait(
   const mouthWidth: number | undefined = span(
     "face.mouth.width",
     true,
-    () => chord(61, 291) / transverse,
+    () => transverseChord(61, 291),
     15,
     90,
   );

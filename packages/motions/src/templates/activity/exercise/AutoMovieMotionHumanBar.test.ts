@@ -20,6 +20,7 @@ describe("AutoMovieMotionHumanBar", () => {
     const elevated = Bar.pullUp({
       bar: BAR,
       grip: "overhand",
+      width: 0.6,
       count: 2,
       mount: { reach: 0.4, lift: 0.3, elevation: 15 },
       out: 0.8,
@@ -92,6 +93,7 @@ describe("AutoMovieMotionHumanBar", () => {
     const plain = Bar.pullUp({
       bar: BAR,
       grip: "underhand",
+      width: 0.4,
       count: 1,
       out: 0.8,
       back: 0.7,
@@ -117,7 +119,7 @@ describe("AutoMovieMotionHumanBar", () => {
         { position: { x: -0.2, y: 0, z: 0 }, rotation: { x: 0.5, y: -0.5, z: -0.5, w: 0.5 } },
       ],
     );
-    assert.deepEqual(Bar.grips({ bar: BAR, grip: "overhand" }), {
+    assert.deepEqual(Bar.grips({ bar: BAR, grip: "overhand", width: 0.6 }), {
       left: { type: "offset", of: BAR, transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } } },
       right: { type: "offset", of: BAR, transform: { position: { x: -0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: 0.5, z: -0.5, w: 0.5 } } },
     });
@@ -132,7 +134,7 @@ describe("AutoMovieMotionHumanBar", () => {
 
   test("hangingKneeRaise, dip and supportedKneeRaise declare bearing/grip supports and compile their programs", () => {
     const plays = [
-      Bar.hangingKneeRaise({ bar: BAR, count: 2, out: 0.5, back: 0.5, knee: 90 }),
+      Bar.hangingKneeRaise({ bar: BAR, width: 0.6, count: 2, out: 0.5, back: 0.5, knee: 90 }),
       Bar.dip({
         left: LEFT,
         right: RIGHT,

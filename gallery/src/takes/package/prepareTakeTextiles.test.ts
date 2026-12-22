@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import {
   type ITextileSourceInput,
   type TextileSoftDomain,
@@ -99,12 +100,51 @@ describe("prepareTakeTextiles", () => {
     assert.equal(recorder.tracks[1]!.frames[1]!.mesh.positions[1], 2.5);
   });
 
+  test("accepts compiler-resolved textile panels, 1-column textile cords, and sewn garment layers", () => {
+    const openingEffects: IAutoMoviePerformanceReader.IEffect[] = [
+      { type: "cloth", subject: "towel", surface: makeSurface("towel", 0, 1) },
+      { type: "cloth", subject: "tug-rope", surface: makeSurface("tug-rope", 0, 1.067) },
+      { type: "cloth", subject: "trousers", surface: makeSurface("trousers", 0, 0.9) },
+    ];
+    const built: ITextileSourceInput = {
+      textiles: [
+        { id: "towel", soft: { type: "textile", columns: 7 } },
+        { id: "tug-rope", soft: { type: "textile", columns: 1 } },
+        { id: "trousers", soft: { type: "clothFollow", cloth: { type: "layer" } } },
+      ],
+      models: new Map([
+        ["tug-rope", { dimensions: { length: 3, diameter: 0.02, linearMass: 0.25 } }],
+      ]),
+      performance: {
+        interval: { start: 0, end: 1 },
+        read: () => ({ success: true, value: { effects: openingEffects }, warnings: [] }),
+      },
+    };
+
+    const prepared = prepareTakeTextiles(
+      built,
+      [],
+      [{ subject: "trousers", wearer: "m1", kind: "trousers" }],
+    );
+    assert.equal(prepared.success, true);
+
+    const recorder = prepared.value.record();
+    assert.equal(recorder.tracks.length, 3);
+    assert.equal(recorder.tracks[0]!.part, "panel");
+    assert.equal(recorder.tracks[0]!.cordRadius, undefined);
+    assert.equal(recorder.tracks[1]!.part, "line");
+    assert.equal(recorder.tracks[1]!.cordRadius, 0.01);
+    assert.equal(recorder.tracks[2]!.part, "panel");
+    assert.deepEqual(recorder.tracks[2]!.finish, playgroundTrousers.FINISH);
+  });
+
   test("refuses missing opening cloth surface, unsupported soft domains, and radius-less cords", () => {
     const built: ITextileSourceInput = {
       textiles: [
         makeLatticeProp("missing-surface", 3),
         makeLatticeProp("thin-cord", 1),
-        { id: "raw-textile", soft: { type: "textile" } },
+        { id: "diameterless-rope", soft: { type: "textile", columns: 1 } },
+        { id: "raw-cord", soft: { type: "cord" } },
       ],
       performance: {
         interval: { start: 0, end: 1 },
@@ -114,10 +154,11 @@ describe("prepareTakeTextiles", () => {
 
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, false);
-    assert.equal(prepared.errors.length, 3);
+    assert.equal(prepared.errors.length, 4);
     assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "missing-surface" && error.path === "effects"));
     assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "thin-cord" && error.path === "soft.contact.thickness"));
-    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "raw-textile" && error.path === "soft"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "diameterless-rope" && error.path === "soft.contact.thickness"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "raw-cord" && error.path === "soft"));
   });
 
   test("reports missing cloth data during sampling instead of synthesizing a surface", () => {

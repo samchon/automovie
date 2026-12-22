@@ -33,10 +33,10 @@ export function measureHumanBrowGap(
       const oy: number = card[j + 1]! - skin[i + 1]!;
       const oz: number = card[j + 2]! - skin[i + 2]!;
       const determinant: number = ez * sy - ey * sz;
-      if (!(Math.abs(determinant) > 1e-14)) continue;
+      if (Math.abs(determinant) <= 1e-14) continue;
       const u: number = (oz * sy - oy * sz) / determinant;
       const t: number = (oz * ey - oy * ez) / determinant;
-      if (!(Math.min(u, t) >= -1e-7 && Math.max(u, t) <= 1 + 1e-7)) continue;
+      if (Math.min(u, t) < -1e-7 || Math.max(u, t) > 1 + 1e-7) continue;
       gap = Math.min(gap, card[j]! + t * sx - skin[i]! - u * ex);
     }
   return gap;
@@ -53,14 +53,14 @@ function nearest(
   const cy: number = triangle[7]! - triangle[1]!;
   const cz: number = triangle[8]! - triangle[2]!;
   const determinant: number = bz * cy - by * cz;
-  if (!(Math.abs(determinant) > 1e-14)) return Infinity;
+  if (Math.abs(determinant) <= 1e-14) return Infinity;
   let gap: number = Infinity;
   for (let i: number = 0; i < 9; i += 3) {
     const y: number = points[i + 1]! - triangle[1]!;
     const z: number = points[i + 2]! - triangle[2]!;
     const u: number = (z * cy - y * cz) / determinant;
     const t: number = (bz * y - by * z) / determinant;
-    if (!(u >= -1e-7 && t >= -1e-7 && u + t <= 1 + 1e-7)) continue;
+    if (u < -1e-7 || t < -1e-7 || u + t > 1 + 1e-7) continue;
     const depth: number = triangle[0]! + u * (triangle[3]! - triangle[0]!) +
       t * (triangle[6]! - triangle[0]!);
     gap = Math.min(gap, sign * (points[i]! - depth));

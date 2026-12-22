@@ -13,13 +13,20 @@ import { rigsOf } from "./retainedRigs";
 import { retainedPropsOf } from "./retainedProps";
 import { retainedMotion } from "./retainedMotion";
 
-const axes = ["x", "y", "z"] as const;
+function cloneBounds(b: Bounds): Bounds {
+  return {
+    min: { x: b.min.x, y: b.min.y, z: b.min.z },
+    max: { x: b.max.x, y: b.max.y, z: b.max.z },
+  };
+}
 
 function include(a: Bounds, b: Bounds): void {
-  for (const axis of axes) {
-    a.min[axis] = Math.min(a.min[axis], b.min[axis]);
-    a.max[axis] = Math.max(a.max[axis], b.max[axis]);
-  }
+  a.min.x = Math.min(a.min.x, b.min.x);
+  a.max.x = Math.max(a.max.x, b.max.x);
+  a.min.y = Math.min(a.min.y, b.min.y);
+  a.max.y = Math.max(a.max.y, b.max.y);
+  a.min.z = Math.min(a.min.z, b.min.z);
+  a.max.z = Math.max(a.max.z, b.max.z);
 }
 
 /** Keep interpolation support at both ends and treat jumps as separate observations. */
@@ -85,7 +92,7 @@ export class MotionEnvelope {
     const times: number[] = [...keys].sort((a, b) => a - b);
     const opening = plan.sample({ filmSecond: start });
     if (!opening.shapes.length) return null;
-    const bounds = structuredClone(opening.shapes[0]!.bounds);
+    const bounds = cloneBounds(opening.shapes[0]!.bounds);
     const ids = opening.shapes.map((shape) => shape.id);
     const pieces: Reader.IPiece[] = [];
     const boundaries: Reader.IBoundary[] = [];
@@ -104,9 +111,10 @@ export class MotionEnvelope {
         linear += row.speed;
         spin += row.spin;
       }
-      for (const [j, first] of at.shapes.entries()) {
+      for (let j = 0; j < at.shapes.length; ++j) {
+        const first = at.shapes[j]!;
         const last = before.shapes[j]!;
-        const swept = structuredClone(first.bounds);
+        const swept = cloneBounds(first.bounds);
         include(swept, last.bounds);
         let speed: number = linear;
         if (spin > 0) {
@@ -118,10 +126,12 @@ export class MotionEnvelope {
             z: Math.max(Math.abs(first.bounds.min.z - a.z), Math.abs(first.bounds.max.z - a.z)),
           });
           speed += spin * radius;
-          for (const axis of axes) {
-            swept.min[axis] = Math.min(a[axis], b[axis]) - radius;
-            swept.max[axis] = Math.max(a[axis], b[axis]) + radius;
-          }
+          swept.min.x = Math.min(a.x, b.x) - radius;
+          swept.max.x = Math.max(a.x, b.x) + radius;
+          swept.min.y = Math.min(a.y, b.y) - radius;
+          swept.max.y = Math.max(a.y, b.y) + radius;
+          swept.min.z = Math.min(a.z, b.z) - radius;
+          swept.max.z = Math.max(a.z, b.z) + radius;
         }
         include(bounds, swept);
         pieces.push({ shape: first.id, body: id, bounds: swept,

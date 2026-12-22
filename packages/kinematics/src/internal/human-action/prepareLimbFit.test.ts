@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -162,6 +163,24 @@ test("a lifted sphere uses one FK per free transfer seek and retains the rigid l
     assert.ok(result.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
   }
   assert.equal(resolutions - before, 4);
+  // Both the carry closure left limit (t = 2, side: "left") and the post-carry
+  // hold at t = 2 must preserve the solved carrying elbow instead of reverting
+  // to the entered hanging arm pole.
+  const abducted: IAutoMoviePose = { ...rest, joints: [
+    { bone: "rightUpperArm", flexion: 0, abduction: 30, twist: 0 },
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
+  ] };
+  const abductedBones = body.resolve!(abducted);
+  const abductedHand = Rigid.bone(abductedBones[Index.rightHand]!);
+  const abductedElbow = abductedBones[Index.rightLowerArm]!.worldPosition;
+  const holdGoals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
+    carry: { start: 1, end: 2, opening: rest, closure: abducted }, transport: { prop: "sphere", stop: 2 },
+    at: () => abductedHand,
+  }], new Map([["a", { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]) }]]));
+  assert.ok(holdGoals.success);
+  const postTarget = holdGoals.value[2]!.at({ filmSecond: 2 }, subject);
+  assert.ok(postTarget.success && postTarget.value);
+  assert.ok(V.distance(postTarget.value.bend, Rigid.preparePoint(subject.root)(abductedElbow)) < 1e-12);
 });
 
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
@@ -600,4 +619,41 @@ test("a completed walk bakes its standing leg exit so a subsequent leg goal has 
   assert.ok(fits.success);
   const applied = fits.value.get("a")!({ filmSecond: 1.8 }, baseAtKick);
   assert.ok(applied.success, applied.success ? undefined : JSON.stringify(applied.errors));
+});
+
+test("prepareArmPath midpoint guidance hits both endpoints and the Cartesian midpoint with bounded rates", () => {
+  const body = rig();
+  const startPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 60, abduction: 20, twist: -30 },
+      { bone: "rightLowerArm", flexion: 110, abduction: 0, twist: 40 },
+      { bone: "rightHand", flexion: 10, abduction: 0, twist: 0 },
+    ],
+  };
+  const midPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 15, abduction: 25, twist: -10 },
+      { bone: "rightLowerArm", flexion: 45, abduction: 0, twist: 15 },
+      { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
+    ],
+  };
+  const endPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 0, abduction: 4, twist: 0 },
+      { bone: "rightLowerArm", flexion: 12, abduction: 0, twist: 0 },
+      { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
+    ],
+  };
+  const path = prepareArmPath("right", body.resolve!, 0, 0.2, startPose, endPose,
+    undefined, false, false, false, undefined, undefined, midPose);
+  const at0 = path(0, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  const atMid = path(0.1, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  const at1 = path(0.2, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  assert.ok(Math.abs(at0.flexion! - 110) < 1e-9);
+  assert.ok(Math.abs(atMid.flexion! - 45) < 1e-9);
+  assert.ok(Math.abs(at1.flexion! - 12) < 1e-9);
+  assert.ok(path.rates.get("rightLowerArm")! > 0);
 });

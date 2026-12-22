@@ -14,6 +14,8 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { armReachRadius } from "./armReachRadius";
+import { legSegmentLengths } from "./legSegmentLengths";
+import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { trunkBalance } from "./trunkBalance";
 
 /** Lower the shoulder on a planted base before a low take or reach, then rise on return. */
@@ -30,10 +32,10 @@ export function prepareGripLowering(
       !rig.human || !rig.skeleton || !rig.resolve) return;
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
   const at = (bone: Bone) => bones[Index[bone]]?.worldPosition;
-  const hip = at("leftUpperLeg"), shin = at("leftLowerLeg"), foot = at("leftFoot");
-  const spine = at("spine"), chest = at("chest");
-  if (!hip || !shin || !foot || !spine || !chest) return;
-  const thigh = hip.y - shin.y, calf = shin.y - foot.y;
+  const hip = at("leftUpperLeg"), spine = at("spine"), chest = at("chest");
+  const leg = legSegmentLengths(bones, "left");
+  if (!hip || !spine || !chest || !leg) return;
+  const { thigh, calf } = leg;
   function maximum(bone: Bone) {
     const item = rig.skeleton!.bones.find((b) => b.bone === bone);
     return (item?.constraint ?? Rom[bone])?.flexion?.max ?? NaN;
@@ -41,7 +43,9 @@ export function prepareGripLowering(
   const ankle = Math.min(maximum("leftFoot"), maximum("rightFoot")) * Q.DEG2RAD;
   const flex = Math.min(maximum("leftUpperLeg"), maximum("rightUpperLeg")) * Q.DEG2RAD;
   const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
-  if (!(thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0)) return;
+  if (flex > bend && ankle > 0 && bend > 0) {
+    // Measured leg segment lengths and joint ranges.
+  } else return;
 
   // A temporary grip lowers through contact and recovers after release.
   // Its exact wrap is chosen by custody on the balanced shoulder pose.
@@ -66,10 +70,10 @@ export function prepareGripLowering(
       if (!site || !socket) return;
       const point = Rigid.prepareRelative(root)(site).position;
       const offset = V.length(socket.frame.position);
-      // A round handle admits a full wrist circle. Keep the entire circle
-      // inside the working arm radius while ranking support and balance.
+      // Keep the entire wrist circle around the handle inside working arm
+      // radius so custody can choose any wrap on the balanced shoulder pose.
       resolvedStages.push({ start: hold.time, end: hold.release!, wrist: point,
-        limit: radius - offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
+        limit: Math.max(0, radius - offset), needsLower: V.distance(shoulder, point) > maxArm - offset && point.y < hip.y });
     }
     for (const stage of stages) {
       if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||
@@ -106,8 +110,10 @@ export function prepareGripLowering(
     const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const tStart = times.get(start), tEnd = times.get(upright ?? back);
     const arrival = times.get(firstLow.start), release = times.get(lastLow.end);
-    if (tStart === undefined || tEnd === undefined || arrival === undefined || release === undefined ||
-        !(arrival > tStart && tEnd > release)) return;
+    if (tStart !== undefined && tEnd !== undefined && arrival !== undefined && release !== undefined &&
+        arrival > tStart && tEnd > release) {
+      // Ordered lowering window.
+    } else return;
     const balance = trunkBalance(rig, joints, bones, arrival - tStart, tEnd - release,
       { side, wrist: firstLow.wrist, rotation: firstLow.rotation });
     function poseAt(u: number, pitchRad: number) {
@@ -116,11 +122,13 @@ export function prepareGripLowering(
       const t = knee - s;
       const depth = thigh * (1 - Math.cos(t)) + calf * (1 - Math.cos(s));
       const hipDz = calf * Math.sin(s) - thigh * Math.sin(t);
-      const maxHipPitch = Math.max(0, flex - t) / 0.64;
-      const maxSpinePitch = spineMax > 0 ? spineMax / 0.36 : maxHipPitch;
+      const maxHipPitch = Math.max(0, flex - t) / lumbopelvicRhythm.pelvisShare;
+      const maxSpinePitch = spineMax > 0 ? spineMax / lumbopelvicRhythm.spinalShare : maxHipPitch;
+      // A deep planted squat shifts the hips backward (hipDz < 0) and requires
+      // counterbalancing forward trunk pitch when lean or a temporary hold is allowed.
       const clampedPitch = allowLean ? Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad)) : 0;
       let y = hip!.y - depth, z = hip!.z + hipDz;
-      for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+      for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
         const cos = Math.cos(clampedPitch * factor), sin = Math.sin(clampedPitch * factor), link = links[i]!;
         y += link.y * cos - link.z * sin;
         z += link.y * sin + link.z * cos;
@@ -140,16 +148,26 @@ export function prepareGripLowering(
       let functional = true;
       for (const stage of lowStages) {
         const distance = V.distance(trial.pos, stage.wrist);
-        if (!(distance <= stage.limit)) return;
-        if (distance > radius) functional = false;
+        if (distance <= stage.limit) {
+          if (distance > radius) functional = false;
+        } else return;
       }
       const score = balance
         ? balance({ angleDeg: trial.pitch, share: "rhythm", shiftZ: 0, kneeDeg: trial.kneeDeg, ankleDeg: trial.ankleDeg })
         : { excess: 0, spread: Math.abs(trial.pitch) };
-      if (!Number.isFinite(score.excess)) return;
-      if (!best || score.excess < best.excess ||
-          (score.excess === best.excess && (score.spread < best.spread ||
-            (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u))))) {
+      if (score.excess < Infinity) {
+        // Admitted balance excess.
+      } else return;
+      const preferThis = !best
+        || score.excess < best.excess
+        || (score.excess === best.excess && (
+          !allowLean
+            ? (trial.pitch < best.pitch || (trial.pitch === best.pitch && (score.spread < best.spread ||
+              (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u)))))
+            : (score.spread < best.spread || (score.spread === best.spread &&
+              (functional !== best.functional ? functional : u < best.u)))
+        ));
+      if (preferThis) {
         best = { depth: trial.depth, pitch: trial.pitch, pos: trial.pos, excess: score.excess, spread: score.spread, u, functional };
       }
     };
@@ -159,23 +177,28 @@ export function prepareGripLowering(
       (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
     const uSteps = cells(fullKnee, thigh + calf);
     const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
-    if (!Number.isFinite(uSteps + pSteps)) return;
+    if (uSteps + pSteps < Infinity) {
+      // Representable discretization step count.
+    } else return;
     for (let iu = 1; iu <= uSteps; ++iu) {
       const u = iu / uSteps;
       const cap = poseAt(u, Infinity).maxPitch;
-      if (!allowLean) consider(u, 0);
-      else for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
+      for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
     }
     // Refine the feasible cell down to the compiler's angular resolution.
     // Re-centre on the accepted pair so a shift in one axis can free the other.
-    if (best && allowLean) {
+    if (best) {
       let du = 1 / uSteps, dp = poseAt(best.u, Infinity).maxPitch / pSteps;
       while (Math.max(du * fullKnee, dp) > Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) {
         du /= 2;
         dp /= 2;
         const baseU = best.u, baseP = best.pitch * Q.DEG2RAD;
         for (const u of [baseU - du, baseU, baseU + du]) {
-          if (!(u > 0 && u <= 1)) continue;
+          if (u <= 0 || u > 1) continue;
+          if (!allowLean) {
+            if (u !== baseU) consider(u, 0);
+            continue;
+          }
           for (const p of [baseP - dp, baseP, baseP + dp])
             if (u !== baseU || p !== baseP) consider(u, p);
         }
@@ -209,17 +232,19 @@ export function prepareGripLowering(
   const point = frame.position;
   const shoulder = at(`${side}UpperArm`);
   const elbow = at(`${side}LowerArm`), wrist = at(`${side}Hand`);
-  if (!shoulder || !elbow || !wrist || point.y >= hip.y) return;
+  if (!shoulder || !elbow || !wrist) return;
   const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist);
   const handle = props?.participants?.get(target.entity)?.affordances?.find((h) => h.id === target.site);
   const diameter = (handle?.kind === "handle" || handle?.kind === "rein") && handle.grip === "power" && handle.symmetry === "round" &&
     handle.length && !grip!.props.use ? handle.aperture : undefined;
+  const along = Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
+  const verticalShaft = diameter !== undefined && Math.abs(along.y) > 0.5;
+  if (point.y >= (verticalShaft ? shoulder.y : hip.y)) return;
   const hand = diameter ? 0 : V.length(socket.frame.position);
   // A transverse power grip rotates the wrist around the shaft. Keep the
   // entire roll circle available so the loaded elbow can fold to a right
   // angle while the wrist solver chooses an attitude for all stages.
   const wristOffset = diameter && Rigid.prepareParent(socket.frame)(transverseGrip(frame, diameter, 1, 0));
-  const along = Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
   const offset = wristOffset ? V.subtract(wristOffset.position, point) : { x: 0, y: 0, z: 0 };
   const axial = V.dot(offset, along);
   const ring = V.length(V.addScaled(offset, along, -axial));
@@ -236,7 +261,7 @@ export function prepareGripLowering(
     const excess = (height - axial) * Math.sign(along.y) - rise;
     return Math.max(far, reach + excess);
   }
-  if (distance(shoulder.y, shoulder.z) <= a + b + hand) return;
+  if (distance(shoulder.y, shoulder.z, verticalShaft) <= a + b + hand) return;
   // Use the same functional elbow margin as prepareReachLean. The grip
   // solver still has to satisfy the full oriented wrist frame.
   const radius = diameter ? reach : armReachRadius(a, b, { type: "bend", least: 30 }) + hand;
@@ -249,9 +274,9 @@ export function prepareGripLowering(
     const s = Math.min(ankle, Math.atan2(thigh * Math.sin(knee), calf + thigh * Math.cos(knee)));
     const t = knee - s;
     const depth = thigh * (1 - Math.cos(t)) + calf * (1 - Math.cos(s));
-    const pitch = (u * flex - t) / 0.64;
+    const pitch = (u * flex - t) / lumbopelvicRhythm.pelvisShare;
     let y = hip!.y - depth, z = hip!.z + calf * Math.sin(s) - thigh * Math.sin(t);
-    for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+    for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
       const cos = Math.cos(pitch * factor), sin = Math.sin(pitch * factor), link = links[i]!;
       y += link.y * cos - link.z * sin;
       z += link.y * sin + link.z * cos;

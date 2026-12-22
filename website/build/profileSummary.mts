@@ -45,7 +45,9 @@ export function summarizeTests(report: IReport): string[] {
     })),
   );
   assert(rows.length > 0, "No motion assertions reported");
-  const timed: ITest[] = rows.filter((row: ITest): boolean => row.duration != null);
+  const timed: ITest[] = rows.filter(
+    (row: ITest): boolean => row.duration !== null && row.duration !== undefined,
+  );
   timed.sort((a: ITest, b: ITest): number => b.duration! - a.duration!);
   return [
     "## Motion unit tests",
@@ -178,7 +180,7 @@ export function parseProfileLines(source: string, content: string): IParsedProfi
  * a repeat counts unless the owner reported it as a hit that evaluated nothing.
  */
 export function evaluatedAgain(count: IProfileWorkCount): number {
-  return Math.max(0, count.calls - count.unique - count.unclassified - count.hits);
+  return Math.max(0, count.calls - count.unique - count.unclassified - count.hits - (count.verifies ?? 0));
 }
 
 /** Require one result per inventory position, with no cross-revision joins. */
@@ -324,7 +326,7 @@ export function summarizeProfiles(
     .sort((a: IProfileRow, b: IProfileRow): number => b.placements!.longest!.elapsedMs - a.placements!.longest!.elapsedMs);
   const actionTotals: IProfileActionOutcomes = {
     admitted: 0,
-    unresolved: 0,
+    undecided: 0,
     infeasible: 0,
     blocked: 0,
   };
@@ -333,7 +335,7 @@ export function summarizeProfiles(
     if (row.actionOutcomes !== undefined) {
       ++actionObservedCases;
       actionTotals.admitted += row.actionOutcomes.admitted;
-      actionTotals.unresolved += row.actionOutcomes.unresolved;
+      actionTotals.undecided += row.actionOutcomes.undecided;
       actionTotals.infeasible += row.actionOutcomes.infeasible;
       actionTotals.blocked += row.actionOutcomes.blocked;
     }
@@ -341,14 +343,14 @@ export function summarizeProfiles(
   const actionUnobservedCases: number = rows.length - actionObservedCases;
   const actionTotal: number =
     actionTotals.admitted +
-    actionTotals.unresolved +
+    actionTotals.undecided +
     actionTotals.infeasible +
     actionTotals.blocked;
   const actionSummaryLine: string = actionObservedCases === 0
     ? `Action pass rate: 0/${rows.length} cases observed (${actionUnobservedCases} unobserved; never inferred from scene status).`
     : `Action pass rate (observed in ${actionObservedCases}/${rows.length} cases; ${actionUnobservedCases} unobserved): ` +
       `admitted ${actionTotals.admitted}/${actionTotal} (${actionTotal > 0 ? ((actionTotals.admitted / actionTotal) * 100).toFixed(1) + "%" : "n/a"}), ` +
-      `unresolved ${actionTotals.unresolved}, infeasible ${actionTotals.infeasible}, blocked ${actionTotals.blocked}.`;
+      `undecided ${actionTotals.undecided}, infeasible ${actionTotals.infeasible}, blocked ${actionTotals.blocked}.`;
   const lines: string[] = [
     "## Motion trials and scene takes",
     "",

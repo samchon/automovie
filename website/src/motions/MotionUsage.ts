@@ -1,6 +1,5 @@
-import { PlaygroundAddress, SCENES } from "@automovie/gallery";
-import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import { PlaygroundAddress, SCENES, type IPlaygroundComposition, type IScene } from "@automovie/gallery";
+import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
 import {
   MOTION_SOLO_DEFAULTS,
   MOTION_SOLO_TRIAL_OBJECTS,
@@ -82,6 +81,8 @@ export namespace MotionUsage {
       }
       for (const mutual of composition.mutuals) {
         include(mutual.name, null, false);
+        for (const law of MotionInventory.mutual(mutual.name)?.laws ?? [])
+          include(law, null, false);
         for (const { act } of PlaygroundChain.parts(mutual, composition.objects ?? []).value ?? [])
           include(act.name, null, false);
       }
@@ -124,6 +125,21 @@ export namespace MotionUsage {
     composition: IPlaygroundComposition;
   }
 
+  /** Actions that start immersed at film zero and cannot follow a dry-land stand. */
+  const IMMERSED_OPENERS: ReadonlySet<string> = new Set([
+    "swim",
+    "backstroke",
+    "breaststroke",
+    "frontCrawl",
+    "dogPaddle",
+    "falter",
+    "butterfly",
+    "surfaceInPlace",
+    "immersed",
+    "floating",
+    "treadWater",
+  ]);
+
   /**
    * What a "Try it" link opens. A standalone trial uses an authored action
    * sequence or copies compatible parameters from the action's first scene.
@@ -142,7 +158,9 @@ export namespace MotionUsage {
       authored ?? (single === undefined ? undefined : [{ ...single }]);
     const objects: readonly IPlaygroundComposition.IObject[] | undefined =
       MOTION_SOLO_TRIAL_OBJECTS.get(name);
-    if (actions !== undefined)
+    if (actions !== undefined) {
+      const immersed: boolean =
+        actions[0] !== undefined && IMMERSED_OPENERS.has(actions[0].name);
       return {
         label: "Try it alone",
         alone: true,
@@ -158,16 +176,19 @@ export namespace MotionUsage {
               z: 0,
               yaw: 0,
               proficiency: "trained",
-              actions: [
-                { name: "stand", params: { hold: OPENING } },
-                ...actions,
-              ],
+              actions: immersed
+                ? [...actions]
+                : [
+                    { name: "stand", params: { hold: OPENING } },
+                    ...actions,
+                  ],
             },
           ],
           ...(objects === undefined ? {} : { objects: [...objects] }),
           mutuals: [],
         },
       };
+    }
 
     const playing: IScene | undefined = use?.playing;
     if (playing === undefined || playing.composition === null) return null;

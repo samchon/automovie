@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -172,7 +172,14 @@ describe("compiler performance reader", (): void => {
           AutoMovieMotionHumanThrowing.pass({
             side: "right",
             ball: "ball",
-            release: { position: { x: -0.15, y: 1.35, z: 0.45 }, rotation: ROTATION },
+            release: {
+              position: { x: -0.22, y: 1.35, z: 0.38 },
+              rotation: AutoMovieGeometryTransform.facing(
+                { x: 0, y: 0, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                { x: 0, y: 1, z: 0 },
+              ).rotation,
+            },
             velocity: { x: 0, y: 0, z: 8 },
             deliver: 0.2,
             recover: 0.2,
@@ -215,13 +222,16 @@ describe("compiler performance reader", (): void => {
 
   test("returns rhythm bearing for held custody and resolves world and self target aims", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
-      type: "performance",
-      id: "bearing-and-aim",
-      location,
-      performers: [humanPerformer(location, "a", [heldPose("stand", 1)])],
-      props: [heldBall("leftBall", "left"), heldBall("rightBall", "right")],
-    });
+    const prepared = compiler.motion.prepare(
+      {
+        type: "performance",
+        id: "bearing-and-aim",
+        location,
+        performers: [humanPerformer(location, "a", [heldPose("stand", 1)])],
+        props: [heldBall("leftBall", "left"), heldBall("rightBall", "right")],
+      },
+      { frames: [{ type: "site", performer: "a", path: ["sternum"] }] },
+    );
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const reader = prepared.value;
     const instant = { filmSecond: 0.5 };

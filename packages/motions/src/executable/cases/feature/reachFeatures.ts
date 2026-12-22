@@ -135,7 +135,7 @@ export function reachFeatures(stage: IReachStage = {}): readonly IMotionFeatureC
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [crate(FAR, stage.box)]; },
       composition: takeByHandle(),
-      promises: [{ type: "refuse", axis: "groups[0][0].props.leans[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "site" }],
     },
   ];
 }

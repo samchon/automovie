@@ -12,6 +12,10 @@ import type {
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
+  IAutoMovieExportReport,
+  IAutoMovieExportRequest,
+  IAutoMovieExportResource,
+  IAutoMovieExportSource,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
@@ -248,6 +252,15 @@ export interface IAutoMovieCompilerFilm {
     IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan,
     IAutoMovieCompilerLocated<IAutoMovieExportError>,
     readonly IAutoMovieExportOutcome[] | null
+  >;
+
+  /** Admit export request parameters, captured basis/units/revision/budget, loss grants and error budgets. */
+  admitDelivery(
+    input: IAutoMovieCompilerFilm.IDeliveryAdmission,
+  ): IAutoMovieResult<
+    IAutoMovieExportReport,
+    IAutoMovieExportError,
+    IAutoMovieExportReport
   >;
 }
 
@@ -553,5 +566,20 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly join: IAutoMovieCompilerFilm.IAnchor;
     /** Omit to create a new branch with this identity. */
     readonly saved?: Uint8Array;
+  }
+
+  /** Compiler-owned delivery admission input without serializing output bytes. */
+  export interface IDeliveryAdmission {
+    readonly request: IAutoMovieExportRequest;
+    readonly capture: {
+      readonly revision: string;
+      readonly basis: IAutoMovieExportSource.IGeneration["basis"];
+      readonly metersPerUnit: number;
+      readonly captureBytes: number;
+      readonly production: IAutoMovieExportSource.IProduction | null;
+    } | null;
+    readonly resources: readonly IAutoMovieExportResource[];
+    readonly outcomes: readonly IAutoMovieExportOutcome[];
+    readonly localTracks?: boolean;
   }
 }

@@ -30,7 +30,8 @@ export function sampleMetaballSurface(
     const normal: Point = face.normal;
     const inward: Point = V.scale(normal, -1);
     const thickness: number = surface.ray(face, inward);
-    if (!Number.isFinite(thickness))
+    // Ray query returns Infinity when no opposite surface hit exists.
+    if (thickness === Infinity)
       throw new RangeError("Unresolved inward ray.");
     const clearance: number = surface.ray(face, normal);
     samples.push({

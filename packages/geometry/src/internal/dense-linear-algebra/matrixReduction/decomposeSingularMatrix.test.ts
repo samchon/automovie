@@ -83,4 +83,23 @@ describe("decomposeSingularMatrix", () => {
     assert.throws(() => decomposeSingularMatrix([[1, 2]], { ...budget, orthogonalityTolerance: 0.5 }));
     assert.throws(() => decomposeSingularMatrix([[1, 2, 3]], { ...budget, maxEntries: 2 }));
   });
+
+  test("decomposes a 120x24 design matrix accurately within budget", () => {
+    const height: number = 120;
+    const width: number = 24;
+    const rows: number[][] = Array.from({ length: height }, (_: unknown, r: number): number[] =>
+      Array.from({ length: width }, (__: unknown, c: number): number =>
+        Math.sin((r + 1) * 0.13 + (c + 1) * 0.29) + 0.25 * Math.cos((r - c) * 0.07),
+      ),
+    );
+    const found = decomposeSingularMatrix(rows, {
+      maxEntries: height * width,
+      maxSweeps: 30,
+      orthogonalityTolerance: 1e-12,
+    });
+    assert.equal(found.singularValues.length, width);
+    assert.ok(found.relativeReconstructionResidual <= 8e-12);
+    for (let i: number = 1; i < width; ++i)
+      assert.ok(found.singularValues[i - 1]! >= found.singularValues[i]!);
+  });
 });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { indexedClothEdgeWeights } from "../soft-body-contact/indexedClothEdgeWeights";
@@ -23,19 +23,22 @@ export function separateGarmentPair(
 ): boolean {
   function separates(axis: Vector): boolean {
     const norm: number = Math.hypot(axis.x, axis.y, axis.z);
-    if (!(norm > 0 && Number.isFinite(norm))) return false;
-    const normal: Vector = {
-      x: axis.x / norm,
-      y: axis.y / norm,
-      z: axis.z / norm,
-    };
-    for (let i: number = 0; i < 3; ++i)
-      for (let j: number = 3; j < 6; ++j) {
-        const gap: number = dot(normal, subtract(points[i]!, points[j]!));
-        const rate: number = dot(normal, subtract(velocity[i]!, velocity[j]!));
-        if (!(gap - Math.abs(rate) * halfWidth > margin)) return false;
-      }
-    return true;
+    if (norm > 0 && !Math3.overflowsBinary64(norm)) {
+      const normal: Vector = {
+        x: axis.x / norm,
+        y: axis.y / norm,
+        z: axis.z / norm,
+      };
+      for (let i: number = 0; i < 3; ++i)
+        for (let j: number = 3; j < 6; ++j) {
+          const gap: number = dot(normal, subtract(points[i]!, points[j]!));
+          const rate: number = dot(normal, subtract(velocity[i]!, velocity[j]!));
+          if (gap - Math.abs(rate) * halfWidth > margin) continue;
+          return false;
+        }
+      return true;
+    }
+    return false;
   }
   for (const i of [0, 3]) {
     const axis: Vector = cross(
@@ -45,6 +48,7 @@ export function separateGarmentPair(
     if (separates(axis) || separates({ x: -axis.x, y: -axis.y, z: -axis.z }))
       return true;
   }
+  const faceWeights: Float64Array = new Float64Array(3);
   for (let i: number = 0; i < 6; ++i) {
     const f: number = i < 3 ? 3 : 0;
     const p: Vector = points[i]!;
@@ -53,7 +57,7 @@ export function separateGarmentPair(
     const c: Vector = points[f + 2]!;
     const axis: Vector = weightIndexedClothStencil(
       [p, a, b, c],
-      indexedClothFaceWeights(p, a, b, c),
+      indexedClothFaceWeights(p, a, b, c, faceWeights),
     );
     if (separates(i < 3 ? axis : { x: -axis.x, y: -axis.y, z: -axis.z }))
       return true;

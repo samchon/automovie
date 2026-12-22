@@ -137,6 +137,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           {
             target: at("ola", "handBackRight"),
             intensity: 1,
+            rise: 0.2,
+            recover: 0.4,
             lean: 12,
             duck: 15,
             shift: 0.06,

@@ -1,7 +1,11 @@
+const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+const TEXT_CHUNK_SIZE: number = 4096;
+
 // Decode only private, digest-verified records produced by encode.
 export function decode(bytes: Uint8Array): unknown {
   const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset: number = 0;
+  let scratch: number[] | undefined;
   function take(size: number): number {
     if (!Number.isSafeInteger(size) || size < 0 || size > bytes.length - offset)
       throw new RangeError("Truncated compiler data");
@@ -9,7 +13,9 @@ export function decode(bytes: Uint8Array): unknown {
     return offset - size;
   }
   function count(): number {
-    const size: number = view.getFloat64(take(8), true);
+    if (offset + 8 > bytes.length) throw new RangeError("Truncated compiler data");
+    const size: number = view.getFloat64(offset, true);
+    offset += 8;
     if (!Number.isSafeInteger(size) || size < 0 || size > bytes.length - offset)
       throw new RangeError("Invalid compiler data length");
     return size;
@@ -17,9 +23,48 @@ export function decode(bytes: Uint8Array): unknown {
   function text(): string {
     const size: number = count();
     const start: number = take(size * 2);
+    if (size === 0) return "";
+    if (size <= 8) {
+      const c0: number = bytes[start]! | (bytes[start + 1]! << 8);
+      if (size === 1) return String.fromCharCode(c0);
+      const c1: number = bytes[start + 2]! | (bytes[start + 3]! << 8);
+      if (size === 2) return String.fromCharCode(c0, c1);
+      const c2: number = bytes[start + 4]! | (bytes[start + 5]! << 8);
+      if (size === 3) return String.fromCharCode(c0, c1, c2);
+      const c3: number = bytes[start + 6]! | (bytes[start + 7]! << 8);
+      if (size === 4) return String.fromCharCode(c0, c1, c2, c3);
+      const c4: number = bytes[start + 8]! | (bytes[start + 9]! << 8);
+      if (size === 5) return String.fromCharCode(c0, c1, c2, c3, c4);
+      const c5: number = bytes[start + 10]! | (bytes[start + 11]! << 8);
+      if (size === 6) return String.fromCharCode(c0, c1, c2, c3, c4, c5);
+      const c6: number = bytes[start + 12]! | (bytes[start + 13]! << 8);
+      if (size === 7) return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6);
+      const c7: number = bytes[start + 14]! | (bytes[start + 15]! << 8);
+      return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7);
+    }
+    if (size <= TEXT_CHUNK_SIZE) {
+      const codes: number[] = new Array<number>(size);
+      let p: number = start;
+      for (let i: number = 0; i < size; ++i, p += 2)
+        codes[i] = bytes[p]! | (bytes[p + 1]! << 8);
+      return String.fromCharCode(...codes);
+    }
+    const fullChunk: number[] = scratch ?? (scratch = new Array<number>(TEXT_CHUNK_SIZE));
     let result: string = "";
-    for (let i: number = 0; i < size; ++i)
-      result += String.fromCharCode(view.getUint16(start + i * 2, true));
+    let p: number = start;
+    let remaining: number = size;
+    while (remaining >= TEXT_CHUNK_SIZE) {
+      for (let i: number = 0; i < TEXT_CHUNK_SIZE; ++i, p += 2)
+        fullChunk[i] = bytes[p]! | (bytes[p + 1]! << 8);
+      result += String.fromCharCode(...fullChunk);
+      remaining -= TEXT_CHUNK_SIZE;
+    }
+    if (remaining > 0) {
+      const tail: number[] = new Array<number>(remaining);
+      for (let i: number = 0; i < remaining; ++i, p += 2)
+        tail[i] = bytes[p]! | (bytes[p + 1]! << 8);
+      result += String.fromCharCode(...tail);
+    }
     return result;
   }
   function binary(): ArrayBuffer | ArrayBufferView {
@@ -27,8 +72,8 @@ export function decode(bytes: Uint8Array): unknown {
     const size: number = count();
     function buffer(width: number): ArrayBuffer {
       const start: number = take(size * width);
-      const copy: Uint8Array<ArrayBuffer> = new Uint8Array(bytes.subarray(start, offset));
-      if (width !== 1 && new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1)
+      const copy: Uint8Array<ArrayBuffer> = bytes.slice(start, offset);
+      if (width !== 1 && !IS_LITTLE_ENDIAN)
         for (let i: number = 0; i < copy.length; i += width)
           copy.subarray(i, i + width).reverse();
       return copy.buffer;
@@ -57,12 +102,18 @@ export function decode(bytes: Uint8Array): unknown {
     }
   }
   function read(): unknown {
-    switch (view.getUint8(take(1))) {
+    if (offset >= bytes.length) throw new RangeError("Truncated compiler data");
+    switch (bytes[offset++]!) {
       case 1: return undefined;
       case 2: return null;
       case 3: return false;
       case 4: return true;
-      case 5: return view.getFloat64(take(8), true);
+      case 5: {
+        if (offset + 8 > bytes.length) throw new RangeError("Truncated compiler data");
+        const number: number = view.getFloat64(offset, true);
+        offset += 8;
+        return number;
+      }
       case 6: return text();
       case 7: {
         const values: unknown[] = new Array(count());
@@ -79,9 +130,19 @@ export function decode(bytes: Uint8Array): unknown {
         return map;
       }
       case 10: {
-        const record: Record<string, unknown> = Object.create(null);
+        const record: Record<string, unknown> = {};
         const size: number = count();
-        for (let i: number = 0; i < size; ++i) record[text()] = read();
+        for (let i: number = 0; i < size; ++i) {
+          const key: string = text();
+          const val: unknown = read();
+          if (key === "__proto__") {
+            Object.defineProperty(record, key, {
+              value: val, writable: true, enumerable: true, configurable: true,
+            });
+          } else {
+            record[key] = val;
+          }
+        }
         return record;
       }
       case 11: return BigInt(text());

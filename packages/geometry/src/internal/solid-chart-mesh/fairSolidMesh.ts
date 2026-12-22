@@ -7,11 +7,15 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import type { IFairSolidMeshCellsEntryItem } from "./IFairSolidMeshCellsEntryItem";
-
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
 const searchShortestPaths = AutoMovieGeometryShortestPathOperations.searchShortestPaths;
+
+function nextPow2(value: number): number {
+  let size: number = 16;
+  while (size < value) size <<= 1;
+  return size;
+}
 
 export function fairSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -20,78 +24,133 @@ export function fairSolidMesh(
   const count: number = mesh.positions.length / 3;
   if (regions.length === 0) return { success: true, value: 0 };
   let radius: number = 0;
-  for (const region of regions) {
-    if (
-      region.vertices.length === 0 ||
-      region.vertices.some((v: number): boolean => v < 0 || v >= count) ||
-      region.radius <= 0
-    )
+  let totalSources: number = 0;
+  for (let ri: number = 0; ri < regions.length; ++ri) {
+    const region = regions[ri]!;
+    const vLen: number = region.vertices.length;
+    if (vLen === 0 || region.radius <= 0)
       return refuseGeometry(
         "mesh",
         `fairAutoMovieSolidMesh: a region of radius ${region.radius} has no sources, a source that is no vertex, or no positive radius`,
         { path: "regions", value: region },
       );
-    radius = Math.max(radius, region.radius);
+    for (let vi: number = 0; vi < vLen; ++vi) {
+      const v: number = region.vertices[vi]!;
+      if (v < 0 || v >= count)
+        return refuseGeometry(
+          "mesh",
+          `fairAutoMovieSolidMesh: a region of radius ${region.radius} has no sources, a source that is no vertex, or no positive radius`,
+          { path: "regions", value: region },
+        );
+    }
+    if (region.radius > radius) radius = region.radius;
+    totalSources += vLen;
   }
 
-  // Only vertices within a generous ball of some source matter: a path shorter than the radius stays inside the ball of that radius, and
-  // the two fixed rings lie within two edges more, which the ball's margin of three radii covers on any mesh whose edges near a region
-  // are shorter than a radius. The sources are hashed in cells as wide as the largest reach, so each vertex reads 27 cells. The cells
-  // key their integer coordinates in nested numeric maps, never strings: integer keys compare exactly, and vertex positions are read
-  // in place instead of being copied into tuples.
+  const meshPos: number[] = mesh.positions;
+  const hashF64: Float64Array = new Float64Array(3);
+  const hashU32: Uint32Array = new Uint32Array(hashF64.buffer);
+  function hashTriple(a: number, b: number, c: number): number {
+    hashF64[0] = a === 0 ? 0 : a;
+    hashF64[1] = b === 0 ? 0 : b;
+    hashF64[2] = c === 0 ? 0 : c;
+    let h: number = Math.imul(hashU32[0]! ^ hashU32[1]!, 0x9e3779b1);
+    h = Math.imul(h ^ hashU32[2]! ^ hashU32[3]!, 0x85ebca6b);
+    h = Math.imul(h ^ hashU32[4]! ^ hashU32[5]!, 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+
+  // Only vertices within a generous ball of some source matter: a path shorter
+  // than the radius stays inside the ball of that radius, and the two fixed
+  // rings lie within two edges more, which three radii covers. Hash the
+  // sources into a flat call-local open-addressing integer-cell table.
   const cell: number = 3 * radius;
-  type ICellRows = Map<
-    number,
-    Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
-  >;
-  const cells: ICellRows = new Map();
-  for (const region of regions)
-    for (const v of region.vertices) {
-      const p: [number, number, number] = [
-        mesh.positions[3 * v]!,
-        mesh.positions[3 * v + 1]!,
-        mesh.positions[3 * v + 2]!,
-      ];
-      const cx: number = Math.floor(p[0] / cell);
-      const cy: number = Math.floor(p[1] / cell);
-      const cz: number = Math.floor(p[2] / cell);
-      let row:
-        | Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
-        | undefined = cells.get(cx);
-      if (row === undefined) cells.set(cx, (row = new Map()));
-      let slab: Map<number, IFairSolidMeshCellsEntryItem[]> | undefined =
-        row.get(cy);
-      if (slab === undefined) row.set(cy, (slab = new Map()));
-      const entry: IFairSolidMeshCellsEntryItem[] = slab.get(cz) ?? [];
-      if (entry.length === 0) slab.set(cz, entry);
-      entry.push({ p, reach: 3 * region.radius });
+  const cellTableSize: number = nextPow2(Math.max(16, totalSources * 2));
+  const cellMask: number = cellTableSize - 1;
+  const cellHead: Int32Array = new Int32Array(cellTableSize).fill(-1);
+  const cellKeyX: Float64Array = new Float64Array(cellTableSize);
+  const cellKeyY: Float64Array = new Float64Array(cellTableSize);
+  const cellKeyZ: Float64Array = new Float64Array(cellTableSize);
+  const srcX: Float64Array = new Float64Array(totalSources);
+  const srcY: Float64Array = new Float64Array(totalSources);
+  const srcZ: Float64Array = new Float64Array(totalSources);
+  const srcReach2: Float64Array = new Float64Array(totalSources);
+  const srcNext: Int32Array = new Int32Array(totalSources).fill(-1);
+  let srcWrite: number = 0;
+
+  for (let ri: number = 0; ri < regions.length; ++ri) {
+    const region = regions[ri]!;
+    const reach: number = 3 * region.radius;
+    const reach2: number = reach * reach;
+    const verts: readonly number[] = region.vertices;
+    for (let vi: number = 0; vi < verts.length; ++vi) {
+      const v: number = verts[vi]!;
+      const off: number = 3 * v;
+      const px: number = meshPos[off]!;
+      const py: number = meshPos[off + 1]!;
+      const pz: number = meshPos[off + 2]!;
+      const cx: number = Math.floor(px / cell) + 0;
+      const cy: number = Math.floor(py / cell) + 0;
+      const cz: number = Math.floor(pz / cell) + 0;
+      let slot: number = hashTriple(cx, cy, cz) & cellMask;
+      for (;;) {
+        const head: number = cellHead[slot]!;
+        if (head === -1) {
+          cellKeyX[slot] = cx;
+          cellKeyY[slot] = cy;
+          cellKeyZ[slot] = cz;
+          break;
+        }
+        if (
+          cellKeyX[slot] === cx &&
+          cellKeyY[slot] === cy &&
+          cellKeyZ[slot] === cz
+        )
+          break;
+        slot = (slot + 1) & cellMask;
+      }
+      const idx: number = srcWrite++;
+      srcX[idx] = px;
+      srcY[idx] = py;
+      srcZ[idx] = pz;
+      srcReach2[idx] = reach2;
+      srcNext[idx] = cellHead[slot]!;
+      cellHead[slot] = idx;
     }
+  }
+
   function near(v: number): boolean {
-    const x: number = mesh.positions[3 * v]!;
-    const y: number = mesh.positions[3 * v + 1]!;
-    const z: number = mesh.positions[3 * v + 2]!;
-    const cx: number = Math.floor(x / cell);
-    const cy: number = Math.floor(y / cell);
-    const cz: number = Math.floor(z / cell);
+    const off: number = 3 * v;
+    const x: number = meshPos[off]!;
+    const y: number = meshPos[off + 1]!;
+    const z: number = meshPos[off + 2]!;
+    const cx: number = Math.floor(x / cell) + 0;
+    const cy: number = Math.floor(y / cell) + 0;
+    const cz: number = Math.floor(z / cell) + 0;
     for (let i: number = -1; i <= 1; ++i) {
-      const row:
-        | Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
-        | undefined = cells.get(cx + i);
-      if (row === undefined) continue;
+      const kx: number = cx + i + 0;
       for (let j: number = -1; j <= 1; ++j) {
-        const slab: Map<number, IFairSolidMeshCellsEntryItem[]> | undefined =
-          row.get(cy + j);
-        if (slab === undefined) continue;
+        const ky: number = cy + j + 0;
         for (let k: number = -1; k <= 1; ++k) {
-          const entry: IFairSolidMeshCellsEntryItem[] | undefined = slab.get(
-            cz + k,
-          );
-          if (entry === undefined) continue;
-          for (const s of entry) {
-            const dx: number = x - s.p[0]!;
-            const dy: number = y - s.p[1]!;
-            const dz: number = z - s.p[2]!;
-            if (dx * dx + dy * dy + dz * dz < s.reach * s.reach) return true;
+          const kz: number = cz + k + 0;
+          let slot: number = hashTriple(kx, ky, kz) & cellMask;
+          for (;;) {
+            const head: number = cellHead[slot]!;
+            if (head === -1) break;
+            if (
+              cellKeyX[slot] === kx &&
+              cellKeyY[slot] === ky &&
+              cellKeyZ[slot] === kz
+            ) {
+              for (let s: number = head; s !== -1; s = srcNext[s]!) {
+                const dx: number = x - srcX[s]!;
+                const dy: number = y - srcY[s]!;
+                const dz: number = z - srcZ[s]!;
+                if (dx * dx + dy * dy + dz * dz < srcReach2[s]!) return true;
+              }
+              break;
+            }
+            slot = (slot + 1) & cellMask;
           }
         }
       }
@@ -99,42 +158,119 @@ export function fairSolidMesh(
     return false;
   }
 
-  // Coincident vertices read as one: each near vertex's representative is the first near vertex at its exact position. Representatives
-  // are read through dense typed arrays indexed by vertex, so the scans over every vertex and every triangle corner stay numeric.
+  // Coincident vertices read as one: each near vertex's representative is the
+  // first near vertex at its exact position, indexed by a flat open-addressing
+  // binary64 triple table with a flat Int32Array member list.
   const representative: Int32Array = new Int32Array(count).fill(-1);
-  const members: Map<number, number[]> = new Map();
-  const byPosition: Map<number, Map<number, Map<number, number>>> = new Map();
-  for (let v: number = 0; v < count; ++v) {
-    if (!near(v)) continue;
-    const x: number = mesh.positions[3 * v]!;
-    const y: number = mesh.positions[3 * v + 1]!;
-    const z: number = mesh.positions[3 * v + 2]!;
-    let column: Map<number, Map<number, number>> | undefined =
-      byPosition.get(x);
-    if (column === undefined) byPosition.set(x, (column = new Map()));
-    let depth: Map<number, number> | undefined = column.get(y);
-    if (depth === undefined) column.set(y, (depth = new Map()));
-    const first: number | undefined = depth.get(z);
-    const r: number = first ?? v;
-    if (first === undefined) {
-      depth.set(z, v);
-      members.set(v, []);
+  const memberHead: Int32Array = new Int32Array(count).fill(-1);
+  const memberNext: Int32Array = new Int32Array(count).fill(-1);
+
+  let posCap: number = Math.max(16, Math.min(count, totalSources * 8));
+  let posTableSize: number = nextPow2(posCap * 2);
+  let posMask: number = posTableSize - 1;
+  let posTable: Int32Array = new Int32Array(posTableSize).fill(-1);
+  let posX: Float64Array = new Float64Array(posCap);
+  let posY: Float64Array = new Float64Array(posCap);
+  let posZ: Float64Array = new Float64Array(posCap);
+  let posRep: Int32Array = new Int32Array(posCap);
+  let posUnique: number = 0;
+
+  function growPosTable(): void {
+    posCap *= 2;
+    const nextX: Float64Array = new Float64Array(posCap);
+    const nextY: Float64Array = new Float64Array(posCap);
+    const nextZ: Float64Array = new Float64Array(posCap);
+    const nextRep: Int32Array = new Int32Array(posCap);
+    nextX.set(posX);
+    nextY.set(posY);
+    nextZ.set(posZ);
+    nextRep.set(posRep);
+    posX = nextX;
+    posY = nextY;
+    posZ = nextZ;
+    posRep = nextRep;
+    posTableSize = nextPow2(posCap * 2);
+    posMask = posTableSize - 1;
+    posTable = new Int32Array(posTableSize).fill(-1);
+    for (let u: number = 0; u < posUnique; ++u) {
+      let slot: number = hashTriple(posX[u]!, posY[u]!, posZ[u]!) & posMask;
+      while (posTable[slot] !== -1) slot = (slot + 1) & posMask;
+      posTable[slot] = u;
     }
-    representative[v] = r;
-    members.get(r)!.push(v);
   }
 
-  // Each representative's neighbours along the edges of the triangles whose three vertices are near, kept in first-met order.
-  const neighbours: Map<number, number[]> = new Map();
-  function link(p: number, q: number): void {
-    let list: number[] | undefined = neighbours.get(p);
-    if (list === undefined) neighbours.set(p, (list = []));
-    if (!list.includes(q)) list.push(q);
+  for (let v: number = 0; v < count; ++v) {
+    if (!near(v)) continue;
+    const off: number = 3 * v;
+    const x: number = meshPos[off]!;
+    const y: number = meshPos[off + 1]!;
+    const z: number = meshPos[off + 2]!;
+    if (posUnique === posCap || posUnique * 2 >= posTableSize) growPosTable();
+    let slot: number = hashTriple(x, y, z) & posMask;
+    let rep: number = v;
+    for (;;) {
+      const existing: number = posTable[slot]!;
+      if (existing === -1) {
+        const u: number = posUnique++;
+        posX[u] = x;
+        posY[u] = y;
+        posZ[u] = z;
+        posRep[u] = v;
+        posTable[slot] = u;
+        break;
+      }
+      if (posX[existing] === x && posY[existing] === y && posZ[existing] === z) {
+        rep = posRep[existing]!;
+        break;
+      }
+      slot = (slot + 1) & posMask;
+    }
+    representative[v] = rep;
+    memberNext[v] = memberHead[rep]!;
+    memberHead[rep] = v;
   }
-  for (let t: number = 0; t < mesh.indices.length; t += 3) {
-    const a: number = representative[mesh.indices[t]!]!;
-    const b: number = representative[mesh.indices[t + 1]!]!;
-    const c: number = representative[mesh.indices[t + 2]!]!;
+
+  // Each representative's neighbours along the edges of the triangles whose
+  // three vertices are near, kept in first-met order via flat typed arrays.
+  const nbrHead: Int32Array = new Int32Array(count).fill(-1);
+  const nbrTail: Int32Array = new Int32Array(count).fill(-1);
+  const nbrDeg: Int32Array = new Int32Array(count);
+  let nbrCap: number = Math.max(32, posUnique * 8);
+  let nbrTo: Int32Array = new Int32Array(nbrCap);
+  let nbrNext: Int32Array = new Int32Array(nbrCap);
+  let nbrCount: number = 0;
+
+  function link(p: number, q: number): void {
+    for (let e: number = nbrHead[p]!; e !== -1; e = nbrNext[e]!)
+      if (nbrTo[e] === q) return;
+    if (nbrCount === nbrCap) {
+      nbrCap *= 2;
+      const nextTo: Int32Array = new Int32Array(nbrCap);
+      const nextN: Int32Array = new Int32Array(nbrCap);
+      nextTo.set(nbrTo);
+      nextN.set(nbrNext);
+      nbrTo = nextTo;
+      nbrNext = nextN;
+    }
+    const e: number = nbrCount++;
+    nbrTo[e] = q;
+    nbrNext[e] = -1;
+    const tail: number = nbrTail[p]!;
+    if (tail === -1) {
+      nbrHead[p] = e;
+      nbrTail[p] = e;
+    } else {
+      nbrNext[tail] = e;
+      nbrTail[p] = e;
+    }
+    nbrDeg[p] = nbrDeg[p]! + 1;
+  }
+
+  const meshIndices: number[] = mesh.indices;
+  for (let t: number = 0; t < meshIndices.length; t += 3) {
+    const a: number = representative[meshIndices[t]!]!;
+    const b: number = representative[meshIndices[t + 1]!]!;
+    const c: number = representative[meshIndices[t + 2]!]!;
     if (a < 0 || b < 0 || c < 0) continue;
     if (a === b || b === c || c === a) continue;
     link(a, b);
@@ -144,19 +280,13 @@ export function fairSolidMesh(
     link(c, a);
     link(a, c);
   }
-  function length(p: number, q: number): number {
-    return Math.hypot(
-      mesh.positions[3 * p]! - mesh.positions[3 * q]!,
-      mesh.positions[3 * p + 1]! - mesh.positions[3 * q + 1]!,
-      mesh.positions[3 * p + 2]! - mesh.positions[3 * q + 2]!,
-    );
-  }
 
   // Each region along the edges from all its sources at once.
   const freeList: number[] = [];
   const inFree: Uint8Array = new Uint8Array(count);
   const distances: Float64Array<ArrayBuffer> = new Float64Array(count);
-  for (const region of regions)
+  for (let ri: number = 0; ri < regions.length; ++ri) {
+    const region = regions[ri]!;
     searchShortestPaths({
       count,
       distances,
@@ -170,7 +300,18 @@ export function fairSolidMesh(
         v: number,
         offer: (other: number, length: number) => void,
       ): void => {
-        for (const w of neighbours.get(v) ?? []) offer(w, length(v, w));
+        const vp: number = 3 * v;
+        const vx: number = meshPos[vp]!;
+        const vy: number = meshPos[vp + 1]!;
+        const vz: number = meshPos[vp + 2]!;
+        for (let e: number = nbrHead[v]!; e !== -1; e = nbrNext[e]!) {
+          const w: number = nbrTo[e]!;
+          const wp: number = 3 * w;
+          offer(
+            w,
+            Math.hypot(vx - meshPos[wp]!, vy - meshPos[wp + 1]!, vz - meshPos[wp + 2]!),
+          );
+        }
       },
       limit: region.radius,
       settled: (v: number): void => {
@@ -179,35 +320,43 @@ export function fairSolidMesh(
         freeList.push(v);
       },
     });
-
-  // The two fixed rings: the first holds the fill's position at its rim, the second, with the first, its tangent plane there.
-  // Membership is stamped in dense byte arrays; each ring keeps the order its vertices are first met in.
-  function ring(
-    inside: readonly number[],
-    within: (w: number) => boolean,
-  ): number[] {
-    const out: number[] = [];
-    const outMark: Uint8Array = new Uint8Array(count);
-    for (const v of inside)
-      for (const w of neighbours.get(v) ?? [])
-        if (!within(w) && !outMark[w]) {
-          outMark[w] = 1;
-          out.push(w);
-        }
-    return out;
   }
+
+  // The two fixed rings: the first holds the fill's position at its rim, the
+  // second, with the first, its tangent plane there.
   const inFirst: Uint8Array = new Uint8Array(count);
-  const first: number[] = ring(freeList, (w: number): boolean => !!inFree[w]);
-  for (const v of first) inFirst[v] = 1;
-  const inRows = (w: number): boolean => !!inFree[w] || !!inFirst[w];
-  const rows: number[] = [...freeList, ...first];
-  const second: number[] = ring(rows, inRows);
-  if (
-    second.length === 0 ||
-    rows.some(
-      (v: number): boolean => !neighbours.has(v),
-    )
-  )
+  const first: number[] = [];
+  for (let i: number = 0; i < freeList.length; ++i) {
+    const v: number = freeList[i]!;
+    for (let e: number = nbrHead[v]!; e !== -1; e = nbrNext[e]!) {
+      const w: number = nbrTo[e]!;
+      if (inFree[w] === 0 && inFirst[w] === 0) {
+        inFirst[w] = 1;
+        first.push(w);
+      }
+    }
+  }
+  const nFree: number = freeList.length;
+  const nRows: number = nFree + first.length;
+  const inSecond: Uint8Array = new Uint8Array(count);
+  const second: number[] = [];
+  for (let i: number = 0; i < nRows; ++i) {
+    const v: number = i < nFree ? freeList[i]! : first[i - nFree]!;
+    if (nbrHead[v] === -1)
+      return refuseGeometry(
+        "mesh",
+        "fairAutoMovieSolidMesh: a region covers its whole component, so no rim holds it",
+        { path: "regions", value: regions },
+      );
+    for (let e: number = nbrHead[v]!; e !== -1; e = nbrNext[e]!) {
+      const w: number = nbrTo[e]!;
+      if (inFree[w] === 0 && inFirst[w] === 0 && inSecond[w] === 0) {
+        inSecond[w] = 1;
+        second.push(w);
+      }
+    }
+  }
+  if (second.length === 0)
     return refuseGeometry(
       "mesh",
       "fairAutoMovieSolidMesh: a region covers its whole component, so no rim holds it",
@@ -215,20 +364,30 @@ export function fairSolidMesh(
     );
 
   // Dense local numbering: the regions' vertices first, then the first ring, then the second.
-  const order: number[] = [...rows, ...second];
+  const nLocal: number = nRows + second.length;
+  const order: Int32Array = new Int32Array(nLocal);
   const index: Int32Array = new Int32Array(count).fill(-1);
-  order.forEach((v: number, i: number): void => {
+  for (let i: number = 0; i < nFree; ++i) {
+    const v: number = freeList[i]!;
+    order[i] = v;
     index[v] = i;
-  });
-  const nFree: number = freeList.length;
-  const nRows: number = nFree + first.length;
-  const nLocal: number = order.length;
+  }
+  for (let i: number = 0; i < first.length; ++i) {
+    const v: number = first[i]!;
+    order[nFree + i] = v;
+    index[v] = nFree + i;
+  }
+  for (let i: number = 0; i < second.length; ++i) {
+    const v: number = second[i]!;
+    order[nRows + i] = v;
+    index[v] = nRows + i;
+  }
 
-  // The umbrella's rows at the regions and their first ring: each vertex's neighbours along the mesh's edges, all weighted one.
+  // The umbrella's rows at the regions and their first ring.
   const start: Int32Array = new Int32Array(nRows + 1);
   let size: number = 0;
   for (let i: number = 0; i < nRows; ++i) {
-    size += neighbours.get(order[i]!)!.length;
+    size += nbrDeg[order[i]!]!;
     if (size > 0x7fffffff)
       return refuseGeometry("mesh", "fairing adjacency exceeds signed 32-bit row offsets");
     start[i + 1] = size;
@@ -236,91 +395,118 @@ export function fairSolidMesh(
   const column: Int32Array = new Int32Array(size);
   for (let i: number = 0; i < nRows; ++i) {
     let offset: number = start[i]!;
-    for (const w of neighbours.get(order[i]!)!) column[offset++] = index[w]!;
+    for (let e: number = nbrHead[order[i]!]!; e !== -1; e = nbrNext[e]!)
+      column[offset++] = index[nbrTo[e]!]!;
   }
 
-  // The energy's operator on a displacement zero off the regions, `U^T U` at their vertices with `U` read at the rows, and its
-  // diagonal for a Jacobi preconditioner: the valence squared plus one for every neighbour that is a row.
+  // The energy's operator `U^T U` and its Jacobi diagonal preconditioner.
   const z: Float64Array = new Float64Array(nLocal);
-  function umbrella(x: Float64Array, i: number): number {
-    let sum: number = -(start[i + 1]! - start[i]!) * x[i]!;
-    for (let k: number = start[i]!; k < start[i + 1]!; ++k)
-      sum += x[column[k]!]!;
-    return sum;
-  }
   function apply(x: Float64Array, out: Float64Array): void {
-    for (let k: number = 0; k < nRows; ++k) z[k] = umbrella(x, k);
-    for (let i: number = 0; i < nFree; ++i) out[i] = umbrella(z, i);
+    for (let i: number = 0; i < nRows; ++i) {
+      const s0: number = start[i]!;
+      const s1: number = start[i + 1]!;
+      let sum: number = -(s1 - s0) * x[i]!;
+      for (let k: number = s0; k < s1; ++k) sum += x[column[k]!]!;
+      z[i] = sum;
+    }
+    for (let i: number = 0; i < nFree; ++i) {
+      const s0: number = start[i]!;
+      const s1: number = start[i + 1]!;
+      let sum: number = -(s1 - s0) * z[i]!;
+      for (let k: number = s0; k < s1; ++k) sum += z[column[k]!]!;
+      out[i] = sum;
+    }
   }
   const diagonal: Float64Array = new Float64Array(nFree);
   for (let i: number = 0; i < nFree; ++i) {
-    let d: number = (start[i + 1]! - start[i]!) ** 2;
-    for (let k: number = start[i]!; k < start[i + 1]!; ++k)
-      if (column[k]! < nRows) d += 1;
-    diagonal[i] = d;
+    const s0: number = start[i]!;
+    const s1: number = start[i + 1]!;
+    let diag: number = (s1 - s0) * (s1 - s0);
+    for (let k: number = s0; k < s1; ++k)
+      if (column[k]! < nRows) diag += 1;
+    diagonal[i] = diag;
   }
 
-  // Preconditioned conjugate gradients per coordinate on the displacement, from none, to a residual a ten-billionth of the first.
-  const positions: Float64Array[] = [
+  // Preconditioned conjugate gradients per coordinate on the displacement,
+  // from none, to a residual a ten-billionth of the first.
+  const posAxes: readonly [Float64Array, Float64Array, Float64Array] = [
     new Float64Array(nLocal),
     new Float64Array(nLocal),
     new Float64Array(nLocal),
   ];
+  const pxArr: Float64Array = posAxes[0];
+  const pyArr: Float64Array = posAxes[1];
+  const pzArr: Float64Array = posAxes[2];
   for (let i: number = 0; i < nLocal; ++i) {
-    const v: number = order[i]!;
-    positions[0]![i] = mesh.positions[3 * v]!;
-    positions[1]![i] = mesh.positions[3 * v + 1]!;
-    positions[2]![i] = mesh.positions[3 * v + 2]!;
+    const off: number = 3 * order[i]!;
+    pxArr[i] = meshPos[off]!;
+    pyArr[i] = meshPos[off + 1]!;
+    pzArr[i] = meshPos[off + 2]!;
   }
+  // `full[nFree .. nLocal - 1]` stays zero across all iterations.
   const full: Float64Array = new Float64Array(nLocal);
   const gradient: Float64Array = new Float64Array(nLocal);
-  const [r, s, p, q, d]: Float64Array[] = Array.from(
-    { length: 5 },
-    (): Float64Array => new Float64Array(nFree),
-  );
-  function dot(a: Float64Array, b: Float64Array): number {
-    let sum: number = 0;
-    for (let i: number = 0; i < nFree; ++i) sum += a[i]! * b[i]!;
-    return sum;
-  }
-  for (const x of positions) {
+  const r: Float64Array = new Float64Array(nFree);
+  const s: Float64Array = new Float64Array(nFree);
+  const p: Float64Array = new Float64Array(nFree);
+  const q: Float64Array = new Float64Array(nFree);
+  const d: Float64Array = new Float64Array(nFree);
+  const maxIter: number = Math.max(50, nFree);
+
+  for (let axis: number = 0; axis < 3; ++axis) {
+    const x: Float64Array = posAxes[axis]!;
     apply(x, gradient);
     d.fill(0);
+    let rs: number = 0;
+    let rr: number = 0;
     for (let i: number = 0; i < nFree; ++i) {
-      r[i] = -gradient[i]!;
-      s[i] = r[i]! / diagonal[i]!;
-      p[i] = s[i]!;
+      const ri: number = -gradient[i]!;
+      const si: number = ri / diagonal[i]!;
+      r[i] = ri;
+      s[i] = si;
+      p[i] = si;
+      rs += ri * si;
+      rr += ri * ri;
     }
-    let rs: number = dot(r, s);
-    const goal: number = dot(r, r) * 1e-20;
-    for (
-      let iteration: number = 0;
-      iteration < Math.max(50, nFree) && dot(r, r) > goal;
-      ++iteration
-    ) {
-      full.fill(0);
+    const goal: number = rr * 1e-20;
+    for (let iteration: number = 0; iteration < maxIter && rr > goal; ++iteration) {
       full.set(p);
       apply(full, q);
-      const pq: number = dot(p, q);
+      let pq: number = 0;
+      for (let i: number = 0; i < nFree; ++i) pq += p[i]! * q[i]!;
       if (pq <= 0) break;
       const alpha: number = rs / pq;
+      let next: number = 0;
+      rr = 0;
       for (let i: number = 0; i < nFree; ++i) {
-        d[i] = d[i]! + alpha * p[i]!;
-        r[i] = r[i]! - alpha * q[i]!;
-        s[i] = r[i]! / diagonal[i]!;
+        const pi: number = p[i]!;
+        const ri: number = r[i]! - alpha * q[i]!;
+        const si: number = ri / diagonal[i]!;
+        d[i] = d[i]! + alpha * pi;
+        r[i] = ri;
+        s[i] = si;
+        next += ri * si;
+        rr += ri * ri;
       }
-      const next: number = dot(r, s);
+      const beta: number = next / rs;
       for (let i: number = 0; i < nFree; ++i)
-        p[i] = s[i]! + (next / rs) * p[i]!;
+        p[i] = s[i]! + beta * p[i]!;
       rs = next;
     }
     for (let i: number = 0; i < nFree; ++i) x[i] = x[i]! + d[i]!;
   }
 
   // Every coincident member of a moved representative takes its new position.
-  for (let i: number = 0; i < nFree; ++i)
-    for (const m of members.get(order[i]!)!)
-      for (let axis: number = 0; axis < 3; ++axis)
-        mesh.positions[3 * m + axis] = positions[axis]![i]!;
+  for (let i: number = 0; i < nFree; ++i) {
+    const nx: number = pxArr[i]!;
+    const ny: number = pyArr[i]!;
+    const nz: number = pzArr[i]!;
+    for (let m: number = memberHead[order[i]!]!; m !== -1; m = memberNext[m]!) {
+      const off: number = 3 * m;
+      meshPos[off] = nx;
+      meshPos[off + 1] = ny;
+      meshPos[off + 2] = nz;
+    }
+  }
   return { success: true, value: nFree };
 }

@@ -98,7 +98,8 @@ export function prepareHumanEyelashes(
       lash: IAutoMovieHumanEyelash,
       diagnostics: IHumanLashDiagnostic[],
     ): IHumanLashSet | undefined => {
-      if (!(lash.length >= 0 && lash.length <= 15)) {
+      const validLength: boolean = lash.length >= 0 && lash.length <= 15;
+      if (!validLength) {
         diagnostics.push({
           side,
           row: null,

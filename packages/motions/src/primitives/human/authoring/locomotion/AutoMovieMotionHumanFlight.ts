@@ -83,11 +83,9 @@ export namespace AutoMovieMotionHumanFlight {
    * @returns The push declaration, which emits `takeoff` as the last foot leaves.
    */
   export function takeoff<Instant extends string>(
-    props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
+    props: IAutoMovieMotionHumanPartFlightTakeoff<Instant>["props"],
   ): IAutoMovieMotionHumanPartFlightTakeoff<Instant> {
-    if (props.depth !== undefined) return { type: "flightTakeoff", props };
-    const maximum = (props.feet ?? "both") === "both" ? 130 : 70;
-    return { type: "flightTakeoff", props: { ...props, stroke: { preferred: 70, maximum } } };
+    return { type: "flightTakeoff", props };
   }
 
   /**

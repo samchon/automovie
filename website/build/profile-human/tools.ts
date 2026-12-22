@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { origin, profileEntityLocation } from "../profile-entities/plan";
-import { held, humanPlan, type IProfileHumanPlan, inHand, modelSolids, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
+import { held, humanPlan, type IProfileHumanPlan, inHand, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
 
 /** A hand tool placed at working height so pickUp enters with a working wrist. */
 function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
@@ -33,24 +33,6 @@ function trigger(name: string): IAutoMovieMotionPerformance.IProp {
     { ...site("pad", "button", { x: 0, y: 0.03, z: 0.018 }), rides: "slide" },
     site("tip", "socket", { x: 0, y: 0.055, z: 0.14 }),
   ], "a", [{ id: "slide", axis: { x: 1, y: 0, z: 0 }, travel: 0.002 }]);
-}
-
-/** Keep the factory's shaft and bristles, with one grip at each hand's height. */
-function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
-  const model = ArchetypeRegistry.build("createBroom", {
-    length: 1.38,
-    width: 0.28,
-    shaftDiameter: 0.024,
-    mass: 0.65,
-  });
-  const shaftSite = model.affordances.find(({ id }) => id === "shaft");
-  const shapes = modelSolids(model.declaration);
-  if (!shaftSite || !shapes.length) throw new Error("The broom needs its shaft and physical geometry");
-  const grips: IAutoMovieAffordance[] = [1.17, 0.93].map((y, i) => ({
-    ...shaftSite, id: i === 0 ? "upper" : "lower", grip: "power", length: 0.12,
-    frame: { ...shaftSite.frame, translation: { x: 0, y, z: 0 } },
-  }));
-  return rigProp("broom", frame, [...model.affordances, ...grips], shapes);
 }
 
 /** Local turns about the vessel axis or the fastener axis. */
@@ -126,12 +108,28 @@ export function tools(cases: HumanCases): void {
       site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
     ], [shaft(-0.07, 0.07, 0.015)]),
   ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45 })]);
-  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
+  const broomAt = {
+    position: { x: -0.44, y: 0.08, z: 0.36 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-18),
+  };
+  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: origin };
   stage(cases, act("sweep", {
-    ...floor, frame: sweep, far: pose(0, 0, 0.03), tool: "broom", leftGrip: "upper", rightGrip: "lower",
-  }), () => [broom(sweep.transform)], [
-    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0, reach: 0.45 }),
-    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0, reach: 0.45 }),
+    ...floor,
+    frame: sweep,
+    ready: broomAt,
+    far: { ...broomAt, position: { ...broomAt.position, x: broomAt.position.x + 0.03 } },
+    recovered: broomAt,
+    tool: "broom",
+    leftGrip: "upperGrip",
+    rightGrip: "lowerGrip",
+  }), () => [stock("broom", "createBroom", broomAt, {
+    length: 1.9,
+    width: 0.28,
+    shaftDiameter: 0.024,
+    mass: 0.65,
+  })], [
+    act("pickUp", { prop: "broom", hand: "left", handle: "upperGrip", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "broom", hand: "right", handle: "lowerGrip", lift: 0, reach: 0.45 }),
   ]);
 }
 

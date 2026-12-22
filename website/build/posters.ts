@@ -48,7 +48,7 @@ async function main(): Promise<void> {
           .readdirSync(folder)
           .filter((file: string): boolean => file.endsWith(".svg"))
           .map((file: string): string => file.slice(0, -4))
-          .sort();
+          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
   if (ids.length === 0) throw new Error(`No baked ${kind} stills were selected`);
   const cells: string = ids
     .map(

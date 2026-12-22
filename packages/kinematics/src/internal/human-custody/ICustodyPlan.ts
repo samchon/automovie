@@ -19,5 +19,7 @@ export interface ICustodyPlan {
   readonly contacts: readonly Reader.IContact[];
   readonly goals?: readonly IGoalTrack[];
   readonly arms: readonly IArmTrack[];
+  /** Contact spins already solved jointly at pickup, keyed by downstream reach stage. */
+  readonly solvedSpins?: ReadonlyMap<object, number>;
   placed(id: string, instant: Reader.IInstant): Frame | null;
 }

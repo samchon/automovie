@@ -89,12 +89,31 @@ export function createConstructionSeedsNearest(
   const py: Float64Array = grid.py;
   const pz: Float64Array = grid.pz;
   let bestIndex: number = -1;
-  let distance: number = Infinity;
+  let bestDistSq: number = Infinity;
+  let overflowed: boolean = false;
   for (let k: number = 0; k < count; k++) {
-    const d: number = Math.hypot(px[k]! - qx, py[k]! - qy, pz[k]! - qz);
-    if (d < distance) {
-      distance = d;
+    const dx: number = px[k]! - qx;
+    const dy: number = py[k]! - qy;
+    const dz: number = pz[k]! - qz;
+    const d2: number = dx * dx + dy * dy + dz * dz;
+    if (d2 === Infinity || (d2 === 0 && (dx !== 0 || dy !== 0 || dz !== 0))) {
+      overflowed = true;
+      break;
+    }
+    if (d2 < bestDistSq) {
+      bestDistSq = d2;
       bestIndex = k;
+    }
+  }
+  if (overflowed) {
+    bestIndex = -1;
+    let distance: number = Infinity;
+    for (let k: number = 0; k < count; k++) {
+      const d: number = Math.hypot(px[k]! - qx, py[k]! - qy, pz[k]! - qz);
+      if (d < distance) {
+        distance = d;
+        bestIndex = k;
+      }
     }
   }
   return bestIndex < 0

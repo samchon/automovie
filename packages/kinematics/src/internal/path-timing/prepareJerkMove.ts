@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IJerkMove } from "./IJerkMove";
 import type { IJerkProfile } from "./IJerkProfile";
 import type { ITimed } from "./ITimed";
@@ -19,9 +20,8 @@ export function prepareJerkMove(
 ): ITimed<IJerkProfile> | ITimingFailure {
   const { from, to, rate, acceleration, jerk } = move;
   if (
-    ![from, to, rate, acceleration, jerk].every(Number.isFinite) ||
     rate <= 0 || acceleration <= 0 || jerk <= 0 ||
-    (duration !== undefined && (!Number.isFinite(duration) || duration < 0))
+    (duration !== undefined && duration < 0)
   ) return { success: false, type: "input", index: 0 };
   const distance: number = Math.abs(to - from);
   if (distance === 0)
@@ -44,7 +44,8 @@ export function prepareJerkMove(
       : Math.max(0, Math.sqrt(distance / acceleration + ramp * ramp / 4) - 1.5 * ramp);
   }
   const minimum: number = 2 * (2 * ramp + plateau) + cruise;
-  if (!(ramp > 0 && Number.isFinite(minimum) && Number.isFinite(distance)))
+  // Reject degenerate ramp or binary64 overflow in distance/minimum duration.
+  if (ramp <= 0 || Math3.overflowsBinary64(minimum) || Math3.overflowsBinary64(distance))
     return { success: false, type: "uncertain", index: 0 };
   if (duration !== undefined && duration < minimum)
     return { success: false, type: "timing", index: 0 };
@@ -57,15 +58,16 @@ export function prepareJerkMove(
   const peak: number = speed / (ramp + plateau);
   const slope: number = peak / ramp;
   if (
-    !(Math.abs(speed) > 0 && Math.abs(speed) <= rate) ||
-    !(Math.abs(peak) > 0 && Math.abs(peak) <= acceleration) ||
-    !(Math.abs(slope) > 0 && Math.abs(slope) <= jerk)
+    Math.abs(speed) <= 0 || Math.abs(speed) > rate ||
+    Math.abs(peak) <= 0 || Math.abs(peak) > acceleration ||
+    Math.abs(slope) <= 0 || Math.abs(slope) > jerk
   ) {
     // A rounded algebraic minimum can put a derivative one ulp over its
     // cap. Only a free clock may stretch. Recheck every cap on the result.
     if (duration === undefined && (Math.abs(speed) > rate || Math.abs(peak) > acceleration || Math.abs(slope) > jerk)) {
       const longer = minimum + minimum * Number.EPSILON;
-      if (Number.isFinite(longer) && longer > minimum)
+      // Reject binary64 overflow when nudging the minimum duration by one ulp.
+      if (!Math3.overflowsBinary64(longer) && longer > minimum)
         return prepareJerkMove({ from, to, rate, acceleration, jerk }, longer);
     }
     return { success: false, type: "uncertain", index: 0 };

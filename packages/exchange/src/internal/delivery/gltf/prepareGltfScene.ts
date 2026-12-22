@@ -55,7 +55,8 @@ export function prepareGltfScene(
     errors.push(exportError("binding", "camera", request.camera, "A staged camera",
       "The active camera is missing.", "Select a camera in this stage."));
   const ratio: number = scene.cameras.length ? Math.fround(aspect ?? 0) : 1;
-  const framed: boolean = ratio > 0 && Number.isFinite(ratio);
+  // Detect binary32 conversion overflow of the viewport aspect ratio.
+  const framed: boolean = ratio > 0 && ratio < Infinity;
   if (!framed)
     errors.push(exportError("binding", "aspectRatio", aspect ?? null, "A positive viewport aspect ratio",
       "The camera framing is ambiguous.", "Supply viewport width divided by height."));
@@ -63,12 +64,13 @@ export function prepareGltfScene(
     const before: number = errors.length;
     const near: number = Math.fround(camera.near);
     const far: number = Math.fround(camera.far);
-    if (!(near > 0 && near < far && Number.isFinite(far)))
+    // Detect binary32 conversion overflow of camera clip planes.
+    if (near <= 0 || near >= far || far === Infinity)
       errors.push(exportError("binding", "camera.clip", camera.id, "Ordered positive finite clip planes",
         "The clip planes do not survive projection precision.", "Choose distinct representable distances."));
     const yfov: number = camera.fovY * Math.PI / 180;
     const radians: number = Math.fround(yfov);
-    if (!(radians > 0 && radians < Math.PI))
+    if (radians <= 0 || radians >= Math.PI)
       errors.push(exportError("binding", "camera.fovY", camera.id, "A field of view between zero and pi",
         "The perspective projection degenerates at recipient precision.", "Choose a representable field of view."));
     if (
@@ -162,7 +164,7 @@ export function prepareGltfScene(
     let spot: IGltfLight["spot"];
     if (light.type === "spot") {
       const fraction: number | undefined = request.target.spotPenumbra;
-      if (fraction === undefined || !(fraction > 0 && fraction <= 1)) {
+      if (fraction === undefined || fraction <= 0 || fraction > 1) {
         errors.push(exportError("policy", "target.spotPenumbra", fraction ?? null,
           "A positive transition fraction at most one",
           "The source has a hard cone and the recipient requires two different angles.",
@@ -230,7 +232,8 @@ export function prepareGltfScene(
 
   function positive(value: number): boolean {
     const encoded: number = Math.fround(value);
-    return encoded > 0 && Number.isFinite(encoded);
+    // Detect binary32 conversion overflow of positive glTF scalar fields.
+    return encoded > 0 && encoded < Infinity;
   }
 
   function frame(
@@ -245,8 +248,9 @@ export function prepareGltfScene(
       transform.scale,
     );
     const q: IAutoMovieTransform["rotation"] = transform.rotation;
+    // Detect binary32 conversion overflow in the composed node matrix.
     if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6 && positive(x) && positive(y) && positive(z) &&
-      matrix.every((value: number): boolean => Number.isFinite(Math.fround(value)))) return matrix;
+      matrix.every((value: number): boolean => Math.abs(Math.fround(value)) < Infinity)) return matrix;
     errors.push(
       exportError(
         "binding",

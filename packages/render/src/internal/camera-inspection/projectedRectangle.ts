@@ -16,16 +16,29 @@ export function projectedRectangle(
   let minY: number = Infinity;
   let maxX: number = -Infinity;
   let maxY: number = -Infinity;
-  for (const x of [bounds.min.x, bounds.max.x])
-    for (const y of [bounds.min.y, bounds.max.y])
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        corner.set(x, y, z, 1).applyMatrix4(projection);
-        if (corner.w <= 0) return { minX: -1, minY: -1, maxX: 1, maxY: 1 };
-        minX = Math.min(minX, corner.x / corner.w);
-        minY = Math.min(minY, corner.y / corner.w);
-        maxX = Math.max(maxX, corner.x / corner.w);
-        maxY = Math.max(maxY, corner.y / corner.w);
-      }
+  const minBx: number = bounds.min.x;
+  const maxBx: number = bounds.max.x;
+  const minBy: number = bounds.min.y;
+  const maxBy: number = bounds.max.y;
+  const minBz: number = bounds.min.z;
+  const maxBz: number = bounds.max.z;
+  for (let mask: number = 0; mask < 8; ++mask) {
+    corner
+      .set(
+        (mask & 1) === 0 ? minBx : maxBx,
+        (mask & 2) === 0 ? minBy : maxBy,
+        (mask & 4) === 0 ? minBz : maxBz,
+        1,
+      )
+      .applyMatrix4(projection);
+    if (corner.w <= 0) return { minX: -1, minY: -1, maxX: 1, maxY: 1 };
+    const nx: number = corner.x / corner.w;
+    const ny: number = corner.y / corner.w;
+    if (nx < minX) minX = nx;
+    if (ny < minY) minY = ny;
+    if (nx > maxX) maxX = nx;
+    if (ny > maxY) maxY = ny;
+  }
   return clip
     ? {
         minX: MathUtils.clamp(minX, -1, 1),

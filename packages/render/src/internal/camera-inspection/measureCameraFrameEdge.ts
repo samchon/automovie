@@ -75,14 +75,17 @@ export function measureCameraFrameEdge(
   const reach: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
   for (const point of clipBox(box, near)) {
     const ndc: Vector3 = point.applyMatrix4(projection);
-    const past: number[] = [ndc.x - 1, -1 - ndc.x, -1 - ndc.y, ndc.y - 1];
-
     // A corner on the edge itself may round past it by a few ulps of its coordinate.
-    const slack: number[] = [ndc.x, ndc.x, ndc.y, ndc.y].map(
-      (value: number): number => 32 * Number.EPSILON * (1 + Math.abs(value)),
-    );
-    for (let i: number = 0; i < 4; ++i)
-      if (past[i]! > slack[i]!) reach[i] = Math.max(reach[i]!, past[i]!);
+    const slackX: number = 32 * Number.EPSILON * (1 + Math.abs(ndc.x));
+    const slackY: number = 32 * Number.EPSILON * (1 + Math.abs(ndc.y));
+    const rightPast: number = ndc.x - 1;
+    if (rightPast > slackX && rightPast > reach[0]!) reach[0] = rightPast;
+    const leftPast: number = -1 - ndc.x;
+    if (leftPast > slackX && leftPast > reach[1]!) reach[1] = leftPast;
+    const bottomPast: number = -1 - ndc.y;
+    if (bottomPast > slackY && bottomPast > reach[2]!) reach[2] = bottomPast;
+    const topPast: number = ndc.y - 1;
+    if (topPast > slackY && topPast > reach[3]!) reach[3] = topPast;
   }
   const crossings: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing[] =
     crossed.map(

@@ -73,6 +73,7 @@ export function createMedalArchetype(
       {
         id: "hold",
         kind: "handle",
+        symmetry: "none",
         at: {
           part: "ribbon",
           align: { y: "min" },

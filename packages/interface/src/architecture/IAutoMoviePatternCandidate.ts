@@ -3,11 +3,10 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 /**
  * One module a zone's own program proposes, before any clipping.
  *
- * `AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern` forms the
- * module's four corners by turning `±size / 2` by `rotationDeg` about `center`.
- * It throws on the first candidate whose id is blank or repeated in its zone.
- * It also throws on a size not above zero, or corners beyond the zone's `reach`
- * from the cell origin.
+ * Surface pattern layout forms the module's four corners by turning `±size / 2`
+ * by `rotationDeg` about `center`. It rejects the first candidate whose id is
+ * blank or repeated in its zone, a size not above zero, or corners beyond the
+ * zone's `reach` from the cell origin.
  */
 export interface IAutoMoviePatternCandidate {
   /** Stable module identity, unique inside its zone. */
@@ -32,7 +31,7 @@ export interface IAutoMoviePatternCandidate {
    * a page, so the second shows the first's image reversed. A rectangle is
    * unchanged by that flip, so the piece keeps the same footprint and instance
    * slot. Only the material across it reverses, so the flip shows only through
-   * {@link patternTextureTransforms}.
+   * the occurrence's {@link IAutoMoviePatternTextureTransform}.
    *
    * It is not the grain turned. {@link grainDeg} states the direction the grain
    * runs on the surface either way. A mirrored pair whose grain runs one way is

@@ -3,6 +3,7 @@ import type {
   IAutoMovieAffordanceArticulation,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { affordanceFollowedTravel } from "./affordanceFollowedTravel";
 import { affordanceTravelRange } from "./affordanceTravelRange";
 import { articulationChain } from "./articulationChain";
@@ -48,8 +49,13 @@ export function articulationTravel(
     const joint = path[k]!;
     value = affordanceFollowedTravel(joint.follows!, value);
     const { minimum, maximum } = affordanceTravelRange(joint);
-    if (!Number.isFinite(value) || (minimum !== null && value < minimum) ||
-        (maximum !== null && value > maximum)) return null;
+    // Detects coupling arithmetic's own overflow.
+    if (
+      overflowsBinary64(value) ||
+      (minimum !== null && value < minimum) ||
+      (maximum !== null && value > maximum)
+    )
+      return null;
   }
   return value;
 }

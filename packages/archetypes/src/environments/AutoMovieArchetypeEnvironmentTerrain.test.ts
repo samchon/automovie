@@ -378,7 +378,7 @@ describe("the trees of a wood, each its own", (): void => {
         return Math.floor(yaw / (Math.PI / 2));
       }),
     );
-    assert.deepEqual([...quarters].sort(), [0, 1, 2, 3]);
+    assert.deepEqual([...quarters].sort((a, b) => a - b), [0, 1, 2, 3]);
   });
 
   test("keeps every tree's height and trunk in its kind's bands, apart from its height and trunk", (): void => {

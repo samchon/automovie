@@ -9,4 +9,5 @@ export interface IGripWindow {
   readonly local: Frame;
   readonly start: number;
   end: number;
+  readonly supporting?: true;
 }

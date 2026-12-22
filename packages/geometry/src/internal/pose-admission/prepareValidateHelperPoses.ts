@@ -65,26 +65,17 @@ export function prepareValidateHelperPoses(
       const scale: IAutoMovieVector3 | null | undefined = pose.scale;
       if (scale !== undefined && scale !== null)
         for (const key of ["x", "y", "z"] as const)
-          if (!(Number.isFinite(scale[key]) && scale[key] > 0))
+          if (scale[key] <= 0)
             collector.push(
               "type",
               `${at}.scale.${key}`,
-              `helper "${pose.bone}" scale ${key} must be finite and above zero, but was ${scale[key]}`,
+              `helper "${pose.bone}" scale ${key} must be above zero, but was ${scale[key]}`,
               scale[key],
             );
       const slide = pose.translation;
       if (slide === undefined || slide === null) return;
       for (const key of ["x", "y", "z"] as const) {
         const value: number = slide[key];
-        if (!Number.isFinite(value)) {
-          collector.push(
-            "type",
-            `${at}.translation.${key}`,
-            `helper "${pose.bone}" slide ${key} must be finite metres, but was ${value}`,
-            value,
-          );
-          continue;
-        }
         const min: number = helper.slide?.min[key] ?? 0;
         const max: number = helper.slide?.max[key] ?? 0;
         if (value < min || value > max)
@@ -117,15 +108,6 @@ function checkAngle(
 ): void {
   const angle: number | null = pose[axis];
   if (angle === null) return;
-  if (!Number.isFinite(angle)) {
-    collector.push(
-      "type",
-      `${at}.${axis}`,
-      `helper "${pose.bone}" ${axis} must be finite degrees or null, but was ${angle}`,
-      angle,
-    );
-    return;
-  }
   if (range === null) {
     if (angle !== 0)
       collector.push(

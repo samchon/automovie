@@ -201,7 +201,15 @@ export function measureRenderMorphs(
       regions[regionOfRoot[root]!]!.push(t);
     }
 
-    const active: Set<number> = new Set(mesh.contact?.pairs.flat());
+    const active: Set<number> = new Set();
+    if (mesh.contact !== undefined) {
+      const pairs: readonly (readonly [number, number])[] = mesh.contact.pairs;
+      for (let i: number = 0; i < pairs.length; ++i) {
+        const pair: readonly [number, number] = pairs[i]!;
+        active.add(pair[0]);
+        active.add(pair[1]);
+      }
+    }
     const offset: number = regions.length + 1;
     const pieceCount: number = active.size === 0 ? offset : 2 * offset;
     const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);

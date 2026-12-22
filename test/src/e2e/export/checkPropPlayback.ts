@@ -22,7 +22,7 @@ export async function checkPropPlayback(
     files: readonly IAutoMovieExportFile[],
     keys: number[],
     probes: number[],
-    pointers: string[],
+    pointers: string[][],
   ) => Promise<number[][][]>,
 ): Promise<void> {
   const boundaries = new Set<number>([performance.interval.start, performance.interval.end]);
@@ -85,11 +85,20 @@ export async function checkPropPlayback(
   assert.ok(!delivery.value.cleanupError);
   const { files, report } = delivery.value;
   const pointers = sites.map(({ part }) => {
-    const pointer = report.outcomes.find(({ feature, source }) =>
-      feature === "geometry" && source[3] === part,
-    )?.destination?.pointer;
-    assert.ok(pointer);
-    return pointer;
+    const partIds = new Set(
+      model.parts
+        .filter((entry) => entry.id === part || entry.name === part)
+        .map((entry) => entry.id),
+    );
+    assert.ok(partIds.size > 0);
+    const group = report.outcomes
+      .filter(({ feature, source }) =>
+        feature === "geometry" && source[3] !== undefined && partIds.has(source[3]),
+      )
+      .map(({ destination }) => destination?.pointer)
+      .filter((pointer): pointer is string => pointer !== undefined);
+    assert.equal(group.length, partIds.size);
+    return group;
   });
   const actor: string = performance.actions[0]!.performer;
   // Both thirds are independent of the writer's dyadic refinement points.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { decode } from "./decode";
 import { digest } from "./digest";
 import { encode } from "./encode";
 
@@ -22,4 +23,57 @@ test("identity observes a view while retention counts the entire owner once", ()
   const data: Uint8Array = new Uint8Array([1, 2, 3, 4, 5]);
   assert.equal(digest(data.subarray(1, 3)), digest(new Uint8Array([2, 3])));
   assert.deepEqual([...encode([data.subarray(1, 3), data.subarray(2)]).owners.values()], [5]);
+});
+
+test("decode preserves lone surrogates, long strings, __proto__ own keys and typed arrays", (): void => {
+  const longText: string = "a\ud800b".repeat(2000);
+  const protoRecord: Record<string, unknown> = Object.defineProperty(
+    { z: 1, a: 2 },
+    "__proto__",
+    { value: "own-value", writable: true, enumerable: true, configurable: true },
+  );
+  const payload = {
+    lone: "\ud800",
+    longText,
+    protoRecord,
+    f32: new Float32Array([1.5, -0, NaN]),
+    f64: new Float64Array([2.5, -0, NaN]),
+  };
+  const decoded = decode(encode(payload).bytes) as typeof payload;
+  assert.equal(decoded.lone, "\ud800");
+  assert.equal(decoded.longText, longText);
+  assert.equal(Object.getPrototypeOf(decoded.protoRecord), Object.prototype);
+  assert.equal(Object.getOwnPropertyDescriptor(decoded.protoRecord, "__proto__")?.value, "own-value");
+  assert.equal(digest(decoded), digest(payload));
+});
+
+test("encode detects depth-1 and depth-2 cycles while admitting shared diamond subgraphs", (): void => {
+  const selfRef: Record<string, unknown> = { a: 1 };
+  selfRef.self = selfRef;
+  assert.throws(() => encode(selfRef), /Recursive compiler data/);
+
+  const leaf: Record<string, unknown> = { x: 2 };
+  const nestedCycle: Record<string, unknown> = { child: leaf };
+  leaf.back = nestedCycle;
+  assert.throws(() => encode(nestedCycle), /Recursive compiler data/);
+
+  const shared = { tag: "diamond", values: [1, 2, 3] };
+  const dag = { left: shared, right: shared, nested: [{ ref: shared }] };
+  assert.equal(digest(dag), digest({
+    left: { tag: "diamond", values: [1, 2, 3] },
+    right: { tag: "diamond", values: [1, 2, 3] },
+    nested: [{ ref: { tag: "diamond", values: [1, 2, 3] } }],
+  }));
+});
+
+test("decode round-trips every short string length 0..16 including lone surrogates", (): void => {
+  const samples: string[] = [];
+  for (let len: number = 0; len <= 16; ++len) {
+    let text: string = "";
+    for (let i: number = 0; i < len; ++i)
+      text += i % 3 === 0 ? "\ud800" : String.fromCharCode(0x61 + i);
+    samples.push(text);
+  }
+  const decoded = decode(encode(samples).bytes) as string[];
+  assert.deepEqual(decoded, samples);
 });

@@ -48,18 +48,14 @@ export function updateContactTargetTable(
     const indices: ArrayLike<number> | null = delta.indices ?? null;
 
     if (indices === null) {
-      for (let k: number = 0; k < supportCount; ++k) {
-        const src: number = 3 * support[k]!;
-        const dst: number = 3 * k;
-        dstPos[dst] = srcPos[src]!;
-        dstPos[dst + 1] = srcPos[src + 1]!;
-        dstPos[dst + 2] = srcPos[src + 2]!;
-      }
       if (writeNorm) {
-        for (let k: number = 0; k < supportCount; ++k) {
-          const src: number = 3 * support[k]!;
-          const dst: number = 3 * k;
-          if (quantizeNormals) {
+        if (quantizeNormals) {
+          for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
+            const src: number = 3 * support[k]!;
+            dstPos[dst] = srcPos[src]!;
+            dstPos[dst + 1] = srcPos[src + 1]!;
+            dstPos[dst + 2] = srcPos[src + 2]!;
             dstNorm![dst] = THREE.DataUtils.fromHalfFloat(
               THREE.DataUtils.toHalfFloat(srcNorm![src]!),
             );
@@ -69,52 +65,92 @@ export function updateContactTargetTable(
             dstNorm![dst + 2] = THREE.DataUtils.fromHalfFloat(
               THREE.DataUtils.toHalfFloat(srcNorm![src + 2]!),
             );
-          } else {
+          }
+        } else {
+          for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
+            const src: number = 3 * support[k]!;
+            dstPos[dst] = srcPos[src]!;
+            dstPos[dst + 1] = srcPos[src + 1]!;
+            dstPos[dst + 2] = srcPos[src + 2]!;
             dstNorm![dst] = srcNorm![src]!;
             dstNorm![dst + 1] = srcNorm![src + 1]!;
             dstNorm![dst + 2] = srcNorm![src + 2]!;
           }
+        }
+      } else {
+        for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
+          const src: number = 3 * support[k]!;
+          dstPos[dst] = srcPos[src]!;
+          dstPos[dst + 1] = srcPos[src + 1]!;
+          dstPos[dst + 2] = srcPos[src + 2]!;
         }
       }
     } else {
       for (let i: number = 0; i < indices.length; ++i)
         vertexToOffset[indices[i]!] = 3 * i;
 
-      for (let k: number = 0; k < supportCount; ++k) {
-        const src: number = vertexToOffset[support[k]!]!;
-        const dst: number = 3 * k;
-        if (src < 0) {
-          dstPos[dst] = 0;
-          dstPos[dst + 1] = 0;
-          dstPos[dst + 2] = 0;
-        } else {
-          dstPos[dst] = srcPos[src]!;
-          dstPos[dst + 1] = srcPos[src + 1]!;
-          dstPos[dst + 2] = srcPos[src + 2]!;
-        }
-      }
       if (writeNorm) {
+        if (quantizeNormals) {
+          for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
+            const src: number = vertexToOffset[support[k]!]!;
+            if (src < 0) {
+              dstPos[dst] = 0;
+              dstPos[dst + 1] = 0;
+              dstPos[dst + 2] = 0;
+              dstNorm![dst] = 0;
+              dstNorm![dst + 1] = 0;
+              dstNorm![dst + 2] = 0;
+            } else {
+              dstPos[dst] = srcPos[src]!;
+              dstPos[dst + 1] = srcPos[src + 1]!;
+              dstPos[dst + 2] = srcPos[src + 2]!;
+              dstNorm![dst] = THREE.DataUtils.fromHalfFloat(
+                THREE.DataUtils.toHalfFloat(srcNorm![src]!),
+              );
+              dstNorm![dst + 1] = THREE.DataUtils.fromHalfFloat(
+                THREE.DataUtils.toHalfFloat(srcNorm![src + 1]!),
+              );
+              dstNorm![dst + 2] = THREE.DataUtils.fromHalfFloat(
+                THREE.DataUtils.toHalfFloat(srcNorm![src + 2]!),
+              );
+            }
+          }
+        } else {
+          for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
+            const src: number = vertexToOffset[support[k]!]!;
+            if (src < 0) {
+              dstPos[dst] = 0;
+              dstPos[dst + 1] = 0;
+              dstPos[dst + 2] = 0;
+              dstNorm![dst] = 0;
+              dstNorm![dst + 1] = 0;
+              dstNorm![dst + 2] = 0;
+            } else {
+              dstPos[dst] = srcPos[src]!;
+              dstPos[dst + 1] = srcPos[src + 1]!;
+              dstPos[dst + 2] = srcPos[src + 2]!;
+              dstNorm![dst] = srcNorm![src]!;
+              dstNorm![dst + 1] = srcNorm![src + 1]!;
+              dstNorm![dst + 2] = srcNorm![src + 2]!;
+            }
+          }
+        }
+      } else {
         for (let k: number = 0; k < supportCount; ++k) {
+            const dst: number = 3 * k;
           const src: number = vertexToOffset[support[k]!]!;
-          const dst: number = 3 * k;
           if (src < 0) {
-            dstNorm![dst] = 0;
-            dstNorm![dst + 1] = 0;
-            dstNorm![dst + 2] = 0;
-          } else if (quantizeNormals) {
-            dstNorm![dst] = THREE.DataUtils.fromHalfFloat(
-              THREE.DataUtils.toHalfFloat(srcNorm![src]!),
-            );
-            dstNorm![dst + 1] = THREE.DataUtils.fromHalfFloat(
-              THREE.DataUtils.toHalfFloat(srcNorm![src + 1]!),
-            );
-            dstNorm![dst + 2] = THREE.DataUtils.fromHalfFloat(
-              THREE.DataUtils.toHalfFloat(srcNorm![src + 2]!),
-            );
+            dstPos[dst] = 0;
+            dstPos[dst + 1] = 0;
+            dstPos[dst + 2] = 0;
           } else {
-            dstNorm![dst] = srcNorm![src]!;
-            dstNorm![dst + 1] = srcNorm![src + 1]!;
-            dstNorm![dst + 2] = srcNorm![src + 2]!;
+            dstPos[dst] = srcPos[src]!;
+            dstPos[dst + 1] = srcPos[src + 1]!;
+            dstPos[dst + 2] = srcPos[src + 2]!;
           }
         }
       }

@@ -42,11 +42,16 @@ export function createKitchenKit(
       : ROOM_CLEARANCES.sharedWorkAisle
   ).depth;
   const refrigerator: IAutoMovieModelDeclaration = createRefrigeratorArchetype({ location }, seed);
-  const counter = createTableArchetype({ location, kind: "counter", length: params.counterLength, mass: params.counterMass }, seed);
+  const counterHeight: number =
+    params.counterHeight ?? TABLE_BANDS.counter.height!.minimum;
+  const counter = createTableArchetype(
+    { location, kind: "counter", length: params.counterLength, height: counterHeight, mass: params.counterMass },
+    seed,
+  );
   const range: IAutoMovieModelDeclaration = createRangeArchetype(
-      { location, height: TABLE_BANDS.counter.height!.minimum },
-      seed,
-    );
+    { location, height: counterHeight },
+    seed,
+  );
 
   /** A run piece after the one before, keeping the work aisle across its front. */
   const work = (

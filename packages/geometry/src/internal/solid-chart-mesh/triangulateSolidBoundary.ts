@@ -100,7 +100,8 @@ export function triangulateSolidBoundary(
   const ears: IBinaryMinHeap<ISolidBoundaryEar> = createBinaryMinHeap(
     (a: ISolidBoundaryEar, b: ISolidBoundaryEar): boolean => {
       if (a.arc !== b.arc) return a.arc < b.arc;
-      const [i, j]: [number, number] = [a.vertex, b.vertex];
+      const i: number = a.vertex;
+      const j: number = b.vertex;
       if (cIds[i] !== cIds[j]) return cIds[i]! < cIds[j]!;
       if (cLifts[i] !== cLifts[j]) return cLifts[i]! < cLifts[j]!;
       return i < j;
@@ -259,11 +260,15 @@ export function triangulateSolidBoundary(
     const e0: [string, number] = triangulateSolidBoundaryIdentity(a, b);
     const e1: [string, number] = triangulateSolidBoundaryIdentity(b, c);
     const e2: [string, number] = triangulateSolidBoundaryIdentity(c, a);
-    const newKeys: string[] = [];
-    for (const [key, turn] of [e0, e1, e2]) {
-      if (!links.has(key)) newKeys.push(key);
-      links.set(key, turn);
-    }
+    const k0: string = e0[0];
+    const k1: string = e1[0];
+    const k2: string = e2[0];
+    const new0: boolean = !links.has(k0);
+    links.set(k0, e0[1]);
+    const new1: boolean = !links.has(k1);
+    links.set(k1, e1[1]);
+    const new2: boolean = !links.has(k2);
+    links.set(k2, e2[1]);
     alive[clipped] = 0;
     next[aIdx] = cIdx;
     prev[cIdx] = aIdx;
@@ -276,11 +281,24 @@ export function triangulateSolidBoundary(
       blockedBy[clipped] = undefined;
       for (let i: number = 0; i < unblocked.length; ++i) enqueue(unblocked[i]!);
     }
-    for (let i: number = 0; i < newKeys.length; ++i) {
-      const key: string = newKeys[i]!;
-      const waiters: number[] | undefined = waitingOnKey.get(key);
+    if (new0) {
+      const waiters: number[] | undefined = waitingOnKey.get(k0);
       if (waiters !== undefined) {
-        waitingOnKey.delete(key);
+        waitingOnKey.delete(k0);
+        for (let j: number = 0; j < waiters.length; ++j) enqueue(waiters[j]!);
+      }
+    }
+    if (new1) {
+      const waiters: number[] | undefined = waitingOnKey.get(k1);
+      if (waiters !== undefined) {
+        waitingOnKey.delete(k1);
+        for (let j: number = 0; j < waiters.length; ++j) enqueue(waiters[j]!);
+      }
+    }
+    if (new2) {
+      const waiters: number[] | undefined = waitingOnKey.get(k2);
+      if (waiters !== undefined) {
+        waitingOnKey.delete(k2);
         for (let j: number = 0; j < waiters.length; ++j) enqueue(waiters[j]!);
       }
     }

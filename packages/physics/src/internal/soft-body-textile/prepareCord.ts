@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionLattice,
@@ -23,14 +23,15 @@ export function prepareCord({
   if (!owner.trim() || owner === id)
     errors.push(placementError("owner", owner, "a separate named owner of the line"));
   if (!span.trim()) errors.push(placementError("span", span, "a named line"));
-  if (!Number.isFinite(mass) || mass <= 0)
+  if (mass <= 0)
     errors.push(placementError("mass", mass, "a positive finite total mass in kg"));
   const place = softPlacement("root", root, errors);
   const delta: IAutoMovieVector3 = V.subtract(to, from);
   const distance: number = V.length(delta);
-  if (!Number.isFinite(distance) || distance <= 0)
+  // Endpoint subtraction and Euclidean norm can overflow binary64 for extreme spans.
+  if (distance <= 0 || AutoMovieGeometryMath.overflowsBinary64(distance))
     errors.push(placementError("span", span, "distinct finite endpoints"));
-  if (length === null || !Number.isFinite(length) || length <= 0 || length < distance)
+  if (length === null || length <= 0 || length < distance)
     errors.push(placementError("length", length, "a positive finite rest length covering the span"));
   if (!place || length === null || errors.length) return { success: false, errors, value: null };
   const rows: number = links + 1;

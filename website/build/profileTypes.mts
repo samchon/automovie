@@ -108,6 +108,8 @@ export interface IProfileWorkCount {
   /** @minimum 0 */
   hits: number;
   /** @minimum 0 */
+  verifies?: number;
+  /** @minimum 0 */
   bypasses: number;
   /**
    * Requests where observing eligibility would invoke a live reader.
@@ -149,7 +151,7 @@ export interface IProfileActionOutcomes {
   /** @minimum 0 */
   admitted: number;
   /** @minimum 0 */
-  unresolved: number;
+  undecided: number;
   /** @minimum 0 */
   infeasible: number;
   /** @minimum 0 */

@@ -9,6 +9,7 @@ import type {
 import { GarmentCoverageMask } from "./GarmentCoverageMask";
 import { garmentProjection } from "./garmentProjection";
 import { garmentRegionPlanes } from "./garmentRegionPlanes";
+import { prepareWearerCleftDepth } from "./prepareWearerCleftDepth";
 
 /**
  * Select material points on the neutral triangles, then integrate their
@@ -34,6 +35,11 @@ export function measureDressingCoverage(
     return values;
   }
   const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+  let cleftDepthQuery: ((face: readonly number[]) => number) | undefined;
+  function cleftDepth(face: readonly number[]): number {
+    cleftDepthQuery ??= prepareWearerCleftDepth(skin, wearer.indices, wearer.joints);
+    return cleftDepthQuery(face);
+  }
   function panel(layer: number): IAutoMovieMeshQueryHierarchy<IClothFace> | null {
     const known = prepared.get(layer);
     if (known) return known;
@@ -41,7 +47,8 @@ export function measureDressingCoverage(
     const entries: IClothFace[] = [];
     for (let j = 0; j < triangles.length; j += 3) {
       const cloth = triangle(buffers[layer]!, triangles, j);
-      if (!cloth.every(Number.isFinite)) return null;
+      // Detects float32 conversion overflow in the garment draw buffer.
+      for (let k = 0; k < 9; ++k) if (Math.abs(cloth[k]!) === Infinity) return null;
       const { low, high } = box(cloth);
       entries.push({
         cloth, low, high, ordinal: j,
@@ -57,7 +64,7 @@ export function measureDressingCoverage(
     function refuse(reason: string): IAutoMovieGarmentStretchFit.IRegion {
       return { name, success: false, required: 0, uncovered: 0, unresolved: 0, reason };
     }
-    if (!(minimum >= 0 && maximum >= minimum && Number.isFinite(maximum))) return refuse("Invalid standoff.");
+    if (minimum < 0 || maximum < minimum || maximum === Infinity) return refuse("Invalid standoff.");
     if (skin.length !== wearer.positions.length || layers.length !== buffers.length) return refuse("Incompatible draw buffers.");
     const eligible: number[] = [];
     for (const [i, layer] of layers.entries()) if (region.by.includes(layer.name)) eligible.push(i);
@@ -86,7 +93,8 @@ export function measureDressingCoverage(
       const v: number = face[7]! - face[1]!;
       const w: number = face[8]! - face[2]!;
       const area: number = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / 2;
-      if (!(area > 0 && Number.isFinite(area))) return refuse("Degenerate posed skin face.");
+      // Detects arithmetic overflow in the posed triangle area.
+      if (area <= 0 || area === Infinity) return refuse("Degenerate posed skin face.");
       for (const patch of patches) required += area * patch.fraction();
       const pending: NonNullable<ReturnType<typeof garmentProjection>>[] = [];
       const bounds = box(face);
@@ -100,6 +108,33 @@ export function measureDressingCoverage(
           if (projection.possible) pending.push(projection);
           for (const patch of patches)
             if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
+        }
+      }
+      // If any patch remains uncovered at the strict standoff slab, measure the
+      // local transverse taut-membrane concavity depth d_cleft >= 0 so taut
+      // opaque cloth bridging a genuine anatomical valley (intermammary or
+      // gluteal cleft) is evaluated in [minimum, maximum + d_cleft], while
+      // convex and flat surfaces keep d_cleft === 0 unchanged.
+      if (patches.some((patch: GarmentCoverageMask): boolean => !patch.empty())) {
+        const extra: number = cleftDepth(face);
+        if (extra > 0) {
+          const limit: number = maximum + extra;
+          const range: IAutoMovieGarmentStretchSet.ICoverage["standoff"] = {
+            minimum,
+            maximum: limit,
+          };
+          for (const layer of eligible) {
+            const root = panel(layer);
+            if (!root) return refuse("Nonfinite garment triangle.");
+            for (const { cloth } of candidates(root, bounds, limit)) {
+              if (patches.every((patch: GarmentCoverageMask): boolean => patch.empty())) break;
+              const projection: ReturnType<typeof garmentProjection> = garmentProjection(face, cloth, range);
+              if (projection === null) continue;
+              if (projection.possible) pending.push(projection);
+              for (const patch of patches)
+                if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
+            }
+          }
         }
       }
       for (const patch of patches) {
@@ -118,7 +153,8 @@ export function measureDressingCoverage(
         }
       }
     }
-    if (!(required > 0 && Number.isFinite(required))) return refuse("No measurable required area.");
+    // Detects arithmetic overflow in the integrated required area.
+    if (required <= 0 || required === Infinity) return refuse("No measurable required area.");
     return { name, success: uncovered === 0 && unresolved === 0, required, uncovered, unresolved, reason: null };
   }
   const regions: IAutoMovieGarmentStretchFit.IRegion[] = coverage.regions.map(measure);

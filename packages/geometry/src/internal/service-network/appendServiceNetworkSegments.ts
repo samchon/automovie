@@ -116,8 +116,9 @@ export function appendServiceNetworkSegments(
       let previous: IAutoMovieVector3 | undefined;
       for (const [at, point] of segment.route.entries()) {
         const length = previous && distance(previous, point);
-        if (![point.x, point.y, point.z].every((value) => Number.isFinite(Math.abs(value) + segment.radius)) ||
-            (length !== undefined && !Number.isFinite(length)))
+        // Padding route coordinates by radius or measuring segment span can overflow to Infinity.
+        if ([point.x, point.y, point.z].some((value) => Math.abs(value) + segment.radius === Infinity) ||
+            (length !== undefined && length === Infinity))
           out.push("range", `${path}.route[${at}]`, "the padded route point and span must be finite", point);
         else if (length !== undefined && length <= AutoMovieGeometryServiceEpsilon)
           out.push(

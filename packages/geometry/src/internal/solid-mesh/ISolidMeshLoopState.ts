@@ -8,6 +8,8 @@ export interface ISolidMeshLoopState {
   side: (u: number, v: number) => boolean;
   /** Metric segment differences, dx/dy per edge. */
   deltas: Float64Array;
+  /** Packed chart vertex coordinates, u/v per vertex. */
+  coords: Float64Array;
   /**
    * Chart box: lowest and highest station, then phase middle and half width.
    *

@@ -12,7 +12,13 @@ import type { IHumanCageVertex } from "./IHumanCageVertex";
 
 // Sweep the admitted 2D support, fullness and relief laws directly in
 // their original mm frames. No intersection or display mesh is involved.
-export function humanCageSurface(body: IAutoMovieHumanBodyLaw.IDefinition, owner: string): IHumanCageSurface {
+export function humanCageSurface(
+  body: IAutoMovieHumanBodyLaw.IDefinition,
+  owner: string,
+  cache?: Map<string, IHumanCageSurface>,
+): IHumanCageSurface {
+  const existing: IHumanCageSurface | undefined = cache?.get(owner);
+  if (existing !== undefined) return existing;
   const source: IAutoMovieViewPart | undefined = body.lane.sourceParts.get(owner);
   if (!source) throw new RangeError(`Missing anatomical section source ${owner}`);
   const part: IAutoMovieViewPart = source;
@@ -38,5 +44,7 @@ export function humanCageSurface(body: IAutoMovieHumanBodyLaw.IDefinition, owner
     const point: AutoMovieVector3Tuple = "p" in sample.value ? sample.value.p : sample.value;
     return { point, owner, station, phase };
   }
-  return { part, surface, start, end, site, at };
+  const built: IHumanCageSurface = { part, surface, start, end, site, at };
+  cache?.set(owner, built);
+  return built;
 }

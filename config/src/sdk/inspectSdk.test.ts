@@ -231,4 +231,46 @@ describe("SDK boundaries", () => {
       ]);
     });
   });
+
+  it("resolves cross-package declaration re-exports when paths map workspace packages to lib", () => {
+    const root: string = path.resolve("sdk-paths-fixture").replaceAll("\\", "/");
+    const config: string = root + "/config/tsconfig.sdk-build.json";
+    const files: Record<string, string> = {
+      [config]: JSON.stringify({
+        compilerOptions: {
+          noLib: true,
+          noResolve: true,
+          module: "commonjs",
+          types: ["*"],
+          paths: { "@automovie/*": ["../packages/*/lib/index.d.ts"] },
+        },
+        include: ["../packages/*/lib/**/*.d.ts"],
+      }),
+      [root + "/packages/interface/lib/index.d.ts"]: "export interface IAutoMovieCompilerModel {}",
+      [root + "/packages/compiler/lib/index.d.ts"]: 'export type { IAutoMovieCompilerModel } from "@automovie/interface";',
+    };
+    const api: API = new API({ cwd: root });
+    try {
+      const snapshot: Snapshot = api.createSnapshot({
+        openProjects: [config],
+        fileSystem: createFileSystem(Object.entries(files)),
+      });
+      try {
+        const project: Project | undefined = snapshot.getConfiguredProject(config);
+        assert.ok(project);
+        const report: ISdkInventory = inspectSdk(
+          project,
+          root + "/packages/compiler/lib",
+          [],
+          [],
+          ["lib"],
+        );
+        assert.deepEqual(report.errors, []);
+      } finally {
+        snapshot.dispose();
+      }
+    } finally {
+      api.close();
+    }
+  });
 });

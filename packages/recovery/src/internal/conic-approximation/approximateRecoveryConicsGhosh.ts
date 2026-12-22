@@ -94,7 +94,8 @@ export function approximateRecoveryConicsGhosh(
     const width: number = curve.domain.end - curve.domain.start;
     const parameterScale: number = Math.max(width, Math.abs(t));
     const scale: number =
-      Math.hypot(...v) * (Math.hypot(...a) + parameterScale * Math.hypot(...j));
+      Math.hypot(v[0], v[1]) *
+      (Math.hypot(a[0], a[1]) + parameterScale * Math.hypot(j[0], j[1]));
     return Math.abs(crossRecoveryConicDirections(v, a)) <= roundoff * scale;
   }
 
@@ -145,10 +146,11 @@ export function approximateRecoveryConicsGhosh(
       const acceleration: Readonly<AutoMovieVector2Tuple> = point(t, 2, side);
       const jerk: Readonly<AutoMovieVector2Tuple> = point(t, 3, side);
       const fourth: Readonly<AutoMovieVector2Tuple> = point(t, 4, side);
-      if (Math.hypot(...v) === 0) return "Nonregular source jet.";
+      const vNorm: number = Math.hypot(v[0], v[1]);
+      if (vNorm === 0) return "Nonregular source jet.";
       const determinant: number = crossRecoveryConicDirections(v, acceleration);
       const determinantScale: number =
-        Math.hypot(...v) * Math.hypot(...acceleration);
+        vNorm * Math.hypot(acceleration[0], acceleration[1]);
       if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, jerk)) {
         ++boundary;
         ++zero;
@@ -168,11 +170,15 @@ export function approximateRecoveryConicsGhosh(
       const second: number = crossRecoveryConicDirections(acceleration, jerk) +
         crossRecoveryConicDirections(v, fourth);
       const phi: number = Math.cbrt(determinant);
+      const phi2: number = phi * phi;
+      const phi4: number = phi2 * phi2;
+      const phi5: number = phi4 * phi;
+      const phi8: number = phi4 * phi4;
       const positiveTerm: number =
         (crossRecoveryConicDirections(acceleration, jerk) +
           second / 3) /
-          phi ** 5;
-      const negativeTerm: number = (5 * first * first) / (9 * phi ** 8);
+          phi5;
+      const negativeTerm: number = (5 * first * first) / (9 * phi8);
       const curvature: number = positiveTerm - negativeTerm;
       const uncertainty: number =
         roundoff * (Math.abs(positiveTerm) + Math.abs(negativeTerm));
@@ -229,8 +235,9 @@ export function approximateRecoveryConicsGhosh(
     const p: Readonly<AutoMovieVector2Tuple> = point(a);
     const q: Readonly<AutoMovieVector2Tuple> = point(b);
     const chord: Readonly<AutoMovieVector2Tuple> = subtract(q, p);
-    const length: number = Math.hypot(...chord);
-    if (!(length > 0 && Number.isFinite(length))) return undefined;
+    const length: number = Math.hypot(chord[0], chord[1]);
+    // Detects arithmetic overflow in the chord length.
+    if (length <= 0 || length === Infinity) return undefined;
     const direction: AutoMovieVector2Tuple = [
       chord[0] / length,
       chord[1] / length,
@@ -239,8 +246,9 @@ export function approximateRecoveryConicsGhosh(
     let maximum: number = 0;
     function forward(t: number, side?: "left" | "right"): boolean {
       const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
-      const speed: number = Math.hypot(...v);
-      return Number.isFinite(speed) &&
+      const speed: number = Math.hypot(v[0], v[1]);
+      // Detects arithmetic overflow in the tangent speed.
+      return speed < Infinity &&
         v[0] * direction[0] + v[1] * direction[1] > 0 &&
         Math.abs(crossRecoveryConicDirections(direction, v)) <= roundoff * speed;
     }
@@ -277,7 +285,9 @@ export function approximateRecoveryConicsGhosh(
     const v: Readonly<AutoMovieVector2Tuple> = point(a, 1, "right");
     const z: Readonly<AutoMovieVector2Tuple> = point(b, 1, "left");
     const determinant: number = crossRecoveryConicDirections(v, z);
-    if (Math.abs(determinant) <= roundoff * Math.hypot(...v) * Math.hypot(...z))
+    const vLen: number = Math.hypot(v[0], v[1]);
+    const zLen: number = Math.hypot(z[0], z[1]);
+    if (Math.abs(determinant) <= roundoff * vLen * zLen)
       return undefined;
     const factor: number = crossRecoveryConicDirections(subtract(q, p), z) /
       determinant;
@@ -311,7 +321,7 @@ export function approximateRecoveryConicsGhosh(
     function sample(t: number): Coordinate | undefined {
       const position: Readonly<AutoMovieVector2Tuple> = point(t);
       const tangent: Readonly<AutoMovieVector2Tuple> = point(t, 1);
-      const speed: number = Math.hypot(...tangent);
+      const speed: number = Math.hypot(tangent[0], tangent[1]);
       if (speed === 0) return undefined;
       return coordinates({
         point: position,
@@ -326,15 +336,17 @@ export function approximateRecoveryConicsGhosh(
     const accelerationB: Readonly<AutoMovieVector2Tuple> = point(b, 2, "left");
     const ka: number = zeroCurvature(a, v, accelerationA, point(a, 3, "right"))
       ? 0
-      : Math.abs(crossRecoveryConicDirections(v, accelerationA)) / Math.hypot(...v) ** 3;
+      : Math.abs(crossRecoveryConicDirections(v, accelerationA)) / (vLen * vLen * vLen);
     const kb: number = zeroCurvature(b, z, accelerationB, point(b, 3, "left"))
       ? 0
-      : Math.abs(crossRecoveryConicDirections(z, accelerationB)) / Math.hypot(...z) ** 3;
+      : Math.abs(crossRecoveryConicDirections(z, accelerationB)) / (zLen * zLen * zLen);
+    const xLen: number = Math.hypot(x[0], x[1]);
+    const endLen: number = Math.hypot(endDirection[0], endDirection[1]);
     const wa: number = Math.sqrt(
-      Math.abs(area) / (2 * ka * Math.hypot(...x) ** 3),
+      Math.abs(area) / (2 * ka * xLen * xLen * xLen),
     );
     const wb: number = Math.sqrt(
-      Math.abs(area) / (2 * kb * Math.hypot(...endDirection) ** 3),
+      Math.abs(area) / (2 * kb * endLen * endLen * endLen),
     );
     // A zero area gives no weight, whether over a positive or a zero
     // curvature term: only a positive weight is admitted.

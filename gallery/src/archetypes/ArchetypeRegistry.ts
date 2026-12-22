@@ -1,4 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
@@ -618,9 +619,24 @@ export namespace ArchetypeRegistry {
     id: string,
     params: Record<string, unknown>,
     seed?: number,
+    compiler?: AutoMovieCompiler,
   ): Model {
     const found: IFactory | undefined = get(id);
-    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed));
+    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed, compiler));
+  }
+
+  /**
+   * Build only the validated model declaration without running a compiler
+   * session, for callers that hand the declaration directly to another compiler
+   * service (such as `compiler.motion.prepare`).
+   */
+  export function declare(
+    id: string,
+    params: Record<string, unknown>,
+    seed?: number,
+  ): IAutoMovieModelDeclaration {
+    const found: IFactory | undefined = get(id);
+    return requireValue(found === undefined ? missingProducer(id) : declareFrom(found, params, seed));
   }
 
   /** Preserve an unpublished producer and its placed subject for authored readers. */
@@ -654,7 +670,19 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<Model, IAutoMovieError, null> {
+    const declared = declareFrom(producer, params, seed);
+    if (!declared.success) return declared;
+    return prepareGalleryModel(declared.value, compiler);
+  }
+
+  /** Build the declaration for one installed producer without compiling it. */
+  function declareFrom(
+    producer: IFactory,
+    params: Record<string, unknown>,
+    seed?: number,
+  ): IAutoMovieResult<IAutoMovieModelDeclaration, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (producer.validates && key !== "" && variant !== undefined) {
@@ -678,10 +706,13 @@ export namespace ArchetypeRegistry {
         ...params,
         location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 674, column: 55 },
       }, seed);
-      return prepareGalleryModel({
-        ...declaration,
-        draw: { ...declaration.draw, unseeded: "midpoint" },
-      });
+      return {
+        success: true,
+        value: {
+          ...declaration,
+          draw: { ...declaration.draw, unseeded: "midpoint" },
+        },
+      };
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
@@ -782,7 +813,7 @@ export namespace ArchetypeRegistry {
     // The generated table names what the sources declared when it was last
     // refreshed; only an owner and method the installed package still exports
     // can be admitted.
-    Object.entries(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
+    Object.entries<readonly string[]>(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
       const namespace: unknown = Reflect.get(archetypes, owner);
       if (!isRecord(namespace)) return [];
       return methods.flatMap((name: string): unknown[] => {

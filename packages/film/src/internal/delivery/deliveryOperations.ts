@@ -7,6 +7,7 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliverySpan } from "./IDeliverySpan";
+import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
@@ -16,7 +17,9 @@ import { measureDelivery } from "./measureDelivery";
 import { staticDelivery } from "./staticDelivery";
 
 export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IAutoMovieFilmFrameClock, owner: object):
-  Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> {
+  Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> & {
+    admitDelivery: NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>;
+  } {
   function digest(data: IAutoMovieFilmDeliveryPlan.IContent): string {
     const result: IFilmResult<string> = request.run<string, AutoMovieFilmFindingKind>({},
       (context: IAutoMovieCompilerQueryContext) => ({ success: true, value: context.digest(data) }));
@@ -39,7 +42,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         generation.basis !== "right-handed-y-up") return deliveryFailure("The generation revision, units or basis changed.",
           ["revision"], "revision", generation.revision);
       const bytes: number = generation.captureBytes;
-      if (!(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= limits.captureBytes))
+      if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > limits.captureBytes)
         return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
       const resolved: IDeliverySpan[] | null = deliverySpans(input.request, generation, clock);
       if (!resolved) return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
@@ -78,8 +81,6 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
       // Destination records and streams belong to the writer's output budget.
       // The generation has already charged the detached source at acquisition.
-      if (Array.isArray(resource.value) && !resource.value.every(Number.isFinite))
-        return deliveryFailure("A static resource has nonfinite values.", resource.path, "resource");
     }
     const captures: IDeliveryCapture[] = [];
     let used: number = 0;
@@ -143,6 +144,11 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       } catch (error) {
         return deliveryFailure(error instanceof Error ? error.message : "The decoded content is unavailable.");
       }
+    },
+    admitDelivery(
+      input: IAutoMovieCompilerFilm.IDeliveryAdmission,
+    ): ReturnType<NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>> {
+      return admitDelivery(input);
     },
   };
 }

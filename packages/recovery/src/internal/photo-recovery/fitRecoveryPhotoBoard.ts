@@ -1,6 +1,3 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
 import { sampleRecoveryCameraIndices } from "../image-calibration/sampleRecoveryCameraIndices";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
@@ -42,17 +39,28 @@ export function fitRecoveryPhotoBoard(
         .map((index: number): IRecoveryPhotoCorner => corners[index]!);
     const matrix: readonly number[] | null = fit(selected);
     if (matrix === null) continue;
+    const m0: number = matrix[0]!;
+    const m1: number = matrix[1]!;
+    const m2: number = matrix[2]!;
+    const m3: number = matrix[3]!;
+    const m4: number = matrix[4]!;
+    const m5: number = matrix[5]!;
+    const m6: number = matrix[6]!;
+    const m7: number = matrix[7]!;
+    const m8: number = matrix[8]!;
     const indices: number[] = [];
     let total: number = 0;
-    for (const [i, corner] of corners.entries()) {
-      const q: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(matrix, [
-        ...corner.site,
-        1,
-      ]);
-      if (q[2] === 0) continue;
+    for (let i: number = 0; i < corners.length; i++) {
+      const corner: IRecoveryPhotoCorner = corners[i]!;
+      const sx: number = corner.site[0];
+      const sy: number = corner.site[1];
+      const q2: number = m6 * sx + m7 * sy + m8;
+      if (q2 === 0) continue;
+      const q0: number = m0 * sx + m1 * sy + m2;
+      const q1: number = m3 * sx + m4 * sy + m5;
       const error: number = Math.hypot(
-        q[0] / q[2] - corner.pixel[0],
-        q[1] / q[2] - corner.pixel[1],
+        q0 / q2 - corner.pixel[0],
+        q1 / q2 - corner.pixel[1],
       );
       if (error <= policy.supportPx) {
         indices.push(i);

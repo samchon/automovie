@@ -38,7 +38,7 @@ export namespace AutoMovieRecoveryProfileFitting {
    *
    * Use equal-width millimetre rows in increasing station order, with at least
    * three more rows than spans. The minimum QR diagonal ratio is in (0, 1).
-   * Returns metre intervals and controls. Invalid input or an unresolved fit
+   * Returns metre intervals and controls. Invalid input or an undecided fit
    * throws.
    */
   export function fitScalarProfiles(

@@ -68,9 +68,46 @@ test("a separate session replays JSON recordings from cold and restored archives
       const altered = reader.motion.replay(source.id, transferred);
       assert.ok(!altered.success);
       assert.equal(altered.errors[0]!.kind, "reference");
+      assert.equal(altered.errors[0]!.termination, "invalidInput");
+      assert.equal(altered.errors[0]!.witness?.task, "source.payload");
+
+      // Canonical binary round-trip preserves exact recording data and passes replay.
+      const encoded = AutoMovieCompiler.encode(recorded.value.decoded[0]);
+      const binaryDecoded = AutoMovieCompiler.decode(encoded) as Motion.IDecoded;
+      const binaryReplay = reader.motion.replay(source.id, binaryDecoded);
+      assert.ok(binaryReplay.success);
+
+      // Editing the bound performance invalidates replay provenance cleanly with a witness.
+      const moved = performance();
+      (moved.performers[0]!.source as Extract<typeof moved.performers[number]["source"], { type: "spawn" }>).frame.position.x = 2;
+      assert.ok(reader.replace([moved]).success);
+      const stale = reader.motion.replay(source.id, binaryDecoded);
+      assert.ok(!stale.success);
+      assert.equal(stale.errors[0]!.kind, "reference");
+      assert.equal(stale.errors[0]!.witness?.task, "source.provenance");
     } finally {
       host.close();
       reader.close();
     }
+  }
+});
+
+test("replaying an immediate inline-source recording preserves declaration provenance", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const source = performance();
+    const recorded = compiler.motion.record(
+      source,
+      [{ numerator: 4, denominator: 1 }],
+      { keypoints: ["box"] },
+    );
+    if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
+    const replay = compiler.motion.replay(recorded.value, recorded.value.decoded[0]!);
+    if (!replay.success) assert.fail(JSON.stringify(replay.errors));
+    const sample = replay.value.read({ filmSecond: 0.5 });
+    assert.ok(sample.success);
+    assert.equal(sample.value.performers[0]!.root.position.x, 1);
+  } finally {
+    compiler.close();
   }
 });

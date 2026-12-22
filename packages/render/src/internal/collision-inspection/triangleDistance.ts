@@ -52,67 +52,67 @@ export function triangleDistance(
   tv2.subVectors(t0, t2);
 
   sn.crossVectors(sv0, sv1);
-  const snl: number = sn.dot(sn);
+  const snx: number = sn.x;
+  const sny: number = sn.y;
+  const snz: number = sn.z;
+  const snl: number = snx * snx + sny * sny + snz * snz;
   const marginSq: number = margin >= 0 ? margin * margin : -1;
+  let hasTp: boolean = false;
+  let tp0: number = 0;
+  let tp1: number = 0;
+  let tp2: number = 0;
   if (marginSq >= 0 && snl > 1e-15) {
-    const tp0: number = v.subVectors(s0, t0).dot(sn);
-    const tp1: number = v.subVectors(s0, t1).dot(sn);
-    const tp2: number = v.subVectors(s0, t2).dot(sn);
+    tp0 = (s0.x - t0.x) * snx + (s0.y - t0.y) * sny + (s0.z - t0.z) * snz;
+    tp1 = (s0.x - t1.x) * snx + (s0.y - t1.y) * sny + (s0.z - t1.z) * snz;
+    tp2 = (s0.x - t2.x) * snx + (s0.y - t2.y) * sny + (s0.z - t2.z) * snz;
+    hasTp = true;
     if (tp0 > 0 && tp1 > 0 && tp2 > 0) {
-      const nearestPlane: number = Math.min(tp0, tp1, tp2);
+      const nearestPlane: number = tp0 < tp1 ? (tp0 < tp2 ? tp0 : tp2) : tp1 < tp2 ? tp1 : tp2;
       if (nearestPlane * nearestPlane > marginSq * snl) return Infinity;
     } else if (tp0 < 0 && tp1 < 0 && tp2 < 0) {
-      const nearestPlane: number = Math.max(tp0, tp1, tp2);
+      const nearestPlane: number = tp0 > tp1 ? (tp0 > tp2 ? tp0 : tp2) : tp1 > tp2 ? tp1 : tp2;
       if (nearestPlane * nearestPlane > marginSq * snl) return Infinity;
     }
   }
 
   tn.crossVectors(tv0, tv1);
-  const tnl: number = tn.dot(tn);
+  const tnx: number = tn.x;
+  const tny: number = tn.y;
+  const tnz: number = tn.z;
+  const tnl: number = tnx * tnx + tny * tny + tnz * tnz;
+  let hasSp: boolean = false;
+  let sp0: number = 0;
+  let sp1: number = 0;
+  let sp2: number = 0;
   if (marginSq >= 0 && tnl > 1e-15) {
-    const sp0: number = v.subVectors(t0, s0).dot(tn);
-    const sp1: number = v.subVectors(t0, s1).dot(tn);
-    const sp2: number = v.subVectors(t0, s2).dot(tn);
+    sp0 = (t0.x - s0.x) * tnx + (t0.y - s0.y) * tny + (t0.z - s0.z) * tnz;
+    sp1 = (t0.x - s1.x) * tnx + (t0.y - s1.y) * tny + (t0.z - s1.z) * tnz;
+    sp2 = (t0.x - s2.x) * tnx + (t0.y - s2.y) * tny + (t0.z - s2.z) * tnz;
+    hasSp = true;
     if (sp0 > 0 && sp1 > 0 && sp2 > 0) {
-      const nearestPlane: number = Math.min(sp0, sp1, sp2);
+      const nearestPlane: number = sp0 < sp1 ? (sp0 < sp2 ? sp0 : sp2) : sp1 < sp2 ? sp1 : sp2;
       if (nearestPlane * nearestPlane > marginSq * tnl) return Infinity;
     } else if (sp0 < 0 && sp1 < 0 && sp2 < 0) {
-      const nearestPlane: number = Math.max(sp0, sp1, sp2);
+      const nearestPlane: number = sp0 > sp1 ? (sp0 > sp2 ? sp0 : sp2) : sp1 > sp2 ? sp1 : sp2;
       if (nearestPlane * nearestPlane > marginSq * tnl) return Infinity;
     }
   }
 
-  const sPts: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
-    s0,
-    s1,
-    s2,
-  ];
-  const tPts: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
-    t0,
-    t1,
-    t2,
-  ];
-  const sv: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
-    sv0,
-    sv1,
-    sv2,
-  ];
-  const tv: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
-    tv0,
-    tv1,
-    tv2,
-  ];
-
   let shownDisjoint: boolean = false;
   let mindd: number = s0.distanceToSquared(t0) + 1;
 
-  for (let i: number = 0; i < 3; ++i)
+  for (let i: number = 0; i < 3; ++i) {
+    const sPt: THREE.Vector3 = i === 0 ? s0 : i === 1 ? s1 : s2;
+    const sEdge: THREE.Vector3 = i === 0 ? sv0 : i === 1 ? sv1 : sv2;
+    const sOpp: THREE.Vector3 = i === 0 ? s2 : i === 1 ? s0 : s1;
     for (let j: number = 0; j < 3; ++j) {
+      const tPt: THREE.Vector3 = j === 0 ? t0 : j === 1 ? t1 : t2;
+      const tEdge: THREE.Vector3 = j === 0 ? tv0 : j === 1 ? tv1 : tv2;
       segmentClosestPoints(
-        sPts[i]!,
-        sv[i]!,
-        tPts[j]!,
-        tv[j]!,
+        sPt,
+        sEdge,
+        tPt,
+        tEdge,
         vec,
         p,
         q,
@@ -120,25 +120,33 @@ export function triangleDistance(
         scratchTmp,
       );
       v.subVectors(q, p);
-      const dd: number = v.dot(v);
+      const dd: number = v.x * v.x + v.y * v.y + v.z * v.z;
       if (dd <= mindd) {
         mindd = dd;
-        z.subVectors(sPts[(i + 2) % 3]!, p);
-        let a: number = z.dot(vec);
-        z.subVectors(tPts[(j + 2) % 3]!, q);
-        let b: number = z.dot(vec);
+        const tOpp: THREE.Vector3 = j === 0 ? t2 : j === 1 ? t0 : t1;
+        let a: number =
+          (sOpp.x - p.x) * vec.x +
+          (sOpp.y - p.y) * vec.y +
+          (sOpp.z - p.z) * vec.z;
+        let b: number =
+          (tOpp.x - q.x) * vec.x +
+          (tOpp.y - q.y) * vec.y +
+          (tOpp.z - q.z) * vec.z;
         if (a <= 0 && b >= 0) return Math.sqrt(dd);
-        const proj: number = v.dot(vec);
+        const proj: number = v.x * vec.x + v.y * vec.y + v.z * vec.z;
         if (a < 0) a = 0;
         if (b > 0) b = 0;
         if (proj - a + b > 0) shownDisjoint = true;
       }
     }
+  }
 
   if (snl > 1e-15) {
-    const tp0: number = v.subVectors(s0, t0).dot(sn);
-    const tp1: number = v.subVectors(s0, t1).dot(sn);
-    const tp2: number = v.subVectors(s0, t2).dot(sn);
+    if (!hasTp) {
+      tp0 = (s0.x - t0.x) * snx + (s0.y - t0.y) * sny + (s0.z - t0.z) * snz;
+      tp1 = (s0.x - t1.x) * snx + (s0.y - t1.y) * sny + (s0.z - t1.z) * snz;
+      tp2 = (s0.x - t2.x) * snx + (s0.y - t2.y) * sny + (s0.z - t2.z) * snz;
+    }
     let point: number = -1;
     let tpBest: number = 0;
     if (tp0 > 0 && tp1 > 0 && tp2 > 0) {
@@ -158,7 +166,7 @@ export function triangleDistance(
     }
     if (point >= 0) {
       shownDisjoint = true;
-      const candidate: THREE.Vector3 = tPts[point]!;
+      const candidate: THREE.Vector3 = point === 0 ? t0 : point === 1 ? t1 : t2;
       v.subVectors(candidate, s0);
       z.crossVectors(sn, sv0);
       if (v.dot(z) > 0) {
@@ -174,9 +182,11 @@ export function triangleDistance(
   }
 
   if (tnl > 1e-15) {
-    const sp0: number = v.subVectors(t0, s0).dot(tn);
-    const sp1: number = v.subVectors(t0, s1).dot(tn);
-    const sp2: number = v.subVectors(t0, s2).dot(tn);
+    if (!hasSp) {
+      sp0 = (t0.x - s0.x) * tnx + (t0.y - s0.y) * tny + (t0.z - s0.z) * tnz;
+      sp1 = (t0.x - s1.x) * tnx + (t0.y - s1.y) * tny + (t0.z - s1.z) * tnz;
+      sp2 = (t0.x - s2.x) * tnx + (t0.y - s2.y) * tny + (t0.z - s2.z) * tnz;
+    }
     let point: number = -1;
     let spBest: number = 0;
     if (sp0 > 0 && sp1 > 0 && sp2 > 0) {
@@ -196,7 +206,7 @@ export function triangleDistance(
     }
     if (point >= 0) {
       shownDisjoint = true;
-      const candidate: THREE.Vector3 = sPts[point]!;
+      const candidate: THREE.Vector3 = point === 0 ? s0 : point === 1 ? s1 : s2;
       v.subVectors(candidate, t0);
       z.crossVectors(tn, tv0);
       if (v.dot(z) > 0) {

@@ -9,7 +9,7 @@ import { recoveryFinding } from "./recoveryFinding";
 /** Report why recovery stopped before producing usable output. */
 export function terminateRecovery(
   operator: AutoMovieRecoveryOperator,
-  type: IAutoMovieRecoveryResult.Termination,
+  type: Exclude<IAutoMovieRecoveryResult.Termination, "undecided">,
   diagnostics: readonly string[],
 ): IAutoMovieRecoveryResult<never> {
   return {

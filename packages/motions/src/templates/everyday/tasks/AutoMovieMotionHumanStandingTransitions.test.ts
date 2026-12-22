@@ -61,9 +61,9 @@ const oneKnee = {
 
 test("the kneeling rows keep their own support, hold and exit", () => {
   for (const play of [
-    Standing.takeAKnee(oneKnee),
-    Standing.kneelBriefly(oneKnee),
-    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, posture: {} }),
+    Standing.takeAKnee({ ...oneKnee, hold: 3 }),
+    Standing.kneelBriefly({ ...oneKnee, hold: 1 }),
+    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 3, posture: {} }),
   ]) {
     const reader = success(perform(actor(play)));
     const action = reader.actions[0]!;
@@ -92,7 +92,7 @@ test("the kneeling rows keep their own support, hold and exit", () => {
 test("the brief kneel finishes on both feet at every tested proficiency", () => {
   for (const p of [0, 2 / 3, 1]) {
     const reader = success(perform({
-      ...actor(Standing.kneelBriefly(oneKnee)), seed: "unit",
+      ...actor(Standing.kneelBriefly({ ...oneKnee, hold: 1 })), seed: "unit",
       profile: { proficiency: { type: "continuous", p } },
     }));
     const end = reader.actions[0]!.interval.end;

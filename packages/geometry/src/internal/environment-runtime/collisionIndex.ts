@@ -14,7 +14,7 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
   const root = shapes.length ? build(shapes.map((_, i: number): number => i)) : null;
   return (query: IAutoMovieWorldBounds): readonly T[] => {
     for (const key of axes)
-      if (!(Number.isFinite(query.min[key]) && Number.isFinite(query.max[key]) && query.min[key] <= query.max[key]))
+      if (query.min[key] > query.max[key])
         throw new RangeError("Expected finite ordered world bounds");
     const stack: IBranch[] = root ? [root] : [];
     const hits: number[] = [];

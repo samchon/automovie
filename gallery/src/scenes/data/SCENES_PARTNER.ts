@@ -101,6 +101,8 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
 };
 
 const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
+  rise: 0.2,
+  recover: 0.4,
   lean: 15,
   shift: 0.08,
   duck: 12,
@@ -122,7 +124,7 @@ const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
 
 const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
   enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
-  peak: { duration: 0.3, angles: { leftShoulder: [0, 0, 12], rightShoulder: [0, 0, 12] } },
+  peak: { duration: 0.3, angles: { leftShoulder: [12, 0, 0], rightShoulder: [12, 0, 0] } },
   leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
 };
 
@@ -132,6 +134,7 @@ const ONE_KNEE = {
   step: 0.5,
   lower: 0.5,
   settle: 0.5,
+  hold: 1,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
 

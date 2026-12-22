@@ -19,11 +19,18 @@ export type TextileSoftDomain =
     readonly lattice: { readonly columns: number };
     readonly contact?: { readonly thickness?: number } | null;
   }
+  | {
+    readonly type: "textile";
+    readonly columns: number;
+  }
   | { readonly type: "indexed-cloth" }
   | { readonly type: "layer" }
   | { readonly type: "clothFollow"; readonly cloth: TextileSoftDomain }
   | {
-    readonly type: Exclude<SoftPropDomain["type"], "lattice" | "indexed-cloth" | "clothFollow">;
+    readonly type: Exclude<
+      SoftPropDomain["type"],
+      "lattice" | "textile" | "indexed-cloth" | "clothFollow"
+    >;
   };
 
 /** Minimal built-performance contract required to bind take textile tracks. */
@@ -32,6 +39,10 @@ export interface ITextileSourceInput {
     readonly id: string;
     readonly soft?: TextileSoftDomain;
   }[];
+  readonly models?: ReadonlyMap<
+    string,
+    { readonly dimensions: Readonly<Partial<Record<string, number>>> }
+  >;
   readonly performance: {
     readonly interval: IAutoMoviePerformanceReader["interval"];
     readonly read: (
@@ -68,7 +79,12 @@ export function prepareTakeTextiles(
   const readers = textiles.flatMap(({ id: subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
     const domain = soft.type === "clothFollow" ? soft.cloth : soft;
-    if (domain.type !== "indexed-cloth" && domain.type !== "lattice") {
+    if (
+      domain.type !== "indexed-cloth" &&
+      domain.type !== "lattice" &&
+      domain.type !== "textile" &&
+      domain.type !== "layer"
+    ) {
       errors.push(PlaygroundConstraintRefusal.finding(
         subject, "soft", domain.type,
         `The ${domain.type} declaration has no compiled surface for recording.`,
@@ -78,8 +94,21 @@ export function prepareTakeTextiles(
     }
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const sewn: boolean = garments.some((garment) => garment.subject === subject);
-    const columns = domain.type === "lattice" ? domain.lattice.columns : undefined;
-    const cordRadius = domain.type === "lattice" && columns === 1 ? domain.contact?.thickness : undefined;
+    const columns: number | undefined =
+      domain.type === "lattice"
+        ? domain.lattice.columns
+        : domain.type === "textile"
+          ? domain.columns
+          : undefined;
+    let cordRadius: number | undefined;
+    if (columns === 1) {
+      if (domain.type === "lattice") {
+        cordRadius = domain.contact?.thickness;
+      } else if (domain.type === "textile") {
+        const diameter: number | undefined = built.models?.get(subject)?.dimensions["diameter"];
+        if (diameter !== undefined && diameter > 0) cordRadius = diameter / 2;
+      }
+    }
     if (columns === 1 && cordRadius === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
         subject, "soft.contact.thickness", cordRadius,

@@ -260,6 +260,256 @@ describe("quadratic factor", () => {
       iterC.release();
     }
   });
+
+  test("factors and solves 75 right-hand sides on a 30x30 2-ring biharmonic SPD grid", () => {
+    const rows: number = 30;
+    const cols: number = 30;
+    const n: number = rows * cols;
+    // Build a symmetric 2-ring biharmonic-like SPD matrix Q = L + L^2 + 1e-4*I
+    // matching the Human bodyTransfer.inpaint sparsity pattern and multi-RHS load.
+    const diag: Float64Array = new Float64Array(n);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let r: number = 0; r < rows; ++r) {
+      for (let c: number = 0; c < cols; ++c) {
+        const u: number = r * cols + c;
+        let sumAbs: number = 0;
+        for (let dr: number = -2; dr <= 2; ++dr) {
+          for (let dc: number = -2; dc <= 2; ++dc) {
+            if (dr === 0 && dc === 0) continue;
+            const manhattan: number = Math.abs(dr) + Math.abs(dc);
+            if (manhattan > 2 && (Math.abs(dr) > 1 || Math.abs(dc) > 1)) continue;
+            const nr: number = r + dr;
+            const nc: number = c + dc;
+            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+            const v: number = nr * cols + nc;
+            const coeff: number = manhattan === 1 ? -8 : manhattan === 2 && dr !== 0 && dc !== 0 ? 2 : 1;
+            sumAbs += Math.abs(coeff);
+            if (u < v) edges.push({ row: u, column: v, value: coeff });
+          }
+        }
+        diag[u] = sumAbs + 1e-4;
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const data: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const solve = prepareKktFactor(data)(data).update(empty);
+    assert.ok(solve);
+    const rhs: Float64Array = new Float64Array(n);
+    let firstOut: Float64Array | undefined;
+    for (let s: number = 0; s < 75; ++s) {
+      for (let i: number = 0; i < n; ++i)
+        rhs[i] = Math.sin((i + 1) * 0.17 + s * 0.31);
+      const x: Float64Array | undefined = solve(rhs);
+      assert.ok(x !== undefined);
+      if (s === 0) firstOut = x.slice();
+    }
+    // Check exact residual on the first RHS against Q * x = rhs.
+    for (let i: number = 0; i < n; ++i) rhs[i] = Math.sin((i + 1) * 0.17);
+    const residual: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i)
+      residual[i] = diag[i]! * firstOut![i]! - rhs[i]!;
+    for (const edge of edges) {
+      residual[edge.row]! += edge.value * firstOut![edge.column]!;
+      residual[edge.column]! += edge.value * firstOut![edge.row]!;
+    }
+    let maxRes: number = 0;
+    for (let i: number = 0; i < n; ++i)
+      maxRes = Math.max(maxRes, Math.abs(residual[i]!));
+    assert.ok(maxRes < 1e-10, `max residual ${maxRes}`);
+  });
+
+  test("solves 60x60 meter-scale biharmonic SPD 75-RHS bit-identically across unpacked and packed supernode panels", () => {
+    const rows: number = 60;
+    const cols: number = 60;
+    const n: number = rows * cols;
+    // Q = K + K M^-1 K on a 60x60 grid with h = 0.005 m (M = 2.5e-5, diag ~ 8e5).
+    const h: number = 0.005;
+    const invM: number = 1 / (h * h);
+    const diag: Float64Array = new Float64Array(n);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let r: number = 0; r < rows; ++r) {
+      for (let c: number = 0; c < cols; ++c) {
+        const u: number = r * cols + c;
+        diag[u] = 4 + 20 * invM;
+        const offsets: [number, number, number][] = [
+          [0, 1, -1 - 8 * invM],
+          [1, 0, -1 - 8 * invM],
+          [1, 1, 2 * invM],
+          [1, -1, 2 * invM],
+          [0, 2, 1 * invM],
+          [2, 0, 1 * invM],
+        ];
+        for (const [dr, dc, val] of offsets) {
+          const nr: number = r + dr;
+          const nc: number = c + dc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          const v: number = nr * cols + nc;
+          edges.push({ row: u < v ? u : v, column: u < v ? v : u, value: val });
+        }
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const data: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const factor = prepareKktFactor(data)(data);
+    const solve = factor.update(empty);
+    assert.ok(solve !== null);
+    assert.ok(factor.nonzeros < 210_000, `unexpected fill ${factor.nonzeros}`);
+
+    const firstRhs: Float64Array = new Float64Array(n);
+    for (let c: number = 0; c < cols; ++c) {
+      firstRhs[c] = (c === 0 ? 1 : 0.1) * invM;
+      firstRhs[(rows - 1) * cols + c] = 0.05 * invM;
+    }
+    // Call #1 runs unpacked supernodal substitute.
+    const unpackedOut: Float64Array | undefined = solve(firstRhs);
+    assert.ok(unpackedOut !== undefined);
+    const unpackedCopy: Float64Array = unpackedOut.slice();
+
+    // Calls #2..#75 trigger lazy 4-wide packed panels on call #3.
+    const rhs: Float64Array = new Float64Array(n);
+    for (let s: number = 1; s < 75; ++s) {
+      rhs.fill(0);
+      for (let c: number = 0; c < cols; ++c) {
+        rhs[c] = (c === s % cols ? 1 : 0.1) * invM;
+        rhs[(rows - 1) * cols + c] = 0.05 * invM;
+      }
+      const x: Float64Array | undefined = solve(rhs);
+      assert.ok(x !== undefined);
+    }
+
+    // Re-solve `firstRhs` on the packed panel path and confirm Object.is bit-exactness.
+    const packedOut: Float64Array | undefined = solve(firstRhs);
+    assert.ok(packedOut !== undefined);
+    for (let i: number = 0; i < n; ++i) {
+      assert.ok(
+        Object.is(packedOut[i], unpackedCopy[i]),
+        `unpacked vs packed mismatch at ${i}`,
+      );
+    }
+
+    // Verify true residual ||Q x - b||_inf / ||b||_inf < 1e-12.
+    const residual: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) {
+      residual[i] = diag[i]! * packedOut[i]! - firstRhs[i]!;
+    }
+    for (const edge of edges) {
+      residual[edge.row] = residual[edge.row]! + edge.value * packedOut[edge.column]!;
+      residual[edge.column] = residual[edge.column]! + edge.value * packedOut[edge.row]!;
+    }
+    let maxRes: number = 0;
+    for (let i: number = 0; i < n; ++i)
+      maxRes = Math.max(maxRes, Math.abs(residual[i]!));
+    assert.ok(maxRes < 1e-12 * invM, `max residual ${maxRes}`);
+  });
+
+  test("factors and solves 20 disconnected 2-ring tubular cylinders (16000 vertices) accurately", () => {
+    const components: number = 20;
+    const rings: number = 20;
+    const around: number = 40;
+    const perComp: number = rings * around;
+    const n: number = components * perComp;
+    const diag: Float64Array = new Float64Array(n);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let comp: number = 0; comp < components; ++comp) {
+      const base: number = comp * perComp;
+      for (let r: number = 0; r < rings; ++r) {
+        for (let c: number = 0; c < around; ++c) {
+          const u: number = base + r * around + c;
+          let sumAbs: number = 0;
+          for (let dr: number = -2; dr <= 2; ++dr) {
+            for (let dc: number = -2; dc <= 2; ++dc) {
+              if (dr === 0 && dc === 0) continue;
+              const manhattan: number = Math.abs(dr) + Math.abs(dc);
+              if (manhattan > 2 && (Math.abs(dr) > 1 || Math.abs(dc) > 1))
+                continue;
+              const nr: number = r + dr;
+              if (nr < 0 || nr >= rings) continue;
+              const nc: number = (c + dc + around) % around;
+              const v: number = base + nr * around + nc;
+              const coeff: number =
+                manhattan === 1 ? -8 : manhattan === 2 && dr !== 0 && dc !== 0 ? 2 : 1;
+              sumAbs += Math.abs(coeff);
+              if (u < v) edges.push({ row: u, column: v, value: coeff });
+            }
+          }
+          diag[u] = sumAbs + 1;
+        }
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const data: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const factor = prepareKktFactor(data)(data);
+    const solve = factor.update(empty);
+    assert.ok(solve !== null);
+    const rhs: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) rhs[i] = Math.sin((i + 1) * 0.13);
+    const x: Float64Array | undefined = solve(rhs);
+    assert.ok(x !== undefined);
+    const residual: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) residual[i] = diag[i]! * x[i]! - rhs[i]!;
+    for (const edge of edges) {
+      residual[edge.row] = residual[edge.row]! + edge.value * x[edge.column]!;
+      residual[edge.column] = residual[edge.column]! + edge.value * x[edge.row]!;
+    }
+    let maxRes: number = 0;
+    for (let i: number = 0; i < n; ++i)
+      maxRes = Math.max(maxRes, Math.abs(residual[i]!));
+    assert.ok(maxRes < 1e-11, `max residual ${maxRes}`);
+  });
 });
 
 function factorFixture(): { pattern: IQuadraticData; data: IQuadraticData } {

@@ -77,8 +77,8 @@ describe("prepareMassModel", (): void => {
       axes: IDENTITY,
     };
     assert.throws(
-      () => prepareMassModel({ mass: 2, segments: [{ ...validSeg, axes: { ...IDENTITY, x: NaN } }] }),
-      /nonzero frame/,
+      () => prepareMassModel({ mass: 2, segments: [{ ...validSeg, inertia: { x: -1, y: 1, z: 1 } }] }),
+      /nonnegative mass and inertia/,
     );
     assert.throws(
       (): unknown => prepareMassModel({ mass: 3, segments: [validSeg] }),

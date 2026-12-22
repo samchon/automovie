@@ -196,16 +196,15 @@ export function fitRecoveryChartLeaf(
             const id: number = patches[index]!.controlIds[4 * j + i]!,
               point: Readonly<AutoMovieVector3Tuple> = column[j]!,
               prior: Readonly<AutoMovieVector3Tuple> | null = values[id]!;
-            if (prior)
-              prolongationDifferenceMm = Math.max(
-                prolongationDifferenceMm,
-                Math.hypot(
-                  ...point.map(
-                    (x: number, k: number): number => x - prior[k]!,
-                  ),
-                ),
+            if (prior) {
+              const diff: number = Math.hypot(
+                point[0] - prior[0],
+                point[1] - prior[1],
+                point[2] - prior[2],
               );
-            else values[id] = point;
+              if (diff > prolongationDifferenceMm)
+                prolongationDifferenceMm = diff;
+            } else values[id] = point;
           }
         }
       }
@@ -222,44 +221,51 @@ export function fitRecoveryChartLeaf(
         },
       );
     }
-    function locate(uv: readonly number[]): number {
-      const found: number = layout.leaves.findIndex(
-        (
-          leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
-        ): boolean =>
-          uv[0]! >= leaf.bounds[0] &&
-          uv[0]! <= leaf.bounds[1] &&
-          uv[1]! >= leaf.bounds[2] &&
-          uv[1]! <= leaf.bounds[3],
+    const leaves = layout.leaves;
+    const leafCount: number = leaves.length;
+    function locate(uCoord: number, vCoord: number): number {
+      for (let i: number = 0; i < leafCount; i++) {
+        const b = leaves[i]!.bounds;
+        if (uCoord >= b[0] && uCoord <= b[1] && vCoord >= b[2] && vCoord <= b[3])
+          return i;
+      }
+      throw new Error(
+        "A private correspondence lies outside the covering collar",
       );
-      if (found < 0)
-        throw new Error(
-          "A private correspondence lies outside the covering collar",
-        );
-      return found;
     }
     const observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
       [];
     function add(
-      uv: readonly number[],
+      uCoord: number,
+      vCoord: number,
       pointMm: Readonly<AutoMovieVector3Tuple>,
       weight: number,
     ): void {
-      const patch: number = locate(uv),
-        r: readonly number[] = layout.leaves[patch]!.bounds;
+      const patch: number = locate(uCoord, vCoord);
+      const r: readonly number[] = leaves[patch]!.bounds;
       observations.push({
         patch,
-        u: (uv[0]! - r[0]!) / (r[1]! - r[0]!),
-        v: (uv[1]! - r[2]!) / (r[3]! - r[2]!),
+        u: (uCoord - r[0]!) / (r[1]! - r[0]!),
+        v: (vCoord - r[2]!) / (r[3]! - r[2]!),
         pointMm,
         weight,
       });
     }
-    const weights: Float64Array = new Float64Array(input.verticesMm.length);
+    const vertexCount: number = input.verticesMm.length;
+    const weights: Float64Array = new Float64Array(vertexCount);
     let sourceAreaMm2: number = 0;
-    for (const [index, t] of input.triangles.entries()) {
+    const inputTriangles = input.triangles;
+    const inputVertices = input.verticesMm;
+    const inputParameters = input.parameters;
+    for (let index: number = 0; index < inputTriangles.length; index++) {
+      const t = inputTriangles[index]!;
+      const i0: number = t[0];
+      const i1: number = t[1];
+      const i2: number = t[2];
       if (
-        t.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= input.verticesMm.length)
+        !Number.isSafeInteger(i0) || i0 < 0 || i0 >= vertexCount ||
+        !Number.isSafeInteger(i1) || i1 < 0 || i1 >= vertexCount ||
+        !Number.isSafeInteger(i2) || i2 < 0 || i2 >= vertexCount
       )
         return retainFailure(refuseRecoveryAdmission(
           `$input.triangles[${index}]`,
@@ -268,22 +274,23 @@ export function fitRecoveryChartLeaf(
           "A private source triangle addresses an unknown vertex",
           "Correct the triangle indices in the fitted source.",
         ), round);
-      const a: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[0]]!,
-        b: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[1]]!,
-        c: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[2]]!;
-      const x: number[] = b.map(
-        (value: number, k: number): number => value - a[k]!,
-      ),
-        y: number[] = c.map(
-          (value: number, k: number): number => value - a[k]!,
-        );
+      const a: Readonly<AutoMovieVector3Tuple> = inputVertices[i0]!;
+      const b: Readonly<AutoMovieVector3Tuple> = inputVertices[i1]!;
+      const c: Readonly<AutoMovieVector3Tuple> = inputVertices[i2]!;
+      const x0: number = b[0] - a[0];
+      const x1: number = b[1] - a[1];
+      const x2: number = b[2] - a[2];
+      const y0: number = c[0] - a[0];
+      const y1: number = c[1] - a[1];
+      const y2: number = c[2] - a[2];
       const area: number =
         Math.hypot(
-          x[1]! * y[2]! - x[2]! * y[1]!,
-          x[2]! * y[0]! - x[0]! * y[2]!,
-          x[0]! * y[1]! - x[1]! * y[0]!,
+          x1 * y2 - x2 * y1,
+          x2 * y0 - x0 * y2,
+          x0 * y1 - x1 * y0,
         ) / 2;
-      if (!(area > 0 && Number.isFinite(area)))
+      // Detects arithmetic overflow in the triangle cross product.
+      if (area <= 0 || area === Infinity)
         return retainFailure(refuseRecoveryAdmission(
           `$input.triangles[${index}]`, { triangle: t, area },
           "A noncollapsed registered source triangle.",
@@ -291,29 +298,31 @@ export function fitRecoveryChartLeaf(
           "Correct the triangle to use three vertices enclosing positive area.",
         ), round);
       sourceAreaMm2 += area;
-      for (const id of t) weights[id] += area / 3;
+      const thirdArea: number = area / 3;
+      weights[i0] = weights[i0]! + thirdArea;
+      weights[i1] = weights[i1]! + thirdArea;
+      weights[i2] = weights[i2]! + thirdArea;
+      const p0 = inputParameters[i0]!;
+      const p1 = inputParameters[i1]!;
+      const p2 = inputParameters[i2]!;
       add(
-        [0, 1].map(
-          (k: number): number =>
-            t.reduce(
-              (sum: number, id: number): number =>
-                sum + input.parameters[id]![k]!,
-              0,
-            ) / 3,
-        ),
+        (p0[0] + p1[0] + p2[0]) / 3,
+        (p0[1] + p1[1] + p2[1]) / 3,
         [
-          (a[0]! + b[0]! + c[0]!) / 3,
-          (a[1]! + b[1]! + c[1]!) / 3,
-          (a[2]! + b[2]! + c[2]!) / 3,
+          (a[0] + b[0] + c[0]) / 3,
+          (a[1] + b[1] + c[1]) / 3,
+          (a[2] + b[2] + c[2]) / 3,
         ],
         area,
       );
     }
-    input.verticesMm.forEach(
-      (point: Readonly<AutoMovieVector3Tuple>, id: number): void => {
-        if (weights[id]! > 0) add(input.parameters[id]!, point, weights[id]!);
-      },
-    );
+    for (let id: number = 0; id < vertexCount; id++) {
+      const w: number = weights[id]!;
+      if (w > 0) {
+        const uv = inputParameters[id]!;
+        add(uv[0], uv[1], inputVertices[id]!, w);
+      }
+    }
     const all: Readonly<AutoMovieVector3Tuple>[] = [
       ...input.verticesMm,
       ...controls.filter(
@@ -477,7 +486,7 @@ export function fitRecoveryChartLeaf(
       deficient ||
       joint.unsupportedControls > 0 ||
       joint.optimality.physicalObjectiveGapUpperMm2 >
-        input.toleranceMm ** 2 ||
+        input.toleranceMm * input.toleranceMm ||
       round >= input.maxRefinements
     )
       return accept(candidate);

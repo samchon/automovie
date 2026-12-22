@@ -2,8 +2,7 @@ import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
-import { SCENES, SceneTake } from "@automovie/gallery";
-import type { IScene } from "@automovie/gallery";
+import { SCENES, SceneTake, type IScene } from "@automovie/gallery";
 import { SceneStatus } from "@automovie/gallery/compute";
 import type { IBakeJob } from "./IBakeJob";
 
@@ -62,7 +61,10 @@ export namespace BakeJobs {
         id: row.name,
         composition: trial.composition,
         view: "three-quarter",
-        from: MotionUsage.OPENING,
+        from:
+          trial.composition.performers[0]?.actions[0]?.name === "stand"
+            ? MotionUsage.OPENING
+            : 0,
       });
     }
     return [...scenes(SCENES), ...motions];

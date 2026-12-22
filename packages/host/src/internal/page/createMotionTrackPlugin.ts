@@ -5,7 +5,6 @@ import { readProductionSdkIdentity } from "../production/imports/readProductionS
 import { createCompilerStorage } from "./createCompilerStorage";
 import { loadCompilerBundle } from "./loadCompilerBundle";
 import type * as Esbuild from "esbuild";
-import type { BuildResult } from "esbuild";
 import { realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
@@ -55,7 +54,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           res.statusCode = archive === undefined ? 404 : 200;
           if (archive !== undefined)
             res.setHeader("X-AutoMovie-Cache", archive.cache);
-          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Content-Type", "application/octet-stream");
           res.setHeader("Cache-Control", "no-store");
           res.end(archive?.bytes);
         },
@@ -103,7 +102,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           await AutoMovieCompiler.refresh(
             await readProductionSdkIdentity(root, "process"),
             async (): Promise<Uint8Array> => {
-              const output: BuildResult<{ write: false; metafile: true }> = await esbuild.build({
+              const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
                 absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
                 platform: "node", format: "cjs", metafile: true, logLevel: "silent",
               });
@@ -133,7 +132,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         active = { ...refreshed.value, bytes: null };
         inputs = watched;
         for (const input of inputs) this.addWatchFile(input);
-        const built: BuildResult<{ write: false; metafile: true }> =
+        const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
           await esbuild.build({
             absWorkingDir: root,
             entryPoints: [entry],
@@ -168,8 +167,9 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
   };
 
   function moduleSource(key: string): string {
-    return `const response = await fetch("/__automovie/motion/${key}");
+    return `import { AutoMovieCompiler } from "@automovie/compiler";
+const response = await fetch("/__automovie/motion/${key}");
 if (!response.ok) throw new Error("Motion archive failed: " + response.status);
-export default await response.json();`;
+export default AutoMovieCompiler.decode(new Uint8Array(await response.arrayBuffer()));`;
   }
 }

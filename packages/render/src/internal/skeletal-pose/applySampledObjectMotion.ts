@@ -26,15 +26,18 @@ export function applySampledObjectMotion(
     switch (channel.path) {
       case "translation":
         object.position.set(value[0]!, value[1]!, value[2]!);
+        if (!object.matrixAutoUpdate) object.updateMatrix();
         break;
       case "rotation":
         object.quaternion.set(value[0]!, value[1]!, value[2]!, value[3]!);
+        if (!object.matrixAutoUpdate) object.updateMatrix();
         break;
       // scale is a first-class engine channel (sampleClip validates width 3,
       // resolveFrame composes it into node matrices). Dropping it rendered
       // scaling props rigid while every engine consumer saw them grow (#1049)
       case "scale":
         object.scale.set(value[0]!, value[1]!, value[2]!);
+        if (!object.matrixAutoUpdate) object.updateMatrix();
         break;
       case "weights":
         applyMorphWeights(object, value);

@@ -1,7 +1,5 @@
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { COPLANAR_AXIS_GAP } from "./COPLANAR_AXIS_GAP";
-import type { SelfContactBoxRelation } from "./SelfContactBoxRelation";
-import { classifySelfContactBoxes } from "./classifySelfContactBoxes";
 
 /**
  * Visit candidate crossings and facing pairs, each unordered pair once.
@@ -24,72 +22,166 @@ export function visitMeshSelfPairs(
   margin: number,
   visit: (triangle: number, other: number) => void,
   normals: Float64Array,
+  outNormalBounds?: Float64Array,
 ): void {
   const { leftChild, rightChild, first, span, order } = tree;
-  if (leftChild.length === 0) return;
-  const bounds: Float64Array = new Float64Array(
-    margin > COPLANAR_AXIS_GAP ? box.length : 0,
-  );
-  // Refit component intervals bottom-up like the position boxes.
-  for (let node: number = bounds.length / 6 - 1; node >= 0; --node) {
-    const left: number = leftChild[node]!;
-    const right: number = rightChild[node]!;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const at: number = 6 * node + axis;
+  const nodeCount: number = leftChild.length;
+  if (nodeCount === 0) return;
+  const useNormalBounds: boolean = margin > COPLANAR_AXIS_GAP;
+  const bounds: Float64Array = !useNormalBounds
+    ? new Float64Array(0)
+    : outNormalBounds !== undefined && outNormalBounds.length >= box.length
+      ? outNormalBounds
+      : new Float64Array(box.length);
+  if (useNormalBounds) {
+    // Refit component intervals bottom-up like the position boxes.
+    for (let node: number = nodeCount - 1; node >= 0; --node) {
+      const at: number = 6 * node;
+      const left: number = leftChild[node]!;
       if (left >= 0) {
-        const l: number = 6 * left + axis;
-        const r: number = 6 * right + axis;
-        bounds[at] = Math.min(bounds[l]!, bounds[r]!);
-        bounds[at + 3] = Math.max(bounds[l + 3]!, bounds[r + 3]!);
+        const l: number = 6 * left;
+        const r: number = 6 * rightChild[node]!;
+        bounds[at] = bounds[l]! < bounds[r]! ? bounds[l]! : bounds[r]!;
+        bounds[at + 1] = bounds[l + 1]! < bounds[r + 1]! ? bounds[l + 1]! : bounds[r + 1]!;
+        bounds[at + 2] = bounds[l + 2]! < bounds[r + 2]! ? bounds[l + 2]! : bounds[r + 2]!;
+        bounds[at + 3] = bounds[l + 3]! > bounds[r + 3]! ? bounds[l + 3]! : bounds[r + 3]!;
+        bounds[at + 4] = bounds[l + 4]! > bounds[r + 4]! ? bounds[l + 4]! : bounds[r + 4]!;
+        bounds[at + 5] = bounds[l + 5]! > bounds[r + 5]! ? bounds[l + 5]! : bounds[r + 5]!;
       } else {
-        let low: number = Infinity;
-        let high: number = -Infinity;
+        let lowX: number = Infinity;
+        let lowY: number = Infinity;
+        let lowZ: number = Infinity;
+        let highX: number = -Infinity;
+        let highY: number = -Infinity;
+        let highZ: number = -Infinity;
         const end: number = first[node]! + span[node]!;
         for (let i: number = first[node]!; i < end; ++i) {
-          const value: number = normals[3 * order[i]! + axis]!;
-          low = Math.min(low, value);
-          high = Math.max(high, value);
+          const off: number = 3 * order[i]!;
+          const nx: number = normals[off]!;
+          const ny: number = normals[off + 1]!;
+          const nz: number = normals[off + 2]!;
+          if (nx < lowX) lowX = nx;
+          if (nx > highX) highX = nx;
+          if (ny < lowY) lowY = ny;
+          if (ny > highY) highY = ny;
+          if (nz < lowZ) lowZ = nz;
+          if (nz > highZ) highZ = nz;
         }
-        bounds[at] = low;
-        bounds[at + 3] = high;
+        bounds[at] = lowX;
+        bounds[at + 1] = lowY;
+        bounds[at + 2] = lowZ;
+        bounds[at + 3] = highX;
+        bounds[at + 4] = highY;
+        bounds[at + 5] = highZ;
       }
     }
   }
+  const margin2Slack: number = margin * margin * (1 + 1e-12);
   function meet(a: number, b: number): boolean {
     const p: number = 6 * a;
     const q: number = 6 * b;
-    const relation: SelfContactBoxRelation =
-      classifySelfContactBoxes(box, p, q, margin);
-    if (relation !== "near") return relation === "overlap";
+    const ax0: number = box[p]!;
+    const ax1: number = box[p + 3]!;
+    const bx0: number = box[q]!;
+    const bx1: number = box[q + 3]!;
+    if (ax0 - margin > bx1 || bx0 - margin > ax1) return false;
+    const ay0: number = box[p + 1]!;
+    const ay1: number = box[p + 4]!;
+    const by0: number = box[q + 1]!;
+    const by1: number = box[q + 4]!;
+    if (ay0 - margin > by1 || by0 - margin > ay1) return false;
+    const az0: number = box[p + 2]!;
+    const az1: number = box[p + 5]!;
+    const bz0: number = box[q + 2]!;
+    const bz1: number = box[q + 5]!;
+    if (az0 - margin > bz1 || bz0 - margin > az1) return false;
+    if (
+      ax0 - COPLANAR_AXIS_GAP <= bx1 &&
+      bx0 - COPLANAR_AXIS_GAP <= ax1 &&
+      ay0 - COPLANAR_AXIS_GAP <= by1 &&
+      by0 - COPLANAR_AXIS_GAP <= ay1 &&
+      az0 - COPLANAR_AXIS_GAP <= bz1 &&
+      bz0 - COPLANAR_AXIS_GAP <= az1
+    )
+      return true;
+    // Exact Euclidean lower bound between two disjoint AABBs.
+    const dx: number = ax0 > bx1 ? ax0 - bx1 : bx0 > ax1 ? bx0 - ax1 : 0;
+    const dy: number = ay0 > by1 ? ay0 - by1 : by0 > ay1 ? by0 - ay1 : 0;
+    const dz: number = az0 > bz1 ? az0 - bz1 : bz0 > az1 ? bz0 - az1 : 0;
+    if (dx * dx + dy * dy + dz * dz > margin2Slack) return false;
     // PBRT v4 Interval::operator* uses the four endpoint products.
     // Here the predicate uses the same floating operations and axis order
     // as the bound, so monotonic rounding preserves the lower bound.
     // https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/math.h#L825-L833
-    let least: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const al: number = bounds[p + axis]!;
-      const ah: number = bounds[p + 3 + axis]!;
-      const bl: number = bounds[q + axis]!;
-      const bh: number = bounds[q + 3 + axis]!;
-      least += Math.min(al * bl, ah * bl, al * bh, ah * bh);
-    }
-    return least < 0;
+    const al0: number = bounds[p]!;
+    const ah0: number = bounds[p + 3]!;
+    const bl0: number = bounds[q]!;
+    const bh0: number = bounds[q + 3]!;
+    let p0: number = al0 * bl0;
+    let t0: number = ah0 * bl0;
+    if (t0 < p0) p0 = t0;
+    t0 = al0 * bh0;
+    if (t0 < p0) p0 = t0;
+    t0 = ah0 * bh0;
+    if (t0 < p0) p0 = t0;
+
+    const al1: number = bounds[p + 1]!;
+    const ah1: number = bounds[p + 4]!;
+    const bl1: number = bounds[q + 1]!;
+    const bh1: number = bounds[q + 4]!;
+    let p1: number = al1 * bl1;
+    let t1: number = ah1 * bl1;
+    if (t1 < p1) p1 = t1;
+    t1 = al1 * bh1;
+    if (t1 < p1) p1 = t1;
+    t1 = ah1 * bh1;
+    if (t1 < p1) p1 = t1;
+
+    const al2: number = bounds[p + 2]!;
+    const ah2: number = bounds[p + 5]!;
+    const bl2: number = bounds[q + 2]!;
+    const bh2: number = bounds[q + 5]!;
+    let p2: number = al2 * bl2;
+    let t2: number = ah2 * bl2;
+    if (t2 < p2) p2 = t2;
+    t2 = al2 * bh2;
+    if (t2 < p2) p2 = t2;
+    t2 = ah2 * bh2;
+    if (t2 < p2) p2 = t2;
+
+    return p0 + p1 + p2 < 0;
   }
-  const stack: number[] = [0, 0];
-  while (stack.length !== 0) {
-    const b: number = stack.pop()!;
-    const a: number = stack.pop()!;
-    const aLeaf: boolean = leftChild[a]! < 0;
-    const bLeaf: boolean = leftChild[b]! < 0;
+  let stackCap: number = 256;
+  let stack: Int32Array = new Int32Array(stackCap);
+  stack[0] = 0;
+  stack[1] = 0;
+  let top: number = 2;
+  while (top !== 0) {
+    const b: number = stack[--top]!;
+    const a: number = stack[--top]!;
+    const aLeft: number = leftChild[a]!;
+    const bLeft: number = leftChild[b]!;
+    const aLeaf: boolean = aLeft < 0;
+    const bLeaf: boolean = bLeft < 0;
     if (a === b) {
       if (aLeaf) {
         const end: number = first[a]! + span[a]!;
         for (let i: number = first[a]!; i < end; ++i)
           for (let j: number = i + 1; j < end; ++j) visit(order[i]!, order[j]!);
       } else {
-        const l: number = leftChild[a]!;
+        if (top + 6 > stackCap) {
+          stackCap <<= 1;
+          const next: Int32Array = new Int32Array(stackCap);
+          next.set(stack);
+          stack = next;
+        }
         const r: number = rightChild[a]!;
-        stack.push(l, l, r, r, l, r);
+        stack[top++] = aLeft;
+        stack[top++] = aLeft;
+        stack[top++] = r;
+        stack[top++] = r;
+        stack[top++] = aLeft;
+        stack[top++] = r;
       }
       continue;
     }
@@ -100,18 +192,35 @@ export function visitMeshSelfPairs(
       for (let i: number = first[a]!; i < aEnd; ++i)
         for (let j: number = first[b]!; j < bEnd; ++j)
           visit(order[i]!, order[j]!);
-    } else if (aLeaf) stack.push(a, leftChild[b]!, a, rightChild[b]!);
-    else if (bLeaf) stack.push(leftChild[a]!, b, rightChild[a]!, b);
-    else
-      stack.push(
-        leftChild[a]!,
-        leftChild[b]!,
-        rightChild[a]!,
-        leftChild[b]!,
-        leftChild[a]!,
-        rightChild[b]!,
-        rightChild[a]!,
-        rightChild[b]!,
-      );
+    } else {
+      if (top + 8 > stackCap) {
+        stackCap <<= 1;
+        const next: Int32Array = new Int32Array(stackCap);
+        next.set(stack);
+        stack = next;
+      }
+      if (aLeaf) {
+        stack[top++] = a;
+        stack[top++] = bLeft;
+        stack[top++] = a;
+        stack[top++] = rightChild[b]!;
+      } else if (bLeaf) {
+        stack[top++] = aLeft;
+        stack[top++] = b;
+        stack[top++] = rightChild[a]!;
+        stack[top++] = b;
+      } else {
+        const aRight: number = rightChild[a]!;
+        const bRight: number = rightChild[b]!;
+        stack[top++] = aLeft;
+        stack[top++] = bLeft;
+        stack[top++] = aRight;
+        stack[top++] = bLeft;
+        stack[top++] = aLeft;
+        stack[top++] = bRight;
+        stack[top++] = aRight;
+        stack[top++] = bRight;
+      }
+    }
   }
 }

@@ -21,9 +21,12 @@ import { limbFitViolation } from "../human-goals/limbFitViolation";
 import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
+import type { CoupledGripManifold } from "./CoupledGripManifold";
 import type { ICustodyAction } from "./ICustodyAction";
+import type { ICoupledGripKey } from "./ICoupledGripKey";
 import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
+import { solveCoupledGrip } from "./solveCoupledGrip";
 import { transverseWrap } from "./transverseWrap";
 
 /** Choose one rigid attachment admissible both at closure and in use. */
@@ -35,17 +38,26 @@ export function prepareUseHandle(
   keys?: readonly IFrameKey[],
   context?: ICustodyAction,
   extraFrames?: readonly IFrameKey[],
-): IAutoMovieResult<{ handle: Frame; pose: IAutoMoviePose; poses: IAutoMoviePose[] }, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<{
+  handle: Frame;
+  pose: IAutoMoviePose;
+  poses: IAutoMoviePose[];
+  solvedSpins?: ReadonlyMap<object, number>;
+  swivelDeg?: number;
+}, IAutoMovieCompilerFinding, null> {
   const { bones, root } = owner;
   const shoulder = bones?.[Index[`${side}UpperArm`]]?.worldPosition;
   const elbow = bones?.[Index[`${side}LowerArm`]]?.worldPosition;
   const hand = bones?.[Index[`${side}Hand`]];
-  if (!tip || !(V.distance(tip.position, handle.position) > 0))
+  if (!tip || V.distance(tip.position, handle.position) <= 0)
     return motionFailure("motion.custody", "affordance", use.tip, "a working point distinct from the handle",
-      "The tool has no measured line of use.", ["use", "tip"]);
-  if (!symmetry || !diameter || !(diameter > 0 && Number.isFinite(diameter)))
-    return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
-      "The gripping surface cannot be placed.", ["target"]);
+      "The tool has no measured line of use.", ["use", "tip"],
+      { termination: "missingEvidence", witness: { task: `useHandle:${use.tip}` } });
+  if (symmetry && diameter !== undefined && diameter !== null && diameter > 0) {
+    // Valid handle symmetry and positive diameter.
+  } else return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
+    "The gripping surface cannot be placed.", ["target"],
+    { termination: "missingEvidence", witness: { task: `useHandle:${use.tip}` } });
   const fit = prepareLimbFit(rig, `${side}Arm`);
   if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand)
     return motionFailure("motion.custody", "service", use.line, "a measured arm presenting a tool",
@@ -148,9 +160,10 @@ export function prepareUseHandle(
       })()
       : transverse;
   const extras = context && extraFrames?.length
-    ? extraFrames.map(({ time, pose: frame, carrySocket, spin }) => ({
+    ? extraFrames.map(({ time, pose: frame, carrySocket, spin, opening }) => ({
+      time,
       place: Rigid.prepareCompose(frame),
-      spin, carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+      spin, opening, carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
     }))
     : [];
   if (symmetry === "round") {
@@ -266,7 +279,8 @@ export function prepareUseHandle(
       }
       if (!valid) continue;
       ++carries;
-      for (const { place: extraPlace, actor, carrySocket, spin } of extras) {
+      let solvedSpins: Map<object, number> | undefined;
+      for (const { place: extraPlace, actor, carrySocket, spin, opening } of extras) {
         const middle = actor?.bones?.[elbowIndex];
         if (!actor?.bones || !middle) { valid = false; break; }
         if (spin) {
@@ -284,6 +298,32 @@ export function prepareUseHandle(
             return worst;
           });
           if (chosen === undefined) { valid = false; break; }
+          if (spin.stage) {
+            solvedSpins ??= new Map();
+            solvedSpins.set(spin.stage, chosen);
+          }
+          continue;
+        }
+        if (opening) {
+          const bones = actor.bones;
+          const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
+          const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const midDeg = (opening.minDeg + opening.maxDeg) / 2;
+          const chosen = solveContactSpin(opening.minDeg, opening.maxDeg, midDeg, (deg) => {
+            let worst = 0;
+            for (const frame of opening.posesAt(deg)) {
+              const wrist = joint(Rigid.prepareCompose(frame)(attachment));
+              worst = Math.max(worst, limbFitViolation(fit(actor.root, base, bones, {
+                point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+              }, action)));
+            }
+            return worst;
+          });
+          if (chosen === undefined) { valid = false; break; }
+          if (opening.stage) {
+            solvedSpins ??= new Map();
+            solvedSpins.set(opening.stage, chosen);
+          }
           continue;
         }
         const extraWrist = joint(carrySocket ?? extraPlace(attachment));
@@ -294,9 +334,105 @@ export function prepareUseHandle(
           break;
         }
       }
-      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses } };
+      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses, solvedSpins } };
     }
   }
+  // Stage 1: Coupled G1 projected LM over declared attachment manifold,
+  // continuous presentation roll gamma, bounded downstream spins/openings,
+  // and per-key elbow swivel.
+  const manifold: CoupledGripManifold = symmetry === "round"
+    ? { kind: "round", diameter, includeAxial: use.line === "forearm" }
+    : symmetry === "half"
+      ? { kind: "half", diameter }
+      : {
+        kind: "opposed",
+        side,
+        baseRotation: handleWraps(side, { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() })[0]!.rotation,
+        diameter,
+      };
+  const liftKeys: ICoupledGripKey[] = stageFrames && stageFrames.length > 0
+    ? stageFrames.filter((s) => s.actor !== undefined).map((s, idx) => ({
+      time: keys?.[idx]?.time ?? context?.row.entry ?? 0,
+      actor: s.actor!,
+      place: s.place,
+      carrySocket: s.carrySocket,
+    }))
+    : [{
+      time: context?.row.entry ?? 0,
+      actor: owner,
+      place: close,
+    }];
+  const coupledKeys: ICoupledGripKey[] = [
+    ...liftKeys,
+    ...extras.filter((e) => e.actor !== undefined).map((e) => ({
+      time: e.time,
+      actor: e.actor!,
+      place: e.place,
+      carrySocket: e.carrySocket,
+      spin: e.spin,
+      opening: e.opening,
+    })),
+  ];
+
+  const coupled = solveCoupledGrip({
+    rig,
+    side,
+    action,
+    grip,
+    handle,
+    manifold,
+    keys: coupledKeys,
+    liftKeyCount: liftKeys.length,
+    checkSelfCollision: false,
+    presentation: {
+      actor: owner,
+      wristAt(attachment: Frame, gammaDeg: number) {
+        if (use.line === "worn" && opposedPlace) {
+          const seatRot = use.round && placeNormal
+            ? Q.multiply(Q.prepareAxisAngle(V.normalize(placeNormal))(gammaDeg), opposedPlace.rotation)
+            : opposedPlace.rotation;
+          const seat: Frame = { position: opposedPlace.position, rotation: seatRot };
+          const propAtWear = Rigid.prepareParent(tip)(seat);
+          return {
+            wrist: toWorld(joint(Rigid.prepareCompose(propAtWear)(attachment))),
+            contact: grip.position,
+          };
+        }
+        const relative = Rigid.prepareCompose(grip)(Rigid.inverse(attachment));
+        const working = Rigid.prepareCompose(relative)(tip);
+        const line = Q.rotateVector(relative.rotation, shaft);
+        const normal = Q.rotateVector(working.rotation, up);
+        const along = use.line === "along";
+        const localAxis = along ? normal : line;
+        const worldAxis = along ? V.scale(placeNormal!, -1) : direction;
+        const aligned = Q.multiply(Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(worldAxis), neutral);
+        const rolled = Q.multiply(Q.prepareAxisAngle(V.normalize(worldAxis))(gammaDeg), aligned);
+        const target = place ? V.subtract(place.position, Q.rotateVector(rolled, working.position)) : presented;
+        return {
+          wrist: toWorld({ position: target, rotation: rolled }),
+          contact: working.position,
+        };
+      },
+    },
+  });
+  if (coupled.status === "admitted") {
+    return {
+      success: true,
+      value: {
+        handle: coupled.handle,
+        pose: coupled.poses[0]!,
+        poses: coupled.poses,
+        ...(coupled.solvedSpins ? { solvedSpins: coupled.solvedSpins } : {}),
+        ...(coupled.swivelDeg !== undefined ? { swivelDeg: coupled.swivelDeg } : {}),
+      },
+    };
+  }
+  if (coupled.status === "missingEvidence") {
+    return motionFailure("motion.custody", "reference", coupled.target,
+      "complete articulated bones for tool presentation", coupled.reason, ["use"],
+      { termination: "missingEvidence", witness: { task: `useHandle:${use.line}` } });
+  }
   return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
-    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets).`, ["use"]);
+    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets; ${coupled.reason}).`, ["use"],
+    { termination: coupled.termination, witness: coupled.witness });
 }

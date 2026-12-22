@@ -26,7 +26,7 @@ export function visitHumanScalpSites(
 ): void {
   function extent(a: number): number {
     const b: number = boundary(a);
-    if (!(b > 0 && b < Math.PI))
+    if (b <= 0 || b >= Math.PI)
       throw new RangeError("Expected a finite scalp boundary within the poles.");
     return b;
   }
@@ -35,7 +35,7 @@ export function visitHumanScalpSites(
   for (let j: number = 0; j < sectors; ++j) {
     const half: number = Math.sin(extent((j + 0.5) * step) / 2);
     cumulative[j + 1] = cumulative[j]! + half * half;
-    if (!(cumulative[j + 1]! > cumulative[j]!))
+    if (cumulative[j + 1]! <= cumulative[j]!)
       throw new RangeError("Unresolvable scalp solid angle.");
   }
   const golden: number = (Math.sqrt(5) - 1) / 2;

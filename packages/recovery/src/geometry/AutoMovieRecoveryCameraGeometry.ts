@@ -88,7 +88,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Fit a normalized algebraic fundamental matrix from at least eight paired
    * image points in pixel-centre coordinates. Return a rank-two row-major
    * matrix and the original normalized design ratio. Refuse mismatched pairs,
-   * unresolved rank and nonrepresentable scale with the measured premise.
+   * undecided rank and nonrepresentable scale with the measured premise.
    */
   export function fitEpipolarMatrix(
     first: readonly (readonly [number, number])[],
@@ -252,7 +252,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Project a pixel fundamental matrix onto the essential manifold of the
    * supplied pinhole charts. Return the pixel-space projection and four
    * relative poses from the first camera to the second. Translations use a unit
-   * baseline. Unresolved singular directions throw.
+   * baseline. Undecided singular directions throw.
    */
   export function calibrateEpipolarMatrix(
     fundamental: readonly number[],
@@ -365,7 +365,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Initialize a calibrated camera from at least six nonplanar world points and
    * paired pixel observations. The pose uses the supplied world gauge. An
    * optional trace receives completed normalization and factorization evidence.
-   * Planar or unresolved designs throw.
+   * Planar or undecided designs throw.
    */
   export function fitResectionDesign(
     points: readonly (readonly [number, number, number])[],
@@ -415,7 +415,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Refine one calibrated relative pose on an unchanged paired pixel subset.
    * The soft-L1 scale uses pixels, rotation increments use radians, and
    * translation stays on the unit sphere. Return the accepted local pose and
-   * termination. Unresolved original rank or invalid chart data throws.
+   * termination. Undecided original rank or invalid chart data throws.
    */
   export function refineCameraPose(
     initial: IAutoMovieRecoveryCameraPoseRefinement.IInitial,
@@ -450,7 +450,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Triangulate a calibrated observation pair in the first camera's
    * unit-baseline gauge. Return coordinates, depths, parallax in radians and
    * pixel reprojection error for a representable point. Finite points behind a
-   * camera remain marked nonpositive. Unresolved rays, rank, homogeneous weight
+   * camera remain marked nonpositive. Undecided rays, rank, homogeneous weight
    * or measured error return null.
    */
   export function triangulateCameraPoint(

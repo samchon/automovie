@@ -12,7 +12,8 @@ export function prepareBuildup(
   const stages: IAutoMovieBuildup.IStage[] = buildup.stages.map(({ id, label }) => ({ id, label }));
   const parts: IAutoMovieBuildup.IPart[] = buildup.parts.map(({ pattern, enters, leaves }) => ({ pattern, enters, leaves }));
   const positions: Map<string, number> = new Map();
-  for (const [index, entry] of stages.entries()) {
+  for (let index: number = 0; index < stages.length; ++index) {
+    const entry: IAutoMovieBuildup.IStage = stages[index]!;
     if (positions.has(entry.id))
       return refuse(
         "type", `buildup.stages[${index}].id`, entry.id,
@@ -23,8 +24,11 @@ export function prepareBuildup(
     positions.set(entry.id, index);
   }
 
-  const spans: [number, number][] = [];
-  for (const [index, part] of parts.entries()) {
+  const partCount: number = parts.length;
+  const enterIndices: Int32Array = new Int32Array(partCount);
+  const leaveIndices: Int32Array = new Int32Array(partCount);
+  for (let index: number = 0; index < partCount; ++index) {
+    const part: IAutoMovieBuildup.IPart = parts[index]!;
     const enters: number | undefined =
       part.enters === null ? -1 : positions.get(part.enters);
     const leaves: number | undefined =
@@ -49,7 +53,8 @@ export function prepareBuildup(
         `Build-up part "${part.pattern}" leaves at "${part.leaves}", which does not come after it enters at "${part.enters}"`,
         "Choose a later stage or keep the part through the last stage.",
       );
-    spans.push([enters, leaves]);
+    enterIndices[index] = enters;
+    leaveIndices[index] = leaves;
   }
 
   return {
@@ -68,9 +73,11 @@ export function prepareBuildup(
           );
         const present: IAutoMovieBuildup.IPart[] = [];
         const absent: IAutoMovieBuildup.IPart[] = [];
-        for (const [partIndex, part] of parts.entries()) {
-          const [enters, leaves]: [number, number] = spans[partIndex]!;
-          (enters <= index && index < leaves ? present : absent).push({ ...part });
+        for (let partIndex: number = 0; partIndex < partCount; ++partIndex) {
+          const part: IAutoMovieBuildup.IPart = parts[partIndex]!;
+          if (enterIndices[partIndex]! <= index && index < leaveIndices[partIndex]!)
+            present.push({ ...part });
+          else absent.push({ ...part });
         }
         return {
           success: true,

@@ -75,15 +75,22 @@ export namespace AutoMovieMotionHumanThrowing {
     target: IAutoMovieMotionFrameTarget;
     /** Elevation above horizontal in degrees. */
     angle: number;
+    /** Optional admitted target radius in metres. */
+    tolerance?: number;
   }
 
   /** Let the compiler solve speed to reach the target at the given elevation. */
   export function throwBall(props: IStyledThrow): IPlay {
-    const { ball, target, angle, ...rest } = props;
+    const { ball, target, angle, tolerance, ...rest } = props;
     return delivery("throwBall", {
       ...rest,
       prop: ball,
-      aim: { type: "angle", target, elevation: angle },
+      aim: {
+        type: "angle",
+        target,
+        elevation: angle,
+        ...(tolerance === undefined ? {} : { tolerance }),
+      },
     });
   }
 

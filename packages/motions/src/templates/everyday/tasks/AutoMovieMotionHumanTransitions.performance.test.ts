@@ -27,7 +27,7 @@ test("a genuflection rises immediately and the next kneel holds before returning
     type: "performance", id: "kneeling", location,
     performers: [humanPerformer(location, "actor", [
       AutoMovieMotionHumanRitual.genuflect(course),
-      AutoMovieMotionHumanStandingTransitions.kneelBriefly({ ...course, kind: "one", knee: "right" }),
+      AutoMovieMotionHumanStandingTransitions.kneelBriefly({ ...course, kind: "one", knee: "right", hold: 1 }),
     ])],
   });
   if (!result.success) assert.fail(JSON.stringify(result.errors));

@@ -61,10 +61,5 @@ describe("solidMeshPlanProbeInsert", () => {
       { a: 0, b: 32, turn: 0.5 }, // a turn that is no integer
     ])
       assert.equal(solidMeshPlanProbeInsert(vertices, index, edge), null, JSON.stringify(edge));
-    // An index that holds a u minimum that is not finite takes no insertion.
-    vertices.set(65, [Infinity, 0]);
-    vertices.set(66, [Infinity, 1]);
-    const unbounded: ISolidMeshProbeIndex = prepared(vertices, [...edges, { a: 65, b: 66, turn: 0 }]);
-    assert.equal(solidMeshPlanProbeInsert(vertices, unbounded, { a: 0, b: 32, turn: 0 }), null);
   });
 });

@@ -8,6 +8,7 @@ import type {
   IAutoMovieGarmentStretchFit,
 } from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
+import type { IAutoMovieMeshSectionCut } from "../geometry/mesh/IAutoMovieMeshSectionCut";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type {
@@ -73,6 +74,9 @@ export interface IAutoMovieModelProducts {
   /** Non-Human rig from an entity, running gear or ball joints, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
+  /** Link frames in model metres at rest, or null without an entity rig. */
+  readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
+
   /** Fixed groups included. Null for a drawing without mass. */
   readonly properties: IAutoMovieCompiledModel["properties"];
 
@@ -109,6 +113,10 @@ export interface IAutoMovieModelProducts {
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
+  /** Standing trouser block measurements in metres. */
+  readonly tailorMeasurements: IAutoMovieModelProducts.ITailorMeasurements;
+  /** Upright calibrated body sections in millimetres. */
+  readonly bodySections: IAutoMovieModelProducts.IBodySections;
   readonly measure: IAutoMovieBodyMeasure;
   /** One field of measure, in the same units. Refuse absent evidence for that field. */
   readonly bodyMeasure: number;
@@ -184,6 +192,28 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  export interface IBodySections {
+    readonly floor: number;
+    readonly crown: number;
+    /** Cut at millimetres above the floor. Select trunk triangles only when requested. */
+    cut(height: number, selected: boolean): IAutoMovieMeshSectionCut;
+  }
+
+  export interface ITailorMeasurements {
+    readonly waist: number;
+    readonly waistHeight: number;
+    readonly hip: number;
+    readonly waistToSeat: number;
+    readonly crotchFront: number;
+    readonly crotchBack: number;
+    readonly glutealFurrow: number;
+    readonly inseam: number;
+    readonly thigh: number;
+    readonly knee: number;
+    readonly kneeHeight: number;
+    readonly heel: number;
+  }
+
   /**
    * Each physical carrier has measured geometry and an observed mass.
    * Refuse incomplete coverage, duplicate or unknown carriers and conflicting

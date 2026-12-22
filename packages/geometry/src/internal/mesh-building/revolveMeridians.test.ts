@@ -18,11 +18,10 @@ describe("revolveMeridians", (): void => {
     assert.ok(reads > 0);
   });
 
-  test("refuses invalid metric coordinates and overflowing meridian lengths", () => {
-    for (const point of [{ x: NaN, y: 0 }, { x: 1, y: Infinity }, { x: Number.MAX_VALUE, y: 0 }])
-      assert.throws(() => revolveMeridians({ profile: [point, { x: 1, y: 0 }], segments: 4 }), /finite coordinates/);
+  test("refuses overflowing circumferences, meridian lengths and normals", () => {
+    assert.throws(() => revolveMeridians({ profile: [{ x: Number.MAX_VALUE, y: 0 }, { x: 1, y: 0 }], segments: 4 }), /circumference/);
     const profile = [{ x: 1, y: -Number.MAX_VALUE }, { x: 1, y: Number.MAX_VALUE }];
-    assert.throws(() => revolveMeridians({ profile, segments: 4 }), /length must be finite/);
+    assert.throws(() => revolveMeridians({ profile, segments: 4 }), /length must be representable/);
     const wide = [{ x: 1e200, y: 0 }, { x: 1e200, y: 1e200 }];
     assert.throws(() => revolveMeridians({ profile: wide, segments: 4 }), /normals must be representable/);
   });

@@ -9,8 +9,9 @@ export function motionFailure(
   expected: string,
   reason: string,
   segments: readonly (string | number)[] = [],
+  detail?: motionFinding.IDetail,
 ): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
   return { success: false, value: null, errors: [
-    motionFinding(producer, kind, segments, value, expected, reason, "Provide " + expected + "."),
+    motionFinding(producer, kind, segments, value, expected, reason, "Provide " + expected + ".", detail),
   ] };
 }

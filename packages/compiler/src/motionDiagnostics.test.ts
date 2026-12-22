@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerMotion, IAutoMovieMotionPerformance as Performance, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieCompilerMotion, IAutoMovieMotionPerformance as Performance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -89,7 +89,7 @@ test("diagnose preserves authored clocks and traces blocked joins to the origina
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     assert.deepEqual(report.value.map((row) => [row.ordinal, row.status]), [
       [0, "admitted"], [1, "infeasible"], [2, "blocked"], [3, "blocked"], [4, "admitted"],
-      [5, "blocked"], [6, "unresolved"], [7, "infeasible"], [8, "admitted"],
+      [5, "blocked"], [6, "undecided"], [7, "infeasible"], [8, "admitted"],
     ]);
     for (const ordinal of [2, 3, 5]) {
       const row: IAutoMovieCompilerMotion.IOutcome["outcome"] = report.value[ordinal]!.outcome;
@@ -114,7 +114,7 @@ test("a forward join cannot turn its own implicit back edge into a fresh diagnos
     }, rest("back", 1), { ...rest("outside", 1), at: 4 });
     const report = compiler.motion.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
-    assert.deepEqual(report.value.map((row) => row.status), ["unresolved", "blocked", "admitted"]);
+    assert.deepEqual(report.value.map((row) => row.status), ["undecided", "blocked", "admitted"]);
     const cycle = report.value[0]!.outcome;
     assert.ok(!cycle.success && cycle.errors.length === 1 && cycle.errors[0]!.kind === "cycle");
     const back = report.value[1]!.outcome;
@@ -152,14 +152,14 @@ test("report duplicate action anchors alongside structural errors and reject neg
 });
 
 test("reuse a refused schedule and publish current evidence until the clock changes", () => {
-  const compiler = new AutoMovieCompiler();
-  const host = globalThis as IAutoMoviePreparationHost;
-  const previous = host.__automovieMotionProgress;
   const placed: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "service" && event.name.startsWith("motion.action."))
+        placed.push(event.name.split(".").at(-1)!);
+    },
+  });
   try {
-    host.__automovieMotionProgress = (event) => {
-      if (event.type === "action" && event.milliseconds === undefined) placed.push(event.act);
-    };
     const invalid = rest("middle", 3);
     const performance = scene(rest("before", 1), invalid, rest("after", 1));
     assert.ok(compiler.add(performance).success);
@@ -184,8 +184,6 @@ test("reuse a refused schedule and publish current evidence until the clock chan
     assert.ok(compiler.motion.eventWindow("scene", { start: 0, end: 4 }).success);
     assert.deepEqual(placed, []);
   } finally {
-    if (previous) host.__automovieMotionProgress = previous;
-    else delete host.__automovieMotionProgress;
     compiler.close();
   }
 });

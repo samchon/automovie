@@ -14,4 +14,5 @@ export function applySceneObjectTransform(
   obj.position.set(t.translation.x, t.translation.y, t.translation.z);
   obj.quaternion.set(t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w);
   obj.scale.set(t.scale.x, t.scale.y, t.scale.z);
+  if (!obj.matrixAutoUpdate) obj.updateMatrix();
 }

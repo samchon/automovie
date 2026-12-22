@@ -152,10 +152,16 @@ describe("fitRecoveryBezierPolyline", (): void => {
     assert.equal(fit.curve.spans.length, spans.length);
   });
 
-  test("refuses a curved path that needs more spans than the budget", (): void => {
+  test("reports undecided when a curved path needs more spans than the budget", (): void => {
     const result = fitRecoveryBezierPolyline(path(quarterCircle(9), { toleranceMm: 0.001, maxSpans: 1 }));
     assert.ok(!result.success);
     assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "undecided");
+    if (result.errors[0]?.kind === "undecided") {
+      assert.equal(result.errors[0].value.termination, "exhausted");
+      assert.equal(result.errors[0].value.limit, 1);
+      assert.equal(result.errors[0].value.unit, "spans");
+    }
     assert.match(result.errors[0]!.reason, /Fitted span budget exhausted/u);
   });
 
@@ -163,6 +169,7 @@ describe("fitRecoveryBezierPolyline", (): void => {
     const points: AutoMovieVector3Tuple[] = [[5, 0, 0], ...quarterCircle(9)];
     const result = fitRecoveryBezierPolyline(path(points, { corners: [1], toleranceMm: 0.001, maxSpans: 2 }));
     assert.ok(!result.success && result.value !== null);
+    assert.equal(result.errors[0]?.kind, "undecided");
     assert.equal(result.errors[0]?.path, "$input.maxSpans");
     assert.equal(result.value.curve.closed, false);
     assert.equal(result.value.toleranceMet, false);

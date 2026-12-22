@@ -24,7 +24,11 @@ export function legalizeSolidMesh(
   occupied: ReadonlySet<string> | undefined,
   scale: number,
   local?: IAutoMovieSolidMeshPlan.LocalMetric,
-): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
+): IAutoMovieResult<
+  IAutoMovieSolidMeshPlan.ITriangle[],
+  IAutoMovieGeometryError,
+  null
+> {
   if (scale <= 0)
     return refuseGeometry("mesh", "legalization metric scale must be positive");
   if (period !== undefined && period <= 0)
@@ -59,6 +63,46 @@ export function legalizeSolidMesh(
       if (id > maxId) maxId = id;
     }
   }
+  let denseVerts: boolean = true;
+  for (const [id] of vertices) {
+    if (!Number.isInteger(id) || id < 0) denseVerts = false;
+    if (id > maxId) maxId = id;
+  }
+  const useDense: boolean =
+    denseVerts && maxId >= 0 && maxId <= Math.max(4096, vertices.size * 4);
+  const vertU: Float64Array | null = useDense
+    ? new Float64Array(maxId + 1)
+    : null;
+  const vertV: Float64Array | null = useDense
+    ? new Float64Array(maxId + 1)
+    : null;
+  if (useDense) {
+    const vu: Float64Array = vertU!;
+    const vv: Float64Array = vertV!;
+    for (const [id, pt] of vertices) {
+      vu[id] = pt[0];
+      vv[id] = pt[1];
+    }
+  }
+  const cpScratch: AutoMovieVector2Tuple = [0, 0];
+  const cqScratch: AutoMovieVector2Tuple = [0, 0];
+  const crScratch: AutoMovieVector2Tuple = [0, 0];
+  const csScratch: AutoMovieVector2Tuple = [0, 0];
+  const flipScratch = {
+    P: [0, 0] as AutoMovieVector2Tuple,
+    Q: [0, 0] as AutoMovieVector2Tuple,
+    R: [0, 0] as AutoMovieVector2Tuple,
+    S: [0, 0] as AutoMovieVector2Tuple,
+    cp: cpScratch,
+    cq: cqScratch,
+    cr: crScratch,
+    cs: csScratch,
+    ids: [0, 0, 0, 0] as [number, number, number, number],
+    charts: [cpScratch, cqScratch, crScratch, csScratch] as const,
+    triA: [cpScratch, csScratch, crScratch] as const,
+    triB: [csScratch, cqScratch, crScratch] as const,
+  };
+
   const MAX_PACKED_PAIR_BOUND: number = 94_906_265;
   const bound: number = maxId + 1;
   const packPairSafe: boolean =
@@ -137,8 +181,14 @@ export function legalizeSolidMesh(
       const name: number | string = triangleEdgeKey(t, corner);
       const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
       if (owners === undefined) continue;
-      for (let i: number = owners.length - 1; i >= 0; --i) {
-        if (owners[i]!.triangle === triangle) owners.splice(i, 1);
+      if (owners.length === 2) {
+        if (owners[1]!.triangle === triangle) owners.pop();
+        if (owners.length > 0 && owners[0]!.triangle === triangle) {
+          if (owners.length === 2) owners[0] = owners[1]!;
+          owners.pop();
+        }
+      } else if (owners.length === 1 && owners[0]!.triangle === triangle) {
+        owners.pop();
       }
       if (owners.length === 0) {
         sides.delete(name);
@@ -185,6 +235,9 @@ export function legalizeSolidMesh(
       indexed,
       scale,
       local,
+      vertU,
+      vertV,
+      flipScratch,
     );
     if (made === null) continue;
     const apartA: number = made.first.vertices[1];

@@ -59,9 +59,19 @@ export function buildSceneConstruction(
       for (const line of lines) {
         const geometry: THREE.BufferGeometry = own(new THREE.BufferGeometry());
         resources.push(geometry);
+        const positions: Float32Array = new Float32Array(
+          line.points.length * 3,
+        );
+        for (let i: number = 0; i < line.points.length; ++i) {
+          const point: [number, number, number] = line.points[i]!;
+          const base: number = i * 3;
+          positions[base] = point[0];
+          positions[base + 1] = point[1];
+          positions[base + 2] = point[2];
+        }
         geometry.setAttribute(
           "position",
-          new THREE.Float32BufferAttribute(line.points.flat(), 3),
+          new THREE.Float32BufferAttribute(positions, 3),
         );
         const drawable: THREE.Line = line.closed
           ? new THREE.LineLoop(geometry, material)

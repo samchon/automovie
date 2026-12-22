@@ -38,6 +38,10 @@ describe("hulls of one published size", (): void => {
         kayak.affordances.map(({ id }) => id),
         ["seat", "leftFoot", "rightFoot"],
       );
+      assert.deepEqual(kayak.affordances.find(({ id }) => id === "seat")!.footrests, {
+        left: "leftFoot",
+        right: "rightFoot",
+      });
       const dinghy = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeDinghy.create(

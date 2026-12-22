@@ -70,7 +70,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
     for (const field of ["density", "spacing"] as const) {
       const value = garment[field];
-      if (value !== undefined && value !== null && !(value > 0) && !errors.some((error) => error.segments[0] === field))
+      if (value !== undefined && value !== null && value <= 0 && !errors.some((error) => error.segments[0] === field))
         errors.push(familyFinding("garment.cut", "range", [field], value,
           "Invalid material " + field + ".", "Choose a positive " + field + "."));
     }
@@ -86,7 +86,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       const value: number = typeof limit.value === "object" && "across" in limit.value
         ? cutWidth(limit.value, fitted!, values) : read(limit.value);
       if (outside(limit, value, values))
-        errors.push(familyFinding("garment.cut", "range", path, Number.isFinite(value) ? value : null,
+        // Computed figure or span expression can overflow to Infinity.
+        errors.push(familyFinding("garment.cut", "range", path, Math.abs(value) === Infinity ? null : value,
           limit.reason, `Adjust ${limit.path} to the specified range.`));
     }
     const panels: IAutoMovieGarmentPanel[] = [];
@@ -101,7 +102,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       for (const edge of chart.panel.edges)
         if (edge.opening !== undefined) {
           const length: number = (openings.get(edge.opening) ?? 0) + chart.lengths.get(edge.id)!;
-          if (!Number.isFinite(length)) {
+          // Sum of run lengths on an opening can overflow to Infinity.
+          if (Math.abs(length) === Infinity) {
             const run: number = garment.pieces[panels.length - 1]!.runs.findIndex((r) => r.id === edge.id);
             errors.push(familyFinding("garment.cut", "range", [...path, run, "opening"], edge.opening,
               "The total rim length overflowed.", "Reduce the lengths of the runs on this opening."));
@@ -110,11 +112,11 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         }
     }
     for (const [i, hold] of (garment.holds ?? []).entries())
-      if (!openings.has(hold.opening) || !((hold.depth ?? 0) >= 0))
+      if (!openings.has(hold.opening) || (hold.depth ?? 0) < 0)
         errors.push(familyFinding("garment.cut", "reference", ["holds", i], hold.opening,
           "The support has no matching rim or has negative depth.", "Select a cut opening and a nonnegative depth."));
     for (const [i, passage] of (garment.passages ?? []).entries())
-      if (!(passage.girth > 0 && (openings.get(passage.opening) ?? 0) >= passage.girth))
+      if (passage.girth <= 0 || (openings.get(passage.opening) ?? 0) < passage.girth)
         errors.push(familyFinding("garment.cut", "range", ["passages", i], openings.get(passage.opening) ?? null,
           "The finished rim does not admit the specified girth.", "Provide a positive girth and sufficient opening length."));
     if (errors.length) return { success: false, value: null, errors };
@@ -146,13 +148,18 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
 
 /** Before all figures are available, check independent numeric bounds only. */
 function outside(limit: IAutoMovieGarmentLimit, value: number, values?: ReadonlyMap<string, number>): boolean {
-  const bound = (amount: string | number): number => typeof amount === "number"
-    ? amount : values ? cutAmount(values, amount) : NaN;
-  return !Number.isFinite(value)
-    || (limit.above !== undefined && value <= bound(limit.above))
-    || (limit.below !== undefined && value >= bound(limit.below))
-    || (limit.minimum !== undefined && value < bound(limit.minimum))
-    || (limit.maximum !== undefined && value > bound(limit.maximum));
+  const bound = (amount: string | number): number | undefined => typeof amount === "number"
+    ? amount : values ? cutAmount(values, amount) : undefined;
+  const above = limit.above !== undefined ? bound(limit.above) : undefined;
+  const below = limit.below !== undefined ? bound(limit.below) : undefined;
+  const minimum = limit.minimum !== undefined ? bound(limit.minimum) : undefined;
+  const maximum = limit.maximum !== undefined ? bound(limit.maximum) : undefined;
+  // Computed figure or span expression can overflow to Infinity.
+  return Math.abs(value) === Infinity
+    || (above !== undefined && value <= above)
+    || (below !== undefined && value >= below)
+    || (minimum !== undefined && value < minimum)
+    || (maximum !== undefined && value > maximum);
 }
 
 /** Resolve authored fields such as darts[0].depth in the compiler's path syntax. */

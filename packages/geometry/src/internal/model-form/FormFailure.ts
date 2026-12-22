@@ -11,7 +11,7 @@ export class FormFailure extends RangeError {
     super(errors.map((item) => item.reason).join(" / "));
     this.errors = errors.map((item) => familyFinding(producer,
       item.kind === "measurement" || item.kind === "surface" ? "range" : "closure",
-      findingSegments(item.path), typeof item.value === "number" && Number.isFinite(item.value) ? item.value : null,
+      findingSegments(item.path), typeof item.value === "number" && Math.abs(item.value) !== Infinity ? item.value : null,
       item.reason, item.fix, item.expected));
   }
 }

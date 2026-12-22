@@ -56,8 +56,22 @@ export function fitMetaballComponent(
   field.balls.push(first);
   function objective(values: number[]): number {
     let total: number = 0;
-    for (const [k, x] of values.entries())
-      total += samples[Math.floor(k / 6)]!.weight * Math.log1p(x * x);
+    for (let i: number = 0; i < samples.length; ++i) {
+      const w: number = samples[i]!.weight;
+      const b: number = 6 * i;
+      const x0: number = values[b]!;
+      const x1: number = values[b + 1]!;
+      const x2: number = values[b + 2]!;
+      const x3: number = values[b + 3]!;
+      const x4: number = values[b + 4]!;
+      const x5: number = values[b + 5]!;
+      total += w * Math.log1p(x0 * x0);
+      total += w * Math.log1p(x1 * x1);
+      total += w * Math.log1p(x2 * x2);
+      total += w * Math.log1p(x3 * x3);
+      total += w * Math.log1p(x4 * x4);
+      total += w * Math.log1p(x5 * x5);
+    }
     return total;
   }
   let evaluation: IMetaballEvaluation = metaballResiduals(field, samples);
@@ -100,11 +114,12 @@ export function fitMetaballComponent(
     let sum: number = 0;
     worst = -1;
     deficit = 0;
-    for (const [i, probe] of samples.entries()) {
+    for (let i: number = 0; i < samples.length; ++i) {
+      const weight: number = samples[i]!.weight;
       const value: number = residuals[6 * i]!;
-      sum += probe.weight * value * value;
+      sum += weight * value * value;
       const inside: number = residuals[6 * i + 1]!;
-      if (inside < 0 || residuals[6 * i + 2]! > 0) missing += probe.weight;
+      if (inside < 0 || residuals[6 * i + 2]! > 0) missing += weight;
       if (inside < deficit) {
         worst = i;
         deficit = inside;

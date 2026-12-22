@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
-import { AutoMovieHumanSurfaceOperations } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -198,79 +197,25 @@ export namespace readPerformance {
     return (filmSecond: number): IAutoMovieVector3 => read(filmSecond).point;
   }
 
-  /** Read an oriented material site frame on a performer through `compiler.motion.frame`. */
-  export function siteFrame(
-    performance: IAutoMoviePerformanceReader,
-    performer: string,
-    siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-  ): (filmSecond: number) => IAutoMovieRigidTransform {
-    return (filmSecond: number): IAutoMovieRigidTransform => {
-      const compiler = new AutoMovieCompiler();
-      try {
-        const result = compiler.motion.frame(
-          performance,
-          performer,
-          { type: "site", entity: performer, site: siteName },
-          { filmSecond },
-        );
-        if (!result.success)
-          throw new Error(result.errors.map((error) => error.reason).join("\n"));
-        return result.value;
-      } finally {
-        compiler.close();
-      }
-    };
-  }
-
-  /** Read the three plantar foot sites (heel, ball, toe) in world space. */
-  export function footSockets(
-    performance: IAutoMoviePerformanceReader,
-    performer: string,
-    side: AutoMovieHumanSide,
-  ): (filmSecond: number) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3; frame: IAutoMovieRigidTransform }[] {
-    const suffix = side === "left" ? "Left" : "Right";
-    const names: readonly (readonly ["heel" | "ball" | "toe", AutoMovieHumanoidSocket])[] = [
-      ["heel", `heel${suffix}` as AutoMovieHumanoidSocket],
-      ["ball", `ball${suffix}` as AutoMovieHumanoidSocket],
-      ["toe", `toe${suffix}` as AutoMovieHumanoidSocket],
-    ];
-    return (filmSecond: number) => {
-      const compiler = new AutoMovieCompiler();
-      try {
-        return names.map(([socket, siteName]) => {
-          const result = compiler.motion.frame(
-            performance,
-            performer,
-            { type: "site", entity: performer, site: siteName },
-            { filmSecond },
-          );
-          if (!result.success)
-            throw new Error(result.errors.map((error) => error.reason).join("\n"));
-          return { socket, point: result.value.position, frame: result.value };
-        });
-      } finally {
-        compiler.close();
-      }
-    };
-  }
-
   /** Run the compiler's `humanVerdicts` audit on a prepared performance reader. */
   export function humanVerdicts(
     performance: IAutoMoviePerformanceReader,
     fps: number,
     interval?: IAutoMovieMotionInterval,
     display?: IAutoMovieCompilerMotion.IDisplayedCast,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieError, null> {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      return compiler.motion.humanVerdicts(
+      return session.motion.humanVerdicts(
         performance,
         { numerator: fps, denominator: 1 },
         interval,
         display,
       );
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -278,15 +223,17 @@ export namespace readPerformance {
   export function penetration(
     performance: IAutoMoviePerformanceReader,
     request: IAutoMovieCompilerMotion.IPenetration,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieCompilerMotion.IDepths {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.motion.penetration(performance, request);
+      const result = session.motion.penetration(performance, request);
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -294,54 +241,63 @@ export namespace readPerformance {
   export function rigidGap(
     performance: IAutoMoviePerformanceReader,
     request: IAutoMovieCompilerMotion.IRigidGap,
+    compiler?: AutoMovieCompiler,
   ): number {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.motion.rigidGap(performance, request);
+      const result = session.motion.rigidGap(performance, request);
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
   /** Read a body's physical measures through the compiler model service. */
-  export function measure(body: string, id: string = body): IAutoMovieBodyMeasure {
-    const compiler = new AutoMovieCompiler();
+  export function measure(
+    body: string,
+    id: string = body,
+    compiler?: AutoMovieCompiler,
+  ): IAutoMovieBodyMeasure {
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "measure" });
+      const result = session.model.product(PlaygroundBodies.source(body, id), { type: "measure" });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
   /** Read a body's bone-local physical solids through the compiler model service. */
-  export function solids(body: string, id: string = body) {
-    const compiler = new AutoMovieCompiler();
+  export function solids(body: string, id: string = body, compiler?: AutoMovieCompiler) {
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "solids" });
+      const result = session.model.product(PlaygroundBodies.source(body, id), { type: "solids" });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
   /** Read a body's canonical humanoid skeleton through the compiler model service. */
-  export function skeleton(body: string, id: string = body) {
-    const compiler = new AutoMovieCompiler();
+  export function skeleton(body: string, id: string = body, compiler?: AutoMovieCompiler) {
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.model.product(PlaygroundBodies.source(body, id), { type: "humanoid" });
+      const result = session.model.product(PlaygroundBodies.source(body, id), { type: "humanoid" });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value.skeleton;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -350,10 +306,12 @@ export namespace readPerformance {
     body: string,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
     id: string = body,
+    compiler?: AutoMovieCompiler,
   ) {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.model.product(PlaygroundBodies.source(body, id), {
+      const result = session.model.product(PlaygroundBodies.source(body, id), {
         type: "humanoidSite",
         site: siteName,
       });
@@ -361,7 +319,7 @@ export namespace readPerformance {
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -370,50 +328,50 @@ export namespace readPerformance {
     body: string,
     side: AutoMovieHumanSide,
     id: string = body,
+    compiler?: AutoMovieCompiler,
   ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
     const suffix = side === "left" ? "Left" : "Right";
-    const source = PlaygroundBodies.source(body, id);
-    const compiler = new AutoMovieCompiler();
-    const entries = (() => {
+    const sockets = ["heel", "ball", "toe"] as const;
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    const prepared = (() => {
       try {
-        return (["heel", "ball", "toe"] as const).map((socket) => {
-          const result = compiler.model.product(source, {
-            type: "humanoidSite",
-            site: `${socket}${suffix}` as AutoMovieHumanoidSocket,
-          });
-          if (!result.success)
-            throw new Error(result.errors.map((error) => error.reason).join("\n"));
-          return {
-            socket,
-            index: AutoMovieGeometryBoneIndex[result.value.bone],
-            bone: result.value.bone,
-            resolve: AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePoint(result.value),
-          };
-        });
+        const result = session.model.prepareSites(
+          PlaygroundBodies.source(body, id),
+          sockets.map((socket) => `${socket}${suffix}` as AutoMovieHumanoidSocket),
+        );
+        if (!result.success)
+          throw new Error(result.errors.map((error) => error.reason).join("\n"));
+        return result.value;
       } finally {
-        compiler.close();
+        if (owned) session.close();
       }
     })();
-    return (bones: IAutoMovieResolvedBones) =>
-      entries.map(({ socket, index, bone, resolve }) => {
-        const placed = bones[index];
-        if (placed === undefined) throw new Error(`Missing resolved bone "${bone}" for ${socket}.`);
-        return { socket, point: resolve(placed) };
-      });
+    return (bones: IAutoMovieResolvedBones) => {
+      const placed = prepared.read(bones);
+      if (!placed.success)
+        throw new Error(placed.errors.map((error) => error.reason).join("\n"));
+      return sockets.map((socket, index) => ({
+        socket,
+        point: placed.value[index]!.point,
+      }));
+    };
   }
 
   /** Read a body's canonical rest bone world positions through the compiler rig service. */
   export function restPositions(
     body: string,
     id: string = body,
+    compiler?: AutoMovieCompiler,
   ): readonly (IAutoMovieVector3 | undefined)[] {
     const source = PlaygroundBodies.source(body, id);
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const humanoid = compiler.model.product(source, { type: "humanoid" });
+      const humanoid = session.model.product(source, { type: "humanoid" });
       if (!humanoid.success)
         throw new Error(humanoid.errors.map((error) => error.reason).join("\n"));
-      const rig = compiler.motion.prepareRig({ skeleton: humanoid.value.skeleton });
+      const rig = session.motion.prepareRig({ skeleton: humanoid.value.skeleton });
       if (!rig.success)
         throw new Error(rig.errors.map((error) => error.reason).join("\n"));
       const rest = rig.value.read({
@@ -434,7 +392,7 @@ export namespace readPerformance {
         positions[AutoMovieGeometryBoneIndex[bone.bone]] = bone.worldPosition;
       return positions;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -453,13 +411,14 @@ export namespace readPerformance {
   export function colliderSegments(
     body: string,
     id: string = body,
+    compiler?: AutoMovieCompiler,
   ): readonly {
     bone: AutoMovieHumanoidBone;
     offset: IAutoMovieVector3;
     rotation: IAutoMovieRigidTransform["rotation"];
     shapes: readonly IAutoMoviePhysicalShape[];
   }[] {
-    const byBone = solids(body, id);
+    const byBone = solids(body, id, compiler);
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const identity: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
     return (Object.entries(byBone) as [AutoMovieHumanoidBone, readonly IAutoMoviePhysicalShape[]][])
@@ -471,11 +430,13 @@ export namespace readPerformance {
   export function prepareColliderPlacement(
     body: string,
     id: string = body,
-    segments: ReturnType<typeof colliderSegments> = colliderSegments(body, id),
+    segments?: ReturnType<typeof colliderSegments>,
+    compiler?: AutoMovieCompiler,
   ): (
     bones: IAutoMovieResolvedBones,
   ) => readonly { bone: AutoMovieHumanoidBone; pose: IAutoMovieRigidTransform; shapes: readonly IAutoMoviePhysicalShape[] }[] {
-    const entries = segments.map(({ bone, shapes }) => ({
+    const resolvedSegments = segments ?? colliderSegments(body, id, compiler);
+    const entries = resolvedSegments.map(({ bone, shapes }) => ({
       bone,
       index: AutoMovieGeometryBoneIndex[bone],
       shapes,
@@ -499,25 +460,39 @@ export namespace readPerformance {
     };
   }
 
-  /** Bind a compiler-measured humanoid material site once via `AutoMovieHumanSurfaceOperations`. */
+  /** Bind a compiler-measured humanoid material site once via `compiler.model.prepareSites`. */
   export function prepareBoneSite(
     body: string,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
     id: string = body,
+    compiler?: AutoMovieCompiler,
   ): {
     site: IAutoMovieModelProducts.IHumanoidSite;
     at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
   } {
-    const site = humanoidSite(body, siteName, id);
-    const index = AutoMovieGeometryBoneIndex[site.bone];
-    const place = AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePlace(site);
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    const prepared = (() => {
+      try {
+        const result = session.model.prepareSites(
+          PlaygroundBodies.source(body, id),
+          [siteName],
+        );
+        if (!result.success)
+          throw new Error(result.errors.map((error) => error.reason).join("\n"));
+        return result.value;
+      } finally {
+        if (owned) session.close();
+      }
+    })();
     return {
-      site,
+      site: prepared.sites[0]!,
       at(bones: IAutoMovieResolvedBones) {
-        const resolved = bones[index];
-        if (resolved === undefined)
-          throw new Error(`Missing resolved bone "${site.bone}" for site "${siteName}".`);
-        return place(resolved);
+        const placed = prepared.read(bones);
+        if (!placed.success)
+          throw new Error(placed.errors.map((error) => error.reason).join("\n"));
+        const { point, normal } = placed.value[0]!;
+        return { point, normal };
       },
     };
   }

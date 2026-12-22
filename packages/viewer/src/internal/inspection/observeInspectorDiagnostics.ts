@@ -43,13 +43,13 @@ export function observeInspectorDiagnostics(
   for (const finding of packet.findings) {
     if (finding.category !== "error" || finding.confidence !== "confirmed")
       continue;
-    const key: string = JSON.stringify([
+    const key: string = diagnosticIdentityKey(
       scope,
       finding.check,
       finding.key,
       finding.code,
       finding.paths,
-    ]);
+    );
     const old: IInspectorDiagnosticEpisode | undefined = log.active.get(key);
     const fresh: boolean = rememberInspectorDiagnosticSample(
       log.recent,
@@ -104,4 +104,26 @@ export function observeInspectorDiagnostics(
     if (!next.has(key)) completeInspectorDiagnosticEpisode(log.report, episode);
   log.active = next;
   log.previous = { scope, time, ...playhead };
+}
+
+function diagnosticIdentityKey(
+  scope: string,
+  check: string,
+  key: string,
+  code: string | undefined,
+  paths: readonly string[],
+): string {
+  const parts: string[] = [
+    encodePart(scope),
+    encodePart(check),
+    encodePart(key),
+    code === undefined ? "-" : `+${encodePart(code)}`,
+    String(paths.length),
+  ];
+  for (const path of paths) parts.push(encodePart(path));
+  return parts.join("|");
+}
+
+function encodePart(value: string): string {
+  return `${value.length}:${value}`;
 }

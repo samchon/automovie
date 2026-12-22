@@ -9,7 +9,6 @@ import { SLIVER } from "./SLIVER";
 import { SOUND } from "./SOUND";
 import { aspectOf } from "./aspectOf";
 import { edgeKindOf } from "./edgeKindOf";
-import { intern } from "./intern";
 import { weldCells } from "./weldCells";
 
 export function measureMeshDefects(
@@ -101,82 +100,81 @@ export function measureMeshDefects(
   const edgeOf: Int32Array = new Int32Array(cornerCount);
 
   /*
-   * Edge ordinal by packed pair of welded ids, lower id first.
+   * Per-vertex linked list of undirected edges keyed by lower welded id.
    */
-  const edges: Map<number, number> = new Map();
+  const firstEdge: Int32Array = new Int32Array(vertexCount).fill(-1);
+  let edgeCap: number = Math.max(16, Math.min(cornerCount, vertexCount * 3));
+  let nextEdge: Int32Array = new Int32Array(edgeCap);
+  let edgeOther: Int32Array = new Int32Array(edgeCap);
+  let uses: Int32Array = new Int32Array(edgeCap);
+  let forward: Int32Array = new Int32Array(edgeCap);
+  let edgeCount: number = 0;
 
-  /*
-   * Per edge ordinal, how many triangles use the edge.
-   */
-  const uses: number[] = [];
-
-  /*
-   * Per edge ordinal, how many of those uses run from the lower welded id to
-   * the higher.
-   */
-  const forward: number[] = [];
-
-  /*
-   * The current triangle's stored vertex indices, reused across triangles.
-   */
-  const corner: [number, number, number] = [0, 0, 0];
-
-  /*
-   * The current triangle's welded ids, reused across triangles.
-   */
-  const cell: [number, number, number] = [0, 0, 0];
+  function internEdge(from: number, to: number): number {
+    const low: number = from < to ? from : to;
+    const high: number = from < to ? to : from;
+    for (let e: number = firstEdge[low]!; e !== -1; e = nextEdge[e]!) {
+      if (edgeOther[e] === high) {
+        uses[e] = uses[e]! + 1;
+        if (from < to) forward[e] = forward[e]! + 1;
+        return e;
+      }
+    }
+    if (edgeCount === edgeCap) {
+      edgeCap *= 2;
+      const nextN: Int32Array = new Int32Array(edgeCap);
+      const nextO: Int32Array = new Int32Array(edgeCap);
+      const nextU: Int32Array = new Int32Array(edgeCap);
+      const nextF: Int32Array = new Int32Array(edgeCap);
+      nextN.set(nextEdge);
+      nextO.set(edgeOther);
+      nextU.set(uses);
+      nextF.set(forward);
+      nextEdge = nextN;
+      edgeOther = nextO;
+      uses = nextU;
+      forward = nextF;
+    }
+    const e: number = edgeCount++;
+    nextEdge[e] = firstEdge[low]!;
+    firstEdge[low] = e;
+    edgeOther[e] = high;
+    uses[e] = 1;
+    forward[e] = from < to ? 1 : 0;
+    return e;
+  }
 
   // Census: classify each triangle's shape and count every edge's uses and directions.
   for (let triangle: number = 0; triangle < triangleCount; ++triangle) {
-    for (let k: number = 0; k < 3; ++k) {
-      /*
-       * Stored vertex index of this corner, admitted before it addresses a
-       * buffer.
-       */
-      const vertex: number = vertexAt(3 * triangle + k);
-      if (vertex < 0 || vertex >= vertexCount)
-        throw new Error(
-          `measureAutoMovieMeshDefects: index ${vertex} at corner ${3 * triangle + k} is not one of the ${vertexCount} vertices`,
-        );
-      corner[k] = vertex;
-      cell[k] = cellOf[vertex]!;
-    }
+    const base: number = 3 * triangle;
+    const v0: number = vertexAt(base);
+    if (v0 < 0 || v0 >= vertexCount)
+      throw new Error(
+        `measureAutoMovieMeshDefects: index ${v0} at corner ${base} is not one of the ${vertexCount} vertices`,
+      );
+    const v1: number = vertexAt(base + 1);
+    if (v1 < 0 || v1 >= vertexCount)
+      throw new Error(
+        `measureAutoMovieMeshDefects: index ${v1} at corner ${base + 1} is not one of the ${vertexCount} vertices`,
+      );
+    const v2: number = vertexAt(base + 2);
+    if (v2 < 0 || v2 >= vertexCount)
+      throw new Error(
+        `measureAutoMovieMeshDefects: index ${v2} at corner ${base + 2} is not one of the ${vertexCount} vertices`,
+      );
+    const c0: number = cellOf[v0]!;
+    const c1: number = cellOf[v1]!;
+    const c2: number = cellOf[v2]!;
 
     // Two corners in one cell leave no triangle and no edge between them, so the triangle stays out of the edge table.
-    if (cell[0] === cell[1] || cell[1] === cell[2] || cell[2] === cell[0]) {
+    if (c0 === c1 || c1 === c2 || c2 === c0) {
       shape[triangle] = DEGENERATE;
       continue;
     }
-    for (let k: number = 0; k < 3; ++k) {
-      /*
-       * Welded id the edge leaves.
-       */
-      const from: number = cell[k]!;
-
-      /*
-       * Welded id the edge reaches.
-       */
-      const to: number = cell[(k + 1) % 3]!;
-
-      /*
-       * Ordinal of the undirected edge, new when it equals the count so far.
-       */
-      const edge: number = intern(
-        edges,
-        Math.min(from, to) * vertexCount + Math.max(from, to),
-      );
-      if (edge === uses.length) {
-        uses.push(0);
-        forward.push(0);
-      }
-      uses[edge] = uses[edge]! + 1;
-      if (from < to) forward[edge] = forward[edge]! + 1;
-      edgeOf[3 * triangle + k] = edge;
-    }
-    if (
-      sliver !== undefined &&
-      aspectOf(positions, corner[0], corner[1], corner[2]) > sliver
-    )
+    edgeOf[base] = internEdge(c0, c1);
+    edgeOf[base + 1] = internEdge(c1, c2);
+    edgeOf[base + 2] = internEdge(c2, c0);
+    if (sliver !== undefined && aspectOf(positions, v0, v1, v2) > sliver)
       shape[triangle] = SLIVER;
   }
 
@@ -189,7 +187,7 @@ export function measureMeshDefects(
    * Per edge ordinal, 1 once its first using triangle is reached, so a
    * defective edge is listed there only.
    */
-  const listed: Uint8Array = new Uint8Array(uses.length);
+  const listed: Uint8Array = new Uint8Array(edgeCount);
 
   // Emission: walking triangles in ascending order puts every defect at its first carrying triangle.
   for (let triangle: number = 0; triangle < triangleCount; ++triangle) {

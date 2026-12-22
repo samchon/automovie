@@ -3,6 +3,9 @@
   "name": "@automovie/test",
   "version": "0.5.1",
   "description": "AutoMovie host E2E scenarios, benchmarks and the no-emit test type-check program",
+  "engines": {
+    "node": ">=22.23.2"
+  },
   "main": "src/index.ts",
   "scripts": {
     "test": "ttsx --no-plugins --noCheck src/index.ts",

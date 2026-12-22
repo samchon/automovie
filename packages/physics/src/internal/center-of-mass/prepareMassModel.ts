@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryArticulationOperations as Articulation,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -35,10 +36,6 @@ export function prepareMassModel(
           axes: copyQuaternion(segment.axes),
         };
         if (
-          !Number.isFinite(copied.mass) ||
-          !Object.values(copied.inertia).every(Number.isFinite) ||
-          !Object.values(copied.point).every(Number.isFinite) ||
-          !Object.values(copied.axes).every(Number.isFinite) ||
           copied.mass < 0 ||
           copied.inertia.x < 0 ||
           copied.inertia.y < 0 ||
@@ -61,7 +58,8 @@ export function prepareMassModel(
       sum + segment.mass,
     0,
   );
-  if (!Number.isFinite(mass) || mass <= 0 || !Object.is(mass, source.mass))
+  // Summing large finite segment masses can overflow binary64.
+  if (mass <= 0 || AutoMovieGeometryMath.overflowsBinary64(mass) || !Object.is(mass, source.mass))
     throw new Error(
       "The prepared mass model needs its positive segment mass sum",
     );

@@ -92,7 +92,7 @@ export function readClock(): IAutoMovieFilmFrameClock {
     seconds(frame: number, rate: IAutoMovieProductionFrameRate, originFrame: number = 0,
       openingSecond?: number): ReturnType<IAutoMovieFilmFrameClock["seconds"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = clockInputs([["frame", frame, 0]]);
-      const validOpening: boolean = openingSecond !== undefined && openingSecond >= 0 && Number.isFinite(openingSecond);
+      const validOpening: boolean = openingSecond !== undefined && openingSecond >= 0;
       if (openingSecond !== undefined && !validOpening)
         errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
           "Finite nonnegative seconds", "This cut has no grid position.", "Supply the opening time in seconds."));
@@ -104,8 +104,10 @@ export function readClock(): IAutoMovieFilmFrameClock {
       if (clock !== null && validOpening && Number.isSafeInteger(originFrame) && originFrame >= 0) {
         const previous: number | null = originFrame === 0 ? null : clock.seconds(originFrame - 1);
         const next: number | null = originFrame === 0 ? null : clock.seconds(originFrame + 1);
-        if (!(originFrame === 0 ? openingSecond === 0 :
-          previous !== null && next !== null && previous < openingSecond! && openingSecond! < next))
+        const validOpening: boolean = originFrame === 0
+          ? openingSecond === 0
+          : previous !== null && next !== null && previous < openingSecond! && openingSecond! < next;
+        if (!validOpening)
           errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
             "An opening within adjacent frames",
             "The opening cut does not belong to the opening frame.",
@@ -122,7 +124,7 @@ export function readClock(): IAutoMovieFilmFrameClock {
       rounding: "nearest" | "exact" | "floor" | "ceiling" = "nearest"): ReturnType<IAutoMovieFilmFrameClock["frameCount"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
       const boundary: boolean = rounding === "floor" || rounding === "ceiling";
-      if (!((boundary ? duration >= 0 : duration > 0) && duration <= Number.MAX_VALUE))
+      if (boundary ? duration < 0 : duration <= 0)
         errors.push(filmFinding("film.clock", "clock", ["durationSeconds"], duration,
           boundary ? "A nonnegative time in seconds" : "A positive duration in seconds", "The time is outside its domain.",
           "Supply the elapsed time of the output interval."));

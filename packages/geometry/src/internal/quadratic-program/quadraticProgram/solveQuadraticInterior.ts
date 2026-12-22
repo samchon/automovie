@@ -41,9 +41,6 @@ interface IInteriorSolveBuffers {
   schur: IQuadraticStepSchur;
 }
 
-let pooledInterior: IInteriorSolveBuffers | undefined;
-let pooledInteriorInUse: boolean = false;
-
 /**
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
  *
@@ -71,7 +68,7 @@ export function solveQuadraticInterior(
   ),
   initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
 ): IAutoMovieSolveQuadraticKernel.IResult {
-  const { buffers, pooled } = acquireInteriorSolveBuffers(
+  const buffers: IInteriorSolveBuffers = buildInteriorSolveBuffers(
     data.n,
     data.m,
     originalCount,
@@ -322,7 +319,6 @@ export function solveQuadraticInterior(
     };
   } finally {
     iterationFactor?.release();
-    if (pooled) pooledInteriorInUse = false;
   }
 }
 
@@ -354,13 +350,9 @@ function buildInteriorSolveBuffers(
   n: number,
   m: number,
   originalCount: number,
-  existingSlab?: Float64Array,
 ): IInteriorSolveBuffers {
   const required: number = 9 * n + 11 * m + 2 * originalCount + 22;
-  const slab: Float64Array =
-    existingSlab !== undefined && existingSlab.length >= required
-      ? existingSlab
-      : new Float64Array(required);
+  const slab: Float64Array = new Float64Array(required);
   let cursor: number = 0;
   const take = (length: number): Float64Array => {
     const slice: Float64Array = slab.subarray(cursor, cursor + length);
@@ -417,33 +409,5 @@ function buildInteriorSolveBuffers(
     readingA: createEmptyReading(residuals.rx, residuals.rz),
     readingB: createEmptyReading(residuals.rx, residuals.rz),
     schur: { normalizedHessian, denominator: 0 },
-  };
-}
-
-function acquireInteriorSolveBuffers(
-  n: number,
-  m: number,
-  originalCount: number,
-): { buffers: IInteriorSolveBuffers; pooled: boolean } {
-  if (!pooledInteriorInUse) {
-    pooledInteriorInUse = true;
-    if (
-      pooledInterior === undefined ||
-      pooledInterior.n !== n ||
-      pooledInterior.m !== m ||
-      pooledInterior.originalCount !== originalCount
-    ) {
-      pooledInterior = buildInteriorSolveBuffers(
-        n,
-        m,
-        originalCount,
-        pooledInterior?.slab,
-      );
-    }
-    return { buffers: pooledInterior, pooled: true };
-  }
-  return {
-    buffers: buildInteriorSolveBuffers(n, m, originalCount),
-    pooled: false,
   };
 }

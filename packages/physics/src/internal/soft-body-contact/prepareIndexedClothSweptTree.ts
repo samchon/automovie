@@ -7,6 +7,7 @@ import { prepareClothBoxQuery } from "./prepareClothBoxQuery";
 import { readIndexedClothFeatureBounds } from "./readIndexedClothFeatureBounds";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const EMPTY_FEATURE: IndexedClothFeature = [];
 
 /**
  * Refit fixed storage at the start of each projection pass.
@@ -29,13 +30,29 @@ export function prepareIndexedClothSweptTree(
     after[2 * node] = 2 * node + 1;
     after[2 * node + 1] = after[node]!;
   }
+  const featureCount: number = features.length;
   return (): RefitIndexedClothSweptTree => {
     const bounds: Float64Array<ArrayBuffer> = new Float64Array(12 * leaves);
+    let currentMoment: IndexedClothMoment | undefined;
+    const momentView: IndexedClothMoment = {
+      get position(): IndexedClothMoment["position"] {
+        return currentMoment!.position;
+      },
+      get predicted(): IndexedClothMoment["predicted"] {
+        return currentMoment!.predicted;
+      },
+      get inverseMass(): IndexedClothMoment["inverseMass"] {
+        return currentMoment!.inverseMass;
+      },
+    };
+    const cachedQuery: IndexedClothSweptQuery | undefined = reuse
+      ? undefined
+      : prepareClothBoxQuery(momentView, featureCount, gap, bounds, after, false);
     return (moment: IndexedClothMoment): IndexedClothSweptQuery => {
       for (let slot: number = 0; slot < leaves; ++slot) {
         const base: number = 6 * (leaves + slot);
         readIndexedClothFeatureBounds(
-          features[slot] ?? [],
+          slot < featureCount ? features[slot]! : EMPTY_FEATURE,
           moment,
           bounds,
           base,
@@ -47,19 +64,33 @@ export function prepareIndexedClothSweptTree(
       }
       for (let node: number = leaves - 1; node > 0; --node) {
         const base: number = 6 * node;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          bounds[base + axis] = Math.min(
-            bounds[2 * base + axis]!,
-            bounds[2 * base + 6 + axis]!,
-          );
-          bounds[base + 3 + axis] = Math.max(
-            bounds[2 * base + 3 + axis]!,
-            bounds[2 * base + 9 + axis]!,
-          );
-        }
+        const left: number = 2 * base;
+        const right: number = left + 6;
+        const l0: number = bounds[left]!;
+        const r0: number = bounds[right]!;
+        bounds[base] = l0 < r0 ? l0 : r0;
+        const l1: number = bounds[left + 1]!;
+        const r1: number = bounds[right + 1]!;
+        bounds[base + 1] = l1 < r1 ? l1 : r1;
+        const l2: number = bounds[left + 2]!;
+        const r2: number = bounds[right + 2]!;
+        bounds[base + 2] = l2 < r2 ? l2 : r2;
+        const l3: number = bounds[left + 3]!;
+        const r3: number = bounds[right + 3]!;
+        bounds[base + 3] = l3 > r3 ? l3 : r3;
+        const l4: number = bounds[left + 4]!;
+        const r4: number = bounds[right + 4]!;
+        bounds[base + 4] = l4 > r4 ? l4 : r4;
+        const l5: number = bounds[left + 5]!;
+        const r5: number = bounds[right + 5]!;
+        bounds[base + 5] = l5 > r5 ? l5 : r5;
       }
 
-      return prepareClothBoxQuery(moment, features.length, gap, bounds, after, reuse);
+      if (cachedQuery !== undefined) {
+        currentMoment = moment;
+        return cachedQuery;
+      }
+      return prepareClothBoxQuery(moment, featureCount, gap, bounds, after, reuse);
     };
   };
 }

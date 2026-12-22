@@ -249,6 +249,11 @@ interface IFixedMasterTimingBreakdown {
 }
 
 interface IWorkspaceBridge {
+  readonly AutoMovieHostPage: {
+    skinArchiveLocator(
+      root: string,
+    ): Promise<(version: string, hash: string) => string>;
+  };
   readonly createHumanSkinCachePlugin: (
     root: string,
     port: number,
@@ -1377,7 +1382,6 @@ async function main(): Promise<void> {
     let specIdentity: string = "";
     let specHash: string = "";
     let archiveRoute: string = "";
-    let cacheStoreFile: string = "";
     let coldPrepareInvocations: number = 0;
     const coldPrepareEntries: string[] = [];
     let coldArchive: Buffer | null = null;
@@ -1450,15 +1454,6 @@ async function main(): Promise<void> {
         hashMs = roundMs(performance.now() - hashStart);
         specHash = specIdentity.slice("sha256:".length);
         archiveRoute = `/__automovie/human-skin/${versionTag}/${specHash}`;
-        cacheStoreFile = path.join(
-          cacheRoot,
-          "node_modules",
-          ".cache",
-          "automovie",
-          "human-skin",
-          versionTag,
-          specHash,
-        );
 
         const missStart: number = performance.now();
         const missReply: IHttpReply = await coldServer.request(
@@ -1567,6 +1562,8 @@ async function main(): Promise<void> {
       if (coldArchive !== null) {
         coldSha256 = sha256Hex(coldArchive);
         coldTrailerSha256 = archiveTrailerSha256(coldArchive);
+        const locate = await bridge.AutoMovieHostPage.skinArchiveLocator(cacheRoot);
+        const cacheStoreFile: string = locate(versionTag, specHash);
         try {
           const diskStat: Stats = await stat(cacheStoreFile);
           const diskBytes: Buffer = await readFile(cacheStoreFile);
@@ -1633,15 +1630,6 @@ async function main(): Promise<void> {
       specIdentity = bridge.AutoMovieHumanPreparedSkin.specIdentity(wireSpec);
       specHash = specIdentity.slice("sha256:".length);
       archiveRoute = `/__automovie/human-skin/${versionTag}/${specHash}`;
-      cacheStoreFile = path.join(
-        cacheRoot,
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        versionTag,
-        specHash,
-      );
     }
 
     // -----------------------------------------------------------------------
@@ -2088,10 +2076,11 @@ async function main(): Promise<void> {
         cacheDirEnv.length > 0 &&
         specHash.length > 0
       ) {
+        const locate = await bridge.AutoMovieHostPage.skinArchiveLocator(humanRoot);
         const resolvedOut: string = path.resolve(
           cacheDirEnv,
           versionTag,
-          specHash,
+          path.basename(locate(versionTag, specHash)),
         );
         await mkdir(path.dirname(resolvedOut), { recursive: true });
         await writeFile(resolvedOut, exportBuffer);

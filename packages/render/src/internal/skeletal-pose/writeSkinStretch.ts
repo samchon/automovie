@@ -15,12 +15,13 @@ export function writeSkinStretch(
   j: number,
   out: Float64Array,
   offset: number,
+  matrix: THREE.Matrix4 = new THREE.Matrix4(),
 ): boolean {
   const skeleton: THREE.Skeleton = mesh.skeleton;
-  if (isHelperStretchSkeleton(skeleton) && skeleton.readStretch(j, _matrix))
-    _matrix.premultiply(inverseBind).multiply(mesh.bindMatrix);
-  else _matrix.identity();
-  const e: number[] = _matrix.elements;
+  if (isHelperStretchSkeleton(skeleton) && skeleton.readStretch(j, matrix))
+    matrix.premultiply(inverseBind).multiply(mesh.bindMatrix);
+  else matrix.identity();
+  const e: number[] = matrix.elements;
   let changed: boolean = false;
   for (let row: number = 0; row < 3; ++row)
     for (let column: number = 0; column < 4; ++column) {
@@ -33,5 +34,3 @@ export function writeSkinStretch(
     }
   return changed;
 }
-
-const _matrix: THREE.Matrix4 = new THREE.Matrix4();

@@ -20,7 +20,8 @@ export function visitSamples(
   if (grid && (!(grid.interval.start >= reader.interval.start && grid.interval.start <= grid.interval.end &&
     grid.interval.end <= reader.interval.end) ||
     !((grid.interval.end - grid.interval.start) * grid.rate.numerator / grid.rate.denominator < 0xffff_ffff) ||
-    ![grid.rate.numerator, grid.rate.denominator].every((n) => Number.isSafeInteger(n) && n > 0))) return invalid();
+    !(Number.isSafeInteger(grid.rate.numerator) && grid.rate.numerator > 0 &&
+      Number.isSafeInteger(grid.rate.denominator) && grid.rate.denominator > 0))) return invalid();
   let previous = -Infinity;
   for (let i = 0; ; i++) {
     const instant = "filmSecond" in at ? at :

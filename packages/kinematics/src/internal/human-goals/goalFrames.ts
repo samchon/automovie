@@ -79,11 +79,17 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   for (const { row, parts } of actions) {
     for (const part of parts) {
       if (part.type === "lookAt" || part.type === "aim") visit(part.props.target, row.performer);
-      if (part.type === "gripOn" && part.props.target.type === "site" &&
-          part.props.target.entity !== undefined && part.props.target.entity !== row.performer) {
-        visit(part.props.target, row.performer);
-        if (row.performer === id && actions.some((other) => other.row.performer === part.props.target.entity))
-          sites.add(handSite(part.props.side));
+      if (part.type === "custodyMove" || part.type === "moveHeld") visit(part.props.frame, row.performer);
+      if (part.type === "gripOn" && part.props.target.type === "site") {
+        if (part.props.target.entity !== undefined && part.props.target.entity !== row.performer) {
+          visit(part.props.target, row.performer);
+          if (row.performer === id && actions.some((other) => other.row.performer === part.props.target.entity))
+            sites.add(handSite(part.props.side));
+        } else if ((!part.props.target.entity || part.props.target.entity === row.performer) &&
+            part.props.take !== true) {
+          visit(part.props.target, row.performer);
+          if (row.performer === id) sites.add(handSite(part.props.side, "palm"));
+        }
       }
       if (row.performer === id && (part.type === "gripOn" || part.type === "custodyPlace"))
         for (const stage of part.props.stages ?? [])
@@ -155,7 +161,26 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
           const effector = stage.type === "goal" ? stage.goal.effector : stage.effector;
           if (row.performer === id && effector?.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
-          if (stage.type === "goal") visit(stage.goal.target, row.performer);
+          if (stage.type === "goal") {
+            if (stage.goal.target.type === "meeting" &&
+                !("elbows" in stage.goal.target.meeting) &&
+                !stage.goal.target.meeting.at &&
+                stage.goal.target.meeting.placement) {
+              const surface = effector?.type === "hand" ? effector.surface ?? "palm" : "palm";
+              for (const role of stage.goal.target.meeting.roles) {
+                if (role.subject === id) {
+                  if (role.side === "left" || role.side === "right") {
+                    sites.add(handSite(role.side, surface));
+                  } else {
+                    sites.add(handSite("left", surface));
+                    sites.add(handSite("right", surface));
+                  }
+                  if (stage.goal.target.meeting.placement.height === "crown") sites.add("crown");
+                }
+              }
+            }
+            visit(stage.goal.target, row.performer);
+          }
           else if (stage.type === "trace") visit(stage.frame, row.performer);
           else if (stage.stroke.type === "trace") visit(stage.stroke.frame, row.performer);
         }

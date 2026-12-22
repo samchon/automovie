@@ -27,7 +27,7 @@ export function prepareHumanDraw(digest: Context["digest"]) {
     const { key } = chance;
     if (chance.type === "rate") {
       const { rate, source } = chance;
-      if (!(rate >= 0 && rate <= 1))
+      if (rate < 0 || rate > 1)
         return motionFailure("motion.chance", "range", rate, "a probability from zero through one",
           "The rate is outside the probability interval.", ["rate"]);
       if (source.type === "provisional" ||
@@ -46,7 +46,8 @@ export function prepareHumanDraw(digest: Context["digest"]) {
     if (!Number.isInteger(count) || count < 0 || count > among.length)
       return motionFailure("motion.chance", "range", count, "a whole count within the group",
         "The requested number cannot be drawn without replacement.", ["count"]);
-    const group: string = JSON.stringify([seed, key, among, count]);
+    const seedTag: string = `${typeof seed === "number" ? "n" : "s"}${String(seed)}`;
+    const group: string = `${seedTag.length}:${seedTag}|${key.length}:${key}|${count}|${among.map((id) => `${id.length}:${id}`).join(",")}`;
     let selected: Set<string> | undefined = groups.get(group);
     if (!selected) {
       const subjects: Set<string> = new Set(among);

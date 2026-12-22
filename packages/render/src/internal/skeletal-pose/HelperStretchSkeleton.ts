@@ -30,6 +30,12 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
   /** Each slot's bind world `B_j`, the inverse of its bone inverse. */
   private readonly binds: readonly THREE.Matrix4[];
 
+  /** Per-skeleton reusable matrix scratch for helper scale conjugation. */
+  private readonly scaleMatrix: THREE.Matrix4 = new THREE.Matrix4();
+
+  /** Per-skeleton reusable matrix scratch for {@link update}. */
+  private readonly stretchMatrix: THREE.Matrix4 = new THREE.Matrix4();
+
   /**
    * @param bones The rigid bones, one per skin joint.
    * @param stretches Each joint's stretch bone, or null.
@@ -56,8 +62,8 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
    * scale about its new rest origin.
    */
   public refreshBinds(): void {
-    for (const [j, inverse] of this.boneInverses.entries())
-      this.binds[j]!.copy(inverse).invert();
+    for (let j: number = 0; j < this.boneInverses.length; ++j)
+      this.binds[j]!.copy(this.boneInverses[j]!).invert();
   }
 
   /**
@@ -74,7 +80,7 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
     target
       .multiplyMatrices(
         this.binds[j]!,
-        _scale.makeScale(scale.x, scale.y, scale.z),
+        this.scaleMatrix.makeScale(scale.x, scale.y, scale.z),
       )
       .multiply(this.boneInverses[j]!);
     return true;
@@ -105,8 +111,8 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
     const matrices: Float32Array = this.boneMatrices!;
     const n: number = this.bones.length;
     for (let j: number = 0; j < n; ++j)
-      if (this.readStretch(j, _stretch)) {
-        _stretch.toArray(matrices, (n + j) * 16);
+      if (this.readStretch(j, this.stretchMatrix)) {
+        this.stretchMatrix.toArray(matrices, (n + j) * 16);
         matrices[j * 16 + 3] = n;
       }
   }
@@ -119,7 +125,3 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
     );
   }
 }
-
-const _scale: THREE.Matrix4 = new THREE.Matrix4();
-
-const _stretch: THREE.Matrix4 = new THREE.Matrix4();

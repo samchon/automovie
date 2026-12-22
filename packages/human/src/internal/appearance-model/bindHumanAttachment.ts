@@ -123,11 +123,20 @@ export function bindHumanAttachment(
         current[3 * vertex + k]! += target.positions[3 * row + k]!;
       }
     attachment.write(current);
-    for (const [slot, value] of rest) current[slot] = value;
-    shapes.set(target.name, {
-      shift: draw.positions.map((value: number, k: number): number => value - positions[k]!),
-      turn: draw.normals.map((value: number, k: number): number => value - normals[k]!),
-    });
+    for (let i: number = 0; i < rest.length; ++i) {
+      const pair: [number, number] = rest[i]!;
+      current[pair[0]] = pair[1];
+    }
+    const len: number = positions.length;
+    const shift: Float32Array = new Float32Array(len);
+    const turn: Float32Array = new Float32Array(len);
+    const drawnPositions: Float32Array = draw.positions;
+    const drawnNormals: Float32Array = draw.normals;
+    for (let k: number = 0; k < len; ++k) {
+      shift[k] = drawnPositions[k]! - positions[k]!;
+      turn[k] = drawnNormals[k]! - normals[k]!;
+    }
+    shapes.set(target.name, { shift, turn });
   }
   // A key pose also moves shapes without keys, so those come first.
   for (const { name } of sources) {
@@ -141,20 +150,33 @@ export function bindHumanAttachment(
     if (shape === undefined) continue;
     const { shift, turn }: IShape = shape;
     const moved: number[] = [];
-    for (let vertex: number = 0; vertex < vertices; ++vertex)
-      if ([0, 1, 2].some((k: number): boolean =>
-        shift[3 * vertex + k] !== 0 || turn[3 * vertex + k] !== 0)) moved.push(vertex);
-    if (moved.length === 0) continue;
-    const pick = (values: Float32Array): Float32Array =>
-      Float32Array.from(
-        { length: 3 * moved.length },
-        (_: unknown, k: number): number => values[3 * moved[Math.floor(k / 3)]! + k % 3]!,
-      );
+    for (let vertex: number = 0; vertex < vertices; ++vertex) {
+      const v3: number = 3 * vertex;
+      if (
+        shift[v3] !== 0 || shift[v3 + 1] !== 0 || shift[v3 + 2] !== 0 ||
+        turn[v3] !== 0 || turn[v3 + 1] !== 0 || turn[v3 + 2] !== 0
+      )
+        moved.push(vertex);
+    }
+    const movedCount: number = moved.length;
+    if (movedCount === 0) continue;
+    const outPos: Float32Array = new Float32Array(3 * movedCount);
+    const outNorm: Float32Array = new Float32Array(3 * movedCount);
+    for (let i: number = 0; i < movedCount; ++i) {
+      const src: number = 3 * moved[i]!;
+      const dst: number = 3 * i;
+      outPos[dst] = shift[src]!;
+      outPos[dst + 1] = shift[src + 1]!;
+      outPos[dst + 2] = shift[src + 2]!;
+      outNorm[dst] = turn[src]!;
+      outNorm[dst + 1] = turn[src + 1]!;
+      outNorm[dst + 2] = turn[src + 2]!;
+    }
     targets.push({
       name: target.name,
-      indices: moved.length === vertices ? null : Uint32Array.from(moved),
-      positions: pick(shift),
-      normals: pick(turn),
+      indices: movedCount === vertices ? null : Uint32Array.from(moved),
+      positions: outPos,
+      normals: outNorm,
       ...(target.driver === undefined ? {} : { driver: target.driver }),
     });
   }
@@ -175,45 +197,72 @@ export function bindHumanAttachment(
   function undo(name: string, pose: IHumanAttachmentPose): IShape {
     const { probe, weights: active }: IHumanAttachmentPose = pose;
     attachment.write(pose.body);
-    const prior: [IShape, number][] = [...shapes].flatMap(
-      ([other, shape]: [string, IShape]): [IShape, number][] => {
-        const weight: number = active.get(other) ?? 0;
-        return weight === 0 ? [] : [[shape, weight]];
-      },
-    );
+    const prior: [IShape, number][] = [];
+    for (const [other, shape] of shapes) {
+      const weight: number = active.get(other) ?? 0;
+      if (weight !== 0) prior.push([shape, weight]);
+    }
     const shift: Float32Array = new Float32Array(3 * vertices);
     const turn: Float32Array = new Float32Array(3 * vertices);
+    const drawnPositions: Float32Array = draw.positions;
+    const drawnNormals: Float32Array = draw.normals;
+    const priorCount: number = prior.length;
     let vertex: number = 0;
-    attachment.roots.forEach((root: IHumanAttachment["roots"][number], index: number): void => {
-      const origin: AutoMovieVector3Tuple = at(probe, 4 * index);
-      const anchor: AutoMovieVector3Tuple = at(positions, vertex);
-      const [x, y, z]: AutoMovieVector3Tuple[] = [1, 2, 3].map(
-        (axis: number): AutoMovieVector3Tuple =>
-          AutoMovieGeometrySolidVector.sub(at(probe, 4 * index + axis), origin),
-      );
+    for (let index: number = 0; index < attachment.roots.length; ++index) {
+      const root: IHumanAttachment["roots"][number] = attachment.roots[index]!;
+      const p0: number = 12 * index;
+      const ox: number = probe[p0]!;
+      const oy: number = probe[p0 + 1]!;
+      const oz: number = probe[p0 + 2]!;
+      const a3: number = 3 * vertex;
+      const ax: number = positions[a3]!;
+      const ay: number = positions[a3 + 1]!;
+      const az: number = positions[a3 + 2]!;
+      const x: AutoMovieVector3Tuple = [
+        probe[p0 + 3]! - ox, probe[p0 + 4]! - oy, probe[p0 + 5]! - oz,
+      ];
+      const y: AutoMovieVector3Tuple = [
+        probe[p0 + 6]! - ox, probe[p0 + 7]! - oy, probe[p0 + 8]! - oz,
+      ];
+      const z: AutoMovieVector3Tuple = [
+        probe[p0 + 9]! - ox, probe[p0 + 10]! - oy, probe[p0 + 11]! - oz,
+      ];
       for (const end: number = vertex + root.count; vertex < end; ++vertex) {
+        const v3: number = 3 * vertex;
         const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x!, y!, z!, AutoMovieGeometrySolidVector.sub(at(draw.positions, vertex), origin),
+          x, y, z, [drawnPositions[v3]! - ox, drawnPositions[v3 + 1]! - oy, drawnPositions[v3 + 2]! - oz],
         );
         const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x!, y!, z!, at(draw.normals, vertex),
+          x, y, z, [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
         );
         if (place === null || normal === null)
           throw new Error(`The key pose of ${name} flattens the skin under a hair.`);
-        const size: number = Math.hypot(...normal);
-        for (let k: number = 0; k < 3; ++k) {
-          const slot: number = 3 * vertex + k;
-          let here: number = anchor[k]! + place[k]! - positions[slot]!;
-          let facing: number = normal[k]! / size - normals[slot]!;
-          for (const [shape, weight] of prior) {
-            here -= weight * shape.shift[slot]!;
-            facing -= weight * shape.turn[slot]!;
-          }
-          shift[slot] = here;
-          turn[slot] = facing;
+        const invSize: number = 1 / Math.hypot(normal[0], normal[1], normal[2]);
+        let h0: number = ax + place[0] - positions[v3]!;
+        let h1: number = ay + place[1] - positions[v3 + 1]!;
+        let h2: number = az + place[2] - positions[v3 + 2]!;
+        let f0: number = normal[0] * invSize - normals[v3]!;
+        let f1: number = normal[1] * invSize - normals[v3 + 1]!;
+        let f2: number = normal[2] * invSize - normals[v3 + 2]!;
+        for (let p: number = 0; p < priorCount; ++p) {
+          const entry: [IShape, number] = prior[p]!;
+          const pShape: IShape = entry[0];
+          const w: number = entry[1];
+          h0 -= w * pShape.shift[v3]!;
+          h1 -= w * pShape.shift[v3 + 1]!;
+          h2 -= w * pShape.shift[v3 + 2]!;
+          f0 -= w * pShape.turn[v3]!;
+          f1 -= w * pShape.turn[v3 + 1]!;
+          f2 -= w * pShape.turn[v3 + 2]!;
         }
+        shift[v3] = h0;
+        shift[v3 + 1] = h1;
+        shift[v3 + 2] = h2;
+        turn[v3] = f0;
+        turn[v3 + 1] = f1;
+        turn[v3 + 2] = f2;
       }
-    });
+    }
     return { shift, turn };
   }
 }
@@ -257,8 +306,4 @@ function probeOf(
       .filter((k: number): boolean => k % 4 !== 3),
     skin: { ...skin, boneIndices, weights },
   };
-}
-
-function at(values: ArrayLike<number>, index: number): AutoMovieVector3Tuple {
-  return [values[3 * index]!, values[3 * index + 1]!, values[3 * index + 2]!];
 }

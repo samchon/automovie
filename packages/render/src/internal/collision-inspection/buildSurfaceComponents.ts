@@ -45,5 +45,5 @@ export function buildSurfaceComponents(
   const roots: number[] = [];
   for (let v: number = 0; v < vertexCount; ++v)
     if (parent[v] === v) roots.push(v);
-  return Uint32Array.from(roots);
+  return new Uint32Array(roots);
 }

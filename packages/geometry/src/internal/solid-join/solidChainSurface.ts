@@ -18,8 +18,6 @@ import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometr
 
 import { center } from "../loft/engineLoftChain/center";
 
-import { withSectionReading } from "../loft/withSectionReading";
-
 import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
 import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
@@ -155,6 +153,20 @@ export function solidChainSurface(
     return created;
   }
 
+  const createPointSampler = (
+    station: number,
+  ): IAutoMovieResult<
+    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+    IAutoMovieGeometryError,
+    null
+  > => AutoMovieGeometryLoftPoint.sampler(chain, station);
+  const createJetSampler = (
+    station: number,
+  ): ReturnType<typeof loftJetSampler> => loftJetSampler(chain, station);
+  const createJet1Sampler = (
+    station: number,
+  ): ReturnType<typeof loftJetSampler1> => loftJetSampler1(chain, station);
+
   const value: IAutoMovieSolidSurface = {
     name: chain.name,
     period: 2 * Math.PI,
@@ -171,21 +183,22 @@ export function solidChainSurface(
         IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
         IAutoMovieGeometryError,
         null
-      > = lookupStation(
-        pointStations,
-        pointSamplers,
-        u,
-        (station: number): IAutoMovieResult<
-          IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
-          IAutoMovieGeometryError,
-          null
-        > => AutoMovieGeometryLoftPoint.sampler(chain, station),
-      );
-      return withSectionReading(
-        cachedPointSampler,
-        (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) =>
-          read(v),
-      );
+      > = lookupStation(pointStations, pointSamplers, u, createPointSampler);
+      if (!cachedPointSampler.success) return cachedPointSampler;
+      const next: IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > = cachedPointSampler.value(v);
+      return cachedPointSampler.warnings === undefined
+        ? next
+        : {
+            ...next,
+            warnings: [
+              ...cachedPointSampler.warnings,
+              ...(next.warnings ?? []),
+            ],
+          };
     },
     jet: (u, v) => {
       if (u < domain[0] || u > domain[1])
@@ -198,8 +211,7 @@ export function solidChainSurface(
         jetStations,
         jetSamplers,
         u,
-        (station: number): ReturnType<typeof loftJetSampler> =>
-          loftJetSampler(chain, station),
+        createJetSampler,
       );
       if (!cachedJetSampler.success) return cachedJetSampler;
       const result = cachedJetSampler.value(v);
@@ -225,13 +237,7 @@ export function solidChainSurface(
           { path: "$input.u", value: u },
         );
       const cachedJet1Sampler: ReturnType<typeof loftJetSampler1> =
-        lookupStation(
-          jet1Stations,
-          jet1Samplers,
-          u,
-          (station: number): ReturnType<typeof loftJetSampler1> =>
-            loftJetSampler1(chain, station),
-        );
+        lookupStation(jet1Stations, jet1Samplers, u, createJet1Sampler);
       if (!cachedJet1Sampler.success) return cachedJet1Sampler;
       const result = cachedJet1Sampler.value(v);
       if (!result.success) return result;

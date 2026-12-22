@@ -155,6 +155,7 @@ const DEFAULT_KNEEL: NonNullable<IMannerStage["kneel"]> = {
   step: 0.4,
   lower: 0.45,
   settle: 0.25,
+  hold: 1,
   posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
 };
 
@@ -162,6 +163,7 @@ const DEFAULT_SQUAT: NonNullable<IMannerStage["squat"]> = {
   degrees: 120,
   pitch: 20,
   descend: 0.6,
+  hold: 3,
   ascend: 0.6,
 };
 

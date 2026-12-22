@@ -113,11 +113,12 @@ export function bindDressingFit(
     const failure: IAutoMovieGarmentStretchFit.IReport = { success: false, regions: [] };
     if (skin.length !== rest.length || buffers.length !== charts.length) return failure;
     const delta: number[] = [skin[0]! - rest[0]!, skin[1]! - rest[1]!, skin[2]! - rest[2]!];
-    if (!delta.every(Number.isFinite)) return failure;
+    // Detects arithmetic overflow in the translation delta.
+    if (Math.abs(delta[0]!) === Infinity || Math.abs(delta[1]!) === Infinity || Math.abs(delta[2]!) === Infinity)
+      return failure;
     let translation: boolean = true;
     let repeated = posed !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
-      if (!Number.isFinite(skin[i])) return failure;
       if (repeated && !Object.is(skin[i], posed!.skin[i])) repeated = false;
       if (translation && (skin[i]! - rest[i]! !== delta[i % 3]! || skin[i]! - delta[i % 3]! !== rest[i]!)) translation = false;
     }
@@ -145,17 +146,29 @@ export function bindDressingFit(
     function welded(i: number): Float64Array | null {
       if (poses[i]) return poses[i];
       const { masses, particles } = limits[i]!.flat;
-      const pose = new Float64Array(3 * masses.length).fill(NaN);
+      const pose = new Float64Array(3 * masses.length);
+      const written = new Uint8Array(masses.length);
       const draw = buffers[i]!;
       for (const [row, id] of particles.entries()) {
-        for (let axis = 0; axis < 3; ++axis) {
-          const k = 3 * id + axis;
-          const value = draw[3 * row + axis]!;
-          if (!Number.isNaN(pose[k]) && pose[k] !== value) return null;
-          pose[k] = value;
+        const base = 3 * id;
+        const src = 3 * row;
+        const x = draw[src]!;
+        const y = draw[src + 1]!;
+        const z = draw[src + 2]!;
+        // Detects float32 conversion overflow in draw buffers.
+        if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity)
+          return null;
+        if (written[id] === 1) {
+          if (pose[base] !== x || pose[base + 1] !== y || pose[base + 2] !== z) return null;
+        } else {
+          pose[base] = x;
+          pose[base + 1] = y;
+          pose[base + 2] = z;
+          written[id] = 1;
         }
       }
-      if (!pose.every(Number.isFinite)) return null;
+      for (let id = 0; id < masses.length; ++id)
+        if (written[id] === 0) return null;
       poses[i] = pose;
       return pose;
     }
@@ -168,7 +181,9 @@ export function bindDressingFit(
       };
       const limit = limits[index]!;
       if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
-        if (!buffer.every(Number.isFinite)) return failure;
+        // Detects float32 conversion overflow in the draw positions.
+        for (let i: number = 0; i < buffer.length; ++i)
+          if (Math.abs(buffer[i]!) === Infinity) return failure;
         findings.push(topology[index]!.name + ": collapsed or overstretched draw triangle.");
       }
       const box: IAutoMovieSoftBounds = bounds(buffer);

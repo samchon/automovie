@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
@@ -8,19 +9,35 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
+  IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
+  IAutoMovieHelperPose,
   IAutoMovieHumanInput,
+  IAutoMovieJointAxes,
+  IAutoMovieMesh,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePhysicalProfile,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
+  IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "..";
 
 /** Demand independent projections of a declared or supplied model. */
 export interface IAutoMovieCompilerModel {
+  /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
+  prepareSites(
+    source: IAutoMovieCompilerModel.IInput<"human">,
+    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.ISites, IAutoMovieCompilerFinding, null>;
+
   /**
    * Compile a registered model or an independent declaration.
    *
@@ -40,6 +57,12 @@ export interface IAutoMovieCompilerModel {
   product<const Request extends IAutoMovieCompilerModel.IProduct>(
     ...request: Request
   ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Check a compiled or declared model against a geometric form expectation. */
+  checkForm(
+    model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
+    expectation: IAutoMovieFormExpectation,
+  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /**
    * Derive a four-component tangent and handedness per vertex.
@@ -77,9 +100,29 @@ export interface IAutoMovieCompilerModel {
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     request: IAutoMovieModelReader.IPreparation,
   ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Prepare pure-geometry rest-pose implicit skin contact and corrective displacement bindings. */
+  prepareSkinContact(
+    request: IAutoMovieCompilerModel.ISkinContactRequest,
+  ): IAutoMovieCompilerModel.ISkinContactBinding;
 }
 
 export declare namespace IAutoMovieCompilerModel {
+  export interface ISites {
+    readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
+    /** Project onto world-space carrier bones in request order. Missing carriers refuse the batch. */
+    read(bones: IAutoMovieResolvedBones): IAutoMovieResult<readonly IAutoMovieCompilerModel.IPlacedSite[], IAutoMovieCompilerFinding, null>;
+  }
+
+  export interface IPlacedSite {
+    /** World position in metres. */
+    readonly point: IAutoMovieVector3;
+    /** Outward unit normal. */
+    readonly normal: IAutoMovieVector3;
+    /** Site to world, with +Y outward and +Z forward. */
+    readonly rotation: IAutoMovieQuaternion;
+  }
+
   /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
   export interface ITangents {
     /** XYZ triples in metres. */
@@ -242,9 +285,32 @@ export declare namespace IAutoMovieCompilerModel {
     readonly exclusions: readonly (readonly [string, string])[];
   }
 
+  /** Request to prepare pure-geometry implicit skin contact and corrective displacement bindings. */
+  export interface ISkinContactRequest {
+    readonly mesh: IAutoMovieMesh;
+    readonly skeleton: IAutoMovieSkeleton;
+    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  }
+
+  /** Pure-geometry skin contact and corrective displacement binding. */
+  export interface ISkinContactBinding {
+    readonly restBones: readonly IAutoMovieResolvedBone[];
+    readonly hasContact: boolean;
+    readonly hasCorrectives: boolean;
+    /** Compute posed rest-space displacements into caller-owned buffers. */
+    evaluate(input: {
+      readonly bones: readonly IAutoMovieResolvedBone[];
+      readonly weights?: readonly (number | undefined)[];
+      readonly helpers?: readonly IAutoMovieHelperPose[];
+      readonly outPositions: Float32Array;
+      readonly outNormals?: Float32Array;
+    }): { readonly regions: number; readonly displacedCount: number };
+  }
+
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">

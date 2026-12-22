@@ -25,18 +25,20 @@ export function analyzeProductionSound(
     "integratedLufs" | "truePeakDbtp"
   >,
 ): IAutoMovieProductionSoundAnalysis {
+  const sampleFrames: number = pcm.length >>> 1;
   let peak: number = 0;
   let clipping: number = 0;
   let longestSilence: number = 0;
   let silence: number = 0;
-  for (let frame: number = 0; frame < pcm.length / 2; ++frame) {
+  for (let frame: number = 0; frame < sampleFrames; ++frame) {
     const left: number = Math.abs(pcm[frame * 2]!);
     const right: number = Math.abs(pcm[frame * 2 + 1]!);
-    peak = Math.max(peak, left, right);
-    clipping += (left > 1 ? 1 : 0) + (right > 1 ? 1 : 0);
-    if (Math.max(left, right) < 1e-5) {
-      silence += 1;
-      longestSilence = Math.max(longestSilence, silence);
+    const maxSample: number = left > right ? left : right;
+    if (maxSample > peak) peak = maxSample;
+    if (left > 1) ++clipping;
+    if (right > 1) ++clipping;
+    if (maxSample < 1e-5) {
+      if (++silence > longestSilence) longestSilence = silence;
     } else silence = 0;
   }
   let measured: typeof measuredMaster = measuredMaster;
@@ -45,7 +47,6 @@ export function analyzeProductionSound(
     meter.push(pcm);
     measured = meter.measure();
   }
-  const sampleFrames: number = pcm.length / 2;
   const radius: number = plan.events.length === 0
     ? 0
     : Math.max(1, clock.at(1));

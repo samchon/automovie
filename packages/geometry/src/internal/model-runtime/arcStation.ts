@@ -13,7 +13,7 @@ export function arcStation(
   const { center, from, to } = source;
   const sign = Math.sign(to - from);
   const delta = ((sign * (angle - from)) % 360 + 360) % 360;
-  if (!(delta <= Math.abs(to - from))) throw new RangeError("The angle lies outside the selected arc");
+  if (delta > Math.abs(to - from)) throw new RangeError("The angle lies outside the selected arc");
   const { x, y } = ellipseAxes(source);
   const radians = (angle % 360) * Math.PI / 180;
   const c = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians);

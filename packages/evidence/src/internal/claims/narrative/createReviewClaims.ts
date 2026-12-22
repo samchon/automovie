@@ -177,7 +177,7 @@ function hasCurrentReview(
     if (prefix === "" && /^round-\d+$/.test(entry.name)) continue;
     const relative: string = `${prefix}${entry.name}`;
     const { selected, descendant } = select(relative);
-    if (!selected && !(depth > 1 && descendant)) continue;
+    if (!selected && (depth <= 1 || !descendant)) continue;
     const status: fs.Dirent | fs.Stats = entry.isSymbolicLink()
       ? fs.statSync(path.join(directory, entry.name))
       : entry;

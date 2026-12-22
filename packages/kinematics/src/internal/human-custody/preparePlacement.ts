@@ -42,10 +42,11 @@ export function preparePlacement(
   const time = times.get(request.time);
   const release = times.get(request.holdEnd ?? request.time);
   const end = times.get(request.end);
-  if (start === undefined || time === undefined || release === undefined || end === undefined ||
-      !(row.interval.start <= start && start < time && time <= release && release <= end && end <= row.interval.end))
-    return motionFailure("motion.custody", "timing", prop,
-      "an ordered approach, settlement, release and withdrawal", "The placement clock is incomplete or reversed.");
+  if (start !== undefined && time !== undefined && release !== undefined && end !== undefined &&
+      row.interval.start <= start && start < time && time <= release && release <= end && end <= row.interval.end) {
+    // Ordered placement clock.
+  } else return motionFailure("motion.custody", "timing", prop,
+    "an ordered approach, settlement, release and withdrawal", "The placement clock is incomplete or reversed.");
   const leadIndex = hold.grips.findIndex((g) => g.side === side && g.start <= start);
   const lead = leadIndex >= 0 ? hold.grips[leadIndex] : undefined;
   const enteredSupport = support && hold.grips.find((g) =>
@@ -82,10 +83,10 @@ export function preparePlacement(
   }
   const setback = distance(request.setback);
   const retreat = request.retreat === undefined ? setback : distance(request.retreat);
-  if (setback === undefined || !Number.isFinite(setback) || setback < 0 ||
-      retreat === undefined || !Number.isFinite(retreat) || retreat < 0)
-    return motionFailure("motion.custody", "service", prop, "a measured approach and retreat in metres",
-      "No supported setback or withdrawal distance was supplied.");
+  if (setback !== undefined && setback >= 0 && retreat !== undefined && retreat >= 0) {
+    // Measured setback and withdrawal distances.
+  } else return motionFailure("motion.custody", "service", prop, "a measured approach and retreat in metres",
+    "No supported setback or withdrawal distance was supplied.");
   const owner = base(row.performer, { filmSecond: start });
   let entry = owner && heldFrame(hold, owner, start, rigs);
   if (!owner || !entry) return motionFailure("motion.custody", "reference", prop,
@@ -126,16 +127,25 @@ export function preparePlacement(
   if (via !== undefined && !site) return motionFailure("motion.custody", "reference", via,
     "a measured placement site", "The held prop has no such socket.");
   if (slab) {
-    // Project the entered site rotation onto the allowed spins. Keeping the
-    // site's position fixed also preserves an off-centre contact after yaw.
+    // Project the entered site rotation onto the allowed spins, or apply the
+    // coupled slab yaw solved during grasp preparation when present. Keeping
+    // the site's position fixed preserves an off-centre contact after yaw.
     const axis = Q.rotateVector(slab.of?.type === "world" ? slab.of.transform.rotation : landing.rotation, slab.normal);
     const length = V.length(axis);
-    if (!(length > 0 && Number.isFinite(length)))
-      return motionFailure("motion.custody", "parameter", prop, "a nonzero finite slab normal",
-        "The resting face has no rotation axis.");
-    const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
-    const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
-    if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
+    // Detect overflow in vector length arithmetic.
+    if (length > 0 && length !== Infinity) {
+      // Valid nonzero slab normal.
+    } else return motionFailure("motion.custody", "parameter", prop, "a nonzero finite slab normal",
+      "The resting face has no rotation axis.");
+    const coupledYaw = context.solvedSpins?.get(request);
+    if (coupledYaw !== undefined) {
+      const turnAxis = Q.prepareAxisAngle(V.scale(axis, 1 / length));
+      landing = { ...landing, rotation: Q.multiply(turnAxis(coupledYaw), landing.rotation) };
+    } else {
+      const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
+      const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
+      if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
+    }
   }
   const pose: Frame = site ? Rigid.prepareParent(site)(landing) : landing;
   const direction = Q.rotateVector(landing.rotation, request.approach ?? { x: 0, y: -1, z: 0 });
@@ -246,12 +256,15 @@ export function preparePlacement(
     const choice = opposed
       ? selectLiftGrip(context, rig, support.side, owner, supportSocket.frame, raw, stages.value, false, undefined, true)
       : undefined;
-    if (opposed && !choice && rig.human && rig.skeleton && rig.resolve)
+    if (choice?.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reference", choice.target, "complete bones for supporting grip",
+        choice.reason, ["support", "site"]);
+    if (choice?.status === "undecided" && rig.human && rig.skeleton && rig.resolve)
       return motionFailure("motion.custody", "reach", support.site, "a supporting grip throughout placement",
-        "No opposed grip reaches the supporting handle.", ["support", "site"]);
-    const supportHandle = choice?.handle ?? raw;
+        `No opposed grip reaches the supporting handle (${choice.reason}).`, ["support", "site"]);
+    const supportHandle = choice?.status === "admitted" ? choice.handle : raw;
     const approached = prepareApproach(context, support.side, row.entry, start,
-      Rigid.prepareCompose(entry)(supportHandle), owner, choice?.poses[0]);
+      Rigid.prepareCompose(entry)(supportHandle), owner, choice?.status === "admitted" ? choice.poses[0] : undefined);
     if (!approached.success) return approached;
     hold.grips.push({ side: support.side, site: support.site, local: supportHandle, start, end: release });
   }

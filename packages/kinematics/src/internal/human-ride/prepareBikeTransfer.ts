@@ -119,7 +119,7 @@ export function prepareBikeTransfer(
     const heel = rig.human && lever > 0 ? Math.asin(Math.min(1, lift / lever)) / Q.DEG2RAD : 0;
     const load = floor && heel ? settle : 0;
     const leave = first ? start + load : change, land = first ? change : end - load;
-    const swing = supportSwing(mount ? planted : plate, mount ? plate : planted, leave, land, lift, rest);
+    const swing = supportSwing(mount ? planted : plate, mount ? plate : planted, leave, land, lift, rest, undefined, true);
     if (!swing) return fail("lift", "The swing cannot clear both endpoints.", lift);
     const parent = Rigid.prepareParent(socket);
     // At exchange both feet bear. Intersect their reach spheres with the

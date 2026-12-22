@@ -42,21 +42,22 @@ export function projectGarmentSeams(
     }
   const pose = new Float64Array(9);
   const gradient = new Float64Array(9);
+  const diffScratch = new Float64Array(18);
   const normal = gradient.subarray(6);
   const rows: ISeparation[] = [];
   for (const { edges, vertices, type, offset } of contacts.collect()) {
     if (!vertices.some((i) => groups.has(i))) continue;
     readGarmentPair(edges, vertices, contacts.positions, pose);
-    differentiateGarmentPair(edges, type, pose, gradient, null);
+    differentiateGarmentPair(edges, type, pose, gradient, null, diffScratch);
     const norm = Math.hypot(normal[0]!, normal[1]!, normal[2]!);
-    if (!(norm > 0)) continue;
+    if (norm <= 0) continue;
     for (let k = 0; k < 3; ++k) normal[k]! /= norm;
     const split = edges ? 2 : 1;
     let closest = Infinity;
     for (let i = 0; i < split; ++i)
       for (let j = split; j < 4; ++j)
         closest = Math.min(closest, distance(vertices[i]!, vertices[j]!, contacts.positions));
-    if (!(closest > offset)) continue;
+    if (closest <= offset) continue;
     const direction = normal.slice();
     for (let i = 0; i < split; ++i)
       for (let j = split; j < 4; ++j) {

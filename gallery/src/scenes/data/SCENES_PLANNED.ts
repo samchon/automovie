@@ -1,6 +1,4 @@
 import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   AutoMovieArchetypeDoor,
   type AutoMovieArchetypeDoubleScull,
@@ -35,6 +33,7 @@ import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { prepareParkedCar } from "./prepareParkedCar";
+import { sceneFrame } from "./sceneFrame";
 
 const {
   act,
@@ -359,12 +358,6 @@ const DIVE_BLOCK: Readonly<Record<string, number>> = {
   slope: 0,
 };
 
-/** The platform's top, in the pool edge's frame (lip at the origin, +Z in). */
-const DIVE_TOP: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
-  kind: "startingPlatform",
-  ...DIVE_BLOCK,
-}).affordance("platform").frame.translation;
-
 /**
  * A knight's armour, each piece fitted to the knight and worn on the part it
  * covers from the start: a closed helmet on the head and a cuirass over the
@@ -399,21 +392,6 @@ const PARKED: Readonly<ITrafficEntry> = {
   pickup: 1.5,
 };
 
-const VAN = prepareParkedCar("van", PARKED.van);
-const PICKUP = prepareParkedCar("pickup", PARKED.pickup);
-const vanAt = VAN.at();
-const pickupAt = PICKUP.at();
-
-/** The van's rear-door handles, each on its own door near the middle. */
-const VAN_HANDLE: Readonly<IFootPair> =
-  {
-    left: vanAt("cargoLeftDoorHandle"),
-    right: vanAt("cargoRightDoorHandle"),
-  };
-
-/** The cargo floor starts at the inner face of the closed rear doors. */
-const VAN_REAR: number = vanAt("cargoLeftDoor").z;
-
 /**
  * Loader's stance behind the cargo threshold to take the case up, metres.
  */
@@ -425,37 +403,37 @@ const CASE_STANCE: number = 0.7;
  */
 const REAR_DOOR_SWING: number = 45;
 
-/** Center the working arm on the actual hinge arc's chord from the clear side. */
-const VAN_STANCE: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances();
-
-function vanDoorStances(): Record<keyof IFootPair, ITurnPlacement> {
-  const open = VAN.at({
+function vanDoorStances(
+  van: prepareParkedCar.IContacts,
+  vanHandle: Readonly<IFootPair>,
+): Record<keyof IFootPair, ITurnPlacement> {
+  const open = van.at({
     cargoLeftDoor: [REAR_DOOR_SWING],
     cargoRightDoor: [REAR_DOOR_SWING],
   });
   return {
-    left: vanDoorStance("left", open("cargoLeftDoorHandle")),
-    right: vanDoorStance("right", open("cargoRightDoorHandle")),
+    left: vanDoorStance("left", vanHandle.left, open("cargoLeftDoorHandle")),
+    right: vanDoorStance("right", vanHandle.right, open("cargoRightDoorHandle")),
   };
 }
 
 function vanDoorStance(
   side: "left" | "right",
+  closed: IAutoMovieVector3,
   open: IAutoMovieVector3,
 ): ITurnPlacement {
-  const closed = VAN_HANDLE[side];
-  const along = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(open, closed));
+  const along = sceneFrame.normalize(sceneFrame.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
-  const middle = AutoMovieGeometryVector3.addScaled(closed, AutoMovieGeometryVector3.subtract(open, closed), 0.5);
+  const middle = sceneFrame.addScaled(closed, sceneFrame.subtract(open, closed), 0.5);
   // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
   // and put the working shoulder on the chord's middle.
-  const mark = AutoMovieGeometryVector3.addScaled(
-    AutoMovieGeometryVector3.addScaled(middle, inward, 0.4),
+  const mark = sceneFrame.addScaled(
+    sceneFrame.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
-  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieGeometryQuaternion.DEG2RAD };
+  return { x: mark.x, z: mark.z, yaw: (Math.atan2(-inward.x, -inward.z) * 180) / Math.PI };
 }
 
 /**
@@ -477,33 +455,12 @@ const VAN_LOAD: Readonly<IVaultPlacement> = {
   inside: 0.25,
 };
 
-/** The pickup's tailgate hinge along its foot, at the bed floor. */
-const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
-
-/** The pickup tailgate's grip at its top edge, shut. */
-const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
-
-const TAILGATE_SWING: number =
-  PICKUP.travel("tailgate");
-
-/** The lowered grip marks the free edge of the horizontal loading surface. */
-const TAILGATE_END: IAutoMovieVector3 = PICKUP.at({
-  tailgate: [TAILGATE_SWING],
-})("tailgateGrip");
-
 /**
  * The tailgate opener's clearance behind the lowered tailgate's end, metres:
  * the scene's choice, a body's half-depth and a little room, so the tailgate
  * comes down clear of the opener.
  */
 const TAILGATE_CLEAR: number = 0.155;
-
-/** Clear the outer corner's full arc, which peaks just before the gate is level. */
-const TAILGATE_STANCE: number =
-  TAILGATE.z - Math.hypot(TAILGATE_GRIP.y - TAILGATE.y, TAILGATE_GRIP.z - TAILGATE.z) - TAILGATE_CLEAR;
-
-/** Leave the shoulder room to lean over the lowered grip before stepping in to load. */
-const TAILGATE_OPENING: number = TAILGATE_STANCE - TAILGATE_CLEAR;
 
 /** Shift roughly one shoulder half-width to put the right wrist above the load, metres. */
 const TOOLBOX_STANCE: number = 0.2;
@@ -516,9 +473,6 @@ const TAILGATE_HEADING: number = -25;
  * metres: the scene's choice.
  */
 const TOOLBOX_CARRY: number = 1.2;
-
-/** The van's bonnet grip at its leading edge, shut. */
-const BONNET_GRIP: IAutoMovieVector3 = vanAt("bonnetGrip");
 
 /**
  * The bonnet opener's stance ahead of the van's front, metres: the scene's
@@ -614,8 +568,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.horse("near-horse", 0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.horse("off-horse", -0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -686,7 +640,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
       person("cly", "m1", 0, 0, 0, [
-        act("draw", { prop: "revolver", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+        act("draw", { prop: "revolver", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "revolver",
           hand: "right",
@@ -872,6 +826,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
           {
             target: at("ser", "palmRight"),
             intensity: 0.6,
+            rise: 0.2,
+            recover: 0.4,
             lean: 12,
             duck: 15,
             shift: 0.06,
@@ -951,7 +907,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       },
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "van-and-pickup",
       title: "Van and pickup",
@@ -961,163 +917,194 @@ export const SCENES_PLANNED: readonly IScene[] = [
       roles: { ann: "loader", ben: "loader", cal: "mechanic" },
       needs: [],
     },
-    "van-and-pickup",
-    [
-      // She opens the two doors from the center side of their swing, then
-      // steps back to the case and takes it to the cargo floor.
-      person(
-        "ann",
-        "f1",
-        VAN_STANCE.right.x,
-        VAN_STANCE.right.z,
-        VAN_STANCE.right.yaw,
+    (compiler) => {
+      const van = prepareParkedCar("van", PARKED.van, compiler);
+      const pickup = prepareParkedCar("pickup", PARKED.pickup, compiler);
+      const vanAt = van.at();
+      const pickupAt = pickup.at();
+      const vanHandle: Readonly<IFootPair> = {
+        left: vanAt("cargoLeftDoorHandle"),
+        right: vanAt("cargoRightDoorHandle"),
+      };
+      const vanRear: number = vanAt("cargoLeftDoor").z;
+      const vanStance: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances(van, vanHandle);
+      const tailgate: IAutoMovieVector3 = pickupAt("tailgate");
+      const tailgateGrip: IAutoMovieVector3 = pickupAt("tailgateGrip");
+      const tailgateSwing: number = pickup.travel("tailgate");
+      const tailgateEnd: IAutoMovieVector3 = pickup.at({ tailgate: [tailgateSwing] })("tailgateGrip");
+      const tailgateStance: number =
+        tailgate.z - Math.hypot(tailgateGrip.y - tailgate.y, tailgateGrip.z - tailgate.z) - TAILGATE_CLEAR;
+      const tailgateOpening: number = tailgateStance - TAILGATE_CLEAR;
+      const bonnetGrip: IAutoMovieVector3 = vanAt("bonnetGrip");
+      return scene(
+        {
+          id: "van-and-pickup",
+          title: "Van and pickup",
+          summary:
+            "One loader swings a van's rear doors open and sets a case on its cargo floor, another drops a pickup's tailgate and sets a toolbox on it, and a third lifts the van's bonnet.",
+          setting: "ride",
+          roles: { ann: "loader", ben: "loader", cal: "mechanic" },
+          needs: [],
+        },
+        "van-and-pickup",
         [
-          act("operate", {
-            type: "drive",
-            target: { type: "site", entity: "van", site: "cargoRightDoorHandle" },
-            effector: { type: "hand", side: "right", surface: "grip" },
-            mechanism: { type: "swing", angle: REAR_DOOR_SWING },
-            grip: true,
-            reach: 0.35,
-            gripClosed: 0.14,
-            stroke: 0.55,
-            relax: 0.35,
-          }),
-          act("walk", {
-            to: to(VAN_STANCE.left.x, VAN_STANCE.left.z),
-            face: VAN_STANCE.left.yaw,
-          }),
-          act("operate", {
-            type: "drive",
-            target: { type: "site", entity: "van", site: "cargoLeftDoorHandle" },
-            effector: { type: "hand", side: "left", surface: "grip" },
-            mechanism: { type: "swing", angle: REAR_DOOR_SWING },
-            grip: true,
-            reach: 0.35,
-            gripClosed: 0.14,
-            stroke: 0.55,
-            relax: 0.35,
-          }),
-          act("walk", {
-            to: to(VAN_HANDLE.right.x, VAN_REAR - CASE_STANCE),
-            face: 0,
-          }),
-          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-          act("walk", {
-            to: to(PARKED.van, VAN_REAR - VAN_LOAD.stance),
-            face: 0,
-          }),
-          act("putDown", {
-            type: "world",
-            prop: "case",
-            hand: "right",
-            to: {
-              x: PARKED.van,
-              y: vanAt("cargo").y,
-              z: VAN_REAR + VAN_LOAD.inside,
-            },
-            carry: 0.45,
-            releaseSeconds: 0.2,
-            release: 0.35,
-            setback: 0.05,
-            retreat: 0.05,
-          }),
+          // She opens the two doors from the center side of their swing, then
+          // steps back to the case and takes it to the cargo floor.
+          person(
+            "ann",
+            "f1",
+            vanStance.right.x,
+            vanStance.right.z,
+            vanStance.right.yaw,
+            [
+              act("operate", {
+                type: "drive",
+                target: { type: "site", entity: "van", site: "cargoRightDoorHandle" },
+                effector: { type: "hand", side: "right", surface: "grip" },
+                mechanism: { type: "swing", angle: REAR_DOOR_SWING },
+                grip: true,
+                reach: 0.35,
+                gripClosed: 0.14,
+                stroke: 0.55,
+                relax: 0.35,
+              }),
+              act("walk", {
+                to: to(vanStance.left.x, vanStance.left.z),
+                face: vanStance.left.yaw,
+              }),
+              act("operate", {
+                type: "drive",
+                target: { type: "site", entity: "van", site: "cargoLeftDoorHandle" },
+                effector: { type: "hand", side: "left", surface: "grip" },
+                mechanism: { type: "swing", angle: REAR_DOOR_SWING },
+                grip: true,
+                reach: 0.35,
+                gripClosed: 0.14,
+                stroke: 0.55,
+                relax: 0.35,
+              }),
+              act("walk", {
+                to: to(vanHandle.right.x, vanRear - CASE_STANCE),
+                face: 0,
+              }),
+              act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+              act("walk", {
+                to: to(PARKED.van, vanRear - VAN_LOAD.stance),
+                face: 0,
+              }),
+              act("putDown", {
+                type: "world",
+                prop: "case",
+                hand: "right",
+                to: {
+                  x: PARKED.van,
+                  y: vanAt("cargo").y,
+                  z: vanRear + VAN_LOAD.inside,
+                },
+                carry: 0.45,
+                releaseSeconds: 0.2,
+                release: 0.35,
+                setback: 0.05,
+                retreat: 0.05,
+              }),
+            ],
+          ),
+          // He carries the toolbox up in his right hand, drops the tailgate level
+          // with his left and sets the toolbox on its middle.
+          person(
+            "ben",
+            "m2",
+            tailgateGrip.x,
+            tailgateOpening - TOOLBOX_CARRY,
+            0,
+            [
+              act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+              act("walk", {
+                to: to(tailgateGrip.x, tailgateOpening),
+                face: TAILGATE_HEADING,
+              }),
+              act("operate", {
+                type: "drive",
+                target: { type: "site", entity: "pickup", site: "tailgateGrip" },
+                effector: { type: "hand", side: "left", surface: "grip" },
+                mechanism: { type: "swing", angle: tailgateSwing },
+                grip: true,
+                reach: 0.35,
+                gripClosed: 0.14,
+                stroke: 0.55,
+                relax: 0.35,
+              }),
+              // Shift the carrying shoulder over the loading line once the left
+              // hand releases the gate. Stay behind the same swept clearance.
+              act("walk", {
+                to: to(tailgateGrip.x + TOOLBOX_STANCE, tailgateStance),
+                facing: { type: "yaw", yaw: 0 },
+                face: 0,
+                pace: "slow",
+              }),
+              act("putDown", {
+                type: "world",
+                prop: "toolbox",
+                hand: "right",
+                // Let the carrying grip turn to a reachable resting heading.
+                to: {
+                  x: tailgateGrip.x,
+                  y: tailgate.y,
+                  z: (tailgate.z + tailgateEnd.z) / 2,
+                },
+                carry: 0.45,
+                releaseSeconds: 0.2,
+                release: 0.35,
+                setback: 0.05,
+                retreat: 0.05,
+              }),
+            ],
+          ),
+          // He lifts the bonnet by its leading edge to its full opening, where
+          // its hinge springs hold it.
+          person("cal", "m1", bonnetGrip.x, bonnetGrip.z + BONNET_STANCE, 180, [
+            act("operate", {
+              type: "drive",
+              target: { type: "site", entity: "van", site: "bonnetGrip" },
+              effector: { type: "hand", side: "right", surface: "grip" },
+              mechanism: { type: "swing", angle: van.travel("bonnet") },
+              grip: true,
+              reach: 0.35,
+              gripClosed: 0.14,
+              stroke: 0.55,
+              relax: 0.35,
+            }),
+            act("stand", { hold: 1 }),
+          ]),
         ],
-      ),
-      // He carries the toolbox up in his right hand, drops the tailgate level
-      // with his left and sets the toolbox on its middle.
-      person(
-        "ben",
-        "m2",
-        TAILGATE_GRIP.x,
-        TAILGATE_OPENING - TOOLBOX_CARRY,
-        0,
         [
-          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-          act("walk", {
-            to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
-            face: TAILGATE_HEADING,
-          }),
-          act("operate", {
-            type: "drive",
-            target: { type: "site", entity: "pickup", site: "tailgateGrip" },
-            effector: { type: "hand", side: "left", surface: "grip" },
-            mechanism: { type: "swing", angle: TAILGATE_SWING },
-            grip: true,
-            reach: 0.35,
-            gripClosed: 0.14,
-            stroke: 0.55,
-            relax: 0.35,
-          }),
-          // Shift the carrying shoulder over the loading line once the left
-          // hand releases the gate. Stay behind the same swept clearance.
-          act("walk", {
-            to: to(TAILGATE_GRIP.x + TOOLBOX_STANCE, TAILGATE_STANCE),
-            facing: { type: "yaw", yaw: 0 },
-            face: 0,
-            pace: "slow",
-          }),
-          act("putDown", {
-            type: "world",
-            prop: "toolbox",
-            hand: "right",
-            // Let the carrying grip turn to a reachable resting heading.
-            to: {
-              x: TAILGATE_GRIP.x,
-              y: TAILGATE.y,
-              z: (TAILGATE.z + TAILGATE_END.z) / 2,
-            },
-            carry: 0.45,
-            releaseSeconds: 0.2,
-            release: 0.35,
-            setback: 0.05,
-            retreat: 0.05,
-          }),
+          SceneBuild.car("van", "van", PARKED.van, 0),
+          SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
+          // Each bag stands at its loader's right foot where the pickUp starts;
+          // the case stands low enough for the van's doors to swing over it.
+          object(
+            "case",
+            "createBag",
+            "briefcase",
+            vanHandle.right.x - AT_HAND.side,
+            vanRear - CASE_STANCE + AT_HAND.ahead,
+            90,
+            0,
+            { width: 0.43, height: 0.37, depth: 0.11, handleDiameter: 0.028, mass: 2.6 },
+          ),
+          object(
+            "toolbox",
+            "createBag",
+            "toolbox",
+            tailgateGrip.x - AT_HAND.side,
+            tailgateOpening - TOOLBOX_CARRY + AT_HAND.ahead,
+            90,
+            0,
+            { handleDiameter: 0.028, mass: 1.5 },
+          ),
         ],
-      ),
-      // He lifts the bonnet by its leading edge to its full opening, where
-      // its hinge springs hold it.
-      person("cal", "m1", BONNET_GRIP.x, BONNET_GRIP.z + BONNET_STANCE, 180, [
-        act("operate", {
-          type: "drive",
-          target: { type: "site", entity: "van", site: "bonnetGrip" },
-          effector: { type: "hand", side: "right", surface: "grip" },
-          mechanism: { type: "swing", angle: VAN.travel("bonnet") },
-          grip: true,
-          reach: 0.35,
-          gripClosed: 0.14,
-          stroke: 0.55,
-          relax: 0.35,
-        }),
-        act("stand", { hold: 1 }),
-      ]),
-    ],
-    [
-      SceneBuild.car("van", "van", PARKED.van, 0),
-      SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
-      // Each bag stands at its loader's right foot where the pickUp starts;
-      // the case stands low enough for the van's doors to swing over it.
-      object(
-        "case",
-        "createBag",
-        "briefcase",
-        VAN_HANDLE.right.x - AT_HAND.side,
-        VAN_REAR - CASE_STANCE + AT_HAND.ahead,
-        90,
-        0,
-        { width: 0.43, height: 0.37, depth: 0.11, handleDiameter: 0.028, mass: 2.6 },
-      ),
-      object(
-        "toolbox",
-        "createBag",
-        "toolbox",
-        TAILGATE_GRIP.x - AT_HAND.side,
-        TAILGATE_OPENING - TOOLBOX_CARRY + AT_HAND.ahead,
-        90,
-        0,
-        { handleDiameter: 0.028, mass: 1.5 },
-      ),
-    ],
+      );
+    },
   ),
   SCENE_SHOVE_AND_TOPPLE,
   scene(
@@ -1156,7 +1143,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
   ),
   heavyHaul(),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "diving",
       title: "Diving and twisting",
@@ -1167,106 +1154,125 @@ export const SCENES_PLANNED: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    "diving",
-    [
-      // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
-      // rises are the scene's choice, a layout's and a dancer's jump.
-      person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
-        act("stand", { hold: 0.6 }),
-        act("salto", {
-          apex: 0.78,
-          push: 0.5,
-          depth: 90,
-          somersaults: -1,
-          twists: 1,
-          shape: "straight",
-        }),
-        act("land", { recover: TAKE_OFF.recover }),
-        act("stand", { hold: 0.8 }),
-        act("salto", {
-          apex: 0.5,
-          push: 0.5,
-          depth: 90,
-          somersaults: 0,
-          twists: 2,
-          shape: "straight",
-        }),
-        act("land", { recover: TAKE_OFF.recover }),
-      ]),
-      // On the starting platform's top, diving 2.5 m out. The rise, entry
-      // shape, line-up and stop are the dive test's.
-      {
-        ...person(
-          "tia",
-          "f1",
-          DIVE_POOL.x + DIVE_TOP.x,
-          DIVE_POOL.z - DIVE_POOL.length / 2 + DIVE_TOP.z,
-          0,
-          [
-            act("stand", { hold: 1.2 }),
-            act("dive", {
-              support: { kind: "prop", subject: "block", point: "platform" },
-              water: DIVE_POOL.water,
-              to: {
-                type: "world",
-                transform: {
-                  position: {
-                    x: DIVE_POOL.x + DIVE_TOP.x,
-                    y: DIVE_POOL.water,
-                    z: DIVE_POOL.z - DIVE_POOL.length / 2 + DIVE_TOP.z + 2.5,
-                  },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              },
-              apex: 0.6,
-              push: TAKE_OFF.push,
-              shape: {
-                pitch: 180,
-                joints: {
-                  leftUpperArm: [180, 0, 0],
-                  rightUpperArm: [180, 0, 0],
-                },
-              },
-              lineup: 0.15,
-              stop: 0.9,
+    (compiler) => {
+      const diveTop: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
+        kind: "startingPlatform",
+        ...DIVE_BLOCK,
+      }, undefined, compiler).affordance("platform").frame.translation;
+      return scene(
+        {
+          id: "diving",
+          title: "Diving and twisting",
+          summary:
+            "One diver drills a twisting back salto and a tour en l'air on the poolside floor; the other dives from a starting platform into the pool.",
+          setting: "sport",
+          roles: { tia: "diver", ugo: "diver" },
+          needs: [],
+          view: "side",
+        },
+        "diving",
+        [
+          // Dryland: each turn is in place, from standing. The 0.9 m and 0.5 m
+          // rises are the scene's choice, a layout's and a dancer's jump.
+          person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
+            act("stand", { hold: 0.6 }),
+            act("salto", {
+              apex: 0.78,
+              push: 0.5,
+              depth: 90,
+              somersaults: -1,
+              twists: 1,
+              shape: "straight",
             }),
-          ],
-        ),
-        y: DIVE_POOL.water + DIVE_POOL.freeboard + DIVE_TOP.y,
-      },
-    ],
-    [
-      object(
-        "water",
-        "createPoolWater",
-        undefined,
-        DIVE_POOL.x,
-        DIVE_POOL.z,
-        0,
-        DIVE_POOL.water,
-        { width: 3 * DIVE_POOL.lane, length: DIVE_POOL.length },
-      ),
-      ...([-1, 1] as const).flatMap(
-        (end: -1 | 1): ReturnType<typeof object>[] =>
-          [-1, 0, 1].map(
-            (lane: number): ReturnType<typeof object> => {
-              const block: boolean = end < 0 && lane === 0;
-              return object(
-                block ? "block" : `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
-                "createPoolEdge",
-                block ? "startingPlatform" : "deckEdge",
-                DIVE_POOL.x + lane * DIVE_POOL.lane,
-                DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
-                end < 0 ? 0 : 180,
-                DIVE_POOL.water + DIVE_POOL.freeboard,
-                block
-                  ? DIVE_BLOCK
-                  : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
-              );
-            },
+            act("land", { recover: TAKE_OFF.recover }),
+            act("stand", { hold: 0.8 }),
+            act("salto", {
+              apex: 0.5,
+              push: 0.5,
+              depth: 90,
+              somersaults: 0,
+              twists: 2,
+              shape: "straight",
+            }),
+            act("land", { recover: TAKE_OFF.recover }),
+          ]),
+          // On the starting platform's top, diving 2.5 m out. The rise, entry
+          // shape, line-up and stop are the dive test's.
+          {
+            ...person(
+              "tia",
+              "f1",
+              DIVE_POOL.x + diveTop.x,
+              DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z,
+              0,
+              [
+                act("stand", { hold: 1.2 }),
+                act("dive", {
+                  support: { kind: "prop", subject: "block", point: "platform" },
+                  water: DIVE_POOL.water,
+                  to: {
+                    type: "world",
+                    transform: {
+                      position: {
+                        x: DIVE_POOL.x + diveTop.x,
+                        y: DIVE_POOL.water,
+                        z: DIVE_POOL.z - DIVE_POOL.length / 2 + diveTop.z + 2.5,
+                      },
+                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    },
+                  },
+                  apex: 0.6,
+                  push: TAKE_OFF.push,
+                  shape: {
+                    pitch: 180,
+                    joints: {
+                      leftUpperArm: [180, 0, 0],
+                      rightUpperArm: [180, 0, 0],
+                    },
+                  },
+                  lineup: 0.15,
+                  stop: 0.9,
+                }),
+              ],
+            ),
+            y: DIVE_POOL.water + DIVE_POOL.freeboard + diveTop.y,
+          },
+        ],
+        [
+          object(
+            "water",
+            "createPoolWater",
+            undefined,
+            DIVE_POOL.x,
+            DIVE_POOL.z,
+            0,
+            DIVE_POOL.water,
+            { width: 3 * DIVE_POOL.lane, length: DIVE_POOL.length },
           ),
-      ),
-    ],
+          ...([-1, 1] as const).flatMap(
+            (end: -1 | 1): ReturnType<typeof object>[] =>
+              [-1, 0, 1].map(
+                (lane: number): ReturnType<typeof object> => {
+                  const block: boolean = end < 0 && lane === 0;
+                  return object(
+                    block ? "block" : `deck-${end < 0 ? "south" : "north"}-${lane + 2}`,
+                    "createPoolEdge",
+                    block ? "startingPlatform" : "deckEdge",
+                    DIVE_POOL.x + lane * DIVE_POOL.lane,
+                    DIVE_POOL.z + (end * DIVE_POOL.length) / 2,
+                    end < 0 ? 0 : 180,
+                    DIVE_POOL.water + DIVE_POOL.freeboard,
+                    block
+                      ? DIVE_BLOCK
+                      : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+                  );
+                },
+              ),
+          ),
+        ],
+      );
+    },
+    ["ugo", "tia"],
   ),
   scene(
     {
@@ -1314,6 +1320,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("climbLadder", {
           ladder: "rails",
           rungs: 1,
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
           grips: "rails",
           seconds: 8,
         }),
@@ -1460,118 +1469,112 @@ export const SCENES_PLANNED: readonly IScene[] = [
 
 /** Two workers hand off a loaded cart and use the crate skid and door. */
 function heavyHaul(): IScene {
-  const load = 12;
-  const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
-  const cargo = ArchetypeRegistry.build("createBox", { ...crate, load });
-  const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
-  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
-  // Use the upper end of the door model's mass and opening force bands.
-  const doorParams = { mass: 45, force: 22.2 };
-  const compiler = new AutoMovieCompiler();
-  const { resistance, handle } = (() => {
-    try {
-      const declaration = AutoMovieArchetypeDoor.create({
-        kind: "hinged", ...doorParams, id: "door",
-        location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
-      });
-      const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
-        ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
-      }));
-      const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
-      const hinge = joints.find(({ id }) => id === "hinge");
-      if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
+  const about: SceneBuild.IAbout = {
+    id: "heavy-push",
+    title: "Moving a loaded cart",
+    summary: "Two workers take turns at a loaded trolley. One drags a crated load on a skid while the other pulls open a hinged door.",
+    setting: "work",
+    roles: { ivy: "worker", mel: "worker" },
+    needs: [],
+  };
+  return SceneBuild.lazyScene(about, (compiler) => {
+    const load = 12;
+    const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
+    const cargo = ArchetypeRegistry.build("createBox", { ...crate, load }, undefined, compiler);
+    const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
+    const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams }, undefined, compiler);
+    // Use the upper end of the door model's mass and opening force bands.
+    const doorParams = { mass: 45, force: 22.2 };
+    const declaration = AutoMovieArchetypeDoor.create({
+      kind: "hinged", ...doorParams, id: "door",
+      location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
+    });
+    const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
+      ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
+    }));
+    const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
+    const hinge = joints.find(({ id }) => id === "hinge");
+    if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
+    const resistance = ArchetypeRegistry.requireValue(compiler.model.product(publication, {
+      type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
+      force: doorParams.force, site: "pull",
+    }));
+    const handle = publication.model.affordances.find(({ id }) => id === "pull")!.frame.translation;
+    const doorX = -2.65;
+    const doorZ = 2.9;
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const handles = [
+      { side: "left", site: "leftHandle" },
+      { side: "right", site: "rightHandle" },
+    ] as const;
+    function push(z: number) {
       return {
-        resistance: ArchetypeRegistry.requireValue(compiler.model.product(publication, {
-          type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
-          force: doorParams.force, site: "pull",
-        })),
-        handle: publication.model.affordances.find(({ id }) => id === "pull")!.frame.translation,
+        carrier: "cart",
+        handles,
+        steps: CART_STEPS,
+        resistance: { type: "weight", coefficient: 0.02, load: trolley.dimensions.mass! + cargo.dimensions.mass! + load } as const,
+        arrival: { position: to(0, z), rotation },
       };
-    } finally {
-      compiler.close();
     }
-  })();
-  const doorX = -2.65;
-  const doorZ = 2.9;
-  const rotation = { x: 0, y: 0, z: 0, w: 1 };
-  const handles = [
-    { side: "left", site: "leftHandle" },
-    { side: "right", site: "rightHandle" },
-  ] as const;
-  function push(z: number) {
-    return {
-      carrier: "cart",
-      handles,
-      steps: CART_STEPS,
-      resistance: { type: "weight", coefficient: 0.02, load: trolley.dimensions.mass! + cargo.dimensions.mass! + load } as const,
-      arrival: { position: to(0, z), rotation },
-    };
-  }
-  const mount = (prop: string, point: string) => ({
-    prop, point, offset: { position: to(0, 0), rotation },
+    const mount = (prop: string, point: string) => ({
+      prop, point, offset: { position: to(0, 0), rotation },
+    });
+    return scene(
+      about,
+      "cart-and-cargo",
+      [
+        person("ivy", "f1", 0, -0.92, 0, [
+          act("approachCart", { cart: "cart", station: world(0, 0, -0.92), steps: CART_STEPS, reach: 0.45 }),
+          act("pushCart", push(0.82), { anchor: "cart-first" }),
+          act("walk", { to: to(2.05, 0), face: 0 }),
+          act("stand", { hold: 0.2, sway: 0 }, { anchor: "cart-clear" }),
+          act("pushPull", {
+            prop: "skid",
+            way: "drag",
+            left: "right",
+            right: "left",
+            load: "light",
+            set: 0.45,
+            recover: 0.45,
+            steps: CART_STEPS,
+            to: to(2.05, 1.3),
+          }, { anchor: "crate-drag" }),
+        ]),
+        person("mel", "m1", -1.25, 0.05, 90, [
+          act("stand", { hold: 0.4, sway: 0 }),
+          act("walk", { to: to(0, 0), face: 0 }, { sync: { of: "cart-clear", event: "start" } }),
+          act("approachCart", { cart: "cart", station: world(0, 0, 0), steps: CART_STEPS, reach: 0.45 }),
+          act("pushCart", push(1.62), { anchor: "cart-second" }),
+          act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
+          act("operate", {
+            type: "drive",
+            target: { type: "site", entity: "door", site: "pull" },
+            effector: { type: "hand", side: "right", surface: "grip" },
+            mechanism: {
+              type: "swing",
+              angle: 20,
+              // Mel's authored pull budget in newtons.
+              load: { ...resistance, maxForce: 35 },
+            },
+            grip: true,
+            reach: 0.35,
+            gripClosed: 0.14,
+            stroke: 0.55,
+            relax: 0.35,
+          }, { anchor: "door-hinge" }),
+        ]),
+      ],
+      [
+        object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
+        { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
+        object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, {
+          model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+        }),
+        { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
+        { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
+      ],
+    );
   });
-  return scene(
-    {
-      id: "heavy-push",
-      title: "Moving a loaded cart",
-      summary: "Two workers take turns at a loaded trolley. One drags a crated load on a skid while the other pulls open a hinged door.",
-      setting: "work",
-      roles: { ivy: "worker", mel: "worker" },
-      needs: [],
-    },
-    "cart-and-cargo",
-    [
-      person("ivy", "f1", 0, -0.92, 0, [
-        act("approachCart", { cart: "cart", station: world(0, 0, -0.92), steps: CART_STEPS, reach: 0.45 }),
-        act("pushCart", push(0.82), { anchor: "cart-first" }),
-        act("walk", { to: to(2.05, 0), face: 0 }),
-        act("stand", { hold: 0.2, sway: 0 }, { anchor: "cart-clear" }),
-        act("pushPull", {
-          prop: "skid",
-          way: "drag",
-          left: "right",
-          right: "left",
-          load: "light",
-          set: 0.45,
-          recover: 0.45,
-          steps: CART_STEPS,
-          to: to(2.05, 1.3),
-        }, { anchor: "crate-drag" }),
-      ]),
-      person("mel", "m1", -1.25, 0.05, 90, [
-        act("stand", { hold: 0.4, sway: 0 }),
-        act("walk", { to: to(0, 0), face: 0 }, { sync: { of: "cart-clear", event: "start" } }),
-        act("approachCart", { cart: "cart", station: world(0, 0, 0), steps: CART_STEPS, reach: 0.45 }),
-        act("pushCart", push(1.62), { anchor: "cart-second" }),
-        act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
-        act("operate", {
-          type: "drive",
-          target: { type: "site", entity: "door", site: "pull" },
-          effector: { type: "hand", side: "right", surface: "grip" },
-          mechanism: {
-            type: "swing",
-            angle: 20,
-            // Mel's authored pull budget in newtons.
-            load: { ...resistance, maxForce: 35 },
-          },
-          grip: true,
-          reach: 0.35,
-          gripClosed: 0.14,
-          stroke: 0.55,
-          relax: 0.35,
-        }, { anchor: "door-hinge" }),
-      ]),
-    ],
-    [
-      object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
-      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
-      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, {
-        model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
-      }),
-      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
-      { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
-    ],
-  );
 }
 
 /** Two separately supported rowers ride the same hull and stroke. */
@@ -1647,7 +1650,7 @@ function rowing(): IScene {
     return person(station, body, 0, z, 180, [
       act(
         "sitCarried",
-        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 },
+        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1, footrests: true },
         { anchor: `${station}:sit` },
       ),
       act(
@@ -1676,46 +1679,48 @@ function dinner(): IScene {
   // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
     position: { x: -0.08, y: table + 0.021, z: 0.35 },
-    rotation: AutoMovieGeometryQuaternion.multiply(
-      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+    rotation: sceneFrame.multiply(
+      sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, 45),
       { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: AutoMovieGeometryVector3.add(
+    position: sceneFrame.add(
       ready.position,
-      AutoMovieGeometryQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+      sceneFrame.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
     ),
   };
   const lifted: IAutoMovieRigidTransform = {
     ...loaded,
     position: { ...loaded.position, y: table + 0.09 },
   };
-  const morsel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-    loaded.position,
-    AutoMovieGeometryQuaternion.rotateVector(
-      loaded.rotation,
-      ArchetypeRegistry.build("createSpoon", spoon).affordance("face").frame.translation,
-    ),
-  );
-  return scene(
-    {
-      id: "dinner",
-      title: "Dinner",
-      summary: "Four diners pass a platter, raise a spoonful and drink under a table lamp.",
-      setting: "everyday",
-      roles: { ade: "host", ben: "guest", cam: "guest", dee: "guest" },
-      needs: [],
-      practicalLights: [{
-        prop: "lamp",
-        emitter: "light",
-        on: { subject: "ade", action: "dinner-seated", event: "seatContact" },
-        color: 0xffdf9d,
-        intensity: 8,
-      }],
-    },
-    "dinner",
+  const about: SceneBuild.IAbout = {
+    id: "dinner",
+    title: "Dinner",
+    summary: "Four diners pass a platter, raise a spoonful and drink under a table lamp.",
+    setting: "everyday",
+    roles: { ade: "host", ben: "guest", cam: "guest", dee: "guest" },
+    needs: [],
+    practicalLights: [{
+      prop: "lamp",
+      emitter: "light",
+      on: { subject: "ade", action: "dinner-seated", event: "seatContact" },
+      color: 0xffdf9d,
+      intensity: 8,
+    }],
+  };
+  return SceneBuild.lazyScene(about, (compiler) => {
+    const morsel: IAutoMovieVector3 = sceneFrame.add(
+      loaded.position,
+      sceneFrame.rotateVector(
+        loaded.rotation,
+        ArchetypeRegistry.build("createSpoon", spoon, undefined, compiler).affordance("face").frame.translation,
+      ),
+    );
+    return scene(
+      about,
+      "dinner",
     [
       person("ade", "m1", -0.36, -0.58, 0, [
         act("everydaySit", { seat: seat("seatA"), ...SIT_TIMING, hold: 0.4 }, { anchor: "dinner-seated" }),
@@ -1804,6 +1809,7 @@ function dinner(): IScene {
       object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table, { mass: 0.81 }),
     ],
   );
+  });
 }
 
 interface IRowingBasin {

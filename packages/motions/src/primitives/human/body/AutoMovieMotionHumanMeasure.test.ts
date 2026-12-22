@@ -253,27 +253,41 @@ describe("compiler humanoid body measures", () => {
     assert.ok(leftFloor < lowerAnkle && rightFloor < lowerAnkle);
   });
 
-  test("missing observations or missing mass are refused separately while independent anatomy measures stay readable", () => {
+  test("generated bodies without observations resolve consistent measures while missing evidence refuses separately", () => {
     const compiler = motionSession();
     const tapes = { chestDepth: 220, chestBreadth: 320, axillaryArmCircumference: 320 };
-    const withoutObservations: IAutoMovieHumanInput = measuredHuman(
-      "m-no-observations",
+    const generated: IAutoMovieHumanInput = measuredHuman(
+      "m-generated",
       M_AVERAGE,
       1,
       tapes,
       { includeObservations: false },
     );
 
-    assert.equal(compiler.model.product(withoutObservations, { type: "measure" }).success, false);
+    const generatedMeasure = compiler.model.product(generated, { type: "measure" });
+    if (!generatedMeasure.success) assert.fail(JSON.stringify(generatedMeasure.errors));
+    for (const name of ["stature", "mass", "upperArm", "forearm", "hand", "thigh", "shank", "ankleHeight"] as const) {
+      const single = compiler.model.product(generated, { type: "bodyMeasure", name });
+      if (!single.success) assert.fail(`generated.${name}: ${JSON.stringify(single.errors)}`);
+      assert.ok(Math.abs(single.value - generatedMeasure.value[name]) < 1e-12, `generated.${name}`);
+    }
+    assert.ok(Math.abs(generatedMeasure.value.stature - M_AVERAGE.params.body.anatomy.stature! / 1000) < 1e-12);
+
+    const incompleteObservations: IAutoMovieHumanInput = {
+      ...generated,
+      id: "m-incomplete-observations",
+      observations: scaledObservations(1).filter((row) => row.joint === "hips"),
+    };
+    assert.equal(compiler.model.product(incompleteObservations, { type: "measure" }).success, false);
     for (const name of ["upperArm", "forearm", "hand", "thigh", "shank", "ankleHeight"] as const) {
       assert.equal(
-        compiler.model.product(withoutObservations, { type: "bodyMeasure", name }).success,
+        compiler.model.product(incompleteObservations, { type: "bodyMeasure", name }).success,
         false,
-        `expected ${name} to refuse without observations`,
+        `expected ${name} to refuse with incomplete observations`,
       );
     }
 
-    const statureOnly = compiler.model.product(withoutObservations, { type: "bodyMeasure", name: "stature" });
+    const statureOnly = compiler.model.product(incompleteObservations, { type: "bodyMeasure", name: "stature" });
     if (!statureOnly.success) assert.fail(JSON.stringify(statureOnly.errors));
     assert.ok(Math.abs(statureOnly.value - M_AVERAGE.params.body.anatomy.stature! / 1000) < 1e-12);
 

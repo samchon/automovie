@@ -31,6 +31,7 @@ test("binds a displayed performer in constant work and preserves request order",
       position: { x: index * 2, y: 0, z: 0 },
       rotation: movementRig.ORIGIN.rotation,
     }),
+    pose: { type: "clinical", pose: {} },
     get id(): string {
       ++reads;
       return id;

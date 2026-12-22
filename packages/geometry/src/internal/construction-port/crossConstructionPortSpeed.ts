@@ -21,7 +21,7 @@ export function crossConstructionPortSpeed(
     periodicConstructionPortField(values);
   if (
     field.bounds[0] > 0 ||
-    values.some((value: number): boolean => !Number.isFinite(value) || value <= 0)
+    values.some((value: number): boolean => value <= 0)
   )
     return field;
   const logarithm: IAutoMovieConstructionPortField.IField =

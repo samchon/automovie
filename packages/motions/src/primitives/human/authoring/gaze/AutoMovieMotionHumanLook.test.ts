@@ -211,7 +211,10 @@ describe("AutoMovieMotionHumanLook", () => {
           start: 2.7,
           end: 3.9,
           anchor: "away",
-          dwells: [{ target: { kind: "aside", directions: { right: 1 } }, mean: 20 }],
+          dwells: [
+            { target: { kind: "person", subject: "b", region: "face" }, mean: 0.1 },
+            { target: { kind: "aside", directions: { right: 1 } }, mean: 20 },
+          ],
         },
       ],
     }];
@@ -293,6 +296,29 @@ describe("AutoMovieMotionHumanLook", () => {
     const first = readEyes("look-gaze-anchor-seed");
     assert.deepEqual(first, readEyes("look-gaze-anchor-seed"));
     assert.notDeepEqual(first[0], first[1]);
+
+    const refused = playMotionFeatureCase(motionSession(), {
+      ...feature,
+      name: "look-gaze-gap-aside-refused",
+      gazes: [{
+        type: "gazeAlternation",
+        subject: "a",
+        spans: [
+          gazes[0]!.spans[0]!,
+          {
+            start: 2.7,
+            end: 3.9,
+            anchor: "away",
+            dwells: [{ target: { kind: "aside", directions: { right: 1 } }, mean: 20 }],
+          },
+        ],
+      }],
+    });
+    assert.equal(refused.success, false);
+    assert.ok(
+      refused.errors.some((error) => error.kind === "parameter" && error.termination === "invalidInput"),
+      JSON.stringify(refused.errors),
+    );
   });
 
   test("aim and tilt bind head targeting and roll declarations on the compiler program", () => {

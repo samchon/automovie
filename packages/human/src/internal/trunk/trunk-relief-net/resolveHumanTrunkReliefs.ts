@@ -43,13 +43,15 @@ export function resolveHumanTrunkReliefs(
         wall(stations.start + (i - 1) * pitch);
       const amplitude: number = Math.sqrt(a * b);
       if (amplitude === 1) continue;
-      if (!(amplitude > 0 && Number.isFinite(amplitude)))
+      // Detects arithmetic overflow from wall scale product sqrt(a * b).
+      if (amplitude <= 0 || amplitude === Infinity)
         throw new RangeError("Invalid trunk relief scale at " + net.name);
       scaled ??= heights.slice();
       const end: number = (i + 1) * columns;
       for (let k: number = i * columns; k < end; ++k) {
         const height: number = heights[k]! * amplitude;
-        if (!Number.isFinite(height))
+        // Detects arithmetic overflow from relief amplitude scaling.
+        if (Math.abs(height) === Infinity)
           throw new RangeError("Unrepresentable trunk relief at " + net.name);
         scaled[k] = height;
       }

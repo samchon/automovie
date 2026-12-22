@@ -18,7 +18,8 @@ export function polygonTrianglesOverlapInterior(
       );
       if (!overlap.success) return overlap;
       const area: number = Math.abs(measureTuplePlanarArea(overlap.value));
-      if (!Number.isFinite(area))
+      // Own overlap area can overflow binary64 on large polygons.
+      if (area === Infinity)
         return refuseGeometry("measurement", "The overlap area exceeds binary64.");
       if (area > PLANAR_EPSILON) return { success: true, value: true };
     }

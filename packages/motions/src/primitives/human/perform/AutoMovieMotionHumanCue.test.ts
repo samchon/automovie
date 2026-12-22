@@ -70,7 +70,7 @@ describe("AutoMovieMotionHumanCue", () => {
   test("refuses a beat track past array capacity before emitting it", () => {
     const failed = prepare(AutoMovieMotionHumanCue.beats({
       bpm: 60,
-      count: 2 ** 32 - 1,
+      count: 0x1_0000_0000 - 1,
       meter: Number.MAX_SAFE_INTEGER,
     }));
     assert.ok(!failed.success);

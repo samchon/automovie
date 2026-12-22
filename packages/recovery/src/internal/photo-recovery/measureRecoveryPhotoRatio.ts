@@ -42,24 +42,25 @@ export function measureRecoveryPhotoRatio(
   }
   const { numerator, reference, increment, referenceRadius } = ratio;
   if (
-    !(numerator > 0 &&
-      reference > 0 &&
-      referenceRadius > 0 &&
-      referenceRadius < 1) ||
-    ![numerator, reference, increment].every(Number.isFinite) ||
+    numerator <= 0 ||
+    reference <= 0 ||
+    referenceRadius <= 0 ||
+    referenceRadius >= 1 ||
     increment === 0
   )
     return refuse("A ratio trial needs positive finite lengths, a nonzero change and a positive reference interval.");
   const value: number = numerator / reference;
   const change: number = reference * increment;
   const offset: number = numerator + change;
+  // Detects arithmetic overflow or underflow in the coupled ratio step.
   if (
-    !Number.isFinite(value) || value === 0 || !Number.isFinite(offset) ||
-    offset === numerator || !Number.isFinite(value + increment) || value + increment === value ||
-    !(offset - numerator * referenceRadius > 0) ||
-    !(reference - reference * referenceRadius > 0) ||
-    !Number.isFinite(offset + numerator * referenceRadius) ||
-    !Number.isFinite(reference + reference * referenceRadius)
+    Math.abs(value) === Infinity || value === 0 ||
+    Math.abs(offset) === Infinity || offset === numerator ||
+    Math.abs(value + increment) === Infinity || value + increment === value ||
+    offset - numerator * referenceRadius <= 0 ||
+    reference - reference * referenceRadius <= 0 ||
+    Math.abs(offset + numerator * referenceRadius) === Infinity ||
+    Math.abs(reference + reference * referenceRadius) === Infinity
   )
     return refuse("The ratio chart loses its length increment or leaves the positive representable domain.");
   let height: number = 0;
@@ -79,9 +80,10 @@ export function measureRecoveryPhotoRatio(
     const target: number = row.numerator * change;
     const dilation: number = row.numerator * numerator +
       row.reference * reference;
+    // Detects arithmetic overflow in the coupled ratio derivatives.
     if (
-      !Number.isFinite(target) ||
-      !Number.isFinite(dilation) ||
+      Math.abs(target) === Infinity ||
+      Math.abs(dilation) === Infinity ||
       (target === 0 &&
       row.numerator !== 0)
     )

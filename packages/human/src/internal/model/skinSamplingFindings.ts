@@ -9,7 +9,7 @@ export function skinSamplingFindings(
 ): ReturnType<typeof humanFinding>[] {
   const { chord } = construction;
   if (construction.construction !== "cage") {
-    if (chord !== undefined && chord > 0 && Number.isFinite(chord)) return [];
+    if (chord !== undefined && chord > 0) return [];
     return [humanFinding(producer, "range", ["chord"], "a positive finite conic chord",
       "Conic construction needs a body tessellation tolerance.")];
   }

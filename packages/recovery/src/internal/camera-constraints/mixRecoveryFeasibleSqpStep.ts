@@ -38,16 +38,21 @@ export function mixRecoveryFeasibleSqpStep(
     numericalSupported: false,
   };
   function candidate(weight: number): number[] | null {
-    const step: number[] = sqp.map(
-      (value: number, at: number): number =>
-        (1 - weight) * value + weight * tilted[at]!,
-    );
-    if (step.some(isRecoveryCameraArithmeticOverflow)) return null;
+    const len: number = sqp.length;
+    const oneMinusWeight: number = 1 - weight;
+    const step: number[] = new Array<number>(len);
+    for (let at: number = 0; at < len; at++) {
+      const val: number = oneMinusWeight * sqp[at]! + weight * tilted[at]!;
+      if (isRecoveryCameraArithmeticOverflow(val)) return null;
+      step[at] = val;
+    }
     for (let at: number = 0; at < rows.length; at++) {
       const row: IAutoMovieSimplexAtom = rows[at]!;
+      const indices: readonly number[] = row.indices;
+      const values: readonly number[] = row.values;
       let slope: number = 0;
-      for (let entry: number = 0; entry < row.indices.length; entry++)
-        slope += row.values[entry]! * step[row.indices[entry]!]!;
+      for (let entry: number = 0; entry < indices.length; entry++)
+        slope += values[entry]! * step[indices[entry]!]!;
       if (
         isRecoveryCameraArithmeticOverflow(slope) ||
         (at === 0
@@ -63,33 +68,42 @@ export function mixRecoveryFeasibleSqpStep(
   result.numericalAttempted = true;
   let lower: number = nominal,
     upper: number = 1;
-  for (const row of rows) {
+  const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
+  for (let r: number = 0; r < rows.length; r++) {
+    const row: IAutoMovieSimplexAtom = rows[r]!;
+    const indices: readonly number[] = row.indices;
+    const values: readonly number[] = row.values;
     let first: number = -row.offset,
       second: number = -row.offset;
     let magnitude: number = 2 * Math.abs(row.offset);
-    for (let entry: number = 0; entry < row.indices.length; entry++) {
-      const a: number = row.values[entry]! * sqp[row.indices[entry]!]!;
-      const b: number = row.values[entry]! * tilted[row.indices[entry]!]!;
+    for (let entry: number = 0; entry < indices.length; entry++) {
+      const idx: number = indices[entry]!;
+      const v: number = values[entry]!;
+      const a: number = v * sqp[idx]!;
+      const b: number = v * tilted[idx]!;
       first += a;
       second += b;
-      magnitude = AutoMovieGeometryMath.adjacentFloat64(
+      magnitude = adjacentFloat64(
         magnitude + Math.abs(a) + Math.abs(b),
         true,
       );
     }
-    const operations: number = 4 * row.indices.length + 16;
+    const operations: number = 4 * indices.length + 16;
     const product: number = operations * (Number.EPSILON / 2);
-    const gamma: number = AutoMovieGeometryMath.adjacentFloat64(
-      product / AutoMovieGeometryMath.adjacentFloat64(1 - product, false),
+    const gamma: number = adjacentFloat64(
+      product / adjacentFloat64(1 - product, false),
       true,
     );
-    const margin: number = AutoMovieGeometryMath.adjacentFloat64(
+    const margin: number = adjacentFloat64(
       gamma * magnitude + operations * Number.MIN_VALUE,
       true,
     );
     const difference: number = second - first;
     if (
-      [first, second, margin, difference].some(isRecoveryCameraArithmeticOverflow) ||
+      isRecoveryCameraArithmeticOverflow(first) ||
+      isRecoveryCameraArithmeticOverflow(second) ||
+      isRecoveryCameraArithmeticOverflow(margin) ||
+      isRecoveryCameraArithmeticOverflow(difference) ||
       product >= 1
     )
       return result;
@@ -97,18 +111,12 @@ export function mixRecoveryFeasibleSqpStep(
       if (first > -margin)
         lower = Math.max(
           lower,
-          AutoMovieGeometryMath.adjacentFloat64(
-            (first + margin) / -difference,
-            true,
-          ),
+          adjacentFloat64((first + margin) / -difference, true),
         );
     } else if (difference > 0)
       upper = Math.min(
         upper,
-        AutoMovieGeometryMath.adjacentFloat64(
-          (-margin - first) / difference,
-          false,
-        ),
+        adjacentFloat64((-margin - first) / difference, false),
       );
     else if (first > -margin) return result;
   }

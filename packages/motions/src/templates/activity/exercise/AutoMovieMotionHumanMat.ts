@@ -517,7 +517,7 @@ export namespace AutoMovieMotionHumanMat {
   export function mountainClimber(props: ISet): IPlay {
     return diagonal("mountainClimber", props, "left", "leftBack", "right", "rightBack",
       [leftHand, rightHand, rightToe], [leftHand, rightHand, leftToe],
-      [leftHand, rightHand, leftToe, rightToe]);
+      [leftHand, rightHand, leftToe, rightToe], [leftHand, rightHand]);
   }
 
   /** Reach the right hand and left leg together, then exchange diagonals. */
@@ -568,6 +568,7 @@ export namespace AutoMovieMotionHumanMat {
   function diagonal(
     name: string, props: ISet, first: string, one: string, second: string, two: string,
     a: readonly IContact[], b: readonly IContact[], rest: readonly IContact[],
+    transfer?: readonly IContact[],
   ): IPlay {
     return row(name, props, [
       { name: "move", length: props.out },
@@ -592,23 +593,38 @@ export namespace AutoMovieMotionHumanMat {
       { time: one, contacts: rest },
       { time: "exchange", contacts: b },
       { time: two, contacts: rest },
-    ], second);
+    ], second, transfer);
   }
 
   function row(
     name: string, props: ISet, phases: readonly [IPhase, ...IPhase[]],
     keys: readonly IKey[], stances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[],
     decisive: string,
+    transfer?: readonly IContact[],
   ): IPlay {
+    const enterPhases: readonly IPhase[] = transfer === undefined
+      ? [{ name: "enter", length: props.enter }]
+      : [
+          { name: "enter", length: props.enter / 2, event: false },
+          { name: "palms", length: props.enter / 2, event: false },
+        ];
+    const enteredStances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[] =
+      transfer === undefined ? stances : [{ time: "palms", contacts: transfer }, ...stances];
     return play(name, [
-      { name: "enter", length: props.enter },
+      ...enterPhases,
       ...phases,
       ...(props.recover === undefined ? [] : [
         { name: "recover", length: props.recover },
         { name: "stood", length: 0 },
       ]),
     ], {
-      stances: props.recover === undefined ? stances : [...stances, { time: "stood", contacts: feet }],
+      stances: props.recover === undefined
+        ? enteredStances
+        : [
+            ...enteredStances,
+            ...(transfer === undefined ? [] : [{ time: "recover", contacts: transfer }]),
+            { time: "stood", contacts: feet },
+          ],
       keys: props.recover === undefined ? keys : [...keys, { time: "stood", posture: "entered" }],
       ...(props.recover === undefined ? {} : { ends: "standing" }),
     }, `${decisive}${props.count}`, {

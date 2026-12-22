@@ -10,7 +10,7 @@ import type { IModelPlacement } from "./IModelPlacement";
 export function barStation(
   { element: { shape }, forms, frame }: IModelPlacement, { at, angle }: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieTransform {
-  if (!(at >= 0 && at <= 1)) throw new RangeError("A station needs a share in [0,1]");
+  if (at < 0 || at > 1) throw new RangeError("A station needs a share in [0,1]");
   const x = { x: 1, y: 0, z: 0 };
   const y = { x: 0, y: 1, z: 0 };
   const z = { x: 0, y: 0, z: 1 };

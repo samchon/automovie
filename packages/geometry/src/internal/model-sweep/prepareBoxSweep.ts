@@ -12,7 +12,6 @@ export function prepareBoxSweep(
   frame: IAutoMovieTransform, axis: Pick<IAutoMovieModelProducts.IAxis, "direction" | "unit">,
   start: number, end: number,
 ): (moving: Parameters<typeof prepareBoxProjections>[0], fixed: IAutoMoviePhysicalShapeBox) => ISweepRoot | null {
-  if (![start, end].every(Number.isFinite)) throw new RangeError("Unrepresentable sweep travel");
   if (axis.unit === "m") return (moving, fixed): ISweepRoot | null => {
     const project = prepareBoxProjections(moving, fixed, frame, axis.direction);
     return boxIntervals(project(0, start), project(0, end))[0]?.[0] ?? null;
@@ -24,7 +23,7 @@ export function prepareBoxSweep(
   const to: number = sign * end;
   const first: number = Math.floor(from / 90);
   if (!Number.isSafeInteger(90 * first) || !Number.isSafeInteger(90 * (first + 5)) ||
-    !(90 * first <= from && from < 90 * (first + 1)))
+    90 * first > from || from >= 90 * (first + 1))
     throw new RangeError("Cannot isolate the starting quadrant");
 
   return (moving, fixed): ISweepRoot | null => {

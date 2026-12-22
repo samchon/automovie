@@ -20,7 +20,7 @@ export function bakeImplicitInBetweensBatch(
 ): IImplicitInBetweenSample[][] {
   if (specs.length === 0) return [];
   for (const spec of specs)
-    if (!(spec.to > spec.from))
+    if (spec.to <= spec.from)
       throw new Error("In-betweens need an increasing angle range.");
 
   const initRequests: IImplicitInBetweenWaveRequest[] = [];
@@ -284,7 +284,7 @@ function onsetKinkError(
     const v: number = v4[p]!;
     if (p + 1 < v4.length && v4[p + 1] === v) continue;
     const h: number = magnitude(s4, p);
-    if (magnitudeAt(s0, up, 0, v) > 0 || !(h > 0)) continue;
+    if (magnitudeAt(s0, up, 0, v) > 0 || h <= 0) continue;
     const y1: number = magnitudeAt(s1, up, 1, v);
     const y2: number = magnitudeAt(s2, up, 2, v);
     const y3: number = magnitudeAt(s3, up, 3, v);
@@ -304,7 +304,7 @@ function onsetKinkError(
     const v: number = v0[p]!;
     if (p + 1 < v0.length && v0[p + 1] === v) continue;
     const h: number = magnitude(s0, p);
-    if (magnitudeAt(s4, down, 3, v) > 0 || !(h > 0)) continue;
+    if (magnitudeAt(s4, down, 3, v) > 0 || h <= 0) continue;
     const y1: number = magnitudeAt(s1, down, 0, v);
     const y2: number = magnitudeAt(s2, down, 1, v);
     const y3: number = magnitudeAt(s3, down, 2, v);

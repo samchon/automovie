@@ -21,10 +21,18 @@ export interface IAutoMovieMotionGazeAlternation {
 export namespace IAutoMovieMotionGazeAlternation {
   /** A stretch of film over which the same targets alternate. */
   export interface ISpan {
-    /** Film second the span starts. */
+    /**
+     * Film second the span starts.
+     *
+     * @minimum 0
+     */
     readonly start: number;
 
-    /** Film second the span ends. */
+    /**
+     * Film second the span ends, strictly after `start`.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly end: number;
 
     /**
@@ -33,7 +41,11 @@ export namespace IAutoMovieMotionGazeAlternation {
      */
     readonly anchor?: string;
 
-    /** What the gaze rests on, in order. */
+    /**
+     * What the gaze rests on, in order.
+     *
+     * @minItems 1
+     */
     readonly dwells: readonly IDwell[];
   }
 
@@ -42,7 +54,11 @@ export namespace IAutoMovieMotionGazeAlternation {
     /** What is looked at. */
     readonly target: IAutoMovieMotionTarget | IAside;
 
-    /** Mean seconds of an exponentially distributed dwell. */
+    /**
+     * Mean seconds of an exponentially distributed dwell.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly mean: number;
   }
 
@@ -52,8 +68,9 @@ export namespace IAutoMovieMotionGazeAlternation {
     readonly kind: "aside";
 
     /**
-     * The share of looks in each direction, from the person's own view.
-     * `diagonal` is down to either side.
+     * Non-negative relative weights of looks in each direction, from the
+     * person's own view, with a strictly positive total. `diagonal` is down
+     * to either side.
      */
     readonly directions: Readonly<
       Partial<Record<"left" | "right" | "up" | "down" | "diagonal", number>>

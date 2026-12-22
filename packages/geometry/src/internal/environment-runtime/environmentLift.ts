@@ -32,8 +32,8 @@ export function environmentLift(
   const world = prepareCompose(frame);
   const relative = prepareRelative(frame);
   const eps = SURFACE_EDGE_TOLERANCE;
-  if (!(wall > 0)) fail(["wall"], "Use positive shaft wall thickness");
-  if (!(gap > 0)) fail(["gap"], "Use a positive sill gap");
+  if (wall <= 0) fail(["wall"], "Use positive shaft wall thickness");
+  if (gap <= 0) fail(["gap"], "Use a positive sill gap");
   if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop))
     fail(["rest", "stop"], "Name one of at least two stops");
   const names = new Set<string>();
@@ -66,10 +66,10 @@ export function environmentLift(
     Math.max(cab.max.x, closed.max.x) + offset.position.x, -opened.min.x, opened.max.x, fill.width / 2) + (shaft?.clearance ?? 0);
   const span = 2 * (inner + wall);
   const full = landing?.width ?? span;
-  if (landing && (!(full >= width && outer > face && landing.thickness > 0) || (!shaft && landing.width === undefined)))
+  if (landing && (full < width || outer <= face || landing.thickness <= 0 || (!shaft && landing.width === undefined)))
     fail(["landing"], "The slab must span the aperture and extend beyond the front wall");
-  if (shaft && !(shaft.pit + eps >= -Math.min(cab.min.y, closed.min.y) - offset.position.y &&
-    shaft.clearance >= 0 && shaft.overhead >= 0 && shaft.pit >= 0)) fail(["shaft"], "Insufficient pit or shaft clearance");
+  if (shaft && (shaft.pit + eps < -Math.min(cab.min.y, closed.min.y) - offset.position.y ||
+    shaft.clearance < 0 || shaft.overhead < 0 || shaft.pit < 0)) fail(["shaft"], "Insufficient pit or shaft clearance");
   const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
   const emit: (() => void)[] = [];
   const button = call && prepareButton(call);

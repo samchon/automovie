@@ -57,8 +57,8 @@ export namespace IAutoMovieRecoveryChartSurface {
     toleranceMm: number;
 
     /**
-     * Positive integer ceiling on fitted cubic spans; exhausting it refuses the
-     * affected fit.
+     * Positive integer ceiling on fitted cubic spans; exhausting it leaves the
+     * affected fit undecided.
      *
      * @exclusiveMinimum 0
      */
@@ -72,7 +72,7 @@ export namespace IAutoMovieRecoveryChartSurface {
 
     /**
      * Positive integer ceiling on emitted chart patches; the fitter reports
-     * unresolved refinement at the limit.
+     * undecided refinement at the limit.
      *
      * @exclusiveMinimum 0
      */

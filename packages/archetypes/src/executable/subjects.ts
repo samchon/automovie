@@ -1,5 +1,5 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
-import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
+import { AutoMovieGeometryAffordanceMarks, AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -165,7 +165,7 @@ function build(
       box.getSize(new THREE.Vector3()).length(),
     ),
   );
-  if (!(scale > 0))
+  if (scale <= 0)
     throw new Error("A capture subject draws nothing to lay out and frame.");
 
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
@@ -341,7 +341,7 @@ function buildCaptureMember(
  * length on a logarithmic scale.
  */
 function roundLength(length: number): number {
-  const decade: number = 10 ** Math.floor(Math.log10(length));
+  const decade: number = AutoMovieGeometryMath.pow(10, Math.floor(Math.log10(length)));
   return [1, 2.5, 5, 10]
     .map((step: number): number => step * decade)
     .reduce(

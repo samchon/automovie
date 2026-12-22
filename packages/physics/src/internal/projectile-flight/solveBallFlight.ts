@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 import type { IAutoMovieBallisticSolution, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -17,7 +20,7 @@ export function solveBallFlight(
   speed: number,
   constraint: "total" | "horizontal",
 ): IAutoMovieBallisticSolution | null {
-  if (!(speed > 0 && Number.isFinite(speed))) return null;
+  if (speed <= 0) return null;
   const x: number = to.x - from.x;
   const y: number = to.y - from.y;
   const z: number = to.z - from.z;
@@ -28,11 +31,11 @@ export function solveBallFlight(
     const distance: number = Math.hypot(x, y, z);
     const b: number = speed * speed - g * y;
     const reach: number = g * distance;
-    if (!(b >= reach)) return null;
+    if (b < reach) return null;
     const discriminant: number = (b - reach) * (b + reach);
     time = distance / Math.sqrt((b + Math.sqrt(discriminant)) / 2);
   }
-  if (!(time > 0 && Number.isFinite(time))) return null;
+  if (time <= 0 || Math3.overflowsBinary64(time)) return null;
   const velocity: IAutoMovieVector3 = { x: x / time, y: y / time + g * time / 2, z: z / time };
-  return Number.isFinite(Math.hypot(velocity.x, velocity.y, velocity.z)) ? { time, velocity } : null;
+  return !Math3.overflowsBinary64(Math.hypot(velocity.x, velocity.y, velocity.z)) ? { time, velocity } : null;
 }

@@ -27,20 +27,40 @@ export function clearHumanBrowStrips(
 ): Float64Array {
   const rest: ArrayLike<number> = place(positions);
   const lift: Float64Array = new Float64Array(rest.length / 3);
-  const low: number[] = [Infinity, Infinity, Infinity];
-  const high: number[] = [-Infinity, -Infinity, -Infinity];
-  for (let i: number = 0; i < rest.length; ++i) {
-    low[i % 3] = Math.min(low[i % 3]!, rest[i]! - 0.015);
-    high[i % 3] = Math.max(high[i % 3]!, rest[i]! + 0.015);
+  let low0: number = Infinity;
+  let low1: number = Infinity;
+  let low2: number = Infinity;
+  let high0: number = -Infinity;
+  let high1: number = -Infinity;
+  let high2: number = -Infinity;
+  for (let i: number = 0; i < rest.length; i += 3) {
+    const r0: number = rest[i]!;
+    const r1: number = rest[i + 1]!;
+    const r2: number = rest[i + 2]!;
+    if (r0 - 0.015 < low0) low0 = r0 - 0.015;
+    if (r1 - 0.015 < low1) low1 = r1 - 0.015;
+    if (r2 - 0.015 < low2) low2 = r2 - 0.015;
+    if (r0 + 0.015 > high0) high0 = r0 + 0.015;
+    if (r1 + 0.015 > high1) high1 = r1 + 0.015;
+    if (r2 + 0.015 > high2) high2 = r2 + 0.015;
   }
   function inside(vertex: number): boolean {
-    return [0, 1, 2].every((k: number): boolean =>
-      positions[3 * vertex + k]! >= low[k]! && positions[3 * vertex + k]! <= high[k]!);
+    const v3: number = 3 * vertex;
+    const x: number = positions[v3]!;
+    if (x < low0 || x > high0) return false;
+    const y: number = positions[v3 + 1]!;
+    if (y < low1 || y > high1) return false;
+    const z: number = positions[v3 + 2]!;
+    return z >= low2 && z <= high2;
   }
   const local: number[] = [];
-  for (let offset: number = 0; offset < indices.length; offset += 3)
-    if (inside(indices[offset]!) || inside(indices[offset + 1]!) || inside(indices[offset + 2]!))
-      local.push(indices[offset]!, indices[offset + 1]!, indices[offset + 2]!);
+  for (let offset: number = 0; offset < indices.length; offset += 3) {
+    const i0: number = indices[offset]!;
+    const i1: number = indices[offset + 1]!;
+    const i2: number = indices[offset + 2]!;
+    if (inside(i0) || inside(i1) || inside(i2))
+      local.push(i0, i1, i2);
+  }
   const cards: Uint32Array = listCards();
 
   clear(positions, rest);
@@ -51,41 +71,63 @@ export function clearHumanBrowStrips(
     );
     if (blend.length === 0) continue;
     const skin: Float64Array = Float64Array.from(positions);
-    for (const target of blend)
-      for (let i: number = 0; i < target.positions.length; ++i) {
-        const row: number = Math.floor(i / 3);
-        skin[3 * (target.indices?.[row] ?? row) + (i % 3)]! += target.positions[i]!;
+    for (const target of blend) {
+      const tPos: ArrayLike<number> = target.positions;
+      const tIdx: ArrayLike<number> | null | undefined = target.indices;
+      if (tIdx === null || tIdx === undefined) {
+        for (let i: number = 0; i < tPos.length; ++i)
+          skin[i]! += tPos[i]!;
+      } else {
+        for (let row: number = 0; row < tIdx.length; ++row) {
+          const dst: number = 3 * tIdx[row]!;
+          const src: number = 3 * row;
+          skin[dst]! += tPos[src]!;
+          skin[dst + 1]! += tPos[src + 1]!;
+          skin[dst + 2]! += tPos[src + 2]!;
+        }
       }
+    }
     clear(skin, place(skin));
   }
-  for (const amount of lift)
-    if (!(amount <= 0.001))
+  for (let i: number = 0; i < lift.length; ++i)
+    if (lift[i]! > 0.001)
       throw new Error("The skin under a brow curves too sharply for its cards.");
   return lift;
 
   function clear(skin: ArrayLike<number>, strips: ArrayLike<number>): void {
     const surface: Float64Array = new Float64Array(9);
     const card: Float64Array = new Float64Array(9);
-    const boxes: Float64Array = new Float64Array(5 * local.length / 3);
-    for (let i: number = 0; i < local.length; i += 3) {
+    const localTris: number = local.length / 3;
+    const boxes: Float64Array = new Float64Array(5 * localTris);
+    for (let i: number = 0, at: number = 0; i < local.length; i += 3, at += 5) {
       read(skin, local, i, surface);
-      boxes.set(bound(surface), 5 * i / 3);
+      boxes[at] = Math.min(surface[1]!, surface[4]!, surface[7]!);
+      boxes[at + 1] = Math.max(surface[1]!, surface[4]!, surface[7]!);
+      boxes[at + 2] = Math.min(surface[2]!, surface[5]!, surface[8]!);
+      boxes[at + 3] = Math.max(surface[2]!, surface[5]!, surface[8]!);
+      boxes[at + 4] = Math.max(surface[0]!, surface[3]!, surface[6]!);
     }
     for (let j: number = 0; j < cards.length; j += 3) {
       read(strips, cards, j, card);
-      const [y0, y1, z0, z1]: number[] = bound(card);
+      const y0: number = Math.min(card[1]!, card[4]!, card[7]!);
+      const y1: number = Math.max(card[1]!, card[4]!, card[7]!);
+      const z0: number = Math.min(card[2]!, card[5]!, card[8]!);
+      const z1: number = Math.max(card[2]!, card[5]!, card[8]!);
       const back: number = Math.min(card[0]!, card[3]!, card[6]!);
-      for (let i: number = 0; i < local.length; i += 3) {
-        const at: number = 5 * i / 3;
+      const c0: number = cards[j]!;
+      const c1: number = cards[j + 1]!;
+      const c2: number = cards[j + 2]!;
+      for (let i: number = 0, at: number = 0; i < local.length; i += 3, at += 5) {
         if (
-          y0! > boxes[at + 1]! || y1! < boxes[at]! || z0! > boxes[at + 3]! || z1! < boxes[at + 2]! ||
+          y0 > boxes[at + 1]! || y1 < boxes[at]! || z0 > boxes[at + 3]! || z1 < boxes[at + 2]! ||
           boxes[at + 4]! + MARGIN <= back
         )
           continue;
         read(skin, local, i, surface);
         const shortfall: number = MARGIN - measureHumanBrowGap(surface, card);
-        for (let k: number = 0; k < 3; ++k)
-          lift[cards[j + k]!] = Math.max(lift[cards[j + k]!]!, shortfall);
+        if (shortfall > lift[c0]!) lift[c0] = shortfall;
+        if (shortfall > lift[c1]!) lift[c1] = shortfall;
+        if (shortfall > lift[c2]!) lift[c2] = shortfall;
       }
     }
   }
@@ -126,15 +168,16 @@ function read(
   offset: number,
   out: Float64Array,
 ): void {
-  for (let k: number = 0; k < 9; ++k)
-    out[k] = points[3 * faces[offset + Math.floor(k / 3)]! + (k % 3)]!;
-}
-
-/** Height and sideways range of a triangle, and its foremost depth. */
-function bound(t: Float64Array): number[] {
-  return [
-    Math.min(t[1]!, t[4]!, t[7]!), Math.max(t[1]!, t[4]!, t[7]!),
-    Math.min(t[2]!, t[5]!, t[8]!), Math.max(t[2]!, t[5]!, t[8]!),
-    Math.max(t[0]!, t[3]!, t[6]!),
-  ];
+  const a: number = 3 * faces[offset]!;
+  const b: number = 3 * faces[offset + 1]!;
+  const c: number = 3 * faces[offset + 2]!;
+  out[0] = points[a]!;
+  out[1] = points[a + 1]!;
+  out[2] = points[a + 2]!;
+  out[3] = points[b]!;
+  out[4] = points[b + 1]!;
+  out[5] = points[b + 2]!;
+  out[6] = points[c]!;
+  out[7] = points[c + 1]!;
+  out[8] = points[c + 2]!;
 }

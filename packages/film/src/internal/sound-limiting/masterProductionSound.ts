@@ -31,7 +31,7 @@ export function masterProductionSound(
     for (let attempt: number = 0; attempt < 5; ++attempt) {
       const gain: number = powBinary64(10, gainDb / 20);
       for (let index: number = 0; index < mix.length; ++index)
-        pcm[index] = Math.fround(mix[index]! * gain);
+        pcm[index] = mix[index]! * gain;
       const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
         pcm,
         sampleRate: 48_000,

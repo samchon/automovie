@@ -98,7 +98,7 @@ describe("AutoMovieMotionHumanGroup", () => {
     assert.equal(parts[0]!.frame.group.spacing.type, "reforming");
   });
 
-  test("wave and applause build per-subject cue tracks and are refused as service until passing and pulse cues are bound", () => {
+  test("wave and applause build per-subject cue tracks that bind to passing and pulse cues on prepare", () => {
     const raised = Group.wave({
       subjects: ["s0", "s1"],
       from: { x: 0, y: 0, z: 0 },
@@ -138,9 +138,26 @@ describe("AutoMovieMotionHumanGroup", () => {
       performers: [humanPerformer(location, "s0", [])],
       cues: { wave: raised[0]!.passing, claps: claps[0]!.claps },
     };
-    const prepared = motionSession().motion.prepare(performance);
-    assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
+    const first = motionSession().motion.prepare(performance);
+    const second = motionSession().motion.prepare(performance);
+    if (!first.success) assert.fail(JSON.stringify(first.errors));
+    if (!second.success) assert.fail(JSON.stringify(second.errors));
+    const waveCues = first.value.cues.filter((cue) => cue.track === "wave");
+    assert.deepEqual(
+      waveCues.map(({ event, index, filmSecond }) => ({ event, index, filmSecond })),
+      [
+        { event: "rise", index: 0, filmSecond: 1 },
+        { event: "peak", index: 0, filmSecond: 1.375 },
+        { event: "down", index: 0, filmSecond: 1.75 },
+      ],
+    );
+    const clapCues = first.value.cues.filter((cue) => cue.track === "claps");
+    assert.ok(clapCues.length > 0);
+    assert.ok(clapCues.every((cue, index) =>
+      cue.event === "beat" && cue.index === index && cue.filmSecond >= 0 && cue.filmSecond < 3 &&
+      (index === 0 || cue.filmSecond > clapCues[index - 1]!.filmSecond),
+    ));
+    assert.deepEqual(second.value.cues, first.value.cues);
   });
 
   test("assistedTransfer and assistedTransferBody declare paired helper and helped plays that admit in programs", () => {
@@ -224,6 +241,7 @@ describe("AutoMovieMotionHumanGroup", () => {
     const reaction = Group.reactToCue({
       target: { kind: "point", at: { x: 0, y: 1.6, z: 4 }, frame: "world" },
       reaction: "deject",
+      recruit: "head",
       clock: { phases: [{ name: "prepare", length: 0.3, fixed: true }, { name: "settle", length: 0.4, fixed: true }] },
       operations: [],
       latency: Variation.reaction({ sense: "seen", stimulus: "cue" }),
@@ -233,6 +251,17 @@ describe("AutoMovieMotionHumanGroup", () => {
     const look = reaction.binding?.groups?.response?.[0];
     assert.ok(look?.type === "lookAt");
     assert.equal(look.props.recruit, "head");
+
+    const plainReaction = Group.reactToCue({
+      target: { kind: "point", at: { x: 0, y: 1.6, z: 4 }, frame: "world" },
+      reaction: "deject",
+      clock: { phases: [{ name: "prepare", length: 0.3, fixed: true }, { name: "settle", length: 0.4, fixed: true }] },
+      operations: [],
+      latency: Variation.reaction({ sense: "seen", stimulus: "cue" }),
+    });
+    const plainLook = plainReaction.binding?.groups?.response?.[0];
+    assert.ok(plainLook?.type === "lookAt");
+    assert.equal(plainLook.props.recruit, undefined);
 
     for (const play of [borne, bearing, reaction]) {
       const [action] = humanPerformer(location, "a", [play]).actions;

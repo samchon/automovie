@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 
 import type {
@@ -27,6 +28,7 @@ import { playgroundLeggedMove } from "./playgroundLeggedMove";
 export function playgroundEntityGroupLaw(
   law: IPlaygroundEntityGroupLaw,
   models: readonly SceneArchetype.Model[],
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly (playgroundEntityLaw.IPlan | null)[] | null> {
   if (law.name === "AutoMovieMotionFlock.plan" || law.name === "AutoMovieMotionFlock.birds" ||
       law.name === "AutoMovieMotionFlock.school" || law.name === "AutoMovieMotionFlock.swarm")
@@ -63,9 +65,10 @@ export function playgroundEntityGroupLaw(
         : AutoMovieMotionVehicle.tow({ ...load, leader: AutoMovieMotionLegged.move(move) });
       const moved: ReturnType<typeof playMovement.rigs> = playMovement.rigs(movement, {
         roots: models.map((model) => model.declaration),
+        compiler,
       });
       const [leading, trailing] = moved.value;
-      const leader = leading === undefined ? null : playgroundEntityLaw.bind(animal, leading);
+      const leader = leading === undefined ? null : playgroundEntityLaw.bind(animal, leading, compiler);
       if (!moved.success) return {
         ...moved,
         errors: moved.errors.map((error): IAutoMovieError =>
@@ -76,7 +79,7 @@ export function playgroundEntityGroupLaw(
         value: leader === null ? null : [leader, null],
       };
       if (leader === null || trailing === undefined) throw new Error("A tow requires both rigs.");
-      return { ...moved, value: [leader, playgroundEntityLaw.bind(cart, trailing)] };
+      return { ...moved, value: [leader, playgroundEntityLaw.bind(cart, trailing, compiler)] };
     }
     case "AutoMovieMotionFlock.plan": {
       const { goal, ...params } = law.params;
@@ -86,19 +89,21 @@ export function playgroundEntityGroupLaw(
           type: "placement",
           placement: { position: goal, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         } }),
-      }), law.subjects[0] ?? "flock");
+      }), law.subjects[0] ?? "flock", undefined, { compiler });
     }
     case "AutoMovieMotionFlock.birds": {
       const { guide, ...params } = law.params;
       return play(
         AutoMovieMotionFlock.birds({ ...params, guide: { type: "flight", ...guide } }),
         law.subjects[0] ?? "flock",
+        undefined,
+        { compiler },
       );
     }
     case "AutoMovieMotionFlock.school":
-      return play(AutoMovieMotionFlock.school(law.params), law.subjects[0] ?? "school");
+      return play(AutoMovieMotionFlock.school(law.params), law.subjects[0] ?? "school", undefined, { compiler });
     case "AutoMovieMotionFlock.swarm":
-      return play(AutoMovieMotionFlock.swarm(law.params), law.subjects[0] ?? "swarm");
+      return play(AutoMovieMotionFlock.swarm(law.params), law.subjects[0] ?? "swarm", undefined, { compiler });
     case "AutoMovieMotionRail.train": {
       const { cars, ...trip } = law.params;
       if (cars.length !== models.length)
@@ -119,6 +124,7 @@ export function playgroundEntityGroupLaw(
         }),
       }), law.subjects[0] ?? "train", undefined, {
         roots: models.map((model) => model.declaration),
+        compiler,
       });
     }
     case "AutoMovieMotionTraffic.street": {
@@ -134,6 +140,7 @@ export function playgroundEntityGroupLaw(
         AutoMovieMotionTraffic.street({ ...rest, vehicles, lanes }),
         law.subjects[0] ?? "traffic",
         (index: number): IAutoMovieRigidTransform => fromFront(vehicles[index]!.length),
+        { compiler },
       );
     }
     default: {

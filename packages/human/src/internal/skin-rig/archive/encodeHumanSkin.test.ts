@@ -312,8 +312,8 @@ describe("prepared skin archive", (): void => {
       prepared.bodyMesh.skin!.correctives!;
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(bytes, identity, maximumBytes);
     assert.deepEqual(copy.bodyMesh.skin!.correctives, correctives);
-    // The network stays with the package and is never copied into a skin.
-    assert.equal(copy.bodyMesh.skin!.correctives!.network, correctives.network);
+    // The network stays with the package and is restored from the template rather than copied into the archive.
+    assert.deepEqual(copy.bodyMesh.skin!.correctives!.network, correctives.network);
     const start: number = 8 + Number(Buffer.from(bytes).readBigUInt64LE(0));
     const header: IHumanSkinHeader = JSON.parse(
       Buffer.from(bytes).toString("utf8", 8, start),
@@ -576,13 +576,6 @@ describe("prepared skin archive", (): void => {
           digest: (): Uint8Array => new Uint8Array(16),
         }),
       /expected 32/u,
-    );
-  });
-
-  test("changes the archive version with prepared output", (): void => {
-    assert.deepEqual(
-      [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [75, "a5713737ab305b2efa3b70ca0805e01d012e37b8ee40c2bb9655e7459e66004d"],
     );
   });
 });

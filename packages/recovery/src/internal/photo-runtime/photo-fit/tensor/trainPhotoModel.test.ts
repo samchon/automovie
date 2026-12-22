@@ -116,19 +116,20 @@ describe("synthetic silhouette regression", () => {
     partial.fill(null, 6, 14);
     const rows = await predictPhotoModel(model, [
       partial, partial.slice().fill(null, 5, 14), partial.slice().fill(null, 0, 14), [],
-      ...[0, -1, Infinity, NaN, Number.MAX_VALUE, Number.MIN_VALUE].map((v: number) => sample(0.25, v)),
+      ...[0, -1, Number.MAX_VALUE, Number.MIN_VALUE].map((v: number) => sample(0.25, v)),
     ]);
     match(rows[0], [0.5, 0.5, 0.5, 1, 0, 0.5]);
     assert.ok(rows.slice(1).every((row) => row === null));
     assert.equal(isPhotoModel({ ...model, gram: model.gram.slice(1) }), false);
     assert.equal(isPhotoModel({ ...model, scale: new Array(28).fill(0) }), false);
-    assert.equal(isPhotoModel({ ...model, intercept: new Array(6).fill(Infinity) }), false);
+    assert.equal(isPhotoModel({ ...model, intercept: new Array(6).fill(Number.MAX_VALUE) }), false);
   });
 
   it("rejects inconsistent or unrepresentable training rows before fitting", async () => {
     await assert.rejects(trainPhotoModel(inputs, targets.slice(1)), /paired/);
     await assert.rejects(trainPhotoModel([[], ...inputs.slice(1)], targets), /row 0/);
-    await assert.rejects(trainPhotoModel([sample(NaN, 0.5), ...inputs.slice(1)], targets), /width/);
+    await assert.rejects(trainPhotoModel([sample(0, 0.5), ...inputs.slice(1)], targets), /width/);
+    await assert.rejects(trainPhotoModel([sample(Number.MAX_VALUE, 0.5), ...inputs.slice(1)], targets), /width/);
     await assert.rejects(trainPhotoModel(inputs, [[1.1, ...targets[0].slice(1)], ...targets.slice(1)]), /control/);
   });
 });

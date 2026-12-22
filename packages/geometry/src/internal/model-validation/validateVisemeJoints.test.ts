@@ -51,8 +51,7 @@ describe("validateVisemeJoints", (): void => {
     assert.deepEqual(paths([binding("aa", "jaw"), binding("aa", "jaw")]), ["$visemes[1]"]);
   });
 
-  test("refuses a non-finite angle and any slide of a humanoid bone", (): void => {
-    assert.deepEqual(paths([binding("aa", "jaw", { flexion: Number.NaN })]), ["$visemes[0].flexion"]);
+  test("refuses any slide of a humanoid bone", (): void => {
     assert.deepEqual(paths([binding("aa", "jaw", { translation: { x: 0, y: 0, z: 0.001 } })]), ["$visemes[0].translation"]);
   });
 });

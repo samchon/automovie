@@ -25,7 +25,8 @@ export function humanJawCircle(
   const d: number = V.dot(upper, y);
   const reach: number = Math.hypot(a, b);
   const radius: number = Math.hypot(c, d);
-  if (!(a > 0 && c > 0 && Number.isFinite(reach + radius)))
+  // Detects arithmetic overflow in the projected incisal lever radii.
+  if (a <= 0 || c <= 0 || reach === Infinity || radius === Infinity || reach + radius === Infinity)
     throw new RangeError("The incisors must lie in front of the jaw axis.");
   return {
     reach,

@@ -4,6 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { averageRotationsChordal as averageRotationsChordalQuaternion } from "../../internal/rotation/averageRotationsChordal";
+import { conjugateAxisAngle as conjugateAxisAngleQuaternion } from "../../internal/rotation/conjugateAxisAngle";
+import { fromAxisAngleVector as fromAxisAngleVectorQuaternion } from "../../internal/rotation/fromAxisAngleVector";
+import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
 import {
   DEG2RAD as DEG2RADQuaternion,
   angleAfterNormalize as angleAfterNormalizeQuaternion,
@@ -243,5 +247,64 @@ export namespace AutoMovieGeometryQuaternion {
     b: IAutoMovieQuaternion,
   ): number {
     return angleAfterNormalizeQuaternion(a, b);
+  }
+
+  /**
+   * Orthogonal Lie-algebra frame conjugation (`Ad_B`): map an axis-angle vector
+   * from bone-aligned space into world-aligned space (`B * r`) without trig.
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/shape/gnm_xnp.py:1082-1129`.
+   */
+  export function conjugateAxisAngle(
+    basis: IAutoMovieQuaternion,
+    axisAngle: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return conjugateAxisAngleQuaternion(basis, axisAngle);
+  }
+
+  /**
+   * Inverse orthogonal Lie-algebra frame conjugation (`Ad_{B^T}`): map an
+   * axis-angle vector from world-aligned space into bone-aligned space
+   * (`B^T * r`) without trig.
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/shape/gnm_xnp.py:1082-1129`.
+   */
+  export function unconjugateAxisAngle(
+    basis: IAutoMovieQuaternion,
+    axisAngle: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return unconjugateAxisAngleQuaternion(basis, axisAngle);
+  }
+
+  /**
+   * Exponential map from an axis-angle vector `r` (radians) to a unit
+   * quaternion using a degree-2 even-polynomial Taylor expansion near `r = 0`
+   * (`0.25 * ||r||^2 <= 1e-5`, truncation error `<= 1.39e-18 < Number.EPSILON`).
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/shape/gnm_deformation_rig.py:60-66,691-708`.
+   */
+  export function fromAxisAngleVector(
+    axisAngle: IAutoMovieVector3,
+  ): IAutoMovieQuaternion {
+    return fromAxisAngleVectorQuaternion(axisAngle);
+  }
+
+  /**
+   * Weighted chordal L2 mean on `SO(3)` via 3x3 SVD projection of
+   * `sum(w_i R_i)` onto proper rotations, returning `null` if total weight is
+   * non-positive or the projection is singular/ambiguous.
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/prediction/fitter/initialization/pnp.py:85-185`,
+   * `gnm/prediction/fitter/math.py:359-388`.
+   */
+  export function averageRotationsChordal(
+    rotations: readonly IAutoMovieQuaternion[],
+    weights?: readonly number[],
+  ): IAutoMovieQuaternion | null {
+    return averageRotationsChordalQuaternion(rotations, weights);
   }
 }

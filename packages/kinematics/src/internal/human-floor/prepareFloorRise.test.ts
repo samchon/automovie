@@ -163,3 +163,71 @@ test("prepareFloorRise partitions incompatible quadruped-to-squat-to-stood stanc
   const reversed = contacts.map((contact, i) => i ? contact : { ...contact, start: "end" });
   assert.ok(!prepareFloorRise(input, { ...windows, contacts: reversed }, origin).success);
 });
+
+test("releasing floor bearings lift off before the next stance boundary", () => {
+  const base = biped();
+  const down = { x: 0, y: 0, z: 1, w: 0 };
+  const seatShape = {
+    id: "pelvis", kind: "capsule" as const,
+    transform: { position: { x: 0, y: -0.05, z: 0 }, rotation: Q.identity() },
+    radius: 0.1, halfLength: 0.08, material: "",
+  };
+  const sites = new Map(base.sites);
+  sites.set("seat", { bone: "hips", frame: { position: { x: 0, y: -0.15, z: 0 }, rotation: down } });
+  const rig: IRig = {
+    ...base,
+    sites,
+    geometry: {
+      joints: [],
+      segments: [...base.geometry!.segments, { bone: "hips", shapes: [seatShape] }],
+    },
+  };
+  const bones = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [] });
+  const props: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+    stances: [
+      {
+        time: "clasp",
+        contacts: [
+          { effector: { type: "pelvis" } },
+          { effector: { type: "foot", side: "left" } },
+          { effector: { type: "foot", side: "right" } },
+          { effector: { type: "hand", side: "left" } },
+        ],
+      },
+      {
+        time: "standing",
+        contacts: [
+          { effector: { type: "foot", side: "left" } },
+          { effector: { type: "foot", side: "right" } },
+        ],
+      },
+    ],
+    keys: [
+      { time: "start", posture: "entered" },
+      { time: "clasp", posture: { both: { hip: 90, knee: 90 } } },
+      { time: "standing", posture: { trunk: { pitch: 0 } } },
+      { time: "end", posture: { trunk: { pitch: 0 } } },
+    ],
+    ends: "standing",
+  };
+  const times = new Map([["start", 0], ["clasp", 0.45], ["standing", 1.65], ["end", 2.1]]);
+  const supine = { position: { x: 0, y: 0.12, z: 0 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) };
+  const input: ISupportInput = {
+    row: {
+      performer: "fox", action: "helpUp", program: "helpUp", occurrence: { root: "helpUp", path: [], iterations: [] },
+      role: null, overlay: null, entry: 0, interval: { start: 0, end: 2.1 },
+      entryBase: "lying", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+      instants: [...times.entries()].map(([name, filmSecond]) => ({ name, filmSecond })),
+      events: [], decisive: null,
+    },
+    rig, times, root: supine, bones, entry: [], joints: [], end: 2.1,
+    station: (t) => "kind" in t && t.kind === "point"
+      ? { frame: { position: t.at, rotation: Q.identity() }, support: { kind: "ground", height: t.at.y } } : undefined,
+  };
+  const result = prepareFloorRise(input, props, origin);
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.ok(result.value.at(0.45, false).root.position.y < -0.5);
+  assert.ok(Math.abs(result.value.at(1.65, false).root.position.y) < 1e-2);
+  assert.ok(result.value.contacts.some((c) => c.part === "seat" && c.start === 0.45 && c.end === 0.45));
+  assert.ok(result.value.contacts.some((c) => c.part === "leftFoot" && c.start === 0.45 && c.end === 2.1));
+});

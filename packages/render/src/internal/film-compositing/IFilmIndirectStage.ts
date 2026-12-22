@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 
@@ -72,6 +73,9 @@ export interface IFilmIndirectStage {
 
   /** The last layer binding, used to retire variants absent twice in a row. */
   lastNormalVariants: Set<THREE.MeshNormalMaterial>;
+
+  /** Stage-local numeric identifiers for bound leaf-flutter instances. */
+  readonly leafIds: Map<ILeafFlutter, number>;
 
   /** The horizon search program. */
   readonly occlusion: THREE.RawShaderMaterial;

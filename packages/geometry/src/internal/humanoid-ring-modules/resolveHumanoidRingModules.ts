@@ -57,7 +57,7 @@ export function resolveHumanoidRingModules(
     const bone: Bone | undefined = named.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
-    if (!(bone.radius > 0))
+    if (bone.radius <= 0)
       throw new Error(`Expected a positive ring radius on ${name}`);
     return bone;
   }
@@ -157,7 +157,8 @@ export function resolveHumanoidRingModules(
   ): IAutoMovieVector3 {
     const axis: IAutoMovieVector3 = { x: tip[0] - heel[0], y: 0, z: tip[2] - heel[2] };
     const length: number = lengthVector3(axis);
-    if (!(length > 0 && Number.isFinite(length)))
+    // Own heel-to-tip vector length can overflow binary64.
+    if (length <= 0 || length === Infinity)
       throw new Error("A polygon foot needs a horizontal heel-to-tip direction");
     return scale(axis, 1 / length);
   }
@@ -244,8 +245,7 @@ export function resolveHumanoidRingModules(
       return section(centre, bone.radius, defaultBreadth);
     }
     if (site.height !== undefined) centre.y = site.height;
-    if (!(site.breadth > 0 && site.depth > 0 &&
-      Number.isFinite(site.breadth) && Number.isFinite(site.depth) && Number.isFinite(centre.y)))
+    if (site.breadth <= 0 || site.depth <= 0)
       throw new Error(`Invalid trunk section on ${bone.bone}`);
     return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
   }
@@ -455,10 +455,10 @@ export function resolveHumanoidRingModules(
     const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
     pelvisBottom.y -= thighRadius;
     if (chestHeight === undefined) {
-      if (!(pelvisBottom.y < hipRing.centre.y && hipRing.centre.y < lumbarRing.centre.y))
+      if (pelvisBottom.y >= hipRing.centre.y || hipRing.centre.y >= lumbarRing.centre.y)
         throw new Error("Expected ordered lower cap, hips and waist sections");
     } else if (spine.section?.height !== undefined &&
-      !(hipRing.centre.y < lumbarRing.centre.y && lumbarRing.centre.y < chestHeight))
+      (hipRing.centre.y >= lumbarRing.centre.y || lumbarRing.centre.y >= chestHeight))
       throw new Error("The natural waist must lie between pelvis and chest");
     // Narrow to the medial thigh borders at the crotch. Where the two tubes
     // touch, keep the central section inside their shared proximal width.
@@ -517,7 +517,7 @@ export function resolveHumanoidRingModules(
       throw new Error(`Missing wrist radius on ${hand.bone}`);
     const wrist: number =
       measured ?? Math.min(hand.radius, boneAt(`${side}LowerArm`).radius);
-    if (!(Number.isFinite(wrist) && wrist > 0))
+    if (wrist <= 0)
       throw new Error(`Invalid wrist radius on ${hand.bone}`);
     const roots: Bone[] = [
       "Index",
@@ -532,7 +532,7 @@ export function resolveHumanoidRingModules(
     const mean: IAutoMovieVector3 = average(roots);
     const toward: IAutoMovieVector3 = subtract(mean, wristCentre);
     const reach: number = lengthVector3(toward);
-    if (!(reach > 0))
+    if (reach <= 0)
       throw new Error(
         `The palm of ${hand.bone} has no length to its fingers`,
       );
@@ -541,7 +541,7 @@ export function resolveHumanoidRingModules(
     // Project onto the palm plane before measuring the row (three.js
     // 7817146e973c src/math/Vector3.js:890-915, MIT). Each finger contributes
     // its radius to both support limits independently of its forward reach.
-    if (!(lengthVector3(crossVector3(across, toward)) > 0))
+    if (lengthVector3(crossVector3(across, toward)) <= 0)
       throw new Error(`The finger roots of ${hand.bone} have no transverse span`);
     const row: IAutoMovieVector3 = normalize(
       addScaled(across, palmDirection, -dot(across, palmDirection)),
@@ -606,7 +606,8 @@ export function resolveHumanoidRingModules(
       lateral = crossVector3(footAxis, UP);
       if (
         foot.heelMiddle === undefined ||
-        !(foot.heelBreadth !== undefined && foot.heelBreadth > 0)
+        foot.heelBreadth === undefined ||
+        foot.heelBreadth <= 0
       )
         throw new Error(`A polygon heel needs its middle and breadth: ${foot.bone}`);
       heelHalf = foot.heelBreadth / 2;
@@ -645,7 +646,8 @@ export function resolveHumanoidRingModules(
     if (floor !== null) {
       if (
         foot!.ballMiddle === undefined ||
-        !(foot!.ballBreadth !== undefined && foot!.ballBreadth > 0)
+        foot!.ballBreadth === undefined ||
+        foot!.ballBreadth <= 0
       )
         throw new Error(`A polygon ball needs its middle and breadth: ${foot!.bone}`);
       const across: number = dot(subtract(vector(foot!.ballMiddle), toeCentre), lateral);
@@ -741,7 +743,7 @@ export function resolveHumanoidRingModules(
     const finish: IAutoMovieVector3 = vector(end);
     const axis: IAutoMovieVector3 = subtract(finish, start);
     const length: number = lengthVector3(axis);
-    if (!(length > 0)) {
+    if (length <= 0) {
       if (selected !== undefined)
         throw new Error(`The endpoint of ${bone.bone} must differ from its joint`);
       return;

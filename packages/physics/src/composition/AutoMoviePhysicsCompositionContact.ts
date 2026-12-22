@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
+import { prepareResolveContactEventsCertified } from "../internal/continuous-contact/prepareResolveContactEventsCertified";
+import type { IResolveContactEventsCertified } from "../internal/continuous-contact/IResolveContactEventsCertified";
 import { prepareSweepAndPrune } from "../internal/spatial-search/prepareSweepAndPrune";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
@@ -204,6 +206,17 @@ export namespace AutoMoviePhysicsCompositionContact {
   }
 
   /**
+   * Prepare mutual contact-event resolution returning both resolved stops and
+   * any undecided interval witnesses where conservative advancement exhausted
+   * its read cap or a scanned body lacked a certifying speed bound.
+   */
+  export function prepareResolveEventsCertified(
+    input: Omit<IAutoMovieResolveContactEvents.IInput, "start" | "end">,
+  ): (start: number, end: number) => IResolveContactEventsCertified {
+    return prepareResolveContactEventsCertified(input);
+  }
+
+  /**
    * Prepare the solved contacts acting at one time as inspection marks: for
    * each contact, one arrow per collider at the contact point, along the force
    * that collider receives, as long as the mean force times a stated scale.
@@ -320,7 +333,7 @@ export namespace AutoMoviePhysicsCompositionContact {
       const errors: IAutoMovieConstraintError[] = [];
       for (const { receipt, index, steps, sides } of episodes) {
         let stepIndex = steps.length - 1;
-        while (stepIndex >= 0 && !(steps[stepIndex]!.start <= t + 1e-9))
+        while (stepIndex >= 0 && steps[stepIndex]!.start > t + 1e-9)
           --stepIndex;
         const step = steps[stepIndex];
         if (step === undefined || step.impulse <= 0 || step.separation > 0)

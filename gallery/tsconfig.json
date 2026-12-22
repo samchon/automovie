@@ -2,8 +2,10 @@
   "extends": "../config/tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
+    "rootDir": "..",
+    "outDir": "./node_modules/.cache/tsc",
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["*"]
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]

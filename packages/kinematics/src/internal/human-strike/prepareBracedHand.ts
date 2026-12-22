@@ -40,7 +40,7 @@ export function prepareBracedHand(
   const limit = (wrist.constraint ?? Range[end])?.flexion;
   const roll = (elbow.constraint ?? Range[lower])?.twist;
   if (!wristAxes || !elbowAxes || !collarAxes || !limit || !roll ||
-      !(limit.min <= flexion && flexion <= limit.max && roll.min <= twist && twist <= roll.max)) return;
+      flexion < limit.min || flexion > limit.max || twist < roll.min || twist > roll.max) return;
   const brace = Joint.prepareJointToQuaternionOnBasis(wristAxes, Rest[end])({ flexion, abduction: 0, twist: 0 });
   const elbowAxis = Q.rotateVector(elbow.rest.rotation, V.scale(elbowAxes.flexion, Rest[lower]?.flexion?.sign ?? 1));
   const turnFor = Joint.prepareJointToQuaternionOnBasis(elbowAxes, Rest[lower]);
@@ -73,7 +73,7 @@ export function prepareBracedHand(
       if (V.distance(from, targetPos) <= targetRadius) return 0;
       const to = V.subtract(targetPos, centre);
       const toLen = V.length(to);
-      if (!(toLen > 1e-6)) return 0;
+      if (toLen <= 1e-6) return 0;
       const projection = (V.dot(offset, offset) + V.dot(to, to) - targetRadius * targetRadius) / (2 * toLen);
       const turns = Rotation.solveCirclePlane(V.normalize(to), offset, axis, projection);
       const positive = turns.filter((t) => t > 0).map((t) => t / Q.DEG2RAD);

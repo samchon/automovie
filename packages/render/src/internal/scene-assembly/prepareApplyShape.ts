@@ -90,8 +90,11 @@ export function prepareApplyShape(
   const restBoneInversesWorkspace: IRestBoneInversesWorkspace = {
     stamp: 0,
     entries: new Map(),
+    position: new THREE.Vector3(),
+    rotation: new THREE.Quaternion(),
+    unit: new THREE.Vector3(1, 1, 1),
   };
-  const normalScratchByPart: Map<string, THREE.BufferGeometry> = new Map();
+  const normalScratchByPart: Map<string, Float32Array> = new Map();
   const restWriteWorkspace: IShapeRestWriteWorkspace = {
     attributeStates: new Map(),
     lastChanged: false,
@@ -231,11 +234,11 @@ export function prepareApplyShape(
           const part: IPreparedShapePart = parts.get(id)!;
           const normals: ArrayLike<number> | null =
             shape.normals?.get(id) ?? null;
-          let scratch: THREE.BufferGeometry | undefined;
+          let scratch: Float32Array | undefined;
           if (normals === null) {
             scratch = normalScratchByPart.get(id);
             if (scratch === undefined) {
-              scratch = new THREE.BufferGeometry();
+              scratch = new Float32Array(3 * part.vertices);
               normalScratchByPart.set(id, scratch);
             }
           }

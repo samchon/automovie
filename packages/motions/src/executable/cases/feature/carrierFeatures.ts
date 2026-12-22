@@ -50,6 +50,7 @@ function car(): IAutoMovieMotionPerformance.IProp {
     location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 44, column: 5 },
     subject: sedan(),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
   });
 }
 

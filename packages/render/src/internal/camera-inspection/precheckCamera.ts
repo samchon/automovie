@@ -32,8 +32,6 @@ export async function precheckCamera(
     if (
       subject.trim() === "" ||
       reason.trim() === "" ||
-      !Number.isFinite(from) ||
-      !Number.isFinite(to) ||
       from < 0 ||
       to < from
     )
@@ -188,7 +186,7 @@ export async function precheckCamera(
           });
         if (result.framing === "possible" && screenBox !== undefined) {
           const margin: number = requirement.minScreenMargin ?? 0;
-          if (!(margin >= 0 && margin <= 0.5))
+          if (margin < 0 || margin > 0.5)
             throw new RangeError(`Camera margin for ${subject} must be a frame fraction in [0, 0.5]`);
           const inset: number = (1 - Math.max(
             Math.abs(screenBox.minX), Math.abs(screenBox.maxX),

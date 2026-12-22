@@ -4,18 +4,16 @@ import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import type { IHumanBodyWeightTemplate } from "./IHumanBodyWeightTemplate";
 import { foldHumanBodyWeightRows } from "./foldHumanBodyWeightRows";
 
-/** Decode a base64-encoded body weight source once per immutable source object. */
+/** Decode a base64-encoded body weight source. */
 export function decodeHumanBodyWeightSource(
   source: IHumanBodyWeightSource,
 ): IHumanBodyWeightTemplate {
-  const cached: IHumanBodyWeightTemplate | undefined = decodedCache.get(source);
-  if (cached !== undefined) return cached;
   const joints: IHumanBodyWeightRows = {
     starts: new Uint32Array(decodeHumanTableBytes(source.starts).buffer),
     slots: decodeHumanTableBytes(source.slots),
     weights: new Float32Array(decodeHumanTableBytes(source.weights).buffer),
   };
-  const decoded: IHumanBodyWeightTemplate = {
+  return {
     positions: new Float32Array(decodeHumanTableBytes(source.positions).buffer),
     indices: Array.from(
       new Uint16Array(decodeHumanTableBytes(source.indices).buffer),
@@ -28,9 +26,4 @@ export function decodeHumanBodyWeightSource(
       ),
     ),
   };
-  decodedCache.set(source, decoded);
-  return decoded;
 }
-
-const decodedCache: WeakMap<IHumanBodyWeightSource, IHumanBodyWeightTemplate> =
-  new WeakMap();

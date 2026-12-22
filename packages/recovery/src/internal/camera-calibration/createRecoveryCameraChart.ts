@@ -47,11 +47,11 @@ export function createRecoveryCameraChart(
     0,
     1,
   ];
+  // Detects arithmetic overflow in the analytic inverse calibration matrix.
   if (
     fx <= 0 ||
     fy <= 0 ||
-    !matrix.every(Number.isFinite) ||
-    !inverse.every(Number.isFinite)
+    inverse.some((v: number): boolean => Math.abs(v) === Infinity)
   )
     return refuse(
       "camera-chart: pinhole calibration inverse is not representable",
@@ -75,8 +75,10 @@ export function createRecoveryCameraChart(
       matrix,
       ray,
     );
+    // Detects arithmetic overflow in the round-trip pixel projection.
     if (
-      !back.every(Number.isFinite) || !ray.every(Number.isFinite) ||
+      back.some((v: number): boolean => Math.abs(v) === Infinity) ||
+      ray.some((v: number): boolean => Math.abs(v) === Infinity) ||
       Math.abs(back[0] - point[0]) > tolerance ||
       Math.abs(back[1] - point[1]) > tolerance ||
       back[2] !== 1

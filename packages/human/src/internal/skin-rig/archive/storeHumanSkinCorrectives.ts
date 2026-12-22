@@ -18,13 +18,42 @@ export function storeHumanSkinCorrectives(
     correctives;
   const template: IHumanBodyCorrectiveTemplate =
     readHumanBodyCorrectiveTemplate();
-  if (network !== template.network)
+  if (!sameCorrectiveNetwork(network, template.network))
     throw new Error("A stored skin needs the package's corrective network.");
   if (corners.length !== 3 * moved.length || shares.length !== corners.length)
     throw new Error("Prepared skin correctives do not match the body.");
-  const triangleOf: Map<string, number> = new Map();
-  for (let t: number = 0; 3 * t < template.indices.length; ++t)
-    triangleOf.set(template.indices.slice(3 * t, 3 * t + 3).join(), t);
+  // Open-addressed integer hash table over template triangle triples (c0, c1, c2)
+  // so moved-vertex lookup allocates zero strings or Map entries.
+  const tIdx: readonly number[] = template.indices;
+  const triCount: number = (tIdx.length / 3) | 0;
+  let cap: number = 16;
+  while (cap < triCount * 2) cap <<= 1;
+  const mask: number = cap - 1;
+  const slots: Int32Array = new Int32Array(cap).fill(-1);
+  for (let t: number = 0; t < triCount; ++t) {
+    const o: number = 3 * t;
+    const c0: number = tIdx[o]!;
+    const c1: number = tIdx[o + 1]!;
+    const c2: number = tIdx[o + 2]!;
+    let s: number =
+      (Math.imul(c0, 73856093) ^
+        Math.imul(c1, 19349663) ^
+        Math.imul(c2, 83492791)) &
+      mask;
+    for (;;) {
+      const existing: number = slots[s]!;
+      if (existing === -1) {
+        slots[s] = t;
+        break;
+      }
+      const eo: number = 3 * existing;
+      if (tIdx[eo] === c0 && tIdx[eo + 1] === c1 && tIdx[eo + 2] === c2) {
+        slots[s] = t;
+        break;
+      }
+      s = (s + 1) & mask;
+    }
+  }
   const movedBits: Uint8Array = new Uint8Array(Math.ceil(vertexCount / 8));
   const triangles: Uint16Array = new Uint16Array(moved.length);
   const cornerShares: Uint16Array = new Uint16Array(3 * moved.length);
@@ -34,10 +63,27 @@ export function storeHumanSkinCorrectives(
         (i > 0 && v <= moved[i - 1]!))
       throw new Error("Prepared skin correctives do not match the body.");
     movedBits[v >> 3] = movedBits[v >> 3]! | (1 << (v & 7));
-    const triangle: number | undefined = triangleOf.get(
-      `${corners[3 * i]!},${corners[3 * i + 1]!},${corners[3 * i + 2]!}`,
-    );
-    if (triangle === undefined)
+    const cOff: number = 3 * i;
+    const c0: number = corners[cOff]!;
+    const c1: number = corners[cOff + 1]!;
+    const c2: number = corners[cOff + 2]!;
+    let s: number =
+      (Math.imul(c0, 73856093) ^
+        Math.imul(c1, 19349663) ^
+        Math.imul(c2, 83492791)) &
+      mask;
+    let triangle: number = -1;
+    for (;;) {
+      const existing: number = slots[s]!;
+      if (existing === -1) break;
+      const eo: number = 3 * existing;
+      if (tIdx[eo] === c0 && tIdx[eo + 1] === c1 && tIdx[eo + 2] === c2) {
+        triangle = existing;
+        break;
+      }
+      s = (s + 1) & mask;
+    }
+    if (triangle === -1)
       throw new Error("A moved vertex lies on no triangle of the template.");
     triangles[i] = triangle;
     let total: number = 0;
@@ -60,4 +106,36 @@ export function storeHumanSkinCorrectives(
     triangles,
     cornerShares,
   };
+}
+
+function sameArray(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function sameSparse(
+  a: IAutoMovieMeshSkinCorrectives.INetwork["hidden"],
+  b: IAutoMovieMeshSkinCorrectives.INetwork["hidden"],
+): boolean {
+  return (
+    sameArray(a.starts, b.starts) &&
+    sameArray(a.columns, b.columns) &&
+    sameArray(a.values, b.values)
+  );
+}
+
+function sameCorrectiveNetwork(
+  a: IAutoMovieMeshSkinCorrectives.INetwork,
+  b: IAutoMovieMeshSkinCorrectives.INetwork,
+): boolean {
+  if (a === b) return true;
+  return (
+    a.vertices === b.vertices &&
+    sameSparse(a.hidden, b.hidden) &&
+    sameSparse(a.output, b.output) &&
+    sameSparse(a.blend, b.blend)
+  );
 }

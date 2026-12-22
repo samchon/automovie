@@ -71,7 +71,14 @@ export function resolveMaterial(
       let root = prop.frame;
       if (soft.staff !== undefined) {
         const staff = props.find((row) => row.id === soft.staff);
-        if (!staff?.subject || staff === prop || !sameTextileModel(subject, staff.subject) || staff.soft)
+        const staffRef: Model.ISource | undefined = staff?.subject
+          ? (staff.subject.type === "reference"
+            ? { target: staff.subject.target, id: staff.subject.id, scope: staff.subject.scope }
+            : { target: staff.subject.type, id: staff.subject.id, scope: [...scope, { type: "prop", id: staff.id }] })
+          : undefined;
+        if (!staff?.subject || !staffRef || staff === prop || staff.soft ||
+            (!sameTextileModel(subject, staff.subject) &&
+              !sameTextileStaff(model, staffRef, dimensions.value, panel)))
           return missing("The hoist requires a separate rigid staff of the same model.");
         root = staff.frame;
       }
@@ -126,4 +133,34 @@ function sameTextileModel(a: NonNullable<Prop["subject"]>, b: NonNullable<Prop["
   const right = b.scope ?? [];
   return a.target === b.target && left.length === right.length &&
     left.every(({ type, id }, i) => type === right[i]!.type && id === right[i]!.id);
+}
+
+/** Distinct named references (e.g. "flag" and "staff") match when both models
+ * share identical flag/staff dimensions and panel attachment frame. */
+function sameTextileStaff(
+  model: Pick<Model, "product">,
+  staffRef: Model.ISource,
+  flagDimensions: Readonly<Partial<Record<string, number>>>,
+  flagPanel: {
+    readonly translation: IAutoMovieVector3;
+    readonly rotation: { readonly x: number; readonly y: number; readonly z: number; readonly w: number };
+  },
+): boolean {
+  const staffDims = model.product(staffRef, { type: "dimensions" });
+  if (!staffDims.success) return false;
+  const b = staffDims.value;
+  if (flagDimensions.staffLength === undefined || flagDimensions.staffDiameter === undefined ||
+      b.staffLength !== flagDimensions.staffLength || b.staffDiameter !== flagDimensions.staffDiameter ||
+      b.width !== flagDimensions.width || b.length !== flagDimensions.length)
+    return false;
+  const staffFeatures = model.product(staffRef, { type: "features" });
+  if (!staffFeatures.success) return false;
+  const staffPanel = staffFeatures.value.find((row) => row.partId === "panel")?.frame;
+  if (!staffPanel) return false;
+  const ptA = flagPanel.translation;
+  const ptB = staffPanel.translation;
+  const rA = flagPanel.rotation;
+  const rB = staffPanel.rotation;
+  return ptA.x === ptB.x && ptA.y === ptB.y && ptA.z === ptB.z &&
+    rA.x === rB.x && rA.y === rB.y && rA.z === rB.z && rA.w === rB.w;
 }

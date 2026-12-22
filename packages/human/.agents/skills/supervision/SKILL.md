@@ -12,8 +12,8 @@ When supervising or auditing `packages/human`, use these checks with the duties 
 Check each `packages/human` change on its actual diff, tests and captures:
 
 - Parameterization and specimen isolation
-  - Generation logic holds no single-specimen constant. [Parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas)
-  - Committed tests keep F1 out. [Automated tests](../verification/SKILL.md#automated-tests)
+  - Generation logic holds no single-specimen constant under [parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas).
+  - Committed tests keep F1 out under [automated tests](../verification/SKILL.md#automated-tests).
 - Formula soundness
   - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than specimen offsets.
   - Each coefficient has its basis recorded under [provenance](../research/SKILL.md#principled-formulas-and-provenance).

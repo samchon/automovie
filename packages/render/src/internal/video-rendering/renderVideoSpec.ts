@@ -32,7 +32,7 @@ export async function renderVideoSpec(
   const fps: number = spec.frameFormat.fps;
   const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
   const rate = clock.rate(fps).value;
-  const count: number | null = !rate || !(durationSeconds > 0)
+  const count: number | null = !rate || durationSeconds <= 0
     ? 0 : clock.frameCount(durationSeconds, rate).value;
   if (!rate || count === null || count === 0)
     return refuseVideoEncoding(

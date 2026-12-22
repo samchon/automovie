@@ -35,10 +35,16 @@ export namespace AutoMovieMotionHumanGesture {
     side: AutoMovieHumanSide;
     /** Number of downward-and-upward pump cycles, at least one. */
     count: number;
+    /** Seconds per downward-and-upward pump cycle. */
+    cycle: number;
     /** Seconds held at the top of the final pump. */
     hold: number;
-    /** Authored placement and drop relative to the performer, or omit for chest-height defaults. */
-    pump?: IAutoMovieMotionHumanGesture.IParamsPump;
+    /** Authored placement and drop relative to the performer. */
+    pump: IAutoMovieMotionHumanGesture.IParamsPump;
+    /** Seconds or steady pace to reach the top of the pump. Omit for compiler transport timing. */
+    approach?: ReachTiming;
+    /** Seconds or steady pace to retract the arm. Omit to match `approach`. */
+    retract?: ReachTiming;
     /** Hand shape during the stroke; defaults to `"fist"`. */
     shape?: IAutoMovieMotionHumanHand.Shape;
   }
@@ -88,7 +94,7 @@ export namespace AutoMovieMotionHumanGesture {
   /** Build a bilateral fist-pump stroke with neutral inward-palm facing and side-mirrored lateral placement. */
   function prepareFistPump(props: IFistPump): IAutoMovieMotionHumanGesture.IStroke {
     type Instant = IAutoMovieMotionHumanGesture.Instant;
-    const { side, count, hold, pump } = props;
+    const { side, count, cycle, hold, pump } = props;
     const sign: number = side === "left" ? 1 : -1;
     // Neutral fist orientation: palm normal (+Z) faces inward toward midline
     // while the knuckle axis (+Y) pitches with the forearm from raised at the
@@ -101,48 +107,58 @@ export namespace AutoMovieMotionHumanGesture {
       y: { x: 0, y: 0, z: 1 },
       z: { x: -sign, y: 0, z: 0 },
     };
-    const top: IAutoMovieMotionFrameTarget = pump
-      ? {
-          type: "proportional",
-          of: { type: "root" },
-          axes: "heading",
-          x: {
-            ...pump.place.out,
-            ...(pump.place.out.metres === undefined
-              ? {}
-              : { metres: sign * pump.place.out.metres }),
-            ...(pump.place.out.shares === undefined
-              ? {}
-              : {
-                  shares: Object.fromEntries(
-                    Object.entries(pump.place.out.shares).map(
-                      ([key, value]) => [key, sign * value],
-                    ),
-                  ),
-                }),
-          },
-          y: pump.place.up,
-          z: pump.place.forward,
-          facing: topFacing,
-        }
-      : {
-          type: "proportional",
-          of: { type: "link", link: "chest" },
-          axes: "heading",
-          x: { shares: { shoulderHalfWidth: sign * 1.1 } },
-          y: { metres: 0.15 },
-          z: { shares: { forearm: 0.85 } },
-          facing: topFacing,
-        };
+    const top: IAutoMovieMotionFrameTarget = {
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: {
+        ...pump.place.out,
+        ...(pump.place.out.metres === undefined
+          ? {}
+          : { metres: sign * pump.place.out.metres }),
+        ...(pump.place.out.shares === undefined
+          ? {}
+          : {
+              shares: Object.fromEntries(
+                Object.entries(pump.place.out.shares).map(
+                  ([key, value]) => [key, sign * value],
+                ),
+              ),
+            }),
+      },
+      y: pump.place.up,
+      z: pump.place.forward,
+      facing: topFacing,
+    };
     const bottom: IAutoMovieMotionFrameTarget = {
       type: "proportional",
       of: top,
       axes: "heading",
-      y: { shares: { forearm: -(pump?.drop ?? 0.35) } },
+      y: { shares: { forearm: -pump.drop } },
       facing: bottomFacing,
     };
     const goalTop = { effector: { type: "hand" as const, side, surface: "fist" as const }, target: top, align: "frame" as const };
     const goalBottom = { effector: { type: "hand" as const, side, surface: "fist" as const }, target: bottom, align: "frame" as const };
+    const travel: IAutoMovieMotionHumanPhasesTransport = {
+      type: "transport",
+      reach: {
+        type: "effector",
+        limb: side === "left" ? "leftArm" : "rightArm",
+        side,
+        target: top,
+        effector: goalTop.effector,
+      },
+    };
+    const resolve = (authored: ReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
+      authored === undefined
+        ? travel
+        : typeof authored === "number"
+          ? authored
+          : { ...travel, pace: authored };
+    const prepareLength: IAutoMovieMotionHumanPhases.Length = resolve(props.approach);
+    const retractLength: IAutoMovieMotionHumanPhases.Length = props.retract === undefined
+      ? prepareLength
+      : resolve(props.retract);
     const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = [
       { type: "goal", start: "strokeStart", goal: goalTop },
       { type: "stroke", start: "strokeStart", end: "strokeEnd", count, stroke: { type: "between", from: goalTop, to: goalBottom } },
@@ -151,10 +167,10 @@ export namespace AutoMovieMotionHumanGesture {
     return {
       clock: {
         phases: [
-          { name: "prepare", length: 0.3, fixed: true, event: false },
-          { name: "strokeStart", length: 0.35 * count, fixed: true },
+          { name: "prepare", length: prepareLength, ...(typeof prepareLength === "number" ? { fixed: true } : {}), event: false },
+          { name: "strokeStart", length: cycle * count, fixed: true },
           { name: "strokeEnd", length: hold, still: true, fixed: true },
-          { name: "retract", length: 0.3, fixed: true },
+          { name: "retract", length: retractLength, ...(typeof retractLength === "number" ? { fixed: true } : {}) },
         ],
       },
       operations: [

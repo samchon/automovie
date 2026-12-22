@@ -1,25 +1,46 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 export function trackResidual(property: string, a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (!a.length || a.length !== b.length) return Infinity;
-  if (property === "translation") return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  if (property === "translation") {
+    const dx: number = a[0]! - b[0]!;
+    const dy: number = a[1]! - b[1]!;
+    const dz: number = a[2]! - b[2]!;
+    if (dx === 0 && dy === 0 && dz === 0) return 0;
+    const sq: number = dx * dx + dy * dy + dz * dz;
+    return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
+  }
   if (property === "rotation") {
     // An exact sign flip preserves orientation, even when the stored
     // quaternion would change in the last bit on a second normalization.
     if (a.length !== 4) return Infinity;
-    const scale: number = Math.max(Math.abs(a[0]!), Math.abs(a[1]!), Math.abs(a[2]!), Math.abs(a[3]!));
-    if (!(scale > 0 && Number.isFinite(scale))) return Infinity;
-    if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] ||
-      a[0] === -b[0]! && a[1] === -b[1]! && a[2] === -b[2]! && a[3] === -b[3]!) return 0;
-    const other: number = Math.max(Math.abs(b[0]!), Math.abs(b[1]!), Math.abs(b[2]!), Math.abs(b[3]!));
-    if (!(other > 0 && Number.isFinite(other))) return Infinity;
-    function read(tuple: ArrayLike<number>): IAutoMovieQuaternion {
-      return { x: tuple[0]!, y: tuple[1]!, z: tuple[2]!, w: tuple[3]! };
+    const a0: number = a[0]!;
+    const a1: number = a[1]!;
+    const a2: number = a[2]!;
+    const a3: number = a[3]!;
+    const scale: number = Math.max(Math.abs(a0), Math.abs(a1), Math.abs(a2), Math.abs(a3));
+    // Reject zero or overflowed decoded quaternion scales before comparison.
+    if (scale > 0 && scale < Infinity) {
+      const b0: number = b[0]!;
+      const b1: number = b[1]!;
+      const b2: number = b[2]!;
+      const b3: number = b[3]!;
+      if ((a0 === b0 && a1 === b1 && a2 === b2 && a3 === b3) ||
+        (a0 === -b0 && a1 === -b1 && a2 === -b2 && a3 === -b3)) return 0;
+      const other: number = Math.max(Math.abs(b0), Math.abs(b1), Math.abs(b2), Math.abs(b3));
+      if (other > 0 && other < Infinity) {
+        return AutoMovieGeometryQuaternion.angleAfterNormalize(
+          { x: a0, y: a1, z: a2, w: a3 },
+          { x: b0, y: b1, z: b2, w: b3 },
+        );
+      }
     }
-    return AutoMovieGeometryQuaternion.angleAfterNormalize(read(a), read(b));
+    return Infinity;
   }
   let worst: number = 0;
-  for (let i: number = 0; i < a.length; ++i) worst = Math.max(worst, Math.abs(a[i]! - b[i]!));
+  for (let i: number = 0; i < a.length; ++i) {
+    const d: number = Math.abs(a[i]! - b[i]!);
+    if (d > worst) worst = d;
+  }
   return worst;
 }

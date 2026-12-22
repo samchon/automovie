@@ -21,7 +21,7 @@ import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
 import { racketReady, racketSplit } from "./sportAddress";
-import { floorTumble } from "./tumblingCourse";
+import { cartwheel } from "./tumblingCourse";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
 
@@ -900,7 +900,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
     },
     {
       name: "tumble",
-      params: { ...floorTumble("cartwheel", "right", -1, 0, 0), blend: 0.15 },
+      params: { ...cartwheel("right", -1, 0, 0), blend: 0.15 },
     },
     { name: "stand", params: { hold: 0.3 } },
     { name: "forwardRoll", params: FLOOR_ROLL },

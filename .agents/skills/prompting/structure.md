@@ -50,7 +50,7 @@ Give each resource one task and a name that describes it. Name a nested portal's
 
 Link from a portal to its children and from a consumer to the rule it uses. A child never links to an ancestor, and a rule never links to its consumers.
 
-Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it.
+Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it. Keep every skill page reachable from its entry `AGENTS.md`.
 
 A folder's `AGENTS.md` links to the skills it applies. A skill never links to a folder's `AGENTS.md`.
 
@@ -58,4 +58,4 @@ A folder's `AGENTS.md` links to the skills it applies. A skill never links to a 
 
 Share only rules valid for every receiving project. Name tools, owners and records by role. A page whose closing note forbids editing its text keeps the tool and runtime names it uses. Leave project decisions and paths to project skills.
 
-A page read outside its source repository works alone: a shared skill, a scaffold page, or a package's published `AGENTS.md` and `.agents/`. It may keep one brief restatement of a rule it cannot link to. Every other page except an entry file links to the rule's one owner instead of restating it.
+A page read outside its source repository works alone: a shared skill, a scaffold page, or a package's published `AGENTS.md` and `.agents/`. Keep every link on such a page inside the tree that ships with it. It may keep one brief restatement of a rule it cannot link to. Every other page except an entry file links to the rule's one owner instead of restating it.

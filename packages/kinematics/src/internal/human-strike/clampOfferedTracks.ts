@@ -1,9 +1,11 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
@@ -51,7 +53,7 @@ export function clampOfferedTracks(
       if (part.type !== "offerLimb") continue;
       const start = times.get(part.props.start);
       const end = times.get(part.props.end);
-      if (start === undefined || end === undefined || !(start < end)) continue;
+      if (start === undefined || end === undefined || start >= end) continue;
       const key = `${row.performer}:${row.action}:${part.props.limb}`;
       const list = windows.get(key) ?? [];
       list.push({ start, end });
@@ -158,12 +160,12 @@ export function clampOfferedTracks(
             ? (fallSpan > 0 ? (track.end - t) / fallSpan : 0)
             : 1;
         const clampedW = Math.min(1, Math.max(0, rawW));
-        const rollWeight = clampedW * clampedW * (3 - 2 * clampedW);
+        const rollWeight = Unit.smoothstep(clampedW);
         const { bend, alignedPoint, alignedRot } = alignGoal(goal, rollWeight);
         // Open the thumb back into the palm plane during an offered palm press
         // so the thumb tip does not protrude ahead of the palm surface.
         function spreadFor(sampleOwner: Reader.ISubject, targetWrist: Vector, weight: number) {
-          if ((!openDigits.length && !(collarMax && collarMax > 0)) || !(weight > 0) || !rig?.resolve || !rig.skeleton) return undefined;
+          if ((!openDigits.length && !(collarMax !== undefined && collarMax > 0)) || weight <= 0 || !rig?.resolve || !rig.skeleton) return undefined;
           const basePose = sampleOwner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
           const extras: { bone: AutoMovieHumanoidBone; flexion: number; abduction: number; twist: number }[] = [];
           for (const d of openDigits)
@@ -244,7 +246,7 @@ export function clampOfferedTracks(
           }
           const stopDepth = Film.FILM_SELF - Film.FILM_REFINEMENT;
           const startDepth = depthAt({ x: 0, y: 0, z: 0 });
-          if (!(startDepth > stopDepth)) return null;
+          if (startDepth <= stopDepth) return null;
           const palmOut = Q.rotateVector(Q.multiply(baseRot, palm.frame.rotation), up);
           const shoulder = sampleOwner.bones?.[Index[`${side}UpperArm`]];
           if (!shoulder) return null;
@@ -256,7 +258,8 @@ export function clampOfferedTracks(
           // Zeros/bisect.c:29-42 and tests/test_zeros.py:168-192. Retain the
           // clear endpoint so rounding cannot increase the allowed overlap.
           const limit = Math.abs(projection);
-          if (!(limit > 0 && Number.isFinite(limit))) return null;
+          // Detect degenerate or overflowed retraction span.
+          if (limit <= 0 || AutoMovieGeometryMath.overflowsBinary64(limit)) return null;
           let lo = 0;
           let hi = Math.min(limit, startDepth);
           while (depthAt(V.scale(dir, hi)) > stopDepth) {
@@ -297,7 +300,7 @@ export function clampOfferedTracks(
           const shift = computeClamp(release, endOwner, aligned.alignedPoint, aligned.alignedRot);
           if (shift) {
             const u = Math.min(1, Math.max(0, (track.end - t) / (track.end - ended)));
-            const s = u * u * (3 - 2 * u);
+            const s = Unit.smoothstep(u);
             return { success: true, value: { ...goal, bend, point: V.addScaled(alignedPoint, shift, s),
               rotation: alignedRot, ...(fitted ? { fitted } : {}) } };
           }

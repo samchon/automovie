@@ -1,4 +1,7 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWaterSurface } from "../../fluid/AutoMoviePhysicsWaterSurface";
@@ -32,25 +35,34 @@ export function prepareWaterSurfaceWaves(
   );
   // Each synchronous inversion ends at its last horizontal evaluation,
   // including when the initial residual already passes. Only displaced
-  // waves write these slots. No result retains the scratch arrays.
+  // waves write sineAt/cosineAt, and anglesAt holds the synchronous phase
+  // buffer for the active read. No result retains these scratch arrays.
   const sineAt = new Float64Array(displaced.length === 0 ? 0 : waves.length);
   const cosineAt = new Float64Array(sineAt.length);
-  const phasesAt = (t: number): number[] =>
-    waves.map(({ phase, frequency }) =>
-      checkedWaterPhase(phase - frequency * t),
-    );
+  const anglesAt = new Float64Array(waves.length);
+  const phasesAt = (t: number): Float64Array => {
+    const out = new Float64Array(waves.length);
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IWaterSurfaceWave = waves[i]!;
+      out[i] = checkedWaterPhase(wave.phase - wave.frequency * t);
+    }
+    return out;
+  };
   const phasesOver = (
     x: number,
     z: number,
-    phases: readonly number[],
-  ): number[] =>
-    waves.map(({ kx, kz }, i) =>
-      checkedWaterPhase(kx * x + kz * z + phases[i]!),
-    );
+    phases: Float64Array,
+  ): Float64Array => {
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IWaterSurfaceWave = waves[i]!;
+      anglesAt[i] = checkedWaterPhase(wave.kx * x + wave.kz * z + phases[i]!);
+    }
+    return anglesAt;
+  };
 
   function horizontal(
     offset: IWaterSurfacePlanPoint,
-    phases: readonly number[],
+    phases: Float64Array,
   ): IWaterSurfaceHorizontal {
     let x: number = 0;
     let z: number = 0;
@@ -77,34 +89,45 @@ export function prepareWaterSurfaceWaves(
   // Boyd and Vandenberghe, Convex Optimization (2004), §10.3. The
   // horizontal Jacobian is symmetric with eigenvalues >= 1 - steepness.
   // Return only when the computed residual meets that inverse bound.
-  function invert(phases: readonly number[]): IWaterSurfacePlanPoint {
+  function invert(phases: Float64Array): IWaterSurfacePlanPoint {
     let offset: IWaterSurfacePlanPoint = { x: 0, z: 0 };
     if (displaced.length === 0) return offset;
     let state: IWaterSurfaceHorizontal = horizontal(offset, phases);
     let residual: number = Math.hypot(state.x, state.z);
-    search: while (Number.isFinite(residual)) {
+    // Guard own Newton iterates against binary64 overflow or NaN from 0/0.
+    search: while (
+      residual >= 0 &&
+      !AutoMovieGeometryMath.overflowsBinary64(residual)
+    ) {
       if (residual <= tolerance) return offset;
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
-      if (!(determinant > 0)) break;
-      const stepX: number =
-        (state.zz * state.x - state.xz * state.z) / determinant;
-      const stepZ: number =
-        (state.xx * state.z - state.xz * state.x) / determinant;
-      // A near-singular Jacobian overflows the Newton step.
-      if (!Number.isFinite(stepX) || !Number.isFinite(stepZ)) break;
-      for (let scale: number = 1; scale > 0; scale /= 2) {
-        const next: IWaterSurfacePlanPoint = {
-          x: offset.x - scale * stepX,
-          z: offset.z - scale * stepZ,
-        };
-        if (next.x === offset.x && next.z === offset.z) break;
-        const candidate: IWaterSurfaceHorizontal = horizontal(next, phases);
-        const error: number = Math.hypot(candidate.x, candidate.z);
-        if (error <= tolerance || error < (1 - scale / 4) * residual) {
-          offset = next;
-          state = candidate;
-          residual = error;
-          continue search;
+      if (determinant > 0) {
+        const stepX: number =
+          (state.zz * state.x - state.xz * state.z) / determinant;
+        const stepZ: number =
+          (state.xx * state.z - state.xz * state.x) / determinant;
+        // A near-singular Jacobian overflows the Newton step.
+        if (
+          (stepX >= 0 || stepX < 0) &&
+          !AutoMovieGeometryMath.overflowsBinary64(stepX) &&
+          (stepZ >= 0 || stepZ < 0) &&
+          !AutoMovieGeometryMath.overflowsBinary64(stepZ)
+        ) {
+          for (let scale: number = 1; scale > 0; scale /= 2) {
+            const next: IWaterSurfacePlanPoint = {
+              x: offset.x - scale * stepX,
+              z: offset.z - scale * stepZ,
+            };
+            if (next.x === offset.x && next.z === offset.z) break;
+            const candidate: IWaterSurfaceHorizontal = horizontal(next, phases);
+            const error: number = Math.hypot(candidate.x, candidate.z);
+            if (error <= tolerance || error < (1 - scale / 4) * residual) {
+              offset = next;
+              state = candidate;
+              residual = error;
+              continue search;
+            }
+          }
         }
       }
       break;
@@ -117,9 +140,9 @@ export function prepareWaterSurfaceWaves(
   function sample(
     x: number,
     z: number,
-    timePhases: readonly number[],
+    timePhases: Float64Array,
   ): AutoMoviePhysicsWaterSurface.ISample {
-    const phases: readonly number[] = phasesOver(x, z, timePhases);
+    const phases: Float64Array = phasesOver(x, z, timePhases);
     const offset: IWaterSurfacePlanPoint = invert(phases);
     let height: number = level;
     let hx: number = 0;
@@ -161,15 +184,15 @@ export function prepareWaterSurfaceWaves(
     const nz: number = xz * scaledHx - xx * scaledHz;
     const norm: number = Math.hypot(nx, ny, nz);
     const up: number = ny / norm;
-    if (!(up > 0))
-      throw new RangeError(
-        "The upward water surface normal is unrepresentable.",
-      );
-    return {
-      height,
-      normal: { x: nx / norm, y: up, z: nz / norm },
-      velocity,
-    };
+    if (up > 0)
+      return {
+        height,
+        normal: { x: nx / norm, y: up, z: nz / norm },
+        velocity,
+      };
+    throw new RangeError(
+      "The upward water surface normal is unrepresentable.",
+    );
   }
 
   return {
@@ -180,24 +203,29 @@ export function prepareWaterSurfaceWaves(
       return (x, z) => sample(x, z, phases);
     },
     particle: (x, z, t) => {
-      const phases: readonly number[] = phasesOver(x, z, phasesAt(t));
+      const phases: Float64Array = phasesOver(x, z, phasesAt(t));
       const point: IAutoMovieVector3 = { x, y: level, z };
-      for (const [i, wave] of waves.entries()) {
-        const sine: number = Math.sin(phases[i]!);
+      for (let i: number = 0; i < waves.length; ++i) {
+        const wave: IWaterSurfaceWave = waves[i]!;
+        const angle: number = phases[i]!;
+        const sine: number = Math.sin(angle);
         point.x -= wave.shiftX * sine;
-        point.y += wave.amplitude * Math.cos(phases[i]!);
+        point.y += wave.amplitude * Math.cos(angle);
         point.z -= wave.shiftZ * sine;
       }
       // Summed horizontal shifts can overflow far from the origin.
-      if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(point.x) ||
+        AutoMovieGeometryMath.overflowsBinary64(point.z)
+      )
         throw new RangeError("The water particle position is unrepresentable.");
       return point;
     },
     ground: (t) => {
-      const phases: readonly number[] = phasesAt(t);
+      const phases: Float64Array = phasesAt(t);
       return {
         height: (x, z) => {
-          const angles: readonly number[] = phasesOver(x, z, phases);
+          const angles: Float64Array = phasesOver(x, z, phases);
           const offset: IWaterSurfacePlanPoint = invert(angles);
           let height: number = level;
           for (const [i, wave] of waves.entries()) {

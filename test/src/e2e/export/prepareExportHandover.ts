@@ -40,7 +40,7 @@ export function prepareExportHandover(
   const offer: AutoMovieMotionHumanExchange.IHandover = {
     giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
     giverHand: "right", receiverHand: "right", prop: "bottle", handle: "body",
-    outcome: "transfer",
+    outcome: "transfer", approach: 0.45, release: 0.45,
     meeting: AutoMovieMotionHumanMeeting.share({
       kind: "handover", prop: "bottle", width: 0.065, dwell: 0.5,
       roles: [

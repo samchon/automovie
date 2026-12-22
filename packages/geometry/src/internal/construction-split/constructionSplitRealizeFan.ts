@@ -32,6 +32,7 @@ import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometr
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
@@ -192,6 +193,7 @@ export function constructionSplitRealizeFan(
     // A composed end: the children are lofted first, and every seam's forks and plane and every rail follow from their skins.
     let admitted: IConstructionSplitRealizeFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
+    const preparedDerivedCuts: IPreparedConstructionSkinCut[] = [];
     if (node.compose !== undefined) {
       const made: ReturnType<typeof constructionSplitRealizeAdmit> = constructionSplitRealizeAdmit(
         node,
@@ -210,6 +212,7 @@ export function constructionSplitRealizeFan(
         hostStation,
         hostBasis,
         made.value,
+        preparedDerivedCuts,
       );
       observe(composed);
       if (!composed.success) return fail(composed, "compose: ");
@@ -374,6 +377,7 @@ export function constructionSplitRealizeFan(
         derived?.cuts[c],
         hostBasis,
         n,
+        preparedDerivedCuts[c],
       );
       observe(read);
       if (!read.success) return fail(read);
@@ -408,6 +412,8 @@ export function constructionSplitRealizeFan(
             : { correspondence: child.correspondence }),
         },
         n,
+        undefined,
+        rail.preparedCut?.pointAt,
       );
       observe(bandResult);
       if (!bandResult.success) return fail(bandResult, `band ${child.band}: `);
@@ -447,6 +453,7 @@ export function constructionSplitRealizeFan(
                     ),
                     n,
                   ),
+              rail.preparedCut,
             );
       // Without a rail or host cut there is no exact edge to refuse.
       observe(edgeResult);

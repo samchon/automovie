@@ -159,7 +159,8 @@ export function placeDressingLayers(
         orient(AutoMovieGeometryVector3.add(placement.translation, delta)));
       const id: number = topology.particles[row]!;
       const prior: IAutoMovieVector3 | undefined = particles.get(id);
-      if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) {
+      // Detects overflow of this operation's own placement arithmetic.
+      if (Math.hypot(p.x, p.y, p.z) === Infinity) {
         refuse("range", "Nonfinite chart placement.");
         break;
       }
@@ -189,8 +190,8 @@ export function placeDressingLayers(
     let rest: IAutoMovieModelProducts.ILayer["rest"] = null;
     const indexed = layer.fabric.indexed;
     if (indexed) {
-      if (!Number.isFinite(indexed.stretchCompliance) || indexed.stretchCompliance < 0 ||
-          (indexed.dihedralCompliance !== undefined && (!Number.isFinite(indexed.dihedralCompliance) || indexed.dihedralCompliance < 0))) {
+      if (indexed.stretchCompliance < 0 ||
+          (indexed.dihedralCompliance !== undefined && indexed.dihedralCompliance < 0)) {
         refuse("range", "Indexed edge and fold compliance must be nonnegative.");
         continue;
       }

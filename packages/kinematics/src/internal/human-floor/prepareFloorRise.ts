@@ -163,10 +163,24 @@ export function prepareFloorRise(
       return t !== undefined && t >= segStart && t <= segEnd;
     });
     const { contacts: _contacts, stances: _stances, ...restProps } = props;
+    const runStances = boundStances.slice(from, to + 1);
+    // Contacts continuing into the next rise stage stay pinned across the span;
+    // contacts absent from the next stage pin the departure stance and release
+    // immediately so the body reaches the next stance unpinned at its boundary.
+    const runContacts: NonNullable<Support<string>["props"]["contacts"]>[number][] = [];
+    for (let k = 0; k < runStances.length; ++k) {
+      const current = runStances[k]!;
+      const next = runStances[k + 1];
+      const nextKeys = next ? new Set(next.contacts.map((c) => siteKey(c.effector))) : undefined;
+      for (const contact of current.contacts) {
+        const endTime = !next ? undefined : nextKeys!.has(siteKey(contact.effector)) ? next.time : current.time;
+        runContacts.push({ ...contact, start: current.time, ...(endTime === undefined ? {} : { end: endTime }) });
+      }
+    }
     const seg = prepareStanceTrack({
       ...input, rig: { ...rig, sites }, bones, root: standing, entry: [], joints: neutralLegs, end: segEnd,
       row: { ...row, interval: { start: segStart, end: segEnd } },
-    }, { ...restProps, contacts: undefined, keys: segKeys, stances: boundStances.slice(from, to + 1) }, [], true);
+    }, { ...restProps, contacts: runContacts, keys: segKeys, stances: undefined }, [], true);
     if (!seg.success) return seg;
     segments.push({ start: segStart, end: segEnd, track: seg.value });
   }

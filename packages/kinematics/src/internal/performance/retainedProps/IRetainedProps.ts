@@ -31,6 +31,13 @@ export interface IRetainedProps {
   readonly carrier?: (
     subject: string, site: string | undefined, instant: Reader.IInstant, selected?: Reader.ISubject,
   ) => IAutoMovieRigidTransform | undefined;
+  readonly fracture?: (
+    request: Reader.IFracture,
+    hit: Reader.IInteraction,
+    instant: Reader.IInstant,
+  ) => ReturnType<Reader["fracture"]>;
   readonly declarations: IPerformanceSnapshot["props"];
   readonly sites: ReadonlyMap<string, ReadonlyMap<string, IAutoMovieRigidTransform>>;
+  /** Seat, footrest and handhold site names on stationary un-attached non-fixed seat carrier props. */
+  readonly seatStations?: ReadonlyMap<string, ReadonlySet<string>>;
 }

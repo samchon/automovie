@@ -131,17 +131,19 @@ export function gridSolidMesh(
       samePhases && sampled !== undefined && Object.is(u, sampled.stations[i])
         ? sampled.jets
         : undefined;
-    const row: AutoMovieVector3Tuple[] = [];
-    const accepted: boolean[] | undefined = kept === undefined ? undefined : [];
+    const phaseCount: number = phases.length;
+    const row: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(phaseCount);
+    const accepted: boolean[] | undefined =
+      kept === undefined ? undefined : new Array<boolean>(phaseCount);
     const du: number = Math.min(
       i > 0 ? Math.abs(stations[i - 1]! - u) : Infinity,
       i + 1 < stations.length ? Math.abs(stations[i + 1]! - u) : Infinity,
     );
-    for (const v of phases) {
+    const rowOffset: number = i * phaseCount;
+    for (let j: number = 0; j < phaseCount; ++j) {
+      const v: number = phases[j]!;
       let jet: ISolidSurfaceJet1;
-      if (prepared !== undefined)
-        jet = prepared[i * phases.length +
-        row.length]!;
+      if (prepared !== undefined) jet = prepared[rowOffset + j]!;
       else {
         const read: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
           readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
@@ -151,17 +153,16 @@ export function gridSolidMesh(
       const error: ReturnType<typeof gridSolidMeshRegular> =
         gridSolidMeshRegular(jet);
       if (error) return error;
-      row.push([jet.p[0], jet.p[1], jet.p[2]]);
-      const speedU: number = AutoMovieGeometrySolidVector.norm(jet.u);
-      const speedV: number = AutoMovieGeometrySolidVector.norm(jet.v);
-      first += speedU ** 2;
-      second += speedV ** 2;
+      row[j] = [jet.p[0], jet.p[1], jet.p[2]];
+      const speedU: number = Math.hypot(jet.u[0], jet.u[1], jet.u[2]);
+      const speedV: number = Math.hypot(jet.v[0], jet.v[1], jet.v[2]);
+      first += speedU * speedU;
+      second += speedV * speedV;
       if (accepted !== undefined && classify !== undefined) {
         scratchJet.u = jet.u;
         scratchJet.v = jet.v;
-        const margin: number = 0.5 *
-          Math.min(speedU * du, speedV * dv[accepted.length]!);
-        accepted.push(classify(u, v, scratchJet, margin));
+        const margin: number = 0.5 * Math.min(speedU * du, speedV * dv[j]!);
+        accepted[j] = classify(u, v, scratchJet, margin);
       }
     }
     if (accepted !== undefined) kept!.push(accepted);

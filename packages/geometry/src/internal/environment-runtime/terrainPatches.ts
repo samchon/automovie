@@ -28,10 +28,10 @@ export function terrainPatches(
   const { x, y, z } = frame.position;
   if (frame.rotation.x || frame.rotation.y || frame.rotation.z)
     throw new RangeError("Terrain cannot be turned");
-  if (!(width > 0 && depth > 0 && tolerance > 0)) throw new RangeError("Invalid terrain size or tolerance");
-  if (relief.type === "noise" && (seed === undefined || !(relief.wavelength > 0 && relief.amplitude > 0 &&
-    relief.roughness > 0 && relief.roughness < 1 && Number.isSafeInteger(relief.octaves) &&
-    relief.octaves >= 1 && relief.octaves <= 8)))
+  if (width <= 0 || depth <= 0 || tolerance <= 0) throw new RangeError("Invalid terrain size or tolerance");
+  if (relief.type === "noise" && (seed === undefined || relief.wavelength <= 0 || relief.amplitude <= 0 ||
+    relief.roughness <= 0 || relief.roughness >= 1 || !Number.isSafeInteger(relief.octaves) ||
+    relief.octaves < 1 || relief.octaves > 8))
     throw new RangeError("Terrain noise requires a seed and finite octave series");
   const mean: number = y + (relief.height ?? 0);
   const parcel = seed === undefined ? undefined : deriveSeed(String(seed), entry);
@@ -172,7 +172,7 @@ export function terrainPatches(
     name: string, ring: IAutoMovieVector3[], spec: IAutoMovieEnvironmentGrade, height: IAutoMovieHeightRule.IPlane,
   ): void {
     const margin = spec.margin ?? (spec.shoulder ?? 0) / 2;
-    if (!(spec.cut > 0 && spec.fill > 0 && margin >= 0) || spec.margin !== undefined && spec.shoulder !== undefined)
+    if (spec.cut <= 0 || spec.fill <= 0 || margin < 0 || spec.margin !== undefined && spec.shoulder !== undefined)
       throw new RangeError("Invalid grade " + name);
     for (const piece of planPieces(ring, [], name)) {
       rule.beds.push({ polygon: piece.map((p) => ({ x: p.x, z: p.z })), height, cut: spec.cut, fill: spec.fill, margin });

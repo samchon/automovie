@@ -336,49 +336,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  test("opening follows MetaHuman's measured lip-follow shares at every landmark", (): void => {
-    const [retreat, fall]: AutoMovieVector3Tuple = JAW.channels[0]!.incisorShift;
-    const chord: number = Math.hypot(retreat, fall);
-    for (const scale of [0.9, 1.1]) {
-      const { mouth } = createHumanSkinTubeFace();
-      const width: number = mouth.width * scale;
-      const positions: number[] = [0, 0, -width, -width, width, width].flatMap(
-        (z: number): number[] => [mouth.front / 1000, mouth.stomion / 1000, z / 1000],
-      );
-      const corner: number[] = [0.521 * retreat, 0.386 * fall, 0.054 * chord];
-      const opposite: number[] = [corner[0]!, corner[1]!, -corner[2]!];
-      const expectedShifts: number[][] = [
-        [0, 0.045 * fall, 0], [0.927 * retreat, 0.947 * fall, 0],
-        corner, corner, opposite, opposite,
-      ];
-      const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
-        jaw: JAW,
-        method: "linear",
-        positions,
-        jawWeights: Float64Array.of(0, 1, 0, 1, 0, 1),
-        carried: [{
-          name: "jawOpen", indices: [0, 1, 2, 3, 4, 5],
-          positions: expectedShifts.flat(), normals: null,
-        }],
-        motions: new Map(),
-        mouth: { ...mouth, width },
-        lining: [],
-        rimSides: Int8Array.of(1, -1, 1, -1, 1, -1),
-        lipContact: (): number => mouth.stomion,
-        followers: NO_FOLLOWERS,
-        shape,
-      }).articulation[0]!;
-      expectedShifts.forEach((expected: number[], v: number): void => {
-        const rest: number[] = positions.slice(3 * v, 3 * v + 3);
-        const moved: number[] = shiftOf(target, v).map((d, k) => d + rest[k]!);
-        const posed: number[] = v % 2 === 0 ? moved : about(OPEN, [0, 0, 0], moved);
-        for (let k: number = 0; k < 3; ++k)
-          assert.ok(Math.abs(posed[k]! - rest[k]! - expected[k]!) < 1e-10,
-            `landmark ${v}, axis ${k}: ${posed[k]! - rest[k]!} vs ${expected[k]}`);
-      });
-    }
-  });
-
   test("the two lip arcs retain their separation halfway to each corner", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;

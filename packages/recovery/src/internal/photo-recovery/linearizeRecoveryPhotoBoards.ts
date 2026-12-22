@@ -22,27 +22,31 @@ export function linearizeRecoveryPhotoBoards(
   const rows: number[][] = [];
   const right: number[] = [];
   let at: number = 0;
-  for (const [index, group] of trial.rays.entries())
-    for (const ray of group) {
+  const rayGroups = trial.rays;
+  for (let index: number = 0; index < rayGroups.length; index++) {
+    const group = rayGroups[index]!;
+    const poseOffset: number = shared + 6 * index;
+    for (let r: number = 0; r < group.length; r++) {
       const p: IRecoveryPhotoBoardProjection | null = projectRecoveryBoardCorner(
-        ray,
+        group[r]!,
         lens,
         freeLens,
       );
       if (p === null) return null;
       const weight: number = 1 / Math.sqrt(1 + trial.residuals[at + 2]!);
-      for (const axis of [0, 1] as const) {
+      for (let axis: number = 0; axis < 2; axis++) {
         const row: number[] = new Array<number>(width).fill(0);
+        const lensAxis = axis === 0 ? p.lens[0] : p.lens[1];
         for (let k: number = 0; k < shared; k++)
-          row[k] = p.lens[axis][k]! * weight;
+          row[k] = lensAxis[k]! * weight;
+        const poseAxis = axis === 0 ? p.pose[0] : p.pose[1];
         for (let k: number = 0; k < 6; k++)
-          row[shared +
-          6 * index +
-          k] = p.pose[axis][k]! * weight;
+          row[poseOffset + k] = poseAxis[k]! * weight;
         rows.push(row);
         right.push(trial.residuals[at + axis]! * weight);
       }
       at += 3;
     }
+  }
   return { rows, right };
 }

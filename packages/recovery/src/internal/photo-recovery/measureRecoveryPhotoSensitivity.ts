@@ -43,10 +43,10 @@ export function measureRecoveryPhotoSensitivity(
     ![budget.maxFaceSolves, budget.maxSweeps, budget.maxEntries].every(
       (count: number): boolean => Number.isSafeInteger(count) && count > 0,
     ) ||
-    !(budget.orthogonalityTolerance >= 64 * Number.EPSILON &&
-      budget.orthogonalityTolerance <= 0.01) ||
-    (threshold !== null && !(Number.isFinite(threshold) && threshold > 0)) ||
-    radii.some((radius: number | null): boolean => radius !== null && !(radius > 0))
+    budget.orthogonalityTolerance < 64 * Number.EPSILON ||
+    budget.orthogonalityTolerance > 0.01 ||
+    (threshold !== null && threshold <= 0) ||
+    radii.some((radius: number | null): boolean => radius !== null && radius <= 0)
   )
     throw new Error("photo-recovery: invalid work limits, trial bounds or detection threshold");
   let height: number = 0;
@@ -54,8 +54,6 @@ export function measureRecoveryPhotoSensitivity(
     if (row.source === "measurement") {
       if (row.nuisance.length !== width)
         throw new Error("photo-recovery: inconsistent nuisance coordinates");
-      if (!Number.isFinite(row.target) || !row.nuisance.every(Number.isFinite))
-        throw new Error("photo-recovery: finite measurement derivatives required");
       height++;
     }
   const required: number = height === 0

@@ -16,7 +16,7 @@ export function validTake(value: unknown): value is IAutoMovieMotionTake {
     return record(input, ["path", "sha256"]) && path(input.path) && id(input.sha256) && /^[0-9a-f]{64}$/u.test(input.sha256);
   }
   function second(input: unknown): boolean {
-    return typeof input === "number" && Number.isFinite(input) && input >= 0;
+    return typeof input === "number" && input >= 0;
   }
   function list(input: unknown, key: string, accept: (item: unknown) => boolean): boolean {
     if (!Array.isArray(input)) return false;

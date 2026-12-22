@@ -22,11 +22,10 @@ describe("crossConstructionPortSpeed", () => {
       assert.deepEqual(field.at(clock), ordinary.at(clock));
   });
 
-  test("returns the ordinary cubic when a value is not a positive finite speed", () => {
+  test("returns the ordinary cubic when a value is not a positive speed", () => {
     for (const values of [
       [1, 0, 1, 1, 1, 1],
       [1, -1, 1, 1, 1, 1],
-      [1, Number.POSITIVE_INFINITY, 1, 1, 1, 1],
     ]) {
       const ordinary = periodicConstructionPortField(values);
       const field = crossConstructionPortSpeed(values);

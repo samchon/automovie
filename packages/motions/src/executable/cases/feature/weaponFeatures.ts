@@ -113,9 +113,10 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 116, column: 9 },
         ...AutoMovieMotionHumanFencing.thrust({
           ...(stage.thrust ?? DEFAULT_THRUST),
-          side: "right", blade: "sword", target: TARGET,
+          side: "right", blade: "sword", target: THRUST_TARGET,
         }),
       }),
+      THRUST_POINT,
     ),
     meeting("weapon-club-swing", "club", () => baton(stage.baton), "grip", "strike", "swing", (chain) =>
       chain.play({
@@ -219,9 +220,10 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 222, column: 9 },
         ...AutoMovieMotionHumanStrike.riposte({
           ...(stage.riposte ?? DEFAULT_THRUST),
-          side: "right", blade: "sword", target: TARGET,
+          side: "right", blade: "sword", target: THRUST_TARGET,
         }),
       }),
+      THRUST_POINT,
     ),
     // A lunge carries the point to a target beyond the standing arm on the
     // leading foot's long step.
@@ -457,7 +459,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
       promises: [
         {
           type: "meet",
-          a: { type: "joint", bone: "hips" },
+          a: { type: "root" },
           b: { type: "world", point: AHEAD },
           during: { type: "at", instants: ["arrive"] },
           on: "floor",
@@ -610,6 +612,8 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 /** A point at chest height, a step and a half ahead on the weapon side. */
 const POINT: IAutoMovieVector3 = { x: -0.15, y: 1.2, z: 1.0 };
 const TARGET: IAutoMovieMotionFrameTarget = { type: "world", transform: { position: POINT, rotation: AutoMovieGeometryQuaternion.identity() } };
+const THRUST_POINT: IAutoMovieVector3 = { x: -0.15, y: 1.2, z: 1.25 };
+const THRUST_TARGET: IAutoMovieMotionFrameTarget = { type: "world", transform: { position: THRUST_POINT, rotation: AutoMovieGeometryQuaternion.identity() } };
 
 /** Two fencers' distance, root to root, metres. */
 const DUEL: number = 1.6;
@@ -735,8 +739,19 @@ const DEFAULT_LUNGE: NonNullable<IWeaponStage["lunge"]> = {
 const DEFAULT_PARRY: NonNullable<IWeaponStage["parry"]> = {
   approach: 0.4,
   hold: 0.5,
-  along: 0.35,
-  highOutside: { type: "world", transform: { position: { x: -0.22, y: 1.32, z: 0.42 }, rotation: IDENTITY } },
+  along: 0,
+  highOutside: {
+    type: "proportional",
+    of: { type: "root" },
+    axes: "heading",
+    x: { shares: { chestBreadth: -0.5 } },
+    y: { from: { type: "link", link: "rightUpperArm" }, shares: { upperArm: -1 } },
+    z: { from: { type: "link", link: "rightUpperArm" }, shares: { forearm: 1 } },
+    facing: {
+      z: { x: 0, y: 1, z: 0 },
+      y: { x: -1, y: 0, z: 0 },
+    },
+  },
 };
 
 const DEFAULT_DUEL: NonNullable<IWeaponStage["duel"]> = {

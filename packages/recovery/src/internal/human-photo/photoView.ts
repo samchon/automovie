@@ -16,7 +16,6 @@ import {
   type IPhotoMarks,
   type Span,
 } from "../../photo/photoMarks";
-import { admitRecoveryHumanPhotoCoordinate } from "./admitRecoveryHumanPhotoCoordinate";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 /** Only confirmed points are observations. Detector guides never enter the fit on their own. */
@@ -44,7 +43,7 @@ export function photoView(
         const at: string = `${path}.marks.spans.${field}`;
         if (edges.evidence === "envelope") {
           if (edges.edgeError === undefined) continue;
-          if (!Number.isFinite(edges.y) || !(edges.left < edges.right)) {
+          if (edges.left >= edges.right) {
             errors.push(
               refuseRecoveryHumanPhoto(
                 at,
@@ -56,11 +55,8 @@ export function photoView(
             continue;
           }
           const limit: number = edges.right - edges.left + 2 * edges.edgeError;
-          if (
-            !Number.isFinite(edges.edgeError) ||
-            edges.edgeError < 0 ||
-            !Number.isFinite(limit)
-          ) {
+          // Detects arithmetic overflow in the envelope width bound.
+          if (edges.edgeError < 0 || Math.abs(limit) === Infinity) {
             errors.push(
               refuseRecoveryHumanPhoto(
                 at + ".edgeError",
@@ -86,7 +82,6 @@ export function photoView(
           );
           continue;
         }
-        admitRecoveryHumanPhotoCoordinate(edges.y, at + ".y", errors);
         result.push({
           field,
           left: edges.left,

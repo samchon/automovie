@@ -28,7 +28,8 @@ export function clearanceRange(
     high = Math.min(high, span[1]);
     if (low > high) return null;
   }
-  if (!(low > -Infinity && high < Infinity))
+  // Slab intersection leaves +/-Infinity sentinels when travel is parallel to all slabs, or division overflows.
+  if (low === -Infinity || high === Infinity)
     throw new RangeError(`Unbounded travel for ${moving.name} against ${fixed.name} in [${low}, ${high}] m`);
   return [low, high];
 }

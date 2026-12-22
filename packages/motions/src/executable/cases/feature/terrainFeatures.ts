@@ -114,6 +114,7 @@ export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeat
               step("right", 0.8, 0.6),
               { ...step("left", 1.2, 0.6), slide },
             ],
+            lift: 0.06,
             settle: 0.5,
           }),
         }),

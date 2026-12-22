@@ -2,6 +2,9 @@
   "private": true,
   "name": "@automovie/config",
   "version": "0.5.1",
+  "engines": {
+    "node": ">=22.23.2"
+  },
   "scripts": {
     "test": "vitest run"
   },

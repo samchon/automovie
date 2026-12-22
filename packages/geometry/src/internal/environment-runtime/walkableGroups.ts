@@ -21,7 +21,7 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
     const edges = boundary.map((p, i) => {
       const q = boundary[(i + 1) % boundary.length]!;
       const length = Math.hypot(q.x - p.x, q.z - p.z);
-      if (!(length > 0)) throw new RangeError("Collapsed navigation edge");
+      if (length <= 0) throw new RangeError("Collapsed navigation edge");
       return { p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
         cuts: [] as { lo: number; hi: number }[] };
     });

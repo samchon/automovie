@@ -60,22 +60,21 @@ function prepare<State>(
       reject(path + "entry", item.entry, "The sequence index", "identity");
     if (!item.shot.length)
       reject(path + "shot", item.shot, "A named shot", "identity");
-    if (item.start !== seconds || !Number.isFinite(item.start))
+    if (item.start !== seconds)
       reject(path + "start", item.start, "A contiguous hard cut without transition overlap");
     else if (rate && frames > 0 && entries.length === i
       && !distinguishable(item.start, frames))
       reject(path + "start", item.start, "An opening distinguishable from neighbouring output frames");
-    if (!(item.offset >= 0 && Number.isFinite(item.offset)))
+    if (item.offset < 0)
       reject(path + "offset", item.offset, "A nonnegative finite source opening");
-    if (!(speed > 0 && Number.isFinite(speed)))
+    if (speed <= 0)
       reject(path + "playbackRate", speed, "A finite positive source rate");
-    else if (Number.isFinite(item.offset) && Number.isFinite(item.played)
-      && !Number.isFinite(item.offset + speed * item.played))
+    // Guard own source-endpoint arithmetic (`offset + speed * played`) against overflow.
+    else if (item.offset >= 0 && item.played > 0 && item.offset + speed * item.played === Infinity)
       reject(path + "played", item.played, "A finite source endpoint");
     seconds = item.start + item.played;
-    if (!(item.played > 0 &&
-      Number.isFinite(seconds) &&
-      seconds > item.start)) {
+    // Reject non-positive span or own output-endpoint arithmetic overflow (`start + played`).
+    if (item.played <= 0 || seconds === Infinity || seconds <= item.start) {
       reject(
         path + "played",
         item.played,
@@ -111,7 +110,7 @@ function prepare<State>(
     );
     frames = end;
   }
-  if (timeline.runtime !== seconds || !Number.isFinite(timeline.runtime))
+  if (timeline.runtime !== seconds)
     reject("timeline.runtime", timeline.runtime, "The final cut's finite output endpoint");
   else if (rate && frames > 0 && entries.length === timeline.entries.length
     && !distinguishable(seconds, frames))

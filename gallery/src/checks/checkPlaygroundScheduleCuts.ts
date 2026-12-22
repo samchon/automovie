@@ -1,4 +1,4 @@
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 import LZString from "lz-string";
 import type { IAutoMovieIntent } from "@automovie/interface";
 
@@ -119,12 +119,20 @@ function checkActionParameters(): void {
   }
 
   assert(bindSaved({ name: "crabWalk", params: { to: origin, count: 1, lower: 1, cycle: 1.2, lift: 0.04 } }).success);
+  const guardGlove = { fist: { type: "site", site: "chin" } };
+  const gloves = {
+    left: { lead: guardGlove, rear: guardGlove },
+    right: { lead: guardGlove, rear: guardGlove },
+  };
   assert(bindSaved({
     name: "footStrike",
-    params: { technique: "side", at: { kind: "none" } },
+    params: { technique: "side", at: { kind: "none" }, body: { type: "entered", props: {} } },
   }).success);
   assert(bindSaved({ name: "stageProp", params: { beat: "linked", prop: "fixture" } }).success);
-  assert(bindSaved({ name: "jab", params: { at: { kind: "none" } } }).success);
+  assert(bindSaved({
+    name: "jab",
+    params: { at: { kind: "none" }, gloves, body: { type: "entered", props: {} } },
+  }).success);
   const missing = bindSaved({ name: "unknownAction", params: {} });
   assert(!missing.success);
   assert.deepEqual(missing.value.get("actor")?.actions, []);

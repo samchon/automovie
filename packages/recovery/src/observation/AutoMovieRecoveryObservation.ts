@@ -649,7 +649,11 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function reconcileChartBoundaryNetwork(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryChartBoundaryNetwork.IResult,
+    IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+    null
+  > {
     return reconcileRecoveryChartBoundaryNetwork(input);
   }
 
@@ -801,7 +805,11 @@ export namespace AutoMovieRecoveryObservation {
   export function bindChartBoundaryNetwork(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
     context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryChartBoundaryNetwork.IResult,
+    IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+    null
+  > {
     return bindRecoveryChartBoundaryNetwork(input, context);
   }
 

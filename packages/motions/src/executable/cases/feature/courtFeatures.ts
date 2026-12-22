@@ -54,7 +54,7 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
       promises: [
         {
           type: "order",
-          instants: ["gather", "takeoff", "grab", "touchdown", "secure"],
+          instants: ["gather", "takeoff", "grab", { type: "film", bound: "end" }],
         },
         {
           type: "height",
@@ -68,7 +68,7 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
             type: "travel",
             point: { type: "socket", socket },
             from: "grab",
-            to: "secure",
+            to: { type: "film", bound: "end" },
             measure: "height",
             maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
@@ -332,6 +332,7 @@ function shot<T extends Shot>(
           aim: {
             type: "target", duration: input.flightDuration,
             target: { type: "world", transform: { position: RIM, rotation: AutoMovieGeometryQuaternion.identity() } },
+            tolerance: 0,
           },
         }),
       });

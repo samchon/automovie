@@ -49,14 +49,17 @@ export function prepareSkinEvaluation(
   const skin: IAutoMovieMeshSkin = mesh.skin!;
   const transforms: ReturnType<typeof prepareJointTransforms> =
     prepareJointTransforms(skin.joints, rest, skin.rollHelpers, helpers);
-  const locals: ReturnType<typeof prepareHelperLocals> =
-    prepareHelperLocals(helpers ?? [], rest);
+  const locals: ReturnType<typeof prepareHelperLocals> = prepareHelperLocals(
+    helpers ?? [],
+    rest,
+  );
   const helperPose: Parameters<typeof locals>[0] = {};
   const count: number = mesh.positions.length / 3;
   const stride: number = skin.influences ?? 4;
   const indices: Int32Array = Int32Array.from(skin.boneIndices);
   const weights: Float64Array = Float64Array.from(skin.weights);
   const dual: boolean = skin.method === "dual-quaternion";
+  const jointCount: number = skin.joints.length;
   const pivots: Int32Array = new Int32Array(dual ? count : 0);
   for (let vertex: number = 0; vertex < count; ++vertex) {
     const base: number = stride * vertex;
@@ -71,13 +74,18 @@ export function prepareSkinEvaluation(
       for (let i: number = base; i < base + stride; ++i)
         weights[i] = weights[i]! / sum;
   }
-  const palette: Float64Array[] = dual
-    ? []
-    : skin.joints.map((): Float64Array => new Float64Array(12));
-  const ready: Uint8Array = new Uint8Array(palette.length);
+  // Contiguous flat buffers for per-pose joint palettes (LBS) or packed
+  // `[rx, ry, rz, rw, dx, dy, dz, dw]` rows (DQS).
+  const paletteData: Float64Array = new Float64Array(
+    dual ? 0 : jointCount * 12,
+  );
+  const ready: Uint8Array = new Uint8Array(dual ? 0 : jointCount);
+  const jRotDual: Float64Array = new Float64Array(dual ? jointCount * 8 : 0);
+  const jScaled: Uint8Array = new Uint8Array(dual ? jointCount : 0);
   const rotation: Float64Array = new Float64Array(9);
   const scale: Float64Array = new Float64Array(dual ? 9 : 0);
   const map: Float64Array = new Float64Array(12);
+  let anyScaled: boolean = false;
   let joints: readonly IJointTransform[];
   let bones: readonly IAutoMovieResolvedBone[];
   let shift: Float64Array | undefined;
@@ -96,15 +104,66 @@ export function prepareSkinEvaluation(
     helperPose.helpers = helperPoses as IAutoMovieHelperPose[] | undefined;
     joints = transforms(posed, locals(helperPose, posed));
     surface = undefined;
-    vectors = residual === undefined
-      ? undefined
-      : (morph ??= prepareMorphedPositionsBuffer(mesh))(
-          residual.weights,
-          residual.vectors,
-        );
-    ready.fill(0);
+    vectors =
+      residual === undefined
+        ? undefined
+        : (morph ??= prepareMorphedPositionsBuffer(mesh))(
+            residual.weights,
+            residual.vectors,
+          );
+    if (dual) {
+      anyScaled = false;
+      for (let j: number = 0; j < jointCount; ++j) {
+        const joint: IJointTransform = joints[j]!;
+        const q: IAutoMovieQuaternion = joint.rotation;
+        const d: IAutoMovieQuaternion = joint.dual;
+        const o: number = j * 8;
+        jRotDual[o] = q.x;
+        jRotDual[o + 1] = q.y;
+        jRotDual[o + 2] = q.z;
+        jRotDual[o + 3] = q.w;
+        jRotDual[o + 4] = d.x;
+        jRotDual[o + 5] = d.y;
+        jRotDual[o + 6] = d.z;
+        jRotDual[o + 7] = d.w;
+        if (joint.scaled) {
+          jScaled[j] = 1;
+          anyScaled = true;
+        } else {
+          jScaled[j] = 0;
+        }
+      }
+    } else {
+      ready.fill(0);
+    }
     return evaluate;
   };
+
+  function ensurePalette(index: number, length: number): number {
+    const pOff: number = index * 12;
+    if (ready[index]! < length) {
+      const joint: IJointTransform = joints[index]!;
+      const q: IAutoMovieQuaternion = joint.rotation;
+      writeRotation(q.x, q.y, q.z, q.w);
+      if (!ready[index])
+        composeAt(paletteData, pOff, joint.scaled ? joint.stretch : undefined);
+      if (length === 12) {
+        paletteData[pOff + 9] = joint.translation.x;
+        paletteData[pOff + 10] = joint.translation.y;
+        paletteData[pOff + 11] = joint.translation.z;
+        if (joint.scaled)
+          translateAt(
+            paletteData,
+            pOff,
+            joint.offset.x,
+            joint.offset.y,
+            joint.offset.z,
+          );
+      }
+      ready[index] = length;
+    }
+    return pOff;
+  }
 
   function evaluate(
     subset: ArrayLike<number> | undefined,
@@ -115,9 +174,12 @@ export function prepareSkinEvaluation(
     needed?: Uint8Array,
     slots?: Int32Array,
   ): void {
-    const positions: Float64Array | undefined = out === undefined
-      ? undefined
-      : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(morphWeights));
+    const positions: Float64Array | undefined =
+      out === undefined
+        ? undefined
+        : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(
+            morphWeights,
+          ));
     if (positions !== undefined && skin.correctives !== undefined)
       shift ??= (correct ??= prepareSkinCorrectives(
         skin.correctives,
@@ -125,11 +187,152 @@ export function prepareSkinEvaluation(
         count,
       ))(bones);
     const length: number = subset?.length ?? count;
+
+    // Fast scalar-register path for pure position skinning (prepareSkinMesh /
+    // prepareSkinMeshInto) without Jacobian/rotation/residual outputs.
+    if (
+      out !== undefined &&
+      positions !== undefined &&
+      matrices === undefined &&
+      rotations === undefined &&
+      vectors === undefined &&
+      needed === undefined
+    ) {
+      const activeShift: Float64Array | undefined = shift;
+      if (dual && !anyScaled) {
+        for (let at: number = 0; at < length; ++at) {
+          const vertex: number = subset !== undefined ? subset[at]! : at;
+          const pOff: number = pivots[vertex]! * 8;
+          const px: number = jRotDual[pOff]!;
+          const py: number = jRotDual[pOff + 1]!;
+          const pz: number = jRotDual[pOff + 2]!;
+          const pw: number = jRotDual[pOff + 3]!;
+          let rx: number = 0;
+          let ry: number = 0;
+          let rz: number = 0;
+          let rw: number = 0;
+          let dx: number = 0;
+          let dy: number = 0;
+          let dz: number = 0;
+          let dw: number = 0;
+          const base: number = stride * vertex;
+          const end: number = base + stride;
+          for (let k: number = base; k < end; ++k) {
+            const weight: number = weights[k]!;
+            if (!weight) continue;
+            const jOff: number = indices[k]! * 8;
+            const qx: number = jRotDual[jOff]!;
+            const qy: number = jRotDual[jOff + 1]!;
+            const qz: number = jRotDual[jOff + 2]!;
+            const qw: number = jRotDual[jOff + 3]!;
+            const aligned: number =
+              qx * px + qy * py + qz * pz + qw * pw < 0 ? -weight : weight;
+            rx += aligned * qx;
+            ry += aligned * qy;
+            rz += aligned * qz;
+            rw += aligned * qw;
+            dx += aligned * jRotDual[jOff + 4]!;
+            dy += aligned * jRotDual[jOff + 5]!;
+            dz += aligned * jRotDual[jOff + 6]!;
+            dw += aligned * jRotDual[jOff + 7]!;
+          }
+          const inv: number = 1 / Math.hypot(rx, ry, rz, rw);
+          const nx: number = rx * inv;
+          const ny: number = ry * inv;
+          const nz: number = rz * inv;
+          const nw: number = rw * inv;
+          const xx: number = nx * nx;
+          const yy: number = ny * ny;
+          const zz: number = nz * nz;
+          const xy: number = nx * ny;
+          const xz: number = nx * nz;
+          const yz: number = ny * nz;
+          const wx: number = nw * nx;
+          const wy: number = nw * ny;
+          const wz: number = nw * nz;
+          const r0: number = 1 - 2 * (yy + zz);
+          const r1: number = 2 * (xy - wz);
+          const r2: number = 2 * (xz + wy);
+          const r3: number = 2 * (xy + wz);
+          const r4: number = 1 - 2 * (xx + zz);
+          const r5: number = 2 * (yz - wx);
+          const r6: number = 2 * (xz - wy);
+          const r7: number = 2 * (yz + wx);
+          const r8: number = 1 - 2 * (xx + yy);
+          const factor: number = 2 * inv * inv;
+          const tx: number = factor * (rw * dx - dw * rx + ry * dz - rz * dy);
+          const ty: number = factor * (rw * dy - dw * ry + rz * dx - rx * dz);
+          const tz: number = factor * (rw * dz - dw * rz + rx * dy - ry * dx);
+          const offset: number = 3 * vertex;
+          let x: number = positions[offset]!;
+          let y: number = positions[offset + 1]!;
+          let z: number = positions[offset + 2]!;
+          if (activeShift !== undefined) {
+            x += activeShift[offset]!;
+            y += activeShift[offset + 1]!;
+            z += activeShift[offset + 2]!;
+          }
+          out[offset] = r0 * x + r1 * y + r2 * z + tx;
+          out[offset + 1] = r3 * x + r4 * y + r5 * z + ty;
+          out[offset + 2] = r6 * x + r7 * y + r8 * z + tz;
+        }
+        return;
+      }
+      if (!dual) {
+        for (let at: number = 0; at < length; ++at) {
+          const vertex: number = subset !== undefined ? subset[at]! : at;
+          let m0: number = 0;
+          let m1: number = 0;
+          let m2: number = 0;
+          let m3: number = 0;
+          let m4: number = 0;
+          let m5: number = 0;
+          let m6: number = 0;
+          let m7: number = 0;
+          let m8: number = 0;
+          let m9: number = 0;
+          let m10: number = 0;
+          let m11: number = 0;
+          const base: number = stride * vertex;
+          const end: number = base + stride;
+          for (let k: number = base; k < end; ++k) {
+            const weight: number = weights[k]!;
+            if (!weight) continue;
+            const pOff: number = ensurePalette(indices[k]!, 12);
+            m0 += weight * paletteData[pOff]!;
+            m1 += weight * paletteData[pOff + 1]!;
+            m2 += weight * paletteData[pOff + 2]!;
+            m3 += weight * paletteData[pOff + 3]!;
+            m4 += weight * paletteData[pOff + 4]!;
+            m5 += weight * paletteData[pOff + 5]!;
+            m6 += weight * paletteData[pOff + 6]!;
+            m7 += weight * paletteData[pOff + 7]!;
+            m8 += weight * paletteData[pOff + 8]!;
+            m9 += weight * paletteData[pOff + 9]!;
+            m10 += weight * paletteData[pOff + 10]!;
+            m11 += weight * paletteData[pOff + 11]!;
+          }
+          const offset: number = 3 * vertex;
+          let x: number = positions[offset]!;
+          let y: number = positions[offset + 1]!;
+          let z: number = positions[offset + 2]!;
+          if (activeShift !== undefined) {
+            x += activeShift[offset]!;
+            y += activeShift[offset + 1]!;
+            z += activeShift[offset + 2]!;
+          }
+          out[offset] = m0 * x + m1 * y + m2 * z + m9;
+          out[offset + 1] = m3 * x + m4 * y + m5 * z + m10;
+          out[offset + 2] = m6 * x + m7 * y + m8 * z + m11;
+        }
+        return;
+      }
+    }
+
     for (let at: number = 0; at < length; ++at) {
-      const vertex: number = subset?.[at] ?? at;
-      const point: boolean = out !== undefined &&
-        (needed === undefined ||
-        !!needed[vertex]);
+      const vertex: number = subset !== undefined ? subset[at]! : at;
+      const point: boolean =
+        out !== undefined && (needed === undefined || !!needed[vertex]);
       if (dual) blendDual(vertex, point);
       else blendLinear(vertex, point);
       if (rotations !== undefined && 9 * at < rotations.length)
@@ -148,12 +351,11 @@ export function prepareSkinEvaluation(
         const a: number = vectors[offset]!;
         const b: number = vectors[offset + 1]!;
         const c: number = vectors[offset + 2]!;
-        if (a || b || c)
-          for (let row: number = 0; row < 3; ++row) {
-            const k: number = 3 * row;
-            vectors[offset + row] =
-              map[k]! * a + map[k + 1]! * b + map[k + 2]! * c;
-          }
+        if (a || b || c) {
+          vectors[offset] = map[0]! * a + map[1]! * b + map[2]! * c;
+          vectors[offset + 1] = map[3]! * a + map[4]! * b + map[5]! * c;
+          vectors[offset + 2] = map[6]! * a + map[7]! * b + map[8]! * c;
+        }
       }
       let x: number = positions[offset]!;
       let y: number = positions[offset + 1]!;
@@ -163,43 +365,32 @@ export function prepareSkinEvaluation(
         y += shift[offset + 1]!;
         z += shift[offset + 2]!;
       }
-      for (let row: number = 0; row < 3; ++row) {
-        const k: number = 3 * row;
-        out[offset + row] = map[k]! * x + map[k + 1]! * y +
-          map[k + 2]! * z + map[9 + row]!;
-      }
+      out[offset] = map[0]! * x + map[1]! * y + map[2]! * z + map[9]!;
+      out[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;
+      out[offset + 2] = map[6]! * x + map[7]! * y + map[8]! * z + map[11]!;
     }
   }
 
   function blendLinear(vertex: number, point: boolean): void {
     const length: number = point ? 12 : 9;
     map.fill(0, 0, length);
-    for (let k: number = stride * vertex; k < stride * vertex + stride; ++k) {
+    const base: number = stride * vertex;
+    const end: number = base + stride;
+    for (let k: number = base; k < end; ++k) {
       const weight: number = weights[k]!;
       if (!weight) continue;
-      const index: number = indices[k]!;
-      const m: Float64Array = palette[index]!;
-      if (ready[index]! < length) {
-        const joint: IJointTransform = joints[index]!;
-        const q: IAutoMovieQuaternion = joint.rotation;
-        writeRotation(q.x, q.y, q.z, q.w);
-        if (!ready[index]) compose(m, joint.scaled ? joint.stretch : undefined);
-        if (point) {
-          m[9] = joint.translation.x;
-          m[10] = joint.translation.y;
-          m[11] = joint.translation.z;
-          if (joint.scaled)
-            translate(m, joint.offset.x, joint.offset.y, joint.offset.z);
-        }
-        ready[index] = length;
-      }
+      const pOff: number = ensurePalette(indices[k]!, length);
       for (let i: number = 0; i < length; ++i)
-        map[i] = map[i]! + weight * m[i]!;
+        map[i] = map[i]! + weight * paletteData[pOff + i]!;
     }
   }
 
   function blendDual(vertex: number, point: boolean): void {
-    const pivot: IAutoMovieQuaternion = joints[pivots[vertex]!]!.rotation;
+    const pOff: number = pivots[vertex]! * 8;
+    const px: number = jRotDual[pOff]!;
+    const py: number = jRotDual[pOff + 1]!;
+    const pz: number = jRotDual[pOff + 2]!;
+    const pw: number = jRotDual[pOff + 3]!;
     let rx: number = 0;
     let ry: number = 0;
     let rz: number = 0;
@@ -212,11 +403,14 @@ export function prepareSkinEvaluation(
     let oy: number = 0;
     let oz: number = 0;
     let scaled: boolean = false;
-    for (let k: number = stride * vertex; k < stride * vertex + stride; ++k) {
+    const base: number = stride * vertex;
+    const end: number = base + stride;
+    for (let k: number = base; k < end; ++k) {
       const weight: number = weights[k]!;
       if (!weight) continue;
-      const joint: IJointTransform = joints[indices[k]!]!;
-      if (joint.scaled) {
+      const jointIdx: number = indices[k]!;
+      if (anyScaled && jScaled[jointIdx] === 1) {
+        const joint: IJointTransform = joints[jointIdx]!;
         if (!scaled) {
           scale.fill(0);
           scale[0] = 1;
@@ -224,65 +418,75 @@ export function prepareSkinEvaluation(
           scale[8] = 1;
           scaled = true;
         }
+        const stretch: Float64Array = joint.stretch;
         for (let j: number = 0; j < 9; ++j)
-          scale[j] =
-            scale[j]! + weight * (joint.stretch[j]! -
-            (j % 4 === 0 ? 1 : 0));
+          scale[j] = scale[j]! + weight * (stretch[j]! - (j % 4 === 0 ? 1 : 0));
         if (point) {
           ox += weight * joint.offset.x;
           oy += weight * joint.offset.y;
           oz += weight * joint.offset.z;
         }
       }
-      const q: IAutoMovieQuaternion = joint.rotation;
+      const jOff: number = jointIdx * 8;
+      const qx: number = jRotDual[jOff]!;
+      const qy: number = jRotDual[jOff + 1]!;
+      const qz: number = jRotDual[jOff + 2]!;
+      const qw: number = jRotDual[jOff + 3]!;
       const aligned: number =
-        q.x * pivot.x + q.y * pivot.y + q.z * pivot.z + q.w * pivot.w < 0
-          ? -weight
-          : weight;
-      rx += aligned * q.x;
-      ry += aligned * q.y;
-      rz += aligned * q.z;
-      rw += aligned * q.w;
+        qx * px + qy * py + qz * pz + qw * pw < 0 ? -weight : weight;
+      rx += aligned * qx;
+      ry += aligned * qy;
+      rz += aligned * qz;
+      rw += aligned * qw;
       if (point) {
-        dx += aligned * joint.dual.x;
-        dy += aligned * joint.dual.y;
-        dz += aligned * joint.dual.z;
-        dw += aligned * joint.dual.w;
+        dx += aligned * jRotDual[jOff + 4]!;
+        dy += aligned * jRotDual[jOff + 5]!;
+        dz += aligned * jRotDual[jOff + 6]!;
+        dw += aligned * jRotDual[jOff + 7]!;
       }
     }
     const inv: number = 1 / Math.hypot(rx, ry, rz, rw);
     writeRotation(rx * inv, ry * inv, rz * inv, rw * inv);
-    compose(map, scaled ? scale : undefined);
+    composeAt(map, 0, scaled ? scale : undefined);
     if (!point) return;
     const factor: number = 2 * inv * inv;
     map[9] = factor * (rw * dx - dw * rx + ry * dz - rz * dy);
     map[10] = factor * (rw * dy - dw * ry + rz * dx - rx * dz);
     map[11] = factor * (rw * dz - dw * rz + rx * dy - ry * dx);
-    if (scaled) translate(map, ox, oy, oz);
+    if (scaled) translateAt(map, 0, ox, oy, oz);
   }
 
   /** Carry the bind-space scale's offset through the rigid rotation. */
-  function translate(m: Float64Array, x: number, y: number, z: number): void {
-    for (let row: number = 0; row < 3; ++row) {
-      const k: number = 3 * row;
-      m[9 + row] = m[9 + row]! + rotation[k]! * x +
-        rotation[k + 1]! * y + rotation[k + 2]! * z;
-    }
+  function translateAt(
+    m: Float64Array,
+    offset: number,
+    x: number,
+    y: number,
+    z: number,
+  ): void {
+    m[offset + 9] =
+      m[offset + 9]! + rotation[0]! * x + rotation[1]! * y + rotation[2]! * z;
+    m[offset + 10] =
+      m[offset + 10]! + rotation[3]! * x + rotation[4]! * y + rotation[5]! * z;
+    m[offset + 11] =
+      m[offset + 11]! + rotation[6]! * x + rotation[7]! * y + rotation[8]! * z;
   }
 
-  function compose(m: Float64Array, stretch?: Float64Array): void {
+  function composeAt(
+    m: Float64Array,
+    offset: number,
+    stretch?: Float64Array,
+  ): void {
     if (stretch === undefined) {
-      m.set(rotation);
+      for (let i: number = 0; i < 9; ++i) m[offset + i] = rotation[i]!;
       return;
     }
     for (let i: number = 0; i < 9; i += 3)
       for (let j: number = 0; j < 3; ++j)
-        m[i + j] = rotation[i]! * stretch[j]! +
-          rotation[i +
-            1]! * stretch[3 +
-            j]! + rotation[i +
-            2]! * stretch[6 +
-            j]!;
+        m[offset + i + j] =
+          rotation[i]! * stretch[j]! +
+          rotation[i + 1]! * stretch[3 + j]! +
+          rotation[i + 2]! * stretch[6 + j]!;
   }
 
   function writeRotation(x: number, y: number, z: number, w: number): void {

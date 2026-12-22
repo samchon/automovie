@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryCounterRandomOperations as CounterRandom,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRandom as Random,
 } from "@automovie/geometry";
@@ -23,6 +24,9 @@ const columns = [
   ["right", "ringTip", "9ol."], ["right", "littleTip", "0p;/-['=]\\"],
   ["right", "thumbTip", " "],
 ] as const;
+
+const keyColumns: ReadonlyMap<string, readonly [IScoreClock.IContact["side"], IScoreClock.IContact["digit"]]> =
+  new Map(columns.flatMap(([side, digit, keys]) => [...keys].map((key) => [key, [side, digit] as const])));
 
 // Sarlegna, Przybyla and Sainburg (2009), table 1: peak minimum-jerk stroke
 // speed 1.5 m/s, matching AutoMovie c86e551ac2^ preparePressSitesSchedule.
@@ -49,15 +53,14 @@ export function prepareTypingClock(
   if (text === "" || !keyboard || (windowStart === undefined && props.start !== "start"))
     return motionFailure("motion.typing", "parameter", text ?? null, "a row of sites on one instrument",
       "A typing passage requires a keyboard, a starting instant and at least one key.");
-  if (pause && !(Number.isSafeInteger(pause.key) && pause.key > 0 && pause.key < text!.length &&
-      pause.duration >= 0 && Number.isFinite(pause.duration)))
+  if (pause && (!Number.isSafeInteger(pause.key) || pause.key <= 0 || pause.key >= text!.length || pause.duration < 0))
     return motionFailure("motion.typing", "parameter", pause.key, "a nonnegative pause between characters",
       "The pause must follow a key other than the last one.", ["pauseAfter"]);
   if (!profile || seed === undefined)
     return motionFailure("motion.typing", "reference", keyboard, "a seeded typing proficiency",
       "The typing interval depends on the performer's skill and seed.");
   const start = windowStart ?? 0;
-  if (!(start >= 0 && Number.isFinite(start)))
+  if (start < 0)
     return motionFailure("motion.typing", "timing", start, "a nonnegative starting instant",
       "The typing start instant is outside the action.");
   const speed = proficiencyShare(profile, "speed"), timing = proficiencyShare(profile, "timing");
@@ -74,15 +77,16 @@ export function prepareTypingClock(
   const transport = (-306.07 + 297.27 * Math.log10(amplitude)) / 1000;
   const strokes: Pick<IScoreClock.IContact, "index" | "side" | "digit" | "site" | "down" | "travel">[] = [];
   let cursor = start + transport;
-  const sequence = "text" in props ? [...props.text] : props.contacts;
-  for (const [index, item] of sequence.entries()) {
+  const sequence = "text" in props ? props.text : props.contacts;
+  let index = 0;
+  for (const item of sequence) {
     let side: IScoreClock.IContact["side"];
     let digit: IScoreClock.IContact["digit"];
     let site: string;
     let travel: number;
     if (typeof item === "string") {
       site = item;
-      const finger = columns.find((column) => column[2].includes(site));
+      const finger = keyColumns.get(site);
       if (!finger) return motionFailure("motion.typing", "parameter", site, "a lowercase QWERTY key",
         "The keyboard has no such key.", ["text", index]);
       const hands = "text" in props ? props.hands : undefined;
@@ -101,24 +105,25 @@ export function prepareTypingClock(
       digit = item.digit;
       site = target.site;
       travel = item.travel ?? keyTravel;
-      if (!(travel >= 0 && Number.isFinite(travel) && (item.after ?? 0) >= 0))
+      if (travel < 0 || (item.after ?? 0) < 0)
         return motionFailure("motion.hand", "parameter", index, "nonnegative travel and delay",
           "A site has invalid stroke parameters.", ["contacts", index]);
       cursor += item.after ?? 0;
     }
     if (!index) cursor += travel * secondsPerMetre;
     if (index > 0) {
-      const draw = Math.sqrt(-2 * Math.log(Math.max(Number.EPSILON, random.float(2 * index)))) *
-        Math.cos(2 * Math.PI * random.float(2 * index + 1));
+      const [draw] = CounterRandom.drawNormal(random.float(2 * index), random.float(2 * index + 1));
       const span = Math.exp(location + scale * draw);
       const extra = pause?.key === index ? pause.duration : 0;
       const next = cursor + span + extra;
-      if (!(next > cursor && Number.isFinite(next)))
+      // Reject binary64 overflow from Math.exp(location + scale * draw) or cursor addition.
+      if (next <= cursor || next === Infinity)
         return motionFailure("motion.typing", "timing", span, "a forward key stroke",
           "The typing interval is not representable.", ["text", index]);
       cursor = next;
     }
     strokes.push({ index, side, digit, site, down: cursor, travel });
+    ++index;
   }
   const contacts: IScoreClock.IContact[] = [];
   const anchors: Record<string, number> = {};
@@ -128,14 +133,22 @@ export function prepareTypingClock(
     const { index, side, digit, site, down, travel } = strokes[i]!;
     const descent = travel * secondsPerMetre;
     const touch = down - descent;
-    const nextSameSide = strokes.slice(i + 1).find((item) => item.side === side);
+    let nextSameSide: typeof strokes[number] | undefined;
+    for (let j = i + 1; j < strokes.length; ++j) {
+      const candidate = strokes[j]!;
+      if (candidate.side === side) {
+        nextSameSide = candidate;
+        break;
+      }
+    }
     const maxLift = nextSameSide
       ? Math.min(nextSameSide.down - 2.5 * descent, down + (nextSameSide.down - down) * 0.4)
       : Infinity;
     const lift = Math.max(down, Math.min(down + pressHold, maxLift));
     const rest = lift + descent;
-    if (!(touch >= start && (travel ? touch < down && lift < rest : touch === down && lift === rest) &&
-          down <= lift && Number.isFinite(rest)))
+    // Reject non-increasing stroke instants or binary64 overflow in lift + descent.
+    if (touch < start || (travel ? touch >= down || lift >= rest : touch !== down || lift !== rest) ||
+        down > lift || rest === Infinity)
       return motionFailure("motion.typing", "timing", down, "ordered key depression and release",
         "The typing key stroke cannot fit its depression and return.", ["text", index]);
     contacts.push({ index, side, digit, site, travel, touch, down, lift, rest });

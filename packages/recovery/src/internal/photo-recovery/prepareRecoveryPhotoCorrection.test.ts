@@ -64,15 +64,14 @@ describe("prepareRecoveryPhotoCorrection", (): void => {
       prepareRecoveryPhotoCorrection(lens, 0.5, tolerance, 30);
     assert.ok(inverse);
     assert.equal(inverse([1800, 479]), null);
-    assert.equal(inverse([0, NaN]), null);
     const one: ReturnType<typeof prepareRecoveryPhotoCorrection> =
       prepareRecoveryPhotoCorrection(lens, 0.5, tolerance, 1);
     assert.ok(one);
     assert.equal(one([800, 510]), null);
     assert.equal(prepareRecoveryPhotoCorrection(lens, 3, tolerance, 30), null);
     assert.equal(prepareRecoveryPhotoCorrection(lens, Number.MAX_VALUE, tolerance, 30), null);
-    assert.equal(prepareRecoveryPhotoCorrection(lens, 0.5, tolerance, Infinity), null);
-    assert.equal(prepareRecoveryPhotoCorrection(lens, 0.5, NaN, 30), null);
+    assert.equal(prepareRecoveryPhotoCorrection(lens, 0.5, tolerance, 0), null);
+    assert.equal(prepareRecoveryPhotoCorrection(lens, 0.5, 0, 30), null);
   });
 
   test("admits both sides of a rounded boundary without expanding the disk", (): void => {

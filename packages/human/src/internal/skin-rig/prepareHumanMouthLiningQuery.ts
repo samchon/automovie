@@ -39,15 +39,13 @@ export function prepareHumanMouthLiningQuery(
     restPositions[dstOff + 1] = restBody[srcOff + 1]!;
     restPositions[dstOff + 2] = restBody[srcOff + 2]!;
   }
-  // Warm the immutable open-sheet topology (exact weld, manifold check, static
-  // preorder BVH) once at prepare time under a private key; each posed call
-  // refits a fresh coordinate buffer in O(F) without re-reading `lining.indices`
-  // or aliasing previously returned query closures.
-  const topologyKey: object = {};
-  prepareHumanTongueLiningQuery(restPositions, frozenIndices, {
-    key: topologyKey,
+  // Build the immutable open-sheet topology (exact weld, manifold check, static
+  // preorder BVH) once at prepare time; each posed call instantiates its own
+  // refitted coordinate buffers in O(F) without any module-level cache.
+  const createPosedQuery = prepareHumanTongueLiningQuery.factory(
     restPositions,
-  });
+    frozenIndices,
+  );
   return (
     posed: Float64Array,
   ): ((
@@ -61,9 +59,6 @@ export function prepareHumanMouthLiningQuery(
       positions[dstOff + 1] = posed[srcOff + 1]!;
       positions[dstOff + 2] = posed[srcOff + 2]!;
     }
-    return prepareHumanTongueLiningQuery(positions, frozenIndices, {
-      key: topologyKey,
-      restPositions,
-    }).query;
+    return createPosedQuery(positions).query;
   };
 }

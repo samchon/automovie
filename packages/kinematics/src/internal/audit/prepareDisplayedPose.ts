@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
@@ -9,6 +10,7 @@ import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -26,9 +28,10 @@ export function prepareDisplayedPose(skeleton: IAutoMovieSkeleton) {
       ? K.prepareDecomposeJointRotation(item.axes ?? AutoMovieGeometryHumanoidJointAxes[bone],
         AutoMovieHumanoidRestFrame[bone], { bone, constraint })
       : undefined;
-    return { bone, parent, angles, undo: Q.inverse(item.rest.rotation) };
+    return { bone, boneIndex: Index[bone], parent, angles, undo: Q.inverse(item.rest.rotation) };
   }).filter((row) => row !== null);
   if (rows.length !== names.size) return null;
+  const rowCount = rows.length;
   return {
     names,
     project(owner: Reader.ISubject, world: ReadonlyMap<string, Frame>): Reader.ISubject {
@@ -36,17 +39,19 @@ export function prepareDisplayedPose(skeleton: IAutoMovieSkeleton) {
       // The live placement is only a coordinate basis for the reader's
       // attachment lookups. It contributes no joint rotations to the scan.
       const relative = Rigid.prepareRelative(owner.root);
-      const bones = rows.map(({ bone, parent, angles, undo }) => {
+      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+      for (let i = 0; i < rowCount; ++i) {
+        const { bone, boneIndex, parent, angles, undo } = rows[i]!;
         const frame = world.get(bone)!;
         const local = relative(frame);
         const localRotation = parent === null ? local.rotation :
           Q.multiply(Q.inverse(world.get(parent)!.rotation), frame.rotation);
         if (angles) joints.push({ bone, ...angles(Q.multiply(undo, localRotation)) });
-        return { bone, localRotation, worldPosition: local.position, worldRotation: local.rotation };
-      });
+        bones[boneIndex] = { bone, localRotation, worldPosition: local.position, worldRotation: local.rotation };
+      }
       return {
         ...owner, frames: [], limbs: [], clinical: null, polygon: null,
-        velocity: null, angularVelocity: null, bones: K.indexResolvedBones(bones),
+        velocity: null, angularVelocity: null, bones,
         motion: { pose: { skeleton: skeleton.id, root: null, joints }, expression: null },
       };
     },

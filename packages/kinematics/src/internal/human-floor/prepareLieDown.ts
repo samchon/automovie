@@ -18,6 +18,7 @@ import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
+import { prepareSupportBalanceModel } from "../human-support/prepareSupportBalanceModel";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { prepareFloorCurve } from "./prepareFloorCurve";
 import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
@@ -198,20 +199,12 @@ export function prepareLieDown(
     (rig.skeleton.bones.find((b) => b.bone === "rightFoot")?.constraint ?? Rom.rightFoot)?.flexion?.max ?? 0,
   );
 
-  const profile = rig.segments ?? rig.profile;
+  const balance = prepareSupportBalanceModel(rig);
   function comZ(position: Vector, pelvisPitch: number, pose: IAutoMovieJointPose[],
     frames = solve({ skeleton, root: null, joints: pose })): number {
-    if (!profile?.segments.length) return 0;
-    const compose = Rigid.prepareCompose({ position, rotation: pitch(pelvisPitch) });
-    let mass = 0, z = 0;
-    for (const seg of profile.segments) {
-      const local = rigSite(rig, frames, seg.bone);
-      if (!local || !(seg.mass > 0)) continue;
-      const worldCoM = Rigid.preparePoint(compose(local))(seg.centerOfMass);
-      mass += seg.mass;
-      z += seg.mass * worldCoM.z;
-    }
-    return mass > 0 ? z / mass : 0;
+    if (!balance) return 0;
+    const com = balance.enclosure({ position, rotation: pitch(pelvisPitch) }, frames);
+    return com ? com.center.z : 0;
   }
   function heelRoot(pelvisPitch: number, hipAngle: number, kneeAngle: number, ankleAngle: number): Vector {
     const thighPitch = pelvisPitch - hipAngle;
@@ -232,7 +225,7 @@ export function prepareLieDown(
   const crouch = supine ? prepareFloorCurve((u) => {
     const k = u * kneeCrouch, s = u * shinCrouch, arm = u * crouchArmFlex;
     let lo = 0, hi = Math.max(0, flex - k + s);
-    if (u === 0 || !profile?.segments.length) hi = 0;
+    if (u === 0 || !balance) hi = 0;
     while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
       const mid = (lo + hi) / 2;
       const h = mid + k - s;
@@ -281,7 +274,7 @@ export function prepareLieDown(
     }
   }
   const finalBones = solve({ skeleton, root: null, joints: target });
-  if (supine && !sitting && profile?.segments.length) {
+  if (supine && !sitting && balance) {
     // A nominal right angle can balance the entire body on one vertex.
     // Find the common tangent of the headward and footward solids on
     // opposite sides of the mass centre. Box2D 8c661469c950,

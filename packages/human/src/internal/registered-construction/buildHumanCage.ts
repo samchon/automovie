@@ -23,8 +23,14 @@ export function buildHumanCage(
   lids: readonly IAutoMovieHumanEyelid.IColumns[],
   mouth: IAutoMovieHumanOralAnatomy,
 ): IHumanCage & Pick<IPrepareHumanSkinOptions, "lidMargins"> {
-  const cage: IHumanCage = { vertices: [], faces: [], loops: new Map(), tapes: new Map() };
-  const trunk = humanCageSurface(body, "trunk");
+  const cage: IHumanCage = {
+    vertices: [],
+    faces: [],
+    loops: new Map(),
+    tapes: new Map(),
+    surfaces: new Map(),
+  };
+  const trunk = humanCageSurface(body, "trunk", cage.surfaces);
   // Read named planes from the same loft that supplies the vertices.
   // An arm whose axilla has no separate trunk knot retains its arm landmark.
   const marks = {
@@ -79,7 +85,7 @@ export function buildHumanCage(
     const rim = cage.loops.get(name);
     if (rim) {
       const start = cage.vertices.length;
-      loftHumanCageChest(cage, trunk, humanCageSurface(body, name), rim, ribs);
+      loftHumanCageChest(cage, trunk, humanCageSurface(body, name, cage.surfaces), rim, ribs);
       for (let id = start; id < cage.vertices.length; ++id) {
         rows.push([id]);
         levels.push(cage.vertices[id]!.point[1]);
@@ -109,7 +115,7 @@ export function buildHumanCage(
       ...humanCageTapeSupport(rows, levels, landmarks, y),
     });
   }
-  const pelvis: number[] = branchHumanCage(cage, thighs, true);
+  const pelvis: number[] = branchHumanCage(cage, thighs, true, body.prepared.body!.trunk.views.perineum);
   cage.loops.set("pelvis", pelvis);
   bridgeHumanCagePelvis(cage, ribs.slice(0, seat + 1), pelvis);
   const lidMargins = loftHumanCageHead(cage, body, ribs.at(-1)!, lids, mouth);

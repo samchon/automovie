@@ -13,6 +13,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
@@ -24,6 +25,7 @@ export function fanConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IFanInput,
   count: number,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
+  railPoint?: IPreparedConstructionSkinCut["pointAt"],
 ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan, IAutoMovieGeometryError, null> {
   const stretches: IAutoMovieConstructionSplitBand.IStretch[] =
     input.stretches;
@@ -298,6 +300,7 @@ export function fanConstructionSplitBand(
       "common",
       [],
       trace,
+      railPoint,
     );
   return !made.success
     ? made

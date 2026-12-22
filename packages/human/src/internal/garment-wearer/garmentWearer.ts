@@ -48,8 +48,7 @@ export function garmentWearer(
     skin.restBones.find(({ bone }) => bone === "chest");
   // Native prepared skin is +X anterior and +Z anatomical right. An
   // imported reflection cannot be repaired by rotating a lateral line.
-  if (!hips || !chest || !left || !right || !(left.z < right.z) ||
-      ![left.x, left.y, left.z, right.x, right.y, right.z].every(Number.isFinite))
+  if (!hips || !chest || !left || !right || left.z >= right.z)
     return refuseGarmentWearer("restBones", { left, right }, "Missing or reflected native skin landmarks.");
   const neutral: IAutoMovieGarmentWearer = {
     positions,
@@ -72,7 +71,7 @@ export function garmentWearer(
       )
         return refuseGarmentWearer("poseRevision", revision, "Disposed, stale or unrelated pose.");
       const posed: Float64Array = instance.positions().slice();
-      if (posed.length !== positions.length || !posed.every(Number.isFinite))
+      if (posed.length !== positions.length)
         return refuseGarmentWearer("positions", posed.length, "Invalid posed vertex field.");
       const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
       const pelvis = bones.find(({ bone }) => bone === "hips");

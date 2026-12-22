@@ -34,7 +34,8 @@ export function humanSegments(
     const { bone, parent, origin } = carrier;
     const observation = typeof measured === "number" ? undefined : measured.ordered[index];
     const mass = observation?.massKg ?? estimated?.get(bone);
-    if (mass === undefined || !(mass > 0 && Number.isFinite(mass)))
+    // Detects missing or overflowing carrier mass share.
+    if (mass === undefined || mass <= 0 || mass === Infinity)
       return { success: false, value: null, errors: [humanFinding(
         "human.humanSegments", "unsupported", ["segmentMasses"],
         "a complete mass distribution", `Missing carrier share for ${bone}.`,
@@ -42,9 +43,15 @@ export function humanSegments(
     const inertia: IAutoMovieVector3 = V.scale(properties.inertia, mass / properties.mass);
     const center = V.add(origin, properties.centerOfMass);
     centerOfMass = V.addScaled(centerOfMass, center, mass / total);
-    if (!(inertia.x > 0 && inertia.y > 0 && inertia.z > 0 &&
-          inertia.x + inertia.y >= inertia.z && Number.isFinite(V.length(inertia)) &&
-          Number.isFinite(V.length(centerOfMass))))
+    // Detects invalid or overflowing carrier inertia or centre of mass.
+    if (
+      inertia.x <= 0 ||
+      inertia.y <= 0 ||
+      inertia.z <= 0 ||
+      inertia.x + inertia.y < inertia.z ||
+      V.length(inertia) === Infinity ||
+      V.length(centerOfMass) === Infinity
+    )
       return { success: false, value: null, errors: [humanFinding(
         "human.humanSegments", "range", ["segmentMasses"], "finite mass properties",
         `Unrepresentable centre or inertia for ${bone}.`,

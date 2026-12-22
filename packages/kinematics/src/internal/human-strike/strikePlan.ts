@@ -65,8 +65,11 @@ export function strikePlan(
       "Peak timing, unbound travel and joint presets need separate laws.", path);
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   const { effector } = goal;
-  if (strike.brace !== undefined && (!Number.isFinite(strike.brace.flexion) ||
-      !Number.isFinite(strike.brace.twist) || effector.type !== "hand" ||
+  const validBrace = strike.brace === undefined || (
+    strike.brace.flexion >= -360 && strike.brace.flexion <= 360 &&
+    strike.brace.twist >= -360 && strike.brace.twist <= 360
+  );
+  if (strike.brace !== undefined && (!validBrace || effector.type !== "hand" ||
       !bend || !windup?.target || windup.rotation || !strike.end || outcome.type !== "land"))
     return motionFailure("motion.strike", "conflict", row.action, "a braced hand landing with a pole and return",
       "A braced wrist needs an elbow pole, chamber point and no conflicting rotation.", [...path, "brace"]);
@@ -78,11 +81,11 @@ export function strikePlan(
   const direction: Vector = strike.through ?? { x: 0, y: -1, z: 0 };
   // Drake a09e1934 math/rotation_matrix.h:743-760,965-968 and
   // math/test/rotation_matrix_test.cc:159-177, diagonal of R * R^T.
-  if (!(Math.abs(V.dot(direction, direction) - 1) <= 128 * Number.EPSILON &&
-        speed > 0 && speed < Infinity && follow >= 0 && follow < Infinity &&
-        (feint === undefined || (feint > 0 && feint < 1)) &&
-        (clearance === undefined || (clearance > 0 && clearance < Infinity)) &&
-        (swing === undefined || (effector.type === "held" && Math.abs(swing) < Infinity))))
+  if (Math.abs(V.dot(direction, direction) - 1) > 128 * Number.EPSILON ||
+      speed <= 0 || follow < 0 ||
+      (feint !== undefined && (feint <= 0 || feint >= 1)) ||
+      (clearance !== undefined && clearance <= 0) ||
+      (swing !== undefined && effector.type !== "held"))
     return motionFailure("motion.strike", "range", row.action, "unit direction and valid stroke distances and speed",
       "The strike parameters are outside their domains.", path);
   const times: Map<string, number> = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -94,9 +97,9 @@ export function strikePlan(
   const turn: number | undefined = strike.throughTime === undefined
     ? follow === 0 ? contact : undefined : times.get(strike.throughTime);
   if (start === undefined || contact === undefined || delivery === undefined || turn === undefined ||
-      !(row.entry <= start && start <= delivery && delivery < contact &&
-        (follow === 0 ? turn === contact : turn > contact) &&
-        (strike.end === undefined || (back !== undefined && turn < back))))
+      row.entry > start || start > delivery || delivery >= contact ||
+      (follow === 0 ? turn !== contact : turn <= contact) ||
+      (strike.end !== undefined && (back === undefined || turn >= back)))
     return motionFailure("motion.strike", "timing", row.action, "ordered launch, windup, contact, turn and return",
       "The stroke is missing an instant or lacks time for the declared travel.", path);
   return { success: true, value: {

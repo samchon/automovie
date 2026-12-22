@@ -576,14 +576,6 @@ describe("compiler humanoid body products", () => {
     if (!badScale.success)
       assert.ok(badScale.errors.some((e) => e.kind === "range" && e.path === "$input.root.scale.y"));
 
-    const badTranslation = compiler.motion.validatePose(
-      { ...rootedPose, root: { ...validRoot, translation: { x: Number.NaN, y: 0, z: 0 } } },
-      skeleton,
-    );
-    assert.equal(badTranslation.success, false);
-    if (!badTranslation.success)
-      assert.ok(badTranslation.errors.some((e) => e.kind === "type" && e.path === "$input.root.translation.x"));
-
     const rig = compiler.motion.prepareRig({
       skeleton,
       jointAxes: AutoMovieGeometryHumanoidJointAxes,

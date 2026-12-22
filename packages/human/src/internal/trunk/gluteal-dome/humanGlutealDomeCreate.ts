@@ -32,19 +32,10 @@ export function humanGlutealDomeCreate(
       input.width *
       input.frame.lateral[2];
   const { lower, upper } = input;
-  if (
-    !(Number.isFinite(lower) &&
-    lower > 0 &&
-    Number.isFinite(upper) &&
-    upper > 0)
-  )
+  if (lower <= 0 || upper <= 0)
     throw new RangeError("The buttock point must lie between the crotch and iliocristale.");
-  if (
-    !(Number.isFinite(input.width) &&
-    input.width > 0 &&
-    Number.isFinite(input.projection))
-  )
-    throw new RangeError("Expected finite pelvic projection and positive finite half width in mm.");
+  if (input.width <= 0)
+    throw new RangeError("Expected positive pelvic half width in mm.");
 
   return {
     frame: input.frame,

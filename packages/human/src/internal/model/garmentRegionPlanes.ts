@@ -23,7 +23,6 @@ export function garmentRegionPlanes(
   for (const bound of part.bounds) {
     const value: number = bound.type === "within" ? bound.width :
       "leg" in bound.height ? bound.height.leg : bound.height.torso;
-    if (!Number.isFinite(value)) return null;
     const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
       ...skin, ...points.flatMap((point: IAutoMovieVector3): number[] => [point.x, point.y, point.z]), value, 1,
     ]);

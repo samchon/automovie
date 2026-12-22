@@ -12,9 +12,17 @@ export function refineDelivery(
   cuts: readonly number[],
   sample: (time: number) => readonly Float64Array[] | null,
 ): IAutoMovieExportError | null {
-  const adaptive: IDeliveryTrack[] = tracks.filter((track): boolean => track.channel.interpolation === "sampled");
+  const adaptive: IDeliveryTrack[] = [];
+  const slots: number[] = [];
+  for (let i: number = 0; i < tracks.length; ++i) {
+    const track: IDeliveryTrack = tracks[i]!;
+    if (track.channel.interpolation === "sampled") {
+      adaptive.push(track);
+      slots.push(i);
+    }
+  }
   if (!adaptive.length) return null;
-  const slots: number[] = adaptive.map((track): number => tracks.indexOf(track));
+  const slotCount: number = slots.length;
   const samples: Map<number, number[][]> = new Map();
   function read(slot: number, time: number): number[] | IAutoMovieExportError {
     let rows: number[][] | undefined = samples.get(time);
@@ -22,7 +30,14 @@ export function refineDelivery(
       const frame: readonly Float64Array[] | null = sample(time);
       if (!frame) return deliveryTrackError("capacity", "limits.samples", time, "A complete probe",
         "Unable to retain the source pose.", "Check the source evaluator and its budgets.");
-      rows = slots.map((index: number): number[] => Array.from(frame[index]!));
+      rows = new Array<number[]>(slotCount);
+      for (let s: number = 0; s < slotCount; ++s) {
+        const src: Float64Array = frame[slots[s]!]!;
+        const len: number = src.length;
+        const copy: number[] = new Array<number>(len);
+        for (let k: number = 0; k < len; ++k) copy[k] = src[k]!;
+        rows[s] = copy;
+      }
       samples.set(time, rows);
     }
     return rows[slot]!;
@@ -37,7 +52,8 @@ export function refineDelivery(
     splits.set(left, ends);
     extended = true;
   }
-  for (const [slot, track] of adaptive.entries()) {
+  for (let slot: number = 0; slot < adaptive.length; ++slot) {
+    const track: IDeliveryTrack = adaptive[slot]!;
     const error: IAutoMovieExportError | null = refineDeliveryTrack(track, start, track.tolerance!,
       (time: number) => read(slot, time), name, adaptive.length > 1 ? split : undefined, undefined,
       track.keys.size < cuts.length ? cuts : undefined);

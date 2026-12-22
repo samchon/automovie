@@ -312,12 +312,23 @@ function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
     bakeCache.take("sources", composition, SCENE_FPS * 2),
     "a take produced at another frame rate cannot supply a verdict",
   );
+  const { seed, ...rest } = composition;
+  assert.equal(
+    bakeCache.take("sources", { ...rest, seed }, SCENE_FPS),
+    bakeCache.take("sources", { seed, ...rest }, SCENE_FPS),
+    "canonical take keys are independent of object property insertion order",
+  );
   const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([
     scenes[0]!.id,
   ])[0]!;
   assert.notEqual(
     bakeCache.check("take", "checks", take),
     bakeCache.check("take", "checks", { ...take, index: 1 }),
+  );
+  assert.notEqual(
+    bakeCache.check("take", "checks", { ...take, index: 0 }),
+    bakeCache.check("take", "checks", { ...take, index: -0 }),
+    "canonical check keys distinguish signed zero",
   );
 }
 
@@ -334,7 +345,7 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
   );
   assert.deepEqual(crabWalk?.composition.performers[0]?.actions, [
     { name: "stand", params: { hold: MotionUsage.OPENING } },
-    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 } } },
+    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 } },
   ]);
   const paired: MotionUsage.ITrial | null = MotionUsage.trial(
     "assistedTransferBody",

@@ -34,6 +34,8 @@ export interface IGoalTrack {
   pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
     pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;
   };
+  /** When true, `pickup` owns its left limit at `end` (e.g., joint-space carry closure). */
+  readonly keepPickupEnd?: boolean;
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
   /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
@@ -50,6 +52,10 @@ export interface IGoalTrack {
   readonly limb: AutoMovieHumanLimb;
   readonly start: number;
   readonly end: number;
+  /** Optional base performer reader enabling preparation-time curve solving (G6 M4/M6/R). */
+  base?(instant: Reader.IInstant): Reader.ISubject | undefined;
+  /** Optional decisive film seconds within [start, end] for preparation-time key solving. */
+  readonly decisive?: readonly number[];
   /** Check material constraints after all simultaneous limb fits. */
   checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(

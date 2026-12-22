@@ -1,6 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 import { ArchetypeRegistry } from "./ArchetypeRegistry";
@@ -73,5 +74,22 @@ describe("ArchetypeRegistry", (): void => {
     assert.equal(missing.success, false, "construct without reference must still refuse missing required dimensions");
     const built = ArchetypeRegistry.construct(book, book.reference as Record<string, unknown>);
     assert.equal(built.success, true);
+  });
+
+  test("declare builds a validated model declaration without invoking compiler.model", (): void => {
+    const modelSpy = vi.spyOn(AutoMovieCompiler.prototype, "model", "get");
+    try {
+      const declaration = ArchetypeRegistry.declare("createBroom", {
+        width: 0.3,
+        length: 1.4,
+        shaftDiameter: 0.024,
+        mass: 0.7,
+      });
+      assert.equal(declaration.type, "model");
+      assert.equal(declaration.draw.unseeded, "midpoint");
+      assert.equal(modelSpy.mock.calls.length, 0, "declare must not spin up a compiler session");
+    } finally {
+      modelSpy.mockRestore();
+    }
   });
 });

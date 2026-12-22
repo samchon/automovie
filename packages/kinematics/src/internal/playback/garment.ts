@@ -16,12 +16,14 @@ export function garment(input: Motion.IGarment): ReturnType<Motion["garment"]> {
       "The recorded topology cannot be projected onto its physical particles.", ["topology"]);
   if (!samples.length) return motionFailure("motion.garment", "range", subject, "one or more frames",
     "The garment has no retained states.", ["samples"]);
-  for (const [i, row] of samples.entries())
+  for (let i = 0; i < samples.length; ++i) {
+    const row = samples[i]!;
     if (!Number.isFinite(row.time) || (i && (row.time <= samples[i - 1]!.time ||
         !Number.isFinite(row.time - samples[i - 1]!.time))) ||
         row.positions.length !== masses.length * 3 || !row.positions.every(Number.isFinite))
       return motionFailure("motion.garment", "range", subject, "strictly increasing complete particle samples",
         "A sample is out of order or lacks a finite position.", ["samples", i]);
+  }
   const draw = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry({ ...topology, id: subject });
   const start = samples[0]!.time;
   const end = samples[samples.length - 1]!.time;
@@ -34,10 +36,15 @@ export function garment(input: Motion.IGarment): ReturnType<Motion["garment"]> {
       const a = samples[step]!;
       const b = samples[step + 1];
       let positions: number[];
-      if (!b || time === a.time) positions = [...a.positions];
+      if (!b || time === a.time) positions = a.positions.slice();
       else {
         const u = (time - a.time) / (b.time - a.time);
-        positions = a.positions.map((x, i) => (1 - u) * x + u * b.positions[i]!);
+        const oneMinusU = 1 - u;
+        const srcA = a.positions;
+        const srcB = b.positions;
+        const len = srcA.length;
+        positions = new Array<number>(len);
+        for (let i = 0; i < len; ++i) positions[i] = oneMinusU * srcA[i]! + u * srcB[i]!;
       }
       return { time, support: a.support, surface: draw({ step, positions }) };
     },

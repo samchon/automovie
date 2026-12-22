@@ -10,15 +10,23 @@ export function playback(
 ): ReturnType<IAutoMovieCompilerFilm["playback"]> {
   const [start, end] = clock.interval;
   const grid: IPreparedFrameClock | null = clock.grid && prepareFrameClock(clock.grid.rate);
-  if (!(Number.isFinite(start) && Number.isFinite(end) && start < end &&
-    Number.isFinite(end - start) && clock.second >= start && clock.second <= end &&
-    (clock.placed === undefined || (clock.placed >= start && clock.placed <= clock.second)) &&
-    clock.rate > 0 && Number.isFinite(clock.rate) && elapsed >= 0 && Number.isFinite(elapsed)) ||
-    (clock.grid && (!grid || !Number.isFinite(clock.grid.origin))))
+  const span: number = end - start;
+  // Detect overflow of the transport span subtraction.
+  if (
+    start >= end ||
+    span === Infinity ||
+    clock.second < start ||
+    clock.second > end ||
+    (clock.placed !== undefined && (clock.placed < start || clock.placed > clock.second)) ||
+    clock.rate <= 0 ||
+    elapsed < 0 ||
+    (clock.grid && !grid)
+  )
     return refuse("film.playback", "clock", ["clock"], clock, "A bounded clock with a positive rate",
       "The transport cannot advance on this interval.", "Check interval, cursor, grid and elapsed seconds.");
   const reached: number = clock.second + (clock.playing ? elapsed * clock.rate : 0);
-  if (!Number.isFinite(reached))
+  // Detect overflow of the scaled transport advance.
+  if (Math.abs(reached) === Infinity)
     return refuse("film.playback", "clock", ["elapsedWallSeconds"], elapsed, "Finite transport time",
       "Scaled time overflowed.", "Use a shorter wall interval.");
   if (reached >= end && (clock.mode === "once" || !clock.playing))

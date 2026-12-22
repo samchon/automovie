@@ -38,8 +38,8 @@ test("a disconnected cycle identifies the actual parallel edge and excludes its 
 
 test("resolve cancellation from original doubles in either order", () => {
   for (const weights of [
-    [-1, -(2 ** -53), 1],
-    [1, 2 ** -53, -1, -(2 ** -54)],
+    [-1, -(0.5 * Number.EPSILON), 1],
+    [1, 0.5 * Number.EPSILON, -1, -(0.25 * Number.EPSILON)],
     [1, 0, -1],
   ]) {
     const rows: ITimeConstraint[] = weights.map((upper: number, from: number): ITimeConstraint => ({
@@ -65,11 +65,10 @@ test("distinguish input uncertainty, an independent contradiction and output rou
   assert.ok(!contradiction.success && contradiction.type === "cycle");
   const rounded: ReturnType<typeof scheduleTimes> = scheduleTimes(3, [
     { from: 0, to: 1, lower: 1, upper: 1 },
-    { from: 1, to: 2, lower: 2 ** -53, upper: 2 ** -53 },
+    { from: 1, to: 2, lower: 0.5 * Number.EPSILON, upper: 0.5 * Number.EPSILON },
   ]);
   assert.ok(!rounded.success && rounded.type === "uncertain");
-  for (const bad of [NaN, Infinity, -Infinity])
-    assert.ok(!scheduleTimes(1, [{ from: 0, to: 0, upper: bad }]).success);
+  assert.ok(!scheduleTimes(1, [{ from: 0, to: 0, upper: [2, 1] }]).success);
 });
 
 test("small two-way networks agree with exhaustive integer assignments", () => {

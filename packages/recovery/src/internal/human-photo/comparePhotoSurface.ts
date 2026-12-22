@@ -35,7 +35,8 @@ export function comparePhotoSurface(
   if (!indices.length || indices.length % 3 !== 0)
     return invalid("indices.length", indices.length);
   for (let i = 0; i < positions.length; ++i) {
-    if (!Number.isFinite(positions[i]! * 1000))
+    // Detects arithmetic overflow when converting metres to millimetres.
+    if (Math.abs(positions[i]! * 1000) === Infinity)
       return invalid(`positions[${i}]`, mesh.positions[i]!);
   }
   const { coordinates, owners } = mesh;
@@ -56,8 +57,8 @@ export function comparePhotoSurface(
     crown = Math.max(crown, y);
   }
   const stature = (crown - floor) * 1000;
-  if (!(stature > 0 &&
-    Number.isFinite(stature)))
+  // Detects arithmetic overflow in converted mesh stature.
+  if (stature <= 0 || stature === Infinity)
     return invalid("positions", stature);
   return compare(AutoMovieGeometryMeshExtract.prepareUpright(mesh, (owner) =>
     owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner)));
@@ -66,8 +67,8 @@ export function comparePhotoSurface(
     body: AutoMovieGeometryMeshExtract.IUpright,
   ): ReturnType<typeof comparePhotoMarks> {
     const stature = body.crown - body.floor;
-    if (!(stature > 0 &&
-      Number.isFinite(stature)))
+    // Detects arithmetic overflow in upright mesh stature.
+    if (stature <= 0 || stature === Infinity)
       return invalid("positions", stature);
     const whole = new Map<number, IAutoMovieMeshSectionCut["extremes"]>();
     const torso = new Map<number, IAutoMovieMeshSectionCut["extremes"]>();

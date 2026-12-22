@@ -32,13 +32,14 @@ export function foliageForm(
   const failure = formCapacityFailure(count * copies * vertices, count * copies * triangles * 3,
     { vertices: 0xffffffff, indices: 0xffffffff });
   if (failure) throw new FormFailure("model.foliage", failure.errors);
-  if (!(Number.isInteger(count) && Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff &&
-    (vary?.tone ?? 0) >= 0 && (vary?.tone ?? 0) <= 1 && (vary?.size ?? 0) >= 0 && (vary?.size ?? 0) < 1 &&
-    (vary?.bend ?? 0) >= 0 && (vary?.turn ?? 0) >= 0 && (vary?.pitch ?? 0) >= 0 &&
-    (shade === undefined || (shade.cell > 0 && shade.cell ** 2 > 0 && Number.isFinite(shade.cell ** 2)))))
+  // Own shade cell squaring `shade.cell ** 2` can overflow binary64.
+  if (!Number.isInteger(count) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+    (vary?.tone ?? 0) < 0 || (vary?.tone ?? 0) > 1 || (vary?.size ?? 0) < 0 || (vary?.size ?? 0) >= 1 ||
+    (vary?.bend ?? 0) < 0 || (vary?.turn ?? 0) < 0 || (vary?.pitch ?? 0) < 0 ||
+    (shade !== undefined && (shade.cell <= 0 || shade.cell ** 2 <= 0 || shade.cell ** 2 === Infinity)))
     throw new RangeError("Invalid foliage count, seed, variation or shade cell");
-  if (stem && !(stem.length > 0 && stem.radius > 0 && (stem.tip ?? stem.radius) > 0 && stem.stiffness > 0 &&
-    stem.density > 0 && stem.damping > 0 && stem.damping < 1))
+  if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ?? stem.radius) <= 0 || stem.stiffness <= 0 ||
+    stem.density <= 0 || stem.damping <= 0 || stem.damping >= 1))
     throw new RangeError("Invalid blade stem");
   const profile = buildProfile();
   const random = createRandom(deriveSeed(String(seed), "foliage", id));
@@ -111,7 +112,7 @@ export function foliageForm(
         const c = p(indices[k + 2]!);
         projected += Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
       }
-      const key = JSON.stringify([Math.floor(x / vertices / shade.cell), Math.floor(z / vertices / shade.cell)]);
+      const key = `${Math.floor(x / vertices / shade.cell)},${Math.floor(z / vertices / shade.cell)}`;
       let column = cells.get(key);
       if (!column) cells.set(key, column = []);
       column.push({ i, height: y / vertices, projected });

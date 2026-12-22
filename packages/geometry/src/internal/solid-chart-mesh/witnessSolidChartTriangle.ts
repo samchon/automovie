@@ -10,14 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
-
 import { solidChartCrosses } from "./solidChartCrosses";
-import { solidChartImages } from "./solidChartImages";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-const isOnSolidChartSegment = AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
+const isOnSolidChartSegment =
+  AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
-const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+const orientSolidChart =
+  AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 export function witnessSolidChartTriangle(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -32,7 +32,10 @@ export function witnessSolidChartTriangle(
     edge.b,
   );
   if (a === undefined || stored === undefined)
-    return refuseGeometry("mesh", "probe edge has an unavailable original endpoint");
+    return refuseGeometry(
+      "mesh",
+      "probe edge has an unavailable original endpoint",
+    );
   const stride: number = period ?? 0;
   const b: Readonly<AutoMovieVector2Tuple> = [
     stored[0],
@@ -55,6 +58,9 @@ export function witnessSolidChartTriangle(
   // Only phase needs lifting. Keep boundary equality for the exact signs.
   const left: number = Math.min(a[0], b[0], probe[0]);
   const right: number = Math.max(a[0], b[0], probe[0]);
+  const liftedScratch: AutoMovieVector2Tuple = [0, 0];
+  const cScratch: AutoMovieVector2Tuple = [0, 0];
+  const dScratch: AutoMovieVector2Tuple = [0, 0];
   if (index !== undefined) {
     const vertexCount: number = index.vertexCount;
     const vertexIds: Int32Array = index.vertexIds;
@@ -65,9 +71,10 @@ export function witnessSolidChartTriangle(
       const id: number = vertexIds[i]!;
       const pu: number = vertexU[i]!;
       const pv: number = vertexV[i]!;
-      const shifts: number[] = solidChartImages(pv, middle, period);
-      for (let s: number = 0; s < shifts.length; ++s) {
-        const lift: number = shifts[s]!;
+      const shiftStart: number =
+        period === undefined ? 0 : Math.round((middle - pv) / period) - 2;
+      const shiftEnd: number = period === undefined ? 0 : shiftStart + 4;
+      for (let lift: number = shiftStart; lift <= shiftEnd; ++lift) {
         if (
           (id === edge.a && lift === 0) ||
           (id === edge.b && lift === edge.turn)
@@ -75,11 +82,12 @@ export function witnessSolidChartTriangle(
           continue;
         const y: number = pv + lift * stride;
         if (y < minimum || y > maximum) continue;
-        const lifted: Readonly<AutoMovieVector2Tuple> = [pu, y];
+        liftedScratch[0] = pu;
+        liftedScratch[1] = y;
         if (
-          orientSolidChart(first, second, lifted) >= 0 &&
-          orientSolidChart(second, probe, lifted) >= 0 &&
-          orientSolidChart(probe, first, lifted) >= 0
+          orientSolidChart(first, second, liftedScratch) >= 0 &&
+          orientSolidChart(second, probe, liftedScratch) >= 0 &&
+          orientSolidChart(probe, first, liftedScratch) >= 0
         )
           return { success: true, value: false };
       }
@@ -112,19 +120,22 @@ export function witnessSolidChartTriangle(
         const turn: number = edgeTurn[i]!;
         const end: number = dy0 + turn * stride;
         const centre: number = c0y === end ? c0y : c0y / 2 + end / 2;
-        const shifts: number[] = solidChartImages(centre, middle, period);
-        for (let s: number = 0; s < shifts.length; ++s) {
-          const lift: number = shifts[s]!;
+        const shiftStart: number =
+          period === undefined ? 0 : Math.round((middle - centre) / period) - 2;
+        const shiftEnd: number = period === undefined ? 0 : shiftStart + 4;
+        for (let lift: number = shiftStart; lift <= shiftEnd; ++lift) {
           const cy: number = c0y + lift * stride;
           const dy: number = lift === 0 ? end : dy0 + (lift + turn) * stride;
           if ((cy < minimum && dy < minimum) || (cy > maximum && dy > maximum))
             continue;
-          const c: Readonly<AutoMovieVector2Tuple> = [c0x, cy];
-          const d: Readonly<AutoMovieVector2Tuple> = [dx, dy];
+          cScratch[0] = c0x;
+          cScratch[1] = cy;
+          dScratch[0] = dx;
+          dScratch[1] = dy;
           if (
-            solidChartCrosses(a, probe, c, d) ||
-            solidChartCrosses(b, probe, c, d) ||
-            isOnSolidChartSegment(c, d, probe)
+            solidChartCrosses(a, probe, cScratch, dScratch) ||
+            solidChartCrosses(b, probe, cScratch, dScratch) ||
+            isOnSolidChartSegment(cScratch, dScratch, probe)
           )
             return { success: true, value: false };
         }
@@ -148,8 +159,10 @@ export function witnessSolidChartTriangle(
   }
   for (const id of incident) {
     const point: Readonly<AutoMovieVector2Tuple> = vertices.get(id)!;
-    const shifts: number[] = solidChartImages(point[1], middle, period);
-    for (const lift of shifts) {
+    const shiftStart: number =
+      period === undefined ? 0 : Math.round((middle - point[1]) / period) - 2;
+    const shiftEnd: number = period === undefined ? 0 : shiftStart + 4;
+    for (let lift: number = shiftStart; lift <= shiftEnd; ++lift) {
       if (
         (id === edge.a && lift === 0) ||
         (id === edge.b && lift === edge.turn)
@@ -157,11 +170,12 @@ export function witnessSolidChartTriangle(
         continue;
       const y: number = point[1] + lift * stride;
       if (y < minimum || y > maximum) continue;
-      const lifted: Readonly<AutoMovieVector2Tuple> = [point[0], y];
+      liftedScratch[0] = point[0];
+      liftedScratch[1] = y;
       if (
-        orientSolidChart(first, second, lifted) >= 0 &&
-        orientSolidChart(second, probe, lifted) >= 0 &&
-        orientSolidChart(probe, first, lifted) >= 0
+        orientSolidChart(first, second, liftedScratch) >= 0 &&
+        orientSolidChart(second, probe, liftedScratch) >= 0 &&
+        orientSolidChart(probe, first, liftedScratch) >= 0
       )
         return { success: true, value: false };
     }
@@ -174,32 +188,34 @@ export function witnessSolidChartTriangle(
       boundary.b,
     );
     if (c0 === undefined || storedD === undefined)
-      return refuseGeometry("mesh", "probe constraint has an unavailable original endpoint");
+      return refuseGeometry(
+        "mesh",
+        "probe constraint has an unavailable original endpoint",
+      );
     if (
-      (c0[0] < left &&
-      storedD[0] < left) ||
-      (c0[0] > right &&
-      storedD[0] > right)
+      (c0[0] < left && storedD[0] < left) ||
+      (c0[0] > right && storedD[0] > right)
     )
       continue;
     const end: number = storedD[1] + boundary.turn * stride;
     const centre: number = c0[1] === end ? c0[1] : c0[1] / 2 + end / 2;
-    const shifts: number[] = solidChartImages(centre, middle, period);
-    for (const lift of shifts) {
+    const shiftStart: number =
+      period === undefined ? 0 : Math.round((middle - centre) / period) - 2;
+    const shiftEnd: number = period === undefined ? 0 : shiftStart + 4;
+    for (let lift: number = shiftStart; lift <= shiftEnd; ++lift) {
       const cy: number = c0[1] + lift * stride;
-      const dy: number = lift === 0
-        ? end
-        : storedD[1] + (lift + boundary.turn) * stride;
-      if ((cy < minimum &&
-        dy < minimum) || (cy > maximum &&
-        dy > maximum))
+      const dy: number =
+        lift === 0 ? end : storedD[1] + (lift + boundary.turn) * stride;
+      if ((cy < minimum && dy < minimum) || (cy > maximum && dy > maximum))
         continue;
-      const c: Readonly<AutoMovieVector2Tuple> = [c0[0], cy];
-      const d: Readonly<AutoMovieVector2Tuple> = [storedD[0], dy];
+      cScratch[0] = c0[0];
+      cScratch[1] = cy;
+      dScratch[0] = storedD[0];
+      dScratch[1] = dy;
       if (
-        solidChartCrosses(a, probe, c, d) ||
-        solidChartCrosses(b, probe, c, d) ||
-        isOnSolidChartSegment(c, d, probe)
+        solidChartCrosses(a, probe, cScratch, dScratch) ||
+        solidChartCrosses(b, probe, cScratch, dScratch) ||
+        isOnSolidChartSegment(cScratch, dScratch, probe)
       )
         return { success: true, value: false };
     }

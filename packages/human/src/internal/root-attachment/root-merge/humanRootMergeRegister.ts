@@ -58,11 +58,17 @@ export function humanRootMergeRegister(
     const frame: IAutoMovieLoftSectionFrame = frames.get(knot)!;
     function target(direction: AutoMovieVector3Tuple): number {
       const skin: number | null = cast(frame.origin, direction);
-      const reach: number = skin === null ? NaN : skin + proud;
-      if (!(Number.isFinite(reach) && reach > 0))
+      if (skin === null)
         throw new Error(
           `root merge: ${child.name} knot ${knot} side ${side}${arc ? " arc" : ""} ` +
-          (skin === null ? `misses ${parent.name}` : `has invalid reach ${reach} mm against ${parent.name}`),
+          `misses ${parent.name}`,
+        );
+      const reach: number = skin + proud;
+      // Detects arithmetic overflow in the summed root-merge reach.
+      if (reach <= 0 || reach === Infinity)
+        throw new Error(
+          `root merge: ${child.name} knot ${knot} side ${side}${arc ? " arc" : ""} ` +
+          `has invalid reach ${reach} mm against ${parent.name}`,
         );
       return reach;
     }

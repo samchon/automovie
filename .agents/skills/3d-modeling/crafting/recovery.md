@@ -21,7 +21,7 @@ Extract observations algorithmically and fit compact coefficients that preserve 
 
 ## Rounded volumes
 
-<!-- @reference AutoMovieRecoveryObservation.observeMetaballs and metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and compareMetaballs. -->
+<!-- @reference AutoMovieRecoveryObservation.observeMetaballs, AutoMovieRecoveryObservation.metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and AutoMovieRecoveryReconstruction.compareMetaballs. -->
 
 Fit [metaballs](construction.md#metaballs) with `AutoMovieRecoveryObservation.observeMetaballs` when a closed prop needs local volume edits. Supply one consistently oriented shell per component ID in the same registered millimetre frame. Treat the fitted balls as one possible decomposition. Their IDs do not identify functional controls.
 
@@ -29,7 +29,7 @@ Inspect fit termination and unresolved IDs before saving the artifact as JSON. R
 
 Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay.
 
-For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `prepareInput` and `observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
+For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `AutoMovieRecoveryObservation.prepareInput` and `AutoMovieRecoveryObservation.observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
 
 ## Independent generation
 

@@ -60,8 +60,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest {
         return bind(run.extend(local));
       },
+      observe: run.observe,
       run,
     };
+    run.setOwner(view);
     database.store.handles.add(view);
     return view;
   }

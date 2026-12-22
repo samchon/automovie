@@ -4,6 +4,9 @@ import type { ISkeletonTrackPlayback } from "./ISkeletonTrackPlayback";
 import { preparePlaybackPlants } from "./preparePlaybackPlants";
 import { resolvePlaybackJointManifold } from "./resolvePlaybackJointManifold";
 
+/** Sentinel value in flat `Float64Array` buffers selecting world-arc SLERP fallback. */
+const FALLBACK_SENTINEL: number = Infinity;
+
 /**
  * Default off-manifold tolerance (`|2(cd - ab)|` for 2-DOF, `2*hypot(b, c)`
  * for 1-DOF, `2*hypot(a, b, c)` for 0-DOF) accepted as quantized zero
@@ -155,13 +158,13 @@ export function prepareSkeletonTrackPlayback(
   // Per joint per frame: [dx, dy, dz, qx, qy, qz, qw, outgoingHalfAngle].
   const stride: number = size * 8;
   const keys: Float64Array = new Float64Array(count * stride);
-  // Per constrained joint per frame: [phi, tau, dPhi, dTau]. `dPhi` is NaN when fallback applies.
+  // Per constrained joint per frame: [phi, tau, dPhi, dTau]. `dPhi` is `FALLBACK_SENTINEL` when fallback applies.
   const hingeStride: number = constrainedCount * 4;
   const hinges: Float64Array | undefined =
     constrainedCount > 0 ? new Float64Array(count * hingeStride) : undefined;
   // Only descendants of manifold joints can inherit a non-world arc.
-  // Store their local quaternion and signed outgoing half-angle. A NaN
-  // angle selects the original world arc for a moving joint.
+  // Store their local quaternion and signed outgoing half-angle. `FALLBACK_SENTINEL`
+  // selects the original world arc for a moving joint.
   const localSlot = new Int32Array(size).fill(-1);
   let localCount = 0;
   for (const { index, parent, manifold } of sorted) {
@@ -266,16 +269,16 @@ export function prepareSkeletonTrackPlayback(
             hinges[h + 1] = 0;
           }
         } else {
-          hinges[h] = Number.NaN;
-          hinges[h + 1] = Number.NaN;
+          hinges[h] = FALLBACK_SENTINEL;
+          hinges[h + 1] = FALLBACK_SENTINEL;
         }
-        hinges[h + 2] = Number.NaN;
+        hinges[h + 2] = FALLBACK_SENTINEL;
         hinges[h + 3] = 0;
         if (f > 0) {
           const prevH: number = h - hingeStride;
           const prevPhi: number = hinges[prevH]!;
           const curPhi: number = hinges[h]!;
-          if (Number.isFinite(prevPhi) && Number.isFinite(curPhi)) {
+          if (prevPhi !== FALLBACK_SENTINEL && curPhi !== FALLBACK_SENTINEL) {
             hinges[prevH + 2] = wrapRadians(curPhi - prevPhi);
             hinges[prevH + 3] = manifold.dof === 2 ? wrapRadians(hinges[h + 1]! - hinges[prevH + 1]!) : 0;
           }
@@ -283,7 +286,7 @@ export function prepareSkeletonTrackPlayback(
       } else if (localSlot[index]! >= 0) {
         const at = f * localStride + localSlot[index]! * 5;
         multiplyQuatInto(invPx, invPy, invPz, invPw, qx, qy, qz, qw, locals, at);
-        locals[at + 4] = NaN;
+        locals[at + 4] = FALLBACK_SENTINEL;
         if (f === 0) continue;
         const prev = at - localStride;
         const dot = locals[prev]! * locals[at]! + locals[prev + 1]! * locals[at + 1]! +
@@ -334,7 +337,7 @@ export function prepareSkeletonTrackPlayback(
       if (manifold !== null && hinges !== undefined && parent >= 0) {
         const h: number = hingeBase + slot * 4;
         const dPhi: number = hinges[h + 2]!;
-        if (Number.isFinite(dPhi)) {
+        if (dPhi !== FALLBACK_SENTINEL) {
           const pr: number = parent * 4;
           composeManifoldWorld(
             outRot[pr]!, outRot[pr + 1]!, outRot[pr + 2]!, outRot[pr + 3]!,
@@ -348,7 +351,7 @@ export function prepareSkeletonTrackPlayback(
       }
 
       const loc = f * localStride + localSlot[index]! * 5;
-      const local = localSlot[index]! >= 0 && Number.isFinite(locals[loc + 4]);
+      const local = localSlot[index]! >= 0 && locals[loc + 4] !== FALLBACK_SENTINEL;
       const source = local ? locals : keys;
       const start = local ? loc : a + 3;
       const end = local ? loc + localStride : b + 3;
@@ -399,7 +402,7 @@ export function prepareSkeletonTrackPlayback(
       if (manifold !== null && slot >= 0) {
         const h: number = hingeBase + slot * 4;
         const phi: number = hinges[h]!;
-        if (!Number.isFinite(phi)) {
+        if (phi === FALLBACK_SENTINEL) {
           snapped[index] = 0;
           continue;
         }
@@ -415,7 +418,7 @@ export function prepareSkeletonTrackPlayback(
         snapped[index] = 1;
       } else if (localSlot[index]! >= 0 && snapped[parent] === 1) {
         const loc = f * localStride + localSlot[index]! * 5;
-        if (Number.isFinite(locals[loc + 4]) || (f > 0 && Number.isFinite(locals[loc - localStride + 4]))) {
+        if (locals[loc + 4] !== FALLBACK_SENTINEL || (f > 0 && locals[loc - localStride + 4] !== FALLBACK_SENTINEL)) {
           const pr = parent * 4;
           multiplyQuatInto(
             rotations[pr]!, rotations[pr + 1]!, rotations[pr + 2]!, rotations[pr + 3]!,
@@ -441,7 +444,7 @@ export function prepareSkeletonTrackPlayback(
       if (manifold !== null && hinges !== undefined && parent >= 0) {
         const h: number = hingeBase + slot * 4;
         const dPhi: number = hinges[h + 2]!;
-        if (Number.isFinite(dPhi)) {
+        if (dPhi !== FALLBACK_SENTINEL) {
           const parentTurn: number = turns[parent]!;
           const absPhi: number = Math.abs(dPhi);
           const absTau: number = Math.abs(hinges[h + 3]!);
@@ -450,7 +453,7 @@ export function prepareSkeletonTrackPlayback(
           turns[index] = Math.sqrt(omega * omega + alpha);
         } else turns[index] = 2 * Math.abs(keys[f * stride + index * 8 + 7]!);
       } else if (localSlot[index]! >= 0 &&
-          Number.isFinite(locals[f * localStride + localSlot[index]! * 5 + 4])) {
+          locals[f * localStride + localSlot[index]! * 5 + 4] !== FALLBACK_SENTINEL) {
         const relative = 2 * Math.abs(locals[f * localStride + localSlot[index]! * 5 + 4]!);
         const inherited = turns[parent]!;
         turns[index] = Math.sqrt((inherited + relative) ** 2 + inherited * relative);

@@ -7,14 +7,12 @@ export function boxDistance2(
   a: Pick<IAutoMovieMeshQueryHierarchy.IEntry, "low" | "high">,
   b: Pick<IAutoMovieMeshQueryHierarchy.IEntry, "low" | "high">,
 ): number {
-  let total: number = 0;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const apart: number = Math.max(
-      0,
-      a.low[axis]! - b.high[axis]!,
-      b.low[axis]! - a.high[axis]!,
-    );
-    total += apart * apart;
-  }
-  return total;
+  const al: readonly number[] = a.low;
+  const ah: readonly number[] = a.high;
+  const bl: readonly number[] = b.low;
+  const bh: readonly number[] = b.high;
+  const d0: number = Math.max(0, al[0]! - bh[0]!, bl[0]! - ah[0]!);
+  const d1: number = Math.max(0, al[1]! - bh[1]!, bl[1]! - ah[1]!);
+  const d2: number = Math.max(0, al[2]! - bh[2]!, bl[2]! - ah[2]!);
+  return 0 + d0 * d0 + d1 * d1 + d2 * d2;
 }

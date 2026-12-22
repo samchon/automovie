@@ -61,13 +61,20 @@ export function calibrateRecoveryPhotoBoards(
     .every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
     return refuse("$input.budget", "Calibration needs positive safe integer dimensions and work limits.");
   if (
-    ![policy.supportPx, policy.lossPx, policy.tolerancePx, policy.gradientPx]
-      .every((v: number): boolean => v > 0 && Number.isFinite(v)) ||
-    !(policy.minimumRatio > 0 && policy.minimumRatio < 1) ||
-    !(policy.maximumNullRatio >= 0 && policy.maximumNullRatio < 1) ||
-    !(policy.minimumSupport > 0 && policy.minimumSupport <= 1) ||
+    policy.supportPx <= 0 ||
+    policy.lossPx <= 0 ||
+    policy.tolerancePx <= 0 ||
+    policy.gradientPx <= 0 ||
+    policy.minimumRatio <= 0 ||
+    policy.minimumRatio >= 1 ||
+    policy.maximumNullRatio < 0 ||
+    policy.maximumNullRatio >= 1 ||
+    policy.minimumSupport <= 0 ||
+    policy.minimumSupport > 1 ||
     !Number.isInteger(policy.seed) || policy.seed < 0 || policy.seed > 0xffffffff ||
-    !(policy.lossPx ** 2 > 0 && Number.isFinite(policy.lossPx ** 2))
+    // Detects overflow or underflow of this operation's squared loss scale.
+    policy.lossPx * policy.lossPx <= 0 ||
+    policy.lossPx * policy.lossPx === Infinity
   )
     return refuse("$input.policy", "Invalid calibration precision, sampling or loss policy.");
   let observations: number = 0;
@@ -97,12 +104,11 @@ export function calibrateRecoveryPhotoBoards(
         if (sites.has(key))
           return refuse(path, "A corner appears twice within the capture.");
         sites.add(key);
-        if (!site.every(Number.isFinite) ||
-            !(pixel[0] >= -0.5 &&
-              pixel[0] < width - 0.5 &&
-              pixel[1] >= -0.5 &&
-              pixel[1] < height - 0.5))
-          return refuse(path, "Board sites must be finite and pixels must lie inside the image.");
+        if (pixel[0] < -0.5 ||
+            pixel[0] >= width - 0.5 ||
+            pixel[1] < -0.5 ||
+            pixel[1] >= height - 0.5)
+          return refuse(path, "Board pixels must lie inside the image.");
       }
   }
   if (trainingCount < 3 || trainingCount === boards.length)
@@ -141,14 +147,17 @@ export function calibrateRecoveryPhotoBoards(
     ): IAutoMovieRecoveryMapPose {
       return seedRecoveryBoardPose(view, lens, budget.maxSingularSweeps);
     }
-    const fitted: IRecoveryPhotoBoardSolution =
+    const fittedResult: ReturnType<typeof refineRecoveryPhotoBoards> =
       refineRecoveryPhotoBoards(
         { lens, poses: training.map(initialize) },
         training,
         true,
         policy,
         budget,
+        path,
       );
+    if (!fittedResult.success) return fittedResult;
+    const fitted: IRecoveryPhotoBoardSolution = fittedResult.value;
     let anchorErrorPx: number = fitted.maximumErrorPx;
     let heldOutErrorPx: number = 0;
     let radius: number = fitted.radius;
@@ -156,18 +165,22 @@ export function calibrateRecoveryPhotoBoards(
       const heldOut: readonly IRecoveryPhotoCorner[] | null = boards[i]!.heldOut;
       if (heldOut === null) continue;
       path = `$input.boards[${i}]`;
-      const validation: IRecoveryPhotoBoardSolution = refineRecoveryPhotoBoards(
-        {
-          lens: fitted.lens,
-          poses: [
-            seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps),
-          ],
-        },
-        [fit],
-        false,
-        policy,
-        budget,
-      );
+      const validationResult: ReturnType<typeof refineRecoveryPhotoBoards> =
+        refineRecoveryPhotoBoards(
+          {
+            lens: fitted.lens,
+            poses: [
+              seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps),
+            ],
+          },
+          [fit],
+          false,
+          policy,
+          budget,
+          path,
+        );
+      if (!validationResult.success) return validationResult;
+      const validation: IRecoveryPhotoBoardSolution = validationResult.value;
       anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
       radius = Math.max(radius, validation.radius);
       for (const corner of heldOut) {
@@ -175,8 +188,8 @@ export function calibrateRecoveryPhotoBoards(
           ...corner.site,
           0,
         ]).camera;
-        if (!(Number.isFinite(z) &&
-          z > 0))
+        // Detects overflow of this operation's own camera transform.
+        if (z <= 0 || z === Infinity)
           return refuse(path, "A validation corner has invalid depth.");
         const u: number = x / z;
         const v: number = y / z;
@@ -185,7 +198,8 @@ export function calibrateRecoveryPhotoBoards(
           px - corner.pixel[0],
           py - corner.pixel[1],
         );
-        if (!Number.isFinite(error))
+        // Detects overflow of this operation's own reprojection distance.
+        if (error === Infinity)
           return refuse(path, "A validation corner is unrepresentable.");
         radius = Math.max(radius, Math.hypot(u, v));
         heldOutErrorPx = Math.max(heldOutErrorPx, error);
@@ -194,7 +208,7 @@ export function calibrateRecoveryPhotoBoards(
         return refuse(path, "Held-out reprojection exceeds tolerance.");
     }
     if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
-      return refuse("$input.boards", "Lens regularity is unresolved on the observed disk.");
+      return refuse("$input.boards", "Lens regularity is undecided on the observed disk.");
     return {
       success: true,
       value: {

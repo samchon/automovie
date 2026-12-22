@@ -1,6 +1,5 @@
 import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import type {
   IAutoMovieGeometryError,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
+import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 
 import type { ILift } from "./ILift";
 import type { IPreparedSampler1 } from "./IPreparedSampler1";
@@ -81,6 +81,7 @@ export function prepareSampler1(
       }
     : null;
   const n: number = chain.order;
+  const scale: number = n / (2 * Math.PI);
   const applyRelief: ReturnType<typeof prepareReliefJet1Station> =
     prepareReliefJet1Station(chain.reliefs ?? [], s);
   const preparedWarnings: readonly IAutoMovieGeometryError[] | undefined =
@@ -108,6 +109,39 @@ export function prepareSampler1(
                 ...source,
                 warnings: [...preparedWarnings, ...(source.warnings ?? [])],
               };
+        const hasLift: boolean = station.lift !== undefined;
+        let hasBasis: boolean = false;
+        let bw0: number = 0;
+        let bw1: number = 0;
+        let bw2: number = 0;
+        let bw3: number = 0;
+        let bd0: number = 0;
+        let bd1: number = 0;
+        let bd2: number = 0;
+        let bd3: number = 0;
+        let j0: number = 0;
+        let j1: number = 0;
+        let j2: number = 0;
+        let j3: number = 0;
+        if (source === undefined || hasLift) {
+          hasBasis = true;
+          const u: number = constructionPhase(t / (2 * Math.PI), 1) * n;
+          const i: number = Math.min(n - 1, Math.floor(u));
+          const f: number = u - i;
+          const g: number = 1 - f;
+          bw0 = (g * g * g) / 6;
+          bw1 = (3 * f * f * f - 6 * f * f + 4) / 6;
+          bw2 = (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6;
+          bw3 = (f * f * f) / 6;
+          bd0 = -(g * g) / 2;
+          bd1 = (3 * f * f - 4 * f) / 2;
+          bd2 = (-3 * f * f + 2 * f + 1) / 2;
+          bd3 = (f * f) / 2;
+          j0 = (i - 1 + n) % n;
+          j1 = i % n;
+          j2 = (i + 1) % n;
+          j3 = (i + 2) % n;
+        }
         let localP: readonly [number, number];
         let localS: readonly [number, number];
         let localT: readonly [number, number];
@@ -117,13 +151,32 @@ export function prepareSampler1(
           localT = source.value.t;
         } else {
           const c: number[][] = station.controls!.c;
-          const q0: [number, number, number, number] =
-            AutoMovieGeometrySplineCurve.evaluate(c[0]!, n, t);
-          const q1: [number, number, number, number] =
-            AutoMovieGeometrySplineCurve.evaluate(c[1]!, n, t);
-          localP = [q0[0], q0[1]];
-          localS = [q1[0], q1[1]];
-          localT = [q0[2], q0[3]];
+          const c0: readonly number[] = c[0]!;
+          const c1: readonly number[] = c[1]!;
+          const zj0: number = n + j0;
+          const zj1: number = n + j1;
+          const zj2: number = n + j2;
+          const zj3: number = n + j3;
+          const c0x0: number = c0[j0]!;
+          const c0x1: number = c0[j1]!;
+          const c0x2: number = c0[j2]!;
+          const c0x3: number = c0[j3]!;
+          const c0z0: number = c0[zj0]!;
+          const c0z1: number = c0[zj1]!;
+          const c0z2: number = c0[zj2]!;
+          const c0z3: number = c0[zj3]!;
+          localP = [
+            bw0 * c0x0 + bw1 * c0x1 + bw2 * c0x2 + bw3 * c0x3,
+            bw0 * c0z0 + bw1 * c0z1 + bw2 * c0z2 + bw3 * c0z3,
+          ];
+          localS = [
+            bw0 * c1[j0]! + bw1 * c1[j1]! + bw2 * c1[j2]! + bw3 * c1[j3]!,
+            bw0 * c1[zj0]! + bw1 * c1[zj1]! + bw2 * c1[zj2]! + bw3 * c1[zj3]!,
+          ];
+          localT = [
+            (bd0 * c0x0 + bd1 * c0x1 + bd2 * c0x2 + bd3 * c0x3) * scale,
+            (bd0 * c0z0 + bd1 * c0z1 + bd2 * c0z2 + bd3 * c0z3) * scale,
+          ];
         }
         const jet: ISurfaceJet1 = loftWorldJet1(
           localP,
@@ -132,19 +185,21 @@ export function prepareSampler1(
           f0,
           f1,
         );
-        if (station.lift !== undefined) {
-          const liftPrepared: ILift = station.lift;
-          const h0: [number, number, number, number] =
-            AutoMovieGeometrySplineCurve.evaluate(liftPrepared.c[0]!, n, t);
-          const h1: [number, number, number, number] =
-            AutoMovieGeometrySplineCurve.evaluate(liftPrepared.c[1]!, n, t);
+        if (hasLift && hasBasis) {
+          const liftPrepared: ILift = station.lift!;
+          const lc0: readonly number[] = liftPrepared.c[0]!;
+          const lc1: readonly number[] = liftPrepared.c[1]!;
+          const lc00: number = lc0[j0]!;
+          const lc01: number = lc0[j1]!;
+          const lc02: number = lc0[j2]!;
+          const lc03: number = lc0[j3]!;
           applyLiftFirstOrder(
             jet,
             liftPrepared.directions[0]!,
             liftPrepared.directions[1]!,
-            h0[0],
-            h1[0],
-            h0[2],
+            bw0 * lc00 + bw1 * lc01 + bw2 * lc02 + bw3 * lc03,
+            bw0 * lc1[j0]! + bw1 * lc1[j1]! + bw2 * lc1[j2]! + bw3 * lc1[j3]!,
+            (bd0 * lc00 + bd1 * lc01 + bd2 * lc02 + bd3 * lc03) * scale,
           );
         }
         let result: IAutoMovieResult<ISurfaceJet1, IAutoMovieGeometryError, null>;

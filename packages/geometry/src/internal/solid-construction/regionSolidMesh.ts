@@ -1,12 +1,9 @@
-import { AutoMovieGeometryDisjointSetOperations } from "../../operations/AutoMovieGeometryDisjointSetOperations";
 import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
-
-const labelDisjointSet = AutoMovieGeometryDisjointSetOperations.labelDisjointSet;
 
 /**
  * Label each triangle with its region: the triangles joined across sides that
@@ -36,13 +33,15 @@ export function regionSolidMesh(
   triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   constraints: readonly IAutoMovieSolidMeshConstraints.ISegment[],
 ): readonly number[] {
+  const count: number = triangles.length;
+  if (count === 0) return [];
   let maxId: number = -1;
   for (let i: number = 0; i < constraints.length; ++i) {
     const edge: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
     if (edge.a > maxId) maxId = edge.a;
     if (edge.b > maxId) maxId = edge.b;
   }
-  for (let i: number = 0; i < triangles.length; ++i) {
+  for (let i: number = 0; i < count; ++i) {
     const verts: readonly [number, number, number] = triangles[i]!.vertices;
     if (verts[0] > maxId) maxId = verts[0];
     if (verts[1] > maxId) maxId = verts[1];
@@ -55,8 +54,19 @@ export function regionSolidMesh(
     const edge: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
     fixed.add(edgeKey(edge.a, edge.b, edge.turn));
   }
-  const count: number = triangles.length;
-  const links: [number, number][] = [];
+  const parent: Int32Array = new Int32Array(count);
+  for (let i: number = 0; i < count; ++i) parent[i] = i;
+  function findRoot(x: number): number {
+    let root: number = x;
+    while (parent[root] !== root) root = parent[root]!;
+    let cur: number = x;
+    while (parent[cur] !== root) {
+      const next: number = parent[cur]!;
+      parent[cur] = root;
+      cur = next;
+    }
+    return root;
+  }
   const first: Map<number | string, number> = new Map();
   for (let index: number = 0; index < count; ++index) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
@@ -78,8 +88,13 @@ export function regionSolidMesh(
         first.set(name, index);
         continue;
       }
-      links.push([index, other]);
+      const ra: number = findRoot(index);
+      const rb: number = findRoot(other);
+      if (ra < rb) parent[rb] = ra;
+      else if (rb < ra) parent[ra] = rb;
     }
   }
-  return labelDisjointSet(count, links);
+  const labels: number[] = new Array<number>(count);
+  for (let i: number = 0; i < count; ++i) labels[i] = findRoot(i);
+  return labels;
 }

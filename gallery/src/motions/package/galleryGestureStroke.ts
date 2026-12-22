@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanHandShape,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -18,6 +18,8 @@ import {
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanChainCore,
 } from "@automovie/motions";
+
+import { FIST_PUMP } from "../../scenes/data/FIST_PUMP";
 
 type Instant = IAutoMovieMotionHumanGesture.Instant;
 type Phase = IAutoMovieMotionHumanGesture.Phase;
@@ -53,34 +55,15 @@ export function galleryGestureStroke(
     });
   }
 
-  const resolvedShape: IAutoMovieMotionHumanHand.Shape | undefined =
-    params.shape === undefined ? undefined : emblemShape(params.shape);
   const shapeOps: IAutoMovieMotionHumanOperand<Instant>[] =
-    resolvedShape === undefined
+    params.shape === undefined
       ? []
       : twoHanded(params.kind)
         ? [
-            AutoMovieMotionHumanHand.shape<Instant>({
-              side: "left",
-              shape: resolvedShape,
-              start: "strokeStart",
-              end: "retract",
-            }),
-            AutoMovieMotionHumanHand.shape<Instant>({
-              side: "right",
-              shape: resolvedShape,
-              start: "strokeStart",
-              end: "retract",
-            }),
+            emblemSequence("left", params.shape),
+            emblemSequence("right", params.shape),
           ]
-        : [
-            AutoMovieMotionHumanHand.shape<Instant>({
-              side,
-              shape: resolvedShape,
-              start: "strokeStart",
-              end: "retract",
-            }),
-          ];
+        : [emblemSequence(side, params.shape)];
 
   switch (params.kind) {
     case "point": {
@@ -377,15 +360,27 @@ export function galleryGestureStroke(
         operations: [oneHandStroke(side, a, b, count, "palm"), ...shapeOps],
       };
     }
-    case "fistPump":
-      return AutoMovieMotionHumanGesture.prepareStroke({
+    case "fistPump": {
+      const base = AutoMovieMotionHumanGesture.prepareStroke({
         kind: "fistPump",
         side,
         count,
         hold,
-        ...(params.pump === undefined ? {} : { pump: params.pump }),
-        ...(resolvedShape === undefined ? {} : { shape: resolvedShape }),
+        pump: params.pump ?? FIST_PUMP,
+        cycle: 0.35,
+        approach: 0.3,
+        retract: 0.3,
       });
+      return shapeOps.length === 0
+        ? base
+        : {
+            clock: base.clock,
+            operations: [
+              ...base.operations.filter((op) => op.type !== "handShape"),
+              ...shapeOps,
+            ],
+          };
+    }
     case "beckon": {
       const outTarget: IAutoMovieMotionFrameTarget = {
         type: "proportional",
@@ -468,26 +463,126 @@ export function galleryGesturePreset(
   return AutoMovieMotionHumanEveryday.gesture(galleryGestureStroke(params));
 }
 
-function emblemShape(
+const CURLED: readonly [number, number, number] = [85, 95, 90];
+const OPEN: readonly [number, number, number] = [0, 0, 0];
+const THUMB_FOLDED: readonly [number, number, number] = [0, 40, 50];
+
+/** Authored per-digit clinical angles for each emblem hand posture. */
+function emblemDigits(
   emblem: IAutoMovieMotionHumanHandShape.Emblem,
-): IAutoMovieMotionHumanHand.Shape {
+): readonly IAutoMovieMotionHumanHandSequencePose[] {
+  const pose = (
+    digit: IAutoMovieMotionHumanHandSequencePose["digit"],
+    flexion: readonly [number, number, number],
+    spread?: number,
+  ): IAutoMovieMotionHumanHandSequencePose =>
+    spread === undefined ? { type: "pose", digit, flexion } : { type: "pose", digit, flexion, spread };
   switch (emblem) {
     case "thumbUp":
-    case "snap":
-      return "fist";
-    case "count1":
-    case "victory":
-    case "quotes":
-    case "crossed":
-      return "point";
+      return [
+        pose("thumb", OPEN),
+        pose("index", CURLED),
+        pose("middle", CURLED),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
     case "ok":
-      return "bridge";
+      return [
+        pose("thumb", [25, 45, 45]),
+        pose("index", [50, 65, 45]),
+        pose("middle", OPEN),
+        pose("ring", OPEN),
+        pose("little", OPEN),
+      ];
+    case "victory":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN, 10),
+        pose("middle", OPEN, -10),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
+    case "crossed":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN, -6),
+        pose("middle", OPEN, 6),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
+    case "count1":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN),
+        pose("middle", CURLED),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
     case "count2":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN, 6),
+        pose("middle", OPEN, -6),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
     case "count3":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN, 6),
+        pose("middle", OPEN),
+        pose("ring", OPEN, -6),
+        pose("little", CURLED),
+      ];
     case "count4":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", OPEN, 6),
+        pose("middle", OPEN),
+        pose("ring", OPEN),
+        pose("little", OPEN, -6),
+      ];
     case "count5":
-      return "flat";
+      return [
+        pose("thumb", OPEN),
+        pose("index", OPEN, 8),
+        pose("middle", OPEN),
+        pose("ring", OPEN),
+        pose("little", OPEN, -8),
+      ];
+    case "snap":
+      return [
+        pose("thumb", [25, 35, 35]),
+        pose("index", CURLED),
+        pose("middle", [55, 65, 35]),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
+    case "quotes":
+      return [
+        pose("thumb", THUMB_FOLDED),
+        pose("index", [30, 70, 50]),
+        pose("middle", [30, 70, 50]),
+        pose("ring", CURLED),
+        pose("little", CURLED),
+      ];
   }
+}
+
+function emblemSequence(
+  side: AutoMovieHumanSide,
+  emblem: IAutoMovieMotionHumanHandShape.Emblem,
+): IAutoMovieMotionHumanOperand<Instant> {
+  const digits = emblemDigits(emblem);
+  return AutoMovieMotionHumanHand.sequence<Instant>({
+    side,
+    start: "start",
+    back: "end",
+    keys: [
+      { time: "strokeStart", digits, stop: true },
+      { time: "retract", digits, stop: true },
+    ],
+  });
 }
 
 function defaultCount(kind: IAutoMovieMotionHumanGesture.IParams["kind"]): number {

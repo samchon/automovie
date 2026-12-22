@@ -28,7 +28,11 @@ export namespace AutoMovieRecoveryBezierFit {
       last: number,
       parameters: readonly number[],
     ) => void,
-  ): IAutoMovieResult<IAutoMoviePolylineFit, IAutoMovieRecoveryError.IAdmission, IAutoMoviePolylineFit | null> {
+  ): IAutoMovieResult<
+    IAutoMoviePolylineFit,
+    IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+    IAutoMoviePolylineFit | null
+  > {
     return fitRecoveryBezierPolyline(input, observeCorrespondence);
   }
 }

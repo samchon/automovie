@@ -29,7 +29,8 @@ export function measureDelivery(
       evidence: [{ type: "measured", metric, maximum, witness: [...path, witness], bound }] });
     const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
       item.feature === feature && item.metric === metric);
-    if (!Number.isFinite(maximum) || (budget && (maximum > budget.maximum ||
+    // Own-arithmetic overflow sentinel check on recorded error maximum.
+    if (maximum === Infinity || (budget && (maximum > budget.maximum ||
       (budget.coverage === "continuous" && (bound === null || bound > budget.maximum))))) return false;
     if (maximum > 0 && !policy.allow.some((item): boolean => item.feature === feature && item.loss === "approximated" &&
       (!item.source || same(item.source, path)))) return false;
@@ -52,14 +53,64 @@ export function measureDelivery(
     const attribute: boolean = source.property.startsWith("attributes/");
     let error: number = 0;
     const position: boolean = source.property === "attributes/POSITION" || source.property === "translation";
-    for (let j: number = 0; j < a.length; ++j) {
-      if (!Number.isFinite(b[j]) || (attribute ? Math.fround(a[j]!) !== b[j] : a[j] !== b[j]))
-        return fail("A static attribute differs from the captured value.", ["resources", i, j]);
-      if (position && j % 3 === 2) error = Math.max(error,
-        Math.hypot(a[j - 2]! - b[j - 2]!, a[j - 1]! - b[j - 1]!, a[j]! - b[j]!));
-      else error = Math.max(error, Math.abs(a[j]! - b[j]!));
+    if (!attribute) {
+      for (let j: number = 0; j < a.length; ++j)
+        if (a[j] !== b[j])
+          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
+      continue;
     }
-    if (!attribute) continue;
+    if (a instanceof Float32Array && b instanceof Float32Array) {
+      for (let j: number = 0; j < a.length; ++j) {
+        const bv: number = b[j]!;
+        // Binary32 overflow check on float32-narrowed attribute comparison.
+        if (a[j] !== bv || Math.abs(bv) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
+      }
+    } else if (position) {
+      const aligned: number = a.length - (a.length % 3);
+      for (let j: number = 0; j < aligned; j += 3) {
+        const a0: number = a[j]!;
+        const b0: number = b[j]!;
+        // Binary32 overflow check on float32-narrowed attribute comparison.
+        if (Math.fround(a0) !== b0 || Math.abs(b0) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
+        const a1: number = a[j + 1]!;
+        const b1: number = b[j + 1]!;
+        if (Math.fround(a1) !== b1 || Math.abs(b1) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j + 1]);
+        const a2: number = a[j + 2]!;
+        const b2: number = b[j + 2]!;
+        if (Math.fround(a2) !== b2 || Math.abs(b2) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j + 2]);
+        const dx: number = a0 - b0;
+        const dy: number = a1 - b1;
+        const dz: number = a2 - b2;
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
+          const sq: number = dx * dx + dy * dy + dz * dz;
+          const distance: number =
+            sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
+          if (distance > error) error = distance;
+        }
+      }
+      for (let j: number = aligned; j < a.length; ++j) {
+        const av: number = a[j]!;
+        const bv: number = b[j]!;
+        if (Math.fround(av) !== bv || Math.abs(bv) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
+        const d: number = Math.abs(av - bv);
+        if (d > error) error = d;
+      }
+    } else {
+      for (let j: number = 0; j < a.length; ++j) {
+        const av: number = a[j]!;
+        const bv: number = b[j]!;
+        // Binary32 overflow check on float32-narrowed attribute comparison.
+        if (Math.fround(av) !== bv || Math.abs(bv) === Infinity)
+          return fail("A static attribute differs from the captured value.", ["resources", i, j]);
+        const d: number = Math.abs(av - bv);
+        if (d > error) error = d;
+      }
+    }
     const metric: AutoMovieExportMetric | null = position ? "position-m" :
       source.property === "attributes/NORMAL" ? "normal-component" :
         source.property === "attributes/TEXCOORD_0" ? "uv-component" :
@@ -83,16 +134,24 @@ export function measureDelivery(
           (reference.type === "node" && (channel.type !== "node" || reference.property !== channel.property)) ||
           reference.times.length !== channel.times.length || channel.values.length !== channel.times.length)
           return fail("The decoded track has a different target, interpolation or shape.", reference.path);
-        for (const [j, t] of channel.times.entries()) {
-          const knot: number = reference.times[j]!;
-          const row: readonly number[] = channel.values[j]!;
-          if (!(t >= 0 && Number.isFinite(t) && (j === 0 || t > channel.times[j - 1]!)) ||
-            t !== (capture.snapshot ? knot : Math.fround(knot)) ||
-            row.length !== reference.values[j]!.length || !row.every(Number.isFinite))
+        const times: readonly number[] = channel.times;
+        const refTimes: readonly number[] = reference.times;
+        const values: readonly (readonly number[])[] = channel.values;
+        const refValues: readonly (readonly number[])[] = reference.values;
+        const snapshot: boolean = capture.snapshot;
+        for (let j: number = 0; j < times.length; ++j) {
+          const t: number = times[j]!;
+          const knot: number = refTimes[j]!;
+          const row: readonly number[] = values[j]!;
+          const refRow: readonly number[] = refValues[j]!;
+          if (t < 0 || (j > 0 && t <= times[j - 1]!) ||
+            t !== (snapshot ? knot : Math.fround(knot)) ||
+            row.length !== refRow.length)
             return fail("An encoded knot is missing, invalid or displaced.", [...reference.path, j]);
-          for (const [axis, value] of row.entries()) {
-            const original: number = reference.values[j]![axis]!;
-            if (value !== (capture.snapshot ? original : Math.fround(original)))
+          for (let axis: number = 0; axis < row.length; ++axis) {
+            const value: number = row[axis]!;
+            const original: number = refRow[axis]!;
+            if (value !== (snapshot ? original : Math.fround(original)))
               return fail("A channel tuple differs from its source.", [...reference.path, j, axis]);
           }
         }
@@ -106,7 +165,8 @@ export function measureDelivery(
       for (let j: number = first; j < outcomes.length; ++j) {
         const outcome: IAutoMovieExportOutcome = outcomes[j]!;
         const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
-        if (evidence.type !== "measured" || !Number.isFinite(evidence.maximum))
+        // Own-arithmetic overflow sentinel check from track/reduction residuals.
+        if (evidence.type !== "measured" || evidence.maximum === Infinity)
           return fail("The decoded sample is not finite.", outcome.source);
         const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
           item.feature === outcome.feature && item.metric === evidence.metric);

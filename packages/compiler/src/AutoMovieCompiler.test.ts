@@ -8,7 +8,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMoviePreparationHost,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieWorldBounds,
@@ -291,12 +290,18 @@ test("request environment, motion and film independently through the public root
   compiler.close();
 });
 
-test("the preparation host sees only actual placements across reads, edits and refusals", async () => {
+test("the request-scoped observer sees only actual placements with completion timing across reads, edits and refusals", async () => {
   const sdk = await import("./index");
-  const compiler = new sdk.AutoMovieCompiler();
-  const host = globalThis as IAutoMoviePreparationHost;
-  const previous = host.__automovieMotionProgress;
-  const events: IAutoMoviePreparationHost.IAction[] = [];
+  const events: { name: string; closed: boolean }[] = [];
+  const compiler = new sdk.AutoMovieCompiler({
+    observe(event, onComplete) {
+      if (event.type === "service" && event.name.startsWith("motion.action.")) {
+        const record = { name: event.name, closed: false };
+        events.push(record);
+        onComplete?.(() => { record.closed = true; });
+      }
+    },
+  });
   const { location } = program("signal");
   function scene(end: number, bound?: number): IAutoMovieMotionPerformance {
     return {
@@ -316,19 +321,14 @@ test("the preparation host sees only actual placements across reads, edits and r
     };
   }
   function check(count: number): void {
-    assert.equal(events.length, 2 * count);
-    for (const [i, event] of events.entries()) {
-      assert.equal(event.performer, "box");
-      assert.equal(event.act, "call");
-      if (i % 2 === 0) assert.equal(event.milliseconds, undefined);
-      else assert.ok(Number.isFinite(event.milliseconds) && event.milliseconds! >= 0);
+    assert.equal(events.length, count);
+    for (const event of events) {
+      assert.equal(event.name, "motion.action.box.call");
+      assert.equal(event.closed, true);
     }
     events.length = 0;
   }
   try {
-    host.__automovieMotionProgress = (event) => {
-      if (event.type === "action") events.push(event);
-    };
     assert.ok(compiler.add(scene(1)).success);
     const first = compiler.motion.prepare("scene");
     assert.ok(first.success);
@@ -351,8 +351,6 @@ test("the preparation host sees only actual placements across reads, edits and r
     assert.equal(first.value.interval.end, 1);
     check(1);
   } finally {
-    if (previous) host.__automovieMotionProgress = previous;
-    else delete host.__automovieMotionProgress;
     compiler.close();
   }
 });

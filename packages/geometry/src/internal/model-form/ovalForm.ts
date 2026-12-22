@@ -15,15 +15,16 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
   const direction = subtract(b, a);
   const span = length(direction);
   if (from.part !== null || to.part !== null || !Math.hypot(direction.y, direction.z) ||
-    !(sides >= 3 && Number.isSafeInteger(latitudes) && latitudes >= 1 && sides * latitudes * 6 <= 0xffffffff))
-    throw new RangeError("An oval needs resolved ends, a transverse X axis and a finite angular resolution");
+    sides < 3 || !Number.isSafeInteger(latitudes) || latitudes < 1 || sides * latitudes * 6 > 0xffffffff)
+    throw new RangeError("An oval needs resolved ends, a transverse X axis and a representable angular resolution");
   const { across, along } = ovalSection(shape);
   const ring = radialDirections(sides);
   const points: IAutoMovieVector3[] = [];
   for (const sign of [-1, 1]) {
     const spec = sign < 0 ? shape.start : shape.end;
     const depth = typeof spec === "object" ? spec.share * span : spec ?? 0;
-    if (!(depth >= 0 && Number.isFinite(depth))) throw new RangeError("Invalid dome length");
+    // Own dome depth product `spec.share * span` can overflow binary64.
+    if (depth < 0 || depth === Infinity) throw new RangeError("Invalid dome length");
     for (let k: number = 0; k < (depth ? latitudes : 1); ++k) {
       const angle = (Math.PI / 2) * (k / latitudes);
       const factor = Math.cos(angle);

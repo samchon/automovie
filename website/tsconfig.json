@@ -7,6 +7,8 @@
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
+    "rootDir": "..",
+    "outDir": "./node_modules/.cache/tsc",
     "incremental": true,
     "esModuleInterop": true,
     "module": "esnext",

@@ -33,7 +33,7 @@ export function skinForm(
       skinCover(target, tube, part);
       continue;
     }
-    if (!(tube.sides >= 4 && tube.sides % 4 === 0))
+    if (tube.sides < 4 || tube.sides % 4 !== 0)
       throw new RangeError("Use a positive multiple of four sides for a skin section");
     let rows: ISkinSection[];
     if (tube.type === "chain") rows = chainSections(tube, part);
@@ -51,7 +51,7 @@ export function skinForm(
   return meshForm({ type: "mesh", mesh }, false);
 
   function reserve(vertices: number, corners: number): void {
-    if (!(weights.length + vertices * 4 <= 0xffffffff && indices.length + corners <= 0xffffffff))
+    if (weights.length + vertices * 4 > 0xffffffff || indices.length + corners > 0xffffffff)
       throw new RangeError("Skin resolution exceeds array capacity");
   }
 
@@ -80,7 +80,7 @@ export function skinForm(
     let total: number = 0;
     for (const [i, influence] of influences.entries()) {
       const weight: number = influence.weight;
-      if (!(weight >= 0 && weight <= 1)) throw new RangeError("Skin weight outside [0,1]");
+      if (weight < 0 || weight > 1) throw new RangeError("Skin weight outside [0,1]");
       const index: number = joint(influence.part);
       const previous: number = slots.indexOf(index);
       if (previous >= 0 && previous < i)
@@ -91,11 +91,19 @@ export function skinForm(
     }
     // IAutoMovieMeshPartSkin and validateSkinInfluences use the same sum tolerance.
     if (Math.abs(total - 1) > 1e-6) throw new RangeError("Skin weights must sum to one");
+    const s0: number = slots[0]!;
+    const s1: number = slots[1]!;
+    const s2: number = slots[2]!;
+    const s3: number = slots[3]!;
+    const v0: number = values[0]!;
+    const v1: number = values[1]!;
+    const v2: number = values[2]!;
+    const v3: number = values[3]!;
     return (point: IAutoMovieVector3): number => {
       const index: number = positions.length / 3;
       positions.push(point.x, point.y, point.z);
-      boneIndices.push(...slots);
-      weights.push(...values);
+      boneIndices.push(s0, s1, s2, s3);
+      weights.push(v0, v1, v2, v3);
       return index;
     };
   }

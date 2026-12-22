@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   IAutoMovieMotionFrameTargetMeeting as Meeting,
   IAutoMovieMotionHumanHand,
@@ -26,7 +28,7 @@ type Interval = readonly [low: number, high: number];
 
 /** Subtract open dead-zone `(cutLow, cutHigh)` from closed vertical intervals. */
 function excludeOpen(intervals: readonly Interval[], cutLow: number, cutHigh: number): Interval[] {
-  if (!(cutHigh > cutLow)) return [...intervals];
+  if (cutHigh <= cutLow) return [...intervals];
   const out: Interval[] = [];
   for (const [lo, hi] of intervals) {
     if (cutHigh <= lo || cutLow >= hi) out.push([lo, hi]);
@@ -104,18 +106,26 @@ export function placeMeeting(
       }
       case "overhead": band = headW ? headW.y + upper : undefined; break;
     }
-    if (band === undefined || !Number.isFinite(band)) return;
-    const collar = actor.bones?.[Index[`${side}Shoulder`]];
-    return { side, site, armSpan, innerSpan, totalSpan, shoulder: shoulderW, band,
-      pivot: rig.resolve && collar ? world(collar.worldPosition) : undefined };
+    if (band === undefined) return;
+    const collarBone = `${side}Shoulder` as const;
+    const collar = actor.bones?.[Index[collarBone]];
+    const collarJoint = rig.skeleton?.bones.find((item) => item.bone === collarBone);
+    const collarRange = collarJoint?.constraint ?? (rig.human ? Range[collarBone] : undefined);
+    return {
+      side, actor, rig, site, armSpan, innerSpan, totalSpan, shoulder: shoulderW, band,
+      pivot: rig.resolve && collar ? world(collar.worldPosition) : undefined,
+      collarBone,
+      collarFlex: collarRange?.flexion,
+      collarAbd: collarRange?.abduction,
+    };
   }
   const a = measure(first);
   const b = measure(second);
-  if (!a || !b || !(a.armSpan > 0 && b.armSpan > 0) || !Number.isFinite(a.totalSpan + b.totalSpan)) return;
+  if (!a || !b || a.armSpan <= 0 || b.armSpan <= 0 || Math3.overflowsBinary64(a.totalSpan + b.totalSpan)) return;
   const line = V.subtract(b.shoulder, a.shoulder);
   const horizontal = { x: line.x, y: 0, z: line.z };
   const hLen = V.length(horizontal);
-  if (!(hLen > 0)) return;
+  if (hLen <= 0) return;
   const toward = V.scale(horizontal, 1 / hLen);
   const position = V.prepareLerp(a.shoulder, b.shoulder)(a.totalSpan / (a.totalSpan + b.totalSpan));
   let rotation: Frame["rotation"];
@@ -158,8 +168,9 @@ export function placeMeeting(
       const center: number = -V.dot(axis, offset);
       const perpendicular: Vector = V.addScaled(offset, axis, center);
       const squared: number = V.dot(perpendicular, perpendicular);
-      const outer: number = Math.sqrt(arm.armSpan ** 2 - squared);
-      if (!Number.isFinite(outer)) return;
+      const disc: number = arm.armSpan ** 2 - squared;
+      if (disc < 0) return;
+      const outer: number = Math.sqrt(disc);
       valid = valid.map(([lo, hi]): Interval =>
         [Math.max(lo, center - outer), Math.min(hi, center + outer)])
         .filter(([lo, hi]) => lo <= hi);
@@ -180,15 +191,49 @@ export function placeMeeting(
   const along: number = hLen * a.totalSpan / (a.totalSpan + b.totalSpan);
   const shift: number | undefined = nearest(toward, -along, hLen - along);
   if (shift !== undefined) return [{ position: V.addScaled(position, toward, shift), rotation }, rotA, rotB];
-  // A movable clavicle adds a third link. Preserve the preferred height
-  // inside that envelope and let the joint-constrained fit verify the pose.
-  if (shells.some(({ arm }) => arm.pivot) && shells.every(({ arm, offset }) => {
-    const pivot: Vector = arm.pivot ?? arm.shoulder;
-    const clavicle: number = V.distance(arm.shoulder, pivot);
-    const distance: number = V.distance(V.add(arm.shoulder, offset), pivot);
+  // A movable clavicle adds a third link, bounded by its declared flexion and
+  // abduction ROM. Preserve the preferred height only when both arms can reach
+  // it within their actual clavicle range; otherwise lift/lower along world up.
+  function reachesWithClavicle(
+    arm: NonNullable<ReturnType<typeof measure>>,
+    offset: Vector,
+  ): boolean {
+    const direct: number = V.length(offset);
+    if (direct >= arm.innerSpan && direct <= arm.armSpan) return true;
+    if (!arm.pivot) return false;
+    const wristPos: Vector = V.add(arm.shoulder, offset);
+    const resolve = arm.rig.resolve;
+    const skeleton = arm.rig.skeleton;
+    if (resolve && skeleton && arm.collarFlex && arm.collarAbd) {
+      const basePose = arm.actor.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+      const otherJoints = basePose.joints.filter((item) => item.bone !== arm.collarBone);
+      const toWorld = Rigid.preparePoint(arm.actor.root);
+      const upperIdx = Index[`${arm.side}UpperArm`];
+      const flexVals = [arm.collarFlex.min, 0, arm.collarFlex.max];
+      const abdVals = [arm.collarAbd.min, 0, arm.collarAbd.max];
+      for (const fl of flexVals) {
+        for (const ab of abdVals) {
+          if (fl === 0 && ab === 0) continue;
+          const bones = resolve({
+            ...basePose,
+            joints: [...otherJoints, { bone: arm.collarBone, flexion: fl, abduction: ab, twist: 0 }],
+          });
+          const moved = bones[upperIdx];
+          if (!moved) continue;
+          const distance: number = V.distance(toWorld(moved.worldPosition), wristPos);
+          if (distance >= arm.innerSpan && distance <= arm.armSpan) return true;
+        }
+      }
+      return false;
+    }
+    const clavicle: number = V.distance(arm.shoulder, arm.pivot);
+    const distance: number = V.distance(wristPos, arm.pivot);
     return distance >= Math.max(arm.innerSpan - clavicle, clavicle - arm.armSpan) &&
       distance <= arm.armSpan + clavicle;
-  })) return [{ position, rotation }, rotA, rotB];
+  }
+  if (shells.some(({ arm }) => arm.pivot) &&
+      shells.every(({ arm, offset }) => reachesWithClavicle(arm, offset)))
+    return [{ position, rotation }, rotA, rotB];
   const rise: number | undefined = nearest(up, -Infinity, Infinity);
   if (rise === undefined) return;
   return [{ position: V.addScaled(position, up, rise), rotation }, rotA, rotB];

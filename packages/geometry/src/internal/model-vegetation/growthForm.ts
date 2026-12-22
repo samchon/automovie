@@ -61,7 +61,8 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
   }
   if (limit === undefined) horizontal = vertical;
   else if (horizontal === Infinity && limit === shape.radius) horizontal = vertical;
-  if (!(vertical > 0 && horizontal > 0 && Number.isFinite(horizontal + vertical)))
+  // Unbounded envelope scaling stays at the initial Infinity sentinel or overflows binary64.
+  if (vertical <= 0 || horizontal <= 0 || vertical === Infinity || horizontal === Infinity)
     throw new RangeError("The grown centreline cannot attain the specified envelope");
   let widest: number = 0;
   for (const [i, centre] of centres.entries()) {

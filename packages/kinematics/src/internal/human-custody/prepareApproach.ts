@@ -23,6 +23,7 @@ export function prepareApproach(
   closure?: Reader.ISubject,
   fitted?: IAutoMoviePose,
   bend?: IArmTrack["bend"],
+  clearProp?: NonNullable<IArmTrack["pickup"]>["clearProp"],
 ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
   const { row, base, rigs, arms } = context;
   const { performer, action } = row;
@@ -34,6 +35,7 @@ export function prepareApproach(
   if (!read) return motionFailure("motion.custody", "timing", action,
     "positive approach time", "The hand cannot travel to the grip at one instant.");
   arms.push({ performer, action, side, start, end: close, bend,
-    pickup: closure && { opening: owner, closure, fitted }, at: (instant) => read(instant.filmSecond) });
+    pickup: closure && { opening: owner, closure, fitted, ...(clearProp ? { clearProp } : {}) },
+    at: (instant) => read(instant.filmSecond) });
   return { success: true, value: Rigid.prepareRelative(owner.root)(entered) };
 }

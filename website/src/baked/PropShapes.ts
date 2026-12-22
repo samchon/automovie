@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieRenderSceneLayout, type IAutoMovieRenderModelObject } from "@automovie/render";
 import * as THREE from "three";
 
@@ -58,15 +59,20 @@ export namespace PropShapes {
    *
    * @param objects The placed objects.
    * @param take The recorded figures and prop track layout.
+   * @param compiler Optional compiler session to reuse across props.
    * @returns One shape per object, in order; an object whose producer is missing has no parts.
    */
   export function of(
     objects: readonly IPlaygroundComposition.IObject[],
     take: ITake,
+    compiler?: AutoMovieCompiler,
   ): IShape[] {
-    const bySubject: Map<string, IPlaygroundComposition.IObject> = new Map(
-      objects.map((object) => [object.subject, object]),
-    );
+    if (take.props.length === 0) return [];
+    const bySubject: Map<string, IPlaygroundComposition.IObject> = new Map();
+    for (let i: number = 0; i < objects.length; ++i) {
+      const object: IPlaygroundComposition.IObject = objects[i]!;
+      bySubject.set(object.subject, object);
+    }
     const water: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
     const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
     const hiddenParts = new Map<string, string>();
@@ -74,79 +80,85 @@ export namespace PropShapes {
       hiddenParts.set(textile.subject, textile.part);
       if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
     }
-    return take.props.map((subject: string, index: number): IShape => {
-      const parts: IPart[] = [];
-      const placed: IPlaygroundComposition.IObject | undefined = bySubject.get(subject);
-      if (placed === undefined || water.has(subject) || take.cloth?.subject === subject)
-        return { subject, parts };
-      let model: IAutoMovieRenderModelObject;
-      const fracture = fractures.get(subject);
-      const fractureFrom: number | undefined = fracture === undefined || "partition" in fracture
-        ? undefined
-        : "impact" in fracture ? fracture.impact : fracture.from;
-      try {
-        model = AutoMovieRenderSceneLayout.buildModel(
-          withSceneFractureParts(SceneArchetype.drawn(placed, take.figures), fracture),
-        );
-      } catch {
-        return { subject, parts };
-      }
-      const hidden = hiddenParts.get(subject);
-      if (hidden !== undefined)
-        model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
-      const driven: Map<THREE.Object3D, number> = new Map();
-      const shardParts = new Set(fracture?.parts.map(({ id }) => model.parts.get(id)));
-      const order: readonly string[] = take.track.orders[take.figures.length + index]!;
-      for (let i: number = 1; i < order.length; i++) {
-        const target: THREE.Object3D | undefined = model.parts.get(
-          order[i]!.slice(SceneTrack.PROP_PART.length),
-        );
-        if (target !== undefined) driven.set(target, i);
-      }
-      model.object.updateMatrixWorld(true);
-      const point: THREE.Vector3 = new THREE.Vector3();
-      model.object.traverse((node: THREE.Object3D): void => {
-        if (!(node instanceof THREE.Mesh) || node.visible === false) return;
-        const position:
-          | THREE.BufferAttribute
-          | THREE.InterleavedBufferAttribute
-          | undefined = node.geometry.getAttribute("position");
-        if (position === undefined) return;
-        const seen: Set<string> = new Set<string>();
-        const points: number[] = [];
-        const entry: number | undefined = driven.get(node);
-        const stride: number = Math.max(1, Math.floor(position.count / LIMIT));
-        for (let i: number = 0; i < position.count; i += stride) {
-          point.fromBufferAttribute(position, i);
-          if (entry === undefined) point.applyMatrix4(node.matrixWorld);
-          else point.multiply(node.scale);
-          const key: string = `${point.x.toFixed(3)},${point.y.toFixed(3)},${point.z.toFixed(3)}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          points.push(
-            Number(point.x.toFixed(3)),
-            Number(point.y.toFixed(3)),
-            Number(point.z.toFixed(3)),
+    const owned: boolean = compiler === undefined;
+    const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const seen: Set<string> = new Set<string>();
+    try {
+      return take.props.map((subject: string, index: number): IShape => {
+        const parts: IPart[] = [];
+        const placed: IPlaygroundComposition.IObject | undefined = bySubject.get(subject);
+        if (placed === undefined || water.has(subject) || take.cloth?.subject === subject)
+          return { subject, parts };
+        let model: IAutoMovieRenderModelObject;
+        const fracture = fractures.get(subject);
+        const fractureFrom: number | undefined = fracture === undefined || "partition" in fracture
+          ? undefined
+          : "impact" in fracture ? fracture.impact : fracture.from;
+        try {
+          model = AutoMovieRenderSceneLayout.buildModel(
+            withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, session), fracture),
           );
+        } catch {
+          return { subject, parts };
         }
-        const material: THREE.Material = [
-          node.material,
-        ].flat()[0] as THREE.Material;
-        const colour: THREE.Color | undefined = (
-          material as THREE.MeshStandardMaterial
-        ).color;
-        parts.push({
-          colour:
-            colour === undefined ? "#8a8478" : `#${colour.getHexString()}`,
-          opacity: material.transparent ? Math.min(1, material.opacity) : 1,
-          points,
-          entry,
-          ...(fractureFrom === undefined ? {} : {
-            fracture: { from: fractureFrom, begins: shardParts.has(node) },
-          }),
+        const hidden = hiddenParts.get(subject);
+        if (hidden !== undefined)
+          model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
+        const driven: Map<THREE.Object3D, number> = new Map();
+        const shardParts = new Set(fracture?.parts.map(({ id }) => model.parts.get(id)));
+        const order: readonly string[] = take.track.orders[take.figures.length + index]!;
+        for (let i: number = 1; i < order.length; i++) {
+          const target: THREE.Object3D | undefined = model.parts.get(
+            order[i]!.slice(SceneTrack.PROP_PART.length),
+          );
+          if (target !== undefined) driven.set(target, i);
+        }
+        model.object.updateMatrixWorld(true);
+        model.object.traverse((node: THREE.Object3D): void => {
+          if (!(node instanceof THREE.Mesh) || node.visible === false) return;
+          const position:
+            | THREE.BufferAttribute
+            | THREE.InterleavedBufferAttribute
+            | undefined = node.geometry.getAttribute("position");
+          if (position === undefined) return;
+          seen.clear();
+          const points: number[] = [];
+          const entry: number | undefined = driven.get(node);
+          const stride: number = Math.max(1, Math.floor(position.count / LIMIT));
+          for (let i: number = 0; i < position.count; i += stride) {
+            point.fromBufferAttribute(position, i);
+            if (entry === undefined) point.applyMatrix4(node.matrixWorld);
+            else point.multiply(node.scale);
+            const sx: string = point.x.toFixed(3);
+            const sy: string = point.y.toFixed(3);
+            const sz: string = point.z.toFixed(3);
+            const key: string = `${sx},${sy},${sz}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            points.push(Number(sx), Number(sy), Number(sz));
+          }
+          const material: THREE.Material = Array.isArray(node.material)
+            ? node.material[0]!
+            : node.material;
+          const colour: THREE.Color | undefined = (
+            material as THREE.MeshStandardMaterial
+          ).color;
+          parts.push({
+            colour:
+              colour === undefined ? "#8a8478" : `#${colour.getHexString()}`,
+            opacity: material.transparent ? Math.min(1, material.opacity) : 1,
+            points,
+            entry,
+            ...(fractureFrom === undefined ? {} : {
+              fracture: { from: fractureFrom, begins: shardParts.has(node) },
+            }),
+          });
         });
+        return { subject, parts };
       });
-      return { subject, parts };
-    });
+    } finally {
+      if (owned) session.close();
+    }
   }
 }

@@ -17,24 +17,26 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
   if (support?.type !== "support") return;
   const { keys, contacts, stances } = support.props;
   const key = keys?.at(-1);
-  if (!key || key.facing || key.mirrored) return;
-  let yaw = 0, pitch = 0, roll = 0;
+  if (!key || key.facing) return;
+  let yaw = 0, roll = 0;
   if (key.posture !== "entered") {
     if ("joints" in key.posture) {
       if (("within" in key.posture && key.posture.within !== undefined) ||
           ("upright" in key.posture && key.posture.upright)) return;
-      const y = key.posture.yaw ?? 0, p = key.posture.pitch ?? 0, r = key.posture.roll ?? 0;
-      if (typeof y !== "number" || typeof p !== "number" || typeof r !== "number") return;
+      const y = key.posture.yaw ?? 0, r = key.posture.roll ?? 0;
+      if (typeof y !== "number" || typeof r !== "number") return;
       yaw = y;
-      pitch = p;
       roll = r;
     } else {
       yaw = key.posture.trunk?.yaw ?? 0;
-      pitch = key.posture.trunk?.pitch ?? 0;
       roll = key.posture.trunk?.roll ?? 0;
     }
   }
-  if (roll !== 0 || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+  if (key.mirrored) {
+    yaw = -yaw;
+    roll = -roll;
+  }
+  if (roll !== 0) return;
   const terminal = stances?.at(-1)?.contacts ?? contacts?.filter((c) => !c.end || c.end === "end");
   const final = terminal?.filter((c) => c.effector.type === "foot");
   if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>

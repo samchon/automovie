@@ -55,11 +55,29 @@ export function preparePairs(
   }
   append(left, false);
   if (second) append(segments, true);
-  const sweep = Contact.prepareSweep(places.length);
-  const boxes = new Float64Array(6 * places.length);
+  const count = places.length;
+  const segmentsOf = new Int32Array(count);
+  for (let i = 0; i < count; ++i) segmentsOf[i] = places[i]!.segment;
+  const eligible = new Uint8Array(count * count);
+  for (let i = 0; i < count; ++i) {
+    const a = places[i]!;
+    if (a.other) continue;
+    const row = i * count;
+    const activeA = !second && active.has(a.bone);
+    const skipA = !second ? excluded.get(a.bone)! : undefined;
+    for (let j = 0; j < count; ++j) {
+      const b = places[j]!;
+      if (b.other === !!second && (second ||
+          ((rigidSelection ? activeA !== active.has(b.bone) : activeA || active.has(b.bone)) &&
+            !skipA!.has(b.bone))))
+        eligible[row + j] = 1;
+    }
+  }
+  const sweep = Contact.prepareSweep(count);
+  const boxes = new Float64Array(6 * count);
   const distances = new Map<number, ReturnType<typeof Geometry.preparePhysicalShapePairDistance>>();
   const candidates: number[] = [];
-  const posed: Frame[] = [];
+  const posed: Frame[] = new Array<Frame>(count);
   return (one: ReadonlyMap<string, Frame>, other: ReadonlyMap<string, Frame> = one,
     overlap?: (key: number, a: string, b: string, depth: number,
       distance: ReturnType<typeof Geometry.preparePhysicalShapePairDistance>,
@@ -67,7 +85,8 @@ export function preparePairs(
     let depth = 0;
     let where = "";
     let offset = 0;
-    for (const [i, place] of places.entries()) {
+    for (let i = 0; i < count; ++i) {
+      const place = places[i]!;
       const frame = (place.other ? other : one).get(place.bone);
       if (!frame) return null;
       const { min, max } = place.solid.bounds(frame);
@@ -83,20 +102,20 @@ export function preparePairs(
     }
     candidates.length = 0;
     sweep(boxes, (i, j) => {
-      const a = places[i]!, b = places[j]!;
-      if (!a.other && b.other === !!second && (second ||
-          ((rigidSelection ? active.has(a.bone) !== active.has(b.bone) :
-            active.has(a.bone) || active.has(b.bone)) && !excluded.get(a.bone)!.has(b.bone))))
-        candidates.push(i * places.length + j);
+      const key = i * count + j;
+      if (eligible[key]) candidates.push(key);
     });
     // Restore the authored segment order before reducing equally deep pairs.
-    candidates.sort((x, y) => {
-      const i = Math.floor(x / places.length), j = Math.floor(y / places.length);
-      return places[i]!.segment - places[j]!.segment ||
-        places[x % places.length]!.segment - places[y % places.length]!.segment || x - y;
-    });
-    for (const key of candidates) {
-      const i = Math.floor(key / places.length), j = key % places.length;
+    if (candidates.length > 1) {
+      candidates.sort((x, y) => {
+        const i = (x / count) | 0, j = (y / count) | 0;
+        return segmentsOf[i]! - segmentsOf[j]! ||
+          segmentsOf[x - i * count]! - segmentsOf[y - j * count]! || x - y;
+      });
+    }
+    for (let k = 0; k < candidates.length; ++k) {
+      const key = candidates[k]!;
+      const i = (key / count) | 0, j = key - i * count;
       const a = places[i]!, b = places[j]!;
       let distance = distances.get(key);
       if (!distance) {

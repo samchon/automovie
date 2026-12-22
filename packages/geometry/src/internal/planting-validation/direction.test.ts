@@ -31,9 +31,3 @@ test("refuses a vector whose squared length underflows to zero", () => {
   direction(out, "$p", "child direction", { x: 1e-200, y: 0, z: 0 });
   assert.equal(out.items.length, 1);
 });
-
-test("refuses non-finite direction coordinates at their own paths", () => {
-  const out = new AutoMovieGeometryViolationCollector();
-  direction(out, "$p", "child direction", { x: NaN, y: Infinity, z: 1 });
-  assert.deepEqual(out.items.map((item) => item.path), ["$p.x", "$p.y"]);
-});

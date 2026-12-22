@@ -184,9 +184,7 @@ export function validateServiceNetwork(
           );
       }
       positive(sleeve.radius, `${path}.radius`, "penetration radius", out);
-      if (![sleeve.position.x, sleeve.position.y, sleeve.position.z].every(Number.isFinite))
-        out.push("range", `${path}.position`, "the sleeve point must be finite", sleeve.position);
-      else if (Number.isFinite(sleeve.radius)) appendServiceSleeveOnFace(environment, sleeve, path, out);
+      appendServiceSleeveOnFace(environment, sleeve, path, out);
       if (!citedPenetrations.has(sleeve.id))
         out.warn(
           "coverage",

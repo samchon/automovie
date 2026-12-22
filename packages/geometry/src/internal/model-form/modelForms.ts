@@ -30,9 +30,9 @@ export function modelForms({ shape, physical }: {
     for (const name of ["width", "height", "depth", "radius"] as const) {
       if (!(name in shape)) continue;
       const value: unknown = Reflect.get(shape, name);
-      if (typeof value !== "number" || !(value > 0 && Number.isFinite(value)))
+      if (typeof value !== "number" || value <= 0)
         errors.push(familyFinding("model.form", "range", [name], null,
-          `Expected a finite positive ${name}.`, "Supply a positive measurement in metres."));
+          `Expected a positive ${name}.`, "Supply a positive measurement in metres."));
     }
     if (errors.length) return { success: false, value: null, errors };
   }

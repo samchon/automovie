@@ -43,7 +43,7 @@ export function flightBody(
   const shape: IAutoMoviePhysicalShape | undefined = shapes[0];
   if (shapes.length !== 1 || shape?.kind !== "sphere") return { success: true, value: { body } };
   const centre: IAutoMovieVector3 = shape.transform.position;
-  if (!(shape.radius > 0 && shape.radius <= Number.MAX_VALUE))
+  if (shape.radius <= 0)
     return motionFailure("motion.flight", "range", id, "a finite positive collision radius",
       "The released sphere has no representable extent.");
   if (body?.centerOfMass && (centre.x !== body.centerOfMass.x ||
@@ -60,7 +60,7 @@ export function flightBody(
         type: "moment", point: centre, direction: { x: 1, y: 0, z: 0 },
       });
       if (!moment.success) return moment;
-      if (!body || !(body.mass > 0)) return motionFailure("motion.flight", "reference", id,
+      if (!body || body.mass <= 0) return motionFailure("motion.flight", "reference", id,
         "positive sphere mass", "The contact inertia has no mass basis.");
       return { success: true, value: moment.value / body.mass / shape.radius / shape.radius };
     },

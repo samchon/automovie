@@ -20,7 +20,7 @@ export function resolveAnchor(
     return refuse("film.anchor", "take", ["outputSeconds"], second, "One active play at this side",
       reason, "Select a play by entry and specify before or after at a hard cut.");
   }
-  if (!(second >= 0 && second <= edit.display.duration)) return fail("take-anchor: output outside the production");
+  if (second < 0 || second > edit.display.duration) return fail("take-anchor: output outside the production");
   const time: IRatio = editInstant(edit, second);
   const candidates: Set<ISpan> = new Set();
   for (const left of side === undefined ? [true, false] : [side === "before"])

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
-import type { BuildResult } from "esbuild";
 import { isBuiltin } from "node:module";
 import path from "node:path";
 
@@ -19,7 +18,7 @@ export async function collectMotionTakeFiles(
 ): Promise<IMotionTakeGraph> {
   const module: string = await resolveMotionTakePath(root, source, "read");
   const esbuild: typeof Esbuild = loadProductionDependency(root, "esbuild");
-  const graph: BuildResult<{ metafile: true; write: false }> =
+  const graph: Esbuild.BuildResult<{ metafile: true; write: false }> =
     await esbuild.build({
       absWorkingDir: root,
       entryPoints: [module],

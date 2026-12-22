@@ -117,15 +117,23 @@ function writeNormals(draw: IHumanBrowDraw, indices: Uint32Array): void {
     const vx: number = p[c]! - p[a]!;
     const vy: number = p[c + 1]! - p[a + 1]!;
     const vz: number = p[c + 2]! - p[a + 2]!;
-    for (const corner of [a, b, c]) {
-      n[corner]! += uy * vz - uz * vy;
-      n[corner + 1]! += uz * vx - ux * vz;
-      n[corner + 2]! += ux * vy - uy * vx;
-    }
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    n[a]! += nx;
+    n[a + 1]! += ny;
+    n[a + 2]! += nz;
+    n[b]! += nx;
+    n[b + 1]! += ny;
+    n[b + 2]! += nz;
+    n[c]! += nx;
+    n[c + 1]! += ny;
+    n[c + 2]! += nz;
   }
   for (let i: number = 0; i < n.length; i += 3) {
     const length: number = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!);
-    if (!(length > 0 && length < Infinity))
+    // Detect overflow from accumulating triangle normals.
+    if (length <= 0 || length === Infinity)
       throw new Error("Degenerate posed brow strip");
     n[i]! /= length;
     n[i + 1]! /= length;

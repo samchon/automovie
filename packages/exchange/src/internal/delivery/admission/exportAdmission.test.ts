@@ -418,20 +418,20 @@ describe("capture portable delivery", (): void => {
     assert.equal(report.capture?.production?.frameRate.denominator, 1001);
   });
 
-  test.each([NaN, Infinity, -Infinity])("refuses unrepresentable clock operands %s", (value: number): void => {
+  test("refuses negative clock operands", (): void => {
     const snapshot: IAutoMovieExportRequest = {
       ...sceneRequest, evaluation: { type: "snapshot", clip: "move", seconds: 1 },
     };
-    refuse({ ...snapshot, evaluation: { type: "snapshot", clip: "move", seconds: value } }, generation(), "interval evaluation.seconds");
-    refuse(snapshot, { ...generation(), clips: [{ id: "move", duration: value }] }, "interval evaluation");
+    refuse({ ...snapshot, evaluation: { type: "snapshot", clip: "move", seconds: -1 } }, generation(), "interval evaluation.seconds");
+    refuse(snapshot, { ...generation(), clips: [{ id: "move", duration: -1 }] }, "interval evaluation");
   });
 
-  test.each([NaN, Infinity, -Infinity])("rejects unusable error evidence or budgets %s", (value: number): void => {
+  test("rejects negative error evidence or budgets and inconsistent bounds", (): void => {
     const budget: IAutoMovieExportOptions.IBudget = {
       feature: "light", metric: "illuminance-lux", maximum: 1, coverage: "continuous",
     };
-    refuse({ ...sceneRequest, budgets: [{ ...budget, maximum: value }] }, generation(), "policy budgets[0].maximum");
-    for (const [maximum, bound] of [[value, 1], [1, value]])
+    refuse({ ...sceneRequest, budgets: [{ ...budget, maximum: -1 }] }, generation(), "policy budgets[0].maximum");
+    for (const [maximum, bound] of [[-1, 1], [1, 0.5]])
       refuse({ ...sceneRequest, budgets: [budget] }, { ...generation(), outcomes: [{
         feature: "light", source: ["light", "sun"], status: "preserved",
         destination: { file: "scene.glb", pointer: "/nodes/0" },

@@ -567,6 +567,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
       ]),
       person("ned", "f1", 2, 1, 270, [
         act("startle", {
+          rise: 0.2,
+          recover: 0.4,
           lean: 11.25,
           duck: 15,
           shift: 0.03,
@@ -591,7 +593,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
     "standoff",
     [
       person("gun", "m1", 0, 0, 0, [
-        act("draw", { prop: "pistol", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+        act("draw", { prop: "pistol", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistol",
           hand: "right",
@@ -617,7 +619,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
         }),
       ]),
       person("ace", "m2", 0, 6, 180, [
-        act("draw", { prop: "pistolB", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+        act("draw", { prop: "pistolB", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistolB",
           hand: "right",
@@ -679,7 +681,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
         };
         return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
-          act("draw", { prop: gun, hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          act("draw", { prop: gun, hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("present", {
             gun,
             hand: "right",

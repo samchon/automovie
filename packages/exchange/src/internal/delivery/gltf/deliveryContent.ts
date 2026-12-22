@@ -2,6 +2,7 @@ import type { IAutoMovieExportFile, IAutoMovieFilmDeliveryPlan } from "@automovi
 
 import type { IAccessorSource } from "../../gltf/accessor/IAccessorSource";
 import { readMotionAccessor } from "../../gltf/accessor/readMotionAccessor";
+import { readMotionAccessorRows } from "../../gltf/accessor/readMotionAccessorRows";
 import { object } from "../../gltf/properties/object";
 import { optionalArray } from "../../gltf/properties/optionalArray";
 import { readGltfMotionContainer } from "../../motion-import/gltf/readGltfMotionContainer";
@@ -50,7 +51,7 @@ export function deliveryContent(
           ? `/nodes/${binding.node}/${binding.property}` : binding.pointer;
         const value: unknown = at(json, address);
         const row: unknown[] = Array.isArray(value) ? value : [value];
-        if (!row.every((v): v is number => typeof v === "number" && Number.isFinite(v)))
+        if (!row.every((v): v is number => typeof v === "number"))
           throw new Error("Missing snapshot target " + address);
         channels.push({ ...binding, times: [0], values: [row], interpolation: "STEP" });
         return;
@@ -68,10 +69,13 @@ export function deliveryContent(
         : undefined;
       const type = property === "rotation" ? "VEC4" :
         property === "translation" || property === "scale" || address?.endsWith("/color") ? "VEC3" : "SCALAR";
-      const data: number[] = readMotionAccessor(source, integer(sampler.output), type, "output");
-      const width: number = data.length / times.length;
-      if (!Number.isSafeInteger(width) || width <= 0) throw new Error("Invalid output width.");
-      const values: number[][] = times.map((_, i) => data.slice(i * width, (i + 1) * width));
+      const values: number[][] = readMotionAccessorRows(
+        source,
+        integer(sampler.output),
+        type,
+        "output",
+        times.length,
+      );
       const stream = { entryId, path, times, values };
       if (address !== undefined && target.node === undefined)
         channels.push({ ...stream, interpolation, type: "pointer", pointer: pointer(address) });

@@ -1,5 +1,8 @@
 import type { IChild, IChildren, IKey, IName } from "../internal/projection";
+import type { IAutoMovieResult } from "../errors";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
+import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
+import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /**
@@ -33,6 +36,26 @@ export interface IAutoMovieCompilerQueryContext {
 
   /** Record a non-memoized service invocation without changing the query key. */
   service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output;
+
+  /** Time a named stage through the session's observer without changing the query key. */
+  observe?<T>(name: string, operation: () => T): T;
+
+  /** Intern an immutable object under its stable digest so composite query keys hash it in O(1). */
+  intern?<T extends object>(key: string, value: T): T;
+
+  /**
+   * Pre-populate a registered content-keyed query memo with a result derived from
+   * the current query's tracked reads so multi-output queries publish independently
+   * backdated child memos.
+   */
+  specify?<Key, Value, Kind extends string>(
+    name: string,
+    input: Key,
+    result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
+  ): void;
+
+  /** Re-entrant read-only access to sibling compiler families on the same request snapshot. */
+  readonly request?: IAutoMovieCompilerRequest;
 }
 
 export namespace IAutoMovieCompilerQueryContext {
@@ -58,6 +81,8 @@ export namespace IAutoMovieCompilerQueryContext {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
     field<Name extends IKey<Node>>(name: Name): IAutoMovieCompilerQueryContext.IField<IChild<Node, Name>> | undefined;
+    /** Canonical SHA-256 digest over all declared fields of this member. */
+    digest?(): string;
   }
 
   /** Only reading value observes the full subtree. A numeric key observes one slot. */

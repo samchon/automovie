@@ -117,69 +117,88 @@ function vermilion(
   const right: number = z(upper.at(-1)!);
   const centre: number = (left + right) / 2;
   const half: number = (right - left) / 2;
-  if (!(half > 0)) return mask([], []);
-  const heights: [number, number] = [
-    skin.mouth.upper / 1000,
-    skin.mouth.lower / 1000,
-  ];
-  const reach: number = Math.max(heights[0], heights[1]) + EDGE;
-  const low: [number, number, number] = [Infinity, Infinity, Infinity];
-  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  for (const v of [...upper, ...lower])
-    for (let k: number = 0; k < 3; ++k) {
-      low[k] = Math.min(low[k]!, positions[3 * v + k]! - reach);
-      high[k] = Math.max(high[k]!, positions[3 * v + k]! + reach);
+  if (half <= 0) return mask([], []);
+  const heights0: number = skin.mouth.upper / 1000;
+  const heights1: number = skin.mouth.lower / 1000;
+  const reach: number = Math.max(heights0, heights1) + EDGE;
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
+  for (const rim of [upper, lower]) {
+    for (let i: number = 0; i < rim.length; ++i) {
+      const p3: number = 3 * rim[i]!;
+      const x: number = positions[p3]!;
+      const y: number = positions[p3 + 1]!;
+      const pz: number = positions[p3 + 2]!;
+      if (x - reach < lowX) lowX = x - reach;
+      if (y - reach < lowY) lowY = y - reach;
+      if (pz - reach < lowZ) lowZ = pz - reach;
+      if (x + reach > highX) highX = x + reach;
+      if (y + reach > highY) highY = y + reach;
+      if (pz + reach > highZ) highZ = pz + reach;
     }
-  const point: [number, number, number] = [0, 0, 0];
-  // Distance to a rim polyline and the lateral place of the closest point.
-  function nearest(rim: number[]): [number, number] {
+  }
+  const upperCoords: Float64Array = packRim(upper, positions);
+  const lowerCoords: Float64Array = packRim(lower, positions);
+  let nearDistSq: number = Infinity;
+  let nearPlace: number = 0;
+  // Squared distance to a rim polyline and the lateral place of the closest point.
+  function measureRim(coords: Float64Array, px: number, py: number, pz: number): void {
     let best: number = Infinity;
     let place: number = 0;
-    for (let i: number = 0; i < rim.length; ++i) {
-      const a: number = 3 * rim[i]!;
-      const b: number = 3 * rim[Math.min(i + 1, rim.length - 1)]!;
-      let along: number = 0;
-      let span: number = 0;
-      for (let k: number = 0; k < 3; ++k) {
-        const d: number = positions[b + k]! - positions[a + k]!;
-        along += (point[k]! - positions[a + k]!) * d;
-        span += d * d;
+    const count: number = coords.length / 3;
+    for (let i: number = 0; i < count; ++i) {
+      const a: number = 3 * i;
+      const b: number = i + 1 < count ? a + 3 : a;
+      const ax: number = coords[a]!;
+      const ay: number = coords[a + 1]!;
+      const az: number = coords[a + 2]!;
+      const dx: number = coords[b]! - ax;
+      const dy: number = coords[b + 1]! - ay;
+      const dz: number = coords[b + 2]! - az;
+      const span: number = dx * dx + dy * dy + dz * dz;
+      let t: number = 0;
+      if (span > 0) {
+        const along: number = (px - ax) * dx + (py - ay) * dy + (pz - az) * dz;
+        t = Math.max(0, Math.min(1, along / span));
       }
-      const t: number = span > 0 ? Math.max(0, Math.min(1, along / span)) : 0;
-      let distance: number = 0;
-      for (let k: number = 0; k < 3; ++k) {
-        const q: number = positions[a +
-          k]! +
-          t * (positions[b +
-          k]! -
-          positions[a +
-          k]!);
-        distance += (point[k]! - q) ** 2;
-      }
+      const ex: number = px - (ax + t * dx);
+      const ey: number = py - (ay + t * dy);
+      const ez: number = pz - (az + t * dz);
+      const distance: number = ex * ex + ey * ey + ez * ez;
       if (distance < best) {
         best = distance;
-        place = positions[a + 2]! + t * (positions[b + 2]! - positions[a + 2]!);
+        place = az + t * dz;
       }
     }
-    return [Math.sqrt(best), place];
+    nearDistSq = best;
+    nearPlace = place;
   }
   const vertices: number[] = [];
   const weights: number[] = [];
+  const invHalf: number = 1 / half;
+  const coordinates: ArrayLike<number> = skin.coordinates;
   for (let v: number = 0; v < sides.length; ++v) {
-    if (inLining[skin.coordinates[3 * v]!] === 1) continue;
-    let inside: boolean = true;
-    for (let k: number = 0; k < 3; ++k) {
-      point[k] = positions[3 * v + k]!;
-      inside &&= point[k]! >= low[k]! && point[k]! <= high[k]!;
-    }
-    if (!inside) continue;
-    const top: [number, number] = nearest(upper);
-    const bottom: [number, number] = nearest(lower);
-    const [distance, place]: [number, number] = top[0] <= bottom[0]
-      ? top
-      : bottom;
-    const share: number = (place - centre) / half;
-    const height: number = heights[top[0] <= bottom[0] ? 0 : 1] *
+    const v3: number = 3 * v;
+    if (inLining[coordinates[v3]!] === 1) continue;
+    const px: number = positions[v3]!;
+    if (px < lowX || px > highX) continue;
+    const py: number = positions[v3 + 1]!;
+    if (py < lowY || py > highY) continue;
+    const pz: number = positions[v3 + 2]!;
+    if (pz < lowZ || pz > highZ) continue;
+    measureRim(upperCoords, px, py, pz);
+    const topDistSq: number = nearDistSq;
+    const topPlace: number = nearPlace;
+    measureRim(lowerCoords, px, py, pz);
+    const useTop: boolean = topDistSq <= nearDistSq;
+    const distance: number = Math.sqrt(useTop ? topDistSq : nearDistSq);
+    const place: number = useTop ? topPlace : nearPlace;
+    const share: number = (place - centre) * invHalf;
+    const height: number = (useTop ? heights0 : heights1) *
       Math.sqrt(Math.max(0, 1 - share * share));
     const weight: number = 1 -
       smoothstep(height - EDGE, height + EDGE, distance);
@@ -189,6 +208,18 @@ function vermilion(
     }
   }
   return mask(vertices, weights);
+}
+
+function packRim(rim: readonly number[], positions: ArrayLike<number>): Float64Array {
+  const packed: Float64Array = new Float64Array(3 * rim.length);
+  for (let i: number = 0; i < rim.length; ++i) {
+    const src: number = 3 * rim[i]!;
+    const dst: number = 3 * i;
+    packed[dst] = positions[src]!;
+    packed[dst + 1] = positions[src + 1]!;
+    packed[dst + 2] = positions[src + 2]!;
+  }
+  return packed;
 }
 
 function glabrous(
@@ -215,38 +246,50 @@ function glabrous(
       return 0;
     },
   );
-  const palmar: ([number, number, number] | null)[] = [
-    palm(skin.restBones, "left", -1),
-    palm(skin.restBones, "right", 1),
-  ];
+  const leftPalm: [number, number, number] | null = palm(skin.restBones, "left", -1);
+  const rightPalm: [number, number, number] | null = palm(skin.restBones, "right", 1);
   const stride: number = binding.influences ?? 4;
-  const sums: Float64Array = new Float64Array(5);
+  const boneIndices: ArrayLike<number> = binding.boneIndices;
+  const skinWeights: ArrayLike<number> = binding.weights;
   const vertices: number[] = [];
   const weights: number[] = [];
   for (let v: number = 0; v < count; ++v) {
-    sums.fill(0);
+    let s0: number = 0;
+    let s1: number = 0;
+    let s2: number = 0;
+    let s3: number = 0;
+    let s4: number = 0;
+    const base: number = stride * v;
     for (let s: number = 0; s < stride; ++s) {
-      const g: number = groups[binding.boneIndices[stride * v + s]!]!;
-      sums[g] = sums[g]! + binding.weights[stride * v + s]!;
+      const g: number = groups[boneIndices[base + s]!]!;
+      const w: number = skinWeights[base + s]!;
+      if (g === 0) s0 += w;
+      else if (g === 1) s1 += w;
+      else if (g === 2) s2 += w;
+      else if (g === 3) s3 += w;
+      else s4 += w;
     }
     let group: number = 0;
-    for (let g: number = 1; g < 5; ++g) if (sums[g]! > sums[group]!) group = g;
+    let bestSum: number = s0;
+    if (s1 > bestSum) { group = 1; bestSum = s1; }
+    if (s2 > bestSum) { group = 2; bestSum = s2; }
+    if (s3 > bestSum) { group = 3; bestSum = s3; }
+    if (s4 > bestSum) { group = 4; bestSum = s4; }
     if (group === 0) continue;
-    const length: number = Math.hypot(
-      normals[3 * v]!,
-      normals[3 * v + 1]!,
-      normals[3 * v + 2]!,
-    );
-    if (!(length > 0)) continue;
+    const v3: number = 3 * v;
+    const nx: number = normals[v3]!;
+    const ny: number = normals[v3 + 1]!;
+    const nz: number = normals[v3 + 2]!;
+    const length: number = Math.hypot(nx, ny, nz);
+    if (length <= 0) continue;
     let facing: number;
-    if (group >= 3) facing = -normals[3 * v + 1]! / length;
+    if (group >= 3) facing = -ny / length;
     else {
-      const axis: [number, number, number] | null = palmar[group - 1]!;
+      const axis: [number, number, number] | null = group === 1 ? leftPalm : rightPalm;
       if (axis === null) continue;
-      facing = (normals[3 * v]! * axis[0] + normals[3 * v + 1]! * axis[1] +
-        normals[3 * v + 2]! * axis[2]) / length;
+      facing = (nx * axis[0] + ny * axis[1] + nz * axis[2]) / length;
     }
-    const weight: number = smoothstep(0.3, 0.8, sums[group]!) *
+    const weight: number = smoothstep(0.3, 0.8, bestSum) *
       smoothstep(0, 0.35, facing);
     if (weight > 0) {
       vertices.push(v);

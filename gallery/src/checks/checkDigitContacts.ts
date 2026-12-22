@@ -194,11 +194,11 @@ export namespace checkDigitContacts {
   export function judge(label: string, readings: readonly IReading[]): string[] {
     const failures: string[] = [];
     for (const { part, bears, gap, gapAt, least, leastAt, slip, slipAt } of readings) {
-      if (bears && !(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE))
+      if (bears && gap > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
         failures.push(`${label}: ${part} stands ${gap} m off at ${gapAt} s`);
-      if (!(least >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID))
+      if (least < -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID)
         failures.push(`${label}: ${part} sinks ${-least} m in at ${leastAt} s`);
-      if (bears && !(slip <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP))
+      if (bears && slip > AutoMovieGeometryFilmToleranceOperations.FILM_SLIP)
         failures.push(`${label}: ${part} slips ${slip} m at ${slipAt} s`);
     }
     return failures;

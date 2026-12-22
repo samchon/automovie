@@ -40,9 +40,11 @@ export function prepareCrossingClearance(input: ISupportInput) {
       const human = self(frames, frames, (key, a, b, depth, distance) => {
         if (depth <= Film.FILM_SELF - Film.FILM_REFINEMENT || active.has(key)) return;
         const i = Index[a as Bone], j = Index[b as Bone];
-        // Relative clearance does not depend on the common world frame.
+        // Match the activation margin (FILM_SELF - FILM_REFINEMENT) so newly
+        // activated pairs are C^0 continuous across the span boundary while
+        // retaining a full 1 mm safety margin inside FILM_SELF.
         active.set(key, (_, pose) => Math.max(0, -distance(Rigid.bone(pose[i]!), Rigid.bone(pose[j]!)) -
-          (Film.FILM_SELF - 2 * Film.FILM_REFINEMENT)));
+          (Film.FILM_SELF - Film.FILM_REFINEMENT)));
       });
       const rigid = obstacle(frames, fixed, (key, a, _b, depth, distance, limb, solid) => {
         const i = Index[a as Bone];

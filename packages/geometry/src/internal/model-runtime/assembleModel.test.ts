@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { serialize } from "node:v8";
@@ -275,7 +275,6 @@ test("a coil consumes only the rope left by the lead and the first loop", (): vo
   const required = 3 + 12 * Math.SQRT2;
   assert.equal(coil(required + 1e-12).model.parts.length, 13);
   assert.throws(() => coil(required - 1e-12));
-  assert.throws(() => coil(Infinity));
 });
 
 test("a strut connection verifies both ends without replacing its measured span", (): void => {
@@ -737,6 +736,9 @@ test("an authored joint carries its colliders, sites and mass in a single link f
     joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 } }, carries: ["leaf"], travel: 90 }] });
   const entity = record.model.entity!;
   assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
+  const links = modelProduct(record, { type: "restLinks" }) as IAutoMovieModelProducts["restLinks"];
+  assert.ok(links && nclose(links.hinge!.position.x, 0.25));
+  assert.equal(modelProduct(compile(panel), { type: "restLinks" }), null);
   const body = entity.bodies[0]!;
   assert.ok(body.body);
   assert.equal(body.body.mass, 12);

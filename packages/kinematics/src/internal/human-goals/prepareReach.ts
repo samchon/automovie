@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -20,15 +21,20 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { armReachRadius } from "../human-action/armReachRadius";
 import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { digitChains } from "../human-hand/digitChains";
 import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { prepareHeldAim } from "../human-held-reach/prepareHeldAim";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
 import { handSite } from "./handSite";
 import { goalFrame } from "./goalFrame";
+import type { IArmSwivelKey } from "./IArmSwivelKey";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
+import { measureSwivelOffsetDegrees } from "./measureSwivelOffsetDegrees";
+import { rotateSwivelPole } from "./rotateSwivelPole";
+import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 import { solveContactSpin } from "./solveContactSpin";
 import { prepareHandStage } from "./prepareHandStage";
 import { prepareTraceStage } from "./prepareTraceStage";
@@ -115,14 +121,17 @@ export function prepareReach(
     return enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
   }
   let sharedSpin: number | undefined;
-  const freedomTouchStages = stages.filter((s): s is Extract<typeof s, { type: "goal" }> =>
-    s.type === "goal" && !!s.touch && !!s.goal.freedom &&
+  const freedomStages = stages.filter((s): s is Extract<typeof s, { type: "goal" }> =>
+    s.type === "goal" && !!s.goal.freedom &&
     ((s.goal.freedom.type === "sphere" && !s.goal.freedom.round) ||
       (s.goal.freedom.type === "slab" && !s.goal.freedom.of)));
-  if (freedomTouchStages.length > 1 && !repeat) {
+  const freedomTouchStages = freedomStages.filter((s) => !!s.touch);
+  const sharedCandidates = freedomTouchStages.length > 1 ? freedomTouchStages : freedomStages;
+  const requireCommonSpin = freedomTouchStages.length > 1;
+  if (sharedCandidates.length > 1 && !repeat) {
     const checks: ((degrees: number) => number)[] = [];
     let from = -Infinity, to = Infinity, preferred = 0;
-    for (const stage of freedomTouchStages) {
+    for (const stage of sharedCandidates) {
       const t = times.get(stage.start);
       if (t === undefined || t > row.interval.end) continue;
       const stop = stage.end === undefined ? t : times.get(stage.end);
@@ -140,9 +149,23 @@ export function prepareReach(
       const bias = Math.min(to, Math.max(from, preferred));
       sharedSpin = solveContactSpin(from, to, bias, (angle) =>
         checks.reduce((worst, check) => Math.max(worst, check(angle)), 0));
-      if (sharedSpin === undefined) return motionFailure("motion.reach", "range", side,
-        "a common admitted rotation for the contact stages",
-        "The hand cannot maintain the declared contact spin through the reach.", [action, side, "freedom"]);
+      if (sharedSpin === undefined && requireCommonSpin) {
+        const biasViolation = checks.reduce((worst, check) => Math.max(worst, check(bias)), 0);
+        return motionFailure("motion.reach", "range", side,
+          "a common admitted rotation for the contact stages",
+          "The hand cannot maintain the declared contact spin through the reach.", [action, side, "freedom"],
+          {
+            termination: "exhausted",
+            witness: {
+              task: `sharedContactSpin:${side}`,
+              romExcessDegrees: biasViolation,
+              measured: biasViolation,
+              bound: 0,
+              unit: "deg",
+              signedSlack: -biasViolation,
+            },
+          });
+      }
     }
   }
   const approaches = new Map<number, (second: number) => Frame>();
@@ -173,7 +196,19 @@ export function prepareReach(
     // height above the ankle; a target riding the own shoulder never closes.
     if (!hasRecourse || leanOnly || ridesBody)
       return motionFailure("motion.reach", "reach", dist, `a wrist target within ${maxReach} metres of the shoulder`,
-        "Even the extended arm cannot reach the target within its margin.", [action, side, "target"]);
+        "Even the extended arm cannot reach the target within its margin.", [action, side, "target"],
+        {
+          termination: "infeasible",
+          witness: {
+            filmSecond: instant.filmSecond,
+            task: `armReach:${side}`,
+            positionMetres: dist - maxReach,
+            measured: dist,
+            bound: maxReach,
+            unit: "m",
+            signedSlack: maxReach - dist,
+          },
+        });
     if (lowerOnly) {
       const hips = actor.bones?.[Index.hips];
       const ankle = actor.bones?.[ankleIdx];
@@ -184,12 +219,25 @@ export function prepareReach(
         const minDist = Math.hypot(horiz, Math.max(0, minShY - wristPos.y));
         if (minDist > maxReach + Film.FILM_REFINEMENT)
           return motionFailure("motion.reach", "reach", minDist, `a wrist target within ${maxReach} metres of the lowered shoulder`,
-            "A vertical crouch alone cannot bring the arm to the target.", [action, side, "target"]);
+            "A vertical crouch alone cannot bring the arm to the target.", [action, side, "target"],
+            {
+              termination: "infeasible",
+              witness: {
+                filmSecond: instant.filmSecond,
+                task: `armReachLower:${side}`,
+                positionMetres: minDist - maxReach,
+                measured: minDist,
+                bound: maxReach,
+                unit: "m",
+                signedSlack: maxReach - minDist,
+              },
+            });
       }
     }
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   }
+  let previousSpin: number | undefined = sharedSpin;
   for (const [i, stage] of stages.entries()) {
     if (stage.type === "course") return motionFailure("motion.reach", "service", stage.type,
       "a held goal stage", "The requested continuous stroke or trace has no bound path.", [action, side, i]);
@@ -231,10 +279,11 @@ export function prepareReach(
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
     let bound = stage.type === "goal"
-      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat, undefined, elbowAt, stage.touch ? sharedSpin : undefined)
+      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat, undefined, elbowAt, sharedSpin, undefined, undefined, previousSpin)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
+    if (bound.value.solvedSpin !== undefined) previousSpin = bound.value.solvedSpin;
     if (aim) {
       if (stages.length !== 1 || stage.type !== "goal" || repeat || !back)
         return motionFailure("motion.aim", "service", action, "one held goal with a return",
@@ -405,104 +454,13 @@ export function prepareReach(
     opening.goal.effector.type === "hand" && (opening.goal.effector.surface ?? "palm") === "palm" &&
     (opening.goal.align ?? (target?.type === "site" ? "contact" : "frame")) === "contact" &&
     !props.shape && (
-      (target?.type === "site" && (target.entity === undefined || target.entity === performer)) ||
+      (target?.type === "site" && (target.entity === undefined || target.entity === performer || context.actors.has(target.entity))) ||
       (target?.type === "place" && (target.entity === undefined || target.entity === performer))
     );
   const rig = context.rigs.get(performer);
   const clearedThumb = palmBodyContact && rig ? openPalmThumb(rig, side) : undefined;
   const thumbBones = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
   const ready = prepared[0]!.start;
-  // With no explicit pole, measure the entered bend against the torso
-  // and hips at the contact extrema before choosing a lateral displacement.
-  let lateralElbowClear = 0;
-  let poleWeight = 0;
-  const meetingClear = stages.length === 1 && opening.type === "goal" &&
-    target?.type === "meeting" && opening.goal.effector.type === "hand";
-  const fixedContacts = effector?.type === "hand" && stages.every((stage) => stage.type === "goal" &&
-    stage.goal.effector.type === "hand" && stage.goal.target.type === "world");
-  if ((palmBodyContact || meetingClear || fixedContacts || freeTip) && !elbow && rig?.skeleton && rig.resolve) {
-    const geometry = rig.geometry ?? rig.segments ?? rig.profile;
-    const fit = geometry ? prepareLimbFit(rig, `${side}Arm`) : null;
-    const actor = fit ? context.base(performer, { filmSecond: ready }) : undefined;
-    const stage0 = prepared[0]!;
-    const wristRes = actor?.bones ? (stage0.independent ? stage0.independent({ filmSecond: ready })
-      : stage0.wrist({ filmSecond: ready }, actor)) : undefined;
-    if (geometry && fit && actor?.bones && wristRes?.success) {
-      const sh = actor.bones[Index[`${side}UpperArm`]];
-      const el = actor.bones[lower];
-      const basePole = enteredLimbPole(actor, `${side}Arm`) ?? (el ? Rigid.preparePoint(actor.root)(el.worldPosition) : undefined);
-      if (sh && el && basePole) {
-        const shWorld = Rigid.preparePoint(actor.root)(sh.worldPosition);
-        const upperLen = V.distance(sh.worldPosition, el.worldPosition);
-        const outDir = Q.rotateVector(actor.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 });
-        const selfPairs = preparePairs(geometry, null);
-        const slots = geometry.segments.filter((s) => s.shapes.length)
-          .map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
-        const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
-        const prePose = clearedThumb && thumbBones
-          ? { ...basePose, joints: [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb] }
-          : basePose;
-        const preBones = clearedThumb ? rig.resolve(prePose) : actor.bones;
-        const limit = Film.FILM_SELF - Film.FILM_REFINEMENT;
-        const poleAt = (w: number) => {
-          const latPole = V.addScaled(shWorld, outDir, upperLen);
-          return V.prepareLerp(basePole, latPole)(w);
-        };
-        // The repeated translation has two distinct extrema. One pole must
-        // admit both so that changing stroke direction cannot flip an elbow.
-        const wrists = [wristRes.value];
-        if (fixedContacts) for (const stage of prepared.slice(1)) {
-          const sample = stage.wrist({ filmSecond: stage.start }, actor);
-          if (!sample.success) return sample;
-          wrists.push(sample.value);
-        }
-        if (repeat?.stroke.type === "meeting") {
-          const stop = times.get(repeat.end)!;
-          const peak = stage0.wrist({ filmSecond: ready + (stop - ready) / (2 * repeat.count) }, actor);
-          if (!peak.success) return peak;
-          wrists.push(peak.value);
-        }
-        const depth = (w: number, wrist: Frame): number => {
-          const fitted = fit(actor.root, prePose, preBones, {
-            point: wrist.position, rotation: wrist.rotation,
-            bend: poleAt(w), reach: "exact", contact: stage0.contact, limits: stage0.limits,
-          }, action);
-          if (!fitted.success) return Infinity;
-          const frames = new Map<string, Frame>();
-          for (const { bone, index } of slots) {
-            const b = fitted.value.bones[index];
-            if (b) frames.set(bone, Rigid.bone(b));
-          }
-          return selfPairs(frames, frames)?.depth ?? 0;
-        };
-        // scipy e29dcb6 scipy/optimize/_bracket.py:35 and Zeros/bisect.c:29-42,
-        // tests/test_bracket.py:67-83 and tests/test_zeros.py:168-192.
-        // Bracket in metres of pole travel and refine to film resolution.
-        const travel = V.distance(basePole, poleAt(1));
-        const clear = (w: number) => wrists.every((wrist) => depth(w, wrist) <= limit);
-        if (travel > 0 && Number.isFinite(travel) && !clear(0)) {
-          let lo = 0;
-          let hi = Math.min(1, Film.FILM_REFINEMENT / travel);
-          let admitted = clear(hi);
-          while (!admitted && hi < 1) {
-            lo = hi;
-            hi = Math.min(1, 2 * hi);
-            admitted = clear(hi);
-          }
-          if (admitted) {
-            while ((hi - lo) * travel > Film.FILM_REFINEMENT) {
-              const mid = lo + (hi - lo) / 2;
-              if (mid === lo || mid === hi) break;
-              if (clear(mid)) hi = mid;
-              else lo = mid;
-            }
-            lateralElbowClear = upperLen;
-            poleWeight = hi;
-          }
-        }
-      }
-    }
-  }
   const answering = repeat?.stroke.type === "between" && partnerEntry === ready &&
     opening.type === "goal" && opening.touch;
   // Extend the stated return half-stroke backwards from first contact.
@@ -530,6 +488,259 @@ export function prepareReach(
   // measured carry. Its path within the stroke remains fully constrained.
   const returning = carry && (setup || opening.type === "trace") && !elbow && stages.length === 1 &&
     (back === end || release === end) && start < prepared[0]!.start && release <= end;
+  const spatialApproach = !(free || aimedHeld || keyed || returning) && start < ready;
+  // With no explicit pole, solve one shared 1D swivel offset phi on S^1 about
+  // the shoulder-to-wrist chord across all decisive contact/stroke extrema
+  // (ozz-animation@744eb9d ik_two_bone_job.cc:231-279 + projected LM).
+  let swivelDegrees = 0;
+  let stageSwivels: number[] | undefined;
+  let approachBow: { readonly normal: Frame["position"]; readonly distance: number } | undefined;
+  if (rig?.skeleton && rig.resolve) {
+    const actor = context.base(performer, { filmSecond: ready });
+    const stage0 = prepared[0]!;
+    const wristRes = actor?.bones ? (stage0.independent ? stage0.independent({ filmSecond: ready })
+      : stage0.wrist({ filmSecond: ready }, actor)) : undefined;
+    if (actor?.bones && wristRes?.success) {
+      const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+      const prePose = clearedThumb && thumbBones
+        ? { ...basePose, joints: [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb] }
+        : basePose;
+      const preBones = clearedThumb ? rig.resolve(prePose) : actor.bones;
+      // Include counterpart partner body geometry on meetings so self and
+      // partner arm clearance are solved under one constraint law.
+      const meetingPartnerId = target?.type === "meeting"
+        ? target.meeting.roles.find((r) => r.subject !== performer)?.subject
+        : target?.type === "site" && target.entity && target.entity !== performer && context.actors.has(target.entity)
+          ? target.entity
+          : undefined;
+      function counterpartAt(instant: Reader.IInstant): IArmSwivelKey["counterpart"] {
+        if (!meetingPartnerId) return undefined;
+        const partnerRig = context.rigs.get(meetingPartnerId);
+        const partnerGeo = partnerRig?.geometry ?? partnerRig?.segments ?? partnerRig?.profile;
+        const partnerActor = partnerGeo ? context.base(meetingPartnerId, instant) : undefined;
+        if (!partnerGeo || !partnerActor?.bones) return undefined;
+        const toWorld = Rigid.prepareCompose(partnerActor.root);
+        const frames = new Map<string, Frame>();
+        for (const seg of partnerGeo.segments) {
+          const b = partnerActor.bones[Index[seg.bone as Bone]];
+          if (b) frames.set(seg.bone, toWorld(Rigid.bone(b)));
+        }
+        return { geometry: partnerGeo, frames };
+      }
+
+      const swivelKeys: IArmSwivelKey[] = [];
+      if (spatialApproach && !held) {
+        const startActor = context.base(performer, { filmSecond: start });
+        const startPose = approaches.get(0)?.(start) ?? departures[0];
+        if (startActor?.bones && startPose) {
+          swivelKeys.push({
+            instant: { filmSecond: start },
+            owner: startActor,
+            wrist: () => ({ success: true, value: startPose }),
+            contact: stage0.contact,
+            limits: stage0.limits,
+            counterpart: counterpartAt({ filmSecond: start }),
+          });
+        }
+      }
+      const addStageKey = (stage: IHandStage, instant: Reader.IInstant): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> => {
+        const stActor = context.base(performer, instant) ?? actor;
+        if (!stActor?.bones) return { success: true, value: null };
+        const sample = stage.independent ? stage.independent(instant) : stage.wrist(instant, stActor);
+        if (!sample.success) return sample;
+        const stBasePose = stActor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+        const stBaseOverride = clearedThumb ? {
+          pose: { ...stBasePose, joints: [...stBasePose.joints.filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb] },
+          bones: stActor === actor ? preBones : rig.resolve!({
+            ...stBasePose,
+            joints: [...stBasePose.joints.filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb],
+          }),
+        } : undefined;
+        swivelKeys.push({
+          instant,
+          owner: stActor,
+          wrist: () => ({ success: true, value: sample.value }),
+          contact: stage.contact,
+          limits: stage.limits,
+          base: stBaseOverride,
+          counterpart: counterpartAt(instant),
+        });
+        return { success: true, value: null };
+      };
+      for (const stage of prepared) {
+        if (stage.decisive?.length) {
+          const seen = new Set<number>();
+          for (const t of stage.decisive) {
+            if (seen.has(t)) continue;
+            seen.add(t);
+            const sideOpt = t === stage.end && stage.end > stage.start ? "left" as const : undefined;
+            const res = addStageKey(stage, sideOpt ? { filmSecond: t, side: sideOpt } : { filmSecond: t });
+            if (!res.success) return res;
+          }
+        } else {
+          const startRes = addStageKey(stage, { filmSecond: stage.start });
+          if (!startRes.success) return startRes;
+          if (stage.end > stage.start && !stage.fixed) {
+            const midRes = addStageKey(stage, { filmSecond: (stage.start + stage.end) / 2 });
+            if (!midRes.success) return midRes;
+            const endRes = addStageKey(stage, { filmSecond: stage.end, side: "left" });
+            if (!endRes.success) return endRes;
+          }
+        }
+      }
+      if (repeat?.stroke.type === "meeting") {
+        const stop = times.get(repeat.end)!;
+        const peakRes = addStageKey(stage0, { filmSecond: ready + (stop - ready) / (2 * repeat.count) });
+        if (!peakRes.success) return peakRes;
+      }
+      const selfContactBones: string[] = [];
+      for (const stage of stages) {
+        if (stage.type !== "goal") continue;
+        const st = stage.goal.target;
+        if (st.type === "site" && (!st.entity || st.entity === performer)) {
+          const bone = rig.sites.get(st.site)?.bone;
+          if (bone && !selfContactBones.includes(bone)) selfContactBones.push(bone);
+        }
+      }
+      const poleAnchor = elbow?.type === "pole"
+        ? (instant: Reader.IInstant, poleOwner: Reader.ISubject) => {
+          const p = goalFrame(context, elbow.target, instant, poleOwner);
+          return p.success ? { success: true as const, value: p.value.position } : p;
+        }
+        : undefined;
+      const solved = solveArmSwivelConstraint({
+        rig,
+        row,
+        side,
+        keys: swivelKeys,
+        ...(poleAnchor ? { poleAnchor } : {}),
+        ...(selfContactBones.length ? { contactBones: selfContactBones } : {}),
+      });
+      if (solved.success) {
+        swivelDegrees = solved.value.swivelDegrees;
+      } else if (prepared.length >= 2) {
+        // When distinct stages (e.g. side hang -> behind-the-back clasp) cannot
+        // share one constant swivel, solve each stage's swivel independently and
+        // blend smoothly on S^1 between consecutive stages.
+        const perStage: number[] = [];
+        let anyNonZero = false;
+        for (let si = 0; si < prepared.length; ++si) {
+          const st = prepared[si]!;
+          const stKeys: IArmSwivelKey[] = [];
+          const pushSt = (inst: Reader.IInstant): void => {
+            const stActor = context.base(performer, inst) ?? actor;
+            if (!stActor?.bones) return;
+            const sample = st.independent ? st.independent(inst) : st.wrist(inst, stActor);
+            if (!sample.success) return;
+            stKeys.push({
+              instant: inst,
+              owner: stActor,
+              wrist: () => ({ success: true, value: sample.value }),
+              contact: st.contact,
+              limits: st.limits,
+              counterpart: counterpartAt(inst),
+            });
+          };
+          pushSt({ filmSecond: st.start });
+          if (st.end > st.start && !st.fixed) {
+            pushSt({ filmSecond: (st.start + st.end) / 2 });
+            pushSt({ filmSecond: st.end, side: "left" });
+          }
+          const stStage = stages[si];
+          const stTarget = stStage?.type === "goal" ? stStage.goal.target : undefined;
+          const stBone = stTarget?.type === "site" && (!stTarget.entity || stTarget.entity === performer)
+            ? rig.sites.get(stTarget.site)?.bone : undefined;
+          const stSolved = stKeys.length
+            ? solveArmSwivelConstraint({
+              rig,
+              row,
+              side,
+              keys: stKeys,
+              ...(stBone ? { contactBone: stBone } : {}),
+            })
+            : undefined;
+          const deg = stSolved?.success ? stSolved.value.swivelDegrees : 0;
+          if (Math.abs(deg) > Film.FILM_REFINEMENT_ANGLE) anyNonZero = true;
+          perStage.push(deg);
+        }
+        if (anyNonZero) stageSwivels = perStage;
+      }
+      // When a spatial approach sweeps toward a partner body site (e.g. a palm
+      // bearing on a partner's waist), bow the approach outward along the
+      // site's outward normal via sin^2(pi*tau) if the straight chord grazes
+      // the partner's torso/hips.
+      if (spatialApproach && meetingPartnerId && target?.type === "site" && departures[0]) {
+        const selfGeo = rig.geometry ?? rig.segments ?? rig.profile;
+        const midInstant: Reader.IInstant = { filmSecond: (start + ready) / 2 };
+        const partnerMid = counterpartAt(midInstant);
+        const siteRes = goalFrame(context, target, { filmSecond: ready }, actor);
+        const fit = rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+        if (selfGeo && partnerMid && siteRes.success && fit) {
+          const armBoneSet = new Set<string>([
+            `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`,
+            ...Object.values(digitChains(side)).flat(),
+          ]);
+          const armSegments = selfGeo.segments.filter((s) => armBoneSet.has(s.bone));
+          const partnerPairs = preparePairs({ ...selfGeo, segments: armSegments }, partnerMid.geometry);
+          const outNormal = Q.rotateVector(siteRes.value.rotation, { x: 0, y: 1, z: 0 });
+          const awayVec = V.subtract(departures[0]!.position, siteRes.value.position);
+          const awayHorizontal = { x: awayVec.x, y: 0, z: awayVec.z };
+          const toActor = V.length(awayHorizontal) > 1e-4 ? V.normalize(awayHorizontal) : undefined;
+          const dirs: Frame["position"][] = [outNormal];
+          if (toActor) {
+            const diag = V.add(outNormal, toActor);
+            if (V.length(diag) > 1e-4) dirs.push(V.normalize(diag));
+            dirs.push(toActor);
+          }
+          const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+          const taus = [0.25, 0.4, 0.5, 0.6, 0.75];
+          const midSamples = taus.map((tau) => {
+            const t = start + (ready - start) * tau;
+            const inst: Reader.IInstant = { filmSecond: t };
+            const act = context.base(performer, inst) ?? actor;
+            const targetSample = stage0.wrist(inst, act);
+            const partnerAtT = counterpartAt(inst) ?? partnerMid;
+            return { tau, act, targetSample, partnerAtT };
+          });
+          const clearAtBow = (dir: Frame["position"], bowDist: number): boolean => {
+            for (const { tau, act, targetSample, partnerAtT } of midSamples) {
+              if (!act.bones || !targetSample.success) continue;
+              const s = Math.sin(Math.PI * tau);
+              const basePose = blend(departures[0]!, targetSample.value, tau);
+              const bowedPos = bowDist > 0
+                ? V.addScaled(basePose.position, dir, bowDist * s * s)
+                : basePose.position;
+              const bend = rotateSwivelPole(act, side, bowedPos, swivelDegrees)
+                ?? Rigid.preparePoint(act.root)(act.bones[lower]!.worldPosition);
+              const rawPose = act.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+              const fitted = fit(act.root, rawPose, act.bones, {
+                point: bowedPos, rotation: basePose.rotation, bend, reach: "exact",
+              }, action);
+              if (!fitted.success) return false;
+              const toWorld = Rigid.prepareCompose(act.root);
+              const armFrames = new Map<string, Frame>();
+              for (const seg of armSegments) {
+                const b = fitted.value.bones[Index[seg.bone as Bone]];
+                if (b) armFrames.set(seg.bone, toWorld(Rigid.bone(b)));
+              }
+              if ((partnerPairs(armFrames, partnerAtT.frames)?.depth ?? 0) > clearanceLimit) return false;
+            }
+            return true;
+          };
+          if (!clearAtBow(outNormal, 0)) {
+            outer: for (const dist of [0.06, 0.1, 0.14, 0.18, 0.22, 0.26]) {
+              for (const dir of dirs) {
+                if (clearAtBow(dir, dist)) {
+                  approachBow = { normal: dir, distance: dist };
+                  break outer;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
   const passage = prepared[0]!.passage;
   let enter = away, leave = release;
   if (passage) {
@@ -541,6 +752,13 @@ export function prepareReach(
     enter -= (away - start) * share;
     leave += (end - release) * share;
   }
+  const hasHeld = held !== undefined;
+  const enteredElbow = (() => {
+    if (!hasHeld || start <= 0 || !context.traceEntry) return undefined;
+    const prev = context.traceEntry(performer, { filmSecond: start, side: "left" });
+    if (!prev || "success" in prev || !prev.bones?.[lower]) return undefined;
+    return Rigid.preparePoint(prev.root)(prev.bones[lower]!.worldPosition);
+  })();
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
     freeArm: free || aimedHeld || keyed || returning ? { arrival: enter, release: leave, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
@@ -555,21 +773,6 @@ export function prepareReach(
       const middle = owner.bones?.[lower];
       if (!wrist || !middle) return motionFailure("motion.reach", "reference", performer,
         "an entered wrist and elbow", "The arm has no posed base.", [action, side]);
-      let bend = enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
-      if (poleWeight > 0) {
-        const sh = owner.bones?.[Index[`${side}UpperArm`]];
-        if (sh) {
-          const shWorld = Rigid.preparePoint(owner.root)(sh.worldPosition);
-          const outDir = Q.rotateVector(owner.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 });
-          const latPole = V.addScaled(shWorld, outDir, lateralElbowClear);
-          bend = V.prepareLerp(bend, latPole)(poleWeight);
-        }
-      }
-      if (elbow) {
-        const pole = goalFrame(context, elbow.target, instant, owner);
-        if (!pole.success) return pole;
-        bend = pole.value.position;
-      }
       let pose: Frame;
       let held: IHandStage | undefined;
       // Drake a09e1934 common/trajectories/piecewise_trajectory.cc:54-82 and
@@ -598,7 +801,14 @@ export function prepareReach(
         const fraction = t < ready ? (ready - t) / (ready - start) : (t - release) / (end - release);
         pose = { rotation, position: V.addScaled(position, Q.rotateVector(rotation, retreat), -share(2 * fraction)) };
       } else if (i === prepared.length) pose = withdraw ? withdraw(t) : released[last]!;
-      else if (path && t < prepared[i]!.start) pose = path(t);
+      else if (path && t < prepared[i]!.start) {
+        pose = path(t);
+        if (i === 0 && approachBow && ready > start) {
+          const tau = Math.max(0, Math.min(1, (t - start) / (ready - start)));
+          const s = Math.sin(Math.PI * tau);
+          pose = { ...pose, position: V.addScaled(pose.position, approachBow.normal, approachBow.distance * s * s) };
+        }
+      }
       else if (t === prepared[i]!.end && released[i]) {
         // A cut on the carrier after release must not move the departing hand.
         pose = released[i]!;
@@ -611,16 +821,69 @@ export function prepareReach(
         if (returningStroke) pose = target.value;
         else if (t < stage.start) {
           const from = i ? prepared[i - 1]!.end : start;
-          pose = blend(departures[i]!, target.value, (t - from) / (stage.start - from));
+          const tau = (t - from) / (stage.start - from);
+          pose = blend(departures[i]!, target.value, tau);
+          if (i === 0 && approachBow) {
+            const s = Math.sin(Math.PI * tau);
+            pose = { ...pose, position: V.addScaled(pose.position, approachBow.normal, approachBow.distance * s * s) };
+          }
         } else {
           pose = target.value;
           held = stage;
         }
       }
+      let activeSwivel = swivelDegrees;
+      if (stageSwivels) {
+        if (i === 0) {
+          activeSwivel = stageSwivels[0]!;
+        } else if (i < prepared.length) {
+          const prevDeg = stageSwivels[i - 1]!;
+          const nextDeg = stageSwivels[i]!;
+          const prevEnd = prepared[i - 1]!.end;
+          const nextStart = prepared[i]!.start;
+          if (t < nextStart && nextStart > prevEnd) {
+            const u = share(Math.max(0, (t - prevEnd) / (nextStart - prevEnd)));
+            activeSwivel = prevDeg + MathOps.shortestDegrees(nextDeg - prevDeg) * u;
+          } else {
+            activeSwivel = nextDeg;
+          }
+        } else {
+          activeSwivel = stageSwivels[stageSwivels.length - 1]!;
+        }
+      }
+      if (hasHeld && ready > start && t < ready) {
+        const startSwivel = enteredElbow
+          ? measureSwivelOffsetDegrees(owner, side, pose.position, enteredElbow)
+          : (spatialApproach && swivelDegrees !== 0 ? 0 : undefined);
+        if (startSwivel !== undefined) {
+          const u = share(Math.max(0, (t - start) / (ready - start)));
+          activeSwivel = startSwivel + MathOps.shortestDegrees(swivelDegrees - startSwivel) * u;
+        }
+      }
+      let anchorPole: Frame["position"] | undefined;
+      if (elbow) {
+        const pole = goalFrame(context, elbow.target, instant, owner);
+        if (!pole.success) return pole;
+        anchorPole = pole.value.position;
+      }
+      const bend = rotateSwivelPole(owner, side, pose.position, activeSwivel, anchorPole)
+        ?? anchorPole
+        ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
       let fitted: { pose: NonNullable<Reader.ISubject["motion"]>["pose"]; bones: NonNullable<Reader.ISubject["bones"]> } | undefined;
-      if (clearedThumb && thumbBones && rig?.resolve && rig.skeleton && t >= ready) {
+      if (clearedThumb && thumbBones && rig?.resolve && rig.skeleton && t > start) {
         const basePose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
-        const joints = [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb];
+        const alpha = t >= ready || ready <= start ? 1 : share((t - start) / (ready - start));
+        const ramped = alpha >= 1 ? clearedThumb : clearedThumb.map((targetJoint) => {
+          const prev = basePose.joints.find((j) => j.bone === targetJoint.bone);
+          const f0 = prev?.flexion ?? 0, a0 = prev?.abduction ?? 0, tw0 = prev?.twist ?? 0;
+          return {
+            bone: targetJoint.bone,
+            flexion: f0 + ((targetJoint.flexion ?? 0) - f0) * alpha,
+            abduction: a0 + ((targetJoint.abduction ?? 0) - a0) * alpha,
+            twist: tw0 + ((targetJoint.twist ?? 0) - tw0) * alpha,
+          };
+        });
+        const joints = [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...ramped];
         const nextPose = { ...basePose, joints };
         fitted = { pose: nextPose, bones: rig.resolve(nextPose) };
       }

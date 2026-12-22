@@ -18,6 +18,10 @@ import { inlineOwner } from "./inlineOwner";
 import { reviseMember } from "./reviseMember";
 import { rootKey } from "./rootKey";
 
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 // MLIR 7d9aa87dfaff mlir/lib/Transforms/Utils/CSE.cpp:31–47 ignores
 // locations for equivalence. Keep a separate source map per occurrence.
 export function snapshotRoot(
@@ -80,14 +84,17 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) {
-        const ids: Map<string, IAutoMovieCompilerLocation> = siblings ?? new Map();
+        let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
         // Only one option of a model axis can contribute a given part.
         let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
-        return value.map((child: unknown, index: number): unknown => {
+        const result: unknown[] = new Array(value.length);
+        for (let index = 0; index < value.length; ++index) {
+          if (!Object.hasOwn(value, index)) continue;
           path.push(index);
-          const copy: unknown = visit(child, field);
+          const copy: unknown = visit(value[index], field);
           if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
               && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
+            ids ??= new Map();
             const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1];
             const previousLocation = ids.get(copy.id);
             let first: IAutoMovieCompilerLocation | undefined = previousLocation;
@@ -113,8 +120,9 @@ export function snapshotRoot(
             else if (!previousLocation) ids.set(copy.id, location);
           }
           path.pop();
-          return copy;
-        });
+          result[index] = copy;
+        }
+        return result;
       }
       if (value instanceof Map) {
         // Inspect keys before sorting so a cycle or a nonportable key cannot
@@ -145,7 +153,12 @@ export function snapshotRoot(
           errors.push(...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])));
           return;
         }
-        return new Map(order.map((index) => entries[index]));
+        const ordered = new Map<unknown, unknown>();
+        for (let i: number = 0; i < order.length; ++i) {
+          const pair = entries[order[i]!]!;
+          ordered.set(pair[0], pair[1]);
+        }
+        return ordered;
       }
       const record: Readonly<Record<string, unknown>> = value as Readonly<Record<string, unknown>>;
       const source: unknown = record.location;
@@ -178,7 +191,19 @@ export function snapshotRoot(
       // Props and performers address the same subjects within one performance.
       const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
         owner?.type === "performance" ? new Map() : undefined;
-      for (const name of Object.keys(record).sort(compareKeys)) {
+      const recordKeys: string[] = Object.keys(record);
+      if (recordKeys.length > 1) {
+        let sorted: boolean = true;
+        for (let i: number = 1; i < recordKeys.length; ++i) {
+          if (recordKeys[i - 1]! > recordKeys[i]!) {
+            sorted = false;
+            break;
+          }
+        }
+        if (!sorted) recordKeys.sort(compareStrings);
+      }
+      for (let i: number = 0; i < recordKeys.length; ++i) {
+        const name: string = recordKeys[i]!;
         if (name === "location" && (located || source === undefined)) continue;
         path.push(name);
         data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);
@@ -187,7 +212,13 @@ export function snapshotRoot(
       if (owner !== undefined) {
         scope.pop();
         if (declarationType(owner.type)) {
-          const address: string = JSON.stringify([scope, rootKey(owner)]);
+          let scopeKey: string = "";
+          for (let i: number = 0; i < scope.length; ++i) {
+            const item = scope[i]!;
+            const segment = `${item.type.length}:${item.type}:${item.id.length}:${item.id}`;
+            scopeKey = i === 0 ? segment : `${scopeKey}|${segment}`;
+          }
+          const address: string = `${scopeKey.length}:${scopeKey}:${rootKey(owner)}`;
           const first: IAutoMovieCompilerLocation | undefined = seen.get(address);
           if (first !== undefined)
             errors.push(finding("duplicate", [...segments, ...path, "id"], [first, sources[sources.length - 1]], owner.id,
@@ -195,11 +226,13 @@ export function snapshotRoot(
           else seen.set(address, sources[sources.length - 1]);
           const prior: IMember | undefined = previous.collections.get(collectionKey(owner.type, scope))?.members.get(owner.id);
           const keys: Map<string, string> = new Map();
-          for (const [name, item] of Object.entries(data)) {
-            const encoded: IEncoding = encode(item);
+          const dataKeys: string[] = Object.keys(data);
+          for (let i: number = 0; i < dataKeys.length; ++i) {
+            const name: string = dataKeys[i]!;
+            const encoded: IEncoding = encode(data[name]);
             keys.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
             if (path.length === 0) {
-              bytes += encoded.overhead + encode(name).bytes.length;
+              bytes += encoded.overhead + 9 + name.length * 2;
               for (const size of encoded.owners.values()) bytes += size;
             }
           }

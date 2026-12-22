@@ -15,8 +15,8 @@ export function placedExtent(
   for (const axis of ["x", "y", "z"] as const) {
     const low: number = box.min[axis];
     const high: number = box.max[axis];
-    if (!(low <= high && Number.isFinite(low) && Number.isFinite(high)))
-      throw new RangeError("A placement needs finite ordered rest bounds");
+    if (low > high)
+      throw new RangeError("A placement needs ordered rest bounds");
     center[axis] = (low / 2 + high / 2) * frame.scale[axis];
     half[axis] = (high / 2 - low / 2) * Math.abs(frame.scale[axis]);
   }

@@ -20,25 +20,31 @@ export function evaluateHermiteField(
   gradient: Float64Array,
 ): number {
   const { centres, alphas, betas } = field;
+  const count: number = alphas.length;
   let value: number = 0;
   let gx: number = 0;
   let gy: number = 0;
   let gz: number = 0;
-  for (let j: number = 0; j < alphas.length; ++j) {
-    const ux: number = x - centres[3 * j]!;
-    const uy: number = y - centres[3 * j + 1]!;
-    const uz: number = z - centres[3 * j + 2]!;
-    const r: number = Math.hypot(ux, uy, uz);
+  let j3: number = 0;
+  for (let j: number = 0; j < count; ++j) {
+    const ux: number = x - centres[j3]!;
+    const uy: number = y - centres[j3 + 1]!;
+    const uz: number = z - centres[j3 + 2]!;
+    const r2: number = ux * ux + uy * uy + uz * uz;
+    const r: number =
+      r2 > 1e-200 && r2 < 1e200 ? Math.sqrt(r2) : Math.hypot(ux, uy, uz);
     const alpha: number = alphas[j]!;
-    const bx: number = betas[3 * j]!;
-    const by: number = betas[3 * j + 1]!;
-    const bz: number = betas[3 * j + 2]!;
+    const bx: number = betas[j3]!;
+    const by: number = betas[j3 + 1]!;
+    const bz: number = betas[j3 + 2]!;
+    j3 += 3;
     const along: number = bx * ux + by * uy + bz * uz;
-    value += alpha * r * r * r + 3 * r * along;
-    const scale: number = 3 * alpha * r + (r === 0 ? 0 : (3 * along) / r);
-    gx += scale * ux + 3 * r * bx;
-    gy += scale * uy + 3 * r * by;
-    gz += scale * uz + 3 * r * bz;
+    const threeR: number = 3 * r;
+    value += alpha * r * r * r + threeR * along;
+    const scale: number = threeR * alpha + (r === 0 ? 0 : (3 * along) / r);
+    gx += scale * ux + threeR * bx;
+    gy += scale * uy + threeR * by;
+    gz += scale * uz + threeR * bz;
   }
   gradient[0] = gx;
   gradient[1] = gy;

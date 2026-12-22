@@ -10,7 +10,7 @@ import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovi
 export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
   arm: [
     {
-      centre: { station: 0.5514570696257226, phase: 1.642321970577369 },
+      centre: { station: 0.5495070696257226, phase: 1.642321970577369 },
       semi: {
         stationMetres: 0.06445197823717189,
         phaseRadians: 0.3036131400948552,
@@ -84,7 +84,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
       ],
     },
     {
-      centre: { station: 0.5514570696257226, phase: -1.642321970577369 },
+      centre: { station: 0.5495070696257226, phase: -1.642321970577369 },
       semi: {
         stationMetres: 0.06445197823717189,
         phaseRadians: 0.30361314009485507,
@@ -160,7 +160,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
   ],
   breast: [
     {
-      centre: { station: 0.48447459467343323, phase: 0.5058376012656751 },
+      centre: { station: 0.4825245946734332, phase: 0.5058376012656751 },
       semi: {
         stationMetres: 0.05679526173215265,
         phaseRadians: 0.3937085292358168,
@@ -234,7 +234,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
       ],
     },
     {
-      centre: { station: 0.48447459467343323, phase: -0.5058376012656751 },
+      centre: { station: 0.4825245946734332, phase: -0.5058376012656751 },
       semi: {
         stationMetres: 0.05679526173215265,
         phaseRadians: 0.3937085292358168,
@@ -309,7 +309,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
     },
   ],
   nose: {
-    centre: { station: 0.780841925873081, phase: 0.00116962637877141 },
+    centre: { station: 0.778691925873081, phase: 0.00116962637877141 },
     semi: {
       stationMetres: 0.0180332883805595,
       phaseRadians: 0.15839264968200029,
@@ -385,7 +385,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
   // The auricle's ring on the head: 3 mm outside the auricle's own first ring, on the trunk's wall (`HUMAN_F1_AURICLE_PARAMS`).
   ear: [
     {
-      centre: { station: 0.7905007776547508, phase: 1.4034370691995672 },
+      centre: { station: 0.7873507776547508, phase: 1.4034370691995672 },
       semi: { stationMetres: 0.029892283608598025, phaseRadians: 0.3064043174166807 },
       sense: 1,
       shape: [
@@ -416,7 +416,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
       ],
     },
     {
-      centre: { station: 0.7905007776547508, phase: -1.4034370691995672 },
+      centre: { station: 0.7873507776547508, phase: -1.4034370691995672 },
       semi: { stationMetres: 0.029892283608598025, phaseRadians: 0.3064043174166807 },
       sense: -1,
       shape: [

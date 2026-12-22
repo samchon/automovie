@@ -25,26 +25,49 @@ export function soundSpectrogram(
   const lastCenter: number = Math.floor((frames * (width - 1)) / width);
   const firstOffset: number = Math.max(0, halfWindow - lastCenter);
   const endOffset: number = Math.min(windowSize, frames + halfWindow);
-  const window: Float64Array = new Float64Array(endOffset - firstOffset);
-  for (let tap: number = 0; tap < window.length; ++tap)
+  const windowLength: number = endOffset - firstOffset;
+  const window: Float64Array = new Float64Array(windowLength);
+  for (let tap: number = 0; tap < windowLength; ++tap)
     window[tap] =
       0.5 - 0.5 * Math.cos((2 * Math.PI * (firstOffset + tap)) / 255);
-  const phases: [cosine: Float64Array, sine: Float64Array][] = [];
+  const phases: ([cosine: Float64Array, sine: Float64Array] | undefined)[] =
+    new Array(129);
+  const weightedBuffer: Float64Array = new Float64Array(windowLength);
+  const levelValues: Float64Array = new Float64Array(129);
+  const levelStamp: Int32Array = new Int32Array(129);
+  const rowBins: Int32Array = new Int32Array(height);
+  for (let y: number = 0; y < height; ++y)
+    rowBins[y] = 1 + Math.floor(((height - 1 - y) * 127) / height);
+
   for (let x: number = 0; x < width; ++x) {
     const center: number = Math.floor((frames * x) / width);
-    const levels: Map<number, number> = new Map();
+    const start: number = Math.max(0, halfWindow - center);
+    const end: number = Math.min(windowSize, frames - center + halfWindow);
+    const tapStart: number = start - firstOffset;
+    const tapEnd: number = end - firstOffset;
+    if (windowLength !== 0) {
+      for (let tap: number = tapStart; tap < tapEnd; ++tap) {
+        const sample: number = center + tap + firstOffset - halfWindow;
+        const s2: number = sample * 2;
+        weightedBuffer[tap] =
+          (pcm[s2]! + pcm[s2 + 1]!) * 0.5 * window[tap]!;
+      }
+    }
+    const stamp: number = x + 1;
     for (let y: number = 0; y < height; ++y) {
-      const bin: number = 1 + Math.floor(((height - 1 - y) * 127) / height);
-      let level: number | undefined = levels.get(bin);
-      if (level === undefined) {
+      const bin: number = rowBins[y]!;
+      let level: number;
+      if (levelStamp[bin] === stamp) {
+        level = levelValues[bin]!;
+      } else {
         let real: number = 0;
         let imaginary: number = 0;
-        if (window.length !== 0) {
-          let phase = phases[bin];
+        if (windowLength !== 0) {
+          let phase: [Float64Array, Float64Array] | undefined = phases[bin];
           if (phase === undefined) {
-            const cosine: Float64Array = new Float64Array(window.length);
-            const sine: Float64Array = new Float64Array(window.length);
-            for (let tap: number = 0; tap < window.length; ++tap) {
+            const cosine: Float64Array = new Float64Array(windowLength);
+            const sine: Float64Array = new Float64Array(windowLength);
+            for (let tap: number = 0; tap < windowLength; ++tap) {
               const angle: number =
                 (2 * Math.PI * bin * (firstOffset + tap)) / windowSize;
               cosine[tap] = Math.cos(angle);
@@ -53,18 +76,10 @@ export function soundSpectrogram(
             phase = [cosine, sine];
             phases[bin] = phase;
           }
-          const [cosine, sine] = phase;
-          const start: number = Math.max(0, halfWindow - center);
-          const end: number = Math.min(
-            windowSize,
-            frames - center + halfWindow,
-          );
-          for (let offset: number = start; offset < end; ++offset) {
-            const sample: number = center + offset - halfWindow;
-            const mono: number =
-              (pcm[sample * 2]! + pcm[sample * 2 + 1]!) * 0.5;
-            const tap: number = offset - firstOffset;
-            const weighted: number = mono * window[tap]!;
+          const cosine: Float64Array = phase[0];
+          const sine: Float64Array = phase[1];
+          for (let tap: number = tapStart; tap < tapEnd; ++tap) {
+            const weighted: number = weightedBuffer[tap]!;
             real += weighted * cosine[tap]!;
             imaginary -= weighted * sine[tap]!;
           }
@@ -75,7 +90,8 @@ export function soundSpectrogram(
           0,
           1,
         );
-        levels.set(bin, level);
+        levelValues[bin] = level;
+        levelStamp[bin] = stamp;
       }
       const red: number = Math.round(255 * level * level);
       const green: number = Math.round(255 * Math.sqrt(level));

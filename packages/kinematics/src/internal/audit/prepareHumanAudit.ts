@@ -50,12 +50,24 @@ export function prepareHumanAudit(
   const profile = rig?.geometry ?? rig?.segments ?? rig?.profile;
   const path = full ? prepareContinuity(reader, id, true, displayed) : undefined;
   const self = full && profile ? preparePairs(profile, null) : undefined;
-  const solids = full ? profile?.segments.flatMap((segment) => segment.shapes.map((shape) => ({
-    bone: segment.bone, lowest: Geometry.preparePhysicalShapeBoundsLowest(shape),
-  }))) : undefined;
+  let solids: { bone: string; lowest: ReturnType<typeof Geometry.preparePhysicalShapeBoundsLowest> }[] | undefined;
+  if (full && profile) {
+    solids = [];
+    for (let i = 0; i < profile.segments.length; ++i) {
+      const segment = profile.segments[i]!;
+      for (let j = 0; j < segment.shapes.length; ++j)
+        solids.push({
+          bone: segment.bone,
+          lowest: Geometry.preparePhysicalShapeBoundsLowest(segment.shapes[j]!),
+        });
+    }
+  }
   const range = prepareRange(rig?.skeleton);
   const actions = reader.actions.filter((a) => a.performer === id && a.interval.end >= interval.start &&
     a.interval.start <= interval.end);
+  const releasedSimulations = reader.simulations.filter(({ window }) => window.released?.includes(id));
+  const freeBaseActions = actions.filter((a) =>
+    a.entryBase === a.exitBase && (a.entryBase === "airborne" || a.entryBase === "immersed"));
 
   const initial = new Map<Reader.IContact, Map<string, Vector>>();
   const worst = new Map<string, Human.IFinding>();
@@ -78,14 +90,14 @@ export function prepareHumanAudit(
   const rates = path && prepareJointRates(path.sample, record, unresolved);
   let previousJoints: ReturnType<typeof humanSignature>["joints"] | undefined;
   function unresolved(axis: string, time: number, reason: string, path = id): void {
-    const key = path === id ? axis : JSON.stringify([axis, path]);
+    const key = path === id ? axis : `${axis}\0${path}`;
     if (errors.has(key)) return;
     errors.set(key, { domain: "constraint", kind: "coverage", severity: "error", axis, path, value: time,
       expected: "retained evidence for " + axis, reason, location: { filmTime: time },
       fix: "Supply the required physical profile, supports and observations." });
   }
   function record(check: string, time: number, where: string, value: number, limit: number): void {
-    if (!(Math.abs(value) <= Number.MAX_VALUE)) unresolved(check, time, "The measurement is unrepresentable.");
+    if (Math3.overflowsBinary64(value)) unresolved(check, time, "The measurement is unrepresentable.");
     else if (value > limit && value > (worst.get(check)?.value ?? -Infinity))
       worst.set(check, placeFinding(reader, id, time, check, where, value, limit));
   }
@@ -97,9 +109,16 @@ export function prepareHumanAudit(
       const { start, end } = row.interval;
       if (end < start || (row.decisive !== null && (row.decisive < start || row.decisive > end)))
         timing(start, row.action + " has an invalid interval or decisive instant.");
-      for (const instant of [...row.instants, ...row.events])
+      for (let i = 0; i < row.instants.length; ++i) {
+        const instant = row.instants[i]!;
         if (!(start <= instant.filmSecond && instant.filmSecond <= end))
           timing(start, row.action + " has an out-of-range anchor " + instant.name + ".");
+      }
+      for (let i = 0; i < row.events.length; ++i) {
+        const instant = row.events[i]!;
+        if (!(start <= instant.filmSecond && instant.filmSecond <= end))
+          timing(start, row.action + " has an out-of-range anchor " + instant.name + ".");
+      }
     }
     for (const c of reader.contacts) {
       if (c.performer !== id || c.end < interval.start || c.start > interval.end) continue;
@@ -123,42 +142,69 @@ export function prepareHumanAudit(
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig, world);
     const center = signature.centre();
-    const feet = bearing.filter((c) => c.part === "leftFoot" || c.part === "rightFoot");
-    const solved = reader.simulations.some(({ window }) => window.start <= time && time <= window.end &&
-      window.released?.includes(id));
+    const feet: Reader.IContact[] = [];
+    let solved = false;
+    for (let i = 0; i < releasedSimulations.length; ++i) {
+      const w = releasedSimulations[i]!.window;
+      if (w.start <= time && time <= w.end) {
+        solved = true;
+        break;
+      }
+    }
     const supports: typeof previousSupports = [];
     const lastFloor = floor;
     let incoming: typeof floor;
     floor = undefined;
-    for (const c of bearing) {
+    let hasGrip = false;
+    let hasGround = false;
+    let allLoaded = bearing.length > 0;
+    let hasLeftFoot = false;
+    let hasRightFoot = false;
+    for (let i = 0; i < bearing.length; ++i) {
+      const c = bearing[i]!;
+      if (c.part === "leftFoot") {
+        feet.push(c);
+        hasLeftFoot = true;
+      } else if (c.part === "rightFoot") {
+        feet.push(c);
+        hasRightFoot = true;
+      }
+      if (c.kind === "grip") hasGrip = true;
+      if (c.load === undefined) allLoaded = false;
+      if (c.support.kind === "ground") hasGround = true;
       const support = readSupport(reader, sample, signature, c);
       if (support?.patch.length) supports.push(support);
       if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
-        // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
-        // does not align local +Y with vertical up; measure free-foot clearance and horizontal
-        // skate in a level frame at the bearing height while keeping ground/level frames exact.
-        const levelFrame = support.frame.rotation.x || support.frame.rotation.z
-          ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
-          : support.frame;
-        const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
-        if (c === lastFloor?.contact) incoming = placed;
+        const isIncoming = c === lastFloor?.contact;
         const continues = c.end > time;
         const floorContinues = floor ? floor.contact.end > time : false;
         const isFoot = c.part === "leftFoot" || c.part === "rightFoot";
         const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
-        if (!floor || (continues && !floorContinues) ||
-            (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end))))
-          floor = placed;
+        const winsFloor = !floor || (continues && !floorContinues) ||
+          (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end)));
+        if (isIncoming || winsFloor) {
+          // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
+          // does not align local +Y with vertical up; measure free-foot clearance and horizontal
+          // skate in a level frame at the bearing height while keeping ground/level frames exact.
+          const levelFrame = support.frame.rotation.x || support.frame.rotation.z
+            ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : support.frame;
+          const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
+          if (isIncoming) incoming = placed;
+          if (winsFloor) floor = placed;
+        }
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
       if (!support?.local) {
-        for (const axis of ["slip", "lift", "afloat"]) unresolved(axis, time, "Missing displayed contact point.");
+        unresolved("slip", time, "Missing displayed contact point.");
+        unresolved("lift", time, "Missing displayed contact point.");
+        unresolved("afloat", time, "Missing displayed contact point.");
         continue;
       }
-      const anchors = initial.get(c) ?? new Map<string, Vector>();
-      initial.set(c, anchors);
-      const origin = anchors.get(support.anchor) ?? support.local;
-      anchors.set(support.anchor, origin);
+      let anchors = initial.get(c);
+      if (!anchors) initial.set(c, anchors = new Map<string, Vector>());
+      let origin = anchors.get(support.anchor);
+      if (!origin) anchors.set(support.anchor, origin = support.local);
       const slip = V.horizontalDistance(origin, support.local);
       record("slip", time, c.part, slip, Film.FILM_SLIP);
       const y = support.local.y - (c.support.kind === "ground" ? 0 : origin.y);
@@ -172,15 +218,53 @@ export function prepareHumanAudit(
         lastPlant.set(c, { anchor: support.anchor, local: support.local, time });
       }
     }
+    let airborneCrossed = false;
+    if (priorTime !== undefined && time > priorTime) {
+      for (let i = 0; i < airborne.length; ++i) {
+        const span = airborne[i]!;
+        if (span.start < time && span.end > priorTime) {
+          airborneCrossed = true;
+          break;
+        }
+      }
+    }
     if (full && !solved && previousJoints && priorTime !== undefined && time > priorTime) {
-      const suspended = !bearing.some((c) => c.support.kind === "ground" && c.start < time) &&
-        bearing.some((c) => c.kind === "bear" && c.support.kind === "person" &&
-          (c.part === "chest" || c.part === "back" || c.part === "seat"));
-      for (const side of ["Left", "Right"] as const) {
-        const part = side === "Left" ? "leftFoot" : "rightFoot";
+      let hasGroundBefore = false;
+      if (hasGround) {
+        for (let i = 0; i < bearing.length; ++i) {
+          const c = bearing[i]!;
+          if (c.support.kind === "ground" && c.start < time) {
+            hasGroundBefore = true;
+            break;
+          }
+        }
+      }
+      let hasTorsoBear = false;
+      if (!hasGroundBefore) {
+        for (let i = 0; i < bearing.length; ++i) {
+          const c = bearing[i]!;
+          if (c.kind === "bear" && c.support.kind === "person" &&
+              (c.part === "chest" || c.part === "back" || c.part === "seat")) {
+            hasTorsoBear = true;
+            break;
+          }
+        }
+      }
+      const suspended = !hasGroundBefore && hasTorsoBear;
+      for (let s = 0; s < 2; ++s) {
+        const side = s === 0 ? "Left" : "Right";
+        const part = s === 0 ? "leftFoot" : "rightFoot";
         const now = signature.point(part), was = previousJoints.get(part)?.position;
-        if (!now || !was || suspended || feet.some((c) => c.part === part && c.start < time) ||
-            airborne.some((span) => span.start < time && span.end > priorTime!)) continue;
+        if (!now || !was || suspended || airborneCrossed) continue;
+        let footBefore = false;
+        for (let i = 0; i < feet.length; ++i) {
+          const c = feet[i]!;
+          if (c.part === part && c.start < time) {
+            footBefore = true;
+            break;
+          }
+        }
+        if (footBefore) continue;
         if (!incoming || !lastFloor || !previousSole) {
           if (!V.equals(now, was)) unresolved("skate", time, "Missing continuous support frame for the free foot.");
           continue;
@@ -200,13 +284,13 @@ export function prepareHumanAudit(
     previousSole = signature.sockets;
     // Grip loads participate in statics only. At a contact handoff the
     // inclusive windows can overlap, so never extend a secant across it.
-    if (!solved && bearing.some((c) => c.kind === "grip") && supports.length !== bearing.length)
+    if (!solved && hasGrip && supports.length !== bearing.length)
       unresolved("statics", time, "A loaded grip lacks a displayed material frame.");
     const double = !solved && feet.length === 2 && bearing.length === 2 && feet[0]!.part !== feet[1]!.part;
     const covered = double && center && supports.length === feet.length;
     const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
-      priorFeet.length === feet.length && feet.every((foot, i) => foot === priorFeet[i]) &&
-      !airborne.some((span) => span.start < time && span.end > priorTime!);
+      priorFeet.length === 2 && feet[0] === priorFeet[0] && feet[1] === priorFeet[1] &&
+      !airborneCrossed;
     if (!adjacent) secant = undefined;
     if (firstCenter && !adjacent) {
       unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
@@ -229,16 +313,33 @@ export function prepareHumanAudit(
       firstCenter = null;
     } else if (covered && previousMass && priorTime !== undefined && time > priorTime &&
         Math.max(feet[0]!.start, feet[1]!.start) === Math.min(feet[0]!.end, feet[1]!.end) &&
-        feet.some((foot) => foot.start <= priorTime! && foot.end === time) &&
-        !airborne.some((span) => span.start < time && span.end > priorTime!)) {
+        ((feet[0]!.start <= priorTime && feet[0]!.end === time) ||
+          (feet[1]!.start <= priorTime && feet[1]!.end === time)) &&
+        !airborneCrossed) {
       // An instantaneous transfer has no interior double-support sample.
       // Measure its incoming secant on the departing foot, before impact.
       capture(time, center, V.scale(V.subtract(center, previousMass), 1 / (time - priorTime)), supports);
     } else if (covered) firstCenter = center;
-    else if (!solved && !bearing.length && !airborne.some((span) => span.start <= time && time <= span.end) &&
-        !actions.some((a) => a.interval.start <= time && time <= a.interval.end &&
-          a.entryBase === a.exitBase && (a.entryBase === "airborne" || a.entryBase === "immersed")))
-      unresolved("balance", time, "The performance has no resolved bearing contacts.");
+    else if (!solved && !bearing.length) {
+      let excused = false;
+      for (let i = 0; i < airborne.length; ++i) {
+        const span = airborne[i]!;
+        if (span.start <= time && time <= span.end) {
+          excused = true;
+          break;
+        }
+      }
+      if (!excused) {
+        for (let i = 0; i < freeBaseActions.length; ++i) {
+          const interval = freeBaseActions[i]!.interval;
+          if (interval.start <= time && time <= interval.end) {
+            excused = true;
+            break;
+          }
+        }
+      }
+      if (!excused) unresolved("balance", time, "The performance has no resolved bearing contacts.");
+    }
     if (rates && previousJoints && priorTime !== undefined) rates(previousJoints, signature.joints, priorTime, time);
     priorFeet = covered ? feet : [];
     previousMass = solved ? null : center;
@@ -246,11 +347,21 @@ export function prepareHumanAudit(
     priorTime = time;
     previousSupports = supports;
     if (!full) return signature;
-    if (path && !path.observe(time, signature.joints))
-      for (const axis of ["jump", "turn"]) unresolved(axis, time, "A joint pose is missing or changed identity.");
-    const loaded = !solved && bearing.length > 0 && bearing.every((c) => c.load !== undefined);
-    const stationary = loaded && previousJoints && previousLoads.length === bearing.length &&
-      bearing.every((c, i) => c === previousLoads[i]) && sameJointFrames(previousJoints, signature.joints);
+    if (path && !path.observe(time, signature.joints)) {
+      unresolved("jump", time, "A joint pose is missing or changed identity.");
+      unresolved("turn", time, "A joint pose is missing or changed identity.");
+    }
+    let stationary = false;
+    if (!solved && allLoaded && previousJoints && previousLoads.length === bearing.length) {
+      let sameLoads = true;
+      for (let i = 0; i < bearing.length; ++i) {
+        if (bearing[i] !== previousLoads[i]) {
+          sameLoads = false;
+          break;
+        }
+      }
+      if (sameLoads) stationary = sameJointFrames(previousJoints, signature.joints);
+    }
     previousLoads = bearing;
     previousJoints = signature.joints;
     const overlap = self?.(signature.joints);
@@ -259,12 +370,22 @@ export function prepareHumanAudit(
     const measured = range(row);
     if (!measured) unresolved("range", time, "No displayed joint coordinates were retained.");
     else record("range", time, measured.where, measured.value, tolerance);
-    for (const limb of row.limbs) for (const limit of limb.limits)
-      record("range", time, limit.joint + "." + limit.axis, limit.excessDegrees, tolerance);
-    if (!solved) for (const joint of row.motion?.pose.joints ?? [])
-      if ((joint.bone === "leftFoot" || joint.bone === "rightFoot") &&
-          !feet.some((c) => c.part === joint.bone) && joint.flexion !== null)
-        record("unloaded", time, joint.bone, joint.flexion, AutoMovieHumanAnkleDorsiflexion.unloaded + tolerance);
+    for (let i = 0; i < row.limbs.length; ++i) {
+      const limits = row.limbs[i]!.limits;
+      for (let j = 0; j < limits.length; ++j) {
+        const limit = limits[j]!;
+        record("range", time, limit.joint + "." + limit.axis, limit.excessDegrees, tolerance);
+      }
+    }
+    if (!solved && row.motion) {
+      const joints = row.motion.pose.joints;
+      for (let i = 0; i < joints.length; ++i) {
+        const joint = joints[i]!;
+        if (((joint.bone === "leftFoot" && !hasLeftFoot) || (joint.bone === "rightFoot" && !hasRightFoot)) &&
+            joint.flexion !== null)
+          record("unloaded", time, joint.bone, joint.flexion, AutoMovieHumanAnkleDorsiflexion.unloaded + tolerance);
+      }
+    }
     if (stationary) {
       if (!center || !rig?.stature || supports.length !== bearing.length)
         unresolved("statics", time, "Load-weighted statics require body mass, contact points and measured stature.");
@@ -276,7 +397,8 @@ export function prepareHumanAudit(
           V.length(row.velocity) === 0 && V.length(row.angularVelocity) === 0)) {
         let total = 0;
         let sum: Vector = { x: 0, y: 0, z: 0 };
-        for (const [i, c] of bearing.entries()) {
+        for (let i = 0; i < bearing.length; ++i) {
+          const c = bearing[i]!;
           const support = supports[i]!;
           const point = c.kind !== "grip" && c.material ? Rigid.preparePoint(support.frame)(c.material.point) : support.point;
           if (!point) {
@@ -291,15 +413,22 @@ export function prepareHumanAudit(
             0.02 * rig.stature);
       }
     }
-    for (const c of bearing) if (c.support.kind === "ground") {
-      const ground = c.support;
-      const relative = ground.frame && Rigid.prepareRelative(ground.frame);
-      if (!solids?.length) unresolved("floor", time, "Floor clearance requires posed physical segments.");
-      for (const solid of solids ?? []) {
-        const frame = signature.joints.get(solid.bone);
-        if (!frame) unresolved("floor", time, "A segment pose is missing.");
-        else record("floor", time, solid.bone, relative ? -solid.lowest(relative(frame)) :
-          (ground.height ?? 0) - solid.lowest(frame), Film.FILM_SLIP);
+    if (hasGround) {
+      for (let i = 0; i < bearing.length; ++i) {
+        const c = bearing[i]!;
+        if (c.support.kind !== "ground") continue;
+        const ground = c.support;
+        const relative = ground.frame && Rigid.prepareRelative(ground.frame);
+        if (!solids?.length) unresolved("floor", time, "Floor clearance requires posed physical segments.");
+        if (solids) {
+          for (let j = 0; j < solids.length; ++j) {
+            const solid = solids[j]!;
+            const frame = signature.joints.get(solid.bone);
+            if (!frame) unresolved("floor", time, "A segment pose is missing.");
+            else record("floor", time, solid.bone, relative ? -solid.lowest(relative(frame)) :
+              (ground.height ?? 0) - solid.lowest(frame), Film.FILM_SLIP);
+          }
+        }
       }
     }
     return signature;

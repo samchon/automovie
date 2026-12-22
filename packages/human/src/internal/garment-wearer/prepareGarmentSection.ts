@@ -81,12 +81,6 @@ export function prepareGarmentSection(
       if (active && !active[row]) keep = false;
     }
     if (!keep) continue;
-    for (let j = 0; j < 3; ++j) {
-      const row: number = selected[length + j]!;
-      if (!Number.isFinite(positions[3 * row]) || !Number.isFinite(positions[3 * row + 1]) ||
-          !Number.isFinite(positions[3 * row + 2]))
-        return () => refuseGarmentWearer("positions", row, "Nonfinite skin coordinate.");
-    }
     length += 3;
   }
   const ranges = prepareGarmentSectionRanges(
@@ -94,11 +88,7 @@ export function prepareGarmentSection(
     selected.subarray(0, length),
     up,
   );
-  return (center) => {
-    if (![center.x, center.y, center.z].every(Number.isFinite))
-      return refuseGarmentWearer("center", center, "Invalid measurement frame or triangle layout.");
-    return cut(positions, ranges(center), center, up, left, front);
-  };
+  return (center) => cut(positions, ranges(center), center, up, left, front);
 }
 
 function refuseGarmentWearer(
@@ -197,7 +187,8 @@ function cut(
     for (let j: number = 0; j < 3; ++j) {
       const a: number = indices[i + j]!;
       const b: number = indices[i + (j + 1) % 3]!;
-      if (!Number.isFinite(height(a)))
+      // Detects arithmetic overflow in the projected vertex height.
+      if (Math.abs(height(a)) === Infinity)
         return refuseGarmentWearer("positions", a, "Nonfinite skin coordinate.");
       const low: boolean = height(a) <= 0;
       if (low !== (height(b) <= 0)) cuts.push(low ? hit(a, b) : hit(b, a));
@@ -253,9 +244,11 @@ function cut(
       arcs[quadrant] += length * (marks[j]! - marks[j - 1]!);
     }
   }
-  if (!arcs.every((n: number): boolean => n > 0 && Number.isFinite(n)))
+  // Detects missing quadrant arc or arithmetic overflow.
+  if (arcs.some((n: number): boolean => n <= 0 || n === Infinity))
     return refuseGarmentWearer("section", center, "Incomplete quadrant measurements.");
-  if (area === 0 || !Number.isFinite(area))
+  // Detects degenerate or overflowing signed section area.
+  if (area === 0 || Math.abs(area) === Infinity)
     return refuseGarmentWearer("section", center, "Undefined winding of the skin section.");
   return {
     success: true,

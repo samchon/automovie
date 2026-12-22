@@ -89,20 +89,24 @@ export function prepareSupport(
       return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
     const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
-    if (braced && local && frame && (name === "soleLeft" || name === "soleRight")) {
+    if (local && frame && (name === "soleLeft" || name === "soleRight")) {
       // A planted sole names the ground beneath it. Construct that plane
       // before applying the declared turn and offset, so rounding in the
-      // entered FK cannot turn a level step into a slope or a stair.
+      // entered FK cannot turn a level step into a slope or a stair, and so
+      // direct self-sole targets expose the upward floor normal rather than
+      // the downward sole-site frame.
       const normal = Q.rotateVector(frame.rotation, { x: 0, y: -1, z: 0 });
       const forward = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
-      if (!(Math.abs(frame.position.y - root.position.y) <= Film.FILM_REFINEMENT &&
-          normal.y >= Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD)))
+      const level = Math.abs(frame.position.y - root.position.y) <= Film.FILM_REFINEMENT &&
+        normal.y >= Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD);
+      if (level)
+        return { success: true, value: {
+          position: { ...frame.position, y: root.position.y },
+          rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)),
+        } };
+      if (braced)
         return motionFailure("motion.support", "reference", name, "a level entered sole",
           "The referenced sole does not bear on the entry plane.");
-      return { success: true, value: {
-        position: { ...frame.position, y: root.position.y },
-        rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)),
-      } };
     }
     if (entity === platform && name === undefined) placement = frame;
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
@@ -172,11 +176,22 @@ export function prepareSupport(
   const floorRise = part.type === "support" && part.props.ends === "standing" &&
     action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated" || row.entryBase === "kneeling") &&
     (part.props.stances || part.props.contacts?.some((c) => c.effector.type === "foot"));
+  const seatedSite = part.type === "support" && part.props.ends === "seated" &&
+    part.props.contacts?.length === 3 && !part.props.flights?.length && !part.props.selfContacts?.length &&
+    part.props.contacts.some(({ effector, target }) =>
+      effector.type === "pelvis" && target && "type" in target && target.type === "site");
+  const seatedDirect = part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
+    part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length));
   let result = floorRise
     ? prepareFloorRise(input, part.props, action.standingEntry!)
-    : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
-      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length))
+    : seatedDirect
     ? prepareSeating(input, part)
+    : seatedSite
+    ? (() => {
+        const seated = prepareSeating(input, part);
+        if (seated.success || !seated.errors.every((e) => e.kind === "service")) return seated;
+        return coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
+      })()
     : part.type === "reachLeg" ? prepareLegReach(input, part)
     : part.type === "footBounce" ? prepareFootBounce(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)

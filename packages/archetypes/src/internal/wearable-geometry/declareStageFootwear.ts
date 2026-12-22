@@ -156,6 +156,7 @@ export function declareStageFootwear(
           ({
             id: grip,
             kind: "handle",
+            symmetry: "none",
             at: {
               part: upper,
               align: { y: "max", z: "min" },

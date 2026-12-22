@@ -40,4 +40,14 @@ test("gaze drivers refuse overlaps, invalid spans, absent streams and malformed 
     assert.ok(!result.success);
     assert.deepEqual(result.errors[0]!.segments.slice(0, 4), ["gazes", 0, "spans", 0]);
   }
+  const afterGap = scheduleGazes([{
+    ...gaze,
+    spans: [
+      { start: 0, end: 1, dwells: [{ target, mean: 0.5 }] },
+      { start: 2, end: 3, dwells: [{ target: { kind: "aside", directions: { left: 1 } }, mean: 0.5 }] },
+    ],
+  }], interval, [], () => 1);
+  assert.equal(afterGap.success, false);
+  assert.equal(afterGap.errors[0]!.termination, "invalidInput");
+  assert.deepEqual(afterGap.errors[0]!.segments, ["gazes", 0, "spans", 1, "dwells", 0, "target"]);
 });

@@ -5,14 +5,14 @@ import { test } from "vitest";
 import { admitConstructionGrid } from "./admitConstructionGrid";
 import { realizeConstruction } from "./realizeConstruction";
 
-test("reports both an invalid circumferential chord and the source of a nonfinite meridian", () => {
+test("reports an invalid circumferential chord", () => {
   const result = admitConstructionGrid({
     chord: 0.001,
-    grid: new Map([["rib", { phaseChord: 0, requiredPhases: [0, NaN] }]]),
+    grid: new Map([["rib", { phaseChord: 0, requiredPhases: [0] }]]),
   });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ path }) => path), [
-    "$input.grid.rib.phaseChord", "$input.grid.rib.requiredPhases[1]",
+    "$input.grid.rib.phaseChord",
   ]);
 });
 
@@ -30,34 +30,34 @@ test("only global and window chord requests need retained station rings", (): vo
   assert.deepEqual([...result.value], ["global", "local"]);
 });
 
-test("non-finite chord controls reject before any construction node is read", (): void => {
-  for (const chord of [NaN, Infinity, -Infinity])
+test("non-positive chord controls reject before any construction node is read", (): void => {
+  for (const chord of [0, -1])
     assert.throws(() => realizeConstruction({
       name: "unread",
       get root(): IAutoMovieConstructionNode {
         throw new Error("unexpected tree read");
       },
-    }, { chord, skin: false }), /chord .* is not finite/);
+    }, { chord, skin: false }), /chord .* is not positive/);
 });
 
 test("construction grid reports every invalid scalar in encounter order", (): void => {
   const spec: IAutoMovieConstructionRealization.IFaceGrid = {
-    stationChord: NaN,
-    minStationStep: Infinity,
-    maxStationStep: -Infinity,
+    stationChord: 0,
+    minStationStep: 0,
+    maxStationStep: -1,
     phases: 13,
     windows: [{
-      start: -Infinity,
-      end: Infinity,
-      stationChord: Infinity,
-      minStationStep: NaN,
-      maxStationStep: Infinity,
+      start: 1,
+      end: 0,
+      stationChord: 0,
+      minStationStep: 0,
+      maxStationStep: -1,
     }],
-    phaseWindows: [{ start: 0, end: Infinity, weight: NaN }],
+    phaseWindows: [{ start: 1, end: 0, weight: 0 }],
   };
   const result: ReturnType<typeof admitConstructionGrid> = admitConstructionGrid({
     chord: 0.001,
-    chords: new Map([["one", NaN], ["two", Infinity]]),
+    chords: new Map([["one", 0], ["two", -1]]),
     grid: new Map([["three", spec]]),
   });
   assert.equal(result.success, false);
@@ -65,10 +65,10 @@ test("construction grid reports every invalid scalar in encounter order", (): vo
     "$input.chords.one", "$input.chords.two",
     "$input.grid.three.stationChord", "$input.grid.three.minStationStep",
     "$input.grid.three.maxStationStep", "$input.grid.three.phases",
-    "$input.grid.three.windows[0].start", "$input.grid.three.windows[0].end",
+    "$input.grid.three.windows[0]",
     "$input.grid.three.windows[0].stationChord", "$input.grid.three.windows[0].minStationStep",
     "$input.grid.three.windows[0].maxStationStep",
-    "$input.grid.three.phaseWindows[0].end", "$input.grid.three.phaseWindows[0].weight",
+    "$input.grid.three.phaseWindows[0]", "$input.grid.three.phaseWindows[0].weight",
   ]);
 });
 

@@ -120,7 +120,7 @@ export function prepareSkinPoisson(
           energy +=
             x * direction[a]! + y * direction[a + 1]! + z * direction[a + 2]!;
         }
-        if (!(energy > 0))
+        if (energy <= 0)
           throw new Error("Screened skin operator lost positive definiteness.");
         const alpha: number = projection / energy;
         let error: number = 0;

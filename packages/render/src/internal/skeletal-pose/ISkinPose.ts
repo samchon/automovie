@@ -1,10 +1,12 @@
 import type * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
+import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 
 /**
  * The CPU pose of one skinned mesh: posed positions under a complete
@@ -101,4 +103,34 @@ export interface ISkinPose {
    * `envelope`, metres.
    */
   envelopeMorphMargin: number;
+
+  /** Per-pose reusable scratch workspace for {@link computeSkinPoseEnvelope}. */
+  readonly envelopeWorkspace: ISkinEnvelopeWorkspace;
+
+  /** Per-pose reusable matrix scratch for {@link writeSkinJoint} and {@link writeSkinStretch}. */
+  readonly jointMatrix: THREE.Matrix4;
+
+  /** Per-pose reusable rotation scratch for {@link writeSkinJoint}. */
+  readonly jointRotation: THREE.Quaternion;
+
+  /** Per-pose reusable 8-slot offset scratch for {@link evaluateSkinPose}. */
+  readonly offsets8: Int32Array;
+
+  /** Per-pose reusable 8-slot weight scratch for {@link evaluateSkinPose}. */
+  readonly weights8: Float64Array;
+
+  /** Per-pose cached per-target radii for the active sparse morph layout. */
+  sparseMorphRadii:
+    | {
+        readonly layout: ISparseMorphLayout;
+        readonly version: number;
+        readonly radii: Float64Array;
+      }
+    | null;
+
+  /** Per-pose cached per-target maxima for stock morph position attributes. */
+  readonly stockMorphRadii: Map<
+    SkinPoseAttribute,
+    { readonly version: number; readonly radius: number }
+  >;
 }

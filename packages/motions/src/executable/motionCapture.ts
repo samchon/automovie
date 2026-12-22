@@ -299,7 +299,7 @@ function seconds(start: number): string {
 function report(capture: IMotionCaptureCase, built: string): number {
   const verdicts: IMotionCaptureCase.IVerdict[] = capture.verdicts ?? [];
   console.log(
-    `${capture.name}: ${capture.times.length} instants, built in ${built} s, heap ${(process.memoryUsage().heapUsed / 2 ** 20).toFixed(0)} MiB`,
+    `${capture.name}: ${capture.times.length} instants, built in ${built} s, heap ${(process.memoryUsage().heapUsed / (1024 * 1024)).toFixed(0)} MiB`,
   );
   for (const v of verdicts)
     console.log(`  ${v.passed ? "pass" : "FAIL"} ${v.name}: ${v.detail}`);

@@ -509,6 +509,7 @@ export function prepareSoftBodyIntegrator(
       predicted,
       before: scratchBefore,
     };
+    const compliantMoment = { predicted, inverseMass, lambda };
 
     function advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -611,15 +612,15 @@ export function prepareSoftBodyIntegrator(
         );
       }
 
-      lambda.fill(0);
-      bendLambda.fill(0);
-      tetherLambda.fill(0);
+      if (lambda.length > 0) lambda.fill(0);
+      if (bendLambda.length > 0) bendLambda.fill(0);
+      if (tetherLambda.length > 0) tetherLambda.fill(0);
       if (posed?.normal !== undefined)
         skinProjection?.placeBackStops(inverseMass, posed.target, posed.normal);
       for (let sweep: number = 0; sweep < iterations; ++sweep) {
         if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
         if (compliant !== null)
-        compliant.sweep({ predicted, inverseMass, lambda });
+          compliant.sweep(compliantMoment);
         else {
           const correction: Float64Array<ArrayBufferLike> = gatherCorrections!({
             predicted,
@@ -748,19 +749,26 @@ export function prepareSoftBodyIntegrator(
       for (let particle: number = 0; particle < count; ++particle) {
         const base: number = particle * 3;
         const held: boolean = inverseMass[particle] === 0;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const coordinate: number = base + axis;
-          const next: number = predicted[coordinate];
-          const rate: number = held ? 0 : (next - position[coordinate]) / dt;
-        // A diverging solve overflows binary64, and that state cannot seed the
-        // next tick.
-          if (Math.abs(next) === Infinity || Math.abs(rate) === Infinity)
+        const nx: number = predicted[base]!;
+        const ny: number = predicted[base + 1]!;
+        const nz: number = predicted[base + 2]!;
+        const rx: number = held ? 0 : (nx - position[base]!) / dt;
+        const ry: number = held ? 0 : (ny - position[base + 1]!) / dt;
+        const rz: number = held ? 0 : (nz - position[base + 2]!) / dt;
+        if (
+          Math.abs(nx) === Infinity || Math.abs(rx) === Infinity ||
+          Math.abs(ny) === Infinity || Math.abs(ry) === Infinity ||
+          Math.abs(nz) === Infinity || Math.abs(rz) === Infinity
+        )
           throw new Error(
             `soft body "${domainId}" overflowed binary64 at step ${index + 1}`,
           );
-          velocity[coordinate] = rate;
-          position[coordinate] = next;
-        }
+        velocity[base] = rx;
+        velocity[base + 1] = ry;
+        velocity[base + 2] = rz;
+        position[base] = nx;
+        position[base + 1] = ny;
+        position[base + 2] = nz;
       }
 
       ++ticks;

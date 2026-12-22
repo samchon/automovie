@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -25,7 +26,6 @@ import { massBody } from "../xpbd/massBody";
 import { prepareActuation } from "../xpbd/prepareActuation";
 import { prepareBoxStep } from "../xpbd/prepareBoxStep";
 import { principalProduct } from "../xpbd/principalProduct";
-import { representable } from "../xpbd/representable";
 import type { simulateRigidScene } from "./simulateRigidScene";
 
 export function simulateFreeBodies(input: Input.IInput, substeps: number): ReturnType<typeof simulateRigidScene> {
@@ -54,7 +54,16 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const halfExtents: Vector = { x: (max.x - min.x) / 2, y: thickness / 2, z: (max.z - min.z) / 2 };
   const center: Vector = { x: min.x + halfExtents.x, y: floor - halfExtents.y, z: min.z + halfExtents.z };
-  if (!representable(halfExtents) || !representable(center) || !(halfExtents.x > 0 && halfExtents.y > 0 && halfExtents.z > 0))
+  // Floor span subtraction and midpoint addition can overflow binary64 for extreme finite bounds.
+  if (
+    halfExtents.x <= 0 || halfExtents.y <= 0 || halfExtents.z <= 0 ||
+    AutoMovieGeometryMath.overflowsBinary64(halfExtents.x) ||
+    AutoMovieGeometryMath.overflowsBinary64(halfExtents.y) ||
+    AutoMovieGeometryMath.overflowsBinary64(halfExtents.z) ||
+    AutoMovieGeometryMath.overflowsBinary64(center.x) ||
+    AutoMovieGeometryMath.overflowsBinary64(center.y) ||
+    AutoMovieGeometryMath.overflowsBinary64(center.z)
+  )
     return refuse("settings", "floorBounds", "The finite floor needs positive dimensions.");
   const ground: IAutoMoviePhysicalShape = {
     id: "floor", material: "floor", kind: "box", halfExtents, transform: { position: zero, rotation: Q.identity() },
@@ -82,21 +91,21 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     if (body.mode.kind !== "simulated" || body.balance || body.supportTracking || body.rootTorque ||
         body.selfAvoidance || body.compensateGravity || body.actuation === "internal")
       return refuse("target", path, "This request requires a separate tracking or recovery controller.");
-    if (![body.rootStiffness, body.rootDamping, body.maximumRootForce, body.complianceDuration]
-        .every((value) => value >= 0 && value <= Number.MAX_VALUE) ||
-        !(body.complianceStrength >= 0 && body.complianceStrength <= 1))
+    if (body.rootStiffness < 0 || body.rootDamping < 0 || body.maximumRootForce < 0 ||
+        body.complianceDuration < 0 || body.complianceStrength < 0 || body.complianceStrength > 1)
       return refuse("target", path, "Require nonnegative gains, force and duration and a unit tracking fraction.");
     const movable = new Set(profile.joints.filter((joint) => joint.axes.length).map((joint) => joint.id));
     if (targets.length !== count + 1)
       return refuse("target", path + ".targets", "Supply all output samples including the initial pose.");
     for (const [k, target] of targets.entries()) {
-      if (Object.keys(target.segments).length !== profile.segments.length || !(target.strength >= 0 && target.strength <= 1) ||
+      if (Object.keys(target.segments).length !== profile.segments.length ||
+          target.strength < 0 || target.strength > 1 ||
           (target.strength && !movable.size && profile.joints.length && !body.maximumRootForce) ||
           target.bindings?.length || target.pointBounds?.length || target.coupledGroup !== undefined ||
           (target.releasedJointStrength && !body.releaseOnContact) || target.unavailableSupports?.length ||
           Object.keys(target.supportStrength ?? {}).length ||
           [target.jointStrength, target.releasedJointStrength].some((map) => map &&
-            Object.entries(map).some(([name, value]) => !movable.has(name) || !(value >= 0 && value <= 1))) ||
+            Object.entries(map).some(([name, value]) => !movable.has(name) || value < 0 || value > 1)) ||
           (target.dynamicSegments && (target.dynamicSegments.length !== profile.segments.length ||
             new Set(target.dynamicSegments).size !== profile.segments.length)))
         return refuse("target", path + ".targets[" + k + "]",
@@ -110,9 +119,8 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       if (bones.has(segment.bone) || !segment.shapes.length)
         return refuse("body", path, "Each segment needs a distinct bone and at least one massive collider.");
       const { bone, mass, inertia, centerOfMass, inertiaRotation } = segment;
-      if (!bone.trim() || !representable(centerOfMass) || !representable(segment.neutral.position) ||
-          !(mass > 0 && inertia.x <= inertia.y + inertia.z && inertia.y <= inertia.z + inertia.x &&
-            inertia.z <= inertia.x + inertia.y))
+      if (!bone.trim() || mass <= 0 || inertia.x > inertia.y + inertia.z ||
+          inertia.y > inertia.z + inertia.x || inertia.z > inertia.x + inertia.y)
         return refuse("body", path + ".profile", "Require an admitted principal tensor and rigid inelastic material.");
       issues.unitQuaternion(path, segment.neutral.rotation, "neutral frame");
       issues.unitQuaternion(path, inertiaRotation, "inertia frame");
@@ -122,14 +130,12 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       for (const shape of [...segment.shapes, ...segment.contactShapes ?? []]) {
         const material = materials.get(shape.material);
         if (!material || !material.id.trim() || !shape.id.trim() || shapeIds.has(shape.id) ||
-            material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
-            !(material.damping >= 0 && material.damping <= Number.MAX_VALUE) || !representable(shape.transform.position))
+            material.compliance !== 0 || material.restitution !== 0 ||
+            material.friction < 0 || material.friction > 1 || material.damping < 0)
           return refuse("body", path + ".profile.segments", "Require unique colliders with rigid inelastic materials.");
-        if (shape.kind === "box" ? !representable(shape.halfExtents) ||
-            !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
-          : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
-          : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
-            (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
+        if (shape.kind === "box" ? Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) <= 0
+          : shape.kind === "hull" ? !shape.hull
+          : shape.radius <= 0 || (shape.kind === "capsule" && shape.halfLength < 0))
           return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
         issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
         shapeIds.add(shape.id);
@@ -138,7 +144,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
       for (const [k, target] of targets.entries()) {
         const pose: Pose | undefined = target.segments[bone];
-        if (!Object.hasOwn(target.segments, bone) || !pose || !representable(pose.position) ||
+        if (!Object.hasOwn(target.segments, bone) || !pose ||
             (target.dynamicSegments && !target.dynamicSegments.includes(bone)))
           return refuse("target", path + ".targets[" + k + "]", "Require a posed dynamic segment at every tick.", k / rate, id);
         issues.unitQuaternion(path, pose.rotation, "segment rotation");
@@ -186,7 +192,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         joint.parentFrame.position);
       const q: Vector = Rigid.preparePoint(profile.segments[b - base]!.neutral)(
         joint.childFrame.position);
-      if (issues.items.length || !(V.distance(p, q) <= 1e-8))
+      if (issues.items.length || V.distance(p, q) > 1e-8)
         return refuse("relationship", location, "The joint anchors must coincide in the neutral profile.");
       ids.add(joint.id);
       parents.set(b, a);
@@ -214,7 +220,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     const trigger = body.releaseOnContact;
     if (!trigger) continue;
     const { start, end, otherBody, shapes, otherShapes } = trigger;
-    if (!(start >= 0 && end >= start && end <= duration) || otherBody === body.id ||
+    if (start < 0 || end < start || end > duration || otherBody === body.id ||
         !shapes.length || !otherShapes.length || new Set(shapes).size !== shapes.length ||
         new Set(otherShapes).size !== otherShapes.length ||
         shapes.some((shape) => !shapeSets.get(body.id)!.has(shape)) ||
@@ -249,15 +255,14 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     const index = indices.get(load.body)?.get(load.bone);
     const first = Math.round(load.start * rate);
     const last = Math.round(load.end * rate);
-    if (!index || !representable(load.point) || !representable(load.force) ||
-        !(first >= 0 && last > first && last <= count && first / rate === load.start && last / rate === load.end))
+    if (!index || first < 0 || last <= first || last > count || first / rate !== load.start || last / rate !== load.end)
       return refuse("target", "forces[" + i + "]", "A force needs a dynamic recipient and whole output intervals.");
     loads.push({ first, last, body: bodies[index]!, arm: arm(index, load.point), impulse: V.scale(load.force, 1 / speed) });
   }
   for (const [i, event] of input.impulses.entries()) {
     const index: number | undefined = indices.get(event.body)?.get(event.bone);
     if (!index || sides[index]!.bone !== event.bone || !Number.isSafeInteger(event.step) ||
-        !(event.step >= 1 && event.step <= count) || !representable(event.point) || !representable(event.impulse))
+        event.step < 1 || event.step > count)
       return refuse("target", "impulses[" + i + "]", "An impulse requires a dynamic recipient and an output interval.");
     let entries = events.get(event.step);
     if (!entries) events.set(event.step, entries = []);
@@ -268,8 +273,8 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       const body: IBody = bodies[i]!;
       for (const measure of bounds[i - 1]!) {
         const box = measure({ position: body.center, rotation: body.orientation });
-        if (!(box.min.x >= min.x && box.max.x <= max.x && box.min.z >= min.z && box.max.z <= max.z &&
-            box.max.y >= floor - thickness)) return sides[i]!.body;
+        if (box.min.x < min.x || box.max.x > max.x || box.min.z < min.z || box.max.z > max.z ||
+            box.max.y < floor - thickness) return sides[i]!.body;
       }
     }
     return undefined;
@@ -321,7 +326,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
           if (row.impulseA > 0) contact(sideA, sideB, end);
           if (row.impulseB > 0) contact(sideB, sideA, end);
           contacts.push({
-            id: JSON.stringify([a.index, b.index, tick, contacts.length]),
+            id: `${a.index}:${b.index}:${tick}:${contacts.length}`,
             a: sideA, b: sideB,
             source: "solver", start, end, point, normal, separation, compression: 0, impulse,
             samples: [{ start, end, point, normal, separation, compression: 0, impulse,

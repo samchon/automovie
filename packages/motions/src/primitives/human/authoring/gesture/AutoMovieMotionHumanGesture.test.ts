@@ -135,7 +135,10 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
           kind: "fistPump",
           side,
           count: 1,
+          cycle: 0.35,
           hold: 0.35,
+          approach: 0.3,
+          retract: 0.3,
           pump,
         });
         const track = AutoMovieMotionHumanChain.subject("a").play({
@@ -181,38 +184,29 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     }
   });
 
-  test("fistPump plays default chest-height placement on left and right sides", (): void => {
-    const compiler = motionSession();
-    const lateralBySide: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-    for (const side of ["left", "right"] as const) {
-      const action = AutoMovieMotionHumanEveryday.gesture({
-        kind: "fistPump",
-        side,
-        count: 1,
-        hold: 0.3,
-      });
-      const site = side === "left" ? "palmLeft" : "palmRight";
-      const prepared = compiler.motion.prepare(
-        {
-          type: "performance",
-          id: `fist-pump-default-${side}`,
-          location,
-          performers: [humanPerformer(location, "a", [action])],
-        },
-        { frames: [{ performer: "a", type: "site", path: [site] }] },
-      );
-      if (!prepared.success) assert.fail(`default ${side}: ${JSON.stringify(prepared.errors)}`);
-      const top = readPerformance(prepared.value, 0.3).performers[0]!.frames[0]!.world.translation;
-      const bottom = readPerformance(prepared.value, 0.475).performers[0]!.frames[0]!.world.translation;
-      const sign: number = side === "left" ? 1 : -1;
-      assert.ok(sign * top.x > 0.1, `default ${side}: expected outward lateral x, got ${top.x}`);
-      assert.ok(top.y - bottom.y > 0.04, `default ${side}: expected downward drop, got top=${top.y} bottom=${bottom.y}`);
-      lateralBySide[side] = top.x;
-    }
-    assert.ok(
-      Math.abs(lateralBySide.left + lateralBySide.right) < 0.015,
-      `default: expected symmetric x, got left=${lateralBySide.left} right=${lateralBySide.right}`,
-    );
+  test("fistPump leaves approach and retract to compiler transport timing when omitted", (): void => {
+    const pump: IAutoMovieMotionHumanGesture.IParamsPump = {
+      place: {
+        out: { shares: { shoulderHalfWidth: 1 } },
+        up: { shares: { stature: 0.72 } },
+        forward: { shares: { forearm: 0.9 } },
+      },
+      drop: 0.45,
+    };
+    const stroke = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "fistPump",
+      side: "right",
+      count: 2,
+      cycle: 0.4,
+      hold: 0.3,
+      pump,
+    });
+    const prep = stroke.clock.phases[0]?.length;
+    const retract = stroke.clock.phases[3]?.length;
+    assert.ok(typeof prep === "object" && prep.type === "transport");
+    assert.ok(typeof retract === "object" && retract.type === "transport");
+    assert.equal(stroke.clock.phases[1]?.length, 0.8);
+    assert.equal(stroke.clock.phases[2]?.length, 0.3);
   });
 
   test("fistPump forwards invalid non-positive count to compiler refusal without clamping", (): void => {
@@ -220,7 +214,18 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       kind: "fistPump",
       side: "right",
       count: 0,
+      cycle: 0.35,
       hold: 0.3,
+      approach: 0.3,
+      retract: 0.3,
+      pump: {
+        place: {
+          out: { shares: { shoulderHalfWidth: 1 } },
+          up: { shares: { stature: 0.72 } },
+          forward: { shares: { forearm: 0.9 } },
+        },
+        drop: 0.45,
+      },
     });
     assert.equal(stroke.clock.phases[1]?.length, 0);
     const action = AutoMovieMotionHumanEveryday.gesture(stroke);

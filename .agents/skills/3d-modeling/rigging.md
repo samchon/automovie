@@ -2,7 +2,7 @@
 
 Declare the rig's rest state, joints, weights, attachments and limits, and verify them in the poses the asset uses. Use the compiler's binding, deformation and motion operations for runtime calculations.
 
-Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig only after its consumer deforms it correctly.
+Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig only after its consumer passes [deformation proof](#deformation-proof).
 
 ## Rig choice
 
@@ -72,7 +72,7 @@ When the model predicts joints before binding, correct the joints before adoptin
 
 ### Poses to inspect
 
-Check the rest result first, then each required control alone, then combined poses and the shot sequence, in the rounds [correction rounds](../visual-debugging/correction-rounds.md) set.
+Check the rest result first, then each required control alone, then combined poses and the shot sequence, under [correction rounds](../visual-debugging/correction-rounds.md).
 
 Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes shoulder and hip bends, twisting, hands and face, attachments and returns to rest.
 
@@ -103,7 +103,7 @@ Consider a learned deformer only for a commissioned correction the supported rig
 
 ### What survives export
 
-<!-- @reference reportGltfDisplacement bounds sampled node origins and excludes skin and surface offsets. -->
+<!-- @reference AutoMovieExport.admit and IAutoMovieExportOutcome report sampled node-origin displacement bounds without covering unobserved skin or surface offsets. -->
 
 Prove one representative export, import and deformation path before rigging more assets the same way.
 

@@ -115,37 +115,85 @@ export function buildInstancedEffect(
       if (!result.success)
         throw new Error(`Cannot sample effect "${effect.id}"`, { cause: result.errors });
       const sample: IAutoMovieEffectSample = result.value;
-      sample.particles.forEach(
-        (particle: IAutoMovieEffectParticle, index: number): void => {
-          scale.set(particle.size, particle.size, particle.size);
+      const particles: readonly IAutoMovieEffectParticle[] = sample.particles;
+      const particleCount: number = particles.length;
+      const matrixArray: Float32Array = mesh.instanceMatrix
+        .array as Float32Array;
+      const opacityArray: Float32Array = opacity.array as Float32Array;
+      const qx: number = cameraQuaternion.x;
+      const qy: number = cameraQuaternion.y;
+      const qz: number = cameraQuaternion.z;
+      const qw: number = cameraQuaternion.w;
+      const x2: number = qx + qx;
+      const y2: number = qy + qy;
+      const z2: number = qz + qz;
+      const xx: number = qx * x2;
+      const xy: number = qx * y2;
+      const xz: number = qx * z2;
+      const yy: number = qy * y2;
+      const yz: number = qy * z2;
+      const zz: number = qz * z2;
+      const wx: number = qw * x2;
+      const wy: number = qw * y2;
+      const wz: number = qw * z2;
+      const r00: number = 1 - (yy + zz);
+      const r10: number = xy + wz;
+      const r20: number = xz - wy;
+      const r01: number = xy - wz;
+      const r11: number = 1 - (xx + zz);
+      const r21: number = yz + wx;
+      const r02: number = xz + wy;
+      const r12: number = yz - wx;
+      const r22: number = 1 - (xx + yy);
+      for (let index: number = 0; index < particleCount; ++index) {
+        const particle: IAutoMovieEffectParticle = particles[index]!;
+        const s: number = particle.size;
+        if (particle.normal !== undefined) {
+          scale.set(s, s, s);
           matrix.compose(
             particlePosition.set(
               particle.position.x,
               particle.position.y,
               particle.position.z,
             ),
-            particle.normal
-              ? surfaceQuaternion.setFromUnitVectors(
-                  planeNormal,
-                  surfaceNormal.set(
-                    particle.normal.x,
-                    particle.normal.y,
-                    particle.normal.z,
-                  ),
-                )
-              : cameraQuaternion,
+            surfaceQuaternion.setFromUnitVectors(
+              planeNormal,
+              surfaceNormal.set(
+                particle.normal.x,
+                particle.normal.y,
+                particle.normal.z,
+              ),
+            ),
             scale,
           );
           mesh.setMatrixAt(index, matrix);
-          opacity.setX(index, particle.opacity);
-        },
-      );
-      mesh.count = sample.particles.length;
-      mesh.visible = sample.active && mesh.count > 0;
+        } else {
+          const offset: number = index * 16;
+          matrixArray[offset] = r00 * s;
+          matrixArray[offset + 1] = r10 * s;
+          matrixArray[offset + 2] = r20 * s;
+          matrixArray[offset + 3] = 0;
+          matrixArray[offset + 4] = r01 * s;
+          matrixArray[offset + 5] = r11 * s;
+          matrixArray[offset + 6] = r21 * s;
+          matrixArray[offset + 7] = 0;
+          matrixArray[offset + 8] = r02 * s;
+          matrixArray[offset + 9] = r12 * s;
+          matrixArray[offset + 10] = r22 * s;
+          matrixArray[offset + 11] = 0;
+          matrixArray[offset + 12] = particle.position.x;
+          matrixArray[offset + 13] = particle.position.y;
+          matrixArray[offset + 14] = particle.position.z;
+          matrixArray[offset + 15] = 1;
+        }
+        opacityArray[index] = particle.opacity;
+      }
+      mesh.count = particleCount;
+      mesh.visible = sample.active && particleCount > 0;
       mesh.instanceMatrix.needsUpdate = true;
       opacity.needsUpdate = true;
       stats.active = sample.active;
-      stats.particles = sample.particles.length;
+      stats.particles = particleCount;
       stats.intensity = sample.intensity;
     },
     dispose: restoreSceneRenderModeOnce((): void =>

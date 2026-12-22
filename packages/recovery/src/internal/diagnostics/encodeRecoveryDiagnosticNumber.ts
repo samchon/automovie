@@ -8,7 +8,6 @@ export function encodeRecoveryDiagnosticNumber(
   value: number,
 ): AutoMovieDiagnosticNumber {
   // Output encoding of a computed value into the Interface sentinel, not input validation.
-  if (Number.isNaN(value)) return "NaN";
-  if (Math.abs(value) !== Infinity) return value;
-  return value > 0 ? "+Infinity" : "-Infinity";
+  if (Math.abs(value) === Infinity) return value > 0 ? "+Infinity" : "-Infinity";
+  return value <= Infinity ? value : "NaN";
 }

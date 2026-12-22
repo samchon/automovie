@@ -15,7 +15,7 @@ export async function readMeasurements(
   photos: IPhotoSheet[],
   stature?: number,
 ): Promise<IProblem | IMeasured> {
-  if (stature !== undefined && !(stature >= 400 && stature <= 2500))
+  if (stature !== undefined && (stature < 400 || stature > 2500))
     return { problem: "Enter a height between 400 and 2500 mm, or leave it blank." };
   const { measureMarks } = await import("@automovie/recovery/photo");
   const result = measureMarks(photos, stature);

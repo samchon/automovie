@@ -15,7 +15,7 @@ import { supportSwing } from "../human-support/supportSwing";
 // coefficients to the moving rest's displacement. Its velocity then enters
 // with weight one at touchdown, zero at lift-off. Lift is measured at the sole.
 export function mountSwing(from: Frame, landed: Frame, root: Frame, leave: number, land: number, lift: number) {
-  const swing = supportSwing(from, landed, leave, land, lift);
+  const swing = supportSwing(from, landed, leave, land, lift, undefined, undefined, true);
   if (!swing || !(from.position.y + lift >= landed.position.y)) return undefined;
   const local: Frame = Rigid.prepareRelative(root)(landed);
   return function read(time: number, rider: Frame) {
@@ -23,8 +23,9 @@ export function mountSwing(from: Frame, landed: Frame, root: Frame, leave: numbe
     const live: Frame = Rigid.prepareCompose(rider)(local);
     if (time >= land) return { frame: live, phase: 1 };
     const u: number = (time - leave) / (land - leave);
-    const phase: number = Unit.smoothstep(u);
-    const fixed: Frame = swing(time).frame;
+    const sample = swing(time);
+    const phase: number = sample.phase;
+    const fixed: Frame = sample.frame;
     const delta: Vector = V.subtract(live.position, landed.position);
     const position: Vector = V.addScaled(fixed.position, delta, phase);
     position.y = fixed.position.y + (u <= 0.5 ? 0 : Unit.smoothstep(2 * u - 1) * delta.y);

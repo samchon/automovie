@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryMotionSampling as Sampling,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerRegistry as Registry,
@@ -25,7 +28,13 @@ export function prepareVoiceClock(
   const anchors: Record<string, number> = {};
   const busy = new Map<string, number>();
   const strings = new Map<string, number>();
-  const strums = new Map(props.strums?.map((row) => [row.time, row]));
+  const strums = new Map<number, NonNullable<typeof props.strums>[number]>();
+  if (props.strums) {
+    for (let i = 0; i < props.strums.length; ++i) {
+      const row = props.strums[i]!;
+      strums.set(row.time, row);
+    }
+  }
   if (!instrument.prop || !notes.length || (window === undefined && props.start !== "start") || sides?.length === 0 ||
       (props.strums && (strums.size !== props.strums.length || instrument.type !== "fretted" ||
         instrument.sound !== "strum")))
@@ -34,8 +43,8 @@ export function prepareVoiceClock(
   const windowStart = window?.start ?? 0;
   const origin = window?.time ?? 0;
   const windowEnd = window ? (window.end ?? window.duration) : Infinity;
-  if (!(windowStart >= 0 && origin >= windowStart && windowEnd >= windowStart &&
-      (window === undefined || windowEnd <= window.duration)))
+  if (windowStart < 0 || origin < windowStart || windowEnd < windowStart ||
+      (window !== undefined && windowEnd > window.duration))
     return motionFailure("motion.voice", "timing", origin, "ordered start, time and end instants",
       "The voice passage instants are outside the action or out of order.");
   let seconds = windowStart, previous = -Infinity;
@@ -45,8 +54,9 @@ export function prepareVoiceClock(
       "a playable note in score order", reason, ["notes", index]);
     const onset = origin + time;
     const lift = onset + duration;
-    if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127 || !(time >= 0 && time >= previous &&
-        Number.isFinite(lift) && (lift > onset || (keyTiming && duration === 0))) ||
+    // Reject arithmetic overflow in summed onset + duration.
+    if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127 || time < 0 || time < previous ||
+        Math3.overflowsBinary64(lift) || (lift <= onset && !(keyTiming && duration === 0)) ||
         (keyTiming && instrument.type !== "keys") || (fretTiming && instrument.type !== "fretted"))
       return fail("The pitch, timing or instrument assignment is invalid.");
     previous = time;
@@ -56,13 +66,22 @@ export function prepareVoiceClock(
     let sound = onset;
     function append(site: string, touch: number, down: number, up: number, rest: number,
       travel: number, fret?: number): boolean {
-      if (!(touch >= windowStart && touch <= down && down <= up && up <= rest &&
-          rest <= windowEnd && Number.isFinite(rest))) return false;
+      // Reject arithmetic overflow in computed release rest time.
+      if (touch < windowStart || touch > down || down > up || up > rest ||
+          rest > windowEnd || Math3.overflowsBinary64(rest)) return false;
       const hands: readonly AutoMovieHumanSide[] = side ? [side] : sides ?? ["right", "left"];
-      for (const hand of hands) {
-        const free = (digit: string) => (busy.get(hand + digit) ?? -Infinity) < touch;
-        const digit = note.digit ?? tips.find(free);
-        if (!digit || !free(digit)) continue;
+      for (let h = 0; h < hands.length; ++h) {
+        const hand = hands[h]!;
+        let digit = note.digit;
+        if (digit) {
+          if ((busy.get(hand + digit) ?? -Infinity) >= touch) continue;
+        } else {
+          for (let d = 0; d < tips.length; ++d) {
+            const candidate = tips[d]!;
+            if ((busy.get(hand + candidate) ?? -Infinity) < touch) { digit = candidate; break; }
+          }
+          if (!digit) continue;
+        }
         busy.set(hand + digit, rest);
         contacts.push({ index, side: hand, digit, site, touch, down, lift: up, rest, travel, fret,
           fretSite: fret && instrument.type === "fretted" ? instrument.fretPrefix + fret : undefined,
@@ -78,8 +97,8 @@ export function prepareVoiceClock(
       const dip = instrument.travel;
       const touch = keyTiming ? origin + keyTiming.attack : onset - dip * secondsPerMetre;
       const rest = keyTiming ? origin + keyTiming.released : lift + dip * secondsPerMetre;
-      if (!Number.isInteger(key) || key < 0 || !(dip > 0 && touch < onset && rest > lift &&
-          (strings.get(site) ?? -Infinity) < touch) || !append(site, touch, onset, lift, rest, dip))
+      if (!Number.isInteger(key) || key < 0 || dip <= 0 || touch >= onset || rest <= lift ||
+          (strings.get(site) ?? -Infinity) >= touch || !append(site, touch, onset, lift, rest, dip))
         return fail("The key must descend, sound and return before reuse.");
       strings.set(site, rest);
       anchors["attack" + (index + 1)] = touch;
@@ -90,9 +109,16 @@ export function prepareVoiceClock(
     } else {
       const stop = fretTiming ? origin + fretTiming.stop : onset;
       sound = fretTiming?.sound !== undefined ? origin + fretTiming.sound : onset;
-      const string = instrument.strings.find((item) => (!fretTiming?.site || fretTiming.site === item.site) &&
-        item.pitch <= pitch && pitch <= item.pitch + instrument.frets && (strings.get(item.site) ?? -Infinity) <= stop);
-      if (!string || !(stop >= windowStart && stop <= onset && onset <= sound && sound < lift && lift <= windowEnd) ||
+      let string: (typeof instrument.strings)[number] | undefined;
+      for (let s = 0; s < instrument.strings.length; ++s) {
+        const item = instrument.strings[s]!;
+        if ((!fretTiming?.site || fretTiming.site === item.site) &&
+            item.pitch <= pitch && pitch <= item.pitch + instrument.frets && (strings.get(item.site) ?? -Infinity) <= stop) {
+          string = item;
+          break;
+        }
+      }
+      if (!string || stop < windowStart || stop > onset || onset > sound || sound >= lift || lift > windowEnd ||
           side !== (instrument.stop ?? "left")) return fail("No available string matches the requested fret and hand.");
       strings.set(string.site, lift);
       if (pitch !== string.pitch && !append(string.site, stop, stop, lift, lift, 0, pitch - string.pitch))
@@ -102,8 +128,8 @@ export function prepareVoiceClock(
         const stroke = strums.get(time);
         const strumStart = stroke ? origin + stroke.start : undefined;
         const strumEnd = stroke ? origin + stroke.end : undefined;
-        if ((sides && !sides.includes(other)) || (stroke && !(strumStart! >= windowStart &&
-            strumStart! < sound && strumEnd! > sound && strumEnd! <= windowEnd)))
+        if ((sides && !sides.includes(other)) || (stroke && (strumStart! < windowStart ||
+            strumStart! >= sound || strumEnd! <= sound || strumEnd! > windowEnd)))
           return fail("The sounding hand needs a valid crossing inside the strum.");
         contacts.push({ index, site: string.site, side: other, digit: "indexTip",
           touch: sound, down: sound, lift: sound, rest: sound, travel: 0,

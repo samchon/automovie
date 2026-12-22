@@ -97,7 +97,8 @@ export function solveRecoveryPhotoFace(
       direction[k] = factors.rightColumns[at]![index]! / scales[index]!;
       largest = Math.max(largest, Math.abs(direction[k]!));
     }
-    if (largest === 0 || !Number.isFinite(largest)) continue;
+    // Detects arithmetic overflow when unscaling the nullspace direction.
+    if (largest === 0 || largest === Infinity) continue;
     for (const k of free) direction[k] = direction[k]! / largest;
     omitted.push(direction);
   }
