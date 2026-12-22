@@ -11,3 +11,31 @@ Both kinds draw one catalogued model whole and require the margin, and the lapto
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The test `AutoMovieArchetypeKeyboard.test.ts` compares both kinds with their own families, and finds the laptop's body open without a hinge. A keyboard case measures the desktop's key places through this entry.
+
+# src/models/props/instrument/AutoMovieArchetypeKeyboard.ts#AutoMovieArchetypeKeyboard.IProducers.keyboard
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The desktop keyboard's function is listed under the saved kind's name. Its keys are contact places on one still box.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The function is stored directly, so the key pitch and the margin are met only in its declaration.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The keyboard test builds the desktop keyboard by its family and by the saved kind and finds no difference.
+
+# src/models/props/instrument/AutoMovieArchetypeKeyboard.ts#AutoMovieArchetypeKeyboard.IProducers.laptop
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+This laptop closes: the function declares the lid on a hinge. The saved kind of the same name stands open without one.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The hinge is part of the laptop family's declaration. No conversion between the two laptops is made at this entry.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The keyboard test finds parts and weights of both laptops equal, and the hinge with the places riding on it only in the one from here.

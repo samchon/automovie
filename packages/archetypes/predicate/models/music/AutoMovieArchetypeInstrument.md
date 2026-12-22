@@ -53,3 +53,73 @@ The catalogue's overall and hair lengths and head height are used as read, and t
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The unit test reads 745 mm overall, 649 mm of hair and 61 g, and finds both hair contacts facing down from the ribbon's ends.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.uprightPiano
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The upright piano's own function is listed here, with keys that go down and hinges for the fallboard and the pedal.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The table stores a reference. Laying out the 88 keys happens in the piano's declaration.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The instrument test compares the piano family with the selector, and the piano's own test counts and spaces the keys.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.guitar
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+An author reaches the guitar's declaration by this key: boxes for the body and neck, six strings and a bar for every fret.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Fret distances are a law in the guitar's repeat. No table of them passes through this entry.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The guitar built here and by the selector are held equal in the instrument test, which also refuses an octave law supplied as a dimension.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.violin
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The violin alone stands under this key. Its bow is a separate declaration that the author makes with `createViolinBow`.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The function is given out as it is, with the violin's bands left for the compiler to draw from.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The instrument cases measure the string length, and the unit test finds the direct violin equal to the selected one.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.sideDrum
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+This names the function that declares the side drum as one solid cylinder. Sticks are declared apart, by `createDrumstick`.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The entry adds no diameter or depth. The drum's family draws them unless the author fixes them.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The unit test weighs the side drum at its resolved mass and equates the drum's family with the selector.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.bugle
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The bugle's function is offered here. Its result is a rigid horn with a grip and a mouthpiece, and no sound is promised.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Bends and bell are placed by the bugle's family. Nothing about them is known in this table.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+One comparison in the instrument test sets the bugle's family against the selector for every seed it tries.

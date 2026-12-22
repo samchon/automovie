@@ -11,3 +11,59 @@ What the author wrote reaches the chosen family unchanged, seed included. There 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 A unit test asks for the same stick here and from its own family and expects the same body, then refuses an oversized dimension. An ice hockey stick made this way is also a named case.
+
+# src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.iceHockey
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The ice hockey stick's function is given by this key. It declares two bars at a right angle and leaves the lie to the player's tilt.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The function is stored as it is. A length or a blade is first read inside it.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The stick test takes this kind from its family and from the selector and expects one body.
+
+# src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.fieldHockey
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+Field hockey's stick with its squared hook is declared by the function stored here.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The rule's largest weight is a limit in that family. The table neither knows nor applies it.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+A field hockey stick is one of the four that the stick test makes twice and compares.
+
+# src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.lacrosse
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+By this key an author gets the crosse, rim, shaft and stiff pocket strings, under the crosse's own parameters.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Rim bars and strings are laid by the crosse's family. The key stands for the function and for nothing else.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The stick test finds the crosse from its family the same as the saved lacrosse stick.
+
+# src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.cricketBat
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The cricket bat is filed among the sticks, and this is its family's function, with the blade's face declared flat.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Handle and blade share the length only within the bat's declaration.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The stick test puts the bat's family beside the selector, and a sport case measures the largest legal bat.
