@@ -6,7 +6,7 @@ A hinged or a sliding leaf in its frame is declared with lever, knob or pull har
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Sizes are chosen from the published nominal tables, and the hardware stands at offsets from the latch edge. The deadbolt's clearances to the hardware, the top edge and the jamb are constraints, not tests in this code.
+Sizes are chosen from the published nominal tables, and the hardware stands at offsets from the latch edge. The knock panel names the hardware it keeps off, and the compiler sizes it. A sliding leaf keeps an authored 0.1 m in its frame. The deadbolt's clearances to the hardware, the top edge and the jamb are constraints, not tests in this code.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

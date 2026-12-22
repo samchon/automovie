@@ -86,20 +86,6 @@ export function declareDoor(
   const axis: Length = { operator: "*", left: side.sign, right: backset };
   const tip: Length = { operator: "*", left: side.sign, right: { operator: "+", left: backset, right: grip } };
 
-  // How far from the latch edge a lever's rounded tip, a knob, a pull or a lock
-  // reaches: a lock lies about the backset and no farther than its double.
-  const hardwareReach: IAutoMovieModelDeclaration.IArithmetic<DoorDrawDimension> = turns
-    ? {
-        operator: "+",
-        left: backset,
-        right: {
-          operator: "max",
-          left: backset,
-          right: { operator: "+", left: grip, right: BAR },
-        },
-      }
-    : { operator: "*", left: 2, right: backset };
-
   /** The hardware's axis on one face, so high and so far off the face. */
   const at = (
     edge: "min" | "max",
@@ -382,13 +368,13 @@ export function declareDoor(
       align: { z: "max" },
       facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
     },
-    // As much is left out at the hinges as the hardware takes at the latch.
-    width: {
-      operator: "-",
-      left: width,
-      right: { operator: "*", left: 2, right: hardwareReach },
+    // The largest middle stretch of the face that the hardware leaves free.
+    cover: {
+      clear: [
+        ...(turns ? ["pull-stem", "pull-grip"] : ["pull-bar"]),
+        ...(deadbolt === undefined ? [] : ["deadbolt-cylinder"]),
+      ],
     },
-    depth: height,
   });
 
   return {
