@@ -6,4 +6,5 @@ export const workTopicFeatures: readonly MotionTopicFamily[] = [
   ["tech", async () => (await import("../techFeatures")).techFeatures()],
   ["service", async () => (await import("../serviceFeatures")).serviceFeatures()],
   ["logistics", async () => (await import("../logisticsFeatures")).logisticsFeatures()],
+  ["outdoor", async () => (await import("../outdoorFeatures")).outdoorFeatures()],
 ];

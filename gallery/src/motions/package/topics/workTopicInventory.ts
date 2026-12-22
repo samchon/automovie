@@ -1,5 +1,6 @@
 import {
   AutoMovieMotionHumanOffice as Office,
+  AutoMovieMotionHumanOutdoor as Outdoor,
   AutoMovieMotionHumanService as Service,
   AutoMovieMotionHumanTech as Tech,
 } from "@automovie/motions";
@@ -24,6 +25,7 @@ export const workTopicInventory = {
       earbudsAndHeadphones: "earbudsAndHeadphones",
     },
     AutoMovieMotionHumanLogistics: { unboxAndPackBox: "unboxAndPackBox" },
+    AutoMovieMotionHumanOutdoor: { gardenDigAndPlant: "gardenDigAndPlant", fishingCastAndReel: "fishingCastAndReel" },
     AutoMovieMotionHumanService: {
       scanAndBagCheckout: "scanAndBagCheckout",
       paymentAndReceiptExchange: "paymentAndReceiptExchange",
@@ -41,5 +43,7 @@ export const workTopicInventory = {
     bindMotionTemplate("tech", "callOnShoulder", Tech.phoneCallToEar, "AutoMovieMotionHumanTech.phoneCallToEar", { along: Tech.ALONG.shoulder }),
     bindMotionTemplate("service", "trayHigh", Service.serveTrayAndTable, "AutoMovieMotionHumanService.serveTrayAndTable", { carry: Service.CARRY.high }),
     bindMotionTemplate("service", "trayLow", Service.serveTrayAndTable, "AutoMovieMotionHumanService.serveTrayAndTable", { carry: Service.CARRY.low }),
+    bindMotionTemplate("outdoor", "castOverhead", Outdoor.fishingCastAndReel, "AutoMovieMotionHumanOutdoor.fishingCastAndReel", { type: "cast", swing: Outdoor.SWINGS.overhead }),
+    bindMotionTemplate("outdoor", "castSidearm", Outdoor.fishingCastAndReel, "AutoMovieMotionHumanOutdoor.fishingCastAndReel", { type: "cast", swing: Outdoor.SWINGS.sidearm }),
   ],
 } as const satisfies MotionInventory.ITopic;
