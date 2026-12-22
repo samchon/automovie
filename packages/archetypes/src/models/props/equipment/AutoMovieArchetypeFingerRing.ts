@@ -31,8 +31,17 @@ export namespace AutoMovieArchetypeFingerRing {
     return createFingerRingArchetype(params, seed);
   }
 
-  /** Axial finger `wear` socket at the hole centre and top `hold` at the band. */
-  export type Affordance = "wear" | "hold";
+  /**
+   * Axial finger `wear` socket at the hole centre, the top `hold` and the side
+   * pinches `bandLeft` and `bandRight` on the band, and the `spin` joint that
+   * turns the band round the finger.
+   */
+  export type Affordance =
+    | "wear"
+    | "hold"
+    | "bandLeft"
+    | "bandRight"
+    | "spin";
 
   /**
    * Nominal inner circumference and wire diameter in metres, and mass in

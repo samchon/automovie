@@ -48,7 +48,40 @@ export function createFingerRingArchetype(
     connections: [
       { parent: { part: null, turn: { x: 90 } }, child: { part: "band" } },
     ],
+    joints: [
+      {
+        id: "spin",
+        kind: "wheel",
+        at: {
+          part: "band",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: 360,
+        carries: ["band"],
+        rides: null,
+      },
+    ],
     sites: [
+      ...([
+        ["bandLeft", 1],
+        ["bandRight", -1],
+      ] as const).map(([side, sign]) => ({
+        id: side,
+        kind: "handle" as const,
+        symmetry: "none" as const,
+        at: {
+          part: "band",
+          axes: "model" as const,
+          offset: { x: { operator: "*", left: sign, right: radius } as const },
+          facing: {
+            out: { x: sign, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
+        },
+        grip: "precision" as const,
+        aperture: wire,
+      })),
       {
         id: "wear",
         kind: "socket",
