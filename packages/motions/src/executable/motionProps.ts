@@ -2,6 +2,7 @@ import { AutoMovieRenderCapture } from "@automovie/render";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { authoredMotionFeatureStage } from "./cases/feature/authoredMotionFeatureStage";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import { buildMotionCaptureCases } from "./internal/buildMotionCaptureCases";
 import { planMotionCaptureProps } from "./internal/planMotionCaptureProps";
@@ -37,6 +38,7 @@ export async function motionProps(): Promise<void> {
   const cases: AsyncIterable<IMotionCaptureCase> = buildMotionCaptureCases(
     names,
     only === undefined ? null : new RegExp(only),
+    authoredMotionFeatureStage(),
   );
   const out: string = path.resolve(
     options.get("out") ?? path.join(ROOT, "media", "props"),
