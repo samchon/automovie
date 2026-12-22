@@ -6,19 +6,20 @@ import { playgroundRefusal } from "../playground/package/playgroundRefusal";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
-/** The five textile actions supply moving native material to the drawn take. */
+/** The six textile actions supply moving native material to the drawn take. */
 export const checkTextileScenes: checkSceneTakes.IReader = {
   scene: "cloth-and-rope",
   takes: [0, 2],
   read({ performance, baked }): void {
     const textiles = baked.textiles ?? [];
-    assert.equal(textiles.length, 5);
+    assert.equal(textiles.length, 6);
     for (const [subject, actor, action, cue, part] of [
       ["towel", "folder", "foldTowel", "folded", "panel"],
       ["flag", "waver", "waveFlag", "reversed", "panel"],
       ["sheet", "shaker", "shakeSheet", "snapped", "panel"],
       ["rope", "cord", "pullRope", "pulled", "line"],
       ["lace", "cord", "tieShoelace", "cinched", "line"],
+      ["banner", "bearer", "walkWithLoad", "arrive", "panel"],
     ] as const) {
       const track = textiles.find((textile) => textile.subject === subject);
       assert(track && track.part === part);

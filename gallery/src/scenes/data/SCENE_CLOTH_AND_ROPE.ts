@@ -93,10 +93,20 @@ const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.44, 0, BAR, { length: 0.27, width: 0.115 });
 const LACE_DIAMETER = 0.0048;
 
+const BANNER_X = -6;
+const BANNER_WIDTH = 0.4;
+const BANNER_COLUMNS = 5;
+const BANNER_ROWS = 13;
+const POLE = object("pole", "createPolearm", "staff", BANNER_X - 0.24, 0.36, 0, 0,
+  { length: 2.4, diameter: 0.028, mass: 0.9 });
+
 const CLOTH_AND_ROPE_ABOUT: SceneBuild.IAbout = {
   id: "cloth-and-rope", title: "Cloth and rope", setting: "work", needs: [],
-  summary: "A towel folded, a flag waved, a sheet shaken out, a rope pulled and a shoelace tied.",
-  roles: { folder: "folds the towel", waver: "waves the flag", shaker: "shakes the sheet", cord: "pulls the rope and ties the lace" },
+  summary: "A towel folded, a flag waved, a sheet shaken out, a rope pulled, a shoelace tied and a banner carried on its pole.",
+  roles: {
+    folder: "folds the towel", waver: "waves the flag", shaker: "shakes the sheet",
+    cord: "pulls the rope and ties the lace", bearer: "carries the banner",
+  },
 };
 
 export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
@@ -118,6 +128,23 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
     // Draped from the eyelet anchors onto the bar, particles 20 and 60 rest 0.438 m
     // apart at bar height, comfortably inside shoulder-width reach for every body.
     const laceGrips = spread(ROPE_X, 0.438, BAR, laceZ);
+    // The banner's inner edge is tied to the pole at its top and at its middle, so the
+    // cloth follows the pole's own places wherever the bearer takes it.
+    const poleModel: SceneArchetype.Model = SceneArchetype.model(POLE, undefined, compiler);
+    const poleTop: number = poleModel.affordance("tip").frame.translation.y;
+    const poleMiddle: number = poleModel.affordance("shaft").frame.translation.y;
+    const banner: IPlaygroundComposition.IObject = {
+      ...textile("banner", "createCloth", "sheet", POLE.x - BANNER_WIDTH / 2, (poleTop + poleMiddle) / 2, POLE.z, 0,
+        { width: BANNER_WIDTH, length: poleTop - poleMiddle, thickness: 0.00035, arealMass: 0.105 },
+        { ...grid(BANNER_COLUMNS, BANNER_ROWS, 0, 1 / 120, 1), anchors: [
+          { id: "upper-tie", particle: 0, position: null,
+            binding: { kind: "site", prop: POLE.subject, site: "tip" } },
+          { id: "lower-tie", particle: BANNER_COLUMNS * (BANNER_ROWS - 1), position: null,
+            binding: { kind: "site", prop: POLE.subject, site: "shaft" } },
+        ] }),
+      // The panel hangs upright, its length down the pole.
+      rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, 90),
+    };
     return scene(
       CLOTH_AND_ROPE_ABOUT,
       "cloth-and-rope",
@@ -160,9 +187,17 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
             cinch: { seconds: 0.64, to: spread(ROPE_X, 0.6, laceHeight + 0.025, laceZ - 0.04) },
           }),
         ]),
+        person("bearer", "m1", BANNER_X, 0, 0, [
+          // The hand closes 1.05 m up the pole, below the lower tie.
+          act("pickUp", { prop: POLE.subject, hand: "right", handle: "shaft", along: 0.44, lift: 0, reach: 0.6, gripClosed: 0.2 }),
+          act("walkWithLoad", {
+            loads: [{ prop: POLE.subject, side: "right", pose: { position: { x: -0.24, y: 0.12, z: 0.32 }, rotation: ROTATION } }],
+            route: { target: at(BANNER_X, 0, 3) }, seconds: 3.2, hold: 1.2,
+          }),
+        ]),
       ],
       [
-        TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, lace,
+        TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, lace, POLE, banner,
         object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625, mass: 65 }),
         object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP, mass: 34 }),
         ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84, mass: 80 })),
