@@ -12,10 +12,12 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
  */
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
-  // Brown hair goes with brown eyes.
-  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, iris: "brown" },
+  // Brown hair goes with brown eyes. The skin is the middle of the lightly
+  // pigmented range with enough blood to look alive.
+  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.035, haemoglobin: 0.02, iris: "brown" },
   appearance: {
-    skin: { oiliness: 0.4, wrinkles: 0.2 },
+    // A young adult has only the lines that every skin has.
+    skin: { oiliness: 0.4, wrinkles: 0 },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
     browPair: { left: { color: "brown" }, right: { color: "brown" } },
     lashPair: HUMAN_DRESSED_LASH_PAIR,

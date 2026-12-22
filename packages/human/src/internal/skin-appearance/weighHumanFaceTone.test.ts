@@ -52,6 +52,15 @@ test("the cheeks and nose flush, the skin under the eye is shaded and the brow i
   assert.equal(weigh(face(1), 0, 47)[1], 0);
 });
 
+test("the mottling breaks the cheek's flush up without a gap or a second peak", (): void => {
+  for (const side of [-1, 1])
+    for (let a: number = -8; a <= 8; a += 2)
+      for (let b: number = -8; b <= 8; b += 2) {
+        const [weight]: [number, number] = weigh(face(1), 44 * side + a, 35 + b);
+        assert.ok(weight > 0.4 && weight < 1.3, `${side} ${a} ${b}: ${weight}`);
+      }
+});
+
 test("the tone follows the wearer's own eyes and lips and leaves the back of the head alone", (): void => {
   for (const [across, up] of [[44, 35], [-30, 47], [3, 23], [12, 90]] as const) {
     const [small, large]: [number, number][] = [weigh(face(1), across, up), weigh(face(1.2), 1.2 * across, 1.2 * up)];

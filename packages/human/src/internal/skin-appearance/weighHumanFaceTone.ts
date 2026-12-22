@@ -48,7 +48,7 @@ export function weighHumanFaceTone(
     bell((u - 44) / 23, (v - 1573) / 20) + 0.7 * bell(u / 14, (v - 1561) / 11));
   const lid: number = (u - 32) / 18;
   const under: number = v - 1585 - 6 * lid * lid;
-  const mottle: number = 1.4 * (0.42 + flush) *
+  const mottle: number = UNEVEN * (0.42 + flush) *
     (noiseHumanIris(0.13 * across, 0.13 * v, MOTTLE) - 0.5);
   out[0] = bare * (flush + mottle);
   out[1] = bare * (1 - smoothHumanRelief(0.55, 1.23, Math.abs(lid))) *
@@ -64,6 +64,12 @@ const EYE: readonly [number, number] = [32.8, 1597.7];
 
 /** Height of the line of the lips on the source's head, millimetres. */
 const SEAM: number = 1538;
+
+/**
+ * ESTIMATE: spread of the mottling over the flush it breaks up. It stays under
+ * half of it, so a flushed cheek shows one soft patch and no blotches.
+ */
+const UNEVEN: number = 0.4;
 
 /** Own: noise stream. */
 const MOTTLE: number = 53;
