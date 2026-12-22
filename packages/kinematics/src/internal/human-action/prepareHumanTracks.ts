@@ -193,9 +193,10 @@ export function prepareHumanTracks(
             part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "aim" || part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
+            part.type === "reachPoint" || part.type === "traceSwipe" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
-          if (!fistStrike && (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
+          if (!fistStrike && part.type !== "reachPoint" && part.type !== "traceSwipe" && (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
               part.props.shape !== "fist"))) continue;
         }
       }
@@ -483,6 +484,7 @@ export function prepareHumanTracks(
           (part.props.shape === "flat" || part.props.shape === "point" || part.props.shape === "fist")) ||
           (pending && part.type === "strike" && part.props.effector?.type === "hand" && part.props.effector.surface === "fist") ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
+          part.type === "reachPoint" || part.type === "traceSwipe" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {
         if (part.type === "reachOpenPalmReturn") {

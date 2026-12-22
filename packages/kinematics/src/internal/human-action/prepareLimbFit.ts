@@ -135,7 +135,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
           V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
-    let joints = new Map(pose0.joints.map((joint) => [joint.bone, joint]));
+    const joints = new Map(pose0.joints.map((joint) => [joint.bone, joint]));
     let swivel: number = 0;
     let key: Fit.IArmSwivelKey | null = null;
     const target = goal.rotation && Q.multiply(inverse, goal.rotation);

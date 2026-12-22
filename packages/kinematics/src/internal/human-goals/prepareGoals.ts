@@ -32,6 +32,8 @@ import { prepareBracedMeeting } from "./prepareBracedMeeting";
 import { preparePartnerGrip } from "./preparePartnerGrip";
 import { prepareReach } from "./prepareReach";
 import { prepareReachFace } from "./prepareReachFace";
+import { prepareReachPoint } from "./prepareReachPoint";
+import { prepareTraceSwipe } from "./prepareTraceSwipe";
 import { prepareRepeatStroke } from "./prepareRepeatStroke";
 
 export { goalSites } from "./goalSites";
@@ -280,6 +282,12 @@ export function prepareGoals(
       if (!result.success) return result;
       arms.push(result.value.arm);
       contacts.push(...result.value.contacts);
+      consumed.add(part);
+    } else if (part.type === "reachPoint" || part.type === "traceSwipe") {
+      const track = part.type === "reachPoint" ? prepareReachPoint(context, row, part.props)
+        : prepareTraceSwipe(context, row, part.props);
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
       consumed.add(part);
     } else if (part.type === "drawAcross") {
       const result = prepareDrawAcross(context, row, part.props);

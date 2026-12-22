@@ -116,6 +116,17 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         if (row.performer === id) sites.add(handSite(part.props.side, "grip"));
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
       }
+      if (part.type === "reachPoint") {
+        visit(part.props.target, row.performer);
+        if (row.performer === id) {
+          sites.add(handSite(part.props.side, "indexTip"));
+          sites.add(handSite(part.props.side, "palm"));
+        }
+      }
+      if (part.type === "traceSwipe") {
+        visit(part.props.screen, row.performer);
+        if (row.performer === id) sites.add(handSite(part.props.side, "indexPad"));
+      }
       if (part.type === "reachFace" && row.performer === id) {
         sites.add(part.props.region);
         sites.add(handSite(part.props.side, part.props.surface));

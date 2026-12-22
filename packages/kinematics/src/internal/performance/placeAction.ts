@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -26,6 +25,7 @@ import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
 import { braceVariations } from "../human-bracing/braceVariations";
+import { contactDefaults } from "../human-hand/contactDefaults";
 import { crawlGait } from "../human-floor/crawlGait";
 import { crawlInstants } from "../human-floor/crawlInstants";
 import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
@@ -505,16 +505,7 @@ export function placeAction(
       return parts.some((other) => other.type === "traceAlong" &&
         other.props.effector.type === "held" && other.props.effector.prop === prop);
     });
-    if (parts.some((part) => part.type === "handFasten" || part.type === "handSeparatingZip")) {
-      defaults.push({
-        key: "contact.point", value: 0.001, unit: "m", overridden: false,
-        source: { type: "derived", formula: "One millimetre endpoint limit from prepareLimbFit", from: [] },
-      });
-      defaults.push({
-        key: "contact.turn", value: Rom.ROM_TOLERANCE, unit: "degrees", overridden: false,
-        source: { type: "derived", formula: "Angular resolution of the clinical joint solver", from: [] },
-      });
-    }
+    defaults.push(...contactDefaults(parts, defaults));
     if (coordinated) defaults.push({
       key: "contact.touch", value: 1e-6, unit: "m", overridden: false,
       source: { type: "derived", formula: "One micrometre touch resolution from aae68a6b2c HUMAN_ARM_TRAJECTORY_TOUCH", from: [] },
