@@ -23,6 +23,7 @@ import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
+import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
 import { prepareSwimTrack } from "../human-swim/prepareSwimTrack";
 import { prepareCrawl } from "../human-floor/prepareCrawl";
 import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
@@ -250,14 +251,14 @@ export function prepareHumanTracks(
       const air = part.type === "flight" || part.type === "flightTakeoff" ||
         part.type === "flightFall" || part.type === "flightLand" ||
         (part.type === "glide" && part.props.on.type === "body" && !!action.aerial?.slide);
-      if (air && flying) continue;
+      if ((air || part.type === "immersed") && flying) continue;
       const foot = part.type === "reachLeg" || part.type === "footBounce" || part.type === "footPlant" ||
         part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
       const ground = part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
         part.type === "answerForce" || reaction;
-      if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || foot || ground ||
+      if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || part.type === "immersed" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || air) &&
           rig?.skeleton && rig.resolve) {
         if ((part.type === "stepOver" || part.type === "stepClimb") && (subject.clinical || subject.motion?.pose.root ||
@@ -277,6 +278,7 @@ export function prepareHumanTracks(
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
           : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times)
+          : part.type === "immersed" ? prepareImmersedTrack(action, part, rig, placement, times)
           : part.type === "crawl" || part.type === "crawlDown" ? prepareCrawl(action, part, rig, placement, entered, times)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
