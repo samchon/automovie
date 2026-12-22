@@ -1,10 +1,10 @@
 import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
 
@@ -21,7 +21,7 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
     type: "world",
     transform: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+      rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, -90),
     },
   },
 };
