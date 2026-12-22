@@ -199,7 +199,8 @@ export function createClothesIron(
           radius,
           round: true,
           points: [
-            { x: 0, y: bar, z: scaled(-0.47, length) },
+            // The bar's round end lies in the heel plate and not beyond it.
+            { x: 0, y: bar, z: sum(heel, radius) },
             { x: 0, y: bar, z: gripFront },
             { x: 0, y: sum(shoulder, scaled(0.6, rise)), z: foot },
             { x: 0, y: shoulder, z: foot },

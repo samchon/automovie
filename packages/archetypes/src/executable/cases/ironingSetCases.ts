@@ -17,6 +17,14 @@ const onFloor = (part: string): IArchetypePromise => ({
   equals: 0, within: 1e-6,
 });
 
+/** The axis of a round foot stays half a leg above the floor however far its frame turns. */
+const footRolls = (part: string): IArchetypePromise => ({
+  name: `the ${part} rolls on the floor`,
+  read: { type: "distance", from: { at: {} }, to: { parts: [part] }, along: "y" },
+  equals: { read: { type: "dimension", id: "legDiameter" }, times: 0.5 },
+  within: 1e-6,
+});
+
 /** The top bar of a frame bears the board from below. */
 const bears = (part: string): IArchetypePromise => ({
   name: `the ${part} bears the board`,
@@ -61,7 +69,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { boardHeight: 0.2 },
     promises: [
       { name: "the top is lowered with its slider", read: { type: "distance", from: { at: {} }, to: { site: "boardTop" }, along: "y" }, equals: R.ironingBoard.height - 0.2 },
-      onFloor("outerFoot"), { ...onFloor("innerFoot"), within: 2e-4 }, bears("outerTop"), bears("innerTop"),
+      footRolls("outerFoot"), footRolls("innerFoot"), bears("outerTop"), bears("innerTop"),
     ],
   },
   "ironing-set-board-folded": {
@@ -69,7 +77,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("boardHeight"),
     promises: [
       travelPromise("boardHeight"), travelPromise("outerFrame"), travelPromise("innerFrame"),
-      onFloor("outerFoot"), { ...onFloor("innerFoot"), within: 2e-4 }, bears("outerTop"), bears("innerTop"),
+      footRolls("outerFoot"), footRolls("innerFoot"), bears("outerTop"), bears("innerTop"),
       { name: "the folded board is a flat pack", read: { type: "extent", along: "y" }, most: 0.12 },
       { name: "the folded legs stay behind the nose", read: { type: "distance", from: { parts: ["outerTop", "innerFoot"], align: { z: "max" } }, to: { parts: ["top"], align: { z: "max" } }, along: "z" }, least: 0 },
     ],
