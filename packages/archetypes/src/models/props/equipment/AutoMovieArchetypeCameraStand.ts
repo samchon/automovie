@@ -11,7 +11,7 @@ import { createCameraStandArchetype } from "../../../internal/camera-stand/creat
 /** Declares a phone or camera tripod, plain or with a ring light. */
 export namespace AutoMovieArchetypeCameraStand {
   /**
-   * Declare a tripod resting at height zero, its plate facing `+Z`.
+   * Declare a tripod resting at height zero, its clamp facing `+Z`.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -25,15 +25,18 @@ export namespace AutoMovieArchetypeCameraStand {
     return createCameraStandArchetype(params, seed);
   }
 
-  /** The plain tripod, or the one with a ring light round the plate. */
+  /** The plain tripod, or the one with a ring light round the clamp. */
   export type Kind = "tripod" | "ringLightStand";
 
   /**
-   * - `mountSocket`: the seat of the camera or phone on the plate.
-   * - `lensTarget`: the gaze point at the front of the plate, facing `+Z`.
-   * - `heightCollar`: the grip on the column's sleeve.
-   * - `powerSwitch`: the button on the collar.
-   * - `height`, `pan`, `tilt`: the column slider and head joints.
+   * - `mountSocket`: the seat of the camera or phone on the clamp's lower jaw.
+   * - `lensTarget`: the gaze point in the middle of the clamp, which is the
+   *   ring's middle too, facing `+Z`.
+   * - `heightCollar`: the grip at the top of the column's sleeve.
+   * - `powerSwitch`: the button below that grip.
+   * - `height`: the column's draw.
+   * - `pan`, `tilt`: the head's turn about the column and its nod, positive down.
+   * - `clampOpening`: the upper jaw's draw against its spring.
    */
   export type Affordance =
     | "mountSocket"
@@ -42,9 +45,14 @@ export namespace AutoMovieArchetypeCameraStand {
     | "powerSwitch"
     | "height"
     | "pan"
-    | "tilt";
+    | "tilt"
+    | "clampOpening";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, turns in degrees and the mass in kilograms. `clampHeight`
+   * is the resting distance between the jaws, `ringDiameter` the ring's
+   * diameter to the middle of its tube.
+   */
   export type Dimension =
     | "spread"
     | "hubHeight"
@@ -56,8 +64,13 @@ export namespace AutoMovieArchetypeCameraStand {
     | "plateWidth"
     | "plateDepth"
     | "plateThickness"
+    | "clampHeight"
+    | "clampTravel"
     | "switchDiameter"
     | "switchTravel"
+    | "panTravel"
+    | "tiltDown"
+    | "tiltUp"
     | "ringDiameter"
     | "ringThickness"
     | "mass";
@@ -89,15 +102,18 @@ export namespace AutoMovieArchetypeCameraStand {
     plateWidth: 0.07,
     plateDepth: 0.05,
     plateThickness: 0.008,
+    clampHeight: 0.06,
+    clampTravel: 0.04,
     switchDiameter: 0.015,
     switchTravel: 0.001,
+    panTravel: 170,
+    tiltDown: 45,
+    tiltUp: 60,
     mass: 1.2,
   } as const;
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /** One authored layout of each kind; not measured. */
+  export const REFERENCE = {
     tripod: layout,
     ringLightStand: {
       ...layout,
@@ -105,5 +121,7 @@ export namespace AutoMovieArchetypeCameraStand {
       ringThickness: 0.035,
       mass: 1.6,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

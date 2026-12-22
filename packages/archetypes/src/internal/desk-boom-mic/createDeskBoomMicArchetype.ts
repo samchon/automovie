@@ -1,23 +1,39 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { boxPart } from "../device-parts/boxPart";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Arm and head travel either way, degrees; authored, not measured. */
-const YAW = 90;
-const PITCH = 40;
+const STEEL = "#2b2b2e";
+
+/** The elastic cords from the shock ring to the microphone, by direction. */
+const CORDS = [
+  { id: "cordLeft", x: 1, y: 0 },
+  { id: "cordRight", x: -1, y: 0 },
+  { id: "cordTop", x: 0, y: 1 },
+  { id: "cordBottom", x: 0, y: -1 },
+] as const;
+
+const SIDES = [
+  { side: "Left", x: 1 },
+  { side: "Right", x: -1 },
+] as const;
 
 /**
- * A scissor arm clamped to the back edge of a desk, reaching toward `+Z` with a
- * shock-mounted microphone and a pop filter. The origin is on the desk top at
- * the clamp.
+ * A spring arm clamped to the back edge of a desk, reaching toward `+Z` with a
+ * microphone hung in a shock ring under the arm's end and a pop filter before
+ * it. The origin is on the desk's edge under the upper jaw.
  */
 export function createDeskBoomMicArchetype(
   params: AutoMovieArchetypeDeskBoomMic.IParams,
@@ -26,35 +42,59 @@ export function createDeskBoomMicArchetype(
   AutoMovieArchetypeDeskBoomMic.Affordance,
   Dimension
 > {
-  const clampWidth = { dimension: "clampWidth" } as const;
-  const clampDepth = { dimension: "clampDepth" } as const;
-  const jawThickness = { dimension: "jawThickness" } as const;
-  const tableThickness = { dimension: "tableThickness" } as const;
-  const postHeight = { dimension: "postHeight" } as const;
-  const armDiameter = { dimension: "armDiameter" } as const;
-  const lowerRise = { dimension: "lowerRise" } as const;
-  const lowerReach = { dimension: "lowerReach" } as const;
-  const upperDrop = { dimension: "upperDrop" } as const;
-  const upperReach = { dimension: "upperReach" } as const;
-  const micDiameter = { dimension: "micDiameter" } as const;
-  const micLength = { dimension: "micLength" } as const;
-  const popDiameter = { dimension: "popDiameter" } as const;
-  const popThickness = { dimension: "popThickness" } as const;
-  const popGap = { dimension: "popGap" } as const;
-  const mass = { dimension: "mass" } as const;
-  const armRadius = mul(0.5, armDiameter);
-  const elbowY = add(postHeight, lowerRise);
-  const headY = sub(elbowY, upperDrop);
-  const headZ = add(lowerReach, upperReach);
-  const shoulder = { part: null, offset: { y: postHeight } };
-  const elbow = { part: null, offset: { y: elbowY, z: lowerReach } };
-  const head = { part: null, offset: { y: headY, z: headZ } };
-  const micZ = add(headZ, mul(0.5, micLength));
-  const popZ = add(add(headZ, micLength), popGap);
-  const xHinge = {
+  const clampWidth = quantity<Dimension>("clampWidth");
+  const clampDepth = quantity<Dimension>("clampDepth");
+  const jawThickness = quantity<Dimension>("jawThickness");
+  const tableThickness = quantity<Dimension>("tableThickness");
+  const postHeight = quantity<Dimension>("postHeight");
+  const armDiameter = quantity<Dimension>("armDiameter");
+  const lowerRise = quantity<Dimension>("lowerRise");
+  const lowerReach = quantity<Dimension>("lowerReach");
+  const upperDrop = quantity<Dimension>("upperDrop");
+  const upperReach = quantity<Dimension>("upperReach");
+  const micDiameter = quantity<Dimension>("micDiameter");
+  const micLength = quantity<Dimension>("micLength");
+  const popDiameter = quantity<Dimension>("popDiameter");
+  const popGap = quantity<Dimension>("popGap");
+  const lowerTravel = quantity<Dimension>("lowerTravel");
+  const upperTravel = quantity<Dimension>("upperTravel");
+  const yawTravel = quantity<Dimension>("yawTravel");
+
+  const armRadius = scaled(0.5, armDiameter);
+  const springRadius = scaled(0.5, quantity<Dimension>("springDiameter"));
+  const bevel = scaled(0.15, jawThickness);
+  const shoulder = {
+    y: sum(jawThickness, postHeight),
+    z: scaled(0.5, clampDepth),
+  };
+  const elbow = {
+    y: sum(shoulder.y, lowerRise),
+    z: sum(shoulder.z, lowerReach),
+  };
+  const head = {
+    y: difference(elbow.y, upperDrop),
+    z: sum(elbow.z, upperReach),
+  };
+  const micY = difference(head.y, micDiameter);
+  const micBack = difference(head.z, scaled(0.5, micLength));
+  const popZ = sum(sum(head.z, scaled(0.5, micLength)), popGap);
+  /** A point of the lower arm and one of the upper, by its share of the way. */
+  const lowerAt = (share: number): { y: Bind; z: Bind } => ({
+    y: sum(shoulder.y, scaled(share, lowerRise)),
+    z: sum(shoulder.z, scaled(share, lowerReach)),
+  });
+  const upperAt = (share: number): { y: Bind; z: Bind } => ({
+    y: difference(elbow.y, scaled(share, upperDrop)),
+    z: sum(elbow.z, scaled(share, upperReach)),
+  });
+  const nod = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
-  };
+  } as const;
+  const forward = {
+    out: { x: 0, y: 0, z: 1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   return {
     type: "model",
     location: params.location,
@@ -64,64 +104,115 @@ export function createDeskBoomMicArchetype(
       {
         terms: { lowerRise: 1, upperDrop: -1 },
         minimum: 0,
-        reason: "The head stays above the shoulder.",
+        reason: "The arm's end stays above the shoulder.",
       },
       {
-        terms: { clampDepth: 1, jawThickness: -2 },
+        terms: { clampDepth: 1, armDiameter: -1.4 },
         minimum: 0,
-        reason: "The jaws reach past the clamp's spine.",
+        reason: "The post stands on the upper jaw.",
+      },
+      {
+        terms: { lowerRise: 0.5, gripLength: -1 },
+        minimum: 0,
+        reason: "The hand's grip fits below the springs of the lower arm.",
       },
     ]),
     parts: [
-      boxPart("topJaw", clampWidth, jawThickness, clampDepth, "#2b2b2e"),
-      boxPart("bottomJaw", clampWidth, jawThickness, clampDepth, "#2b2b2e"),
-      boxPart("spine", clampWidth, add(tableThickness, mul(2, jawThickness)), jawThickness, "#2b2b2e"),
-      roundPart("post", mul(0.7, armDiameter), postHeight, "#3a3d42"),
-      {
-        id: "lowerArm",
-        shape: { type: "strut", radius: armRadius, from: shoulder, to: elbow, round: true },
-        color: "#2b2b2e",
-      },
-      {
-        id: "upperArm",
-        shape: { type: "strut", radius: armRadius, from: elbow, to: head, round: true },
-        color: "#2b2b2e",
-      },
+      bevelledBlock(
+        "topJaw",
+        { x: clampWidth, y: jawThickness, z: clampDepth },
+        bevel,
+        STEEL,
+      ),
+      bevelledBlock(
+        "bottomJaw",
+        { x: clampWidth, y: jawThickness, z: clampDepth },
+        bevel,
+        STEEL,
+      ),
+      bevelledBlock(
+        "spine",
+        {
+          x: clampWidth,
+          y: sum(tableThickness, scaled(2, jawThickness)),
+          z: jawThickness,
+        },
+        bevel,
+        STEEL,
+      ),
+      roundPart("post", scaled(0.7, armDiameter), postHeight, "#3a3d42"),
+      rodPart("lowerArm", armRadius, shoulder, elbow, STEEL, true),
+      rodPart("upperArm", armRadius, elbow, head, STEEL, true),
+      ...SIDES.flatMap(({ side, x }) => [
+        rodPart<Dimension>(
+          `lowerSpring${side}`,
+          springRadius,
+          { x: scaled(x, armRadius), ...lowerAt(0.55) },
+          { x: scaled(x, armRadius), ...lowerAt(0.9) },
+          "#b9bcc2",
+        ),
+        rodPart<Dimension>(
+          `upperSpring${side}`,
+          springRadius,
+          { x: scaled(x, armRadius), ...upperAt(0.1) },
+          { x: scaled(x, armRadius), ...upperAt(0.5) },
+          "#b9bcc2",
+        ),
+      ]),
       {
         id: "shockRing",
         shape: {
           type: "torus",
-          radius: mul(0.75, micDiameter),
-          tube: mul(0.08, micDiameter),
+          radius: micDiameter,
+          tube: scaled(0.08, micDiameter),
           segments: 24,
         },
         color: "#55595f",
       },
-      roundPart("microphone", mul(0.5, micDiameter), micLength, "#1c1c1f"),
-      roundPart("popFilter", mul(0.5, popDiameter), popThickness, "#15161a"),
-      {
-        id: "popArm",
-        shape: {
-          type: "strut",
-          radius: mul(0.3, armDiameter),
-          from: head,
-          to: { part: null, offset: { y: sub(headY, mul(0.5, popDiameter)), z: popZ } },
-        },
-        color: "#55595f",
-      },
+      ...CORDS.map(({ id, x, y }) =>
+        rodPart<Dimension>(
+          id,
+          scaled(0.03, micDiameter),
+          {
+            x: scaled(0.5 * x, micDiameter),
+            y: sum(micY, scaled(0.5 * y, micDiameter)),
+            z: head.z,
+          },
+          {
+            x: scaled(x, micDiameter),
+            y: sum(micY, scaled(y, micDiameter)),
+            z: head.z,
+          },
+          "#c4432f",
+        ),
+      ),
+      roundPart("microphone", scaled(0.5, micDiameter), micLength, "#1c1c1f"),
+      roundPart(
+        "popFilter",
+        scaled(0.5, popDiameter),
+        quantity<Dimension>("popThickness"),
+        "#15161a",
+      ),
+      rodPart(
+        "popArm",
+        scaled(0.2, armDiameter),
+        { y: head.y, z: head.z },
+        { y: sum(micY, scaled(0.48, popDiameter)), z: popZ },
+        "#55595f",
+      ),
     ],
     connections: [
-      placeAt("topJaw", { z: mul(0.5, clampDepth) }, { y: "min", z: "center" }),
+      placeAt("topJaw", {}, { y: "min", z: "min" }),
       placeAt(
         "bottomJaw",
-        { y: sub(0, tableThickness), z: mul(0.5, clampDepth) },
-        { y: "max", z: "center" },
+        { y: scaled(-1, tableThickness) },
+        { y: "max", z: "min" },
       ),
-      placeAt("spine", { y: mul(-0.5, tableThickness) }, { z: "max" }),
-      placeAt("post", { y: jawThickness, z: mul(0.25, clampDepth) }, { y: "min" }),
-      placeAt("shockRing", { y: headY, z: micZ }, undefined, { x: 90 }),
-      placeAt("microphone", { y: headY, z: headZ }, { y: "min" }, { x: 90 }),
-      placeAt("popFilter", { y: headY, z: popZ }, { y: "min" }, { x: 90 }),
+      placeAt("spine", { y: scaled(-0.5, tableThickness) }, { z: "max" }),
+      placeAt("post", { y: jawThickness, z: shoulder.z }),
+      placeAt("shockRing", { y: micY, z: head.z }, undefined, { x: 90 }),
+      placeAt("microphone", { y: micY, z: micBack }, undefined, { x: 90 }),
+      placeAt("popFilter", { y: micY, z: popZ }, undefined, { x: 90 }),
     ],
     joints: [
       {
@@ -132,37 +223,49 @@ export function createDeskBoomMicArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: YAW,
-        reverse: YAW,
+        travel: yawTravel,
+        reverse: yawTravel,
         carries: ["post"],
         rides: null,
       },
       {
         id: "lowerPitch",
         kind: "hinge",
-        at: { part: null, offset: { y: postHeight }, facing: xHinge },
-        travel: PITCH,
-        reverse: PITCH,
-        carries: ["lowerArm"],
+        at: { part: null, offset: shoulder, facing: nod },
+        travel: lowerTravel,
+        reverse: lowerTravel,
+        carries: ["lowerArm", "lowerSpringLeft", "lowerSpringRight"],
         rides: "baseYaw",
       },
       {
         id: "upperPitch",
         kind: "hinge",
-        at: { part: null, offset: { y: elbowY, z: lowerReach }, facing: xHinge },
-        travel: PITCH,
-        reverse: PITCH,
-        carries: ["upperArm"],
+        at: { part: null, offset: elbow, facing: nod },
+        travel: upperTravel,
+        reverse: upperTravel,
+        carries: ["upperArm", "upperSpringLeft", "upperSpringRight"],
         rides: "lowerPitch",
       },
       {
         id: "headTilt",
         kind: "hinge",
-        at: { part: null, offset: { y: headY, z: headZ }, facing: xHinge },
-        travel: PITCH,
-        reverse: PITCH,
-        carries: ["shockRing", "microphone", "popFilter", "popArm"],
+        at: { part: null, offset: head, facing: nod },
+        travel: quantity<Dimension>("headDown"),
+        reverse: quantity<Dimension>("headUp"),
+        carries: ["shockRing", "microphone", ...CORDS.map(({ id }) => id)],
         rides: "upperPitch",
+      },
+      {
+        id: "popRemoval",
+        kind: "slider",
+        at: {
+          part: "popFilter",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: quantity<Dimension>("popTravel"),
+        carries: ["popFilter", "popArm"],
+        rides: "headTilt",
       },
     ],
     sites: [
@@ -184,19 +287,19 @@ export function createDeskBoomMicArchetype(
         symmetry: "round",
         at: {
           part: "lowerArm",
+          align: { y: { share: 0.28 } },
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
+        rides: "lowerPitch",
         grip: "power",
         aperture: armDiameter,
-        length: mul(0.5, lowerReach),
+        length: quantity<Dimension>("gripLength"),
       },
       {
         id: "micClip",
         kind: "socket",
-        at: {
-          part: "shockRing",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
+        at: { part: "shockRing", axes: "model", facing: forward },
+        rides: "headTilt",
       },
       {
         id: "popFilterFace",
@@ -205,12 +308,18 @@ export function createDeskBoomMicArchetype(
         at: {
           part: "popFilter",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          axes: "model",
+          facing: forward,
         },
+        rides: "popRemoval",
         width: popDiameter,
         depth: popDiameter,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

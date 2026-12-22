@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
    * - `bezelGrip`, `secondBezelGrip`: the top edge of a panel.
    * - `powerButton`, `secondPowerButton`: buttons under a panel, pressed up.
    * - `baseSupport`: the underside of the base.
-   * - `height`, `tilt`: the column slider and the panel tilt.
+   * - `height`, `tilt`: the column's draw and the panels' nod, positive forward.
    */
   export type Affordance =
     | "screen"
@@ -46,18 +46,24 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "height"
     | "tilt";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, turns in degrees and the mass in kilograms. `standHeight`
+   * is the height of the panel's middle above the base.
+   */
   export type Dimension =
     | "panelWidth"
     | "panelHeight"
     | "panelThickness"
     | "bezel"
     | "standHeight"
+    | "sleeveHeight"
     | "columnTravel"
     | "columnWidth"
     | "baseWidth"
     | "baseDepth"
     | "baseThickness"
+    | "tiltBack"
+    | "tiltForward"
     | "buttonDiameter"
     | "buttonTravel"
     | "screenGap"
@@ -82,24 +88,33 @@ export namespace AutoMovieArchetypeDeskMonitor {
   const layout = {
     panelWidth: 0.55,
     panelHeight: 0.33,
-    panelThickness: 0.02,
+    panelThickness: 0.025,
     bezel: 0.008,
     standHeight: 0.28,
+    sleeveHeight: 0.16,
     columnTravel: 0.1,
     columnWidth: 0.05,
     baseWidth: 0.24,
-    baseDepth: 0.18,
+    baseDepth: 0.2,
     baseThickness: 0.012,
+    tiltBack: 20,
+    tiltForward: 5,
     buttonDiameter: 0.012,
     buttonTravel: 0.001,
     mass: 5,
   } as const;
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /** One authored layout of each kind; not measured. */
+  export const REFERENCE = {
     single: layout,
-    dualStand: { ...layout, baseWidth: 0.4, screenGap: 0.02, mass: 9 },
-  };
+    dualStand: {
+      ...layout,
+      baseWidth: 0.4,
+      baseDepth: 0.26,
+      screenGap: 0.02,
+      mass: 9,
+    },
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

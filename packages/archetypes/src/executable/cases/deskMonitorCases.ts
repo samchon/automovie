@@ -1,42 +1,149 @@
 import { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
-import { travelEndPromise as travelPromise } from "./internal/travelEndPromise";
 
-const create = AutoMovieArchetypeDeskMonitor.create;
-const single = AutoMovieArchetypeDeskMonitor.REFERENCE.single;
-const dual = AutoMovieArchetypeDeskMonitor.REFERENCE.dualStand;
-const file = "src/executable/cases/deskMonitorCases.ts";
+const { single: S, dualStand: D } = AutoMovieArchetypeDeskMonitor.REFERENCE;
+
+type Changes = Partial<Record<AutoMovieArchetypeDeskMonitor.Dimension, number>>;
+
+const monitor = (kind: AutoMovieArchetypeDeskMonitor.Kind, changes: Changes = {}) =>
+  AutoMovieArchetypeDeskMonitor.create({
+    location: { file: "src/executable/cases/deskMonitorCases.ts", line: 16, column: 3 },
+    kind,
+    ...AutoMovieArchetypeDeskMonitor.REFERENCE[kind],
+    ...changes,
+  });
+
+const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+  create: () => monitor("single", changes),
+  refused: reason,
+});
+
+/** Height of the panel's lower edge at rest. */
+const EDGE = S.baseThickness + S.standHeight - S.panelHeight / 2;
+
+const columnInSleeve = (length: number): IArchetypePromise => ({
+  name: `${length} m of the column stay in the sleeve`,
+  read: {
+    type: "distance",
+    from: { parts: ["column"], align: { y: "min" } },
+    to: { parts: ["sleeve"], align: { y: "max" } },
+    along: "y",
+  },
+  equals: length,
+  within: 1e-9,
+});
 
 /** What an eye, a hand and a desk need of the monitor. */
 export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskMonitor-single": {
-    create: () => create({ location: { file, line: 16, column: 19 }, kind: "single", ...single }, 1),
-    promises: [RESTING_PROMISE, facingPromise("screen", "z", 0), facingPromise("baseSupport", "y", 180)],
+    create: () => monitor("single"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("screen", "z", 0),
+      facingPromise("baseSupport", "y", 180),
+      facingPromise("powerButton", "y", 180),
+      partReaches("panel", "y", "min", EDGE),
+      columnInSleeve(S.sleeveHeight),
+      {
+        name: "the tilt head holds the panel by its back",
+        read: {
+          type: "distance",
+          from: { parts: ["tiltHead"], align: { z: "max" } },
+          to: { parts: ["panel"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
   },
   "deskMonitor-dual": {
-    create: () => create({ location: { file, line: 20, column: 19 }, kind: "dualStand", ...dual }, 1),
-    promises: [RESTING_PROMISE, facingPromise("secondScreen", "z", 0), facingPromise("secondBezelGrip", "y", 0)],
+    create: () => monitor("dualStand"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("secondScreen", "z", 0),
+      facingPromise("secondBezelGrip", "y", 0),
+      {
+        name: "the two panels stand the stated gap apart",
+        read: { type: "gap", from: ["panel"], to: ["secondPanel"] },
+        equals: D.screenGap,
+        within: 1e-6,
+      },
+    ],
   },
   "deskMonitor-raised": {
-    create: () => create({ location: { file, line: 24, column: 19 }, kind: "single", ...single }, 1),
+    create: () => monitor("single"),
     state: travelEndState("height"),
-    promises: [travelPromise("height")],
+    promises: [
+      partReaches("panel", "y", "min", EDGE + S.columnTravel),
+      columnInSleeve(S.sleeveHeight - S.columnTravel),
+    ],
+  },
+  "deskMonitor-tipped-forward": {
+    create: () => monitor("single"),
+    state: travelEndState("tilt"),
+    promises: [
+      facingPromise("screen", "y", 90 + S.tiltForward),
+      {
+        name: "the panel tipped forward clears the sleeve",
+        read: { type: "gap", from: ["panel"], to: ["sleeve"] },
+        least: 0.005,
+      },
+    ],
   },
   "deskMonitor-tipped-back": {
-    create: () => create({ location: { file, line: 29, column: 19 }, kind: "single", ...single }, 1),
+    create: () => monitor("single"),
     state: travelEndState("tilt", "reverse"),
-    promises: [travelPromise("tilt", "reverse")],
+    promises: [facingPromise("screen", "y", 90 - S.tiltBack)],
   },
   "deskMonitor-power-pressed": {
-    create: () => create({ location: { file, line: 34, column: 19 }, kind: "single", ...single }, 1),
+    create: () => monitor("single"),
     state: travelEndState("powerButton"),
-    promises: [travelPromise("powerButton")],
+    promises: placedAt("powerButton", {
+      y: EDGE - S.buttonDiameter / 2 + S.buttonTravel,
+    }),
   },
-  "deskMonitor-gap-on-single": {
-    create: () => create({ location: { file, line: 39, column: 19 }, kind: "single", ...single, screenGap: 0.02 }, 1),
-    refused: true,
+  "deskMonitor-second-power-pressed": {
+    create: () => monitor("dualStand"),
+    state: travelEndState("secondPowerButton"),
+    promises: placedAt("secondPowerButton", {
+      y: EDGE - D.buttonDiameter / 2 + D.buttonTravel,
+    }),
   },
+  "deskMonitor-gap-on-single": refusal({ screenGap: 0.02 }, OTHER_KIND_REASON),
+  "deskMonitor-bezel-over-width": refusal(
+    { panelWidth: 0.02 },
+    "The bezel leaves a screen across the panel.",
+  ),
+  "deskMonitor-bezel-over-height": refusal(
+    { panelHeight: 0.02 },
+    "The bezel leaves a screen down the panel.",
+  ),
+  "deskMonitor-panel-on-base": refusal(
+    { panelHeight: 0.6 },
+    "The panel and its button clear the base.",
+  ),
+  "deskMonitor-column-out-of-sleeve": refusal(
+    { columnTravel: 0.15 },
+    "The raised column stays in its sleeve.",
+  ),
+  "deskMonitor-head-in-sleeve": refusal(
+    { sleeveHeight: 0.27 },
+    "The tilt head stands above the sleeve.",
+  ),
+  "deskMonitor-button-wider-than-edge": refusal(
+    { buttonDiameter: 0.03 },
+    "The power button fits the panel's edge.",
+  ),
+  "deskMonitor-sunk-button": refusal(
+    { buttonTravel: 0.01 },
+    "The pressed power button stays proud of the panel.",
+  ),
 };
