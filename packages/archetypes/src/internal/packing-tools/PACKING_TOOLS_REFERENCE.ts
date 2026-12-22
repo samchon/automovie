@@ -25,7 +25,6 @@ export const PACKING_TOOLS_REFERENCE: Readonly<{
   packingTapeDispenser: {
     length: 0.22,
     width: 0.07,
-    height: 0.18,
     baseThickness: 0.018,
     baseGap: 0.006,
     rollDiameter: 0.1,

@@ -103,7 +103,6 @@ export function createPackingTapeDispenser(
 > {
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
   const baseThickness = { dimension: "baseThickness" } as const;
   const baseGap = { dimension: "baseGap" } as const;
   const rollDiameter = { dimension: "rollDiameter" } as const;
@@ -158,7 +157,8 @@ export function createPackingTapeDispenser(
   const supportTopFront = add(rollCenterZ, mul(0.18, rollDiameter));
   const handleBackZ = mul(-0.45, length);
   const handleFrontZ = mul(0.39, length);
-  const handleAxisY = sub(height, halfBar);
+  const tapeTop = add(rollTop, tapeThickness);
+  const handleAxisY = add(add(tapeTop, handClearance), halfBar);
   const tapeDepth = sub(halfLength, rollCenterZ);
   const tapeCenterZ = add(rollCenterZ, mul(0.5, tapeDepth));
   const noseTop = rollTop;
@@ -194,7 +194,6 @@ export function createPackingTapeDispenser(
       limits: {
         length: positive("m", "The dispenser base has positive length along +Z."),
         width: positive("m", "The dispenser has positive width."),
-        height: positive("m", "The handle rises to a positive height."),
         baseThickness: positive("m", "The base slab has positive thickness."),
         baseGap: positive("m", "The roll clears the base by a positive gap."),
         rollDiameter: positive("m", "The tape roll has positive diameter."),
@@ -210,19 +209,6 @@ export function createPackingTapeDispenser(
       },
       constraints: [
         {
-          terms: {
-            height: 1,
-            handleDiameter: -0.5,
-            baseThickness: -1,
-            baseGap: -1,
-            rollDiameter: -1,
-            tapeThickness: -1,
-            handClearance: -1,
-          },
-          minimum: 0,
-          reason: "The handle leaves the declared fingers' room above the tape.",
-        },
-        {
           terms: { rollWidth: 1, width: -0.88 },
           maximum: 0,
           reason: "The tape roll fits between the two cheeks.",
@@ -233,9 +219,9 @@ export function createPackingTapeDispenser(
           reason: "The rear handle post stands behind the roll.",
         },
         {
-          terms: { length: 0.33, rollDiameter: -0.5, handleDiameter: -0.5 },
+          terms: { length: 0.33, rollDiameter: -0.5 },
           minimum: 0,
-          reason: "The nose and its front post stand ahead of the roll.",
+          reason: "The nose stands ahead of the roll.",
         },
       ],
     },
@@ -372,20 +358,11 @@ export function createPackingTapeDispenser(
         color: "#3d4249",
       },
       {
-        id: "handlePostFront",
-        shape: {
-          type: "strut",
-          radius: halfBar,
-          from: { part: null, offset: { y: noseTop, z: handleFrontZ } },
-          to: { part: null, offset: { y: handleAxisY, z: handleFrontZ } },
-        },
-        color: "#3d4249",
-      },
-      {
         id: "handleBar",
         shape: {
           type: "strut",
           radius: halfBar,
+          round: true,
           from: { part: null, offset: { y: handleAxisY, z: handleBackZ } },
           to: { part: null, offset: { y: handleAxisY, z: handleFrontZ } },
         },
@@ -455,7 +432,7 @@ export function createPackingTapeDispenser(
         },
         grip: "power",
         aperture: handleDiameter,
-        length: sub(sub(handleFrontZ, handleBackZ), handleDiameter),
+        length: sub(sub(handleFrontZ, handleBackZ), mul(0.5, handleDiameter)),
       },
       {
         id: "cutterEdge",

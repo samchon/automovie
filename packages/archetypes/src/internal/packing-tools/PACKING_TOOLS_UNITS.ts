@@ -18,7 +18,6 @@ export const PACKING_TOOLS_UNITS: Readonly<
   sliderRise: "m",
   length: "m",
   width: "m",
-  height: "m",
   baseThickness: "m",
   baseGap: "m",
   rollDiameter: "m",

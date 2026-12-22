@@ -72,7 +72,6 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 72, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser }),
     promises: [
       RESTING_PROMISE,
-      spanPromise("y", "height"),
       spanPromise("z", "length", ["base"]),
       {
         name: "the cutter edge stands at the front of the base",
@@ -120,10 +119,15 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-6,
       },
+      {
+        name: "the handle bar leaves the declared fingers' room above the tape",
+        read: { type: "gap", from: ["tapeLead"], to: ["handleBar"] },
+        equals: { read: { type: "dimension", id: "handClearance" } },
+      },
     ],
   },
   "packing-tools-dispenser-roll-turned": {
-    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 125, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser }),
+    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 130, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser }),
     state: { roller: 90 },
     promises: [
       {
@@ -134,15 +138,15 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "packing-tools-dispenser-low-handle": {
-    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 136, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, height: REF.packingTapeDispenser.baseThickness }),
+    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 141, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, handClearance: -0.001 }),
     refused: true,
   },
   "packing-tools-dispenser-wide-roll": {
-    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 141, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, rollWidth: REF.packingTapeDispenser.width * 0.95 }),
+    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 145, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, rollWidth: REF.packingTapeDispenser.width * 0.95 }),
     refused: true,
   },
   "packing-tools-dispenser-short-base": {
-    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 145, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, length: 0.12 }),
+    create: () => AutoMovieArchetypePackingTools.create({ location: { file: "src/executable/cases/packingToolsCases.ts", line: 149, column: 19 }, kind: "packingTapeDispenser", ...REF.packingTapeDispenser, length: 0.12 }),
     refused: true,
   },
 };

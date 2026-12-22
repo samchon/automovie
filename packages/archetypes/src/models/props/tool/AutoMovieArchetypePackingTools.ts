@@ -80,7 +80,6 @@ export namespace AutoMovieArchetypePackingTools {
   export type PackingTapeDispenserDimension =
     | "length"
     | "width"
-    | "height"
     | "baseThickness"
     | "baseGap"
     | "rollDiameter"
