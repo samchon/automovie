@@ -26,7 +26,8 @@ export namespace AutoMovieArchetypeElevator {
    *
    * A landing call station, KONE's faceplate, stands on the `+X` front return's
    * landing face at the drawn call height; `call` is its button. Its place
-   * across the return is authored. The car's own buttons are not declared.
+   * across the return is authored. A `panel` adds the riders' own buttons, one
+   * for each floor in a column on the inner face of the same return.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.
@@ -53,13 +54,58 @@ export namespace AutoMovieArchetypeElevator {
    *   along their own side by half the clear width.
    * - `floor`: the car's floor, the surface the riders stand on.
    * - `call`: the landing call button, pressed along `-Z`.
+   * - `floorButton1` and on, with a `panel` only: the riders' floor buttons,
+   *   pressed along `+Z`, the lowest floor's first.
    */
   export type Affordance =
+    | FloorButton
     | "entrance"
     | "leftDoor"
     | "rightDoor"
     | "floor"
     | "call";
+
+  /** A riders' floor button, counted from 1 at the lowest floor. */
+  export type FloorButton = `floorButton${number}`;
+
+  /** The riders' panel of floor buttons, metres. */
+  export interface IPanel {
+    /**
+     * How many floors have a button.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    floors: number;
+
+    /**
+     * Height of the lowest button's centre above the car's floor.
+     *
+     * @exclusiveMinimum 0
+     */
+    lowest: number;
+
+    /**
+     * Distance from one button's centre to the next one's above it.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+
+    /**
+     * Side of each square button.
+     *
+     * @exclusiveMinimum 0
+     */
+    button: number;
+
+    /**
+     * How far a button goes in.
+     *
+     * @exclusiveMinimum 0
+     */
+    travel: number;
+  }
 
   /**
    * The free dimensions, metres unless stated:
@@ -132,6 +178,9 @@ export namespace AutoMovieArchetypeElevator {
      * absent.
      */
     doorway?: Height;
+
+    /** The riders' floor buttons; none when absent. */
+    panel?: IPanel;
 
     /** The model's id, unique in a scene; `elevator` when absent. */
     id?: string;

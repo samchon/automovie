@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { facingPromise } from "./internal/facingPromise";
 
 /** A millimetre, the tolerance of a placed contact. */
 const MM: number = 1e-3;
@@ -120,6 +121,20 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         least: -1e-9,
+      },
+    ],
+  },
+  "elevator-floor-buttons": {
+    create: () => AutoMovieArchetypeElevator.create({
+      location: { file: "src/executable/cases/elevatorCases.ts", line: 128, column: 19 }, mass: 750, wall: 0.05, leaf: 0.03,
+      panel: { floors: 5, lowest: 0.9, pitch: 0.06, button: 0.035, travel: 0.003 },
+    }, 4),
+    promises: [
+      facingPromise("floorButton5", "z", 180),
+      {
+        name: "the fifth floor's button stands four pitches above the first's",
+        read: { type: "distance", from: { site: "floorButton1" }, to: { site: "floorButton5" }, along: "y" },
+        equals: 0.24,
       },
     ],
   },

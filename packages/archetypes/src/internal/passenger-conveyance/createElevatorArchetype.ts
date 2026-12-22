@@ -4,6 +4,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
+import { declareElevatorPanel } from "./declareElevatorPanel";
 import { drawElevator } from "./drawElevator";
 
 /** A passenger lift's car at a landing, with a centre-opening door. */
@@ -20,14 +21,18 @@ export function createElevatorArchetype(
     align: { y: "min", z: "max" },
     offset: { y: { dimension: "callHeight" } },
   });
+  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows, call.row]);
+  const panel = params.panel === undefined ? undefined : declareElevatorPanel(params.panel);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "elevator",
     name: "passenger lift",
     draw,
-    ...declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows, call.row]),
+    parts: [...boxes.parts, ...(panel?.parts ?? [])],
+    connections: [...boxes.connections, ...(panel?.connections ?? [])],
     joints: [...leaves.joints, call.joint],
+    ...(panel === undefined ? {} : { repeats: panel.repeats }),
     sites: cab.sites,
     physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
   };
