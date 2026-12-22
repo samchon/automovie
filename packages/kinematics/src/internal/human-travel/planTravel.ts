@@ -100,6 +100,8 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
   const goal: ReturnType<typeof resolveTravelGoal> = resolveTravelGoal(rest
     ? { ...request, resolved: { ...resolved, target: placeLevel(rest.position, rest.heading, ORIGIN) } } : request);
   if (!goal.success) return goal;
+  /** What the trunk keeps still, where a stage turned it for a gap. */
+  let stills: ITravelPlan["stills"];
 
   if (station || (route.track === "pace" && path && path.length > 1)) {
     for (const field of ["steps", "cadence", "via", "pass", "between", "avoid", "within"] as const)
@@ -135,7 +137,6 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     return refuse("between", "parameter", "a gap that a body facing its way fits, or a walk", "A run faces along its path.");
   // One long step takes the trunk into its turn beside a gap, and one out of it.
   const turning: number = LONGEST_STEP * body.hipHeight;
-  let stills: ITravelPlan["stills"];
 
   /** Walk through places from rest to rest. */
   function walk({ from, places, arrival, opens, allotted, through }: IStage): IAutoMovieResult<
