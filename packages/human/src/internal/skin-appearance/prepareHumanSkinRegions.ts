@@ -93,6 +93,8 @@ function complexion(
       : locateHumanFaceLandmarks({
           bodyMesh: skin.bodyMesh,
           restBones: skin.restBones,
+          coordinates: skin.coordinates,
+          owners: skin.owners,
           mouth: { stomion, width, upper, lower, subnasale, menton },
         });
   if (face === null || normals === null)

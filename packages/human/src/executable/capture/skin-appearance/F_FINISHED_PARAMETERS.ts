@@ -12,7 +12,8 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
  */
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   ...F_AVERAGE_PARAMETERS,
-  pigmentation: HUMAN_DRESSED_PIGMENTATION,
+  // Brown hair goes with brown eyes.
+  pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, iris: "brown" },
   appearance: {
     skin: { oiliness: 0.4, wrinkles: 0.2 },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
