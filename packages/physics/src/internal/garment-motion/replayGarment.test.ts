@@ -250,6 +250,114 @@ describe("replayGarment on layers, closures and air", () => {
   });
 });
 
+/** Boundaries without a hold but the one given. */
+function free(steps: number, anchors: IAutoMovieSoftBodyBoundarySample["anchors"] = []): IAutoMovieSoftBodyBoundarySample[] {
+  return Array.from({ length: steps + 1 }, (_, step) => ({ step, capsules: [], anchors }));
+}
+
+/** The square with other colliders and room for more steps. */
+function beside(cloth: ReturnType<typeof squares>, colliders: IAutoMovieMotionIndexedCloth["colliders"], maxSteps: number = 20): ReturnType<typeof squares> {
+  return { ...cloth, domain: { ...cloth.domain, colliders, solver: { ...cloth.domain.solver, maxSteps } } };
+}
+
+describe("replayGarment from a take that begins in motion", () => {
+  it("hangs a sleeve on a running limb as on a still one", () => {
+    const steps: number[] = Array.from({ length: 9 }, (_, step) => step);
+    const still = play(0.085, steps.map(() => 0));
+    // Two metres per second. A cloth that began at rest would trail by two centimetres after the first step.
+    const running = play(0.085, steps.map((step) => 0.02 * step));
+    for (const [step, frame] of running.entries())
+      for (let i: number = 0; i < frame.length; ++i) {
+        const own: number = frame[i]! - (i % 3 ? 0 : 0.02 * step);
+        assert.ok(nclose(own, still[step]![i]!, 0.001), `${step}: ${own - still[step]![i]!}`);
+      }
+  });
+});
+
+describe("replayGarment through cuts", () => {
+  const steps: number = 18;
+  const held = squares([0], { dt: DT, gravity: 9.80665 });
+  const edge = [0, 1, 2].map((particle) => ({
+    particle, position: { x: 0, y: 0, z: held.domain.rest[3 * particle + 2]! },
+  }));
+  const slit: Motion.ICut = { type: "line", id: "slit", panel: "sheet", start: DT, end: 4 * DT,
+    points: [{ x: 0.0101, y: -0.001 }, { x: 0.0099, y: SIDE + 0.001 }] };
+
+  it("lets the piece beyond the cut fall and keeps the held one", () => {
+    const { frames, rims, cut } = solve({ ...held, worn: { ...held.worn, cuts: [slit] } }, free(steps, edge));
+    assert.ok(cut);
+    const { topology, domain } = cut;
+    assert.equal(domain.mass.length, CORNERS + 3);
+    assert.equal(domain.rest.length, 3 * domain.mass.length);
+    assert.ok(frames.every((frame) => frame.length === domain.rest.length));
+    // Whole at first: a new particle lies where the cloth that it comes from does.
+    for (let i: number = CORNERS; i < domain.mass.length; ++i)
+      assert.ok(frames[0]!.some((_, k) => k % 3 === 0 && k < 3 * CORNERS &&
+        [0, 1, 2].every((axis) => frames[0]![k + axis] === frames[0]![3 * i + axis])));
+    const left: Set<number> = new Set();
+    for (let i: number = 0; i < topology.indices.length; i += 3) {
+      const face = topology.indices.slice(i, i + 3);
+      if (face.some((draw) => topology.flat[draw]!.x === 0)) for (const draw of face) left.add(topology.particles[draw]!);
+    }
+    const last = frames.at(-1)!;
+    const beyond = domain.mass.flatMap((_, i) => left.has(i) ? [] : [last[3 * i + 1]!]);
+    assert.equal(left.size, 6);
+    for (const particle of left) assert.ok(last[3 * particle + 1]! > -SIDE, `${last[3 * particle + 1]}`);
+    // At least the fall from rest over the time since the cut.
+    const time: number = DT * (steps - 4);
+    assert.ok(Math.max(...beyond) < -9.80665 * time * time / 2 * 0.9 + SIDE, `${beyond}`);
+    assert.ok(rims.size === 0);
+    assert.equal(topology.rims.length, 2);
+    assert.ok(topology.rims.every(({ names }) => names.includes("cut/slit")));
+  });
+
+  it("refuses a cut that never meets the cloth", () => {
+    const points = [{ x: 0.05, y: -0.001 }, { x: 0.05, y: 0.021 }];
+    const result = replayGarment(held.domain, free(steps, edge), {
+      ...held.worn, frames: free(steps).map(() => []), cuts: [{ ...slit, points }] });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["worn.cuts[slit]"]);
+  });
+});
+
+describe("replayGarment at rest", () => {
+  it("lies on the ground without any drift until a hold moves it", () => {
+    const steps: number = 40;
+    const pulled: number = 34;
+    const cloth = beside(squares([0.001], { dt: 0.05, gravity: 9.80665 }),
+      [{ id: "ground", kind: "plane", normal: { x: 0, y: 1, z: 0 }, offset: 0 }], steps);
+    const boundaries = free(steps).map((row) => row.step < pulled ? row : { ...row, anchors: [{
+      particle: 0, position: { x: 0, y: 0.001 + 0.004 * (row.step - pulled), z: 0 } }] });
+    const { frames } = solve(cloth, boundaries);
+    for (let step: number = pulled - 8; step < pulled; ++step) assert.deepEqual(frames[step], frames[pulled - 1]);
+    for (let i: number = 1; i < frames[0]!.length; i += 3) assert.ok(frames[pulled - 1]![i]! > 0.0005);
+    assert.ok(nclose(frames.at(-1)![1]!, 0.001 + 0.004 * (steps - pulled), 1e-9));
+    assert.ok(frames.at(-1)![3 * (CORNERS - 1) + 1]! > 0.0005);
+  });
+});
+
+describe("replayGarment in local air", () => {
+  const blown = (streams: NonNullable<Motion.IWorn["aerodynamics"]>["streams"], shelter?: number, colliders: IAutoMovieMotionIndexedCloth["colliders"] = []): number => {
+    const cloth = beside(squares([0]), colliders);
+    const aerodynamics = { wind: { mean: { x: 0, y: 0, z: 0 } }, drag: 1.2, lift: 0, twoSided: true, streams, shelter };
+    return solve({ ...cloth, worn: { ...cloth.worn, aerodynamics } }, free(10)).frames.at(-1)![3 * 4 + 1]!;
+  };
+  const fan = { origin: { x: SIDE / 2, y: -0.2, z: SIDE / 2 }, velocity: { x: 0, y: 4, z: 0 }, length: 1, radius: 0.1, fade: 0.2 };
+
+  it("moves the cloth in a stream, and none outside it", () => {
+    assert.ok(blown([fan]) > 0.01, `${blown([fan])}`);
+    assert.equal(blown([{ ...fan, origin: { ...fan.origin, x: 1 } }]), 0);
+  });
+
+  it("shelters the cloth in the lee of a body as far as asked", () => {
+    const ball: IAutoMovieMotionIndexedCloth["colliders"] = [{ id: "ball", kind: "sphere", center: { x: SIDE / 2, y: -0.08, z: SIDE / 2 }, radius: 0.05 }];
+    const open: number = blown([fan], undefined, ball);
+    const half: number = blown([fan], 0.5, ball);
+    assert.ok(half < 0.7 * open && half > 0.2 * open, `${half} ${open}`);
+    assert.ok(nclose(blown([fan], 1, ball), 0, 1e-6));
+  });
+});
+
 describe("shrinkGarmentBody", () => {
   it("leaves the margin between a cube and a sheet beside it", () => {
     const indices: number[] = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];

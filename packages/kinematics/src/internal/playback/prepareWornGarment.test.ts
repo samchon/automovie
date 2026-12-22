@@ -152,6 +152,66 @@ test("layers of one dressing are solved from the skin outward, each over the nex
   assert.match(uneven.errors[0]!.reason, /common steps/);
 });
 
+test("a garment is cut where its declaration says, and shown with the edges that the cut makes", () => {
+  const { model, reader } = stage(
+    { origin: { ...zero, y: 1 }, rest: { rest: [0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0], mass: [1, 1, 1, 1], indices: [0, 2, 1, 1, 2, 3],
+      solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat: [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 0 }], panels: ["p", "p", "p", "p"], particles: [0, 1, 2, 3],
+      indices: [0, 2, 1, 1, 2, 3], masses: [1, 1, 1, 1], seams: [], rims: [] },
+    { hips: { ...zero, y: 1 } });
+  // A blade whose tip goes along X with film time.
+  reader.prop = (id, { filmSecond }, site) => {
+    assert.equal(id, "sword");
+    return { success: true, value: { position: { x: filmSecond, y: site === "tip" ? 1 : 0, z: 0 }, rotation: upright } };
+  };
+  const points = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
+  const play = (cuts: NonNullable<IAutoMovieMotionGarmentFit["cuts"]>) => {
+    let input: IReplayInput | undefined;
+    const bound = prepareMaterials(reader, [{ id: "coat", points: {}, frame: root,
+      soft: { type: "clothFollow" as const, wearer: "person", cloth: { ...fit, cuts } } }], ["person"], (given) => {
+      input = given;
+      assert.ok(given.worn && given.domain.type === "indexed-cloth");
+      // The two triangles part along their common side.
+      const { rest } = given.domain;
+      const parted = [...rest, ...rest.slice(3, 9)];
+      const indices = [0, 2, 1, 4, 5, 3];
+      const { topology } = given.worn;
+      return { success: true, value: { success: true, value: {
+        approach: [], forces: [], rims: new Map(),
+        frames: [0, 0, 1].map((y) => Float64Array.from(parted, (v, i) => i >= 9 && i % 3 === 1 ? v - y : v)),
+        cut: {
+          domain: { ...given.domain, rest: parted, indices, mass: [1, 1, 1, 1, 1, 1] },
+          topology: { ...topology, flat: [...topology.flat, topology.flat[1]!, topology.flat[2]!], panels: new Array<string>(6).fill("p"),
+            particles: [0, 1, 2, 3, 4, 5], indices, masses: [1, 1, 1, 1, 1, 1] },
+        } } } };
+    }, undefined, { model, selection: { target: "performance", id: "act" } });
+    return { input, bound };
+  };
+  const { input, bound } = play([
+    { type: "line", id: "slit", panel: "p", points, start: 0, end: 0.25 },
+    { type: "blade", id: "slash", prop: "sword", from: "guard", to: "tip", start: 0.25, end: 0.5 },
+  ]);
+  assert.ok(bound.success, JSON.stringify(bound));
+  assert.deepEqual(input!.worn!.cuts, [
+    { type: "line", id: "slit", panel: "p", points, start: 0, end: 0.25 },
+    { type: "blade", id: "slash", edges: [null, [{ x: 0.25, y: 0, z: 0 }, { x: 0.25, y: 1, z: 0 }], [{ x: 0.5, y: 0, z: 0 }, { x: 0.5, y: 1, z: 0 }]] },
+  ]);
+  const read = bound.value.read({ filmSecond: 0.5 });
+  assert.ok(read.success);
+  const [effect] = read.value.effects;
+  assert.ok(effect?.type === "cloth");
+  assert.deepEqual(effect.surface.mesh.indices, [0, 2, 1, 4, 5, 3]);
+  assert.equal(effect.surface.mesh.positions.length, 18);
+  assert.equal(bound.value.soft("coat", { filmSecond: 0 }).value?.length, 18);
+
+  const twice = play([1, 2].map(() => ({ type: "line", id: "slit", panel: "p", points, start: 0, end: 0.25 }))).bound;
+  assert.ok(!twice.success);
+  assert.equal(twice.errors[0]!.kind, "duplicate");
+  const late = play([{ type: "line", id: "slit", panel: "p", points, start: 0.25, end: 0.75 }]).bound;
+  assert.ok(!late.success);
+  assert.equal(late.errors[0]!.kind, "range");
+});
+
 test("a named edge of the worn cloth is read as a site of its prop, on the cloth that is shown", () => {
   const { model, reader } = stage(
     { origin: { ...zero, y: 1 }, rest: { rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], mass: [1, 1, 1], indices: [0, 2, 1],

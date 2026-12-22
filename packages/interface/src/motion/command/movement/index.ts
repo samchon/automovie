@@ -28,6 +28,7 @@ export type * from "./IAutoMovieMotionFlightLegLoop";
 export type * from "./IAutoMovieMotionFlightLegRoll";
 export type * from "./IAutoMovieMotionFlightLegTakeoff";
 export type * from "./IAutoMovieMotionFlightLegTurn";
+export type * from "./IAutoMovieMotionGarmentCut";
 export type * from "./IAutoMovieMotionGarmentFit";
 export type * from "./IAutoMovieMotionGarmentLayer";
 export type * from "./IAutoMovieMotionGuide";

@@ -20,6 +20,7 @@ import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { placementError } from "../inspection/placementError";
 import type { IGarmentBodyMesh } from "./IGarmentBodyMesh";
+import type { IGarmentBodySpan } from "./IGarmentBodySpan";
 import { meshGarmentBody } from "./meshGarmentBody";
 import { shrinkGarmentBody } from "./shrinkGarmentBody";
 
@@ -66,6 +67,8 @@ export function prepareGarmentSurfaces(
 ): IAutoMovieResult<{
   /** The surfaces where they begin. */
   surfaces: IGarmentObstacle[];
+  /** The convex bodies among them. */
+  bodies: IGarmentBodySpan[];
   /** Vertices of all surfaces for the wearer's frames and a boundary step, or an approach pose. */
   at: (frames: readonly Frame[], step: number, approach?: number) => Float64Array;
 }, IAutoMovieConstraintError, null> {
@@ -134,12 +137,14 @@ export function prepareGarmentSurfaces(
     return xyz;
   }
   const surfaces: IGarmentObstacle[] = [];
+  const spans: IGarmentBodySpan[] = [];
   const full: Float64Array = at(first, 0, 0);
   let from: number = 0;
   for (const { name, mesh, clearance, solid, start: own } of list) {
     const count: number = mesh.points.length;
     const positions: Float64Array = own ? Float64Array.from(own) : full.slice(3 * from, 3 * (from + count));
     if (solid) {
+      spans.push({ from, count, indices: mesh.indices });
       const centre: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < positions.length; ++i) centre[i % 3]! += positions[i]! / count;
       const share: number = shrinkGarmentBody({
@@ -154,7 +159,7 @@ export function prepareGarmentSurfaces(
     surfaces.push({ positions, indices: mesh.indices, clearance });
     from += count;
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: { surfaces, at } };
+  return errors.length ? { success: false, value: null, errors } : { success: true, value: { surfaces, bodies: spans, at } };
 }
 
 function set(xyz: Float64Array, vertex: number, { x, y, z }: IAutoMovieVector3): void {

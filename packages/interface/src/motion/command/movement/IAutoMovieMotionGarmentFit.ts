@@ -1,5 +1,6 @@
+import type { IAutoMovieGarmentAerodynamics } from "../../../soft/IAutoMovieGarmentAerodynamics";
 import type { IAutoMovieIndexedSoftCloth } from "../../../soft/IAutoMovieIndexedSoftCloth";
-import type { IAutoMovieSoftAerodynamics } from "../../../soft/IAutoMovieSoftAerodynamics";
+import type { IAutoMovieMotionGarmentCut } from "./IAutoMovieMotionGarmentCut";
 import type { IAutoMovieMotionGarmentLayer } from "./IAutoMovieMotionGarmentLayer";
 import type { IAutoMovieMotionMovementClothFollow } from "./IAutoMovieMotionMovementClothFollow";
 
@@ -15,6 +16,8 @@ export interface IAutoMovieMotionGarmentFit extends IAutoMovieMotionGarmentLayer
   readonly solver: Omit<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
   readonly colliders: IAutoMovieIndexedSoftCloth["colliders"];
   readonly selfCollision: boolean;
-  /** The air around the garment, in world metres per second. Absent: no air acts on it. */
-  readonly aerodynamics?: IAutoMovieSoftAerodynamics;
+  /** The air around and inside the garment. Absent: no air acts on it. */
+  readonly aerodynamics?: IAutoMovieGarmentAerodynamics;
+  /** Cuts made in the garment while it is worn. Absent: none. */
+  readonly cuts?: readonly IAutoMovieMotionGarmentCut[];
 }

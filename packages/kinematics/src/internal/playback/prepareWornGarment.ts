@@ -20,6 +20,7 @@ import type { AutoMoviePhysicsGarmentMotion as Motion } from "@automovie/physics
 
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
+import { readGarmentCuts } from "./readGarmentCuts";
 import { readGarmentLayer } from "./readGarmentLayer";
 import { standGarmentWearer } from "./standGarmentWearer";
 
@@ -62,8 +63,8 @@ export function prepareWornGarment(props: {
   const frames: Frame[][] = [];
   let entered: Map<Bone, Frame> = new Map();
   let root: Frame | null = null;
-  for (const { step } of boundaries) {
-    const filmSecond: number = Math.min(reader.interval.end, step * domain.solver.fixedStepDuration);
+  const times: number[] = boundaries.map(({ step }) => Math.min(reader.interval.end, step * domain.solver.fixedStepDuration));
+  for (const filmSecond of times) {
     const read = reader.read({ filmSecond });
     if (!read.success) return read;
     const actor = read.value.performers.find(({ id }) => id === wearer);
@@ -83,9 +84,12 @@ export function prepareWornGarment(props: {
   }
   if (!root) return motionFailure("motion.soft", "range", boundaries.length, "at least one boundary",
     "The garment has no step.", path);
+  const cuts = fit.cuts?.length ? readGarmentCuts(reader, fit.cuts, times, [...path, "cuts"]) : null;
+  if (cuts && !cuts.success) return cuts;
   return { success: true, value: {
     wearer, topology, pattern: cut.pattern, ...support, solids, frames,
     ...(fit.aerodynamics && { aerodynamics: fit.aerodynamics }),
+    ...(cuts && { cuts: cuts.value }),
     // Every layer of the dressing goes through the same poses.
     approach: lead(bones, rig.parents, stood.value, entered, nearest)
       .map((pose) => pose.map(Rigid.prepareCompose(root!))),

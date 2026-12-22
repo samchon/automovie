@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieGarmentAerodynamics,
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
@@ -7,8 +8,9 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieSoftAerodynamics,
   IAutoMovieSoftBodyBoundarySample,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { replayGarment } from "../internal/garment-motion/replayGarment";
@@ -45,14 +47,44 @@ export namespace AutoMoviePhysicsGarmentMotion {
     readonly frames: readonly (readonly IAutoMovieRigidTransform[])[];
     /** Ids of the closures that stay shut throughout. Absent: none. */
     readonly fastened?: readonly string[];
-    /** The air around the garment. Absent: no air acts on it. */
-    readonly aerodynamics?: IAutoMovieSoftAerodynamics;
+    /** The air around and inside the garment. Absent: no air acts on it. */
+    readonly aerodynamics?: IAutoMovieGarmentAerodynamics;
+    /** Cuts made in the cloth while it moves. Absent: none. */
+    readonly cuts?: readonly ICut[];
+  }
+
+  /** A cut made in the cloth while it moves. */
+  export type ICut = ILineCut | IBladeCut;
+
+  /** A cut along a line of the flat cloth, at an even speed. */
+  export interface ILineCut {
+    readonly type: "line";
+    readonly id: string;
+    readonly panel: string;
+    /** Points of the line in the panel's chart, in metres. */
+    readonly points: readonly IAutoMovieVector2[];
+    /** Seconds from step zero at which it begins and ends. */
+    readonly start: number;
+    readonly end: number;
+  }
+
+  /** A cut wherever a straight blade passes through the cloth. */
+  export interface IBladeCut {
+    readonly type: "blade";
+    readonly id: string;
+    /** World ends of the edge at each boundary sample, or null while it does not cut. */
+    readonly edges: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3] | null)[];
   }
 
   /** Where a worn garment lies on the way to the entry pose, and from step zero on. */
   export interface IHistory extends Soft.IHistory {
     /** Its particles once the body stands in each approach pose. */
     readonly approach: readonly Float64Array[];
+    /**
+     * The cloth with all its cuts, whose particles every pose lists. A particle that a cut
+     * makes lies before it where the cloth it comes from does. Absent: the cloth stayed whole.
+     */
+    readonly cut?: { readonly topology: IAutoMovieGarmentTopology; readonly domain: IAutoMovieMotionIndexedCloth };
   }
 
   /** A solved garment under another one of the same wearer. */
@@ -73,7 +105,11 @@ export namespace AutoMoviePhysicsGarmentMotion {
    * The body stands in for the domain's capsules of the same wearer. A solid takes part
    * if the cloth surrounds it, or if it is joined to one that the cloth surrounds, so an
    * arm that crosses the outside of a pair of trousers does not press them. Frame zero
-   * lies on the entry pose, at rest.
+   * lies on the entry pose and goes on at the speed of the wearer's first solid, so a take
+   * that begins in the middle of a run does not brake the cloth.
+   *
+   * A piece of cloth that has come to rest sleeps, without any drift, until something
+   * near it moves. Cloth in the air never sleeps.
    *
    * The joins of a boundary hold during the step that ends there, and those of step
    * zero hold during the approach.
