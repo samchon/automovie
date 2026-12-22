@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { difference } from "../authored-measures/difference";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 
 type Dimension = AutoMovieArchetypeCraftTool.Dimension;
@@ -31,12 +30,6 @@ export function createCraftTool(
   const { grip, loop } = CRAFT_TOOL_SIZES[kind];
   const length = { dimension: "length" } as const;
   const radius = { dimension: "radius" } as const;
-  // The wire's outer edge lies at the tool's length, its centre line on the
-  // shaft's end.
-  const middle =
-    loop === undefined
-      ? undefined
-      : difference<Dimension>(length, loop.radius + loop.wire);
   return {
     type: "model",
     location: params.location,
@@ -65,15 +58,11 @@ export function createCraftTool(
           type: "strut",
           radius,
           from: { part: null },
-          to: {
-            part: null,
-            offset: {
-              z:
-                loop === undefined || middle === undefined
-                  ? length
-                  : difference<Dimension>(middle, loop.radius),
-            },
-          },
+          // The shaft ends on the centre line of a loop's wire.
+          to:
+            loop === undefined
+              ? { part: null, offset: { z: length } }
+              : { part: "loop", align: { z: "min" }, offset: { z: loop.wire } },
         },
       },
       ...(loop === undefined
@@ -92,13 +81,14 @@ export function createCraftTool(
             },
           ]),
     ],
-    ...(middle === undefined
+    ...(loop === undefined
       ? {}
       : {
           connections: [
             {
-              parent: { part: null, offset: { z: middle } },
-              child: { part: "loop" },
+              // The wire's far edge lies at the tool's length.
+              parent: { part: null, offset: { z: length } },
+              child: { part: "loop", align: { z: "max" } },
             },
           ],
         }),
