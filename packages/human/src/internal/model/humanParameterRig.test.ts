@@ -148,6 +148,11 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   const distributed = humanSegments(properties.value, M_AVERAGE.mass);
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
   assert.match(distributed.value.provenance, /Estimated carrier masses/);
+  // Readers of the segments leave out the solids that overlap by anatomy, and no others.
+  assert.deepEqual(distributed.value.collisionExclusions?.map(({ a, b }) => `${a}/${b}`), [
+    "spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal",
+  ]);
+  assert.ok(distributed.value.collisionExclusions?.every(({ reason }) => reason.trim() !== ""));
   const total = distributed.value.segments.reduce((mass, segment) => mass + segment.mass, 0);
   assert.ok(Math.abs(total - M_AVERAGE.mass) < 1e-12);
   // An explicit survey still needs its own complete calipers.

@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanAnatomicalExclusions } from "../canonical-body/canonical-profile/humanAnatomicalExclusions";
 import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanFinding } from "./humanFinding";
@@ -65,6 +66,7 @@ export function humanSegments(
   }
   return { success: true, value: {
     id: "human", segments, mass: total, centerOfMass, joints,
+    collisionExclusions: humanAnatomicalExclusions(new Set(segments.map(({ bone }) => bone))),
     provenance: (estimated
       ? "Estimated carrier masses from Dempster fractions (Winter table 4.1), split by collider volume. "
       : "Measured carrier masses. ") + "Centres and inertias assume uniform density within each carrier's " +
