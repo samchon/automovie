@@ -271,6 +271,9 @@ const FWN_STRIDE: number = 27;
 /** Squared Barnes-Hut opening ratio `beta^2` (`beta = 2.5` -> `maxErr < 1.3e-3` at order 2). */
 const FWN_BETA2: number = 6.25;
 
+/** Largest error of a winding number at that ratio. */
+const WINDING_ERROR: number = 1.3e-3;
+
 /** Exact inverse 4*pi factor converting solid angle (steradians) to winding number. */
 const INV_FOUR_PI: number = 1 / (4 * Math.PI);
 
@@ -1084,8 +1087,92 @@ function prepareTriangleSurface(
       py: number,
       pz: number,
       positions: ArrayLike<number>,
+      _fieldGrad?: Parameters<IRegionSurfaceQuery["signedDistance"]>[4],
+      limit: number = Infinity,
     ): number {
-      let bestDist2: number = Infinity;
+      // The winding number scales the distance, so it tells how far away a
+      // triangle can still bring the result below the limit. The search then
+      // starts from that radius and prunes every farther node.
+      const w: number = windingNumber(px, py, pz, positions);
+      const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
+      // The margin keeps a distance that rounds onto the limit in the search.
+      const reach: number = scale > 0 ? limit / scale * (1 + 1e-12) : Infinity;
+      const nearest: number = nearestDistance2(px, py, pz, positions, reach * reach);
+      if (nearest === reach * reach) return Infinity;
+      const dist: number = Math.sqrt(nearest);
+      return dist <= 1e-12 ? 0 : scale * dist;
+    }
+
+    function clears(
+      px: number,
+      py: number,
+      pz: number,
+      radius: number,
+      positions: ArrayLike<number>,
+      limit: number,
+    ): boolean {
+      // No point is farther than its distance, so a near triangle decides.
+      if (touches(px, py, pz, positions, (radius + limit) * (1 + 1e-12)))
+        return false;
+      const most: number = windingNumber(px, py, pz, positions) +
+        radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;
+      const scale: number = Math.min(1, 1 - 2 * most);
+      if (!(scale > 0)) return false;
+      return !touches(px, py, pz, positions, (radius + limit / scale) * (1 + 1e-12));
+    }
+
+    /**
+     * Bound how fast the winding number changes per metre anywhere in a ball.
+     *
+     * Derived: an oriented area `dA` seen from a distance `s` spans the solid angle
+     * `n . q / s^3 dA`, whose gradient is `2 dA / s^3` at most. No area of a node is
+     * closer to the ball than its box.
+     */
+    function windingSlope(px: number, py: number, pz: number, radius: number): number {
+      let slope: number = 0;
+      let sp: number = 0;
+      stack[sp++] = 0;
+      while (sp > 0) {
+        const node: number = stack[--sp]!;
+        const distance: number = Math.sqrt(pointBoxDist2(nodeBounds, node, px, py, pz)) - radius;
+        const leaf: boolean = bvh.count[node]! > 0;
+        // A node as wide as its distance gains little from being opened.
+        if (distance > 0 && (leaf || fwn[FWN_STRIDE * node + 26]! < distance * distance))
+          slope += fwn[FWN_STRIDE * node]! / (distance * distance * distance);
+        else if (leaf) return Infinity;
+        else {
+          stack[sp++] = bvh.right[node]!;
+          stack[sp++] = bvh.left[node]!;
+        }
+      }
+      return slope / (2 * Math.PI);
+    }
+
+    /** Whether a triangle comes closer to a point than `reach`. */
+    function touches(
+      px: number,
+      py: number,
+      pz: number,
+      positions: ArrayLike<number>,
+      reach: number,
+    ): boolean {
+      const reach2: number = reach * reach;
+      return nearestDistance2(px, py, pz, positions, reach2, reach2) < reach2;
+    }
+
+    /**
+     * Squared distance to the closest triangle, or `reach2` when none is closer than
+     * that. Any triangle closer than `enough2` ends the search with its own distance.
+     */
+    function nearestDistance2(
+      px: number,
+      py: number,
+      pz: number,
+      positions: ArrayLike<number>,
+      reach2: number,
+      enough2: number = 0,
+    ): number {
+      let bestDist2: number = reach2;
       let sp: number = 0;
       const rootD: number = pointBoxDist2(nodeBounds, 0, px, py, pz);
       if (rootD < bestDist2) {
@@ -1121,6 +1208,7 @@ function prepareTriangleSurface(
             );
             if (d2 < bestDist2) bestDist2 = d2;
           }
+          if (bestDist2 < enough2) return bestDist2;
         } else {
           const l: number = bvh.left[node]!;
           const r: number = bvh.right[node]!;
@@ -1152,15 +1240,10 @@ function prepareTriangleSurface(
         }
       }
 
-      if (bestDist2 === Infinity) return Infinity;
-      const dist: number = Math.sqrt(bestDist2);
-      if (dist <= 1e-12) return 0;
-      const w: number = windingNumber(px, py, pz, positions);
-      const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
-      return scale * dist;
+      return bestDist2;
     }
 
-    return { open, refit, signedDistance };
+    return { open, refit, signedDistance, clears };
   };
 }
 
@@ -1390,6 +1473,7 @@ function preparePointSurface(
       return (px - ux) * nx + (py - uy) * ny + (pz - uz) * nz;
     }
 
-    return { open: false, refit, signedDistance };
+    // Its points answer from one search each, so it certifies no ball.
+    return { open: false, refit, signedDistance, clears: (): boolean => false };
   };
 }

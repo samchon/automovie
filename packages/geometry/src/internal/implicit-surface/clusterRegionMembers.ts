@@ -1,0 +1,50 @@
+import type { IRegionClusters } from "./IRegionClusters";
+
+/**
+ * Halve a region's members into nested neighbourhoods of the rest shape.
+ *
+ * A median cut of the longest side splits each node until it holds no more than
+ * `limit` members. The members keep their order, and only learn their leaf.
+ */
+export function clusterRegionMembers(
+  positions: ArrayLike<number>,
+  members: Int32Array,
+  limit: number,
+): IRegionClusters {
+  const leafOf: Int32Array = new Int32Array(members.length);
+  const left: number[] = [];
+  const right: number[] = [];
+  function split(places: Int32Array): number {
+    const node: number = left.length;
+    left.push(-1);
+    right.push(-1);
+    if (places.length <= limit) {
+      for (const place of places) leafOf[place] = node;
+      return node;
+    }
+    let axis: number = 0;
+    let longest: number = -1;
+    for (let k: number = 0; k < 3; ++k) {
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (const place of places) {
+        const at: number = positions[3 * members[place]! + k]!;
+        if (at < low) low = at;
+        if (at > high) high = at;
+      }
+      if (high - low > longest) {
+        longest = high - low;
+        axis = k;
+      }
+    }
+    // Ties keep the member order, so the nodes follow from the shape alone.
+    places.sort((a: number, b: number): number =>
+      positions[3 * members[a]! + axis]! - positions[3 * members[b]! + axis]! || a - b);
+    const half: number = places.length >> 1;
+    left[node] = split(places.slice(0, half));
+    right[node] = split(places.slice(half));
+    return node;
+  }
+  split(Int32Array.from(members, (_: number, i: number): number => i));
+  return { leafOf, left: Int32Array.from(left), right: Int32Array.from(right) };
+}

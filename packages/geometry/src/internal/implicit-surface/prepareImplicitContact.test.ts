@@ -278,6 +278,7 @@ describe("prepareImplicitContact", () => {
         ++distances;
         return -x;
       },
+      clears: (): boolean => false,
     };
     const index: IImplicitRegionIndex = {
       gridOf: (r: number): ((
@@ -368,6 +369,32 @@ describe("prepareImplicitContact", () => {
     assert.equal(refits, 2);
     assert.equal(distances, 3);
     assert.equal(links, 1);
+
+    // At rest the vertex lay 1/2 inside the partner's field, deeper than any
+    // pose below. That alone settles it, so the surface is never asked.
+    const deep: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [0.5, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, {
+      ...seam,
+      gridOf: (r: number): ReturnType<IImplicitRegionIndex["gridOf"]> => r === 0
+        ? (x: number, _y: number, _z: number, out?: Float64Array): number => {
+            out?.fill(0);
+            return x < 0.25 ? 0.25 : 2;
+          }
+        : index.gridOf(r),
+    }).instantiate();
+    for (const x of [0.125, 0.0625]) {
+      assert.equal(deep.place([fixed, fixed]), true);
+      assert.equal(deep.project([x, 0, 0]).vertices.length, 0);
+    }
+    assert.equal(refits, 2);
+    assert.equal(distances, 3);
   });
 
   test("a winding query reads one direction per vertex of a tetrahedron", (): void => {
@@ -1040,6 +1067,9 @@ describe("prepareImplicitContact", () => {
     openSurf.refit(cPos);
     assert.ok(openSurf.signedDistance(0, 0.08, 0, cPos) < -0.02, "deep inside taco cylinder must be negative");
     assert.ok(openSurf.signedDistance(0, -0.02, 0, cPos) > 0.02, "outside taco cylinder must be positive");
+    assert.equal(openSurf.clears(0, -0.1, 0, 0.02, cPos, 0.001), true, "a ball far below the cylinder is free");
+    assert.equal(openSurf.clears(0, 0.1, 0, 0.002, cPos, 0.001), false, "a ball within the cylinder is not");
+    assert.equal(openSurf.clears(0, 0.1, 0, 0.2, cPos, 0.001), false, "nor is one that holds it");
     // Traverse straight through the folded cut rim in 2 mm steps: signedDistance must be
     // C0-continuous with zero sign-flip cliff (bounded well below 5 mm per 2 mm step).
     let prev: number = openSurf.signedDistance(0, -0.02, 0, cPos);
@@ -1051,6 +1081,16 @@ describe("prepareImplicitContact", () => {
         `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
       );
       prev = cur;
+      // A limit keeps every result below it and lets any other only stay above.
+      for (const limit of [0, 0.001, 0.02, 1]) {
+        const within: number = openSurf.signedDistance(0, y, 0, cPos, undefined, limit);
+        assert.ok(cur < limit ? Object.is(within, cur) : within >= limit, `limit ${limit}: ${within} of ${cur}`);
+      }
+      // A certified ball holds no point below the limit, and the free side has such balls.
+      for (const radius of [0, 0.002, 0.01])
+        if (openSurf.clears(0, y, 0, radius, cPos, 0.001))
+          for (const [dx, dy, dz] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const)
+            assert.ok(openSurf.signedDistance(radius * dx, y + radius * dy, radius * dz, cPos) >= 0.001);
     }
   });
 

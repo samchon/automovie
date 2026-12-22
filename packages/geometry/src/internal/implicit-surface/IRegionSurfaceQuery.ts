@@ -16,6 +16,9 @@ export interface IRegionSurfaceQuery {
    * On closed meshes equals exact `±dist(q, skin)`; across open cut rims scales
    * continuously as `clamp(1 - 2w(q), -1, 1) * dist(q, skin)` across the
    * harmonic `w = 0.5` minimal-surface closure with zero synthetic cap triangles.
+   *
+   * @param limit Distance, zero or more, from which on the caller needs no value: a
+   *   result below it is exact, and any other is only no smaller than it.
    */
   signedDistance(
     x: number,
@@ -28,5 +31,19 @@ export interface IRegionSurfaceQuery {
       z: number,
       out: Float64Array,
     ) => number,
+    limit?: number,
   ): number;
+  /**
+   * Whether `signedDistance` reaches `limit` at every point of a ball.
+   *
+   * It may answer false for a ball that does. A caller then asks its points.
+   */
+  clears(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    positions: ArrayLike<number>,
+    limit: number,
+  ): boolean;
 }
