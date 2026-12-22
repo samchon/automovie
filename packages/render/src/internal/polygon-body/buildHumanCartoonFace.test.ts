@@ -60,6 +60,92 @@ describe("buildHumanCartoonFace", (): void => {
     }
   });
 
+  test("writes a new expression into the same marks exactly as a new face draws it", (): void => {
+    type Placement = [AutoMovieRenderHumanCartoon.IExpression | undefined, AutoMovieRenderHumanCartoon.IHeadPose | undefined];
+    function units(...entries: [AutoMovieRenderHumanCartoon.ActionUnit, number][]): AutoMovieRenderHumanCartoon.IExpression {
+      return { units: entries.map(([unit, intensity]) => ({ unit, intensity, side: "left" })) };
+    }
+    const placements: Placement[] = [
+      [units(["lipCornerPuller", 0.7], ["innerBrowRaiser", 0.5]), undefined],
+      [units(["jawDrop", 0.4], ["lipStretcher", 0.3]), { jaw: { opening: 6, protrusion: 2, lateralExcursion: 1 } }],
+      [units(["mouthStretch", 0.8], ["eyesClosed", 0.6]), { eyes: { left: { horizontal: 15, vertical: -5 } } }],
+      [units(["lipPressor", 0.9], ["browLowerer", 1]), undefined],
+      [units(["lipsPart", 0.5], ["lipCornerDepressor", 0.5]), undefined],
+      [undefined, undefined],
+    ];
+    const kept: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head);
+    const marks: THREE.Object3D[] = [...kept.object.children];
+    const materials: unknown[] = marks.map((mark) => (mark as THREE.Mesh).material);
+    const geometries: Set<THREE.BufferGeometry> = new Set();
+    try {
+      for (const [expression, pose] of placements) {
+        kept.place(expression, pose);
+        const fresh: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head, expression, pose);
+        try {
+          assert.deepEqual(kept.object.children, marks);
+          for (const [index, mark] of marks.entries()) {
+            const other: THREE.Object3D = fresh.object.children[index]!;
+            assert.ok(mark instanceof THREE.Mesh && other instanceof THREE.Mesh);
+            assert.equal(mark, kept.object.children[index]);
+            assert.equal(mark.material, materials[index]);
+            assert.equal(mark.name, other.name);
+            geometries.add(mark.geometry);
+            for (const name of ["position", "normal"])
+              assert.deepEqual(mark.geometry.getAttribute(name).array, other.geometry.getAttribute(name).array, `${mark.name} ${name}`);
+            assert.deepEqual(mark.geometry.getIndex()?.array, other.geometry.getIndex()?.array, mark.name);
+            assert.deepEqual(mark.geometry.boundingBox, other.geometry.boundingBox, mark.name);
+          }
+        } finally {
+          fresh.dispose();
+        }
+      }
+      // One geometry for each mark, and a second one for the open mouth.
+      assert.equal(geometries.size, marks.length + 1);
+      let disposals: number = 0;
+      for (const geometry of geometries)
+        geometry.addEventListener("dispose", (): void => { ++disposals; });
+      kept.dispose();
+      assert.equal(disposals, geometries.size);
+    } finally {
+      kept.dispose();
+    }
+  });
+
+  test("writes only the marks that a placement changes and none for a refused expression", (): void => {
+    const face: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head);
+    function versions(): Map<string, number> {
+      return new Map(face.object.children.map((mark): [string, number] => {
+        assert.ok(mark instanceof THREE.Mesh);
+        const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = mark.geometry.getAttribute("position");
+        assert.ok(position instanceof THREE.BufferAttribute);
+        return [mark.name, position.version];
+      }));
+    }
+    function changed(place: () => void): string[] {
+      const before: Map<string, number> = versions();
+      place();
+      return [...versions()].filter(([name, version]) => before.get(name) !== version).map(([name]) => name);
+    }
+    try {
+      assert.deepEqual(changed((): void => face.place({ units: [] }, { jaw: { opening: 0 } })), []);
+      assert.deepEqual(
+        changed((): void => face.place({ units: [{ unit: "browLowerer", side: "right", intensity: 0.5 }] }, undefined)),
+        ["human.cartoon.brow.right"],
+      );
+      assert.deepEqual(
+        changed((): void => face.place(undefined, { eyes: { left: { horizontal: 5 } } })),
+        ["human.cartoon.pupil.left", "human.cartoon.brow.right"],
+      );
+      assert.deepEqual(changed((): void => {
+        assert.throws((): void => face.place({
+          units: [{ unit: "browLowerer", side: "both", intensity: 1 }, { unit: "jawDrop", side: "both", intensity: 2 }],
+        }, undefined), /\[0, 1\]/u);
+      }), []);
+    } finally {
+      face.dispose();
+    }
+  });
+
   test("moves the pupils with gaze and reports actions it does not draw", (): void => {
     const neutral: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head);
     const looking: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(
