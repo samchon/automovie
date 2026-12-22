@@ -1,4 +1,9 @@
-import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
@@ -13,6 +18,7 @@ import type { IFloor } from "./IFloor";
 import type { IPreparedFlights } from "./IPreparedFlights";
 import type { ITrajectory } from "./ITrajectory";
 import { retainedPropsOf } from "../performance/retainedProps";
+import { carriedMotion } from "./carriedMotion";
 import { collectFixedPropObstacles } from "./collectFixedPropObstacles";
 import { firstPropHit } from "./firstPropHit";
 import { flightBody } from "./flightBody";
@@ -58,7 +64,7 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
-    if (body.value.body?.drag && release.props.aim.type !== "velocity") {
+    if (body.value.body?.drag && release.props.aim.type !== "velocity" && release.props.aim.type !== "inherit") {
       errors.push(...motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
         "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
       continue;
@@ -66,8 +72,21 @@ export function preparePaths(
     const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, body.value) : undefined;
     if (returned && !returned.success) return returned;
     const landing = returned?.value;
-    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(landing ? { ...release, props: { ...release.props,
-      aim: { type: "velocity", velocity: landing.velocity } } } : release, reader, releases, body.value.sphere);
+    const held = release.props.aim.type === "inherit" ? carriedMotion(release, reader, body.value) : undefined;
+    if (held && !held.success) {
+      for (const error of held.errors)
+        errors.push({ ...error, segments: [...occurrence.path, "aim", ...error.segments] });
+      continue;
+    }
+    const carried = held?.value;
+    const velocity = landing?.velocity ?? carried?.velocity;
+    // A sphere keeps its displayed rotation, and its spin enters at contact.
+    const rate = carried && !body.value.sphere ? V.length(carried.angular) : 0;
+    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(velocity ? { ...release, props: {
+      aim: { type: "velocity", velocity },
+      attitude: release.props.attitude ?? (carried && rate > 0 ? { kind: "spin", rate: rate * Rotation.RAD2DEG,
+        axis: Q.rotateVector(Q.inverse(release.frame.rotation), carried.angular) } : undefined),
+    } } : release, reader, releases, body.value.sphere);
     if (!launch.success) {
       errors.push(...launch.errors);
       continue;
@@ -122,7 +141,7 @@ export function preparePaths(
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.
     const end = caught ?? timing.interval.end;
-    const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor);
+    const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor, carried);
     if (!trajectory.success) {
       errors.push(...trajectory.errors);
       continue;

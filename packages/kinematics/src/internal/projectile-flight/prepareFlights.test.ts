@@ -1,5 +1,9 @@
 import { nclose, qclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
@@ -27,7 +31,8 @@ const direct: IRelease["props"] = {
 };
 
 function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false,
-  loose?: Parameters<typeof looseRelease>[1]): {
+  loose?: Parameters<typeof looseRelease>[1],
+  grip?: { carry: (filmSecond: number) => Frame; centre?: Frame["position"] }): {
   result: ReturnType<typeof prepareFlights>;
   samples: () => number;
 } {
@@ -68,9 +73,14 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
     ])]]),
     bodies: drag ? new Map([["ball", { body: {
       mass: 1, centerOfMass: frame.position, drag: { coefficient: 1, area: 0.1 },
-    }, sphere: { centre: frame.position, radius: 0.1 } }]]) : undefined,
-    carrier: (subject, site, instant) => subject === "server" && site === "gripRight" && (loose || instant.side === "left")
-      ? { position: { x: instant.filmSecond, y: 2, z: 1 }, rotation: frame.rotation } : undefined,
+    }, sphere: { centre: frame.position, radius: 0.1 } }]])
+      : grip?.centre ? new Map([["ball", { body: { mass: 1, centerOfMass: grip.centre } }]]) : undefined,
+    carrier: (subject, site, instant) => {
+      if (subject !== "server" || site !== "gripRight") return undefined;
+      if (grip) return grip.carry(instant.filmSecond);
+      return loose || instant.side === "left"
+        ? { position: { x: instant.filmSecond, y: 2, z: 1 }, rotation: frame.rotation } : undefined;
+    },
   });
   return { result: prepareFlights(snapshot, reader), samples: () => samples };
 }
@@ -147,7 +157,33 @@ test("an authored velocity in the launch frame rotates once and includes no extr
   assert.equal(samples(), 1);
 });
 
-test("a missing handoff, unmeasured inheritance and pending scatter decline before flight", () => {
+test("a dropped prop keeps the grip's velocity and turns about its own mass centre", () => {
+  // The grip moves at 1 m/s along +X, turns a quarter revolution a second about
+  // +Z and passes the identity at the release. The mass sits 0.5 m along +X.
+  const turn = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const rate = Math.PI / 2, centre = { x: 0.5, y: 0, z: 0 };
+  const carry = (filmSecond: number): Frame => ({
+    position: { x: filmSecond, y: 2, z: 1 }, rotation: turn(90 * (filmSecond - 3)),
+  });
+  const inherit: IRelease["props"] = { ...direct, aim: { type: "inherit" } };
+  const { result } = place(inherit, 3, [], false, undefined, { carry, centre });
+  assert.ok(result.success);
+  // Every material point leaves with v + omega x r.
+  assert.ok(vclose(result.value.interactions[0]!.velocity!, { x: 1, y: rate * 0.5, z: 0 }, 1e-9));
+  for (const after of [2, 0, 0.5]) {
+    const { position, rotation } = result.value.read({ filmSecond: 3 + after })[0]!.state;
+    assert.ok(qclose(rotation!, turn(90 * after), 1e-9));
+    const mass = V.add(position, Q.rotateVector(rotation!, centre));
+    assert.ok(vclose(mass, { x: 3.5 + after,
+      y: 2 + rate * 0.5 * after - Gravity.STANDARD * after ** 2 / 2, z: 1 }, 1e-8));
+  }
+  const still = place(inherit, 3, [], false, undefined, { carry: () => frame });
+  assert.ok(still.result.success);
+  assert.ok(vclose(still.result.value.read({ filmSecond: 4 })[0]!.state.position,
+    { x: 0, y: -Gravity.STANDARD / 2, z: 0 }, 1e-12));
+});
+
+test("a missing handoff, an unobserved carry and pending scatter decline before flight", () => {
   const cases = [
     place(direct, 4),
     place({ ...direct, aim: { type: "inherit" } }),
