@@ -1,4 +1,5 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeClayWorkpiece } from "../../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { AutoMovieArchetypeRitualProps } from "../../../models/props/household/AutoMovieArchetypeRitualProps";
@@ -18,72 +19,218 @@ const RITUAL = AutoMovieArchetypeRitualProps.REFERENCE;
 const TABLETOP = AutoMovieArchetypeTabletopSocialProps.REFERENCE;
 const FILE = "src/executable/internal/topics/hobbyTopicCaptures.ts";
 
+const boxCutter = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypePackingTools.create({
+    location: { file: FILE, line: 23, column: 3 },
+    kind: "boxCutter",
+    ...PACKING.boxCutter,
+  });
+
+const packingTapeDispenser = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypePackingTools.create({
+    location: { file: FILE, line: 30, column: 3 },
+    kind: "packingTapeDispenser",
+    ...PACKING.packingTapeDispenser,
+  });
+
+const sandingBlock = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 37, column: 3 },
+    kind: "sandingBlock",
+    ...WOODWORKING.sandingBlock,
+  });
+
+const measuringTape = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 44, column: 3 },
+    kind: "measuringTape",
+    ...WOODWORKING.measuringTape,
+  });
+
+const chisel = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 51, column: 3 },
+    kind: "chisel",
+    ...WOODWORKING.chisel,
+  });
+
+const handTrowel = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 58, column: 3 },
+    kind: "handTrowel",
+    ...GARDEN.handTrowel,
+  });
+
+const pruningShears = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 65, column: 3 },
+    kind: "pruningShears",
+    ...GARDEN.pruningShears,
+  });
+
+const seedling = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 72, column: 3 },
+    kind: "seedling",
+    ...GARDEN.seedling,
+  });
+
+const seedlingPlug = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 79, column: 3 },
+    kind: "seedlingPlug",
+    ...GARDEN.seedlingPlug,
+  });
+
+const nurseryPot = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 86, column: 3 },
+    kind: "nurseryPot",
+    ...GARDEN.nurseryPot,
+  });
+
+const cardDeck = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 93, column: 3 },
+    kind: "cardDeck",
+    ...TABLETOP.cardDeck,
+  });
+
+const matchbox = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 100, column: 3 },
+    kind: "matchbox",
+    ...TABLETOP.matchbox,
+  });
+
+const matchStick = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 107, column: 3 },
+    kind: "matchStick",
+    ...TABLETOP.matchStick,
+  });
+
+const chessClock = (): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 114, column: 3 },
+    kind: "chessClock",
+    ...TABLETOP.chessClock,
+  });
+
 /**
- * Craft, garden and leisure goods.
+ * Craft, garden and leisure goods, each at rest and with every moving part at
+ * the far end of its travel.
  */
 export const hobbyTopicCaptures: Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > = {
-  "packing-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "packing-tools": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      boxCutter: AutoMovieArchetypePackingTools.create({ location: { file: FILE, line: 29, column: 18 }, kind: "boxCutter", ...PACKING.boxCutter }),
+      boxCutter: boxCutter(),
       boxCutterExtended: {
-        declaration: AutoMovieArchetypePackingTools.create({ location: { file: FILE, line: 31, column: 22 }, kind: "boxCutter", ...PACKING.boxCutter }),
+        declaration: boxCutter(),
         state: { bladeSlider: [PACKING.boxCutter.sliderTravel] },
       },
-      packingTapeDispenser: AutoMovieArchetypePackingTools.create({ location: { file: FILE, line: 34, column: 29 }, kind: "packingTapeDispenser", ...PACKING.packingTapeDispenser }),
+      packingTapeDispenser: packingTapeDispenser(),
+      packingTapeDispenserTaping: {
+        declaration: packingTapeDispenser(),
+        state: { roller: [-90] },
+      },
     }),
-  "woodworking-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "woodworking-tools": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      sandingBlock: AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 38, column: 21 }, kind: "sandingBlock", ...WOODWORKING.sandingBlock }),
-      measuringTape: AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 39, column: 22 }, kind: "measuringTape", ...WOODWORKING.measuringTape }),
+      sandingBlock: sandingBlock(),
+      measuringTape: measuringTape(),
       measuringTapeExtended: {
-        declaration: AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 41, column: 22 }, kind: "measuringTape", ...WOODWORKING.measuringTape }),
+        declaration: measuringTape(),
         state: { bladeExtension: [WOODWORKING.measuringTape.travel] },
       },
       measuringTapeLocked: {
-        declaration: AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 45, column: 22 }, kind: "measuringTape", ...WOODWORKING.measuringTape }),
+        declaration: measuringTape(),
         state: { bladeLock: [WOODWORKING.measuringTape.lockTravel] },
       },
-      chisel: AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 48, column: 15 }, kind: "chisel", ...WOODWORKING.chisel }),
+      chisel: chisel(),
     }),
-  "garden-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "garden-tools": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      handTrowel: AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 52, column: 19 }, kind: "handTrowel", ...GARDEN.handTrowel }),
-      pruningShears: AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 53, column: 22 }, kind: "pruningShears", ...GARDEN.pruningShears }),
+      handTrowel: handTrowel(),
+      pruningShears: pruningShears(),
       pruningShearsOpen: {
-        declaration: AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 55, column: 22 }, kind: "pruningShears", ...GARDEN.pruningShears }),
+        declaration: pruningShears(),
         state: { pivot: [GARDEN.pruningShears.opening] },
       },
-      seedling: AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 58, column: 17 }, kind: "seedling", ...GARDEN.seedling }),
+      seedling: seedling(),
+      seedlingPlug: seedlingPlug(),
+      nurseryPot: nurseryPot(),
     }),
-  "clay-workpiece": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "clay-workpiece": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      mound: AutoMovieArchetypeClayWorkpiece.create({ location: { file: FILE, line: 62, column: 14 }, kind: "mound", ...CLAY.mound }),
-      vessel: AutoMovieArchetypeClayWorkpiece.create({ location: { file: FILE, line: 63, column: 15 }, kind: "vessel", ...CLAY.vessel }),
+      mound: AutoMovieArchetypeClayWorkpiece.create({
+        location: { file: FILE, line: 176, column: 14 },
+        kind: "mound",
+        ...CLAY.mound,
+      }),
+      vessel: AutoMovieArchetypeClayWorkpiece.create({
+        location: { file: FILE, line: 181, column: 15 },
+        kind: "vessel",
+        ...CLAY.vessel,
+      }),
     }),
-  "ritual-props": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "ritual-props": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      meditationCushion: AutoMovieArchetypeRitualProps.create({ location: { file: FILE, line: 67, column: 26 }, kind: "meditationCushion", ...RITUAL.meditationCushion }),
-      prayerMat: AutoMovieArchetypeRitualProps.create({ location: { file: FILE, line: 68, column: 18 }, kind: "prayerMat", ...RITUAL.prayerMat }),
-      incenseStick: AutoMovieArchetypeRitualProps.create({ location: { file: FILE, line: 69, column: 21 }, kind: "incenseStick", ...RITUAL.incenseStick }),
-      incenseBurner: AutoMovieArchetypeRitualProps.create({ location: { file: FILE, line: 70, column: 22 }, kind: "incenseBurner", ...RITUAL.incenseBurner }),
+      meditationCushion: AutoMovieArchetypeRitualProps.create({
+        location: { file: FILE, line: 191, column: 26 },
+        kind: "meditationCushion",
+        ...RITUAL.meditationCushion,
+      }),
+      prayerMat: AutoMovieArchetypeRitualProps.create({
+        location: { file: FILE, line: 196, column: 18 },
+        kind: "prayerMat",
+        ...RITUAL.prayerMat,
+      }),
+      incenseStick: AutoMovieArchetypeRitualProps.create({
+        location: { file: FILE, line: 201, column: 21 },
+        kind: "incenseStick",
+        ...RITUAL.incenseStick,
+      }),
+      incenseBurner: AutoMovieArchetypeRitualProps.create({
+        location: { file: FILE, line: 206, column: 22 },
+        kind: "incenseBurner",
+        ...RITUAL.incenseBurner,
+      }),
     }),
-  "tabletop-social-props": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "tabletop-social-props": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      cardDeck: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 74, column: 17 }, kind: "cardDeck", ...TABLETOP.cardDeck }),
+      cardDeck: cardDeck(),
       cardDeckCut: {
-        declaration: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 76, column: 22 }, kind: "cardDeck", ...TABLETOP.cardDeck }),
+        declaration: cardDeck(),
         state: { cut: [TABLETOP.cardDeck.cut] },
       },
-      matchbox: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 79, column: 17 }, kind: "matchbox", ...TABLETOP.matchbox }),
-      matchboxDrawn: {
-        declaration: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 81, column: 22 }, kind: "matchbox", ...TABLETOP.matchbox }),
-        state: { drawer: [TABLETOP.matchbox.trayTravel] },
+      cardDeckFanned: {
+        declaration: cardDeck(),
+        state: { fanPivot: [TABLETOP.cardDeck.fanAngle] },
       },
-      chessClock: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 84, column: 19 }, kind: "chessClock", ...TABLETOP.chessClock }),
+      matchbox: matchbox(),
+      matchboxDrawn: {
+        declaration: matchbox(),
+        state: { tray: [TABLETOP.matchbox.trayTravel] },
+      },
+      matchStick: matchStick(),
+      chessClock: chessClock(),
       chessClockPressed: {
-        declaration: AutoMovieArchetypeTabletopSocialProps.create({ location: { file: FILE, line: 86, column: 22 }, kind: "chessClock", ...TABLETOP.chessClock }),
+        declaration: chessClock(),
         state: { leftButton: [TABLETOP.chessClock.buttonTravel] },
       },
     }),
