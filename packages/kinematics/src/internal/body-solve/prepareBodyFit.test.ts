@@ -505,9 +505,9 @@ describe("prepareBodyFit", () => {
     assert.equal(refusals.length, 1);
     const { termination } = refusals[0]!;
     assert.ok(termination === "infeasible" || termination === "exhausted");
-    // One window over the whole motion takes at most 200 steps over all its solves.
+    // 98 steps at 68 controls of 0.3 ms are the two seconds of a scene. Finer knots leave fewer.
     const { steps, solves, bytes } = solution!.effort;
-    assert.ok(steps <= 200, `${steps} in ${solves}`);
+    assert.ok(steps <= 98, `${steps} in ${solves}`);
     assert.ok(bytes < 200e6, `${bytes}`);
   });
 

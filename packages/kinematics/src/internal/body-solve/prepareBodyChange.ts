@@ -20,9 +20,18 @@ import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { prepareBodySpline } from "./prepareBodySpline";
 import { prepareJumpLink } from "./prepareJumpLink";
 
-/** The Newton steps that one window may take over all its solves. */
-const BUDGET: number = 200;
-/** The bytes that one solve may take, which also bounds the instants that it reads in a step. */
+/**
+ * How often a window may eliminate its first controls, over all its solves.
+ *
+ * Ten seconds of two bodies may take two seconds to solve. With all of it in one
+ * window they have 68 controls, and one takes 0.3 ms: 80 blocks of 48 variables
+ * with one neighbour factored in 8.7 ms, and the two neighbours of a quadratic
+ * spline cost 2.7 times the multiply-adds. A Newton step eliminates every control
+ * once, so finer knots leave fewer steps. The bound is a count and no clock, which
+ * keeps the result the same on every machine.
+ */
+const BUDGET: number = 2 / (68 * 0.3e-3);
+/** The bytes that ten seconds of two bodies may take, which one solve must not pass alone. */
 const LARGEST: number = 200e6;
 /** Seconds between two instants below which film shows nothing more. */
 const FINEST: number = 1 / (32 * FRAMES);
@@ -52,7 +61,7 @@ interface IPart extends joinBodyWindows.IJoined {
   readonly layout: Spline;
   /** The controls of its spline, then the values of its freedoms. */
   point: Float64Array;
-  /** The steps that its windows have taken, and those that they may take. */
+  /** The controls that its windows have eliminated, and how many they may. */
   spent: number;
   readonly limit: number;
   /** Whether something changed that asks for another solve. */
@@ -186,12 +195,13 @@ export function prepareBodyChange(props: {
         known.windows.every((window, i) => window.from === spans[i]!.from && window.to === spans[i]!.to) &&
         (known.refusal || (!known.stale && known.knots === inside && known.instants === instants))) return known;
       const layout: Spline = prepareBodySpline({ knots, windows: spans, jumps: new Set(jumps.keys()), interval: { from, to } });
-      const fresh: number = spans.filter((span) => !old.some((part) =>
-        part.windows.some((window) => span.from <= window.to && window.from <= span.to))).length;
+      const fresh: readonly joinBodyWindows.IWindow[] = spans.filter((span) => !old.some((part) =>
+        part.windows.some((window) => span.from <= window.to && window.from <= span.to)));
+      const added: number = layout.spans.filter((control) => covers(fresh, control.from) && covers(fresh, control.to)).length;
       return { ...joined, knots: inside, instants, former: old.flatMap((part) => part.windows), layout,
         point: carry(layout, free), refusal: null, stale: false,
         spent: old.reduce((sum, part) => sum + part.spent, 0),
-        limit: old.reduce((sum, part) => sum + part.limit, BUDGET * fresh) };
+        limit: old.reduce((sum, part) => sum + part.limit, BUDGET * added) };
     });
   }
   /**
@@ -250,7 +260,7 @@ export function prepareBodyChange(props: {
     effort.bytes = Math.max(effort.bytes, bytes);
     part.point = outcome.point;
     // A solve that takes no step still costs its reading.
-    part.spent += Math.max(1, outcome.steps);
+    part.spent += Math.max(1, outcome.steps) * layout.count;
     let at: number = layout.count * width;
     for (const id of free) {
       freedoms.take(id, part.point, at);
@@ -403,7 +413,7 @@ export function prepareBodyChange(props: {
       },
     };
     const outcome: Solve.IConstrainedOutcome = Solve.prepareConstrainedDescent(problem)({
-      point: start, held: groups.map(({ source, group }) => resume(source, group.values.length)) }, Math.max(0, limit - spent));
+      point: start, held: groups.map(({ source, group }) => resume(source, group.values.length)) }, Math.floor(Math.max(0, limit - spent) / count));
     for (const [g, { source }] of groups.entries()) if (source) held.set(source, outcome.held[g]!);
     return { outcome, groups };
   }
