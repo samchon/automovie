@@ -14,10 +14,14 @@ import * as THREE from "three";
 import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
+import type { IHumanAppearanceChoice } from "../capture/hair/IHumanAppearanceChoice";
+import type { IHumanAppearanceMount } from "../capture/hair/IHumanAppearanceMount";
+import { prepareHumanAppearanceMount } from "../capture/hair/prepareHumanAppearanceMount";
 import type { IHumanFilmFigure } from "./IHumanFilmFigure";
 
 /**
- * Draw the person in the prepared skin, posed by the same sample as the polygon man.
+ * Draw the person in the prepared skin with scalp hair, posed by the same sample as the
+ * polygon man.
  *
  * @param revision The shape's name in the archive cache of the capture subjects.
  * @param parameters The person's measurements.
@@ -34,6 +38,8 @@ export async function drawHumanFilmSkin(
   );
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  const hair: IHumanAppearanceMount = prepareHumanAppearanceMount(prepared, instance);
+  hair.apply(HAIR);
 
   /** The skin poses its joints in its own frame, where the figure's group moves it. */
   function sampleOf({ id, motion }: IAutoMoviePerformanceReader.ISubject): IAutoMovieMotionSample {
@@ -69,11 +75,17 @@ export async function drawHumanFilmSkin(
       play(sampleOf(performer), second);
     },
     dispose: (): void => {
+      hair.dispose();
       instance.dispose();
       template.dispose();
     },
   };
 }
+
+/** A cut to the jaw, so that playback carries what long hair costs. */
+const HAIR: IHumanAppearanceChoice = {
+  hair: { style: "bob", length: 240, curl: "I", hairline: "round", color: "brown" },
+};
 
 const ORIGIN: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
 const UNTURNED: { x: number; y: number; z: number; w: number } = { ...ORIGIN, w: 1 };
