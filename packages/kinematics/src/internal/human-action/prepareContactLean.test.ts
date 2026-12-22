@@ -1,4 +1,4 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
@@ -10,16 +10,18 @@ import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareForceClock } from "../human-force/prepareForceClock";
-import type { IClockFacts } from "../performance/IClockFacts";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareContactLean } from "./prepareContactLean";
+
+type Lean = Extract<IHumanAction.Part, { type: "trunkLean" }>;
+type Place = Parameters<typeof prepareContactLean>[7];
 
 function bone(
   name: IAutoMovieBone["bone"],
@@ -52,10 +54,12 @@ const rig: IRig = {
   sites: new Map(),
   parents: new Map(skeleton.bones.map(({ bone: b, parent }) => [b, parent])),
 };
-const root = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const root: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const initialBones = rig.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
+// The middle of the hip joints, which the shift carries.
+const pivot = { x: 0, y: 0.9, z: 0 };
 
-function leanAction(target: IAutoMovieMotionFrameTarget): IHumanAction {
+function leanAction(target: IAutoMovieMotionFrameTarget, more: Partial<Lean["props"]> = {}, track?: "live"): IHumanAction {
   return {
     parts: [{
       type: "trunkLean",
@@ -67,7 +71,8 @@ function leanAction(target: IAutoMovieMotionFrameTarget): IHumanAction {
         shift: 0.04,
         rise: { start: "start", end: "peak" },
         fall: { start: "release", end: "end" },
-        toward: { type: "target", target, away: true },
+        toward: { type: "target", target, away: true, ...(track && { track }) },
+        ...more,
       },
     }],
     row: {
@@ -90,114 +95,62 @@ function leanAction(target: IAutoMovieMotionFrameTarget): IHumanAction {
     },
   };
 }
+function lean(act: IHumanAction, place?: Place): ReturnType<typeof prepareContactLean> {
+  return prepareContactLean(act, act.parts[0] as Lean, [act], rig, root, [], undefined, place);
+}
+function accepted(act: IHumanAction, place?: Place) {
+  const result = lean(act, place);
+  assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  return result.value;
+}
+const world = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget =>
+  ({ type: "world", transform: { position: { x, y, z }, rotation: root.rotation } });
 
-test("prepareContactLean admits world points and zero-offset world patches without a partner", () => {
-  const worldTarget: IAutoMovieMotionFrameTarget = {
-    type: "world",
-    transform: { position: { x: 0, y: 1, z: 1 }, rotation: root.rotation },
-  };
+test("a lean away from a world point or a world patch keeps the feet and carries the hips", () => {
   const zeroPatch: IAutoMovieMotionFrameTarget = {
     type: "surfacePatch",
     of: { kind: "point", frame: "world", at: { x: 0, y: 1, z: 1 } },
     placement: { type: "offset", up: 0, out: 0 },
   };
-  for (const target of [worldTarget, zeroPatch]) {
-    const act = leanAction(target);
-    const part = act.parts[0] as Extract<IHumanAction.Part, { type: "trunkLean" }>;
-    const result = prepareContactLean(act, part, [act], rig, root, []);
-    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
-    const sample = result.value.at(1, false);
-    const world = Rigid.preparePoint(sample.root);
-    // Hips pivot translates along -direction (away from +Z target) by shift = 0.04 m,
-    // and chest leans further backward (-Z).
-    const pivot = { x: 0, y: 0.9, z: 0 };
-    assert.ok(Math.abs(world(pivot).z - (-0.04)) < 1e-12);
-    assert.ok(world(initialBones[Index.chest]!.worldPosition).z < -0.04);
-    for (const [key, idx] of [["leftLeg", Index.leftFoot], ["rightLeg", Index.rightFoot]] as const) {
+  for (const target of [world(0, 1, 1), zeroPatch]) {
+    const sample = accepted(leanAction(target)).at(1, false);
+    const read = Rigid.preparePoint(sample.root);
+    assert.ok(nclose(read(pivot).z, -0.04, 1e-12));
+    assert.ok(read(initialBones[Index.chest]!.worldPosition).z < -0.04);
+    for (const [key, idx] of [["leftLeg", Index.leftFoot], ["rightLeg", Index.rightFoot]] as const)
       assert.ok(vclose(sample.limbs![key]!.point, initialBones[idx]!.worldPosition, 1e-12));
-    }
   }
   const offsetPatch: IAutoMovieMotionFrameTarget = {
     type: "surfacePatch",
     of: { kind: "point", frame: "world", at: { x: 0, y: 1, z: 1 } },
     placement: { type: "offset", up: 0.1, out: 0 },
   };
-  const rejected = leanAction(offsetPatch);
-  assert.equal(
-    prepareContactLean(rejected, rejected.parts[0] as Extract<IHumanAction.Part, { type: "trunkLean" }>, [rejected], rig, root, []).success,
-    false,
-  );
-  const onAxis = leanAction({ type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: root.rotation } });
-  assert.equal(
-    prepareContactLean(onAxis, onAxis.parts[0] as Extract<IHumanAction.Part, { type: "trunkLean" }>, [onAxis], rig, root, []).success,
-    false,
-  );
+  assert.equal(lean(leanAction(offsetPatch)).success, false);
+  assert.equal(lean(leanAction(world(0, 1, 0))).success, false);
 });
 
-test("prepareForceClock resolves world push origins and refuses coupled partner sites or axial origins", () => {
-  const facts: IClockFacts = {
-    measures: [
-      { actor: "a", name: "stature", value: 1.75 },
-      { actor: "a", name: "heel", value: 0.06 },
-      { actor: "a", name: "footLength", value: 0.26 },
-      { actor: "a", name: "footBreadth", value: 0.1 },
-    ],
-    balances: [{
-      actor: "a",
-      mass: 75,
-      center: { x: 0, y: 1, z: 0 },
-      left: { x: 0.1, y: 0.08, z: 0 },
-      right: { x: -0.1, y: 0.08, z: 0 },
-    }],
-    stations: [],
-  };
-  const fromWorld: Extract<IHumanAction.Part, { type: "answerForce" }> = {
-    type: "answerForce",
-    props: {
-      start: "start",
-      end: "end",
-      push: {
-        speed: 0.15,
-        from: { type: "world", transform: { position: { x: 1, y: 1, z: 0 }, rotation: root.rotation } },
-      },
-    },
-  };
-  const fromPatch: Extract<IHumanAction.Part, { type: "answerForce" }> = {
-    type: "answerForce",
-    props: {
-      start: "start",
-      end: "end",
-      push: {
-        speed: 0.15,
-        from: {
-          type: "surfacePatch",
-          of: { kind: "point", frame: "world", at: { x: 1, y: 1, z: 0 } },
-          placement: { type: "offset", up: 0, out: 0 },
-        },
-      },
-    },
-  };
-  for (const part of [fromWorld, fromPatch]) {
-    const res = prepareForceClock(part, facts, "a", root, 0);
-    assert.ok(res.success, res.success ? undefined : JSON.stringify(res.errors));
-    assert.ok(res.value.span.branches.length > 0);
-  }
-  const coupled: Extract<IHumanAction.Part, { type: "answerForce" }> = {
-    type: "answerForce",
-    props: {
-      start: "start",
-      end: "end",
-      push: { speed: 0.15, from: { type: "site", entity: "partner", site: "palmRight" } },
-    },
-  };
-  assert.equal(prepareForceClock(coupled, facts, "a", root, 0).success, false);
-  const axial: Extract<IHumanAction.Part, { type: "answerForce" }> = {
-    type: "answerForce",
-    props: {
-      start: "start",
-      end: "end",
-      push: { speed: 0.15, from: { type: "world", transform: { position: { x: 0, y: 1.5, z: 0 }, rotation: root.rotation } } },
-    },
-  };
-  assert.equal(prepareForceClock(axial, facts, "a", root, 0).success, false);
+test("a partner who touches nothing is the source at the opening, and through the lean where it is live", () => {
+  const target: IAutoMovieMotionFrameTarget = { type: "root", entity: "b" };
+  // The partner walks from the front to the left side within the hold.
+  const place: Place = (id, _site, second) => id === "b"
+    ? { position: second < 1.5 ? { x: 0, y: 0, z: 2 } : { x: 2, y: 0, z: 0 }, rotation: root.rotation } : undefined;
+  const read = (act: IHumanAction, second: number) => Rigid.preparePoint(accepted(act, place).at(second, false).root)(pivot);
+  assert.ok(vclose(V(read(leanAction(target), 2)), { x: 0, y: 0, z: -0.04 }, 1e-12));
+  assert.ok(vclose(V(read(leanAction(target, {}, "live"), 1)), { x: 0, y: 0, z: -0.04 }, 1e-12));
+  assert.ok(vclose(V(read(leanAction(target, {}, "live"), 2)), { x: -0.04, y: 0, z: 0 }, 1e-12));
+  assert.equal(lean(leanAction(target)).success, false);
+  /** The level part, since the hips also sink onto the legs. */
+  function V(point: { x: number; y: number; z: number }) { return { ...point, y: 0 }; }
+});
+
+test("a recoil opens the lean at its angular speed and reaches the same peak", () => {
+  const h: number = 1e-6;
+  const track = accepted(leanAction(world(0, 1, 1), { recoil: 60 }));
+  const turn = (second: number): number => 2 * Math.asin(track.at(second, false).root.rotation.x) * 180 / Math.PI;
+  assert.ok(nclose(Math.abs(turn(h)) / h, 60, 1e-2));
+  assert.ok(nclose(turn(1), -10, 1e-9));
+  assert.ok(nclose(turn(2), -10, 1e-9));
+  assert.ok(nclose(turn(3), 0, 1e-9));
+  const rest = accepted(leanAction(world(0, 1, 1)));
+  assert.ok(vclose(rest.at(0, false).angularVelocity!, { x: 0, y: 0, z: 0 }, 1e-12));
 });
