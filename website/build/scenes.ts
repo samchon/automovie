@@ -28,6 +28,7 @@
 // it sets nothing aside, and lifting it plays the scene and its readings again.
 // The issues named by a planned scene and every missing command must also
 // stay open while a scene still depends on them.
+import { AutoMovieCompiler } from "@automovie/compiler";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -63,20 +64,33 @@ namespace ISceneJob {
   }
 }
 
+/** Byte cap for the resident child compiler's SIEVE memo cache across scene checks. */
+const CHILD_COMPILER_CAPACITY: number = 256 * 1024 * 1024;
+
 function child(takeTimeout: number): void {
+  // Reuse one byte-bounded compiler across sequential scene takes so shared
+  // human bodies and stock archetypes compile once per resident worker.
+  let compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    capacity: CHILD_COMPILER_CAPACITY,
+  });
+  process.once("exit", (): void => {
+    compiler.close();
+  });
   serveBake<ISceneJob>(takeTimeout, (job, encoding) => {
     let failure: string | null;
     try {
       if (job.kind === "take")
         failure = sceneChecks.judge(
           job.take,
-          checkSceneTakes.play(job.take, job.composition),
+          checkSceneTakes.play(job.take, job.composition, undefined, compiler),
         );
       else {
         sceneChecks.CHECKS[job.index]!.probe!();
         failure = null;
       }
     } catch (error: unknown) {
+      compiler.close();
+      compiler = new AutoMovieCompiler({ capacity: CHILD_COMPILER_CAPACITY });
       failure = sceneChecks.reason(error);
     }
     encoding();

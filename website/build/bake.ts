@@ -95,7 +95,19 @@ interface IKeyed {
   check: IChildJob.ICheck | null;
 }
 
+/** Byte cap for the resident child compiler's SIEVE memo cache across takes. */
+const CHILD_COMPILER_CAPACITY: number = 256 * 1024 * 1024;
+
 function child(staged: string, takeTimeout: number): void {
+  // Reuse one byte-bounded compiler across sequential takes in this resident
+  // child so shared human bodies and stock archetypes are compiled once instead
+  // of rebuilt for every take, while SIEVE eviction bounds retained memory.
+  let compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    capacity: CHILD_COMPILER_CAPACITY,
+  });
+  process.once("exit", (): void => {
+    compiler.close();
+  });
   serveBake<IChildJob>(takeTimeout, (job, encoding) => {
     let operation: string = "preparing the gallery take";
     try {
@@ -108,6 +120,10 @@ function child(staged: string, takeTimeout: number): void {
           : (built: IAutoMoviePerformanceReader | undefined): void => {
               performance = built;
             },
+        undefined,
+        undefined,
+        undefined,
+        compiler,
       );
       if (!("track" in made) && made.kind === "error")
         throw new Error(made.stack ?? made.message);
@@ -150,6 +166,8 @@ function child(staged: string, takeTimeout: number): void {
         );
       return undefined;
     } catch (error) {
+      compiler.close();
+      compiler = new AutoMovieCompiler({ capacity: CHILD_COMPILER_CAPACITY });
       if (error instanceof Error) throw error;
       throw new Error(TakeCompute.describeThrown(error, operation));
     }
@@ -456,16 +474,26 @@ function publish(
         manifest[kind][job.id] = entry;
       }
     }
+    const remainingByKey: Map<string, number> = new Map();
+    for (const { key } of keyed)
+      remainingByKey.set(key, (remainingByKey.get(key) ?? 0) + 1);
+    const decodedTakes: Map<string, ITake> = new Map();
     const posterCompiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       for (const { job, key } of keyed) {
         const result: BakeResult | undefined = report.results.get(key);
         if (result === undefined)
           throw new Error(`Missing verified result: ${job.id}`);
+        const left: number = (remainingByKey.get(key) ?? 1) - 1;
+        remainingByKey.set(key, left);
         if (result.type === "refusal") continue;
-        const take: ITake = BakedTake.decode(
-          new Uint8Array(zlib.gunzipSync(result.bytes)),
-        );
+        let take: ITake | undefined = decodedTakes.get(key);
+        if (take === undefined) {
+          take = BakedTake.decode(new Uint8Array(zlib.gunzipSync(result.bytes)));
+          if (left > 0) decodedTakes.set(key, take);
+        } else if (left === 0) {
+          decodedTakes.delete(key);
+        }
         const folder: string = path.join(next, `${job.kind}s`);
         fs.writeFileSync(path.join(folder, `${job.id}.take`), result.bytes);
         fs.writeFileSync(

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieConstraintError,
   IAutoMoviePerformanceReader,
@@ -152,6 +153,7 @@ export namespace checkSceneTakes {
     job: ITakeJob,
     composition: IPlaygroundComposition,
     demand?: IAutoMoviePerformanceReader.IRequest,
+    compiler?: AutoMovieCompiler,
   ): IResult {
     let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
@@ -163,6 +165,7 @@ export namespace checkSceneTakes {
       undefined,
       undefined,
       demand,
+      compiler,
     );
     return prepareAdmission(composition, result, performance)(job);
   }
