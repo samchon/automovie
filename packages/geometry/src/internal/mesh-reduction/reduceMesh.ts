@@ -158,7 +158,9 @@ function findOpenVertices(faces: readonly number[], count: number): Uint8Array {
   visit((a, b) => runs.set(a * count + b, (runs.get(a * count + b) ?? 0) + 1));
   const open: Uint8Array = new Uint8Array(count);
   visit((a, b) => {
-    if (runs.get(a * count + b) !== 1 || runs.get(b * count + a) !== 1) open[a] = open[b] = 1;
+    if (runs.get(a * count + b) === 1 && runs.get(b * count + a) === 1) return;
+    open[a] = 1;
+    open[b] = 1;
   });
   return open;
 }
