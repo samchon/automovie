@@ -1,0 +1,105 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import { describe, expect, it } from "vitest";
+
+import { AutoMovieGeometryLoftAssembly as Assembly } from "./AutoMovieGeometryLoftAssembly";
+
+function ball(centre: AutoMovieVector3Tuple, radius: number, detail: number): Assembly.ISketch {
+  const [x, y, z] = centre;
+  return {
+    detail,
+    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const level: number = Math.PI * i / 8;
+      return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+        const turn: number = Math.PI * j / 8;
+        const wide: number = radius * Math.sin(level);
+        return [x + wide * Math.cos(turn), y - radius * Math.cos(level), z + wide * Math.sin(turn)];
+      });
+    }),
+    start: [x, y - radius, z],
+    end: [x, y + radius, z],
+  };
+}
+
+const part = (name: string, sketch: Assembly.ISketch, mirrored: boolean = false): Assembly.IPart =>
+  ({ type: "part", name, sketch, mirrored });
+
+/** Edges that do not run once in each direction. */
+function open({ indices }: Assembly.IMesh): number {
+  const edges: Map<string, number> = new Map();
+  for (let k = 0; k < indices.length; k += 3)
+    for (let i = 0; i < 3; ++i) {
+      const [a, b] = [indices[k + i]!, indices[k + (i + 1) % 3]!];
+      const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
+      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+    }
+  return [...edges.values()].filter((count) => count !== 0).length;
+}
+
+function volume({ positions: p, indices }: Assembly.IMesh): number {
+  let sum: number = 0;
+  for (let k = 0; k < indices.length; k += 3) {
+    const [a, b, c] = [3 * indices[k]!, 3 * indices[k + 1]!, 3 * indices[k + 2]!];
+    sum += p[a]! * (p[b + 1]! * p[c + 2]! - p[b + 2]! * p[c + 1]!)
+      - p[a + 1]! * (p[b]! * p[c + 2]! - p[b + 2]! * p[c]!)
+      + p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
+  }
+  return sum / 6;
+}
+
+const sphere = (r: number): number => 4 / 3 * Math.PI * r ** 3;
+/** Lens shared by two equal spheres. */
+const lens = (r: number, apart: number): number => Math.PI * (4 * r + apart) * (2 * r - apart) ** 2 / 12;
+
+describe("AutoMovieGeometryLoftAssembly", () => {
+  it("meshes one closed loft on its curved surface", () => {
+    const mesh: Assembly.IMesh = Assembly.mesh(part("ball", ball([1, 2, 3], 10, 1.5)));
+    expect(open(mesh)).toBe(0);
+    expect(volume(mesh) / sphere(10)).toBeCloseTo(1, 1);
+    for (let v = 0; v < mesh.positions.length; v += 3)
+      expect(Math.abs(Math.hypot(mesh.positions[v]! - 1, mesh.positions[v + 1]! - 2, mesh.positions[v + 2]! - 3) - 10))
+        .toBeLessThan(0.1);
+  });
+
+  it("joins a part with its reflection into one closed body", () => {
+    const sketch: Assembly.ISketch = ball([6, 0, 0], 10, 1.5);
+    const mesh: Assembly.IMesh = Assembly.mesh({
+      type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, true)],
+    });
+    expect(open(mesh)).toBe(0);
+    expect(volume(mesh) / (2 * sphere(10) - lens(10, 12))).toBeCloseTo(1, 1);
+    mesh.owners.forEach((owner, v) => {
+      const x: number = mesh.positions[3 * v]!;
+      if (Math.abs(x) > 0.1) expect(mesh.parts[owner]).toBe(x > 0 ? "left" : "right");
+    });
+  });
+
+  it("cuts a part away with an outward surface in the opening", () => {
+    const mesh: Assembly.IMesh = Assembly.mesh({
+      type: "difference", radius: 0, children: [part("body", ball([0, 0, 0], 10, 1.5)), part("cut", ball([12, 0, 0], 10, 1.5))],
+    });
+    expect(open(mesh)).toBe(0);
+    expect(volume(mesh) / (sphere(10) - lens(10, 12))).toBeCloseTo(1, 1);
+    mesh.owners.forEach((owner, v) => {
+      if (mesh.parts[owner] === "cut" && mesh.positions[3 * v]! < 3) expect(mesh.normals[3 * v]!).toBeGreaterThan(0);
+    });
+  });
+
+  it("rounds a join only within its radius", () => {
+    const children: Assembly.INode[] = [part("a", ball([6, 0, 0], 10, 1.5)), part("b", ball([-6, 0, 0], 10, 1.5))];
+    const round: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
+    expect(open(round)).toBe(0);
+    expect(volume(round)).toBeGreaterThan(volume(Assembly.mesh({ type: "union", radius: 0, children })));
+    for (let v = 0; v < round.positions.length; v += 3) {
+      const [x, y, z] = [round.positions[v]!, round.positions[v + 1]!, round.positions[v + 2]!];
+      const [near, far] = [Math.hypot(Math.abs(x) - 6, y, z), Math.hypot(Math.abs(x) + 6, y, z)];
+      if (far - near > 4.2) expect(Math.abs(near - 10)).toBeLessThan(0.1);
+    }
+  });
+
+  it("closes the seam between coarse and fine parts", () => {
+    const mesh: Assembly.IMesh = Assembly.mesh({
+      type: "union", radius: 1, children: [part("coarse", ball([0, 0, 0], 20, 6)), part("fine", ball([19, 3, 1], 4, 0.8))],
+    });
+    expect(open(mesh)).toBe(0);
+  });
+});

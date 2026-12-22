@@ -1,0 +1,152 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { ICubicKnotWeights } from "./ICubicKnotWeights";
+import type { ILoftSolid } from "./ILoftSolid";
+import type { ILoftSolidSketch } from "./ILoftSolidSketch";
+import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { weighCubicKnots } from "./weighCubicKnots";
+
+/**
+ * Loft closed sketches into a closed solid.
+ *
+ * A periodic cubic closes every sketch and a cubic runs through the sketches.
+ * At an end the curve of one side runs over the tip point into the curve of the
+ * opposite side, so the end is round.
+ */
+export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
+  const { rows } = sketch;
+  const n: number = rows.length;
+  const m: number = rows[0]!.length;
+  const spill: number = Math.min(3, n);
+  const sequence: { row: number; turned: boolean }[] = [
+    ...Array.from({ length: spill }, (_, i) => ({ row: spill - 1 - i, turned: true })),
+    ...Array.from({ length: n + 2 }, (_, i) => ({ row: i - 1, turned: false })),
+    ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
+  ];
+  const point = (e: number, j: number): AutoMovieVector3Tuple => {
+    const { row, turned } = sequence[e]!;
+    if (row < 0) return sketch.start;
+    return row < n ? rows[row]![(j + (turned ? m / 2 : 0)) % m]! : sketch.end;
+  };
+  const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  // Knots follow the mean chords, the same for all curves of one direction.
+  const stations: number[] = [0];
+  for (let e = 1; e < sequence.length; ++e) {
+    let mean: number = 0;
+    for (let j = 0; j < m; ++j) mean += gap(point(e - 1, j), point(e, j)) / m;
+    stations.push(stations[e - 1]! + mean);
+  }
+  const phases: number[] = [0];
+  for (let j = 0; j < m; ++j) {
+    let mean: number = 0;
+    for (const row of rows) mean += gap(row[j]!, row[(j + 1) % m]!) / n;
+    phases.push(phases[j]! + mean);
+  }
+
+  // Readings follow the curved surface between samples, so these may be coarser
+  // than the cells.
+  const step: number = 2 * sketch.detail;
+  const spread = (knots: readonly number[], from: number, to: number, size: (i: number) => number): number[] => {
+    const out: number[] = [];
+    for (let i = from; i < to; ++i) {
+      // A curve may turn a quarter between two sketch points.
+      const parts: number = Math.max(4, Math.ceil(size(i) / step));
+      for (let k = 0; k < parts; ++k) out.push(knots[i]! + k / parts * (knots[i + 1]! - knots[i]!));
+    }
+    return out;
+  };
+  const reach = (e: number): number => {
+    let far: number = 0;
+    for (let j = 0; j < m; ++j) far = Math.max(far, gap(point(e, j), point(e + 1, j)));
+    return far;
+  };
+  const us: number[] = spread(stations, spill, spill + n + 1, reach).slice(1);
+  const vs: number[] = spread(phases, 0, m, (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))));
+  const along: ICubicKnotWeights = weighCubicKnots(stations, us);
+  const around: ICubicKnotWeights = weighCubicKnots(phases.slice(0, m), vs, phases[m]!);
+
+  const wide: number = vs.length;
+  const count: number = us.length * wide + 2;
+  const positions: Float64Array = new Float64Array(3 * count);
+  const normals: Float64Array = new Float64Array(3 * count);
+  const charts: Float64Array = new Float64Array(2 * count);
+  positions.set(sketch.start, 0);
+  positions.set(sketch.end, 3 * (count - 1));
+  charts.set([-1, 0], 0);
+  charts.set([n, 0], 2 * (count - 1));
+  const spine: Float64Array = new Float64Array(3 * m);
+  const speed: Float64Array = new Float64Array(3 * m);
+  for (let r = 0; r < us.length; ++r) {
+    spine.fill(0);
+    speed.fill(0);
+    let station: number = 0;
+    for (let e = 0; e < sequence.length; ++e) {
+      const w: number = along.value[r]![e]!;
+      const d: number = along.slope[r]![e]!;
+      if (us[r]! >= stations[e]! && e + 1 < sequence.length && us[r]! < stations[e + 1]!)
+        station = sequence[e]!.row + (us[r]! - stations[e]!) / (stations[e + 1]! - stations[e]!);
+      for (let j = 0; j < m; ++j) {
+        const p: AutoMovieVector3Tuple = point(e, j);
+        for (let a = 0; a < 3; ++a) {
+          spine[3 * j + a]! += w * p[a]!;
+          speed[3 * j + a]! += d * p[a]!;
+        }
+      }
+    }
+    for (let c = 0; c < wide; ++c) {
+      const id: number = 1 + r * wide + c;
+      const [p, pu, pv] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (let j = 0; j < m; ++j)
+        for (let a = 0; a < 3; ++a) {
+          p[a]! += around.value[c]![j]! * spine[3 * j + a]!;
+          pu[a]! += around.value[c]![j]! * speed[3 * j + a]!;
+          pv[a]! += around.slope[c]![j]! * spine[3 * j + a]!;
+        }
+      positions.set(p, 3 * id);
+      charts.set([station, vs[c]! / phases[m]!], 2 * id);
+      const normal: number[] = [
+        pv[1]! * pu[2]! - pv[2]! * pu[1]!, pv[2]! * pu[0]! - pv[0]! * pu[2]!, pv[0]! * pu[1]! - pv[1]! * pu[0]!,
+      ];
+      const size: number = Math.hypot(...normal) || 1;
+      normals.set(normal.map((x) => x / size), 3 * id);
+    }
+  }
+  for (const [tip, ring] of [[0, 0], [count - 1, us.length - 1]] as const) {
+    const sum: number[] = [0, 0, 0];
+    for (let c = 0; c < wide; ++c) for (let a = 0; a < 3; ++a) sum[a]! += normals[3 * (1 + ring * wide + c) + a]!;
+    const size: number = Math.hypot(...sum) || 1;
+    normals.set(sum.map((x) => x / size), 3 * tip);
+  }
+
+  const triangles: number[] = [];
+  const at = (r: number, c: number): number => 1 + r * wide + c % wide;
+  for (let c = 0; c < wide; ++c) {
+    triangles.push(0, at(0, c + 1), at(0, c));
+    triangles.push(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
+    for (let r = 1; r < us.length; ++r) {
+      triangles.push(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
+      triangles.push(at(r - 1, c), at(r, c + 1), at(r, c));
+    }
+  }
+  // Sketches may turn either way about their line. Normals point outwards.
+  let volume: number = 0;
+  for (let k = 0; k < triangles.length; k += 3) {
+    const [a, b, c] = [3 * triangles[k]!, 3 * triangles[k + 1]!, 3 * triangles[k + 2]!];
+    volume += positions[a]! * (positions[b + 1]! * positions[c + 2]! - positions[b + 2]! * positions[c + 1]!)
+      - positions[a + 1]! * (positions[b]! * positions[c + 2]! - positions[b + 2]! * positions[c]!)
+      + positions[a + 2]! * (positions[b]! * positions[c + 1]! - positions[b + 1]! * positions[c]!);
+  }
+  if (volume < 0) {
+    for (let i = 0; i < normals.length; ++i) normals[i]! *= -1;
+    for (let k = 0; k < triangles.length; k += 3)
+      [triangles[k + 1], triangles[k + 2]] = [triangles[k + 2]!, triangles[k + 1]!];
+  }
+  return {
+    detail: sketch.detail, positions, normals, charts,
+    ...buildTriangleHierarchy(positions, triangles),
+    recent: new Int32Array(1),
+    rings: { sequence, along, around },
+  };
+}

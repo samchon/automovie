@@ -1,0 +1,29 @@
+import type { ICubicKnotWeights } from "./ICubicKnotWeights";
+
+/** One lofted part, sampled for distance queries. */
+export interface ILoftSolid {
+  readonly detail: number;
+  /** Start point, then rings of equal size, then the end point. */
+  readonly positions: Float64Array;
+  readonly normals: Float64Array;
+  /** Sketch number along the part and share around it, per vertex. */
+  readonly charts: Float64Array;
+  readonly triangles: Int32Array;
+  /** Bounds of the hierarchy's nodes, six numbers each, the root first. */
+  readonly bounds: Float64Array;
+  /** Two numbers per node: children, or first triangle and negative count. */
+  readonly nodes: Int32Array;
+  /** Triangle that answered the last query. The next one starts from it. */
+  readonly recent: Int32Array;
+  /** How rings read the sketches, for fitting. */
+  readonly rings: ILoftSolid.IRings;
+}
+
+export namespace ILoftSolid {
+  export interface IRings {
+    /** Sketch behind each weight of `along`. -1 and the count are the ends. */
+    readonly sequence: readonly { readonly row: number; readonly turned: boolean }[];
+    readonly along: ICubicKnotWeights;
+    readonly around: ICubicKnotWeights;
+  }
+}

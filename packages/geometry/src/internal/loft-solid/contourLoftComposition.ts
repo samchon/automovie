@@ -1,0 +1,242 @@
+import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftMesh } from "./ILoftMesh";
+import { readLoftComposition } from "./readLoftComposition";
+
+/**
+ * Contour a composition into one closed mesh.
+ *
+ * Dual contouring on an octree (Ju, Losasso, Schaefer and Warren 2002): every
+ * smallest edge that crosses the surface makes a face between the cells around
+ * it, so cells of different sizes meet without a crack. Vertices settle on the
+ * smooth surface along its gradient.
+ */
+export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
+  const names: string[] = [];
+  const box: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  let unit: number = Infinity;
+  (function visit(node: ILoftComposition): void {
+    if (node.type !== "part") return node.children.forEach(visit);
+    names.push(node.name);
+    unit = Math.min(unit, node.solid.detail);
+    const b: Float64Array = node.solid.bounds;
+    const [low, high] = node.mirrored ? [-b[3]!, -b[0]!] : [b[0]!, b[3]!];
+    [low, b[1]!, b[2]!].forEach((v, a) => (box[a] = Math.min(box[a]!, v)));
+    [high, b[4]!, b[5]!].forEach((v, a) => (box[a + 3] = Math.max(box[a + 3]!, v)));
+  })(tree);
+
+  // Cells are cubes at whole multiples of the finest size.
+  let span: number = 1;
+  while (span * unit < 2 * unit + Math.max(...[0, 1, 2].map((a) => box[a + 3]! - box[a]!))) span *= 2;
+  const origin: number[] = [0, 1, 2].map((a) => (box[a]! + box[a + 3]!) / 2 - (span * unit) / 2 + 0.31 * unit);
+  const wide: number = span + 1;
+  const code = (x: number, y: number, z: number): number => (x * wide + y) * wide + z;
+  const read = (x: number, y: number, z: number, limit?: number): ILoftComposition.IReading | null =>
+    readLoftComposition(tree, origin[0]! + x * unit, origin[1]! + y * unit, origin[2]! + z * unit, limit);
+  const corners: Map<number, number> = new Map();
+  const height = (x: number, y: number, z: number, size: number): number => {
+    const key: number = code(x, y, z);
+    let value: number | undefined = corners.get(key);
+    if (value === undefined) corners.set(key, (value = read(x, y, z, 2 * size * unit)?.distance ?? Infinity));
+    return value;
+  };
+  // Where the surface crosses an edge, in cell units, and its normal there.
+  const crossings: Map<number, number[] | null> = new Map();
+  const crossing = (x: number, y: number, z: number, axis: number, size: number): number[] | null => {
+    const key: number = 3 * (code(x, y, z) * 64 + Math.log2(size)) + axis;
+    const known: number[] | null | undefined = crossings.get(key);
+    if (known !== undefined) return known;
+    const start: number = height(x, y, z, size);
+    const end: number = height(x + (axis === 0 ? size : 0), y + (axis === 1 ? size : 0), z + (axis === 2 ? size : 0), size);
+    let result: number[] | null = null;
+    if (start < 0 !== end < 0) {
+      const p: number[] = [x, y, z];
+      let [low, high, below, above] = [0, 1, start, end];
+      let reading: ILoftComposition.IReading | null = null;
+      for (let step = 0; step < 2; ++step) {
+        const share: number = Number.isFinite(above - below) ? Math.min(0.95, Math.max(0.05, below / (below - above))) : 0.5;
+        const at: number = low + share * (high - low);
+        p[axis] = [x, y, z][axis]! + at * size;
+        reading = read(p[0]!, p[1]!, p[2]!, 2 * size * unit);
+        if (!reading) break;
+        if (reading.distance < 0 === start < 0) [low, below] = [at, reading.distance];
+        else [high, above] = [at, reading.distance];
+      }
+      if (reading) {
+        const n: number[] = slope(reading);
+        let finest: number = Infinity;
+        for (const { part, weight } of reading.parts)
+          if (Math.abs(weight) > 0.02) finest = Math.min(finest, part.solid.detail);
+        // The last reading moves the crossing plane the rest of the way.
+        result = [...p.map((v, a) => v - reading.distance / unit * n[a]!), ...n, finest];
+      } else result = [...p, 0, 0, 0, Infinity];
+    }
+    crossings.set(key, result);
+    return result;
+  };
+
+  const divided: Map<number, Set<number>> = new Map();
+  const leaves: Map<number, Map<number, [number, number, number]>> = new Map();
+  (function divide(x: number, y: number, z: number, size: number): void {
+    // Half the diagonal and a little for the rise of curved triangles.
+    const reach: number = size * unit;
+    const centre: ILoftComposition.IReading | null = read(x + size / 2, y + size / 2, z + size / 2, reach);
+    if (!centre || Math.abs(centre.distance) > reach) return;
+    // Cells shrink to the finest detail where the surface turns inside them.
+    let finest: number = Infinity;
+    for (const { part, weight } of centre.parts)
+      if (Math.abs(weight) > 0.02) finest = Math.min(finest, part.solid.detail);
+    let split: boolean = size * unit > 4.01 * finest;
+    if (!split && size > 1) {
+      const facing: number[] = slope(centre);
+      for (let axis = 0; axis < 3 && !split; ++axis)
+        for (let k = 0; k < 4 && !split; ++k) {
+          const from: number[] = [x, y, z];
+          from[(axis + 1) % 3]! += k & 1 ? size : 0;
+          from[(axis + 2) % 3]! += k & 2 ? size : 0;
+          const mark: number[] | null = crossing(from[0]!, from[1]!, from[2]!, axis, size);
+          if (!mark) continue;
+          split = facing[0]! * mark[3]! + facing[1]! * mark[4]! + facing[2]! * mark[5]! < 0.985
+            && size * unit > 1.01 * Math.min(finest, mark[6]!);
+        }
+    }
+    if (split) {
+      const half: number = size / 2;
+      (divided.get(size) ?? divided.set(size, new Set()).get(size)!).add(code(x, y, z));
+      for (let k = 0; k < 8; ++k)
+        divide(x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half);
+      return;
+    }
+    (leaves.get(size) ?? leaves.set(size, new Map()).get(size)!).set(code(x, y, z), [x, y, z]);
+  })(0, 0, 0, span);
+  const sizes: number[] = [...leaves.keys()].sort((a, b) => a - b);
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const owners: number[] = [];
+  const charts: number[] = [];
+  const indices: number[] = [];
+  const made: Map<string, number> = new Map();
+  const vertex = (x: number, y: number, z: number, size: number): number => {
+    const key: string = `${size}:${code(x, y, z)}`;
+    const known: number | undefined = made.get(key);
+    if (known !== undefined) return known;
+    const marks: number[][] = [];
+    for (let axis = 0; axis < 3; ++axis)
+      for (let k = 0; k < 4; ++k) {
+        const from: number[] = [x, y, z];
+        from[(axis + 1) % 3]! += k & 1 ? size : 0;
+        from[(axis + 2) % 3]! += k & 2 ? size : 0;
+        const mark: number[] | null = crossing(from[0]!, from[1]!, from[2]!, axis, size);
+        if (mark) marks.push(mark);
+      }
+    const inner: number[] = settle(marks, [x, y, z], size);
+    const p: number[] = inner.map((v, a) => origin[a]! + unit * v);
+    // The surface crosses the cell, so it is never farther than two sizes.
+    const reach: number = 2 * size * unit;
+    let reading: ILoftComposition.IReading = readLoftComposition(tree, p[0]!, p[1]!, p[2]!, reach)!;
+    let normal: number[] = slope(reading);
+    for (let a = 0; a < 3; ++a) p[a]! -= reading.distance * normal[a]!;
+    reading = readLoftComposition(tree, p[0]!, p[1]!, p[2]!, reach)!;
+    normal = slope(reading);
+    const main = reading.parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
+    const chart: number[] = [0, 0];
+    const { vertices, shares } = main.reading;
+    for (let i = 0; i < 3; ++i) {
+      chart[0]! += shares[i]! * main.part.solid.charts[2 * vertices[i]!]!;
+      // Shares around the part count from the triangle's largest corner.
+      const base: number = main.part.solid.charts[2 * vertices[0]! + 1]!;
+      const turn: number = main.part.solid.charts[2 * vertices[i]! + 1]! - base;
+      chart[1]! += shares[i]! * (base + turn - Math.round(turn));
+    }
+    const id: number = positions.length / 3;
+    positions.push(...p);
+    normals.push(...normal);
+    owners.push(names.indexOf(main.part.name));
+    charts.push(...chart);
+    made.set(key, id);
+    return id;
+  };
+
+  const seen: Set<string> = new Set();
+  const twice = (v: number, size: number): number => Math.floor(v / size) * size;
+  for (const size of sizes)
+    for (const [x, y, z] of leaves.get(size)!.values())
+      for (let axis = 0; axis < 3; ++axis)
+        for (let k = 0; k < 4; ++k) {
+          const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];
+          const from: number[] = [x, y, z];
+          from[b]! += k & 1 ? size : 0;
+          from[c]! += k & 2 ? size : 0;
+          const to: number[] = [...from];
+          to[axis]! += size;
+          const start: boolean = height(from[0]!, from[1]!, from[2]!, size) < 0;
+          if (start === height(to[0]!, to[1]!, to[2]!, size) < 0) continue;
+          const key: string = `${axis}:${code(from[0]!, from[1]!, from[2]!)}`;
+          if (seen.has(key)) continue;
+          const around: [number, number, number, number][] = [];
+          let whole: boolean = true;
+          for (const [sb, sc] of [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]] as const) {
+            const probe: number[] = [...from];
+            probe[axis]! += size / 2;
+            probe[b]! += sb;
+            probe[c]! += sc;
+            for (const other of sizes) {
+              if (other < size) continue;
+              const cell: number[] = probe.map((v) => twice(v, other));
+              const place: number = code(cell[0]!, cell[1]!, cell[2]!);
+              // Smaller cells beside it carry this edge in halves.
+              if (other === size && divided.get(size)?.has(place)) whole = false;
+              if (!leaves.get(other)!.has(place)) continue;
+              around.push([cell[0]!, cell[1]!, cell[2]!, other]);
+              break;
+            }
+          }
+          if (!whole) continue;
+          seen.add(key);
+          const ids: number[] = [...new Set(around.map((cell) => vertex(...cell)))];
+          if (!start) ids.reverse();
+          for (let i = 2; i < ids.length; ++i) indices.push(ids[0]!, ids[i - 1]!, ids[i]!);
+        }
+  return {
+    positions: Float64Array.from(positions), normals: Float64Array.from(normals),
+    indices: Uint32Array.from(indices), owners: Int32Array.from(owners),
+    charts: Float64Array.from(charts), parts: names,
+  };
+}
+
+/** Point of a cell closest to all tangent planes at its crossings. */
+function settle(marks: number[][], corner: number[], size: number): number[] {
+  if (!marks.length) return corner.map((v) => v + size / 2);
+  const mean: number[] = [0, 1, 2].map((a) => marks.reduce((s, m) => s + m[a]!, 0) / marks.length);
+  // Weak springs to the mean hold directions that no plane decides.
+  const spring: number = 0.05 * marks.length;
+  let [xx, xy, xz, yy, yz, zz, bx, by, bz] = [spring, 0, 0, spring, 0, spring, 0, 0, 0];
+  for (const [px, py, pz, nx, ny, nz] of marks as [number, number, number, number, number, number][]) {
+    const d: number = nx * (px - mean[0]!) + ny * (py - mean[1]!) + nz * (pz - mean[2]!);
+    xx += nx * nx;
+    xy += nx * ny;
+    xz += nx * nz;
+    yy += ny * ny;
+    yz += ny * nz;
+    zz += nz * nz;
+    bx += d * nx;
+    by += d * ny;
+    bz += d * nz;
+  }
+  const [ca, cb, cc]: number[] = [yy * zz - yz * yz, xz * yz - xy * zz, xy * yz - xz * yy];
+  const size3: number = xx * ca! + xy * cb! + xz * cc!;
+  const moved: number[] = [
+    (ca! * bx + cb! * by + cc! * bz) / size3,
+    (cb! * bx + (xx * zz - xz * xz) * by + (xy * xz - xx * yz) * bz) / size3,
+    (cc! * bx + (xy * xz - xx * yz) * by + (xx * yy - xy * xy) * bz) / size3,
+  ];
+  return moved.map((v, a) => Math.min(corner[a]! + size, Math.max(corner[a]!, mean[a]! + v)));
+}
+
+function slope(reading: ILoftComposition.IReading): number[] {
+  const n: number[] = [0, 0, 0];
+  for (const { weight, reading: { normal } } of reading.parts)
+    for (let a = 0; a < 3; ++a) n[a]! += weight * normal[a]!;
+  const size: number = Math.hypot(...n) || 1;
+  return n.map((x) => x / size);
+}

@@ -1,3 +1,4 @@
+export * from "./AutoMovieGeometryLoftAssembly";
 export * from "./AutoMovieGeometrySolidBlend";
 export * from "./AutoMovieGeometrySolidBlendChain";
 export * from "./AutoMovieGeometrySolidBody";
