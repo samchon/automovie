@@ -230,20 +230,22 @@ function stepParams(
     direction === "forward" || direction === "left" ? 1 : -1;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   const footfalls: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
-  let prev: string = "start";
   for (let i: number = 0; i < steps; i++) {
     const dist: number = sign * length * (i + 1);
-    const mid: string = `lead${i + 1}`;
-    const land: string = i + 1 === steps ? "set" : `follow${i + 1}`;
+    // A phase name marks its opening: each foot leaves there and lands as the
+    // next phase opens.
+    const lead: string = `lead${i + 1}`;
+    const follow: string = `follow${i + 1}`;
+    const land: string = i + 1 === steps ? "set" : `lead${i + 2}`;
     phases.push(
-      { name: mid, length: 0.2, fixed: true, event: false },
-      { name: land, length: 0.2, fixed: true, event: i + 1 === steps },
+      { name: lead, length: 0.2, fixed: true, event: false },
+      { name: follow, length: 0.2, fixed: true, event: false },
     );
     footfalls.push(
       {
         side: first,
-        leave: prev,
-        time: mid,
+        leave: lead,
+        time: follow,
         point: "sole",
         target: {
           type: "proportional",
@@ -257,7 +259,7 @@ function stepParams(
       },
       {
         side: second,
-        leave: mid,
+        leave: follow,
         time: land,
         point: "sole",
         target: {
@@ -271,10 +273,9 @@ function stepParams(
         },
       },
     );
-    prev = land;
   }
   return {
-    timing: { phases },
+    timing: { phases, names: { end: "set" } },
     feet: { steps: footfalls, lift: 0.05 },
     lead: "left",
     gloves: GLOVES[style],
