@@ -1,8 +1,7 @@
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
 import type { ISolveScratch } from "./ISolveScratch";
+import { TENSION_CUBIC_BELOW } from "./TENSION_CUBIC_BELOW";
 import { eliminateTensionSystem } from "./eliminateTensionSystem";
-import { tensionAcrossCoefficient } from "./tensionAcrossCoefficient";
-import { tensionOwnCoefficient } from "./tensionOwnCoefficient";
 
 /**
  * Solve the knots' second derivatives at one tension.
@@ -25,17 +24,28 @@ export function solveTensionSecondDerivatives(
   // knot i's row joins segments i - 1 and i
   const first: number = period === 0 ? 1 : 0;
   const count: number = period === 0 ? n - 2 : n;
+  const isCubic: boolean = tension < TENSION_CUBIC_BELOW;
+  const t2: number = tension * tension;
+  const tSinh: number = isCubic ? 0 : tension * Math.sinh(tension);
+  const ownFactor: number = isCubic
+    ? 0
+    : Math.cosh(tension) / tSinh - 1 / t2;
+  const acrossFactor: number = isCubic ? 0 : 1 / t2 - 1 / tSinh;
   for (let r: number = 0; r < count; ++r) {
     const i: number = first + r;
     const before: number = (i + segments - 1) % segments;
     const after: number = i % segments;
     const hb: number = periodicWidth(xs, n, period, before);
     const ha: number = periodicWidth(xs, n, period, after);
-    scratch[r] = tensionAcrossCoefficient(hb, tension);
-    scratch[n +
-      r] =
-      tensionOwnCoefficient(hb, tension) + tensionOwnCoefficient(ha, tension);
-    scratch[2 * n + r] = tensionAcrossCoefficient(ha, tension);
+    if (isCubic) {
+      scratch[r] = hb / 6;
+      scratch[n + r] = hb / 3 + ha / 3;
+      scratch[2 * n + r] = ha / 6;
+    } else {
+      scratch[r] = hb * acrossFactor;
+      scratch[n + r] = hb * ownFactor + ha * ownFactor;
+      scratch[2 * n + r] = ha * acrossFactor;
+    }
     scratch[3 * n + r] =
       (ys[(after + 1) % n]! - ys[after]!) / ha -
       (ys[(before + 1) % n]! - ys[before]!) / hb;
