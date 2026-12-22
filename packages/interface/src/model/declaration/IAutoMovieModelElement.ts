@@ -33,6 +33,24 @@ export interface IAutoMovieModelElement {
   drawn?: true;
 
   /**
+   * Gives the part a place and a size for others to be measured from, and keeps
+   * it out of the compiled model: nothing draws, weighs or collides with it, and
+   * no joint, site or line may be on it. It states no mass.
+   *
+   * An `assembly` of this kind fits a model to the one it is used with. A
+   * wrench places the wheel whose bolt it turns, mating their sites by a
+   * connection, and ends its bar a hand's width off that wheel's tyre.
+   *
+   * @example
+   *   // The wheel sits on the bolt this wrench holds, and is not part of the wrench.
+   *   parts: [{ id: "wheel", envelope: true, shape: { type: "assembly", model: wheel } }],
+   *   connections: [
+   *     { parent: { part: null }, child: { part: "wheel", contact: "bolt" } },
+   *   ],
+   */
+  envelope?: true;
+
+  /**
    * Flat sRGB swatch; a mid grey when absent.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$

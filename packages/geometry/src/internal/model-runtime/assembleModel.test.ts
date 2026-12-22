@@ -416,6 +416,52 @@ test("an assembly moves its joints, collision and measured mass without parsing 
   assert.ok(Math.abs(posed.value.affordances.find((a) => a.id === "edge")!.frame.translation.z + 2) < 1e-12);
 });
 
+test("a bar ends off the model it is used with, which the compiled bar does not contain", (): void => {
+  const reference = { type: "reference", target: "model",
+    location: { file: "assembleModel.test.ts", line: 1, column: 1 } } as const;
+  const wheel = compile({ ...panel, id: "wheel", joints: [],
+    parts: [{ id: "tyre", shape: { type: "cylinder", height: 0.2, radius: 0.3 } }],
+    connections: [{ parent: { part: null }, child: { part: "tyre", align: { y: "min" } } }],
+    sites: [{ id: "bolt", kind: "socket", at: { part: null, offset: { y: 0.05, z: 0.1 } } }],
+  });
+  const tool: IModelInput = {
+    ...panel, id: "tool", stands: true, joints: [], sites: [], assemblies: { 0: wheel },
+    parts: [
+      { id: "wheel", envelope: true, shape: { type: "assembly", model: { ...reference, id: "wheel" } } },
+      { id: "bar", shape: { type: "strut", radius: 0.01, from: { part: null }, to: { part: null, cast: {
+        from: { part: null }, stop: { plane: { part: { path: ["wheel", "tyre"] }, align: { y: "max" }, offset: { y: 0.045 } } },
+      } } } },
+    ],
+    connections: [{ parent: { part: null }, child: { part: "wheel", contact: "bolt" } }],
+    physics: { material: "steel", mass: 1.5 },
+  };
+  const record = compile(tool);
+  assert.deepEqual(record.model.parts.map((part) => part.name), ["bar"]);
+  assert.deepEqual(record.features.map(({ source }) => source.path), [["bar"]]);
+  assert.equal(record.model.properties?.mass, 1.5);
+  assert.deepEqual(Object.keys(record.solids), ["bar"]);
+  const bar = record.model.parts[0]!;
+  assert.ok(bar.geometry.type === "primitive" && "height" in bar.geometry.shape);
+  // The tyre's face is 0.15 m from the bolt, and the bar goes 45 mm past it.
+  assert.ok(nclose(bar.geometry.shape.height, 0.195, 1e-12));
+  // The model stands on its own lowest point, not on the wheel's.
+  assert.ok(nclose(bar.transform!.translation.y, 0.0975, 1e-12));
+
+  // An opposed mate turns the other model over about the contact.
+  const opposed = compile({ ...tool, stands: false, connections: [{
+    parent: { part: null, turn: { x: 180 } }, child: { part: "wheel", contact: "bolt" },
+  }], parts: [tool.parts[0]!, { id: "bar", shape: { type: "strut", radius: 0.01, from: { part: null },
+    to: { part: { path: ["wheel", "tyre"] }, align: { y: "min" } } } }] });
+  const end = opposed.model.parts[0]!;
+  assert.ok(end.geometry.type === "primitive" && "height" in end.geometry.shape);
+  assert.ok(nclose(end.geometry.shape.height, Math.hypot(0.05, 0.1), 1e-12));
+  assert.ok(nclose(end.transform!.translation.y, 0.025, 1e-12) && nclose(end.transform!.translation.z, 0.05, 1e-12));
+
+  assert.throws(() => compile({ ...tool, parts: [{ ...tool.parts[0]!, mass: 1 }, tool.parts[1]!] }));
+  assert.throws(() => compile({ ...tool, connections: [{ parent: { part: null }, child: { part: "wheel", contact: "nut" } }] }));
+  assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "crank", at: { part: null }, carries: ["wheel"] }] }));
+});
+
 test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
   const against = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
   const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",

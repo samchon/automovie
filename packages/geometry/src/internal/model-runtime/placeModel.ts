@@ -55,6 +55,11 @@ export function placeModel(
     }
     indices.set(element.id, index);
     elements.set(element.id, element);
+    if (!element.envelope) continue;
+    if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined ||
+      (element.shape.type === "strut" && typeof element.shape.radius === "object"))
+      issues.fail("model.assembly", "unsupported", ["parts", index], "An envelope is measured from and weighs nothing.",
+        element.id);
   }
   for (const [i, link] of input.connections.entries()) {
     const name: string = modelPartName(link.child.part)!;
@@ -94,7 +99,7 @@ export function placeModel(
   for (const name of elements.keys()) {
     try {
       const result: IModelPlacement = placed.get(name) ?? place(name);
-      if (result.forms.length) ordered.set(name, result);
+      if (result.forms.length && !result.element.envelope) ordered.set(name, result);
     } catch (error) {
       issues.collect(error, "model.assembly", ["parts", indices.get(name)!]);
     }
@@ -109,6 +114,11 @@ export function placeModel(
     }
   }
   if (issues.errors.length) throw issues;
+  // An envelope has placed the parts measured from it, and the compiled model has none.
+  const compiled: IModelInput = {
+    ...input, parts: input.parts.filter((part) => !part.envelope),
+    partIndices: input.parts.flatMap((part, i) => part.envelope ? [] : [input.partIndices?.[i] ?? i]),
+  };
   const mount = input.mount;
   if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = input.origin ? anchor(input.origin).translation : { x: 0, y: 0, z: 0 };
@@ -120,16 +130,19 @@ export function placeModel(
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, { ...item, frame: compose(transform, item.frame) });
-    return { input, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
+    return { input: compiled, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
   }
-  return { input, placed: ordered, anchor };
+  return { input: compiled, placed: ordered, anchor };
 
   function anchor(a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void): IAutoMovieTransform {
-    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values(), copy, measure);
+    return modelAnchor(a, place, contact,
+      (): Iterable<IModelPlacement> => [...placed.values()].filter(({ element }) => !element.envelope), copy, measure);
   }
 
-  function contact(name: string): IAutoMovieTransform {
+  function contact(name: string, within?: IModelPlacement): IAutoMovieTransform {
     const value = contacts.get(name);
+    const member = value ? undefined : within?.nested?.model.affordances.find((site) => site.id === name);
+    if (member) return compose(within!.frame, member.frame);
     if (!value || stack.has("contact:" + name)) throw new RangeError(`Missing or cyclic contact ${name}`);
     stack.add("contact:" + name);
     try {
@@ -210,7 +223,7 @@ export function placeModel(
       const { clear: _clear, ...bar } = shape;
       shape = bar;
     }
-    const forms: readonly IModelForm[] = nested ? nestedForms(nested) : build(shape, !!input.physics && !element.drawn, index);
+    const forms: readonly IModelForm[] = nested ? nestedForms(nested, element.envelope) : build(shape, !!input.physics && !element.drawn, index);
     const bend = bends.get(name);
     const item: IModelPlacement = {
       ...(bend && { bend: bendModel(bend, forms[0]!) }),

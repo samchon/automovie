@@ -33,7 +33,7 @@ export function prepareStrutMass(
     let left = input.physics.mass / (input.physics.pieces ?? 1);
     for (const id of after) {
       const element = elements.get(id);
-      if (!element || element.drawn) throw new RangeError(`No weighed material for ${id}`);
+      if (!element || element.drawn || element.envelope) throw new RangeError(`No weighed material for ${id}`);
       if (element.mass !== undefined) {
         left -= element.mass;
         continue;
