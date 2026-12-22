@@ -171,7 +171,7 @@ export function fitHumanBodyTemplate(
   let stages: number = 0;
   for (let scale: number = limit; ; scale /= 2) {
     const last: boolean = scale <= finest;
-    const pull: number = 1 / Math.max(scale, finest) ** 4;
+    const pull: number = 1 / AutoMovieGeometryMath.pow(Math.max(scale, finest), 4);
     const p: Float64Array = Float64Array.from(diagonal);
     edges.forEach((edge: IEdge, e: number): void => {
       edge.value = bending[e]!;
