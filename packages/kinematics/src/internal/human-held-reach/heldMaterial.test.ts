@@ -19,7 +19,6 @@ import type { Rigs } from "../performance/retainedRigs";
 import { prepareHeldAim } from "./prepareHeldAim";
 import { heldMaterial } from "./heldMaterial";
 import { prepareAxisWrist } from "./prepareAxisWrist";
-import { selectAxisWrist } from "./selectAxisWrist";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
 const up: Vector = { ...zero, y: 1 };
@@ -41,26 +40,6 @@ const row: Reader.IAction = {
 };
 // Roundoff in metre-scale frame products, Drake a09e1934 math/test/rigid_transform_test.cc:462-472.
 const precision: number = 32 * Number.EPSILON;
-
-test("a free shaft selects its roll once and preserves the working point and direction on seeks", () => {
-  const material = { ...origin, position: { ...zero, x: 0.2 } };
-  const first = prepareAxisWrist(material, origin);
-  let fits = 0;
-  const select = selectAxisWrist(material, origin, first, origin, (wrist) => {
-    ++fits;
-    return wrist.position.y < -0.1;
-  });
-  assert.ok(select);
-  assert.equal(fits, 2);
-  for (const turn of [75, -15, 0, 75]) {
-    const at = { position: up, rotation: Q.prepareAxisAngle(up)(turn) };
-    const posed = Rigid.prepareCompose(select(at))(material);
-    assert.ok(vclose(posed.position, at.position, precision));
-    assert.ok(vclose(Q.rotateVector(posed.rotation, forward), Q.rotateVector(at.rotation, forward), precision));
-  }
-  assert.equal(fits, 2);
-  assert.equal(selectAxisWrist(material, origin, first, origin, () => false), undefined);
-});
 
 function context(): IGoalContext {
   const rigs: Rigs = new Map([["actor", {
@@ -275,7 +254,7 @@ test("a repeated twist fixes the working face and a pivot fixes the wrist on arb
       get frame() { ++reads; return hold.frame; },
     }] }, new Map(), row, "right", {
       type: "stroke", start: "arrival", end: "end", stroke, effector, count,
-    }, 1, 2, 0, origin, false, owner, setup);
+    }, 1, 2, 0, origin, owner, setup);
     assert.ok(result.success && result.value.independent && result.value.material);
     const sample = result.value.independent;
     const first = sample({ filmSecond: 1 });

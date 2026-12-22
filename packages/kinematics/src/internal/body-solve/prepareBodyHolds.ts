@@ -14,6 +14,7 @@ import { bearsLoad } from "../human-action/bearsLoad";
 import type { IRig } from "../performance/retainedRigs";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { IBodyHold } from "./IBodyHold";
+import type { IBodyTerms } from "./IBodyTerms";
 
 /** The bone that carries each part, whether the contact fixes its attitude, and the limb it ends. */
 const PARTS: Readonly<Record<Reader.IContact["part"],
@@ -36,12 +37,15 @@ const PARTS: Readonly<Record<Reader.IContact["part"],
   head: ["head", false, null],
 };
 const ORIGIN: Vector = { x: 0, y: 0, z: 0 };
+/** A hold that gives in nothing and takes the whole limb. */
+const FIRM: IBodyTerms = { free: [], span: null };
 
 /**
  * Prepare the reading of what a body holds on to at an instant.
  *
- * A declared goal is held where it asks. A contact that bears the body and has
- * no goal of its own is held where the reference puts it.
+ * A declared goal is held where it asks. A place on the way to it is only passed
+ * near. A contact that bears the body and has no goal of its own is held where
+ * the reference puts it.
  */
 export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[], terminal: number) {
   const bearing: readonly Reader.IContact[] = contacts.filter((contact) => contact.start < contact.end && bearsLoad(contact));
@@ -63,6 +67,7 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
     subject: Reader.ISubject,
     instant: Reader.IInstant,
     loose: (limb: AutoMovieHumanLimb) => boolean,
+    terms: (limb: AutoMovieHumanLimb) => IBodyTerms | null,
   ): { holds: IBodyHold[]; loose: ReadonlySet<AutoMovieHumanLimb>; touches: Reader.IContact[] } {
     const world = Rigid.prepareCompose(subject.root);
     const frame = (bone: Bone): Frame => world(Rigid.bone(subject.bones![Index[bone]]!));
@@ -77,9 +82,12 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
         continue;
       }
       const exact: boolean = reach === "exact";
-      const wanted: Frame = exact ? requested : goal.actual;
-      holds.push({ bone: BODY_LIMBS[limb][2], local: ORIGIN, target: wanted.position,
-        attitude: orientationErrorDegrees === null ? null : wanted.rotation, exact, limb, goal });
+      const wanted: Frame = reach === "toward" ? goal.actual : requested;
+      const attitude: Frame["rotation"] | null = orientationErrorDegrees === null ? null : wanted.rotation;
+      const given: IBodyTerms = reach === "toward" ? FIRM : terms(limb) ?? FIRM;
+      holds.push({ bone: BODY_LIMBS[limb][2], local: ORIGIN, target: wanted.position, attitude, exact, limb, goal,
+        // What keeps no attitude has none to give.
+        terms: attitude ? given : { ...given, free: [] } });
     }
     const touches = touching(instant);
     const held = new Set<string>();
@@ -91,7 +99,7 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
         held.add(bone);
         if (limb) taken.add(limb);
         const { position, rotation } = frame(bone);
-        holds.push({ bone, local: ORIGIN, target: position, attitude: rotation, exact: true, limb, goal: null });
+        holds.push({ bone, local: ORIGIN, target: position, attitude: rotation, exact: true, limb, goal: null, terms: FIRM });
         continue;
       }
       const touch = place(contact);
@@ -100,7 +108,7 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
       if (held.has(key)) continue;
       held.add(key);
       holds.push({ ...touch, target: Rigid.preparePoint(frame(touch.bone))(touch.local),
-        attitude: null, exact: true, limb: null, goal: null });
+        attitude: null, exact: true, limb: null, goal: null, terms: FIRM });
     }
     return { holds, loose: free, touches };
   }

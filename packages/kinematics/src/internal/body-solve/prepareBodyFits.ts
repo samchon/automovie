@@ -11,6 +11,7 @@ import { limbFindings } from "../human-action/limbFindings";
 import { prepareAdditions } from "../human-layers/prepareAdditions";
 import type { Rigs } from "../performance/retainedRigs";
 import type { IBodyMaterial } from "./IBodyMaterial";
+import type { IBodyTerms } from "./IBodyTerms";
 import { prepareBodyFit } from "./prepareBodyFit";
 
 /**
@@ -43,6 +44,7 @@ export function prepareBodyFits(props: {
     const fit: ApplyGoals | undefined = fits.get(id);
     const contacts: Reader.IContact[] = props.contacts.filter(({ performer }) => performer === id);
     const loose = (limb: AutoMovieHumanLimb, instant: Reader.IInstant): boolean => fit?.loose?.(limb, instant) ?? false;
+    const terms = (limb: AutoMovieHumanLimb, instant: Reader.IInstant): IBodyTerms | null => fit?.terms?.(limb, instant) ?? null;
     const read = (instant: Reader.IInstant): Reader.ISubject | null => props.read(id, instant);
     const events: number[] = [
       ...fit?.times ?? [], ...contacts.flatMap(({ start, end }) => [start, end]),
@@ -51,7 +53,7 @@ export function prepareBodyFits(props: {
     const worn = layers.get(id);
     const added: prepareAdditions.IOutput | null = worn ? prepareAdditions({ ...worn, events, contacts, read }) : null;
     const move = rig?.human && rig.skeleton && rig.resolve ? prepareBodyFit({
-      rig, contacts, interval, events, added, loose, material: () => material(id), read,
+      rig, contacts, interval, events, added, loose, terms, material: () => material(id), read,
     }) : null;
     const apply = (instant: Reader.IInstant, owner: Reader.ISubject):
       IAutoMovieResult<Reader.ISubject, IAutoMovieCompilerFinding, Reader.ISubject> => {
@@ -68,7 +70,7 @@ export function prepareBodyFits(props: {
     };
     // Rates of the goals alone no longer bound a pose that the body moves.
     const times: readonly number[] | undefined = added ? [...fit?.times ?? [], ...added.times] : fit?.times;
-    result.set(id, Object.assign(apply, { times, loose: fit?.loose, check: fit?.check },
+    result.set(id, Object.assign(apply, { times, loose: fit?.loose, terms: fit?.terms, check: fit?.check },
       move ? {} : fit ? { windows: fit.windows, spans: fit.spans } : { windows: [], spans: [] }));
   }
   return result;

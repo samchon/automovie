@@ -9,6 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IBodyTerms } from "../body-solve/IBodyTerms";
+
 export interface IGoalTrack {
   /** The arm is free outside the stated contact spans. */
   readonly freeArm?: {
@@ -54,6 +56,8 @@ export interface IGoalTrack {
   readonly end: number;
   /** The performer before any goal, which a following grip reads its leading hand on. */
   base?(instant: Reader.IInstant): Reader.ISubject | undefined;
+  /** The terms on which the limb keeps its goal at an instant, for the whole body to choose within. */
+  terms?(instant: Reader.IInstant): IBodyTerms | null;
   /** Check material constraints after all simultaneous limb fits. */
   checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(

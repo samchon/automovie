@@ -19,6 +19,7 @@ import { addTurns } from "./addTurns";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { FootSole } from "./FootSole";
 import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodyTerms } from "./IBodyTerms";
 import type { prepareBody } from "./prepareBody";
 import { prepareBodyHolds } from "./prepareBodyHolds";
 import { supportEdges } from "./supportEdges";
@@ -46,8 +47,9 @@ export function prepareBodyDemand(props: {
     subject: Reader.ISubject,
     instant: Reader.IInstant,
     loose: (limb: AutoMovieHumanLimb) => boolean,
+    terms: (limb: AutoMovieHumanLimb) => IBodyTerms | null,
   ): IBodyDemand {
-    const { holds: held, loose: free, touches } = holds.read(subject, instant, loose);
+    const { holds: held, loose: free, touches } = holds.read(subject, instant, loose, terms);
     const world = Rigid.prepareCompose(subject.root);
     const at = (bone: Bone, local: Vector): Vector =>
       Rigid.preparePoint(world(Rigid.bone(subject.bones![Index[bone]]!)))(local);

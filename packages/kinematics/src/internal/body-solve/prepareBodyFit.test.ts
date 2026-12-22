@@ -12,6 +12,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone as Bone,
   IAutoMovieBone,
+  IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieJointPose,
   IAutoMovieModelProducts,
   IAutoMoviePerformanceReader as Reader,
@@ -28,6 +29,7 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import type { IRig } from "../performance/retainedRigs";
 import type { IBodyMaterial } from "./IBodyMaterial";
+import type { IBodyTerms } from "./IBodyTerms";
 import { prepareBodyFit } from "./prepareBodyFit";
 
 const link = (bone: Bone, parent: Bone | null, x: number, y: number, z: number): IAutoMovieBone => ({
@@ -79,10 +81,11 @@ const CONTACTS: readonly Reader.IContact[] = (["leftFoot", "rightFoot"] as const
 }));
 
 /** The left hand asked for a place, given in the frame of the feet, by the goal alone. */
-function asked(local: Vector, bend: Vector = { x: 0.5, y: 0.6, z: -0.2 }): Reader.ISubject {
+function asked(local: Vector, bend: Vector = { x: 0.5, y: 0.6, z: -0.2 },
+  goal: Partial<Pick<Goal, "reach" | "rotation">> = {}): Reader.ISubject {
   const bones = resolve(STAND);
   const fitted = prepareLimbFit(RIG, "leftArm", true)!(ROOT, STAND, bones, {
-    point: place(local), reach: "exact", bend: place(bend) }, "reach");
+    point: place(local), reach: "exact", bend: place(bend), ...goal }, "reach");
   assert.ok(fitted.success);
   return { id: "a", root: ROOT, placement: null, motion: { pose: fitted.value.pose, expression: null },
     bones: fitted.value.bones, limbs: [fitted.value.observation], polygon: null, clinical: null, frames: [],
@@ -100,10 +103,11 @@ function accompanied(local: Vector): Reader.ISubject {
 }
 const solveRead = (read: (instant: Reader.IInstant) => Reader.ISubject, options: {
   readonly events?: readonly number[]; readonly material?: IBodyMaterial | null; readonly loose?: AutoMovieHumanLimb;
-  readonly added?: prepareAdditions.IOutput } = {}) =>
+  readonly added?: prepareAdditions.IOutput; readonly terms?: IBodyTerms } = {}) =>
   prepareBodyFit({
     rig: RIG, contacts: CONTACTS, interval: { start: 0, end: 4 }, events: options.events ?? [1, 3],
     loose: (limb) => limb === options.loose, added: options.added ?? null,
+    terms: (limb) => limb === "leftArm" ? options.terms ?? null : null,
     material: () => options.material === undefined ? MATERIAL : options.material, read,
   });
 const solve = (read: (second: number) => Vector, material: IBodyMaterial | null = MATERIAL) =>
@@ -176,6 +180,61 @@ describe("prepareBodyFit", () => {
     const stated = asked(beyond), posed = move(stated, { filmSecond: 2 });
     assert.ok(posed.limbs[0]!.positionErrorMetres < stated.limbs[0]!.positionErrorMetres);
     assert.ok(posed.limbs.flatMap(limbFindings).length);
+  });
+
+  it("passes near a way to a hold, and keeps the hold itself", () => {
+    const beyond = asked({ x: 0.2, y: 1.2, z: 2.5 }, undefined, { reach: "along" });
+    assert.equal(solveRead(() => beyond), null);
+    assert.deepEqual(beyond.limbs.flatMap(limbFindings), []);
+    const at = (second: number): Vector => V.prepareLerp(near, far)(Math.min(1, Math.max(0, second - 1)));
+    const read = ({ filmSecond }: Reader.IInstant): Reader.ISubject =>
+      asked(at(filmSecond), undefined, { reach: filmSecond < 2 ? "along" : "exact" });
+    const move = solveRead(read, { events: [1, 2] })!;
+    for (const filmSecond of [0.5, 1.3, 1.7, 1.95, 2, 3]) {
+      const posed = move(read({ filmSecond }), { filmSecond });
+      assert.deepEqual(posed.limbs.flatMap(limbFindings), [], `${filmSecond}`);
+      const off: number = V.distance(world(posed, "leftHand").position, place(at(filmSecond)));
+      assert.ok(off < (filmSecond < 2 ? 0.03 : Film.FILM_REFINEMENT), `${filmSecond}: ${off}`);
+    }
+  });
+
+  it("turns a hand that may turn on its hold once, to where the arm holds it with ease", () => {
+    const rested = asked(near);
+    // The hand is asked half a turn about its palm from where the arm brings it.
+    const palm: Vector = { x: 0, y: 1, z: 0 };
+    const point: Vector = { x: 0.08, y: -0.02, z: 0 };
+    const hand: Frame = world(rested, "leftHand");
+    const rotation = Q.multiply(hand.rotation, Q.prepareAxisAngle(palm)(160));
+    const stated = asked(near, undefined, { rotation });
+    assert.ok(stated.limbs.flatMap(limbFindings).length);
+    const turned = (subject: Reader.ISubject): number =>
+      Q.angle(world(subject, "chest").rotation, world(stated, "chest").rotation) / Q.DEG2RAD;
+    const forced: number = turned(solveRead(() => stated)!(stated, { filmSecond: 1 }));
+    const move = solveRead(() => stated, { terms: { span: null, free: [{ id: "palm", share: 1, motions: [
+      { type: "turn", axis: palm, point, least: -180, most: 180 }] }] } })!;
+    const poses = [0, 1, 2.4].map((filmSecond) => world(move(stated, { filmSecond }), "leftHand"));
+    const held: Vector = Rigid.preparePoint({ position: hand.position, rotation })(point);
+    const normal: Vector = Q.rotateVector(rotation, palm);
+    for (const posed of poses) {
+      const off: number = V.distance(Rigid.preparePoint(posed)(point), held);
+      assert.ok(off <= Film.FILM_REFINEMENT, `The held point is ${off} m off.`);
+      assert.ok(V.dot(Q.rotateVector(posed.rotation, palm), normal) > Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD));
+      assert.ok(Q.angle(posed.rotation, poses[0]!.rotation) <= Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD);
+      assert.ok(Q.angle(posed.rotation, rotation) > 30 * Q.DEG2RAD);
+    }
+    const eased = move(stated, { filmSecond: 1 });
+    assert.deepEqual(eased.limbs.flatMap(limbFindings), []);
+    assert.ok(turned(eased) < forced / 2, `${turned(eased)}, ${forced}`);
+  });
+
+  it("brings the shoulder nearer where the arm is to stay bent", () => {
+    const stated = asked(near);
+    const long = (subject: Reader.ISubject): number =>
+      V.distance(world(subject, "leftHand").position, world(subject, "leftUpperArm").position);
+    const span: number = long(stated) - 0.05;
+    const posed = solveRead(() => stated, { terms: { span, free: [] } })!(stated, { filmSecond: 2 });
+    assert.ok(long(posed) <= span + Film.FILM_REFINEMENT, `${long(posed)}`);
+    assert.deepEqual(posed.limbs.flatMap(limbFindings), []);
   });
 
   it("keeps a goal that jumps on either side of its jump, with little of the jump in the trunk", () => {

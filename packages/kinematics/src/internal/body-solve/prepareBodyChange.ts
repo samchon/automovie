@@ -12,6 +12,7 @@ import type { IBodyGroup } from "./IBodyGroup";
 import type { IBodyRefusal } from "./IBodyRefusal";
 import type { IBodyMoment } from "./IBodyMoment";
 import { peakShare } from "./peakShare";
+import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { prepareJumpLink } from "./prepareJumpLink";
 
 /** The trials that one solve may spend. */
@@ -20,6 +21,11 @@ const BUDGET: number = 200;
 const MARGIN: number = 0.5;
 /** Seconds between two instants below which film shows nothing more. */
 const FINEST: number = 1 / (32 * FRAMES);
+/**
+ * What a hold's free choice costs beside the change of a joint. The choice moves
+ * no body, so it only decides between bodies that are as good.
+ */
+const CHOICE: number = 1e-6;
 
 /** A time at which the change is solved, and where a jump begins a new piece of it. */
 interface IKey {
@@ -58,6 +64,10 @@ interface IChecked {
  * right-hand side, Optimization 60, 2011). How much more only decides how many
  * keys it takes. The limit itself is checked on the curve, at every instant.
  *
+ * What a hold leaves free has one value for the whole performance, so it is one
+ * more block that the rows of every key with such a hold share.
+ *
+ * @param props.freedoms What the holds leave free. It keeps the values found last.
  * @param props.moments The first instants to keep, increasing in time, the left
  *   limit of a time before the right one.
  * @param props.between Read an instant between two of them, null where the
@@ -70,11 +80,12 @@ interface IChecked {
 export function prepareBodyChange(props: {
   readonly body: Solve.IArticulatedBody;
   readonly stride: number;
+  readonly freedoms: ReturnType<typeof prepareBodyFreedoms>;
   readonly moments: readonly IBodyMoment[];
   readonly broken: boolean;
   between(time: number): IBodyMoment | null;
 }): { readonly curve: BodyCurve; readonly refusal: IBodyRefusal | null } | null {
-  const { body, stride, moments, broken, between } = props;
+  const { body, stride, freedoms, moments, broken, between } = props;
   const { count } = body;
   const change: Float64Array = new Float64Array(count);
   const rate: Float64Array = new Float64Array(count);
@@ -88,18 +99,21 @@ export function prepareBodyChange(props: {
     rate.fill(0);
   };
   if (!broken && !passed()) return null;
+  freedoms.start();
   for (;;) {
     const keys: IKey[] = [...keyed].sort((a, b) => a - b).flatMap((time): IKey[] => {
       const jump = jumps.get(time);
       return jump ? [{ time, jump: null }, { time, jump }] : [{ time, jump: null }];
     });
-    const start: Float64Array = new Float64Array(keys.length * count);
+    const start: Float64Array = new Float64Array(keys.length * count + freedoms.count);
     for (const [k, { time, jump }] of keys.entries()) {
       curve(time, !jump, change, rate);
       start.set(change, k * count);
     }
+    start.set(freedoms.values, keys.length * count);
     const { point, refusal } = solve(keys, start);
     curve = connect(keys, point);
+    freedoms.take(point, keys.length * count);
     if (refusal) return { curve, refusal };
     // Parts that a solve pushed together are watched by the next one.
     let touched: boolean = false;
@@ -189,7 +203,7 @@ export function prepareBodyChange(props: {
       const block: number | undefined = (moment.left ? lefts : rights).get(moment.time);
       if (block === undefined) return [];
       const { time } = moment;
-      const { group, read, slope, name, apart, capture } = moment.rows;
+      const { group, gives, read, slope, name, apart, capture } = moment.rows;
       const at: number = block * count;
       read(start, at);
       apart.approach();
@@ -200,7 +214,7 @@ export function prepareBodyChange(props: {
       const kept = capture?.rows({ at, before: before * count, after: after * count,
         seconds: keys[after]!.time - keys[before]!.time });
       return [
-        { blocks: [block], group, time, name, read: (point) => read(point, at), slope },
+        { blocks: gives ? [block, keys.length] : [block], group, time, name, read: (point) => read(point, at), slope },
         { blocks: [block], time, ...clear },
         ...kept ? [{ ...kept, time, name: () => "balance" }] : [],
       ];
@@ -216,9 +230,13 @@ export function prepareBodyChange(props: {
       return { blocks: [k, k + 1], group, time, slope, read: (point) => read(point, k * count, (k + 1) * count),
         name: (row) => `${body.variables[row % count]!.bone ?? "root"}.jump` };
     });
-    const all: readonly IBodyGroup[] = [...rows, ...links];
+    // The rows of the holds read what this group takes over, so it comes first.
+    const free: IBodyGroup[] = freedoms.count
+      ? [{ ...freedoms.rows(keys.length * count), blocks: [keys.length], time: keys[0]!.time }] : [];
+    const all: readonly IBodyGroup[] = [...free, ...rows, ...links];
     const problem: Solve.IConstrainedProblem = {
-      sizes: keys.map(() => count), weights: reach.map((value) => value / most),
+      sizes: [...keys.map(() => count), ...free.map(() => freedoms.count)],
+      weights: [...reach.map((value) => value / most), ...free.map(() => CHOICE)],
       groups: all.map(({ group, blocks }) => ({ ...group, blocks })),
       read(point) {
         for (const { read } of all) read(point);

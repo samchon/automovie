@@ -6,6 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IBodyTerms } from "./IBodyTerms";
+
 /** A place, and possibly an attitude, that a bone keeps in the world while the body gives way. */
 export interface IBodyHold {
   readonly bone: AutoMovieHumanoidBone;
@@ -21,4 +23,5 @@ export interface IBodyHold {
   readonly limb: AutoMovieHumanLimb | null;
   /** The declared goal behind the hold, null for a contact without one. */
   readonly goal: Reader.ILimb | null;
+  readonly terms: IBodyTerms;
 }

@@ -19,6 +19,7 @@ import type { IRig } from "../performance/retainedRigs";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { prepareBody } from "./prepareBody";
+import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { turnRate } from "./turnRate";
 
 /**
@@ -36,8 +37,10 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
   /**
    * Measure a limb where its joints put it. A limb that travels in joint angles
    * has no place to keep, so it is asked to be where it is.
+   *
+   * @param chosen The frame that the solve chose for a hold that gives, else null.
    */
-  function observe(goal: Reader.ILimb, travels: boolean, root: Frame,
+  function observe(goal: Reader.ILimb, chosen: Frame | null, travels: boolean, root: Frame,
     joints: ReadonlyMap<Bone, IAutoMovieJointPose>, bones: Bones): Reader.ILimb {
     const { limb } = goal;
     const [, lower, end] = BODY_LIMBS[limb];
@@ -52,20 +55,27 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
           return { requested: reached, actual: reached, errorMetres: 0, boundMetres };
         }) };
     }
-    const { requested } = goal;
-    const local = Rigid.prepareLocalPoint(requested), at = Rigid.preparePoint(actual);
+    const requested: Frame = chosen ?? goal.requested;
+    const local = Rigid.prepareLocalPoint(goal.requested), at = Rigid.preparePoint(actual);
+    const asked = Rigid.preparePoint(requested);
     const turned: boolean = goal.orientationErrorDegrees !== null;
     return { ...goal, actual, limits: tools.limits(limb, joints),
       twist: turned ? joints.get(lower)?.twist ?? 0 : null,
       requested: turned ? requested : { ...requested, rotation: actual.rotation },
       positionErrorMetres: V.distance(actual.position, requested.position),
       orientationErrorDegrees: turned ? Q.angle(actual.rotation, requested.rotation) / Q.DEG2RAD : null,
-      contacts: goal.contacts.map(({ requested, boundMetres }) => {
-        const reached: Vector = at(local(requested));
-        return { requested, actual: reached, errorMetres: V.distance(requested, reached), boundMetres };
+      contacts: goal.contacts.map((contact) => {
+        const point: Vector = local(contact.requested), reached: Vector = at(point);
+        const wanted: Vector = chosen ? asked(point) : contact.requested;
+        return { requested: wanted, actual: reached, errorMetres: V.distance(wanted, reached), boundMetres: contact.boundMetres };
       }) };
   }
-  return function move(subject: Reader.ISubject, demand: IBodyDemand, change: Float64Array, rate: Float64Array): Reader.ISubject {
+  return function move(subject: Reader.ISubject, demand: IBodyDemand, freedoms: ReturnType<typeof prepareBodyFreedoms>,
+    change: Float64Array, rate: Float64Array): Reader.ISubject {
+    /** The frame that a limb with a free hold was given. */
+    const chosen = new Map(demand.holds.flatMap(({ limb, target, attitude, terms: { free } }) =>
+      limb && attitude && free.length
+        ? [[limb, freedoms.place({ position: target, rotation: attitude }, free).frame] as const] : []));
     const base: IAutoMoviePose = subject.motion!.pose;
     pose.refer(demand.root, demand.joints);
     pose.move(change, 0);
@@ -78,7 +88,7 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
     const bones: Bones = resolve(shown);
     return {
       ...subject, root, bones,
-      limbs: subject.limbs.map((goal) => observe(goal, demand.loose.has(goal.limb), root, moved, bones)),
+      limbs: subject.limbs.map((goal) => observe(goal, chosen.get(goal.limb) ?? null, demand.loose.has(goal.limb), root, moved, bones)),
       motion: { pose: shown, expression: subject.motion!.expression },
       ...rates(subject, root, change, rate),
     };

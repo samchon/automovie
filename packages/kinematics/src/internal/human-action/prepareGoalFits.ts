@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IBodyTerms } from "../body-solve/IBodyTerms";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
@@ -196,6 +197,9 @@ export function prepareGoalFits(
       loose: (limb: AutoMovieHumanLimb, instant: Reader.IInstant): boolean =>
         activeOf(indices.get(limb) ?? [], instant.filmSecond, leftOf(instant))
           .some((index) => !!travelling(index, instant.filmSecond)),
+      terms: (limb: AutoMovieHumanLimb, instant: Reader.IInstant): IBodyTerms | null =>
+        activeOf(indices.get(limb) ?? [], instant.filmSecond, leftOf(instant))
+          .map((index) => tracks[index]!.terms?.(instant) ?? null).find((terms) => terms) ?? null,
       ...(tracks.some((track) => track.checkFit) ? {
         check: (instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] =>
           [...indices.values()].flatMap((list) => activeOf(list, instant.filmSecond, leftOf(instant)))

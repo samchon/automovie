@@ -142,6 +142,10 @@ export function prepareGripDrive(
     // between the two driven endpoints would bend the straight stroke.
     return { success: true, value: { arm: { ...arm.value, freeArm: {
       arrival: close, release: open, base: (instant) => context.base(performer, instant),
+    }, at(instant, owner) {
+      const goal = arm.value.at(instant, owner);
+      return goal.success && goal.value && close <= instant.filmSecond && instant.filmSecond <= open
+        ? { success: true, value: { ...goal.value, reach: "exact" } } : goal;
     } }, contacts: [] } };
   }
   if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))

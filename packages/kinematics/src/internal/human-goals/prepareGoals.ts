@@ -25,7 +25,6 @@ import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareDrawAcross } from "./prepareDrawAcross";
 import { prepareLinkedWalk } from "./prepareLinkedWalk";
-import { prepareCollarReach } from "./prepareCollarReach";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareBracedMeeting } from "./prepareBracedMeeting";
 import { preparePartnerGrip } from "./preparePartnerGrip";
@@ -166,33 +165,7 @@ export function prepareGoals(
     if (track.value.held !== undefined) carried.set(key, track.value);
     else carried.delete(key);
     contacts.push(...track.value.contacts);
-    let handled = false;
-    const ownSiteTarget = first?.type === "goal" && first.goal.target.type === "site" &&
-      (!first.goal.target.entity || first.goal.target.entity === row.performer)
-      ? first.goal.target : undefined;
-    if (first?.type === "goal" && part.props.stages.length === 1 && !repeat &&
-        first.goal.effector.type === "hand" && !part.props.elbow && track.value.held === undefined &&
-        (first.goal.track !== "live" || ownSiteTarget !== undefined)) {
-      const arrival = row.instants.find((item) => item.name === first.start)?.filmSecond;
-      const release = row.instants.find((item) => item.name === first.end)?.filmSecond;
-      const rig = rigs.get(row.performer);
-      const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, track.value.limb) : null;
-      const actor = arrival !== undefined ? activeContext.base(row.performer, { filmSecond: arrival }) : undefined;
-      const goal = arrival !== undefined && actor ? track.value.at({ filmSecond: arrival }, actor) : undefined;
-      const pose = actor?.motion?.pose ?? (rig?.skeleton ? { skeleton: rig.skeleton.id, root: null, joints: [] } : undefined);
-      const needsCollar = fit && actor?.bones && pose && goal?.success && goal.value
-        ? !fit(actor.root, goal.value.fitted?.pose ?? pose, goal.value.fitted?.bones ?? actor.bones, goal.value, row.action).success
-        : false;
-      const ownContactBone = ownSiteTarget && rig ? rig.sites.get(ownSiteTarget.site)?.bone : undefined;
-      if (needsCollar && arrival !== undefined && release !== undefined &&
-          track.value.start < arrival && arrival <= release && release < track.value.end) {
-        const assisted = prepareCollarReach(activeContext, track.value, part.props.side, arrival, release, ownContactBone);
-        if (!assisted.success) return assisted;
-        arms.push(assisted.value);
-        handled = true;
-      }
-    }
-    if (!handled && track.value.start <= track.value.end) {
+    if (track.value.start <= track.value.end) {
       // A throw targets the palm, but moves the held prop until release.
       // Only a release inside this same reach can claim the passive carry.
       const launch = track.value.held === undefined && parts.find((item) => {
@@ -394,7 +367,7 @@ export function prepareGoals(
           const fitKey = `${id}:${arm.limb}`;
           let fit = fits.get(fitKey);
           if (fit === undefined) {
-            fit = prepareLimbFit(rig, arm.limb);
+            fit = prepareLimbFit(rig, arm.limb, true);
             fits.set(fitKey, fit);
           }
           if (!fit) continue;
