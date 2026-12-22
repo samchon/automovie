@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanSecondary } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanSecondary";
 import { AutoMovieMotionHumanFacial as Facial } from "../../../templates/expression/expressive/AutoMovieMotionHumanFacial";
 import { actingCase, actingEvent, actingRests, actingShows } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -145,6 +146,12 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-exhaustion", Facial.exhaustion({ ...Facial.EXHAUSTION, nod: Facial.MICRO_NOD }), [
       actingShows("eyeDroopLeft", "peak", 0.4),
       actingShows("eyeBlinkLeft", "blink1Shut", 0.9),
+    ]),
+    // The same face while the chest still heaves after an effort.
+    actingCase("facial-exhaustion-breathing", Facial.exhaustion(Facial.EXHAUSTION), [
+      actingShows("eyeDroopLeft", "peak", 0.4),
+    ], [
+      AutoMovieMotionHumanSecondary.breath({ rate: 15, exertion: [{ start: 0, end: 4, level: 1, recovery: 4 }] }),
     ]),
     actingCase("facial-relief", Facial.relief(Facial.RELIEF), [
       actingShows("jawOpen", "exhale", 0.1),

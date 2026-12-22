@@ -18,6 +18,10 @@ export function oculomotorFeatures(): readonly IMotionFeatureCase[] {
       actingShows("eyeBlinkRight", "blink1Shut", 0.9),
       actingRests("eyeBlinkLeft", "end"),
     ]),
+    // A deliberate blink over eyes that blink and hold still on their own.
+    actingCase("oculomotor-blink-living", Eyes.blink(Eyes.BLINKS.natural), [
+      actingShows("eyeBlinkLeft", "blink1Shut", 0.9),
+    ], [{ type: "eyes", blinkRate: 15, fixationScan: "still" }]),
     actingCase("oculomotor-blink-slow", Eyes.blink(Eyes.BLINKS.slow), [
       actingShows("eyeBlinkLeft", "blink1Open", 0.9),
       actingRests("eyeBlinkLeft", "end"),

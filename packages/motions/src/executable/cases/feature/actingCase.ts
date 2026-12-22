@@ -16,16 +16,17 @@ export function actingCase(
   name: string,
   play: IAutoMovieMotionHumanPlay,
   promises: readonly IMotionFeaturePromise[],
+  layers?: IMotionFeatureCase.IPerformer["layers"],
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 22, column: 5 },
-    performers: [{ subject: "a", body: "m-average" }],
+    location: { file: FILE, line: 23, column: 5 },
+    performers: [{ subject: "a", body: "m-average", ...(layers === undefined ? {} : { layers }) }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "stand",
-      location: { file: FILE, line: 26, column: 7 },
+      location: { file: FILE, line: 27, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 30 }),
-    }).over({ id: "act", location: { file: FILE, line: 28, column: 25 }, ...play }),
+    }).over({ id: "act", location: { file: FILE, line: 29, column: 25 }, ...play }),
     promises,
   };
 }
