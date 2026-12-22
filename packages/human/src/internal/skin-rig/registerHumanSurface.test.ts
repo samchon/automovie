@@ -74,5 +74,12 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     assert.ok(Math.abs((Math.max(...height) + Math.min(...height)) / 2 - y / 1000) < 1e-9);
     assert.ok(Math.max(...eyePieces![i]!.positions.filter((_, k) => k % 3 === 0)) > z / 1000);
   }
+  // The teeth, the gums and the tongue lie behind the lips, in the surface's metres.
+  assert.equal(built.options.mouthPieces!.length, 5);
+  for (const { name, positions: places } of built.options.mouthPieces!)
+    for (let i = 0; i < places.length; i += 3) {
+      const [ahead, above] = [1000 * places[i]! - forward - 23, 1000 * places[i + 1]! - up + 65];
+      assert.ok(ahead < 4 && ahead > -110 && Math.abs(above) < 45, `${name}: ${ahead}, ${above} mm from the stomion`);
+    }
   assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0].map((value, i) => (i === 2 ? -0 : value)));
 });

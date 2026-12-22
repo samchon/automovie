@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
+import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
@@ -33,7 +34,7 @@ export function registerHumanSurface(input: {
   readonly sex: "female" | "male";
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw" | "mouthPieces">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
@@ -65,11 +66,13 @@ export function registerHumanSurface(input: {
     bind.flatMap(({ stations }) => stations).find((station) => station.joints.includes("jaw"));
   if (!jaw) throw new RangeError("Missing bind station: jaw");
   const { x, y, z } = jaw.position;
+  const face: ReturnType<typeof registerHumanSkinFace> =
+    registerHumanSkinFace(surface, preset, joints, [1000 * z, 1000 * y, -1000 * x], sex);
   return {
     skeleton, bind, mesh, frames,
     options: {
-      ...options, leftFrames, eyePieces, diagnostics: [],
-      ...registerHumanSkinFace(surface, preset, joints, [1000 * z, 1000 * y, -1000 * x], sex),
+      ...options, ...face, leftFrames, eyePieces, diagnostics: [],
+      mouthPieces: buildHumanMouthPieces(face.mouth),
     },
   };
 }
