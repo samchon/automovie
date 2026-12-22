@@ -37,6 +37,9 @@ export function strikePlan(
       "The reaching side disagrees with the limb.", path);
     if (drive.type !== "speed") return motionFailure("motion.strike", "service", drive.prop, "a stated contact speed",
       "The swing of the launch itself carries the hand at the speed of the thrown prop.", [...path, "drive"]);
+    if (part.props.impact !== undefined && part.props.impact !== 1)
+      return motionFailure("motion.strike", "service", part.props.impact, "a blow whose speed peaks at its contact",
+        "No law of the delivery peaks before the contact.", [...path, "impact"]);
     if (goal.approach || goal.setback !== undefined || goal.retreat !== undefined || goal.freedom)
       return motionFailure("motion.strike", "conflict", row.action, "a blow whose own line leads in and out",
         "The direction, the windup and the follow of the blow set how it comes and leaves.", [...path, "goal"]);

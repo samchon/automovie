@@ -285,6 +285,12 @@ export function prepareTrunk(
             !rig.skeleton || !rig.resolve)
           return fail("service", "The lean needs an additional goal, direction or lead solve.");
         const goal = p.within[0]!;
+        // The lean brings one point over another. It neither turns the point nor leads it in.
+        for (const field of ["offset", "align", "approach", "setback", "retreat", "freedom", "tolerance", "margin", "delay"] as const)
+          if (goal[field] !== undefined) return motionFailure("motion.trunk", "service", field,
+            "a goal of its effector and target alone", "No law of the lean reads this field.", ["within", 0, field]);
+        if (goal.track === "live") return motionFailure("motion.trunk", "service", "track",
+          "a target read once", "The lean is solved at its opening.", ["within", 0, "track"]);
         const eff = goal.effector;
         const siteName = eff.type === "chest" ? "sternum"
           : eff.type === "back" ? "back"

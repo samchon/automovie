@@ -39,11 +39,15 @@ export function prepareImmersedTrack(
   const end: number | undefined = times.get(props.end);
   if (start === undefined || end === undefined || start >= end)
     return fail("timing", "The immersion window requires ordered start and end instants.");
-  const density: number = props.water.density ?? 1000;
-  if (density <= 0)
+  if (props.water.density !== undefined && props.water.density <= 0)
     return fail("parameter", "Water density must be positive.", "density");
   if (props.speed !== undefined && props.speed < 0)
     return fail("parameter", "Immersed speed cannot be negative.", "speed");
+  // The body settles at the waterline without momentum, buoyancy or drag.
+  if (props.speed) return fail("service", "No law carries the body through the water at a speed.", "speed");
+  if (props.water.density !== undefined)
+    return fail("service", "No law floats the body higher or lower in a denser water.", "density");
+  if (props.water.fins) return fail("service", "No law drives the body with fins.", "fins");
 
   const strokeName: "breaststroke" | "float" =
     props.stroke === "breaststroke" ? "breaststroke" : "float";

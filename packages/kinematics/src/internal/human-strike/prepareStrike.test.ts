@@ -209,6 +209,8 @@ test("a reached heel uses its ankle offset and a feint never publishes a hit", (
   const heel = prepareStrike(snapshot({ row, parts: [reached] }), context());
   assert.ok(heel.success);
   assert.ok(vclose(read(heel.value.arms[0]!, 2).point, { ...down, z: 0.125 }, precision));
+  const early = prepareStrike(snapshot({ row, parts: [{ ...reached, props: { ...reached.props, impact: 0.55 } }] }), context());
+  assert.ok(!early.success && early.errors[0]!.value === 0.55 && early.errors[0]!.segments.at(-1) === "impact");
   const shown = prepareStrike(snapshot({ row, parts: [blow({ outcome: { type: "feint", share: 0.5 }, end: "back" })] }), context());
   assert.ok(shown.success);
   assert.ok(nclose(read(shown.value.arms[0]!, 2).point.y, -0.5, precision));

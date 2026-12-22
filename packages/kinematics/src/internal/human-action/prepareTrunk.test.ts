@@ -390,6 +390,12 @@ test("a within-chest lean brings the sternum to a sagittal target over planted f
     },
   })]);
   assert.equal(offPlane.success, false);
+  // A field of the goal that the lean does not read is refused by its name.
+  const eased = prepareHumanTracks(actor, chestRig, [action({ type: "trunkLean", props: { ...span, within: [{
+    effector: { type: "chest" }, target: { type: "world", transform: { position: target, rotation: actor.root.rotation } },
+    setback: 0.1,
+  }] } })]);
+  assert.ok(!eased.success && eased.errors[0]!.value === "setback");
 });
 
 test("a trunk lean or crouch entered from flexed legs fits both planted legs independently", () => {

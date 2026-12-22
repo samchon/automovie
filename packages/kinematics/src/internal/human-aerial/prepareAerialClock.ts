@@ -236,10 +236,12 @@ export function prepareAerialClock(
   let exit: Frame = { position: V.add(final.position, arrivalOffset), rotation: arrivalRotation };
   const water = parts.find((p) => p.type === "immersed");
   if (water?.type === "immersed") {
-    const { start: enters, stop, speed, stroke, water: { surface } } = water.props;
+    const { start: enters, stop, speed, stroke, water: { surface, density, fins } } = water.props;
     const { settleSeconds } = input;
     if (enters !== flight.props.end || land || bodyGlide || !stop || stroke || speed !== undefined)
       return fail("water", "Water after a flight stops the body it receives; begin a stroke in the next action.");
+    if (density !== undefined || fins)
+      return fail("water", "The stop takes its given time, whatever the density of the water and the blades of the feet.");
     if (!(Math.abs(surface - planeY) <= Tolerance.FILM_SITE))
       return fail("water", "The flight must arrive on the water's surface.", "support");
     if (!(settleSeconds && settleSeconds > 0))
