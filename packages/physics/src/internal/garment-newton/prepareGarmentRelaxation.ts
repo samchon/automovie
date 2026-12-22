@@ -22,6 +22,15 @@ const ROUNDS: number = 50;
  */
 const RELATIVE: number = 1e-3;
 
+/**
+ * Relative error of a computed energy, and the share of the first slope that a way may end
+ * with against it: `eps` and `delta` of CG_DESCENT, Hager and Zhang, "A New Conjugate Gradient
+ * Method with Guaranteed Descent and an Efficient Line Search" (2005), section 4. Near the
+ * minimum a way gains less energy than the sum rounds away, while its slope still tells.
+ */
+const ENERGY_ERROR: number = 1e-6;
+const FLATNESS: number = 0.1;
+
 /** One pair held apart by a linear constraint on its distance to contact range. */
 interface IConstraint extends IGarmentLoad {
   readonly offset: number;
@@ -264,6 +273,15 @@ export function prepareGarmentRelaxation(props: {
       if (one.steady) sum += one.stiffness / 2 * (one.constant + apply(one, cloth) - one.aim) ** 2;
     return sum;
   }
+  /** Slope along `direction` of the energy that `store` sums, over the whole way, or null once a face collapses. */
+  function incline(terms: readonly IGarmentTerm[]): number | null {
+    if (!increment.force(terms, force)) return null;
+    let sum: number = 0;
+    for (let i: number = 0; i < size; ++i) sum += force[i]! * direction[i]!;
+    for (const one of active)
+      if (one.steady) sum += one.stiffness * (one.constant + apply(one, cloth) - one.aim) * apply(one, direction);
+    return sum;
+  }
   /**
    * Write the way from `cloth` that the quadratic model and all pairs together ask for.
    * Return the residual of the first solve, or null without a positive definite tangent,
@@ -437,11 +455,22 @@ export function prepareGarmentRelaxation(props: {
       if (energy === null) return finish(false);
       pose.set(cloth);
       let part: number = 1;
+      let first: number | null = null;
       // The way descends, so a small enough part of it does not raise the energy.
       for (; ; part /= 2) {
         for (let i: number = 0; i < size; ++i) cloth[i] = pose[i]! + part * direction[i]!;
         const after: number | null = store(terms);
-        if (after !== null && after <= energy) break;
+        if (after === null) continue;
+        if (after <= energy) break;
+        if (after - energy > ENERGY_ERROR * energy) continue;
+        if (first === null) {
+          const last: Float64Array = cloth.slice();
+          cloth.set(pose);
+          first = incline(terms);
+          cloth.set(last);
+        }
+        const slope: number | null = incline(terms);
+        if (first !== null && slope !== null && slope <= (2 * FLATNESS - 1) * first) break;
       }
       if (part < 1) {
         // A shortened step has not met these constraints, so their loads say nothing yet.
