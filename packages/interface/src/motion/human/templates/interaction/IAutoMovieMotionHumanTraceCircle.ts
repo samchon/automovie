@@ -21,11 +21,11 @@ export interface IAutoMovieMotionHumanTraceCircle {
    */
   start?: "near" | number;
   /**
-   * How many times the circle is gone round, a whole number of at least 1, or
+   * How many times the circle is gone round, a whole number other than zero, or
    * a default the compiler reads (circles wiped on a table, a pot stirred);
-   * once when absent.
+   * once when absent. A positive number goes from the frame's +X toward +Z, a
+   * negative one the other way in the same time.
    *
-   * @minimum 1
    * @multipleOf 1
    */
   turns?: number | IAutoMovieMotionHumanPhasesDefault;
