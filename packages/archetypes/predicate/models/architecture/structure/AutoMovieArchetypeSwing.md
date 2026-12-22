@@ -10,7 +10,7 @@ The span is the seat's width with an allowance each side, and the marked ground 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeSwing.test.ts` refuses a seat that could not hang below its chain grips. It checks the fixed grip above the seat that this frame hangs.
+The test `AutoMovieArchetypeSwing.test.ts` refuses a seat that could not hang below its chain grips. It checks the fixed grip above the seat that this frame hangs.
 
 # src/models/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat
 

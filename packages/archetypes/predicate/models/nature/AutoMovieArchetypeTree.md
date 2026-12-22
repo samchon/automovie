@@ -10,4 +10,4 @@ The wet mass, the crown's base and the trunk's share stay expressions over those
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`natureModels.test.ts` compares mass and balance with the published equations over eight seeds and a limb's load with the bending formula. The tree cases check the ground, breast height and the refusal of half a branch.
+The test `natureModels.test.ts` compares mass and balance with the published equations over eight seeds and a limb's load with the bending formula. The tree cases check the ground, breast height and the refusal of half a branch.

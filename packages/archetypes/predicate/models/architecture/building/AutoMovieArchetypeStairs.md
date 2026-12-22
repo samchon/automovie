@@ -10,4 +10,4 @@ The slant is a distance law over riser and tread. Lowering the rail's axis so th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeStairs.test.ts` puts every nosing one riser up and one tread on and the rail's top the rail height above each. It refuses 1 or 21 risers, a fraction of one and a tread under 279 mm.
+The test `AutoMovieArchetypeStairs.test.ts` puts every nosing one riser up and one tread on and the rail's top the rail height above each. It refuses 1 or 21 risers, a fraction of one and a tread under 279 mm.

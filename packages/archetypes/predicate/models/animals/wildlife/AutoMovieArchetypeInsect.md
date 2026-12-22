@@ -10,4 +10,4 @@ Every shape is an authored share of the length. The wings state only their hinge
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and refuses one degree more. The wildlife cases root both wings level and side by side and fold each straight back over the abdomen, and the shared sweep reads both ends of the bands.
+The test `animalAndAircraftModels.test.ts` admits a wing at 45 degrees ahead and 90 back and refuses one degree more. The wildlife cases root both wings level and side by side and fold each straight back over the abdomen, and the shared sweep reads both ends of the bands.

@@ -10,4 +10,4 @@ The arm's reach is the cocked angle plus a half turn, as a law in the draw. No t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTrebuchet.test.ts` raises the pouch from the cocked arm to the release while the counterweight stays plumb. It refuses a counterweight outside its band and an arm turned past its reach.
+The test `AutoMovieArchetypeTrebuchet.test.ts` raises the pouch from the cocked arm to the release while the counterweight stays plumb. It refuses a counterweight outside its band and an arm turned past its reach.

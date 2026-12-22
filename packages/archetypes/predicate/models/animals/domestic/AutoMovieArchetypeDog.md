@@ -10,4 +10,4 @@ Cohort measures are divided by the withers height and the limb segments are hand
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`quadrupedModels.test.ts` asks that each cohort keeps its measured height and girth, that a seed draws one whole row, that the lead lies at the requested height on the left, and that a collar wider than the neck and nonpositive figures are refused together. `domesticAnimalCases.ts` adds the length of the lead.
+The test `quadrupedModels.test.ts` asks that each cohort keeps its measured height and girth, that a seed draws one whole row, that the lead lies at the requested height on the left, and that a collar wider than the neck and nonpositive figures are refused together. `domesticAnimalCases.ts` adds the length of the lead.

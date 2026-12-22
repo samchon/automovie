@@ -10,4 +10,4 @@ Half widths, half depths and half the tail's spread are taken from the author's 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeFish.test.ts` asks for the drawn total length inside its band, the published length-weight relation, the snout at the origin with the belly on the floor, and equal links chained head to tail. The wildlife cases place each hinge, and `animalAndAircraftModels.test.ts` admits 45 degrees either way and refuses 46.
+The test `AutoMovieArchetypeFish.test.ts` asks for the drawn total length inside its band, the published length-weight relation, the snout at the origin with the belly on the floor, and equal links chained head to tail. The wildlife cases place each hinge, and `animalAndAircraftModels.test.ts` admits 45 degrees either way and refuses 46.

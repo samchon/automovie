@@ -10,4 +10,4 @@ Density is a thousand times the specific gravity, as an expression, and the mass
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`natureModels.test.ts` checks that both forms keep their diameter, their footing and the mass of their volume, and that friction against a ground no source covers is reported as unsupported.
+The test `natureModels.test.ts` checks that both forms keep their diameter, their footing and the mass of their volume, and that friction against a ground no source covers is reported as unsupported.

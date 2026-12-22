@@ -24,4 +24,4 @@ Width, length, thickness and mass are the author's and are used unchanged. Width
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeMovingWalkway.test.ts` builds the belt at the walkway's width and compares its band contact with the fixed one's.
+The test `AutoMovieArchetypeMovingWalkway.test.ts` builds the belt at the walkway's width and compares its band contact with the fixed one's.

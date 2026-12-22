@@ -10,4 +10,4 @@ Horn and ear radii and the lowest limb segment are authored shares of the survey
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`oxEquipment.test.ts` asks for the hitch and the load hooks and probes both sides of the yoke's and the pack's stated limits. The roping case orders the poll, horn and hind targets, and `quadrupedModels.test.ts` finds the paired horns and ears.
+The test `oxEquipment.test.ts` asks for the hitch and the load hooks and probes both sides of the yoke's and the pack's stated limits. The roping case orders the poll, horn and hind targets, and `quadrupedModels.test.ts` finds the paired horns and ears.

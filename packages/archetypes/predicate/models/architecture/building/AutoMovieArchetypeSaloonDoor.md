@@ -10,4 +10,4 @@ A leaf is half the chosen opening wide, and the passage is as tall as gap and le
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`openingModels.test.ts` hangs 3/4 inch leaves for each maker's opening and swings them 125 degrees either way. The opening case reaches a quarter-turned leaf its width into the lane.
+The test `openingModels.test.ts` hangs 3/4 inch leaves for each maker's opening and swings them 125 degrees either way. The opening case reaches a quarter-turned leaf its width into the lane.

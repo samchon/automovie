@@ -10,4 +10,4 @@ Age is recorded and checked against its limits; no growth curve turns it into a 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`foal.test.ts` compiles four published ages with their own sizes and weights, builds the same body for one specimen at both age limits, and refuses an age one day outside either.
+The test `foal.test.ts` compiles four published ages with their own sizes and weights, builds the same body for one specimen at both age limits, and refuses an age one day outside either.

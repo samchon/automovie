@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`kind` picks the cane's, the standard walker's or the infusion stand's producer, and that producer declares the aid. A rollator is not reachable from here.
+The parameter `kind` picks the cane's, the standard walker's or the infusion stand's producer, and that producer declares the aid. A rollator is not reachable from here.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

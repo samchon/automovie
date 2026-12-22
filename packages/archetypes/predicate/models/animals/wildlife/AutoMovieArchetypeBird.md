@@ -10,4 +10,4 @@ Measured bone lengths are divided by the middle of the length band so that they 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`birdModel.test.ts` measures the wing and leg bones against the published lengths, puts the toes on the floor, tries each wing joint inside and outside its travel, and asks that a positive shoulder travel raises the wing and a positive wrist travel sweeps the hand back. The shared family sweep builds both ends of each band.
+The test `birdModel.test.ts` measures the wing and leg bones against the published lengths, puts the toes on the floor, tries each wing joint inside and outside its travel, and asks that a positive shoulder travel raises the wing and a positive wrist travel sweeps the hand back. The shared family sweep builds both ends of each band.

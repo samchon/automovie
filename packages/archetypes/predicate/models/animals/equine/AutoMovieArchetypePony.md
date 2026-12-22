@@ -10,4 +10,4 @@ Nothing is scaled down from a horse. The declaration holds the caller's body pro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypePony.test.ts` keeps one pony's paired measures over five seeds, `equidBones.test.ts` compares its long bones with published small-pony indices, and a domestic animal case stands it on the ground.
+The test `AutoMovieArchetypePony.test.ts` keeps one pony's paired measures over five seeds, `equidBones.test.ts` compares its long bones with published small-pony indices, and a domestic animal case stands it on the ground.

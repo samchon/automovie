@@ -10,4 +10,4 @@ The timber's three sizes pass from the chosen rows into one box. The draw is the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`structureModels.test.ts` lays the tie on the ground before the origin with its contacts on the upper face. `AutoMovieArchetypeObstacle.test.ts` finds the same body through the obstacle selector.
+The test `structureModels.test.ts` lays the tie on the ground before the origin with its contacts on the upper face. `AutoMovieArchetypeObstacle.test.ts` finds the same body through the obstacle selector.

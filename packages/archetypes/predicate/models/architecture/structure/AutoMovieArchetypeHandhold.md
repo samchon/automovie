@@ -10,4 +10,4 @@ The tape stops half a loop above the grip, an authored drawing of the loop. Drop
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeHandhold.test.ts` draws the pole across the regulation's diameters and the makers' drops and masses, and refuses a figure of the other kind or a missing authored one.
+The test `AutoMovieArchetypeHandhold.test.ts` draws the pole across the regulation's diameters and the makers' drops and masses, and refuses a figure of the other kind or a missing authored one.

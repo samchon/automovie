@@ -10,4 +10,4 @@ Neck, tail and lowest limb segments are authored shares of the height. Each antl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`quadrupedModels.test.ts` counts equal tines on both sides, removes the antlers on request, and reports a doe's antlers and a lead without a stated mass together. A case compares the beams' rise with their spread and their two heights with each other.
+The test `quadrupedModels.test.ts` counts equal tines on both sides, removes the antlers on request, and reports a doe's antlers and a lead without a stated mass together. A case compares the beams' rise with their spread and their two heights with each other.

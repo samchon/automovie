@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`style` picks a brimmed felt hat, a baseball cap or a cuffed beanie, each declared from the author's crown and cloth. The visor's stations read the crown's radius through projection laws, which the solver evaluates.
+The parameter `style` picks a brimmed felt hat, a baseball cap or a cuffed beanie, each declared from the author's crown and cloth. The visor's stations read the crown's radius through projection laws, which the solver evaluates.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

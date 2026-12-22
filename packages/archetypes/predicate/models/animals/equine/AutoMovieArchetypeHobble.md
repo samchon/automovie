@@ -10,4 +10,4 @@ The cuffs stand half the strap to either side and the leather's authored thickne
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`hobble.test.ts` measures the cuffs' middles and the free strap between them, builds the same parts from both call forms, and refuses a cannon of no radius and a strap no longer than the two cuffs.
+The test `hobble.test.ts` measures the cuffs' middles and the free strap between them, builds the same parts from both call forms, and refuses a cannon of no radius and a strap no longer than the two cuffs.

@@ -10,4 +10,4 @@ Crown and stem sizes are fixed shares of the height and the width, written as ex
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`shrub.test.ts` builds three sets of inputs whose crowns were once refused, and `natureModels.test.ts` admits each stem at 90 degrees and refuses 91.
+The test `shrub.test.ts` builds three sets of inputs whose crowns were once refused, and `natureModels.test.ts` admits each stem at 90 degrees and refuses 91.

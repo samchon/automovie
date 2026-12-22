@@ -10,4 +10,4 @@ Halves of the length place the posts, and the rope runs between the compiled sha
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`structureModels.test.ts` stands each post on its base, grips it at mid height and hangs the rope level with the post tops between the shafts.
+The test `structureModels.test.ts` stands each post on its base, grips it at mid height and hangs the rope level with the post tops between the shafts.

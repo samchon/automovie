@@ -10,4 +10,4 @@ Height and width of one bag are a published stack's divided by its count, two la
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`structureModels.test.ts` lays the bag on the ground and finds a carrying handle across each end's top.
+The test `structureModels.test.ts` lays the bag on the ground and finds a carrying handle across each end's top.

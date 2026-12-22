@@ -10,7 +10,7 @@ The post ends half a beam below the pivot. Every measure is an author's paramete
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeSeesaw.test.ts` rocks the beam about its pivot over this post for two beam lengths.
+The test `AutoMovieArchetypeSeesaw.test.ts` rocks the beam about its pivot over this post for two beam lengths.
 
 # src/models/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.beam
 

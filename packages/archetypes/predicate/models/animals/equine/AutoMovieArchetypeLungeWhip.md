@@ -10,4 +10,4 @@ Handle, stock, shaft length and mass are fixed authored values. The only arithme
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`lungeWhip.test.ts` finds the grip at the middle of the handle's front with its line up the shaft, joins the stock to the handle without a gap, and compares two builds.
+The test `lungeWhip.test.ts` finds the grip at the middle of the handle's front with its line up the shaft, joins the stock to the handle without a gap, and compares two builds.

@@ -10,4 +10,4 @@ Height, girth, mass and every size of the selected tack are required dimensions 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeEquine.test.ts` doubles the lengths and asks for the same weighed mass, reports several missing measures together, and hangs the udder 0.15 m under the mare's trunk. `equineTack.test.ts` keeps the weighed total under all ten kinds of tack.
+The test `AutoMovieArchetypeEquine.test.ts` doubles the lengths and asks for the same weighed mass, reports several missing measures together, and hangs the udder 0.15 m under the mare's trunk. `equineTack.test.ts` keeps the weighed total under all ten kinds of tack.

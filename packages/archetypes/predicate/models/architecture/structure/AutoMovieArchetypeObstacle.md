@@ -10,4 +10,4 @@ It is one table lookup by kind, and all five share the draw that ties each dimen
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeObstacle.test.ts` reproduces every kind's body from its own family and reports a foreign dimension and a missing mass apart.
+The test `AutoMovieArchetypeObstacle.test.ts` reproduces every kind's body from its own family and reports a foreign dimension and a missing mass apart.

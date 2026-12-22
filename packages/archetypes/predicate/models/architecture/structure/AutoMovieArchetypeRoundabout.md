@@ -10,7 +10,7 @@ The spindle ends a deck's thickness below the platform's height, and the ground 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeRoundabout.test.ts` spins the platform on this frame at two radii, with its top at the stated height.
+The test `AutoMovieArchetypeRoundabout.test.ts` spins the platform on this frame at two radii, with its top at the stated height.
 
 # src/models/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.disc
 

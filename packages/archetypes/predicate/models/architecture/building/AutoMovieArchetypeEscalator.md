@@ -10,7 +10,7 @@ Level run and transition radii come from the standard's table by speed and rise.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`conveyanceModels.test.ts` sizes the transitions by speed and rise, lands at the floor and at the rise, and refuses 35 degrees above 6 m or 0.5 m/s.
+The test `conveyanceModels.test.ts` sizes the transitions by speed and rise, lands at the floor and at the rise, and refuses 35 degrees above 6 m or 0.5 m/s.
 
 # src/models/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.tread
 
@@ -24,4 +24,4 @@ Its depth is the maker's step pitch, drawn from a band of that single value. The
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`conveyanceModels.test.ts` finds one 0.4 m step under the origin and a grip 0.1 m outside each edge.
+The test `conveyanceModels.test.ts` finds one 0.4 m step under the origin and a grip 0.1 m outside each edge.

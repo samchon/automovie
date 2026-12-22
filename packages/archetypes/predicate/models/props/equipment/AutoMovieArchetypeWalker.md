@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`variant` separates two declarations. The standard frame takes an adult or a junior catalogue row with its own height range and stands on two front wheels and two rear feet; the rollator takes every measure from the author and declares wheels on cranks, squeezed brake levers and a folding seat.
+The parameter `variant` separates two declarations. The standard frame takes an adult or a junior catalogue row with its own height range and stands on two front wheels and two rear feet; the rollator takes every measure from the author and declares wheels on cranks, squeezed brake levers and a folding seat.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

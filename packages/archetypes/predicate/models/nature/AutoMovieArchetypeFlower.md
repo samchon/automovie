@@ -10,4 +10,4 @@ The rays' radius, their incline and their rise are three laws in the draw, the r
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`natureModels.test.ts` admits the stem's 90 degrees each way and refuses 91, and the outdoor cases bend the bloom at least 0.4 of the height toward +Z.
+The test `natureModels.test.ts` admits the stem's 90 degrees each way and refuses 91, and the outdoor cases bend the bloom at least 0.4 of the height toward +Z.

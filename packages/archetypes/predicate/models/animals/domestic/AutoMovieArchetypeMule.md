@@ -10,4 +10,4 @@ There is no computation between the parameters and the equid declaration. Sex ch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeMule.test.ts` compiles both cohorts and compares height, girth, mass and ear width with what was given. `stirrup.test.ts` lowers a saddled mule's tread one for one with the authored drop.
+The test `AutoMovieArchetypeMule.test.ts` compiles both cohorts and compares height, girth, mass and ear width with what was given. `stirrup.test.ts` lowers a saddled mule's tread one for one with the authored drop.

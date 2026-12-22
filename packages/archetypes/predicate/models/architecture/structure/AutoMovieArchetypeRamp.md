@@ -10,4 +10,4 @@ Run and length are laws: rise over slope, and the distance of run and rise. The 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeRamp.test.ts` keeps the upper face in the slope with its normal square to rise over run and levels the landing with the rise. The access case refuses a slope steeper than 1 in 12.
+The test `AutoMovieArchetypeRamp.test.ts` keeps the upper face in the slope with its normal square to rise over run and levels the landing with the rise. The access case refuses a slope steeper than 1 in 12.

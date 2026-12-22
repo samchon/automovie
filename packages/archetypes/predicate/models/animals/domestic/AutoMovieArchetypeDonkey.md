@@ -10,4 +10,4 @@ The function passes its parameters and seed on unchanged. No stature, mass or ta
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`equidBones.test.ts` compares the compiled humerus, radius, metacarpal, femur and tibia with published donkey withers indices and keeps the distal and trunk measures independent of them. A domestic animal case stands the donkey on the ground.
+The test `equidBones.test.ts` compares the compiled humerus, radius, metacarpal, femur and tibia with published donkey withers indices and keeps the distal and trunk measures independent of them. A domestic animal case stands the donkey on the ground.

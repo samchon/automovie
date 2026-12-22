@@ -10,4 +10,4 @@ The runs lie a bell's width apart, half of it either side, and the front bend st
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and refuses its dimensions at twice their maximum.
+The test `AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and refuses its dimensions at twice their maximum.

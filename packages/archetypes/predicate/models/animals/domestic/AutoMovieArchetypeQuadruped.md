@@ -10,4 +10,4 @@ It holds no measure and does no arithmetic; the parameters and the seed go to th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeQuadruped.test.ts` asks that every kind equals what its own family builds from the same seed and that `zebra` is refused with the documented kinds as alternatives. `quadrupedKinds.test.ts` compiles all nine.
+The test `AutoMovieArchetypeQuadruped.test.ts` asks that every kind equals what its own family builds from the same seed and that `zebra` is refused with the documented kinds as alternatives. `quadrupedKinds.test.ts` compiles all nine.

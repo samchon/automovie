@@ -10,4 +10,4 @@ A white key is a seventh of the octave. The numbers of the 52 white and 36 black
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeUprightPiano.test.ts` finds 88 keys from the bass at -X, the white ones a seventh of an octave apart and every black one between its neighbours, for two octave widths and two seeds.
+The test `AutoMovieArchetypeUprightPiano.test.ts` finds 88 keys from the bass at -X, the white ones a seventh of an octave apart and every black one between its neighbours, for two octave widths and two seeds.

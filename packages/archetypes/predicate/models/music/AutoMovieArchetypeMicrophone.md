@@ -10,4 +10,4 @@ The stand's travel is its highest less its lowest clip height, and its constrain
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeMicrophone.test.ts` draws both measured kinds over 200 seeds, stands the tripod on three feet and raises clip and boom together through the whole travel. The microphone cases press the mute button and refuse one kind's dimension on another.
+The test `AutoMovieArchetypeMicrophone.test.ts` draws both measured kinds over 200 seeds, stands the tripod on three feet and raises clip and boom together through the whole travel. The microphone cases press the mute button and refuse one kind's dimension on another.
