@@ -20,4 +20,21 @@ export interface IAutoMovieMotionGarmentFit extends IAutoMovieMotionGarmentLayer
   readonly aerodynamics?: IAutoMovieGarmentAerodynamics;
   /** Cuts made in the garment while it is worn. Absent: none. */
   readonly cuts?: readonly IAutoMovieMotionGarmentCut[];
+  /**
+   * A coarser mesh to solve in the garment's place, for a wearer that the camera
+   * keeps far away. The garment is still shown with its own mesh. It is solved in
+   * full while it is cut or a closure is worked. Absent: always in full.
+   */
+  readonly control?: IAutoMovieMotionGarmentFit.IControl;
+}
+export namespace IAutoMovieMotionGarmentFit {
+  export interface IControl {
+    /**
+     * Largest metres between neighbouring vertices along the sewn outlines, more
+     * than the garment's own spacing.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing: number;
+  }
 }

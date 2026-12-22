@@ -23,7 +23,7 @@ import { prepareDrives } from "../human-drive/prepareDrives";
 import { observeStepOver } from "../human-step-over/observeStepOver";
 import type { IBearingCourse } from "../human-support/IBearingCourse";
 import { motionFailure } from "../motion/motionFailure";
-import { installReplay } from "../playback/installReplay";
+import type { installReplay } from "../playback/installReplay";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -149,9 +149,8 @@ function emptySliceSnapshot(slice: projectPerformerInput.ISlice): IPerformanceSn
 export function installPerformance(
   registry: Registry,
   clock: ReturnType<typeof registerPhaseClock>,
+  replay: ReturnType<typeof installReplay>,
 ): (request: Request) => Methods {
-  const replay = installReplay(registry);
-
   const calls = registry.register<Selection, ICallList, string, "content">({
     name: "motion.calls", keying: "content",
     execute: (context, { input }) => readCalls(context, input),

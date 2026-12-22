@@ -1,10 +1,15 @@
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieGarmentControl,
+  IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
 import { installCut } from "../internal/garment-cut/installCut";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
 
@@ -13,6 +18,17 @@ export namespace AutoMovieGeometryGarment {
   /** Register the cut once per database and return its request-scoped call. */
   export function install(registry: IAutoMovieCompilerRegistry): ReturnType<typeof installCut> {
     return installCut(registry);
+  }
+
+  /**
+   * Sew a cut garment again with fewer particles, for a solve that shows the
+   * unchanged garment. Refuse a spacing that is no coarser or loses an opening.
+   */
+  export function coarsen(
+    cut: IAutoMovieGarmentCut,
+    spacing: number,
+  ): IAutoMovieResult<IAutoMovieGarmentControl, IAutoMovieGeometryError, null> {
+    return coarsenGarment(cut, spacing);
   }
 
   /**

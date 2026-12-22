@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieGarmentSlice } from "../garment/IAutoMovieGarmentSlice";
 import type { IAutoMovieGarmentTopology } from "../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieMotionHumanColliders } from "../motion/human/templates/interaction/IAutoMovieMotionHumanColliders";
 
@@ -9,6 +10,12 @@ export interface IAutoMovieCompilerGarmentInspection {
   prepareGarmentInspection(
     topology: IAutoMovieCompilerGarmentInspection.ITopology,
   ): IAutoMovieResult<IAutoMovieCompilerGarmentInspection.IReader, IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Cut the body and its garments in one pose at a height. The contours of two
+   * layers cross exactly where one surface passes through the other there.
+   */
+  sliceGarments(props: IAutoMovieGarmentSlice.IProps): IAutoMovieGarmentSlice;
 }
 
 export namespace IAutoMovieCompilerGarmentInspection {

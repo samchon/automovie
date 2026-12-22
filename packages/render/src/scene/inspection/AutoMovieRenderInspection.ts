@@ -9,6 +9,7 @@ import type {
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRayError,
   IAutoMovieInspectionRayHit,
+  IAutoMovieGarmentSlice,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
   IAutoMovieObservedRenderResult,
@@ -423,48 +424,12 @@ export namespace AutoMovieRenderInspection {
     return markInspectionTrails(trails, seconds);
   }
 
-  /** A horizontal cut through one worn outfit, in world metres. */
-  export interface IGarmentSlice {
-    /** Height of the cut. */
-    readonly height: number;
-    /** The layers cut, inner first. */
-    readonly layers: readonly IGarmentSliceLayer[];
-    /** Every point where the contours of two layers cross. */
-    readonly crossings: readonly IGarmentSliceCrossing[];
-  }
-
-  /** One layer's contours at the cut. */
-  export interface IGarmentSliceLayer {
-    /** The layer's name, distinct within the cut. */
-    readonly layer: string;
-    /** The lines the cut leaves of the layer; none when it misses the layer. */
-    readonly contours: readonly IGarmentSliceContour[];
-  }
-
-  /** One contour as ordered points on the cut's plane. */
-  export interface IGarmentSliceContour {
-    /** Whether the last point joins the first, which is not repeated. */
-    readonly closed: boolean;
-    /** World X and Z of each point, flattened. */
-    readonly points: readonly number[];
-  }
-
-  /** One point where two layers cross. */
-  export interface IGarmentSliceCrossing {
-    /** The two layers' names. */
-    readonly layers: readonly [string, string];
-    /** World X. */
-    readonly x: number;
-    /** World Z. */
-    readonly z: number;
-  }
-
   /** The cut to draw and the path of its wearer. */
   export interface IMarkGarmentSliceProps {
     /** Inspection path of the wearer; empty for the scene itself. */
     readonly path: string;
     /** The cut. */
-    readonly slice: IGarmentSlice;
+    readonly slice: IAutoMovieGarmentSlice;
   }
 
   /**

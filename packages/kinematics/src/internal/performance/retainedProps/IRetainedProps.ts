@@ -1,4 +1,4 @@
-import type { IAutoMovieModelProducts, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieGarmentCut, IAutoMovieModelProducts, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
 import type { IDrives } from "../../human-drive/IDrives";
@@ -18,6 +18,8 @@ export interface IRetainedProps {
     readonly input: IReplayInput;
     /** The solved garments under it. */
     readonly below: readonly Garment.ILayer[];
+    /** What a garment of a dressing is sewn from. */
+    readonly cut?: IAutoMovieGarmentCut;
   }>;
   readonly participants?: ReadonlyMap<string, IAutoMovieMotionHumanProp>;
   readonly apertures?: ReadonlyMap<string, { width: number; height: number }>;

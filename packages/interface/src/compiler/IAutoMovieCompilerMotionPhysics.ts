@@ -10,6 +10,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieEffectSample,
   IAutoMovieGarmentHistory,
+  IAutoMovieGarmentLevel,
   IAutoMovieLowerWaterFeature,
   IAutoMovieMaterializeCompiledEffects,
   IAutoMoviePerformanceReader,
@@ -131,4 +132,14 @@ export interface IAutoMovieCompilerMotionPhysics
   garment(
     input: IAutoMovieCompilerMotion.IGarment,
   ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Move a performer's garments by coarser meshes too, and certify each against the full cloth.
+   *
+   * The full cloth comes first and the coarser levels follow by spacing. Refuse a spacing
+   * that is no coarser than a garment's own or that loses one of its openings or holds.
+   */
+  prepareGarmentLevels(
+    props: IAutoMovieGarmentLevel.IProps,
+  ): IAutoMovieResult<readonly IAutoMovieGarmentLevel[], IAutoMovieCompilerFinding, null>;
 }

@@ -15,6 +15,7 @@ import { prepareClip } from "../internal/clip/prepareClip";
 import { prepareClothExchange } from "../internal/cloth-exchange/prepareClothExchange";
 import { presentation } from "../internal/effect-runtime/presentation";
 import { prepareGarmentInspection } from "../internal/garment-inspection/prepareGarmentInspection";
+import { sliceGarments } from "../internal/garment-inspection/sliceGarments";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
 import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
@@ -22,7 +23,9 @@ import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { garment } from "../internal/playback/garment";
+import { installGarmentLevels } from "../internal/playback/installGarmentLevels";
 import { installRecording } from "../internal/playback/installRecording";
+import { installReplay } from "../internal/playback/installReplay";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
 import { ballistic } from "../internal/projectile-flight/ballistic";
@@ -46,7 +49,9 @@ export namespace AutoMovieKinematicsMotion {
   ): (request: IAutoMovieCompilerRequest) => Motion {
     const clock = registerPhaseClock(registry);
     const bindProgram = installProgram(registry, clock);
-    const bindPerformance = installPerformance(registry, clock);
+    const solveMaterial = installReplay(registry);
+    const bindPerformance = installPerformance(registry, clock, solveMaterial);
+    const bindGarmentLevels = installGarmentLevels(registry, solveMaterial);
     const bindSimulation = installSimulation(registry);
     return (request) => {
       const {
@@ -100,6 +105,8 @@ export namespace AutoMovieKinematicsMotion {
         garment,
         prepareClothExchange,
         prepareGarmentInspection,
+        sliceGarments,
+        prepareGarmentLevels: bindGarmentLevels(request, prepare),
       };
       return { author, query, audit, physics };
     };

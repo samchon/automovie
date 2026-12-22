@@ -18,6 +18,7 @@ import { test } from "vitest";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRig } from "../performance/retainedRigs";
 import type { IReplayInput } from "./IReplayInput";
+import { prepareGarmentLevels } from "./prepareGarmentLevels";
 import { prepareMaterials } from "./prepareMaterials";
 import { prepareWornGarment } from "./prepareWornGarment";
 
@@ -50,6 +51,7 @@ function stage(
   topology: IAutoMovieGarmentTopology,
   joints: Products["wearer"]["joints"],
   ids: readonly string[] = ["panel"],
+  panels: Products["layers"][number]["cut"]["pattern"]["panels"] = [],
 ) {
   const rig: IRig = {
     parents: new Map([["hips", null], ["leftUpperLeg", "hips"], ["leftLowerLeg", "leftUpperLeg"]]), sites: new Map(),
@@ -65,7 +67,7 @@ function stage(
     support: { clearance: CLEARANCE * (i + 1), stretch: 0.1, fabric: {
       id: "sheet", density: 1, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
     } },
-    cut: { name: "cut", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [], density: 1,
+    cut: { name: "cut", pattern: { panels }, outlines: [], solution: {}, seams: [], closures: [], density: 1,
       holds: [], sites: [], folds: [], overlays: [], placements: {}, topology },
     surface: { domain: "panel", step: 0, bounds: null,
       mesh: { positions: [], indices: [], normals: null, skin: null, uvs: null } },
@@ -150,6 +152,83 @@ test("layers of one dressing are solved from the skin outward, each over the nex
   const uneven = play([prop("vest"), prop("coat", { ...fit.solver, fixedStepDuration: 0.125, maxSteps: 4 })]).bound;
   assert.ok(!uneven.success);
   assert.match(uneven.errors[0]!.reason, /common steps/);
+});
+
+test("a garment of a distant wearer is solved by a coarser mesh of its own cut", () => {
+  // Nine particles on a square whose corners alone the coarser mesh needs.
+  const flat = Array.from({ length: 9 }, (_, i) => ({ x: (i % 3) / 2, y: Math.floor(i / 3) / 2 }));
+  const indices = [0, 1, 3, 4].flatMap((a) => [a, a + 1, a + 3, a + 1, a + 4, a + 3]);
+  const mass = flat.map(() => 1);
+  const corners = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+  const { model, reader } = stage(
+    { origin: { ...zero, y: 1 }, rest: { rest: flat.flatMap(({ x, y }) => [x, y, 0]), mass, indices,
+      solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat, panels: flat.map(() => "p"), particles: flat.map((_, i) => i), indices, masses: mass, seams: [],
+      rims: [{ particles: [0, 1, 2, 5, 8, 7, 6, 3], names: new Array<string>(8).fill("edge") }] },
+    { hips: { ...zero, y: 1 } }, ["panel"], [{ id: "p", grain: { x: 0, y: 1 }, edges: corners.map((from, i) =>
+      ({ id: String(i), points: [from, corners[(i + 1) % 4]!], sampled: true, allowance: 0, opening: "edge" })) }]);
+  const read = (spacing: number) => {
+    let input: IReplayInput | undefined;
+    const bound = prepareMaterials(reader, [{ id: "coat", points: {}, frame: root,
+      soft: { type: "clothFollow" as const, wearer: "person", cloth: { ...fit, control: { spacing } } } }], ["person"], (given) => {
+      input = given;
+      const rest = Float64Array.from((given.domain as IAutoMovieMotionIndexedCloth).rest);
+      return { success: true, value: { success: true, value: { approach: [], frames: [rest, rest, rest], forces: [], rims: new Map() } } };
+    }, undefined, { model, selection: { target: "performance", id: "act" } });
+    return { bound, control: input?.worn?.control };
+  };
+  const { bound, control } = read(2);
+  assert.ok(bound.success, JSON.stringify(bound));
+  assert.ok(control && control.topology.masses.length < 9);
+  assert.equal(control.shown.length, 9);
+  const fine = read(0.1);
+  assert.ok(!fine.bound.success);
+  assert.equal(fine.bound.errors[0]!.kind, "range");
+  assert.equal(fine.control, undefined);
+
+  // Two garments of one outfit in full, and every coarser level of both.
+  const layers = stage(
+    { origin: { ...zero, y: 1 }, rest: { rest: flat.flatMap(({ x, y }) => [x, y, 0]), mass, indices,
+      solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat, panels: flat.map(() => "p"), particles: flat.map((_, i) => i), indices, masses: mass, seams: [],
+      rims: [{ particles: [0, 1, 2, 5, 8, 7, 6, 3], names: new Array<string>(8).fill("edge") }] },
+    { hips: { ...zero, y: 1 } }, ["vest", "coat"], [{ id: "p", grain: { x: 0, y: 1 }, edges: corners.map((from, i) =>
+      ({ id: String(i), points: [from, corners[(i + 1) % 4]!], sampled: true, allowance: 0, opening: "edge" })) }]);
+  // Each coarser mesh stands off by its spacing in millimetres.
+  const solve = ({ domain, worn }: IReplayInput) => {
+    const { rest } = domain as IAutoMovieMotionIndexedCloth;
+    const row = Float64Array.from(rest, (v, i) => i % 3 === 2 ? v + (worn?.control?.spacing ?? 0) / 1000 : v);
+    return { success: true as const, value: { success: true as const, value: {
+      approach: [], frames: [row, row, row], forces: [], rims: new Map() } } };
+  };
+  const dressed = prepareMaterials(layers.reader, ["coat", "vest"].map((layer) => ({ id: layer, points: {}, frame: root,
+    soft: { type: "clothFollow" as const, wearer: "person", cloth: { ...fit, layer } } })), ["person"], solve,
+  undefined, { model: layers.model, selection: { target: "performance", id: "act" } });
+  assert.ok(dressed.success, JSON.stringify(dressed));
+  const pairs: [string, string | undefined, number | undefined, number | undefined][] = [];
+  const offer = (from: typeof dressed.value, wearer: string, spacings: readonly number[], refusal?: string) =>
+    prepareGarmentLevels(from, { wearer, spacings }, { solve, certify(full, coarse) {
+      assert.equal(full.worn!.control, undefined);
+      pairs.push([coarse.domain.id, coarse.under?.domain.id, coarse.worn!.control!.spacing, coarse.under?.worn!.control!.spacing]);
+      const maximum: number = coarse.domain.id === "vest" ? 0.03 : 0.01;
+      return { success: true, value: refusal ?? { drift: { mean: 0, p95: 0, maximum }, extension: 0, intersections: 0 } };
+    } });
+  const levels = offer(dressed.value, "person", [3, 2]);
+  assert.ok(levels.success, JSON.stringify(levels));
+  // The outfit drifts as far as its worst garment.
+  assert.deepEqual(levels.value.map(({ id, drift }) => [id, drift]), [["full", 0], ["2", 0.03], ["3", 0.03]]);
+  assert.deepEqual(pairs, [["vest", undefined, 2, undefined], ["coat", "vest", 2, 2], ["vest", undefined, 3, undefined], ["coat", "vest", 3, 3]]);
+  assert.deepEqual(Object.keys(levels.value[1]!.certificates), ["vest", "coat"]);
+  const depth = (level: number, prop: string): number =>
+    levels.value[level]!.performance().soft(prop, { filmSecond: 0.25 }).value![2]!;
+  for (const prop of ["vest", "coat"]) for (const [level, spacing] of [0, 2, 3].entries())
+    assert.ok(Math.abs(depth(level, prop) - depth(0, prop) - spacing / 1000) < 1e-12);
+
+  const kinds = (result: ReturnType<typeof offer>) => result.success ? [] : result.errors.map(({ kind, segments }) => [kind, ...segments]);
+  assert.deepEqual(kinds(offer(dressed.value, "other", [2])), [["reference", "wearer"]]);
+  assert.deepEqual(kinds(offer(dressed.value, "person", [2, 0.1])), [["range", "spacings", 1]]);
+  assert.deepEqual(kinds(offer(dressed.value, "person", [2], "a hold is lost")), [["range", "spacings", 0]]);
+  assert.deepEqual(kinds(offer(levels.value[1]!.performance(), "person", [3])), [["reference", "performance"]]);
 });
 
 test("a garment is cut where its declaration says, and shown with the edges that the cut makes", () => {

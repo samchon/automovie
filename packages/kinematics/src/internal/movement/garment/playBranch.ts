@@ -31,7 +31,7 @@ export function playBranch(
     // The keys of a worn garment are its solved steps. Those of any other cloth may show more.
     played.set(id, bindMaterial(input, history, soft?.type === "clothFollow" ? soft.wearer : undefined,
       input.worn ? undefined : branch.keys));
-    materials.set(id, { input, below });
+    materials.set(id, { ...materials.get(id), input, below });
   }
   const opening = reader.read({ filmSecond: reader.interval.start });
   const performers = new Set(opening.value?.performers.map((row) => row.id));

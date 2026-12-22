@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel,
+  IAutoMovieGarmentCut,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -34,6 +35,8 @@ interface IWearing {
   /** Ids of the layers under it, from the skin outward. */
   inner: readonly string[];
   input?: IReplayInput;
+  /** What it is sewn from, once it has been read. */
+  cut?: IAutoMovieGarmentCut;
   /** Its solved surface, once it has one. */
   surface?: Garment.ILayer;
   /** The solved layers under it, from the next inward to the skin. */
@@ -65,7 +68,7 @@ export function prepareMaterials(
 ): Binding {
   const errors: Finding[] = [];
   const materials = new Map<string, IPlayedMaterial>();
-  const inputs = new Map<string, { input: IReplayInput; below: readonly Garment.ILayer[] }>();
+  const inputs = new Map<string, { input: IReplayInput; below: readonly Garment.ILayer[]; cut?: IAutoMovieGarmentCut }>();
   const tasks: ITask[] = [];
   const worns: IWearing[] = [];
   const performerSet = new Set(performers);
@@ -205,6 +208,7 @@ export function prepareMaterials(
       input.worn = worn.value;
       wearing.inner = fitted.value.inner;
       wearing.input = input;
+      wearing.cut = fitted.value.layer.cut;
     }
     tasks.push({ prop: prop.id, path, input, wearer, wearing });
   }
@@ -250,7 +254,7 @@ export function prepareMaterials(
     }
     if (wearing) wearing.surface = layGarment(input, history.value) ?? undefined;
     materials.set(prop, bindMaterial(input, history.value, wearer));
-    if (domain.type === "indexed-cloth") inputs.set(prop, { input, below });
+    if (domain.type === "indexed-cloth") inputs.set(prop, { input, below, ...(wearing?.cut && { cut: wearing.cut }) });
   }
   if (!materials.size) return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
   const value = playMaterials(base, props, performerSet, materials, inputs);

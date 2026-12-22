@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryGarment as Garment,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -86,10 +87,14 @@ export function prepareWornGarment(props: {
     "The garment has no step.", path);
   const cuts = fit.cuts?.length ? readGarmentCuts(reader, fit.cuts, times, [...path, "cuts"]) : null;
   if (cuts && !cuts.success) return cuts;
+  const control = fit.control && Garment.coarsen(cut, fit.control.spacing);
+  if (control && !control.success) return motionFailure("motion.soft", "range", fit.control!.spacing,
+    "a spacing above the garment's own that keeps its openings", control.errors[0]!.reason, [...path, "control", "spacing"]);
   return { success: true, value: {
     wearer, topology, pattern: cut.pattern, ...support, solids, frames,
     ...(fit.aerodynamics && { aerodynamics: fit.aerodynamics }),
     ...(cuts && { cuts: cuts.value }),
+    ...(control && { control: control.value }),
     // Every layer of the dressing goes through the same poses.
     approach: lead(bones, rig.parents, stood.value, entered, nearest)
       .map((pose) => pose.map(Rigid.prepareCompose(root!))),

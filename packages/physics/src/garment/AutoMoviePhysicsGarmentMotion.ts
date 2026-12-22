@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieGarmentAerodynamics,
+  IAutoMovieGarmentControl,
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
@@ -13,6 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { certifyGarmentControl } from "../internal/garment-control/certifyGarmentControl";
+import { replayGarmentControl } from "../internal/garment-control/replayGarmentControl";
 import { replayGarment } from "../internal/garment-motion/replayGarment";
 import type { AutoMoviePhysicsSoftBody as Soft } from "../soft/AutoMoviePhysicsSoftBody";
 
@@ -51,6 +54,8 @@ export namespace AutoMoviePhysicsGarmentMotion {
     readonly aerodynamics?: IAutoMovieGarmentAerodynamics;
     /** Cuts made in the cloth while it moves. Absent: none. */
     readonly cuts?: readonly ICut[];
+    /** A coarser mesh to solve in the garment's place. Absent: the garment's own. */
+    readonly control?: IAutoMovieGarmentControl;
   }
 
   /** A cut made in the cloth while it moves. */
@@ -123,6 +128,25 @@ export namespace AutoMoviePhysicsGarmentMotion {
     worn: IWorn,
     below: readonly ILayer[] = [],
   ): IAutoMovieResult<IHistory, IAutoMovieConstraintError, null> {
-    return replayGarment(domain, boundaries, worn, below);
+    return worn.control ? replayGarmentControl(domain, boundaries, worn, worn.control, below)
+      : replayGarment(domain, boundaries, worn, below);
+  }
+
+  /**
+   * Measure what a coarser mesh shows of one motion against the full solve of it.
+   *
+   * @param full History without the `control` of `worn`.
+   * @param shown History with it.
+   * @param below The garments under this one as they lie beside `shown`.
+   */
+  export function certify(
+    domain: IAutoMovieMotionIndexedCloth,
+    boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
+    worn: IWorn & Required<Pick<IWorn, "control">>,
+    full: IHistory,
+    shown: IHistory,
+    below: readonly ILayer[] = [],
+  ): IAutoMovieResult<IAutoMovieGarmentControl.ICertificate, IAutoMovieConstraintError, null> {
+    return certifyGarmentControl(domain, boundaries, worn, full, shown, below);
   }
 }
