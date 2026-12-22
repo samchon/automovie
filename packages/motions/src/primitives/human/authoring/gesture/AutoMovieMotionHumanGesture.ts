@@ -1,12 +1,9 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesTransport,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanReachTiming,
 } from "@automovie/interface";
 
 import { reachLength } from "../../../../internal/play/reachLength";
@@ -15,44 +12,22 @@ import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
 
 /** A gesture's preparation, stroke, hold and retraction on one clock. */
 export namespace AutoMovieMotionHumanGesture {
-  export interface IPalmsTogether {
-    kind: "palmsTogether";
-    /** Position and orientation of the joined palms. */
-    site: IAutoMovieMotionFrameTarget;
-    /** Seconds the palms remain together. */
-    hold: number;
-    /** Seconds or steady pace to bring the palms together. Omit for the performer's `style.transport`. */
-    approach?: IAutoMovieMotionHumanReachTiming;
-    /** Seconds or steady pace to retract the hands. Omit to match `approach`. */
-    retract?: IAutoMovieMotionHumanReachTiming;
-  }
-
-  export interface IFistPump {
-    kind: "fistPump";
-    /** Arm performing the pump; lateral placement and palm orientation mirror by side. */
-    side: AutoMovieHumanSide;
-    /** Number of downward-and-upward pump cycles, at least one. */
-    count: number;
-    /** Seconds per downward-and-upward pump cycle. */
-    cycle: number;
-    /** Seconds held at the top of the final pump. */
-    hold: number;
-    /** Authored placement and drop relative to the performer. */
-    pump: IAutoMovieMotionHumanGesture.IParamsPump;
-    /** Seconds or steady pace to reach the top of the pump. Omit for the performer's `style.transport`. */
-    approach?: IAutoMovieMotionHumanReachTiming;
-    /** Seconds or steady pace to retract the arm. Omit to match `approach`. */
-    retract?: IAutoMovieMotionHumanReachTiming;
-    /** Hand shape during the stroke; defaults to `"fist"`. */
-    shape?: IAutoMovieMotionHumanHand.Shape;
-  }
+  /** A gesture this builder declares, or a stroke that a production authored whole. */
+  export type Props =
+    | IAutoMovieMotionHumanGesture.IPalmsTogether
+    | IAutoMovieMotionHumanGesture.IFistPump
+    | IAutoMovieMotionHumanGesture.IStroke;
 
   /** Accept a fully authored stroke or build a semantic paired-palm or fist-pump stroke. */
-  export function prepareStroke(
-    props: IPalmsTogether | IFistPump | IAutoMovieMotionHumanGesture.IStroke,
-  ): IAutoMovieMotionHumanGesture.IStroke {
+  export function prepareStroke(props: Props): IAutoMovieMotionHumanGesture.IStroke {
     if ("operations" in props) return props;
     if (props.kind === "fistPump") return prepareFistPump(props);
+    return preparePalmsTogether(props);
+  }
+
+  function preparePalmsTogether(
+    props: IAutoMovieMotionHumanGesture.IPalmsTogether,
+  ): IAutoMovieMotionHumanGesture.IStroke {
     const travel: IAutoMovieMotionHumanPhasesTransport = {
       type: "transport",
       reach: {
@@ -75,6 +50,7 @@ export namespace AutoMovieMotionHumanGesture {
           { name: "strokeEnd", length: props.hold, still: true, fixed: true },
           { name: "retract", length: retractLength },
         ],
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
       },
       operations: [AutoMovieMotionHumanReach.meet({
         contact: "palms", site: props.site,
@@ -84,7 +60,7 @@ export namespace AutoMovieMotionHumanGesture {
   }
 
   /** Build a bilateral fist-pump stroke with neutral inward-palm facing and side-mirrored lateral placement. */
-  function prepareFistPump(props: IFistPump): IAutoMovieMotionHumanGesture.IStroke {
+  function prepareFistPump(props: IAutoMovieMotionHumanGesture.IFistPump): IAutoMovieMotionHumanGesture.IStroke {
     type Instant = IAutoMovieMotionHumanGesture.Instant;
     const { side, count, cycle, hold, pump } = props;
     const sign: number = side === "left" ? 1 : -1;
@@ -158,12 +134,13 @@ export namespace AutoMovieMotionHumanGesture {
           { name: "strokeEnd", length: hold, still: true, fixed: true },
           { name: "retract", length: retractLength, ...(typeof retractLength === "number" ? { fixed: true } : {}) },
         ],
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
       },
       operations: [
         AutoMovieMotionHumanReach.arm<Instant>({ side, stages, start: "start", back: "end" }),
         AutoMovieMotionHumanHand.shape<Instant>({
           side,
-          shape: props.shape ?? "fist",
+          shape: "fist",
           start: "strokeStart",
           end: "retract",
         }),

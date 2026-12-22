@@ -1056,9 +1056,9 @@ export namespace MotionInventory {
     bindMotionTemplate("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
     bindMotionTemplate("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
     bindMotionTemplate("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
-    // A wrist turn alone leaves the thumb oblique. Aim the digit in world space.
-    bindMotionTemplate("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
-    bindMotionTemplate("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
+    // A wrist turn alone leaves the thumb oblique.
+    bindMotionTemplate("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp" }),
+    bindMotionTemplate("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90 }),
     bindMotionTemplate("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
   ] as const;
 

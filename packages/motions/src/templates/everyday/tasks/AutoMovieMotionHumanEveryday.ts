@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanEffectorBack,
   IAutoMovieMotionHumanEffectorForearm,
-  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanOperand,
@@ -224,10 +223,7 @@ export namespace AutoMovieMotionHumanEveryday {
 
   /** Place the gesture on the entry posture or on a yielding carrier. */
   export function gesture(
-    props:
-      | AutoMovieMotionHumanGesture.IPalmsTogether
-      | AutoMovieMotionHumanGesture.IFistPump
-      | IAutoMovieMotionHumanGesture.IStroke,
+    props: AutoMovieMotionHumanGesture.Props,
   ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
     const stroke = AutoMovieMotionHumanGesture.prepareStroke(props);
     return {

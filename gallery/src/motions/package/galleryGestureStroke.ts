@@ -3,11 +3,13 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanHandShape,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionTarget,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEveryday,
@@ -26,13 +28,56 @@ type Phase = IAutoMovieMotionHumanGesture.Phase;
 type Stroke = IAutoMovieMotionHumanGesture.IStroke;
 type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
+/** A gallery gesture and what a scene changes in it. The gallery states every other number. */
+export interface IGalleryGesture {
+  kind: IAutoMovieMotionHumanGestureStroke.Kind;
+
+  /** The hand of a one-hand gesture. The right one when absent. */
+  hand?: AutoMovieHumanSide;
+
+  /** What a `point` aims at. A place ahead of the chest when absent. */
+  target?: IAutoMovieMotionTarget;
+
+  /** The region a `touchFace` reaches. The forehead when absent. */
+  region?: IAutoMovieMotionHumanGestureStroke.FaceRegion;
+
+  /** The repetitions. The gallery's count of the gesture when absent. */
+  count?: number;
+
+  /** The place and the drop of a `fistPump`. `FIST_PUMP` when absent. */
+  pump?: IAutoMovieMotionHumanGesture.IParamsPump;
+
+  /** Seconds the stroke is held. 0.35 when absent. */
+  hold?: number;
+
+  /** Degrees of a `bow`. 30 when absent. */
+  depth?: number;
+
+  /** Degrees a `stopPalm` turns its hand. None when absent. */
+  turn?: number;
+
+  /** An emblem in place of the gesture's own shape. */
+  shape?: Extract<
+    IAutoMovieMotionHumanHandShape.Emblem,
+    | "thumbUp"
+    | "ok"
+    | "victory"
+    | "crossed"
+    | "count1"
+    | "count2"
+    | "count3"
+    | "count4"
+    | "count5"
+    | "snap"
+    | "quotes"
+  >;
+}
+
 /**
  * Pure declarative gesture stroke builder for Gallery scenes and inventory presets.
  * Maps high-level gesture parameters to compiler-owned phases and reach/pose/hand operands.
  */
-export function galleryGestureStroke(
-  params: IAutoMovieMotionHumanGesture.IParams,
-): Stroke {
+export function galleryGestureStroke(params: IGalleryGesture): Stroke {
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const sign: number = side === "left" ? 1 : -1;
   const hold: number = params.hold ?? 0.35;
@@ -433,7 +478,6 @@ export function galleryGestureStroke(
         ],
       };
     case "stopPalm":
-    default:
       return {
         clock: clock(0.35, 0.3, hold, 0.35),
         operations: [
@@ -457,9 +501,7 @@ export function galleryGestureStroke(
 }
 
 /** Play a gallery gesture preset through `AutoMovieMotionHumanEveryday.gesture`. */
-export function galleryGesturePreset(
-  params: IAutoMovieMotionHumanGesture.IParams,
-): Play {
+export function galleryGesturePreset(params: IGalleryGesture): Play {
   return AutoMovieMotionHumanEveryday.gesture(galleryGestureStroke(params));
 }
 
@@ -469,7 +511,7 @@ const THUMB_FOLDED: readonly [number, number, number] = [0, 40, 50];
 
 /** Authored per-digit clinical angles for each emblem hand posture. */
 function emblemDigits(
-  emblem: IAutoMovieMotionHumanHandShape.Emblem,
+  emblem: NonNullable<IGalleryGesture["shape"]>,
 ): readonly IAutoMovieMotionHumanHandSequencePose[] {
   const pose = (
     digit: IAutoMovieMotionHumanHandSequencePose["digit"],
@@ -571,7 +613,7 @@ function emblemDigits(
 
 function emblemSequence(
   side: AutoMovieHumanSide,
-  emblem: IAutoMovieMotionHumanHandShape.Emblem,
+  emblem: NonNullable<IGalleryGesture["shape"]>,
 ): IAutoMovieMotionHumanOperand<Instant> {
   const digits = emblemDigits(emblem);
   return AutoMovieMotionHumanHand.sequence<Instant>({
@@ -585,7 +627,7 @@ function emblemSequence(
   });
 }
 
-function defaultCount(kind: IAutoMovieMotionHumanGesture.IParams["kind"]): number {
+function defaultCount(kind: IGalleryGesture["kind"]): number {
   switch (kind) {
     case "wave":
       return 3;
@@ -595,12 +637,28 @@ function defaultCount(kind: IAutoMovieMotionHumanGesture.IParams["kind"]): numbe
       return 2;
     case "clap":
       return 4;
-    default:
+    case "bow":
+    case "cheer":
+    case "chinLift":
+    case "fistPump":
+    case "palmsTogether":
+    case "palmsUp":
+    case "point":
+    case "pushGlasses":
+    case "raiseHand":
+    case "rubHands":
+    case "scratchHead":
+    case "shrug":
+    case "slump":
+    case "squareShoulders":
+    case "stopPalm":
+    case "thumbsDown":
+    case "touchFace":
       return 1;
   }
 }
 
-function twoHanded(kind: IAutoMovieMotionHumanGesture.IParams["kind"]): boolean {
+function twoHanded(kind: IGalleryGesture["kind"]): boolean {
   return (
     kind === "cheer" ||
     kind === "palmsUp" ||

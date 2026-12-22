@@ -538,7 +538,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
             kind: "raiseHand",
             hand: "left",
             hold: (TURN_BEATS * 60) / DANCE_BPM,
-            effort: { time: -0.5 },
           }),
           { anchor: "dance-arch" },
         ),
