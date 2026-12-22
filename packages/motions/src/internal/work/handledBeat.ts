@@ -90,8 +90,9 @@ function staged(
   };
   switch (move.type) {
     case "at":
+      // A goal without an end waits for a path that follows it, away from the first point of the path.
       return [{
-        type: "goal", start, ...(end === undefined ? {} : { end }),
+        type: "goal", start, end: end ?? start,
         goal: { effector, target: move.target, align: move.align ?? "frame" },
       }];
     case "trace":

@@ -8,16 +8,21 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPutDownWorld,
+  IAutoMovieMotionHumanTemplateParams,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { besides } from "../../../internal/gesture/besides";
+import { contactPlay } from "../../../internal/play/contactPlay";
+import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHandling } from "../../interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
@@ -31,18 +36,8 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     decisive: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     work: readonly IAutoMovieMotionHumanOperand[],
-    interrupts?: NonNullable<IAutoMovieMotionHumanPlay["law"]["policy"]>["interrupts"],
   ): IAutoMovieMotionHumanPlay {
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
-        parts: [{ type: "inputs", name: "work", over: ["base"] }],
-        policy: { decisive, ...(interrupts === undefined ? {} : { interrupts }) },
-      },
-      binding: { timing, groups: { work } },
-    };
+    return contactPlay.sequence(name, timing, work, decisive);
   }
 
   function stroke(p: IWheelStroke): IAutoMovieMotionHumanPhases.ISequence<string, string> {
@@ -344,15 +339,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
         prop: p.food.prop, to: { type: "mount", entity: p.spoon, site: p.food.point },
         time: "scooped",
       }));
-    return action("scoop", "scooped", {
+    const play = action("scoop", "scooped", {
       phases: [
         { name: "scoop", length: p.scoopSeconds, fixed: true, event: false },
         { name: "scooped", length: p.liftSeconds, fixed: true },
       ],
       names: { end: "lifted" },
-    }, work, {
-      handToFace: [{ window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
-    });
+    }, work);
+    return { ...play, law: { ...play.law, policy: {
+      ...play.law.policy,
+      interrupts: { handToFace: [{ window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
+    } } };
   }
 
   /** One scoop and lift of a held spoon. */
@@ -440,6 +437,110 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function vacuum(p: IVacuum): IAutoMovieMotionHumanPlay {
     return floorStroke("vacuum", "forward", p);
   }
+
+  /** One stroke out and back, and the step that goes with it. */
+  export interface IFloorPass {
+    /** A place on the floor, +Y up, in which the poses of the tool are read. */
+    readonly at: IAutoMovieMotionFrameTarget;
+
+    /** The foot that steps while the tool goes out, and where its sole lands, +Y up and +Z ahead; both feet stay when absent. */
+    readonly step?: { readonly side: AutoMovieHumanSide; readonly to: IAutoMovieMotionFrameTarget };
+  }
+
+  interface ICleanFloorShared extends IAutoMovieMotionHumanTemplateParams {
+    readonly tool: string;
+
+    /** The tool at both ends of a stroke, in the place of each pass. */
+    readonly near: IAutoMovieRigidTransform;
+    readonly far: IAutoMovieRigidTransform;
+
+    /**
+     * The passes in order along the way.
+     *
+     * @minItems 1
+     */
+    readonly passes: readonly IFloorPass[];
+
+    /** Metres a stepping foot rises; the performer's own step clearance when absent. */
+    readonly lift?: number;
+
+    /** The trunk, the hips, the head, the face and the eyes during the passes; still when absent. */
+    readonly body?: besides.IBody;
+
+    /** Seconds to the first place, of each stroke out and of each way back. Each is longer than 0. */
+    readonly pace: Readonly<Record<"approach" | "out" | "back", number>>;
+  }
+
+  /** A broom or a mop in both hands. */
+  export interface ICleanWithShaft extends ICleanFloorShared {
+    readonly mode: "sweep" | "mop";
+
+    /** The place on the shaft of each hand. */
+    readonly grips: Readonly<Record<AutoMovieHumanSide, string>>;
+
+    /** Whether both hands take the tool first, which then stands at the first `near`; they hold it when absent. */
+    readonly taken?: true;
+  }
+
+  /** A vacuum cleaner by its handle, in one hand as the act opens. */
+  export interface ICleanWithVacuum extends ICleanFloorShared {
+    readonly mode: "vacuum";
+    readonly hand: AutoMovieHumanSide;
+    readonly grip: string;
+  }
+
+  /** The parameters of {@link cleanFloorAlongPath}. */
+  export type ICleanFloor = ICleanWithShaft | ICleanWithVacuum;
+
+  /**
+   * Sweep, mop or vacuum a way along the floor, one step to a stroke.
+   *
+   * The tool is near at `pass1`, `pass2` and on, and far at `pass1Far` and on, as the foot of
+   * that pass lands. It is near again as the next pass starts, and as the act ends.
+   *
+   * @param props The tool, its two poses, the passes and the paces.
+   * @returns The play. Dirt and water are not shown.
+   */
+  export function cleanFloorAlongPath(props: ICleanFloor): IAutoMovieMotionHumanPlay {
+    const { mode, tool, near, far, passes, lift, body, pace, manner } = props;
+    const taken: boolean = mode !== "vacuum" && props.taken === true;
+    const closes = taken ? { start: "pass1" } : {};
+    const names: readonly string[] = passes.map((_, i) => `pass${i + 1}`);
+    const posed = (of: IAutoMovieMotionFrameTarget, transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameTarget =>
+      ({ type: "offset", of, transform });
+    return workPlay({
+      name: "cleanFloorAlongPath", decisive: "pass1", ...(manner === undefined ? {} : { manner }),
+      ...(passes.every(({ step }) => step === undefined) ? {} : {
+        base: AutoMovieMotionHumanBase.footwork<string>({
+          start: "start", end: "end", ...(lift === undefined ? {} : { lift }),
+          steps: passes.flatMap(({ step }, i) => step === undefined ? []
+            : [{ side: step.side, target: step.to, point: "sole" as const, leave: names[i]!, time: `${names[i]!}Far` }]),
+        }),
+      }),
+      beats: [{
+        phases: [
+          { name: "start", length: pace.approach },
+          ...names.flatMap((name) => [{ name, length: pace.out }, { name: `${name}Far`, length: pace.back }]),
+        ],
+        operations: [
+          AutoMovieMotionHumanCustody.share<string>({
+            prop: tool, frame: { type: "world", transform: ORIGIN }, ...(taken ? { approach: "together" } : {}),
+            holders: mode === "vacuum"
+              ? [{ side: props.hand, site: props.grip }]
+              : [{ side: "left", site: props.grips.left, ...closes }, { side: "right", site: props.grips.right, ...closes }],
+            path: [
+              ...(taken ? [] : [{ time: "start", pose: { type: "root", entity: tool } as const }]),
+              ...passes.flatMap(({ at }, i) => [{ time: names[i]!, pose: posed(at, near) }, { time: `${names[i]!}Far`, pose: posed(at, far) }]),
+              { time: "end", pose: posed(passes.at(-1)!.at, near) },
+            ],
+          }),
+          ...besides({ ...body, reached: "pass1", leave: `${names.at(-1)!}Far` }),
+        ],
+      }],
+    });
+  }
+
+  const ORIGIN: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
   function open(name: string, container: string, closure: string, p: IClosureCourse): IAutoMovieMotionHumanPlay {
     return action(name, "opened", {

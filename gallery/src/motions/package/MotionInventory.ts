@@ -485,6 +485,11 @@ export namespace MotionInventory {
       takeMedicine: "takeMedicine",
       useInhaler: "useInhaler",
       dropObject: "dropObject",
+      washAndDryDishes: "washAndDryDishes",
+      makeBed: "makeBed",
+      hangAndIronLaundry: "hangAndIronLaundry",
+      waterPlant: "waterPlant",
+      operateCurtainsAndWindow: "operateCurtainsAndWindow",
     },
     AutoMovieMotionHumanJuggling: {
       juggle: "juggle",
@@ -759,6 +764,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanSurfaceTasks: {
       wipe: "wipe",
+      wipeVerticalAndGlass: "wipeVerticalAndGlass",
     },
     AutoMovieMotionHumanSwimming: {
       immersed: "immersed",
@@ -820,6 +826,7 @@ export namespace MotionInventory {
       sweep: "sweep",
       mop: "mop",
       vacuum: "vacuum",
+      cleanFloorAlongPath: "cleanFloorAlongPath",
       openJar: "openJar",
       openBottle: "openBottle",
       wrenchTurn: "wrenchTurn",
