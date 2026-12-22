@@ -11,4 +11,7 @@ export const STATIONERY_DRAW_UNITS: Readonly<
   thickness: "m",
   mass: "kg",
   leaf: "m",
+  clickLength: "m",
+  clickDiameter: "m",
+  clickTravel: "m",
 };

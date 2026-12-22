@@ -85,16 +85,29 @@ import { craftCases } from "./craftCases";
 import { implementCases } from "./implementCases";
 import { textileCases } from "./textileCases";
 import { canopyCases } from "./canopyCases";
+import { buildingTopicCases } from "./topics/buildingTopicCases";
+import { devicesTopicCases } from "./topics/devicesTopicCases";
+import { furnishingTopicCases } from "./topics/furnishingTopicCases";
+import { hobbyTopicCases } from "./topics/hobbyTopicCases";
+import { householdTopicCases } from "./topics/householdTopicCases";
+import { wornTopicCases } from "./topics/wornTopicCases";
 
 /**
  * Every model case that states a promise, by name.
  *
  * Each family keeps its cases in a file of its own in this folder, named
- * `<family>Cases.ts`, and is spread here with one line. A name repeated by two
- * files would hide a case, so begin it with the family's.
+ * `<family>Cases.ts`. The file of its subject in `topics` spreads it with one
+ * line. A name repeated by two files would hide a case, so begin it with the
+ * family's.
  */
 export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
   return {
+    ...buildingTopicCases,
+    ...devicesTopicCases,
+    ...furnishingTopicCases,
+    ...hobbyTopicCases,
+    ...householdTopicCases,
+    ...wornTopicCases,
     ...aircraftCases,
     ...applianceCases,
     ...ballCases,

@@ -1,3 +1,6 @@
+export * from "./furnishing";
+export * from "./hobby";
+export * from "./household";
 export * from "./AutoMovieArchetypeAshtray";
 export * from "./AutoMovieArchetypeBook";
 export * from "./AutoMovieArchetypeCandle";

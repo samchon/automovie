@@ -1,3 +1,4 @@
+export * from "./household";
 export * from "./AutoMovieArchetypeBag";
 export * from "./AutoMovieArchetypeBowl";
 export * from "./AutoMovieArchetypeBox";

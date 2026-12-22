@@ -1,3 +1,4 @@
+export * from "./building";
 export * from "./AutoMovieArchetypeAtm";
 export * from "./AutoMovieArchetypeBar";
 export * from "./AutoMovieArchetypeBellFrame";

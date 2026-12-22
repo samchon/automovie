@@ -1,3 +1,4 @@
+export * from "./devices";
 export * from "./AutoMovieArchetypeBugle";
 export * from "./AutoMovieArchetypeGuitar";
 export * from "./AutoMovieArchetypeInstrument";

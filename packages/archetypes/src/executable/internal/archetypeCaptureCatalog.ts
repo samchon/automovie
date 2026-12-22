@@ -119,6 +119,12 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { openCaptureJoints } from "./capture-subjects/openCaptureJoints";
+import { buildingTopicCaptures } from "./topics/buildingTopicCaptures";
+import { devicesTopicCaptures } from "./topics/devicesTopicCaptures";
+import { furnishingTopicCaptures } from "./topics/furnishingTopicCaptures";
+import { hobbyTopicCaptures } from "./topics/hobbyTopicCaptures";
+import { householdTopicCaptures } from "./topics/householdTopicCaptures";
+import { wornTopicCaptures } from "./topics/wornTopicCaptures";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -129,12 +135,20 @@ import { openCaptureJoints } from "./capture-subjects/openCaptureJoints";
  * This is an inspection list, not a registry: nothing in the package reads it
  * but `subjects.ts`, and a production calls the producers themselves.
  *
+ * A new family adds its subject to the file of its topic in `topics`.
+ *
  * @returns The subjects by name.
  */
 export function archetypeCaptureCatalog(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
+    ...buildingTopicCaptures,
+    ...devicesTopicCaptures,
+    ...furnishingTopicCaptures,
+    ...hobbyTopicCaptures,
+    ...householdTopicCaptures,
+    ...wornTopicCaptures,
     drinkware: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler,
         archetypeCaptureKinds(

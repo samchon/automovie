@@ -1,3 +1,5 @@
+export * from "./devices";
+export * from "./worn";
 export * from "./AutoMovieArchetypeCamera";
 export * from "./AutoMovieArchetypeDesktopKeyboard";
 export * from "./AutoMovieArchetypeDevice";

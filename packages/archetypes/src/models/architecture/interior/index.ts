@@ -1,3 +1,6 @@
+export * from "./building";
+export * from "./devices";
+export * from "./furnishing";
 export * from "./AutoMovieArchetypeAppliance";
 export * from "./AutoMovieArchetypeBathtub";
 export * from "./AutoMovieArchetypeBeerTap";

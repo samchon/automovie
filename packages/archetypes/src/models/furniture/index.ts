@@ -1,3 +1,4 @@
+export * from "./furnishing";
 export * from "./AutoMovieArchetypeBarrel";
 export * from "./AutoMovieArchetypeBed";
 export * from "./AutoMovieArchetypeBookcase";
