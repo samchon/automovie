@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
@@ -22,4 +23,7 @@ export interface IHumanFilmPreparation {
 
   /** Rest bones of the polygon man. */
   readonly bones: readonly IAutoMovieHumanBindBone[];
+
+  /** Which of the polygon man's segments can collide. */
+  readonly contacts: IAutoMovieCompilerModel.IPolygonContactProfile;
 }

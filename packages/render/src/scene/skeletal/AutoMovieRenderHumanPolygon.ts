@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieHumanSkeleton,
   IAutoMovieMotionError,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
@@ -158,7 +158,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * audit's limit) as a resting contact and a deeper one as an error.
      * Omitted, every pair of the drawing's parts is compared with no give.
      */
-    profile?: IAutoMoviePhysicalProfile;
+    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
   }
 
   /** An owned drawing with its admitted source-clock presentation. */
@@ -204,7 +204,7 @@ export namespace AutoMovieRenderHumanPolygon {
     /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
     /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
-    profile?: IAutoMoviePhysicalProfile;
+    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
   }
 
   /** A posed polygon figure and its owned face/drawing lifecycle. */

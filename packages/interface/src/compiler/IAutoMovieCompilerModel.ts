@@ -18,7 +18,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -86,7 +85,7 @@ export interface IAutoMovieCompilerModel {
    * a carrier eligible for collision with every other part.
    */
   polygonContacts(
-    profile: IAutoMoviePhysicalProfile,
+    profile: IAutoMovieCompilerModel.IPolygonContactProfile,
     partIds: readonly string[],
   ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
@@ -278,6 +277,15 @@ export declare namespace IAutoMovieCompilerModel {
      */
     readonly give: number;
   }
+
+  /**
+   * What decides which polygon parts can collide. A complete physical profile
+   * and the neutral `humanSegments` product both carry it.
+   */
+  export type IPolygonContactProfile = Pick<
+    IAutoMovieModelProducts.IHumanSegments,
+    "segments" | "collisionExclusions" | "joints"
+  >;
 
   /** Contact policy for the displayed polygon parts, independent of their pose. */
   export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {

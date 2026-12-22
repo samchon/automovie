@@ -43,7 +43,7 @@ export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFil
         console.info("human.film.levels " + JSON.stringify(film.levels.map(({ id, drift }) => ({ id, drift }))));
         phase("figure");
         const drawn: IHumanFilmFigure = figure === "polygon"
-          ? drawHumanFilmPolygon(compiler, film.bones)
+          ? drawHumanFilmPolygon(compiler, film.bones, film.contacts)
           : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS);
         phase("mounted");
         return mount(compiler, film, drawn);

@@ -1,5 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieError,
   IAutoMovieGarmentLevel,
   IAutoMovieHumanBindBone,
@@ -56,7 +57,9 @@ export function prepareHumanFilm(
   }));
   phase("bind");
   const bones: readonly IAutoMovieHumanBindBone[] = admitted(compiler.model.product(human, { type: "polygonBind" }));
-  return { human, declaration, performance, production, levels, bones };
+  const contacts: IAutoMovieCompilerModel.IPolygonContactProfile =
+    admitted(compiler.model.product(human, { type: "humanSegments" }));
+  return { human, declaration, performance, production, levels, bones, contacts };
 }
 
 function admitted<T, E extends IAutoMovieError>(result: IAutoMovieResult<T, E, T | null>): T {
