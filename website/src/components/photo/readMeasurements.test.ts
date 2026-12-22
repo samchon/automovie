@@ -16,9 +16,9 @@ function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
 }
 
 test("every Human hair swatch maps back to the same author color", async () => {
-  const { HUMAN_HAIR_SWATCHES } = await import("@automovie/human");
+  const { AutoMovieHumanHairColor } = await import("@automovie/human");
   const { matchPhotoHair } = await import("./photoHairPalette");
-  for (const [color, hex] of Object.entries(HUMAN_HAIR_SWATCHES)) {
+  for (const [color, hex] of Object.entries(AutoMovieHumanHairColor.SWATCHES)) {
     const rgb = Number.parseInt(hex.slice(1), 16);
     const sample = new Uint8ClampedArray([rgb >>> 16, (rgb >>> 8) & 255, rgb & 255, 255]);
     assert.equal(matchPhotoHair(sample)?.color, color);

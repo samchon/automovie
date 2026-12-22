@@ -1,3 +1,5 @@
+import { HUMAN_HAIR_SWATCHES } from "../internal/hair-material/HUMAN_HAIR_SWATCHES";
+
 /**
  * Appearance categories shared by scalp hair, brows and lashes.
  *
@@ -5,6 +7,10 @@
  * record's `color`.
  */
 export namespace AutoMovieHumanHairColor {
+  /** The sRGB hex color hair of each category is drawn in, before its light. */
+  export const SWATCHES: Readonly<
+    Record<import("@automovie/interface").AutoMovieHumanHairColor, string>
+  > = HUMAN_HAIR_SWATCHES;
   /** The black hair color category. */
   export const Black: "black" =
     "black" satisfies import("@automovie/interface").AutoMovieHumanHairColor;

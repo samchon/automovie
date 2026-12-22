@@ -1,4 +1,4 @@
-import { HUMAN_HAIR_SWATCHES } from "@automovie/human";
+import { AutoMovieHumanHairColor } from "@automovie/human";
 import { preparePhotoHairMatcher } from "@automovie/recovery/photo";
 
-export const matchPhotoHair = preparePhotoHairMatcher(HUMAN_HAIR_SWATCHES);
+export const matchPhotoHair = preparePhotoHairMatcher(AutoMovieHumanHairColor.SWATCHES);

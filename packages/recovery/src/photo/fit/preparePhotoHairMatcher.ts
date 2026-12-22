@@ -6,9 +6,9 @@ import type { IHairMatch } from "./IHairMatch";
 /**
  * Match an opaque sRGB8 pixel against a caller's hair swatches.
  *
- * Prepare the Oklab palette once. Pass HUMAN_HAIR_SWATCHES from the Human
- * package for its display colors. The nearest color describes the observed
- * light and cannot establish the unlit material.
+ * Prepare the Oklab palette once. Pass `AutoMovieHumanHairColor.SWATCHES` from
+ * the Human package for its display colors. The nearest color describes the
+ * observed light and cannot establish the unlit material.
  */
 export function preparePhotoHairMatcher(
   swatches: Readonly<Record<AutoMovieHumanHairColor, string>>,
