@@ -18,6 +18,9 @@ const SIDES: number = 16;
 interface IClearWay {
   places: readonly IAutoMovieVector3[];
   refusal?: IBlockedRoute;
+
+  /** Metres that the body may stray from a place on the way. Any distance when absent. */
+  room?: (place: IAutoMovieVector3) => number;
 }
 
 /**
@@ -57,9 +60,10 @@ export function findClearWay(
     clearance, obstacles: [...within?.obstacles ?? [], ...solids.map((footprint: IAutoMovieVector3[]) => ({ footprint }))],
   };
   const planned: ReturnType<typeof planWalkableRoute> = planWalkableRoute(from, places, floor, lengths);
-  if (planned.feasible) return { places: planned.waypoints };
+  const { room } = planned;
+  if (planned.feasible) return { places: planned.waypoints, room };
   const { prefix, requested, stop, witness, reason } = planned;
-  return { places: prefix, refusal: { requested, stop, witness, reason } };
+  return { places: prefix, room, refusal: { requested, stop, witness, reason } };
 }
 
 /** A level rectangle round points, wide enough to walk round each of them. */

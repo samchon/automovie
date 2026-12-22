@@ -16,4 +16,7 @@ export interface IGaitLeg {
    * its end. Every footprint lies at the end's height when absent.
    */
   slope?: boolean;
+
+  /** Metres that a body on the leg may stray from a place of it. Any distance when absent. */
+  room?: (station: IAutoMovieVector3) => number;
 }

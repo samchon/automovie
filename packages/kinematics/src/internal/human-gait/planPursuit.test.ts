@@ -13,6 +13,7 @@ import { offsetPath } from "./offsetPath";
 import { planPursuit } from "./planPursuit";
 import { planWalk } from "./planWalk";
 import { resolveStepLength } from "./resolveStepLength";
+import { soleHeading } from "./soleHeading";
 
 const NORMAL: IGaitManner = { froude: 0.25, swing: 0.8 };
 const natural: number = Math.sqrt(0.25 * 9.80665 * GAIT_BODY.hipHeight);
@@ -82,6 +83,31 @@ test("a follower keeps the leader's path, late by the reaction and behind by the
   const seconds = walk.events.map((event) => event.second);
   assert.ok(nclose(seconds[8]! - seconds[7]!, step / 1.3, 1e-9));
   assert.ok(vclose(walk.end.position, { x: 0, y: 0.95, z: 8 * 1.3 - 0.05 }, 1e-9));
+});
+
+test("a follower limps, turns its feet out and varies its steps about the place that it keeps", () => {
+  const place = [knot(0, 0, 0), knot(10, 0, 13)];
+  const step: number = resolveStepLength(1.3, GAIT_BODY.hipHeight, 1);
+  function follow(gait: Partial<IGaitManner>, draw?: (index: number) => number): { landings: number[]; walk: IGaitPlan } {
+    const result = planPursuit({ entry: standGait(), body: GAIT_BODY, gait: { ...NORMAL, ...gait }, place, seconds: 13, ...(draw && { draw }) });
+    assert.ok(result.success);
+    // From the tenth step on the body has caught up with the place, which still moves at the sixteenth.
+    return { walk: result.value, landings: result.value.events.map((event) => event.second).slice(9, 16) };
+  }
+  const limped = follow({ limp: { side: "left", share: 0.2 }, toeOut: 20 });
+  assert.ok(limped.landings.at(-1)! < 10);
+  const landed = limped.walk.contacts.filter((one) => one.start > 0).slice(9, 16);
+  for (let k = 1; k < landed.length; ++k) {
+    // The step that the left foot swings stands on the right one, and lasts longer.
+    assert.ok(nclose(limped.landings[k]! - limped.landings[k - 1]!, step / 1.3 * (landed[k]!.effector === "leftFoot" ? 1.2 : 0.8), 1e-9));
+    assert.ok(nclose(soleHeading(landed[k]!.place!), landed[k]!.effector === "leftFoot" ? 20 : -20, 1e-9));
+  }
+  const last = limped.walk.contacts.at(-1)!;
+  assert.ok(nclose(Math.abs(soleHeading(last.place!)), GAIT_BODY.toeOut, 1e-9) && nclose(limped.walk.end.heading, 0, 1e-9));
+  // Landings that stray to either side by a step's deviation over the root of two part by the root of two times it.
+  const { landings } = follow({ scatter: { length: 0, width: 0, period: 0.1 } }, (k) => k % 2 ? 1 : -1);
+  for (let k = 1; k < landings.length; ++k)
+    assert.ok(nclose(Math.abs((landings[k]! - landings[k - 1]!) / (step / 1.3) - 1), 0.1 * Math.SQRT2, 1e-9));
 });
 
 test("a pause of the leader leaves no foot in the air", () => {

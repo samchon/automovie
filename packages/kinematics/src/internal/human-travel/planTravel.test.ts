@@ -151,4 +151,26 @@ test("a target without a place and a style beside explicit steps are named", () 
   assert.deepEqual(refused({ target: { kind: "person", subject: "b", region: "sternum" } }).segments, ["props", "target"]);
   assert.deepEqual(refused({ steps: STEPS, stride: 1 }).segments, ["props", "stride"]);
   assert.deepEqual(refused({ steps: STEPS, gait: { swing: 0.7 } }).segments, ["props", "gait"]);
+  assert.deepEqual(refused({ steps: STEPS, gait: { drift: { across: 0.1, strides: 3 } } }).segments, ["props", "gait"]);
+});
+
+test("a stiff leg alone swings low, and every sole lands at the stated pitch", () => {
+  const { plans } = plan({ gait: { stiff: "left", limp: { side: "right", share: 0.1 }, lift: 0.05, toeClearance: 0.01, landing: -5 } });
+  const { contacts } = plans[0]!.plan;
+  for (const { effector, lift, pitch, start } of contacts) {
+    assert.equal(lift, effector === "leftFoot" ? 0.01 : undefined);
+    assert.equal(pitch, start > 0 ? -5 : undefined);
+  }
+});
+
+test("a body that wanders keeps the clearance of its way", () => {
+  const within: Route["within"] = { clearance: 0.4, area: { holes: [],
+    outer: Space.footprintRing([point(-0.45, -2), point(2, -2), point(2, 8), point(-0.45, 8)]) } };
+  // The one bow goes to the right, where the wall leaves 5 cm.
+  const gait: Route["gait"] = { drift: { across: 1, strides: 8 }, width: 0 };
+  function farthest(route: Partial<Route>): number {
+    return Math.min(...plan({ target: world(0, 6), gait, ...route }, { wander: () => 0.5 }).footfalls.slice(0, -2).map(({ point: at }) => at.x));
+  }
+  assert.ok(farthest({}) < -0.2);
+  assert.ok(nclose(farthest({ within }), -0.05, 1e-3));
 });

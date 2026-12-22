@@ -15,6 +15,9 @@ export interface IFootBearing {
   /** Whether the whole sole comes down and leaves at once, or only comes down so. */
   flat?: boolean | "lands";
 
+  /** Degrees that the toes are above the heel as it comes down; the lean of its leg decides when absent. */
+  pitch?: number;
+
   /** A point of each edge that the swing to here crosses, as high as the sole has to stay over it. */
   over?: readonly IAutoMovieVector3[];
 

@@ -1,3 +1,5 @@
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
 /** How a body carries its trunk, arms and heels on a route. Angles are clinical degrees. */
 export interface ITravelCarriage {
   /** Shoulder flexion either way about `flexion`. */
@@ -22,4 +24,10 @@ export interface ITravelCarriage {
 
   /** Heel elevation about the ball. */
   readonly heels: number;
+
+  /** The trunk's lean over each leg at the middle of its stance, positive toward it. Upright when absent. */
+  readonly list?: Readonly<Record<AutoMovieHumanSide, number>>;
+
+  /** The leg that swings straight. */
+  readonly stiff?: AutoMovieHumanSide;
 }

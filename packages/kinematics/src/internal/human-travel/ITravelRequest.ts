@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { GaitDraw } from "../human-gait/GaitDraw";
 import type { IGaitKnot } from "../human-gait/IGaitKnot";
 import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 
@@ -41,8 +42,11 @@ export interface ITravelRequest {
 
   readonly mood?: Pick<IAutoMovieMotionHumanPosturalMood, "stanceWidth" | "cadence">;
 
-  /** A standard normal value for a step index. The steps are even when absent. */
-  readonly draw?: (step: number) => number;
+  /** What the steps vary by. They are even when absent. */
+  readonly draw?: GaitDraw;
+
+  /** A value drawn evenly from [0, 1) for an index, which a drift reads. The body keeps to its way when absent. */
+  readonly wander?: (index: number) => number;
 
   /** The world frames of what the route names, as they stand when it opens. */
   readonly resolved?: {

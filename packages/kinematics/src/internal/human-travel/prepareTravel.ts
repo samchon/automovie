@@ -73,8 +73,11 @@ export function prepareTravel(props: {
     const site: IAutoMovieRigidTransform | undefined = body?.bones && rigSite(body.rig, body.bones, "sternum");
     return site && Math.max(0, site.position.z);
   }
-  const random: ReturnType<typeof Random.createRandom> | undefined = seed === undefined ? undefined
-    : Random.createRandom(Random.deriveSeed(seed, "steps"));
+  function stream(name: string): ReturnType<typeof Random.createRandom> | undefined {
+    return seed === undefined ? undefined : Random.createRandom(Random.deriveSeed(seed, name));
+  }
+  const steps = { period: stream("steps"), length: stream("step length"), width: stream("step width") };
+  const drift: ReturnType<typeof stream> = stream("drift");
   const planned: ReturnType<typeof planTravel> = planTravel({
     part: route, stance, seconds, opening, fastest, mood, resolved: resolved.value,
     passes: window?.passes === undefined ? undefined : window.passes - window.from,
@@ -83,7 +86,9 @@ export function prepareTravel(props: {
       shoulderHalfWidth: measure("shoulderHalfWidth"), upperArmRadius: measure("upperArmRadius"),
       sternum: route.props.gap && sternum(),
     },
-    draw: random && ((step: number): number => CounterRandom.drawNormal(random.float(2 * step), random.float(2 * step + 1))[0]),
+    draw: seed === undefined ? undefined : (step, part): number =>
+      CounterRandom.drawNormal(steps[part]!.float(2 * step), steps[part]!.float(2 * step + 1))[0],
+    wander: drift && ((index: number): number => drift.float(index)),
   });
   return planned.success ? { success: true, value: { route, travel: planned.value } } : planned;
 }

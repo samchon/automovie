@@ -10,14 +10,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { GaitDraw } from "./GaitDraw";
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitFootprint } from "./IGaitFootprint";
 import type { IGaitLeg } from "./IGaitLeg";
+import type { IGaitManner } from "./IGaitManner";
 import type { IGaitStance } from "./IGaitStance";
 import { LONGEST_STEP } from "./LONGEST_STEP";
 import { WHOLE } from "./WHOLE";
+import { layDrift } from "./layDrift";
 import { placeLevel } from "./placeLevel";
 import { resolveTurnLimit } from "./resolveTurnLimit";
+import { scatterShares } from "./scatterShares";
 import { soleHeading } from "./soleHeading";
 
 // How far the foot on the outer side of a turn passes the inner one: a hip's
@@ -42,6 +46,11 @@ const OTHER: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = { left: 
  * on the inner side starts it. A corner takes only the steps in place that the
  * next leg's first step cannot carry; the arrival takes the whole turn.
  *
+ * The advances of a leg may scatter and still make up the whole leg. A body that
+ * wanders bows out beside the leg and faces along its own path where the leg
+ * states no facing. The body rests at the end of each leg, on its own width and
+ * its own standing turn of the feet.
+ *
  * @param props.step The gait's step, metres.
  * @param props.shortest Whether a leg takes the fewest advances within `step`
  *   instead of the whole number nearest it.
@@ -50,6 +59,9 @@ const OTHER: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = { left: 
  * @param props.lead The first foot from rest. The foot that stands farther
  *   back when absent, the right one when they stand level.
  * @param props.arrival The heading at the end; the last leg's when absent.
+ * @param props.style The turn of the feet in stride, the scatter and the drift.
+ * @param props.draw What the steps scatter by; even steps when absent.
+ * @param props.wander A value drawn evenly from [0, 1) for an index; the body keeps to its legs when absent.
  */
 export function layFootprints(props: {
   entry: IGaitStance;
@@ -61,9 +73,13 @@ export function layFootprints(props: {
   turn: number;
   lead?: AutoMovieHumanSide;
   arrival?: number;
+  style?: Pick<IGaitManner, "toeOut" | "scatter" | "drift">;
+  draw?: GaitDraw;
+  wander?: (index: number) => number;
 }): IGaitFootprint[] {
-  const { entry, body, legs, step, shortest, width, turn, lead, arrival } = props;
+  const { entry, body, legs, step, shortest, width, turn, lead, arrival, style: { toeOut, scatter, drift } = {}, draw, wander } = props;
   const prints: IGaitFootprint[] = [];
+  let wandered: number = 0;
   const headings: Record<AutoMovieHumanSide, number> = {
     left: soleHeading(entry.feet.left) - body.toeOut,
     right: soleHeading(entry.feet.right) + body.toeOut,
@@ -77,10 +93,11 @@ export function layFootprints(props: {
   // `rise` is the floor's slope as a vector: its level way, as long as the tangent of its angle.
   function put(
     side: AutoMovieHumanSide, at: IAutoMovieVector3, heading: number, spread: number, length: number, rise?: IAutoMovieVector3,
+    out: number = body.toeOut,
   ): void {
     const sign: number = side === "left" ? 1 : -1;
     const { position }: IAutoMovieRigidTransform = placeLevel(at, heading, { x: sign * spread / 2, y: 0, z: 0 });
-    const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle(UP)(heading + sign * body.toeOut);
+    const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle(UP)(heading + sign * out);
     const place: IAutoMovieRigidTransform = !rise ? { position, rotation } : {
       position: { ...position, y: position.y + V.dot(V.subtract(position, at), rise) },
       rotation: Q.multiply(Q.prepareAxisAngle(V.normalize(V.cross(rise, UP)))(Math.atan(V.length(rise)) / Q.DEG2RAD), rotation),
@@ -131,10 +148,29 @@ export function layFootprints(props: {
     // The leading foot opens the stance by the advance beyond its rest.
     const spread: number = 2 * body.hipHeight * SIDE_LEAN - body.spacing;
     const count: number = closing ? Math.max(least, Math.ceil(Math.abs(local.x) / spread * WHOLE)) : passing;
-    function at(k: number): IAutoMovieVector3 {
+    const drawn: number = prints.length;
+    // The way after each step, as a share of the leg.
+    const gone: number[] = [0];
+    const shares: readonly number[] | undefined = scatter && draw && scatterShares(count, scatter.length,
+      (k: number): number => draw(drawn + k, "length"),
+      Math.max(1, closing ? count * spread / Math.abs(local.x) : count * body.hipHeight * LONGEST_STEP / distance));
+    for (let k: number = 0; k < count; ++k) gone.push(gone[k]! + (shares?.[k] ?? 1) / count);
+    const beside: readonly number[] | undefined = drift && wander && layDrift({ count, strides: drift.strides,
+      across: drift.across * body.hipHeight, draw: (): number => wander(wandered++) });
+    const left: IAutoMovieVector3 = V.fromHeading(along + 90);
+    const stations: readonly IAutoMovieVector3[] = gone.map((share: number, k: number): IAutoMovieVector3 => {
       if (k === count) return leg.to;
-      const along: IAutoMovieVector3 = V.addScaled(start, path, k / count);
-      return leg.slope ? along : { ...along, y: leg.to.y };
+      const straight: IAutoMovieVector3 = V.addScaled(start, path, shares ? share : k / count);
+      const level: IAutoMovieVector3 = leg.slope ? straight : { ...straight, y: leg.to.y };
+      if (!beside) return level;
+      const room: number = Math.max(0, leg.room?.(level) ?? Infinity);
+      return V.addScaled(level, left, Math3.clamp(beside[k]!, -room, room));
+    });
+    function at(k: number): IAutoMovieVector3 {
+      return stations[k]!;
+    }
+    function heads(k: number): number {
+      return leg.facing || !beside || k === count ? facing(at(k)) : V.heading(V.subtract(at(k + 1), at(k - 1)));
     }
     const incline: IAutoMovieVector3 | undefined = leg.slope && path.y !== 0
       ? V.scale({ x: path.x, y: 0, z: path.z }, path.y / distance ** 2) : undefined;
@@ -146,7 +182,7 @@ export function layFootprints(props: {
       const late: AutoMovieHumanSide | undefined = home.left ? home.right ? undefined : "right" : "left";
       if (late) put(late, start, faced, body.spacing, advance);
       for (let k: number = 1; k <= count; ++k) for (const side of [first, OTHER[first]] as const)
-        put(side, at(k), facing(at(k)), body.spacing, step, rise(k));
+        put(side, at(k), heads(k), body.spacing, step, rise(k), k === count ? body.toeOut : toeOut);
       home.left = true;
       home.right = true;
       advance = step;
@@ -156,13 +192,19 @@ export function layFootprints(props: {
       advance = distance / count;
       for (let k: number = 1; k <= count; ++k) {
         // The last foot stands where it rests, and the other one joins it.
-        put(side, at(k), facing(at(k)), k === count ? body.spacing : width, advance, rise(k));
+        put(side, at(k), heads(k), k === count ? body.spacing : stride(drawn + k), advance, rise(k),
+          k === count ? body.toeOut : toeOut);
         home[side] = k === count;
         side = OTHER[side];
         home[side] = false;
       }
     }
     station = leg.to;
+  }
+  // A step is as wide as the mean of both feet's own widths, so each deviates by
+  // the root of two times the step's. No foot lands beyond the body's line.
+  function stride(k: number): number {
+    return scatter && draw ? Math.max(0, width + Math.SQRT2 * scatter.width * body.hipHeight * draw(k, "width")) : width;
   }
   function rear(along: number): AutoMovieHumanSide {
     const lag: number = V.dot(V.subtract(entry.feet.right.position, entry.feet.left.position), V.fromHeading(along));

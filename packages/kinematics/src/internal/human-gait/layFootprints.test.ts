@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { GAIT_BODY } from "../test/human-gait/GAIT_BODY";
@@ -15,11 +15,9 @@ const { spacing, toeOut } = GAIT_BODY;
 function point(x: number, z: number): IAutoMovieVector3 {
   return { x, y: 0, z };
 }
-function lay(legs: readonly IGaitLeg[], arrival?: number, extra: { shortest?: boolean; lead?: AutoMovieHumanSide; step?: number } = {}): IGaitFootprint[] {
-  return layFootprints({
-    entry: standGait(), body: GAIT_BODY, legs, step: extra.step ?? 0.7, shortest: extra.shortest ?? false,
-    width: 0.1, turn: 1, ...(extra.lead && { lead: extra.lead }), ...(arrival !== undefined && { arrival }),
-  });
+function lay(legs: readonly IGaitLeg[], arrival?: number, extra: Partial<Parameters<typeof layFootprints>[0]> = {}): IGaitFootprint[] {
+  return layFootprints({ entry: standGait(), body: GAIT_BODY, legs, step: 0.7, shortest: false,
+    width: 0.1, turn: 1, ...(arrival !== undefined && { arrival }), ...extra });
 }
 function neutral(print: IGaitFootprint): number {
   return soleHeading(print.place) - (print.side === "left" ? toeOut : -toeOut);
@@ -102,6 +100,47 @@ test("a small corner is taken in stride and a large one adds steps in place", ()
   assert.equal(sides(small), "rlrlr");
   assert.ok(nclose(neutral(small.at(-1)!), 30, 1e-9));
   assert.ok(nclose(Math.abs(neutral(back.at(-1)!)), 180, 1e-9));
+});
+
+test("a gait turns the feet out in stride, and the body rests on its own turn", () => {
+  for (const out of [14, 0, -10]) {
+    const prints = lay([{ to: point(0, 2.8) }], undefined, { style: { toeOut: out } });
+    prints.forEach((print, k) => assert.ok(nclose(soleHeading(print.place),
+      (print.side === "left" ? 1 : -1) * (k < 3 ? out : toeOut), 1e-9), `${out} at step ${k}`));
+  }
+});
+
+test("scattered steps still make up the leg, and each foot leaves its line by the step's own deviation", () => {
+  const draw = (k: number, part: "period" | "length" | "width"): number => part === "width" ? (k % 2 ? 1 : -9) : k % 2 ? 1 : -1;
+  const prints = lay([{ to: point(0, 2.8) }], undefined, { style: { scatter: { length: 0.1, width: 0.03, period: 0 } }, draw });
+  assert.equal(sides(prints), "rlrlr");
+  const [a, b, c, d] = prints.map((print) => print.place.position.z);
+  const ratio: number = Math.exp(2 * Math.sqrt(Math.log(1.01)));
+  assert.ok(nclose((b! - a!) / a!, ratio, 1e-9) && nclose((c! - b!) / a!, 1, 1e-9) && nclose(d!, 2.8, 1e-12));
+  // The walk keeps the mean advance, so its time stays even.
+  assert.ok(prints.every((print) => nclose(print.length, 0.7, 1e-12)));
+  assert.ok(nclose(prints[0]!.place.position.x, -(0.1 + Math.SQRT2 * 0.03 * GAIT_BODY.hipHeight) / 2, 1e-12));
+  // A draw that would cross the feet stops at the body's own line, and the rest is as wide as ever.
+  assert.ok(nclose(prints[1]!.place.position.x, 0, 1e-12) && nclose(prints[3]!.place.position.x, spacing / 2, 1e-12));
+});
+
+test("a wandering body bows out beside its leg, faces along its own path and arrives on the leg", () => {
+  // One bow of four steps to the right, half of the greatest distance.
+  const style = { drift: { across: 0.4, strides: 4 } }, wander = (): number => 0.5;
+  const high: number = 0.2 * GAIT_BODY.hipHeight;
+  const prints = lay([{ to: point(0, 2.8) }], undefined, { style, wander });
+  const beside: number[] = [Math.SQRT1_2 * high, high, Math.SQRT1_2 * high, 0];
+  const turned: number[] = [-Math.atan(high / 1.4) * 180 / Math.PI, 0, Math.atan(high / 1.4) * 180 / Math.PI, 0];
+  for (const [k, print] of prints.slice(0, 4).entries()) {
+    assert.ok(nclose(neutral(print), turned[k]!, 1e-9), `step ${k} faces ${neutral(print)}`);
+    const half: number = (print.side === "left" ? 1 : -1) * (k < 3 ? 0.05 : spacing / 2), way: number = turned[k]! * Math.PI / 180;
+    assert.ok(vclose(print.place.position, point(half * Math.cos(way) - beside[k]!, 0.7 * (k + 1) - half * Math.sin(way)), 1e-9));
+  }
+  // It strays no farther than the leg has room, and keeps the facing that the leg states.
+  const narrow = lay([{ to: point(0, 2.8), facing: () => 0, room: () => 0.02 }], undefined, { style, wander });
+  narrow.slice(0, 3).forEach((print) => assert.ok(nclose(print.place.position.x, (print.side === "left" ? 0.05 : -0.05) - 0.02, 1e-12) &&
+    nclose(neutral(print), 0, 1e-9)));
+  assert.deepEqual(lay([{ to: point(0, 2.8) }], undefined, { style }), lay([{ to: point(0, 2.8) }]));
 });
 
 test("a mirrored route has the mirrored footprints", () => {

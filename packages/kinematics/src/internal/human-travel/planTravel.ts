@@ -61,7 +61,7 @@ interface IStage {
  * clear place, after the share of the window that this part of the way takes.
  */
 export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPlan, Registry.IRelative<string>, null> {
-  const { part, stance: { body, entry }, seconds, passes, fastest, draw, resolved } = request;
+  const { part, stance: { body, entry }, seconds, passes, fastest, draw, wander, resolved } = request;
   const route: ITravelRequest["part"]["props"] = part.props;
   function refuse(field: string, kind: string, expected: string, reason: string): Failure {
     return motionFailure("motion.travel", kind, field, expected, reason, ["props", field]);
@@ -73,7 +73,7 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
 
   const style: ReturnType<typeof resolveTravelGait> = resolveTravelGait(request);
   if (!style.success) return style;
-  const { gait, carriage, runs, lift, stiff } = style.value;
+  const { gait, carriage, runs, lift, stiff, landing } = style.value;
   /** The middle between both soles where the root rests at a place. */
   function underRoot(place: IAutoMovieVector3, heading: number): IAutoMovieVector3 {
     return placeLevel(place, heading, V.scale(body.root, -1)).position;
@@ -102,7 +102,7 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     const place: IGaitKnot[] = kept.map((knot: IGaitKnot): IGaitKnot => ({ ...knot,
       position: underRoot(knot.position, look === "path" ? knot.heading : look.at(knot.position, knot.second)) }));
     const read: (second: number) => IGaitKnot = readKnot(kept);
-    const planned: Planned = planPursuit({ entry, body, gait, place,
+    const planned: Planned = planPursuit({ entry, body, gait, place, draw, wander,
       ...(seconds !== undefined && { seconds }), ...(on !== undefined && { on }),
       ...(look !== "path" ? { facing: (second: number): number => look.at(read(second).position, second) }
         : station && { facing: (second: number): number => read(second).heading }) });
@@ -135,7 +135,7 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     ], request);
     if (!way) return refuse(route.within ? "within" : "avoid", "reference", "a clearance or a measured breadth",
       "The breadth of the body is unknown.");
-    const { places: clear, refusal } = way;
+    const { places: clear, refusal, room } = way;
     if (refusal && !clear.length) return refuse(route.within ? "within" : "avoid", "reach", "a way that is clear", refusal.reason);
 
     const starts: IAutoMovieVector3[] = [start, ...clear.slice(0, -1)];
@@ -149,14 +149,14 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     function lay(clock: (distance: number) => number, fill?: number): Planned {
       const legs: IGaitLeg[] = clear.map((to: IAutoMovieVector3, k: number): IGaitLeg => {
         const at: IAutoMovieVector3 = starts[k]!;
-        return { to, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
+        return { to, room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
           ...(look && look !== "path" && { facing: (spot: IAutoMovieVector3): number =>
             look.at(spot, clock(marks[k]! + V.horizontalDistance(at, spot))) }) };
       });
       const facing: number | undefined = refusal ? undefined : arrival;
       return planWalk({ entry: from, body, legs, gait, ...(route.steps && { steps: route.steps }),
         ...(facing !== undefined && { arrival: facing }), ...(fill !== undefined && { seconds: fill }),
-        ...(beat && { beat: { ...beat, second: beat.second - opens } }), ...(draw && { draw }), ...(on !== undefined && { on }) });
+        ...(beat && { beat: { ...beat, second: beat.second - opens } }), draw, wander,...(on !== undefined && { on }) });
     }
     function time(clock: (distance: number) => number): Planned {
       if (allotted === undefined || route.steps || beat) return lay(clock, allotted);
@@ -217,14 +217,15 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
 
   function finish(plans: readonly { start: number; plan: IGaitPlan }[], refusal?: IBlockedRoute): ITravelPlan {
     const { start, plan: last } = plans.at(-1)!;
-    const spared: AutoMovieHumanSide | undefined = gait.limp?.side;
+    const straight: AutoMovieHumanSide | undefined = carriage.stiff;
     return {
       entry: placeLevel(entry.root.position, entry.root.heading, ORIGIN),
       exit: placeLevel(last.end.position, last.end.heading, ORIGIN),
       seconds: start + last.seconds, carriage, footfalls: plans.flatMap(listFootfalls),
       plans: plans.map(({ start: at, plan }): ITravelPlan["plans"][number] => ({ start: at, lift,
-        plan: !spared ? plan : { ...plan, contacts: plan.contacts.map((contact: IGaitContact): IGaitContact =>
-          contact.effector === `${spared}Foot` ? { ...contact, lift: stiff } : contact) } })),
+        plan: !straight && landing === undefined ? plan : { ...plan, contacts: plan.contacts.map((contact: IGaitContact): IGaitContact => ({
+          ...contact, ...(contact.effector === `${straight}Foot` && { lift: stiff }),
+          ...(landing !== undefined && contact.start > 0 && { pitch: landing }) })) } })),
       ...(on !== undefined && { on }), ...(refusal && { refusal }),
     };
   }

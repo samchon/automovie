@@ -33,6 +33,9 @@ interface ITravelGait {
   /** Metres that a foot rises, and that the foot of a stiff leg does. */
   lift: number;
   stiff: number;
+
+  /** The sole's pitch as it lands, degrees, the toes up. */
+  landing?: number;
 }
 
 /**
@@ -51,7 +54,7 @@ export function resolveTravelGait(
   if (steps) {
     for (const field of ["pace", "stride", "station", "cadence"] as const)
       if (route[field] !== undefined) return refuse(field, "It competes with the explicit steps.");
-    if ((["froude", "swing", "lift", "unevenness", "limp"] as const).some((field): boolean => style[field] !== undefined))
+    if ((["froude", "swing", "lift", "unevenness", "limp", "drift", "scatter"] as const).some((field): boolean => style[field] !== undefined))
       return refuse("gait", "The style competes with the explicit steps.");
   }
   const runs: boolean = pace?.duty !== undefined && pace.duty < 0.5;
@@ -66,6 +69,7 @@ export function resolveTravelGait(
     runs, stiff: clearance,
     // The clearance is the least that any swing keeps.
     lift: steps?.lift ?? Math.max(clearance, (style.lift ?? 0) * body.hipHeight),
+    ...(style.landing !== undefined && { landing: style.landing }),
     gait: {
       froude: speed * (load ? loadedSpeed(load) ** 2 : 1),
       swing: style.swing ?? (pace?.duty !== undefined ? 2 * (1 - pace.duty) : SWING),
@@ -73,13 +77,16 @@ export function resolveTravelGait(
       ...(style.turn !== undefined && { turn: style.turn }),
       ...(style.unevenness !== undefined && { unevenness: style.unevenness }),
       ...(style.called !== undefined && { called: style.called }),
-      ...(style.limp && { limp: style.limp }), ...(route.manner && { manner: route.manner }),
+      ...(style.toeOut !== undefined && { toeOut: style.toeOut }),
+      ...(style.drift && { drift: style.drift }), ...(style.scatter && { scatter: style.scatter }),
+      ...(style.limp && { limp: style.limp }),...(route.manner && { manner: route.manner }),
     },
     carriage: {
       shoulder: armSwing * (arms?.shoulder ?? (steps && route.armSwing === undefined ? 0 : SHOULDER)),
       flexion: arms?.flexion ?? 0, abduction: (arms?.abduction ?? 0) + (route.elbows ?? 0),
       elbow: arms?.elbow ?? 0, bend: armSwing * (arms?.swing ?? 0), lean: style.lean ?? 0,
       rise: (bob?.mean ?? 0) * body.hipHeight, bob: (bob?.amplitude ?? 0) * body.hipHeight, heels: style.heels ?? 0,
+      ...(style.list && { list: style.list }), ...(style.stiff && { stiff: style.stiff }),
     },
   } };
 }

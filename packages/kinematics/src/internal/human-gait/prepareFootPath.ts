@@ -71,7 +71,8 @@ interface ITilted {
  *
  * A foot that bears keeps its place. It leaves over its ball and lands on its
  * heel where the body passes over it, each at the angle that its leg has there,
- * so the ankle stays neutral; a foot that moves backward does the reverse. In the
+ * so the ankle stays neutral; a foot that moves backward does the reverse. A
+ * bearing that states its pitch lands at that one, on the heel or the ball. In the
  * air it goes from its place beside the body at the start to the one it lands in,
  * so it goes round with a body that turns. Where the other foot stands in its way,
  * it moves aside by a foot's breadth before both overlap and back after. It moves
@@ -144,7 +145,9 @@ export function prepareFootPath(props: {
     stance.rise = leaves ? Math.max(stance.flat, bearings[last]!.opened,
       stance.end - (swing === Infinity ? LEG_SECONDS : swing), ...passes) : stance.end;
     // A shorter time tilts the foot as far as the leg's own pace allows.
-    if (bearings[first]!.flat) stance.flat = stance.start;
+    const { flat, pitch }: IFootBearing = bearings[first]!;
+    if (flat) stance.flat = stance.start;
+    else if (lands && pitch !== undefined) stance.landed = pitch === 0 ? 0 : -pitch;
     else if (lands) stance.landed = lean(place(first, stance.start), stance.start)
       * Math.min(1, (stance.flat - stance.start) / LEG_SECONDS);
     if (bearings[last]!.flat === true) stance.rise = stance.end;

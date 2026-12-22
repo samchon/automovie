@@ -36,6 +36,9 @@ export interface IGaitContact {
   /** Whether a foot comes down and leaves with its whole sole at once, or only comes down so. */
   flat?: boolean | "lands";
 
+  /** Degrees that a foot's toes are above its heel as it comes down, negative on the forefoot. Its leg's own lean when absent. */
+  pitch?: number;
+
   /**
    * A point of each edge that the swing to here crosses, as high as the sole has
    * to stay over it. The swing then rises by these and not by a lift.

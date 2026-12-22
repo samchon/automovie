@@ -15,7 +15,10 @@ interface IWalkableRouteMeasure {
   readonly stature?: number;
 }
 
-type WalkableRoutePlan =
+type WalkableRoutePlan = {
+  /** Metres that a body at a clear place may stray and still keep the clearance. */
+  readonly room?: (place: Vector) => number;
+} & (
   | { readonly feasible: true; readonly waypoints: readonly Vector[] }
   | {
     readonly feasible: false;
@@ -24,7 +27,7 @@ type WalkableRoutePlan =
     readonly witness: Vector;
     readonly requested: Vector;
     readonly reason: string;
-  };
+  });
 
 interface IEdge {
   readonly a: Vector;
@@ -138,6 +141,10 @@ export function planWalkableRoute(
       }
     }
     return { point: xz(bestPoint.x, bestPoint.z, y), distance: bestDist };
+  }
+
+  function room(place: Vector): number {
+    return nearestEdgePoint(place).distance - radius;
   }
 
   function pointClear(p: Vector): boolean {
@@ -314,7 +321,7 @@ export function planWalkableRoute(
       ? "The requested destination is blocked by an obstacle or floor boundary."
       : "No unobstructed path connects the entry to the requested destination on the walkable floor.";
     return {
-      feasible: false,
+      feasible: false, room,
       prefix,
       stop,
       witness: V.copy(witness),
@@ -322,5 +329,5 @@ export function planWalkableRoute(
       reason,
     };
   }
-  return { feasible: true, waypoints: combined };
+  return { feasible: true, room, waypoints: combined };
 }

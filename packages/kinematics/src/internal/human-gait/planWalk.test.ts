@@ -90,6 +90,15 @@ test("the steps of a free walk vary about their mean and those of a called one d
   assert.ok(nclose(twice, 2 * once, 1e-9));
 });
 
+test("a scattered period takes the place of the walk's own variation", () => {
+  const draw = (step: number): number => step % 2 ? 1 : -1;
+  const scattered: IGaitManner = { ...NORMAL, unevenness: 4, scatter: { length: 0, width: 0, period: 0.12 } };
+  const [first, second, third] = periods(plan(9, scattered, { draw }));
+  assert.ok(nclose(first! / second!, Math.exp(2 * Math.sqrt(Math.log(1 + 0.12 ** 2))), 1e-9) && nclose(third! / first!, 1, 1e-9));
+  const even = periods(plan(9));
+  assert.ok(periods(plan(9, { ...scattered, called: true }, { draw })).every((period, k) => nclose(period, even[k]!, 1e-12)));
+});
+
 test("a manner multiplies the speed as its contract says", () => {
   function speed(gait: IGaitManner): number {
     return 0.62 / periods(plan(6.2, gait))[4]!;

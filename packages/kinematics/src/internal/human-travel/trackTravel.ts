@@ -9,6 +9,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieQuaternion,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { lumbopelvicRhythm } from "../human-action/lumbopelvicRhythm";
 import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
 import type { IGaitStance } from "../human-gait/IGaitStance";
@@ -56,7 +58,9 @@ interface ILaid {
  * It stands before the route opens and after it has arrived.
  *
  * The arms swing against the legs by how far one foot is ahead of the other, so
- * they rest where the feet stand level.
+ * they rest where the feet stand level. A trunk that lists bends in the back
+ * alone, so the pelvis stays over the legs. A stiff leg is too long to pass under
+ * its hip, so its foot swings round outside by as much as a straight knee needs.
  *
  * @param offset Seconds from the action's entry to the route's start.
  * @param platform What the feet bear on; the ground when absent.
@@ -129,12 +133,45 @@ export function trackTravel(
   function entered(bone: IAutoMovieJointPose["bone"]): IAutoMovieJointPose {
     return joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 };
   }
+  const spine: readonly { bone: "spine" | "chest"; part: number }[] = bones[Index.chest]
+    ? [{ bone: "spine", part: lumbopelvicRhythm.lumbarOfSpinal }, { bone: "chest", part: 1 - lumbopelvicRhythm.lumbarOfSpinal }]
+    : [{ bone: "spine", part: 1 }];
+  /** Degrees that the trunk leans to its left: each leg's own as the other foot is halfway, and smoothly on to the next. */
+  function lists({ left: over, right: under }: Readonly<Record<AutoMovieHumanSide, number>>, second: number): number {
+    const time: number = second - opens;
+    function middle(k: number): number {
+      return (footfalls[k]!.leave + footfalls[k]!.time) / 2;
+    }
+    function toward(k: number): number {
+      return footfalls[k]!.side === "right" ? over : -under;
+    }
+    const next: number = footfalls.findIndex((_, k: number): boolean => middle(k) > time);
+    if (next <= 0) return toward(next === 0 ? 0 : footfalls.length - 1);
+    const from: number = middle(next - 1);
+    return toward(next - 1) + (toward(next) - toward(next - 1)) * Ease.smootherstep((time - from) / (middle(next) - from));
+  }
+  /** Lead a foot in the air outside until its leg is straight, wholly halfway through its swing. */
+  function straighten(side: AutoMovieHumanSide, limbs: ITravelPose["limbs"], root: IAutoMovieRigidTransform, second: number, heading: number): ITravelPose["limbs"] {
+    const time: number = second - opens;
+    const swing = footfalls.find((step): boolean => step.side === side && step.leave < time && time < step.time);
+    const leg: "leftLeg" | "rightLeg" = `${side}Leg`;
+    const goal: IAutoMovieHumanLimbGoal | undefined = limbs[leg];
+    if (!swing || !goal) return limbs;
+    const outward: IAutoMovieVector3 = V.fromHeading(heading + (side === "left" ? 90 : -90));
+    const reach: IAutoMovieVector3 = V.subtract(goal.point, V.add(root.position, Q.rotateVector(root.rotation, feet[side].hip)));
+    const { thigh, shin } = measure!.legs[side];
+    const across: number = V.dot(reach, outward), short: number = (thigh + shin) ** 2 - V.dot(reach, reach);
+    if (short <= 0) return limbs;
+    const share: number = Ease.smootherstep(1 - Math.abs(2 * (time - swing.leave) / (swing.time - swing.leave) - 1));
+    return { ...limbs, [leg]: { ...goal, point: V.addScaled(goal.point, outward, share * (Math.sqrt(across ** 2 + short) - across)) } };
+  }
   function at(second: number, left: boolean): ITravelPose {
     const pose: ITravelPose = track.at(second, left);
     const part: number = share(second);
     if (part === 0) return pose;
-    const { shoulder, flexion, abduction, elbow, bend, lean, rise, bob } = carriage;
-    const forward: IAutoMovieVector3 = V.fromHeading(reference.root(second, left ? "left" : "right").heading);
+    const { shoulder, flexion, abduction, elbow, bend, lean, rise, bob, list, stiff } = carriage;
+    const { heading } = reference.root(second, left ? "left" : "right");
+    const forward: IAutoMovieVector3 = V.fromHeading(heading);
     const ahead: number = Math3.clamp(
       V.dot(V.subtract(pose.limbs.rightLeg!.point, pose.limbs.leftLeg!.point), forward) / stride, -1, 1);
     const arms: IAutoMovieJointPose[] = (["left", "right"] as const).flatMap((side: AutoMovieHumanSide): IAutoMovieJointPose[] => {
@@ -148,8 +185,17 @@ export function trackTravel(
         { ...lower, flexion: Math.max(0, bent + part * (Math.max(elbow, bent) - bent + bend * swing)) },
       ];
     });
-    const joined: ITravelPose = { ...pose, joints: [...pose.joints, ...arms] };
-    if (!lean && !rise && !bob) return joined;
+    // A positive abduction of the back leans it to the right.
+    const listed: number = list && bones[Index.spine] ? part * lists(list, second) : 0;
+    const back: IAutoMovieJointPose[] = !listed ? [] : spine.map(({ bone, part: own }): IAutoMovieJointPose => {
+      const joint: IAutoMovieJointPose = entered(bone);
+      return { ...joint, abduction: (joint.abduction ?? 0) - own * listed };
+    });
+    function finish(root: IAutoMovieRigidTransform): ITravelPose["limbs"] {
+      return stiff ? straighten(stiff, pose.limbs, root, second, heading) : pose.limbs;
+    }
+    const joined: ITravelPose = { ...pose, joints: [...pose.joints, ...arms, ...back] };
+    if (!lean && !rise && !bob) return { ...joined, limbs: finish(pose.root) };
     // The body rides highest as the feet pass and lowest between both of them.
     const height: number = part * (rise + bob * (1 - 2 * ahead * ahead));
     // The trunk leans about the line through both hips, so the hips stay over the legs.
@@ -157,8 +203,9 @@ export function trackTravel(
     const hips: IAutoMovieVector3 = V.scale(V.add(feet.left.hip, feet.right.hip), 0.5);
     const leant: IAutoMovieQuaternion = Q.multiply(rotation, TIP(part * lean));
     const line: IAutoMovieVector3 = V.add(position, Q.rotateVector(rotation, hips));
-    return { ...joined, velocity: null, root: { rotation: leant,
-      position: V.add(V.subtract(line, Q.rotateVector(leant, hips)), { x: 0, y: height, z: 0 }) } };
+    const root: IAutoMovieRigidTransform = { rotation: leant,
+      position: V.add(V.subtract(line, Q.rotateVector(leant, hips)), { x: 0, y: height, z: 0 }) };
+    return { ...joined, velocity: null, root, limbs: finish(root) };
   }
   return { success: true, value: {
     at, airborne: listFlights(track.contacts),

@@ -1,10 +1,13 @@
 import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,15 +31,15 @@ function plan(z: number, route: Partial<ITravelRequest["part"]["props"]> = {}): 
   return planned.value;
 }
 /** Track a plan in an action that starts at 10 s, with the route a while after it and a rest behind it. */
-function track(travel: ITravelPlan, offset: number, after: number, root: IAutoMovieRigidTransform = ROOT): ISupportTrack {
+function track(travel: ITravelPlan, offset: number, after: number, root: IAutoMovieRigidTransform = ROOT,
+  bones: IAutoMovieResolvedBones = WALKER.resolve!({ skeleton: "walker", root: null, joints: [] })): ISupportTrack {
   const end: number = 10 + offset + travel.seconds + after;
   const row: Reader.IAction = {
     action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
     role: null, overlay: null, entry: 10, interval: { start: 10, end }, entryBase: "standing", exitBase: "standing",
     defaults: [], variations: [], requested: undefined, instants: [], events: [], decisive: null,
   };
-  const tracked = trackTravel(travel, { row, rig: WALKER, root, joints: [], end,
-    bones: WALKER.resolve!({ skeleton: "walker", root: null, joints: [] }) }, offset);
+  const tracked = trackTravel(travel, { row, rig: WALKER, root, joints: [], end, bones }, offset);
   assert.ok(tracked.success, tracked.success ? "" : tracked.errors[0]!.reason);
   return tracked.value;
 }
@@ -119,6 +122,44 @@ test("a raised heel turns each stance into a pivot about the ball", () => {
     const pitch: number = Math.asin(-Q.rotateVector(leg.rotation!, { x: 0, y: 0, z: 1 }).y) / Q.DEG2RAD;
     assert.ok(pitch >= 20 - 1e-6, `${pitch}`);
   }
+});
+
+test("a sole meets the floor at the stated pitch, on the heel, flat or on the ball", () => {
+  for (const landing of [20, 0, -12]) {
+    const travel = plan(3, { gait: { landing } });
+    const { at } = track(travel, 0, 0.5);
+    const { side, time } = travel.footfalls[2]!;
+    const { rotation } = at(10 + time, false).limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
+    assert.ok(nclose(Math.asin(Q.rotateVector(rotation!, { x: 0, y: 0, z: 1 }).y) / Q.DEG2RAD, landing, 1e-6));
+  }
+});
+
+test("a stiff leg is straight halfway through its swing and its foot goes round outside", () => {
+  const travel = plan(3, { gait: { stiff: "left" } }), usual = plan(3);
+  const { at } = track(travel, 0, 0.5), folded = track(usual, 0, 0.5);
+  for (const { side, leave, time } of travel.footfalls) {
+    const middle: number = 10 + (leave + time) / 2, leg = side === "left" ? "leftLeg" : "rightLeg";
+    const pose = at(middle, false), { point } = pose.limbs[leg]!;
+    // The hips are 0.9 m over the root and 0.1 m to either side, and the leg is 0.8 m long.
+    const far: number = V.distance(point, V.add(pose.root.position, { x: side === "left" ? 0.1 : -0.1, y: 0.9, z: 0 }));
+    const bow: number = point.x - folded.at(middle, false).limbs[leg]!.point.x;
+    if (side === "right") assert.equal(bow, 0);
+    else assert.ok(nclose(far, 0.8, 1e-9) && bow > 0.05 && bow < 0.35, `${far} ${bow}`);
+  }
+});
+
+test("the back alone lists toward the bearing leg, wholly at the middle of its stance", () => {
+  const travel = plan(3, { gait: { list: { left: 8, right: -3 } } });
+  const bones = [...WALKER.resolve!({ skeleton: "walker", root: null, joints: [] })];
+  bones[Index.spine] = bones[Index.hips]!;
+  const { at } = track(travel, 0, 0.5, ROOT, bones), upright = track(plan(3), 0, 0.5).at;
+  for (const { side, leave, time } of travel.footfalls.slice(1, -1)) {
+    const second: number = 10 + (leave + time) / 2, pose = at(second, false);
+    // The trunk goes left by 8 degrees over the left leg, and left again away from the right one.
+    assert.ok(nclose(pose.joints.find(({ bone }) => bone === "spine")!.abduction!, side === "right" ? -8 : -3, 1e-9));
+    assert.deepEqual([pose.root, pose.limbs], [upright(second, false).root, upright(second, false).limbs]);
+  }
+  assert.ok(!at(10, false).joints.some(({ bone }) => bone === "spine"));
 });
 
 test("a rig without soles is refused before any second is read", () => {

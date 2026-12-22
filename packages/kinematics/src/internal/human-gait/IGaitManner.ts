@@ -31,5 +31,14 @@ export interface IGaitManner {
 
   limp?: IAutoMovieMotionHumanWalkGait.ILimp;
 
+  /** The feet's outward turn in stride, degrees; the body's own standing turn when absent and wherever it rests. */
+  toeOut?: number;
+
+  /** How the body wanders about its way; it keeps to the way when absent. */
+  drift?: IAutoMovieMotionHumanWalkGait.IDrift;
+
+  /** Standard deviations of the steps, whose period takes the place of a walk's own variation. */
+  scatter?: IAutoMovieMotionHumanWalkGait.IScatter;
+
   manner?: Pick<IAutoMovieMotionManner, "pace" | "effort">;
 }

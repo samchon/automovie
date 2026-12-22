@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { GaitDraw } from "./GaitDraw";
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitFootprint } from "./IGaitFootprint";
 import type { IGaitLeg } from "./IGaitLeg";
@@ -57,14 +58,15 @@ interface ITimed {
  *
  * Explicit steps own every place and time: the fewest equal advances within
  * their length, one regular period each, both feet bearing first. The style
- * then changes neither.
+ * then changes neither, only the turn of the feet.
  *
  * @param props.seconds The duration to fill, in place of the gait's own speed.
  *   The body then travels at the one speed that fills it.
  * @param props.beat A beat for the landings. The step follows its period, and
  *   the first foot waits for the first beat it can meet.
- * @param props.draw A standard normal value for a step index; an even walk when
- *   absent.
+ * @param props.draw What the steps vary by; an even walk when absent.
+ * @param props.wander A value drawn evenly from [0, 1) for an index, which a
+ *   drift reads; the body keeps to its legs when absent.
  * @returns The plan. A timing refusal when the duration needs a walk beyond the
  *   change to a run, or a run beyond the fastest one measured; it names the
  *   missing seconds.
@@ -79,10 +81,11 @@ export function planWalk(props: {
   velocity?: IAutoMovieVector3;
   seconds?: number;
   beat?: IBeat;
-  draw?: (step: number) => number;
+  draw?: GaitDraw;
+  wander?: (index: number) => number;
   on?: string;
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-  const { entry, body, legs, gait, steps: explicit, seconds: agreed, beat, draw, velocity, on } = props;
+  const { entry, body, legs, gait, steps: explicit, seconds: agreed, beat, draw, wander, velocity, on } = props;
 
   function lay(speed: number): IGaitFootprint[] {
     const step: number = explicit?.length ?? (beat
@@ -95,6 +98,7 @@ export function planWalk(props: {
       turn: explicit ? 1 : gait.turn ?? 1,
       ...(explicit && { lead: explicit.lead }),
       ...(props.arrival !== undefined && { arrival: props.arrival }),
+      style: explicit ? { toeOut: gait.toeOut } : gait, draw, wander,
     });
   }
   function finish({ steps, seconds }: ITimed): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
@@ -162,7 +166,7 @@ export function planWalk(props: {
   return finish({ ...time(prints, speed), seconds: agreed });
 }
 
-// The mean heading of both feet after the last step, without their toe-out.
+// The heading of the last foot, which rests on its own standing turn.
 function restingHeading(steps: readonly IGaitStep[], body: IGaitBody): number {
   const last: IGaitStep = steps.at(-1)!;
   return soleHeading(last.place) - (last.side === "left" ? body.toeOut : -body.toeOut);

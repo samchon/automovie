@@ -145,6 +145,7 @@ export function prepareStanceReference(props: {
         slide: stays ? Math.min(contact.slide ?? (moved ? LEG_MOTION * TIME_UNIT : 0), to - from) : 0,
         opened: owner.start, lift: contact.lift ?? owner.lift, owner, contact,
         ...(contact.about && { about: contact.about }), ...(contact.flat && { flat: contact.flat }),
+        ...(contact.pitch !== undefined && { pitch: contact.pitch }),
         ...(contact.over && { over: owner.frame ? contact.over.map(Rigid.preparePoint(owner.frame)) : contact.over }) });
       rest = sole;
     }
