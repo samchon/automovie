@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -19,6 +20,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `travel` | The hips go down at least a hand's breadth in a squat |
  * | `aim` | The eyes face the target while the aimed movement opens |
  * | `apart` | The hands stand a shoulder's width apart |
+ * | `past` | The thumb's tip is above the knuckles |
  * | `bend` | The knee is bent past 90 degrees at the bottom |
  * | `show` | The brows are up at the top of a greeting |
  * | `height` | Both feet are off the floor at the apex |
@@ -34,6 +36,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.ITravel
   | IMotionFeaturePromise.IAim
   | IMotionFeaturePromise.IApart
+  | IMotionFeaturePromise.IPast
   | IMotionFeaturePromise.IBend
   | IMotionFeaturePromise.IShow
   | IMotionFeaturePromise.IHeight
@@ -124,6 +127,12 @@ export namespace IMotionFeaturePromise {
      * negative when it falls. `distance` when absent.
      */
     measure?: "distance" | "floor" | "height";
+
+    /**
+     * Measure the metres it goes along this unit vector of the world instead,
+     * negative when it goes the other way.
+     */
+    along?: IAutoMovieVector3;
   }
 
   /**
@@ -164,6 +173,28 @@ export namespace IMotionFeaturePromise {
 
     /** `floor` measures across the floor alone; heights count when absent. */
     on?: "floor";
+  }
+
+  /**
+   * One point lies past another along a world direction by metres within a range,
+   * so a thumb held up fails where a thumb held down is promised, and a left hand
+   * where the right one is.
+   */
+  export interface IPast extends IRange {
+    /** A signed offset. */
+    type: "past";
+
+    /** The point. */
+    point: IMotionFeaturePoint;
+
+    /** What it is past. */
+    of: IMotionFeaturePoint;
+
+    /** The direction, a unit vector of the world. */
+    along: IAutoMovieVector3;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
   }
 
   /** A joint's displayed clinical angle, in degrees, lies within a range. */

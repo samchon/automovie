@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovi
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
@@ -63,6 +64,15 @@ export function judgeMotionFeaturePromise(
     if (typeof to === "string") return fail(to);
     if (promise.type === "last") return judgeRange(name, "s", promise, [to], () => to - from);
     const point = prepareMotionFeaturePoint(promise.point, first);
+    if (promise.along !== undefined) {
+      const place = compare(plane(promise.along), point, "projection");
+      return judgeRange(name, "m", promise, [to], (filmSecond) => {
+        const reached = place(filmSecond);
+        if (typeof reached === "string") return reached;
+        const left = place(from);
+        return typeof left === "string" ? left : reached - left;
+      });
+    }
     const measure = promise.measure === "height" ? "rise"
       : promise.measure === "floor" ? "horizontal" : "distance";
     return judgeRange(name, "m", promise, [to], compare(point, point, measure, from));
@@ -97,6 +107,16 @@ export function judgeMotionFeaturePromise(
       const near = judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, times, gap);
       return !near.passed || !promise.flat ? near
         : judgeRange(name, "deg", { maximum: Tolerance.FILM_SITE_ATTITUDE }, times, compare(a, b, "opposition"));
+    }
+    case "past": {
+      const point = compare(plane(promise.along), prepareMotionFeaturePoint(promise.point, first), "projection");
+      const of = compare(plane(promise.along), prepareMotionFeaturePoint(promise.of, first), "projection");
+      return judgeRange(name, "m", promise, times, (filmSecond) => {
+        const reached = point(filmSecond);
+        if (typeof reached === "string") return reached;
+        const passed = of(filmSecond);
+        return typeof passed === "string" ? passed : reached - passed;
+      });
     }
     case "aim":
       return judgeRange(name, "deg", promise, times, compare(
@@ -160,6 +180,11 @@ export function judgeMotionFeaturePromise(
         : fail(`${promise.open ? "absent" : "open"} at ${wrong.toFixed(3)} s`);
     }
   }
+}
+
+/** The plane through the world's origin from which a signed place along a direction is read. */
+function plane(normal: IAutoMovieVector3): Motion.ComparisonFrame {
+  return { type: "point", point: { x: 0, y: 0, z: 0 }, normal };
 }
 
 /** Judge every reading against its range and show the one farthest out of it. */

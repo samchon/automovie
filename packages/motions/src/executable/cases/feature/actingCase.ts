@@ -1,10 +1,15 @@
+import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieFacialControlChannel,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionSpeechLine,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -31,6 +36,36 @@ export function actingCase(
   };
 }
 
+/** A play of one performer who sat down on a dining chair before it. */
+export function actingSeatedCase(
+  name: string,
+  play: IAutoMovieMotionHumanPlay,
+  promises: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  return {
+    name,
+    location: { file: FILE, line: 42, column: 5 },
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [AutoMovieMotionHumanObject.prop({
+      id: "chair",
+      location: { file: FILE, line: 45, column: 12 },
+      subject: AutoMovieArchetypeSeat.create(
+        { location: { file: FILE, line: 49, column: 9 }, kind: "dining", mass: 5 }, 1,
+      ),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      fixed: true,
+    })],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      id: "sit",
+      location: { file: FILE, line: 54, column: 67 },
+      ...AutoMovieMotionHumanEveryday.sit({
+        descent: 0.4, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "chair", point: "seat" },
+      }),
+    }).play({ id: "act", location: { file: FILE, line: 60, column: 13 }, ...play }),
+    promises,
+  };
+}
+
 /** A short greeting whose mouth opens wide in the middle. */
 export const ACTING_LINE: IAutoMovieMotionSpeechLine = {
   line: "greeting",
@@ -47,6 +82,101 @@ export const ACTING_LINE: IAutoMovieMotionSpeechLine = {
 /** An instant of the play of {@link actingCase}. */
 export function actingEvent(event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", action: "act", event };
+}
+
+/** The instants of the play come in this order, and its end after them. */
+export function actingOrder(...events: readonly string[]): IMotionFeaturePromise {
+  return { type: "order", instants: [...events, "end"].map(actingEvent) };
+}
+
+/** From one instant of the play through another. */
+export function actingDuring(from: string, to: string): IMotionFeatureCase.IBetween {
+  return { type: "between", from: actingEvent(from), to: actingEvent(to) };
+}
+
+/** At single instants of the play. */
+export function actingAt(...events: readonly string[]): IMotionFeatureCase.IAt {
+  return { type: "at", instants: events.map(actingEvent) };
+}
+
+/** Two places on the performer's skin touch, to the compiler's own tolerance. */
+export function actingMeets(
+  a: AutoMovieHumanoidRegion,
+  b: AutoMovieHumanoidRegion,
+  during: IMotionFeatureCase.Span,
+): IMotionFeaturePromise {
+  return { type: "meet", a: { type: "region", region: a }, b: { type: "region", region: b }, during };
+}
+
+/** The metres between two places on the performer lie within a range. */
+export function actingApart(
+  a: AutoMovieHumanoidRegion,
+  b: AutoMovieHumanoidRegion,
+  during: IMotionFeatureCase.Span,
+  range: IMotionFeaturePromise.IRange,
+): IMotionFeaturePromise {
+  return { type: "apart", a: { type: "region", region: a }, b: { type: "region", region: b }, during, ...range };
+}
+
+/** One place on the performer lies past another toward the left, up or ahead by at least these metres. */
+export function actingPast(
+  point: AutoMovieHumanoidRegion,
+  way: keyof typeof WAYS,
+  of: AutoMovieHumanoidRegion,
+  during: IMotionFeatureCase.Span,
+  minimum: number = 0,
+): IMotionFeaturePromise {
+  return {
+    type: "past", point: { type: "region", region: point }, of: { type: "region", region: of },
+    along: WAYS[way], during, minimum,
+  };
+}
+
+/** The directions of a performer who faces +Z. */
+const WAYS = {
+  left: { x: 1, y: 0, z: 0 }, right: { x: -1, y: 0, z: 0 }, above: { x: 0, y: 1, z: 0 },
+  below: { x: 0, y: -1, z: 0 }, ahead: { x: 0, y: 0, z: 1 }, behind: { x: 0, y: 0, z: -1 },
+} as const;
+
+/** A place on the performer rises between two instants by metres within a range; it falls below 0. */
+export function actingRises(
+  region: AutoMovieHumanoidRegion,
+  from: string,
+  to: string,
+  range: IMotionFeaturePromise.IRange,
+): IMotionFeaturePromise {
+  return {
+    type: "travel", measure: "height", point: { type: "region", region },
+    from: actingEvent(from), to: actingEvent(to), ...range,
+  };
+}
+
+/** A place on the performer moves between two instants by metres within a range. */
+export function actingMoves(
+  region: AutoMovieHumanoidRegion,
+  from: string,
+  to: string,
+  range: IMotionFeaturePromise.IRange,
+): IMotionFeaturePromise {
+  return {
+    type: "travel", point: { type: "region", region },
+    from: actingEvent(from), to: actingEvent(to), ...range,
+  };
+}
+
+/** A joint has turned from where it was at one instant by these degrees at another. */
+export function actingBends(
+  bone: AutoMovieHumanoidBone,
+  axis: IMotionFeaturePromise.IBend["axis"],
+  event: string,
+  degrees: number,
+  since: string = "start",
+): IMotionFeaturePromise {
+  const slack: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  return {
+    type: "bend", bone, axis, since: actingEvent(since), during: actingAt(event),
+    minimum: degrees - slack, maximum: degrees + slack,
+  };
 }
 
 /** A facial channel has at least this weight at an instant. */

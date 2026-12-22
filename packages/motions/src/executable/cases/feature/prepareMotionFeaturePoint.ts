@@ -47,6 +47,9 @@ export namespace prepareMotionFeaturePoint {
       if (promise.type === "meet" || promise.type === "apart") {
         add(promise.a);
         add(promise.b);
+      } else if (promise.type === "past") {
+        add(promise.point);
+        add(promise.of);
       } else if (promise.type === "travel") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
     }
