@@ -1,5 +1,6 @@
 import type {
   AutoMovieFacialRegion,
+  AutoMovieHumanSide,
   IAutoMovieExpressionRecipe,
   IAutoMovieFacialAsymmetry,
   IAutoMovieMotionHumanOperand,
@@ -82,6 +83,95 @@ export namespace AutoMovieMotionHumanFaceAct {
       ...(priority === undefined ? {} : { priority }),
       ...(mask === undefined ? {} : { mask }),
     });
+  }
+
+  /** A brief expression that leaks and is hidden again, with its share and four instants. */
+  export interface IMicroExpress<Instant extends string> extends IEnvelope<Instant> {
+    /** The diagnostic part of the concealed affect at its fullest. */
+    readonly target: IAutoMovieExpressionRecipe;
+
+    /**
+     * The share of the expression that shows, from 0 to 1. An authored choice.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly intensity: number;
+
+    /** How the two sides depart from the expression's own asymmetry. Absent: they do not. */
+    readonly asymmetry?: IAutoMovieFacialAsymmetry;
+
+    /** The regions it may write; the whole face when absent. */
+    readonly mask?: readonly AutoMovieFacialRegion[];
+  }
+
+  /**
+   * Flash a trace of a concealed affect as a `micro` tier over four instants.
+   *
+   * The trace is brief by its authored instants; it joins what the face shows
+   * through the performer's mix policy.
+   *
+   * @param props The trace, its share, its four instants and what of the face it
+   *   takes.
+   * @returns The expression part on the `micro` tier.
+   */
+  export function microExpress<Instant extends string>(
+    props: IMicroExpress<Instant>,
+  ): IAutoMovieMotionHumanPartExpression<Instant> {
+    return express({ ...props, priority: "micro" });
+  }
+
+  /** One side's expression and the share that spills onto the other side. */
+  export interface IAsymmetry<Instant extends string> extends IEnvelope<Instant> {
+    /** The expression at its fullest. */
+    readonly target: IAutoMovieExpressionRecipe;
+
+    /**
+     * The share of the expression that shows, from 0 to 1. An authored choice.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly intensity: number;
+
+    /** The side that leads. */
+    readonly side: AutoMovieHumanSide;
+
+    /**
+     * The share of the dominant side's weight that shows on the opposite side,
+     * from 0 to 1. An authored choice; at most 0.25 keeps the dominant side at
+     * four times the opposite.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly spillover: number;
+
+    /** The tier of the face it belongs to; `beat` when absent. */
+    readonly priority?: "base" | "beat" | "micro" | "override";
+
+    /** The regions it may write; the whole face when absent. */
+    readonly mask?: readonly AutoMovieFacialRegion[];
+  }
+
+  /**
+   * Show an expression on one side with an authored share spilling to the other.
+   *
+   * The dominant side keeps the expression's weight; the opposite side is
+   * scaled to `spillover` of it through the part's asymmetry.
+   *
+   * @param props The expression, its share, the leading side, the spillover and
+   *   the four instants.
+   * @returns The expression part.
+   */
+  export function asymmetry<Instant extends string>(
+    props: IAsymmetry<Instant>,
+  ): IAutoMovieMotionHumanPartExpression<Instant> {
+    const { side, spillover, ...rest } = props;
+    const asymmetry: IAutoMovieFacialAsymmetry = side === "left"
+      ? { left: 0, right: spillover - 1 }
+      : { left: spillover - 1, right: 0 };
+    return express({ ...rest, asymmetry });
   }
 
   /** The expression, its share and the separate instants of the upper and the lower face. */
