@@ -86,9 +86,7 @@ export namespace AutoMovieArchetypeCello {
   > = { cello: {}, bow: {} };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     cello: {
       bodyLength: 0.755,
       lowerBout: 0.44,
@@ -109,5 +107,7 @@ export namespace AutoMovieArchetypeCello {
       frogLength: 0.055,
       mass: 0.08,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

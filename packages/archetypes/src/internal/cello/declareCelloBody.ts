@@ -4,50 +4,118 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
+import { roundedOutline } from "../device-parts/roundedOutline";
+import { celloOutline } from "./celloOutline";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
+const VARNISH = "#8a3d12";
+const RIB = "#74310d";
+const EBONY = "#17110d";
+const STEEL = "#b9bcc2";
+const STRING = "#d8dbe0";
+
+/** Turns a round part's own `+Y` to the model's `-X`, so it lies across. */
+const ACROSS = { z: 90 } as const;
+
+/** Each string by its place across, in spacings from the middle. */
+const STRINGS = [
+  { id: "string1", across: 1.5, peg: 0.32, side: 1 },
+  { id: "string2", across: 0.5, peg: 0.16, side: 1 },
+  { id: "string3", across: -0.5, peg: 0.08, side: -1 },
+  { id: "string4", across: -1.5, peg: 0.24, side: -1 },
+] as const;
+
 /**
  * A cello standing on its endpin, belly toward `+Z`, the player behind it. The
- * highest string is on `+X`, the player's left.
+ * highest string is on `+X`, the player's left. The strings run from the
+ * tailpiece over the bridge and the nut to the pegs, the fingerboard under them
+ * leaning back with the neck.
  */
 export function declareCelloBody(
   params: AutoMovieArchetypeCello.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
-  const bodyLength = { dimension: "bodyLength" } as const;
-  const lowerBout = { dimension: "lowerBout" } as const;
-  const waist = { dimension: "waist" } as const;
-  const upperBout = { dimension: "upperBout" } as const;
-  const bodyDepth = { dimension: "bodyDepth" } as const;
-  const neckLength = { dimension: "neckLength" } as const;
-  const neckWidth = { dimension: "neckWidth" } as const;
-  const endpinLength = { dimension: "endpinLength" } as const;
-  const bridgeHeight = { dimension: "bridgeHeight" } as const;
-  const stringSpacing = { dimension: "stringSpacing" } as const;
-  const mass = { dimension: "mass" } as const;
-  const halfLower = mul(0.5, lowerBout);
-  const halfUpper = mul(0.5, upperBout);
-  const halfWaist = mul(0.5, waist);
-  const up = (share: number) => mul<Dimension>(share, bodyLength);
-  const right = (x: ReturnType<typeof mul<Dimension>>, share: number) => ({ x, y: up(share) });
-  const left = (x: ReturnType<typeof mul<Dimension>>, share: number) => ({ x: mul<Dimension>(-1, x), y: up(share) });
-  const thin = mul(0.05, bodyDepth);
-  const front = mul(0.5, bodyDepth);
-  const bodyTop = add(endpinLength, bodyLength);
-  const nut = add(bodyTop, neckLength);
-  const bridgeY = add(endpinLength, up(0.4));
-  const stringZ = add(front, bridgeHeight);
-  const stringRadius = mul(0.08, stringSpacing);
-  const strings = [
-    { id: "string1", x: mul(1.5, stringSpacing) },
-    { id: "string2", x: mul(0.5, stringSpacing) },
-    { id: "string3", x: mul(-0.5, stringSpacing) },
-    { id: "string4", x: mul(-1.5, stringSpacing) },
-  ] as const;
+  const bodyLength = quantity<Dimension>("bodyLength");
+  const waist = quantity<Dimension>("waist");
+  const upperBout = quantity<Dimension>("upperBout");
+  const bodyDepth = quantity<Dimension>("bodyDepth");
+  const neckLength = quantity<Dimension>("neckLength");
+  const neckWidth = quantity<Dimension>("neckWidth");
+  const endpinLength = quantity<Dimension>("endpinLength");
+  const bridgeHeight = quantity<Dimension>("bridgeHeight");
+  const stringSpacing = quantity<Dimension>("stringSpacing");
+  const size = {
+    bodyLength,
+    lowerBout: quantity<Dimension>("lowerBout"),
+    waist,
+    upperBout,
+  };
+
+  const share = (value: number) => scaled(value, bodyLength);
+  const up = (value: number) => sum(endpinLength, share(value));
+  const alongNeck = (value: number) => sum(up(1), scaled(value, neckLength));
+  const front = scaled(0.5, bodyDepth);
+  /** A height off the belly, in bridge heights. */
+  const off = (value: number) => sum(front, scaled(value, bridgeHeight));
+  const plate = scaled(0.05, bodyDepth);
+  const bridgeY = up(0.4);
+  const stringRadius = scaled(0.08, stringSpacing);
+  const boardThickness = scaled(0.2, neckWidth);
+  const neckHalf = scaled(0.3, neckWidth);
+  /** Middle of the neck behind a board whose face is this far off the belly. */
+  const neckZ = (face: number) =>
+    difference(off(face), sum(boardThickness, neckHalf));
+  const nutTop = off(0.15);
+  const nutEnd = sum(alongNeck(1), scaled(0.15, neckWidth));
+  /** Middle of the pegbox, which leans back from the nut. */
+  const pegboxZ = (value: number) =>
+    difference(neckZ(0.1), scaled(0.25 * value, neckLength));
+  const level = (
+    y: ReturnType<typeof up>,
+    halfWidth: ReturnType<typeof share>,
+    halfDepth: ReturnType<typeof share>,
+    z: ReturnType<typeof up> | ReturnType<typeof neckZ>,
+  ) =>
+    chamferedSection("xz", y, halfWidth, halfDepth, scaled(0.4, halfDepth), {
+      x: 0,
+      other: z,
+    });
+  const boardZ = (face: number) =>
+    difference(off(face), scaled(0.5, boardThickness));
+  const upright = (z: ReturnType<typeof off>, wide: number, thick: number) =>
+    chamferedSection(
+      "xy",
+      z,
+      scaled(wide, stringSpacing),
+      scaled(thick, bridgeHeight),
+      scaled(0.3 * thick, bridgeHeight),
+      { x: 0, other: bridgeY },
+    );
+  const bridgeTop = difference(off(1), stringRadius);
+  const soundHole = (side: 1 | -1) =>
+    roundedOutline(
+      scaled(0.04, waist),
+      share(0.17),
+      scaled(0.018, waist),
+      { x: scaled(0.32 * side, waist), y: share(0.4) },
+    );
+  const pegAt = (value: number, x: ReturnType<typeof share>) => ({
+    x,
+    y: alongNeck(1 + value),
+    z: pegboxZ(value),
+  });
   return {
     type: "model",
     location: params.location,
@@ -56,61 +124,233 @@ export function declareCelloBody(
     draw,
     stands: true,
     parts: [
+      extrudedPart(
+        "body",
+        celloOutline(size, 0.97),
+        scaled(0.9, bodyDepth),
+        RIB,
+        [celloOutline(size, 0.94)],
+      ),
+      extrudedPart("back", celloOutline(size, 1), plate, VARNISH),
+      extrudedPart("belly", celloOutline(size, 1), plate, "#a34e1a", [
+        soundHole(1),
+        soundHole(-1),
+      ]),
+      rodPart(
+        "endpin",
+        scaled(0.2, stringSpacing),
+        {},
+        { y: up(0.03) },
+        STEEL,
+      ),
+      roundPart("endButton", stringSpacing, share(0.03), EBONY),
       {
-        id: "body",
+        id: "neckHeel",
         shape: {
-          type: "extrusion",
+          type: "loft",
           outer: [
-            right(mul(0.6, halfLower), 0),
-            right(halfLower, 0.22),
-            right(halfWaist, 0.44),
-            right(halfWaist, 0.56),
-            right(halfUpper, 0.78),
-            right(mul(0.55, halfUpper), 1),
-            left(mul(0.55, halfUpper), 1),
-            left(halfUpper, 0.78),
-            left(halfWaist, 0.56),
-            left(halfWaist, 0.44),
-            left(halfLower, 0.22),
-            left(mul(0.6, halfLower), 0),
+            level(
+              up(0.98),
+              scaled(0.5, neckWidth),
+              scaled(0.6, bodyDepth),
+              scaled(0.1, bodyDepth),
+            ),
+            level(
+              alongNeck(0.06),
+              scaled(0.5, neckWidth),
+              scaled(0.4, bodyDepth),
+              scaled(0.25, bodyDepth),
+            ),
+            level(
+              alongNeck(0.22),
+              scaled(0.5, neckWidth),
+              neckHalf,
+              neckZ(0.35),
+            ),
           ],
-          depth: bodyDepth,
         },
-        color: "#8a3d12",
+        color: VARNISH,
       },
-      boxPart("neck", neckWidth, neckLength, mul(0.3, neckWidth), "#8a3d12"),
-      boxPart("scroll", neckWidth, neckWidth, neckWidth, "#5a2809"),
-      boxPart("fingerboard", neckWidth, add(neckLength, up(0.45)), thin, "#17110d"),
-      boxPart("bridge", mul(5, stringSpacing), mul(0.6, bridgeHeight), mul(0.3, bridgeHeight), "#d8b98a"),
-      boxPart("tailpiece", mul(4, stringSpacing), up(0.2), thin, "#17110d"),
       {
-        id: "endpin",
+        id: "neck",
         shape: {
-          type: "strut",
-          radius: mul(0.2, stringSpacing),
-          from: { part: null, offset: {} },
-          to: { part: null, offset: { y: endpinLength } },
+          type: "loft",
+          outer: [
+            level(up(1), scaled(0.5, neckWidth), neckHalf, neckZ(0.42)),
+            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(0.1)),
+          ],
         },
-        color: "#b9bcc2",
+        color: VARNISH,
       },
-      ...strings.map(({ id, x }) => ({
-        id,
+      {
+        id: "fingerboard",
         shape: {
-          type: "strut" as const,
-          radius: stringRadius,
-          from: { part: null, offset: { x, y: add(endpinLength, up(0.3)), z: stringZ } },
-          to: { part: null, offset: { x, y: nut, z: stringZ } },
+          type: "loft",
+          outer: [
+            level(
+              up(0.55),
+              scaled(0.68, neckWidth),
+              scaled(0.5, boardThickness),
+              boardZ(0.8),
+            ),
+            level(
+              up(1),
+              scaled(0.56, neckWidth),
+              scaled(0.5, boardThickness),
+              boardZ(0.42),
+            ),
+            level(
+              alongNeck(1),
+              scaled(0.5, neckWidth),
+              scaled(0.5, boardThickness),
+              boardZ(0.1),
+            ),
+          ],
         },
-        color: "#d8dbe0",
-      })),
+        color: EBONY,
+      },
+      boxPart(
+        "nut",
+        neckWidth,
+        scaled(0.15, neckWidth),
+        sum(boardThickness, scaled(0.05, bridgeHeight)),
+        EBONY,
+      ),
+      {
+        id: "pegbox",
+        shape: {
+          type: "loft",
+          outer: [
+            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(0.1)),
+            level(
+              alongNeck(1.4),
+              scaled(0.32, neckWidth),
+              scaled(0.25, neckWidth),
+              pegboxZ(0.4),
+            ),
+          ],
+        },
+        color: VARNISH,
+      },
+      roundPart("scroll", scaled(0.5, neckWidth), scaled(0.7, neckWidth), RIB),
+      roundPart("scrollEyes", scaled(0.22, neckWidth), neckWidth, VARNISH),
+      {
+        id: "bridge",
+        shape: {
+          type: "loft",
+          outer: [
+            upright(front, 3.75, 0.07),
+            upright(off(0.35), 2.6, 0.06),
+            upright(bridgeTop, 2, 0.03),
+          ],
+        },
+        color: "#d8b98a",
+      },
+      {
+        id: "tailpiece",
+        shape: {
+          type: "loft",
+          outer: [
+            level(up(0.05), scaled(1.1, stringSpacing), plate, off(0.15)),
+            level(up(0.3), scaled(2.2, stringSpacing), plate, off(0.42)),
+          ],
+        },
+        color: EBONY,
+      },
+      rodPart(
+        "tailGut",
+        scaled(1.5, stringRadius),
+        { y: up(0.06), z: off(0.15) },
+        { y: up(-0.005), z: scaled(1.05, front) },
+        EBONY,
+        true,
+      ),
+      rodPart(
+        "tailGutEnd",
+        scaled(1.5, stringRadius),
+        { y: up(-0.005), z: scaled(1.05, front) },
+        { y: up(-0.012) },
+        EBONY,
+        true,
+      ),
+      ...STRINGS.flatMap(({ id, across, peg, side }) => {
+        const wide = scaled(across, stringSpacing);
+        const close = scaled(0.65 * across, stringSpacing);
+        const nutAt = { x: close, y: nutEnd, z: nutTop };
+        const bridgeAt = { x: wide, y: bridgeY, z: off(1) };
+        return [
+          rodPart<Dimension>(id, stringRadius, bridgeAt, nutAt, STRING),
+          rodPart<Dimension>(
+            `${id}Tail`,
+            stringRadius,
+            { x: wide, y: up(0.29), z: sum(off(0.42), plate) },
+            bridgeAt,
+            STRING,
+          ),
+          rodPart<Dimension>(
+            `${id}End`,
+            stringRadius,
+            nutAt,
+            {
+              x: scaled(0.5, close),
+              y: alongNeck(1 + peg),
+              z: sum(pegboxZ(peg), scaled(0.26, neckWidth)),
+            },
+            STRING,
+          ),
+          rodPart<Dimension>(
+            `${id}Peg`,
+            scaled(0.08, neckWidth),
+            pegAt(peg, scaled(-0.6 * side, neckWidth)),
+            pegAt(peg, scaled(1.2 * side, neckWidth)),
+            EBONY,
+          ),
+          bevelledBlock<Dimension>(
+            `${id}PegHead`,
+            {
+              x: scaled(0.5, neckWidth),
+              y: scaled(0.45, neckWidth),
+              z: scaled(0.16, neckWidth),
+            },
+            scaled(0.035, neckWidth),
+            EBONY,
+          ),
+        ];
+      }),
     ],
     connections: [
-      placeAt("body", { y: endpinLength }, { y: "min", z: "center" }),
-      placeAt("neck", { y: bodyTop, z: mul(0.25, bodyDepth) }, { y: "min" }),
-      placeAt("scroll", { y: nut, z: mul(0.25, bodyDepth) }, { y: "min" }),
-      placeAt("fingerboard", { y: nut, z: add(front, mul(0.5, bridgeHeight)) }, { y: "max" }),
-      placeAt("bridge", { y: bridgeY, z: add(front, mul(0.5, mul(0.6, bridgeHeight))) }),
-      placeAt("tailpiece", { y: add(endpinLength, up(0.1)), z: add(front, mul(0.5, thin)) }, { y: "min" }),
+      placeAt("body", { y: endpinLength }),
+      placeAt("back", {
+        y: endpinLength,
+        z: scaled(-0.475, bodyDepth),
+      }),
+      placeAt("belly", { y: endpinLength, z: scaled(0.475, bodyDepth) }),
+      placeAt("endButton", { y: up(-0.015) }),
+      placeAt("nut", { y: alongNeck(1), z: nutTop }, { y: "min", z: "max" }),
+      placeAt(
+        "scroll",
+        {
+          y: sum(alongNeck(1.4), scaled(0.35, neckWidth)),
+          z: pegboxZ(0.4),
+        },
+        { y: "center" },
+        ACROSS,
+      ),
+      placeAt(
+        "scrollEyes",
+        {
+          y: sum(alongNeck(1.4), scaled(0.35, neckWidth)),
+          z: pegboxZ(0.4),
+        },
+        { y: "center" },
+        ACROSS,
+      ),
+      ...STRINGS.map(({ id, peg, side }) =>
+        placeAt<Dimension>(
+          `${id}PegHead`,
+          pegAt(peg, scaled(1.4 * side, neckWidth)),
+        ),
+      ),
     ],
     sites: [
       {
@@ -123,19 +363,21 @@ export function declareCelloBody(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-      ...([
-        { id: "upperBoutLeft", x: halfUpper, out: 1 },
-        { id: "upperBoutRight", x: sub(0, halfUpper), out: -1 },
-      ] as const).map(({ id, x, out }) => ({
+      ...(
+        [
+          { id: "upperBoutLeft", side: 1 },
+          { id: "upperBoutRight", side: -1 },
+        ] as const
+      ).map(({ id, side }) => ({
         id,
         kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: "body",
-          offset: { x, y: up(0.78) },
-          facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          offset: { x: scaled(0.5 * side, upperBout), y: share(0.79) },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        width: up(0.15),
+        width: share(0.15),
         depth: bodyDepth,
       })),
       {
@@ -143,12 +385,13 @@ export function declareCelloBody(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "body",
-          offset: { y: up(0.9), z: sub(0, front) },
+          part: "back",
+          align: { z: "min" },
+          offset: { y: share(0.9) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: upperBout,
-        depth: up(0.15),
+        width: scaled(0.8, upperBout),
+        depth: share(0.15),
       },
       {
         id: "neck",
@@ -156,11 +399,12 @@ export function declareCelloBody(
         symmetry: "none",
         at: {
           part: "neck",
+          align: { x: "center", y: "center", z: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: neckWidth,
-        length: neckLength,
+        aperture: scaled(0.8, neckWidth),
+        length: scaled(0.7, neckLength),
       },
       {
         id: "fingerboard",
@@ -168,7 +412,7 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "fingerboard",
-          align: { z: "max" },
+          offset: { y: alongNeck(0.5), z: off(0.26) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: neckWidth,
@@ -180,26 +424,27 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "bridge",
-          align: { z: "max" },
+          offset: { y: bridgeY, z: bridgeTop },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(5, stringSpacing),
-        depth: mul(0.6, bridgeHeight),
+        width: scaled(4, stringSpacing),
+        depth: scaled(0.06, bridgeHeight),
       },
-      ...strings.map(({ id }) => ({
+      ...STRINGS.map(({ id }) => ({
         id,
         kind: "bar" as const,
         symmetry: "none" as const,
         at: {
           part: id,
+          align: { y: "center" as const },
           axes: "model" as const,
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" as const },
         },
         grip: "precision" as const,
-        aperture: mul<Dimension>(2, stringRadius),
-        length: add(up(0.6), neckLength),
+        aperture: scaled(2, stringRadius),
+        length: sum(share(0.6), neckLength),
       })),
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
