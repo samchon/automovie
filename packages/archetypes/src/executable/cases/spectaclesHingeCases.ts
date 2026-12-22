@@ -89,9 +89,9 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { leftHinge: 90, rightHinge: 90 },
     promises: [
       {
-        name: "the folded temples lie one behind the other clear of each other",
-        read: { type: "gap", from: ["leftTemple"], to: ["rightTemple"] },
-        least: 0,
+        name: "the folded temples lie one temple thickness apart along the depth",
+        read: { type: "distance", from: { site: "templeTipRight" }, to: { site: "templeTipLeft" }, along: "z" },
+        equals: { read: { type: "dimension", id: "thickness" } },
       },
       {
         name: "both temple tips face back when folded",
