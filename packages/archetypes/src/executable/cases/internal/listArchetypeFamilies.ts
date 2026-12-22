@@ -222,6 +222,15 @@ const VARIANTS: Readonly<
     stone: { kind: "stone", ...PROJECTILE_INPUTS.stone },
   },
   AutoMovieArchetypeDrinkware: DRINKWARE_INPUTS,
+  AutoMovieArchetypeEarbuds: {
+    earbud: { kind: "earbud", side: "left" },
+    chargingCase: { kind: "chargingCase" },
+  },
+  AutoMovieArchetypeJewelrySmall: {
+    earring: { kind: "earring", side: "left" },
+    bracelet: { kind: "bracelet" },
+    decorativeHairpin: { kind: "decorativeHairpin" },
+  },
   AutoMovieArchetypeTray: {
     tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
     basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
