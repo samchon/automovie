@@ -16,7 +16,7 @@ export function restoreHumanSkinCorrectives(
   vertexCount: number,
 ): IAutoMovieMeshSkinCorrectives {
   const {
-    joints, swings, turns, movedBits, followedLengths, followedVertices, followedShares, reflectedRows,
+    joints, swings, turns, folds, movedBits, followedLengths, followedVertices, followedShares, reflectedRows,
   } = stored;
   const { network }: IHumanBodyCorrectiveTemplate =
     readHumanBodyCorrectiveTemplate();
@@ -67,6 +67,7 @@ export function restoreHumanSkinCorrectives(
     joints,
     swings,
     turns,
+    ...(folds === undefined ? {} : { folds }),
     moved,
     places: { starts, columns: Uint32Array.from(followedVertices), values },
     ...(reflectedRows === undefined ? {} : { reflection: reflectedRows }),

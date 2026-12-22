@@ -20,7 +20,7 @@ export function validateSkinCorrectives(
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
 ): void {
-  const { network, joints, swings, turns, moved, places, reflection } =
+  const { network, joints, swings, turns, moved, places, reflection, folds } =
     correctives;
   function bone(name: AutoMovieHumanoidBone, at: string): void {
     if (!boneNames.has(name))
@@ -41,6 +41,32 @@ export function validateSkinCorrectives(
     (swing: IAutoMovieMeshSkinCorrectives.ISwing, i: number): void => {
       bone(swing.bone, `${path}.swings[${i}].bone`);
       bone(swing.parent, `${path}.swings[${i}].parent`);
+    },
+  );
+  folds?.places.forEach(
+    (fold: IAutoMovieMeshSkinCorrectives.IFold, i: number): void => {
+      const at: string = `${path}.folds.places[${i}]`;
+      for (const axis of ["x", "y", "z"] as const)
+        if (fold.radius[axis] <= 0)
+          collector.push(
+            "range",
+            `${at}.radius.${axis}`,
+            `a fold's radius must be above zero, but was ${fold.radius[axis]}`,
+            fold.radius[axis],
+          );
+      if (fold.to <= fold.from)
+        collector.push(
+          "range",
+          `${at}.to`,
+          `a fold must end past where it sets in, but runs from ${fold.from} to ${fold.to}`,
+          fold.to,
+        );
+      fold.swings.forEach(
+        (swing: IAutoMovieMeshSkinCorrectives.ISwing, k: number): void => {
+          bone(swing.bone, `${at}.swings[${k}].bone`);
+          bone(swing.parent, `${at}.swings[${k}].parent`);
+        },
+      );
     },
   );
   rows(network.hidden, 6 * joints.length, `${path}.network.hidden`);

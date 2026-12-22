@@ -6,17 +6,16 @@ import type {
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
-  IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
-import { prepareSkinCorrectives } from "../skinning/prepareSkinCorrectives";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
+import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
 import { prepareSkinStrain } from "../skinning/prepareSkinStrain";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
@@ -266,7 +265,7 @@ export function prepareMeshContact(
       return positionsBuffer;
     }
     // The pose's corrective offsets, gathered for one region at a time.
-    let correct: ReturnType<typeof prepareSkinCorrectives> | undefined;
+    let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
     let shared: Float64Array | undefined;
     let matrices: Float64Array = new Float64Array(0);
     let derivatives: Float64Array | undefined;
@@ -371,17 +370,14 @@ export function prepareMeshContact(
       }
       if (!touching || projector === undefined) return empty;
       const positions: Float64Array = positionsOf();
-      const correctives: IAutoMovieMeshSkinCorrectives | undefined =
-        mesh.skin!.correctives;
       const offsets: Float64Array | undefined =
         corrected ??
-        (correctives === undefined
+        (mesh.skin!.correctives === undefined
           ? undefined
-          : (correct ??= prepareSkinCorrectives(
-              correctives,
-              rest,
-              mesh.positions.length / 3,
-            ))(posed));
+          : (correct ??= prepareSkinOffsets(mesh, rest, helpers))(
+              posed,
+              helperPoses,
+            ));
       for (const r of projector.needed) {
         const skin: ReturnType<typeof prepareSkinMeshInto> | null =
           skins[r] ?? null;

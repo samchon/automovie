@@ -3,7 +3,6 @@ import {
   type IAutoMovieHelperPose,
   type IAutoMovieMesh,
   type IAutoMovieMeshMorphTarget,
-  type IAutoMovieMeshSkinCorrectives,
   type IAutoMoviePose,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedBone,
@@ -23,10 +22,10 @@ import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from 
 import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
-import { prepareSkinCorrectives as prepareSkinCorrectivesOwner } from "../internal/skinning/prepareSkinCorrectives";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
+import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
 
 /** Public pose-driven mesh deformation operations. */
@@ -89,23 +88,26 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
-   * Prepare a skin's corrective network: the displacement of each rest vertex,
-   * `[x, y, z, ...]` in metres, at one set of posed bones. `prepareSkinMesh`
-   * and `prepareSkinMeshInto` already add it, so only a draw that blends the
-   * joints itself reads it here.
+   * Prepare what one pose adds to each rest vertex of a corrected skin,
+   * `[x, y, z, ...]` in metres: the network's displacements and the fairing of
+   * the skin's folds. `prepareSkinMesh` and `prepareSkinMeshInto` already add
+   * it, so only a draw that blends the joints itself reads it here.
    *
-   * @param correctives The network and the skin's binding to it.
+   * @param mesh A mesh whose skin has correctives.
    * @param rest The skeleton's rest bones, where every displacement is zero.
-   * @param vertexCount The skin's vertices.
-   * @returns The evaluator. Its buffer is zero away from `correctives.moved`
-   *   and valid until the next pose.
+   * @param helpers The skeleton's helpers.
+   * @returns The evaluator. Its buffer is zero away from the vertices the
+   *   network moves and valid until the next pose.
    */
-  export function prepareSkinCorrectives(
-    correctives: IAutoMovieMeshSkinCorrectives,
+  export function prepareSkinOffsets(
+    mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    vertexCount: number,
-  ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-    return prepareSkinCorrectivesOwner(correctives, rest, vertexCount);
+    helpers?: readonly IAutoMovieHelperBone[],
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => Float64Array {
+    return prepareSkinOffsetsOwner(mesh, rest, helpers);
   }
 
   /**

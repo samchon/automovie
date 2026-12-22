@@ -12,7 +12,7 @@ import type { IJointTransform } from "./IJointTransform";
 import type { IPostStrainMorph } from "./IPostStrainMorph";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
-import { prepareSkinCorrectives } from "./prepareSkinCorrectives";
+import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
 /**
  * Resolve one pose, then evaluate the requested points and differentials
@@ -89,7 +89,7 @@ export function prepareSkinEvaluation(
   let joints: readonly IJointTransform[];
   let bones: readonly IAutoMovieResolvedBone[];
   let shift: Float64Array | undefined;
-  let correct: ReturnType<typeof prepareSkinCorrectives> | undefined;
+  let correct: ReturnType<typeof prepareSkinOffsets> | undefined;
   let surface: Float64Array | undefined;
   let vectors: Float64Array | undefined;
   let morph: ReturnType<typeof prepareMorphedPositionsBuffer> | undefined;
@@ -181,11 +181,10 @@ export function prepareSkinEvaluation(
             morphWeights,
           ));
     if (positions !== undefined && skin.correctives !== undefined)
-      shift ??= (correct ??= prepareSkinCorrectives(
-        skin.correctives,
-        rest,
-        count,
-      ))(bones);
+      shift ??= (correct ??= prepareSkinOffsets(mesh, rest, helpers))(
+        bones,
+        helperPose.helpers,
+      );
     const length: number = subset?.length ?? count;
 
     // Fast scalar-register path for pure position skinning (prepareSkinMesh /

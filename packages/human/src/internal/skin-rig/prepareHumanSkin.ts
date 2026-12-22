@@ -31,6 +31,7 @@ import type {
 } from "@automovie/interface";
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
+import { deriveHumanSkinFolds } from "../body-correctives/deriveHumanSkinFolds";
 import { reflectHumanBodyCorrectives } from "../body-correctives/reflectHumanBodyCorrectives";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
@@ -377,10 +378,13 @@ export function prepareHumanSkin(
     registration === null
       ? undefined
       : registered
-        ? reflectHumanBodyCorrectives(
-            registeredBodyCorrectives(binding, restBones, registration),
-            pairs,
-          )
+        ? {
+            ...reflectHumanBodyCorrectives(
+              registeredBodyCorrectives(binding, restBones, registration),
+              pairs,
+            ),
+            folds: deriveHumanSkinFolds(binding, restBones),
+          }
         : bindHumanBodyCorrectives(binding, restBones, registration);
   lap("bodyCorrectives");
 

@@ -35,7 +35,8 @@ const MOVED: readonly number[] = Array.from(
 
 /**
  * A network of two opposite units on one triangle, so either sense of a bend
- * moves the surface and neither moves it at rest.
+ * moves the surface and neither moves it at rest. Its fold evens the rings
+ * around the hinge.
  */
 function correctives(): IAutoMovieMeshSkinCorrectives {
   const inputs: number[] = [1, 2, 3, 4, 5];
@@ -75,6 +76,21 @@ function correctives(): IAutoMovieMeshSkinCorrectives {
           return [a, b, 1 - a - b];
         }),
       ),
+    },
+    folds: {
+      passes: 4,
+      places: [
+        {
+          center: { x: 0, y: 1, z: 0 },
+          radius: { x: 1, y: 0.4, z: 1 },
+          share: 0.6,
+          swings: [
+            { bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } },
+          ],
+          from: 0.1,
+          to: 0.6,
+        },
+      ],
     },
   };
 }
@@ -278,6 +294,34 @@ describe("a drawn skin with a corrective network", (): void => {
       }
     },
   );
+
+  test("evens the folds a bend works and leaves a twist alone", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const plain: IAutoMovieModel = createModel(undefined, (): void => undefined);
+    delete meshOf(plain).skin!.correctives!.folds;
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      for (const [flexion, twist, evened] of [
+        [70, 0, true],
+        [0, 60, false],
+      ] as const) {
+        const pose: IAutoMoviePose = poseOf(model, flexion, twist);
+        const expected: Float64Array = evaluate(model, pose);
+        const bare: Float64Array = evaluate(plain, pose);
+        const reach: number = Math.max(
+          ...Array.from(expected, (x: number, i: number): number =>
+            Math.abs(x - bare[i]!),
+          ),
+        );
+        assert.equal(reach > 0.005, evened, `the fairing moves ${reach} m`);
+        instance.applyPose(pose);
+        compare(instance, expected);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
 
   test("keeps the displacements through a live change of shape and skeleton", (): void => {
     const widen = (mesh: IAutoMovieMesh): void => {

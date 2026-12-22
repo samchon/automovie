@@ -161,6 +161,32 @@ describe("validateMeshSkin", (): void => {
       `${at}.reflection[0]`,
     ]);
     assert.deepEqual(paths({ moved: [2] }), [`${at}.moved[0]`]);
+    const fold = {
+      center: { x: 0, y: 0, z: 0 },
+      radius: { x: 1, y: 1, z: 1 },
+      share: 0.5,
+      swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } }],
+      from: 0.5,
+      to: 1,
+    };
+    assert.deepEqual(paths({ folds: { passes: 1, places: [fold] } }), []);
+    assert.deepEqual(
+      paths({
+        folds: {
+          passes: 1,
+          places: [
+            { ...fold, radius: { x: 1, y: 0, z: 1 }, to: 0.5 },
+            { ...fold, swings: [{ bone: "head", parent: "neck" }] },
+          ],
+        },
+      }),
+      [
+        `${at}.folds.places[0].radius.y`,
+        `${at}.folds.places[0].to`,
+        `${at}.folds.places[1].swings[0].bone`,
+        `${at}.folds.places[1].swings[0].parent`,
+      ],
+    );
     assert.ok(
       check(
         { ...skin, correctives, strain: { maximum: 1, radii: [0] } },

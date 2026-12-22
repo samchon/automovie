@@ -415,7 +415,7 @@ export function prepareRenderContact(
     /** Results of the latest poses on this shape, the latest first. */
     const kept: IContactPoseResult[] = [];
     let correct:
-      | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinCorrectives>
+      | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets>
       | undefined;
     let corrected: ICorrectedRestSurface | undefined;
     let displaced: boolean = false;
@@ -514,12 +514,14 @@ export function prepareRenderContact(
     }
 
     /**
-     * Displace the drawn rest shape by the skin's corrective network, whose
-     * displacements vanish at the rest pose, and return them for the contact
-     * projection that starts from the same surface.
+     * Displace the drawn rest shape by the skin's corrective network and the
+     * fairing of its folds, which vanish at the rest pose, and return the
+     * displacements for the contact projection that starts from the same
+     * surface.
      */
     function applyCorrectives(
       resolved: readonly IAutoMovieResolvedBone[],
+      helpers: readonly IAutoMovieHelperPose[] | undefined,
       known: Float64Array | undefined,
     ): Float64Array | undefined {
       if (correctives === undefined || bindCorrected === undefined)
@@ -530,14 +532,14 @@ export function prepareRenderContact(
         restPositions,
         restNormals ?? readDrawnNormals(),
       );
-      correct ??= AutoMovieGeometrySkinning.prepareSkinCorrectives(
-        correctives,
+      correct ??= AutoMovieGeometrySkinning.prepareSkinOffsets(
+        { ...contactSource, positions: restPositions as number[] },
         currentRest,
-        vertexCount,
+        currentSkeleton.helpers,
       );
       const offsets: Float64Array | null = resting
         ? null
-        : (known ?? correct(resolved));
+        : (known ?? correct(resolved, helpers));
       corrected.move(offsets);
       displaced = !resting;
       if (previous.length !== 0) {
@@ -830,6 +832,7 @@ export function prepareRenderContact(
           key === undefined ? undefined : recall(key);
         const offsets: Float64Array | undefined = applyCorrectives(
           resolved,
+          pose.helpers,
           known?.offsets,
         );
         if (known !== undefined) {
@@ -1070,6 +1073,7 @@ export function prepareRenderContact(
         shifts = EMPTY_FLOAT64;
         shaded = undefined;
         corrected?.reset(restPositions, restNormals ?? readDrawnNormals());
+        correct = undefined;
         displaced = false;
         positionsEdited = true;
         dirtyRegionBounds = true;

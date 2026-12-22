@@ -59,6 +59,12 @@ export interface IAutoMovieMeshSkinCorrectives {
    * must be their own reflection.
    */
   reflection?: number[] | Uint32Array;
+
+  /**
+   * Folds the pose opens or presses together, whose posed skin is evened out.
+   * Omit to draw the network's skin as it is.
+   */
+  folds?: IAutoMovieMeshSkinCorrectives.IFolds;
 }
 export namespace IAutoMovieMeshSkinCorrectives {
   /** One input joint:`before * inverse(parent) * bone * after`, of world rotations. */
@@ -86,6 +92,61 @@ export namespace IAutoMovieMeshSkinCorrectives {
 
     /** The twist's axis in the bone's own frame, of unit length. */
     axis: IAutoMovieVector3;
+  }
+
+  /**
+   * Fairing of the posed skin at its folds.
+   *
+   * Each pass moves every vertex of a fold towards the mean of its posed
+   * neighbours by the fold's share there. Places outside every fold, and
+   * vertices the network cannot move, stay where the joints put them.
+   */
+  export interface IFolds {
+    /**
+     * Passes over the folds.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    passes: number;
+
+    /** The folds. A vertex inside several follows the one of largest share. */
+    places: IFold[];
+  }
+
+  /** One fold: a box of the rest skin and the bends that work it. */
+  export interface IFold {
+    /** The middle of the fold on the rest skin, in the mesh's frame. */
+    center: IAutoMovieVector3;
+
+    /** Distance from the middle along each axis where the share ends. */
+    radius: IAutoMovieVector3;
+
+    /**
+     * Share of the way to the neighbours' mean at the middle.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    share: number;
+
+    /**
+     * Bones whose axis, turned away from its rest direction in the parent's
+     * frame, works the fold. The one turned furthest counts.
+     *
+     * @minItems 1
+     */
+    swings: ISwing[];
+
+    /**
+     * Turn where the fairing sets in, in radians.
+     *
+     * @exclusiveMinimum 0
+     */
+    from: number;
+
+    /** Turn from which the fairing is whole, in radians and above `from`. */
+    to: number;
   }
 
   /**
