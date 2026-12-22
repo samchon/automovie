@@ -1,4 +1,5 @@
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
+import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
@@ -125,6 +126,32 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   "ox-nonpositive-mass-refused": {
     create: () => AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 125, column: 19 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0, mass: 0 }),
     refused: "Value outside Positive complete animal mass including tack",
+  },
+  "cat-adult-bare": {
+    create: () =>
+      AutoMovieArchetypeCat.create({
+        location: {
+          file: "src/executable/cases/domesticAnimalCases.ts",
+          line: 130,
+          column: 7,
+        },
+        tempo: 0,
+      }),
+    promises: [
+      GROUND,
+      {
+        name: "the head's radius is that of a circle its 23.04 cm tape runs round (Madrigal-Valverde et al. 2025, Table 6)",
+        read: { type: "dimension", id: "headRadius" },
+        equals: 0.2304 / (2 * Math.PI),
+        within: 1e-6,
+      },
+      {
+        name: "it weighs the reference sample's 4.5 kg",
+        read: { type: "mass" },
+        equals: 4.5,
+        within: 1e-6,
+      },
+    ],
   },
   "deer-buck-antlers": {
     create: () =>

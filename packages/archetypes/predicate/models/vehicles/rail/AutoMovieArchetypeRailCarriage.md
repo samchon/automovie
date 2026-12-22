@@ -24,4 +24,4 @@ Its height is the carriage's floor and its edge stands 75 mm off the car's side.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test weighs the 11 ft by 75 ft slab at 2400 kg per cubic metre of its volume. The gap to the car itself has no test of its own.
+The unit test weighs the 11 ft by 75 ft slab at 2400 kg per cubic metre of its volume. A case finds the edge strip 75 mm off the plane of the carriage's side and the deck against the strip. No test stands the car and the platform together.

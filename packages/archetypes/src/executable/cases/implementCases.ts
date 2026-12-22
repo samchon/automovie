@@ -17,6 +17,7 @@ import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieAr
 import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
+import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -360,6 +361,37 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: { read: { type: "dimension", id: "axleHeight" } },
         within: 1e-9,
+      },
+    ],
+  },
+  "implement-siege-engine-trebuchet-thrown": {
+    create: () =>
+      AutoMovieArchetypeSiegeEngine.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 366,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
+        },
+        1,
+      ),
+    state: travelEndState("arm"),
+    promises: [
+      {
+        name: "the counterweight turns back as far as the arm turned",
+        read: { type: "travel", joint: "counterweight" },
+        equals: { read: { type: "travel", joint: "arm" }, times: -1 },
+        within: 1e-6,
+      },
+      {
+        name: "the cubic counterweight hangs upright, no taller than it is wide",
+        read: { type: "extent", along: "y", parts: ["counterweight"] },
+        equals: {
+          read: { type: "extent", along: "x", parts: ["counterweight"] },
+        },
+        within: 1e-6,
       },
     ],
   },

@@ -10,4 +10,4 @@ The row's measures are written as shares of the withers height and scaled back b
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `quadrupedModels.test.ts` refuses a cat of no mass on its own field, and `quadrupedKinds.test.ts` compiles the cat through the general entry. No test compares its limbs or head with the reference measures.
+The test `quadrupedModels.test.ts` refuses a cat of no mass on its own field, and `quadrupedKinds.test.ts` compiles the cat through the general entry. A case stands it on the ground, reads the head's radius against its tape circumference and weighs the bare reference mass. No test compares its limbs with the reference measures.

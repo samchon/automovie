@@ -10,4 +10,4 @@ Joint relations state that the counterweight box turns against the arm to stay u
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named trebuchet case stands on its base with the arm hinged at the axle's height. The family sweep builds both engines and checks their joints, sites and banded sizes; the box's upright travel has no test of its own.
+A named trebuchet case stands on its base with the arm hinged at the axle's height. The family sweep builds both engines and checks their joints, sites and banded sizes. A second case throws the arm to its stop and finds the counterweight turned back by the same angle, its box still upright.

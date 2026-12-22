@@ -10,4 +10,4 @@ Size and mass lie inside each kind's cited bands. Asking for a loaded magazine d
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pistol case stands on its base plate, spans its length and turns its feed lips upward. The family sweep builds both kinds and refuses sizes outside their bands; no test yet weighs a loaded magazine.
+The pistol case stands on its base plate, spans its length and turns its feed lips upward. The family sweep builds both kinds and refuses sizes outside their bands. A loaded pistol magazine weighs its empty mass and its rounds together in a case of its own.

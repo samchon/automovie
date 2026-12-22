@@ -316,6 +316,32 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-magazine-pistol-loaded": {
+    create: () =>
+      AutoMovieArchetypeMagazine.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 320,
+            column: 7,
+          },
+          kind: "pistol",
+          loaded: true,
+        },
+        1,
+      ),
+    promises: [
+      {
+        name: "a full magazine weighs its rounds more than its empty mass",
+        read: { type: "mass" },
+        equals: {
+          read: { type: "dimension", id: "mass" },
+          plus: AutoMovieArchetypeMagazine.ROUNDS.pistol,
+        },
+        within: 1e-9,
+      },
+    ],
+  },
   "carried-weapon-loop": {
     create: () =>
       AutoMovieArchetypeWeaponLoop.create(
