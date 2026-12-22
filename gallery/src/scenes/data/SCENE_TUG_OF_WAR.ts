@@ -92,7 +92,9 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   },
   "tug-of-war",
   [
-    person("ari", "m1", -MARK, 0.12, 90, [
+    // Stand back by the 0.08 m draw stroke so the left hand pulls from ahead
+    // to beside the hip rather than behind the torso across all body takes.
+    person("ari", "m1", -(MARK - DRAW_X), 0.12, 90, [
       act("stand", { hold: READY, sway: 0 }),
       act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
