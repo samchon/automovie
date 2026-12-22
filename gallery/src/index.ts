@@ -36,6 +36,7 @@ export * from "./scenes/sceneTrajectoryBuilder";
 export * from "./scenes/structures/IScene";
 export * from "./scenes/structures/ISceneChainNames";
 export * from "./takes/FILM_FPS";
+export * from "./takes/TakeFace";
 export * from "./takes/structures/ITake";
 export * from "./takes/structures/ITakeRequest";
 export * from "./takes/structures/ITakeResponse";

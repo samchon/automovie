@@ -51,21 +51,31 @@ describe("poseSceneFigures", () => {
     const head: SceneTrack.IPlacement = slot("head");
     const posed: SceneTrack.IPlacement[] = [hips, head];
     const drawn: IScenePose[] = [];
+    const shown: unknown[] = [];
+    const smile: IScenePlaybackFigure["expressions"][number] = {
+      units: [{ unit: "lipCornerPuller", side: "both", intensity: 1 }],
+    };
     const figure: IScenePlaybackFigure = {
       offset: 0,
       pose: { posed },
-      drawing: { setPose: (pose: IScenePose): number => drawn.push(pose) },
+      expressions: [{ units: [] }, smile],
+      drawing: {
+        place: (pose, _head, expression): void => {
+          drawn.push(pose);
+          shown.push(expression);
+        },
+      },
     };
     const rows: { count: number } = { count: 0 };
     const reader: SceneTrack.IReader = counting(SceneTrack.prepare(TRACK), rows);
 
     reader.seek(0.5);
-    poseSceneFigures(reader, [figure]);
+    poseSceneFigures(reader, [figure], 0);
     assert.deepEqual(hips.position, { x: 1, y: 1, z: 0 });
     assert.deepEqual(head.position, { x: 1, y: 1.7, z: 0 });
 
     reader.seek(1);
-    poseSceneFigures(reader, [figure]);
+    poseSceneFigures(reader, [figure], 1);
     assert.deepEqual(hips.position, { x: 2, y: 1, z: 0 });
     assert.deepEqual(head.position, { x: 2, y: 1.8, z: 0 });
 
@@ -75,5 +85,10 @@ describe("poseSceneFigures", () => {
     assert.deepEqual(drawn, [figure.pose, figure.pose]);
     assert.equal(drawn[0], figure.pose);
     assert.equal(rows.count, 4);
+
+    // Each pose is drawn with its frame's own face, and with none where the take has none.
+    assert.deepEqual(shown, [{ units: [] }, smile]);
+    poseSceneFigures(reader, [{ ...figure, expressions: [] }], 1);
+    assert.equal(shown[2], undefined);
   });
 });

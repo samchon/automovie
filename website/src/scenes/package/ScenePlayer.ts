@@ -1,5 +1,6 @@
 import {
   AutoMovieRenderFrameGrid,
+  AutoMovieRenderHumanCartoon,
   AutoMovieRenderHumanPolygon,
   AutoMovieRenderInspectionOverlay,
   AutoMovieRenderSceneLayout,
@@ -14,6 +15,7 @@ import { BakedClient } from "../../baked/BakedClient";
 import {
   SceneTrack,
   SceneArchetype,
+  TakeFace,
   playgroundRefusal,
   scenePracticalLight,
 } from "@automovie/gallery";
@@ -122,6 +124,12 @@ export namespace ScenePlayer {
       )) ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
+      (take.faces !== undefined &&
+        (take.faces.length !== take.figures.length ||
+          take.faces.some(
+            ({ subject, frames }, i: number): boolean =>
+              subject !== take.figures[i]!.subject || frames.length !== track.frames,
+          ))) ||
       track.values.length !== track.frames * width
     )
       throw new Error(`The scene ${record.id} has no trackable take.`);
@@ -158,15 +166,24 @@ export namespace ScenePlayer {
             return placement;
           },
         );
-        const drawing: AutoMovieRenderHumanPolygon.IDrawing =
-          AutoMovieRenderHumanPolygon.build({ bones: figure.bones, posed });
+        const drawing: AutoMovieRenderHumanPolygon.IFigure =
+          AutoMovieRenderHumanPolygon.createFigure({
+            evaluate: () => ({ bones: figure.bones, posed }),
+          });
+        const expressions: AutoMovieRenderHumanCartoon.IExpression[] = (
+          take.faces?.[i]?.frames ?? []
+        ).map(
+          (frame: ITake.IFaceFrame): AutoMovieRenderHumanCartoon.IExpression =>
+            AutoMovieRenderHumanCartoon.fromChannels(TakeFace.weights(frame)).expression,
+        );
+        drawing.place({ posed }, undefined, expressions[0]);
         const group: THREE.Group = new THREE.Group();
         group.matrixAutoUpdate = false;
         group.matrix.copy(reflect);
         group.add(drawing.object);
         scene.add(group);
         disposers.push((): void => drawing.dispose());
-        return { offset, pose: { posed }, drawing };
+        return { offset, pose: { posed }, expressions, drawing };
       },
     );
 
@@ -283,18 +300,16 @@ export namespace ScenePlayer {
     function seek(seconds: number): void {
       filmTime = seconds;
       reader.seek(seconds);
-      poseSceneFigures(reader, figures);
+      const frame: number = AutoMovieRenderFrameGrid.nearest(
+        seconds, take.duration, track.fps, track.frames - 1,
+      );
+      poseSceneFigures(reader, figures, frame);
       poseSceneProps(reader, props, seconds, propTransform);
       for (const replace of replacements) replace(seconds);
-      if (drawWater !== undefined || clothDrape !== undefined) {
-        const frame: number = AutoMovieRenderFrameGrid.nearest(
-          seconds, take.duration, track.fps, track.frames - 1,
-        );
-        drawWater?.(frame);
-        if (clothDrape !== undefined && frame !== drawnCloth) {
-          clothDrape.update(softFrame(frame));
-          drawnCloth = frame;
-        }
+      drawWater?.(frame);
+      if (clothDrape !== undefined && frame !== drawnCloth) {
+        clothDrape.update(softFrame(frame));
+        drawnCloth = frame;
       }
     }
     poseSceneProps(reader, props, 0, propTransform);

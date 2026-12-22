@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -9,6 +10,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderHumanCartoon,
   AutoMovieRenderHumanPolygon,
   AutoMovieRenderInstanceSet,
   AutoMovieRenderSceneLayout,
@@ -26,6 +28,9 @@ import { SceneBuild } from "../scenes/data/SceneBuild";
 import { WOOD_STUDY } from "../scenes/data/WOOD_STUDY";
 import { prepareWoodStudy } from "../scenes/prepareWoodStudy";
 import type { IWoodStudy } from "../scenes/structures/IWoodStudy";
+import { TakeFace } from "../takes/TakeFace";
+import { readTakeFaceFrame } from "../takes/package/readTakeFaceFrame";
+import type { ITake } from "../takes/structures/ITake";
 
 /**
  * The gallery's still studies as the subjects a draw-only page offers, for
@@ -62,7 +67,13 @@ function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
     },
   );
   scene.add(trees, buildObjects("plants", placed.plants), buildObjects("rocks", placed.rocks));
-  const figure: AutoMovieRenderHumanPolygon.IDrawing = buildFigure(study, placed, scene);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let figure: AutoMovieRenderHumanPolygon.IFigure;
+  try {
+    figure = buildFigure(study, placed, scene, compiler);
+  } finally {
+    compiler.close();
+  }
 
   // Instance batches stay hidden until a camera that sees them updates them. One that sees the whole wood shows all.
   const overview: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, NEAR, FAR);
@@ -177,12 +188,13 @@ function buildGround(study: IWoodStudy, placed: prepareWoodStudy.IPlaced): THREE
   return mesh;
 }
 
-/** Stand the stock polygon adult at its place, in the pose its `stand` action holds. */
+/** Stand the stock polygon adult at its place, in the pose and face its `stand` action holds. */
 function buildFigure(
   study: IWoodStudy,
   placed: prepareWoodStudy.IPlaced,
   scene: THREE.Scene,
-): AutoMovieRenderHumanPolygon.IDrawing {
+  compiler: AutoMovieCompiler,
+): AutoMovieRenderHumanPolygon.IFigure {
   const { body, x, z, yaw }: IWoodStudy.IFigure = study.figure;
   const prepared: ReturnType<typeof PlaygroundPerformance.prepare> = PlaygroundPerformance.prepare({
     version: 3,
@@ -194,25 +206,33 @@ function buildFigure(
       },
     ],
     mutuals: [],
-  }, undefined, undefined, true);
+  }, undefined, undefined, true, undefined, compiler);
   if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
   const figure = prepared.value.figures[0]!;
   if (!figure.bones) throw new Error(`Missing polygon bind for ${body}.`);
   const sample = prepared.value.performance.read({ filmSecond: 0 });
   if (!sample.success) throw new Error(JSON.stringify(sample.errors));
-  const posed = sample.value.performers.find(({ id }) => id === "figure")?.polygon;
-  if (!posed) throw new Error("Missing polygon placements for figure.");
-  const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build({
-    bones: figure.bones,
-    posed: figure.bones.map(
-      ({ bone, position }: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
-        bone,
-        position: { x: position[0], y: position[1], z: position[2] },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      }),
-    ),
+  const performer = sample.value.performers.find(({ id }) => id === "figure");
+  if (!performer?.polygon) throw new Error("Missing polygon placements for figure.");
+  const bones: readonly IAutoMovieHumanBindBone[] = figure.bones;
+  const drawing: AutoMovieRenderHumanPolygon.IFigure = AutoMovieRenderHumanPolygon.createFigure({
+    evaluate: () => ({
+      bones: [...bones],
+      posed: bones.map(
+        ({ bone, position }: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+          bone,
+          position: { x: position[0], y: position[1], z: position[2] },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        }),
+      ),
+    }),
   });
-  drawing.setPose({ posed });
+  const face: ITake.IFaceFrame = readTakeFaceFrame(compiler.motion.author.expression, performer.motion);
+  drawing.place(
+    { posed: [...performer.polygon] },
+    undefined,
+    AutoMovieRenderHumanCartoon.fromChannels(TakeFace.weights(face)).expression,
+  );
   const root: THREE.Group = group("figure");
   root.matrixAutoUpdate = false;
   root.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);

@@ -30,6 +30,7 @@ import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
+import { prepareTakeFaces } from "./prepareTakeFaces";
 import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
@@ -256,6 +257,8 @@ export namespace TakeCompute {
     try {
       const prepOwned: boolean = compiler === undefined;
       const prepCompiler: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
+      // Resolving a face reads its arguments alone, so it outlives an owned session.
+      const { expression } = prepCompiler.motion.author;
       let oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>;
       let result: ReturnType<typeof PlaygroundPerformance.prepare>;
       try {
@@ -350,6 +353,7 @@ export namespace TakeCompute {
         }
         function record(): ITake | IRefusedTake {
           const textiles = textileSource?.record();
+          const faces: prepareTakeFaces.IRecorder = prepareTakeFaces(expression, ready.figures);
           const readers: ((
             seconds: number,
             performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
@@ -380,6 +384,7 @@ export namespace TakeCompute {
                 throw new Error(frameSample.errors.map((error) => error.reason).join("\n"));
               }
               textiles?.sample(seconds, frameSample.value.effects);
+              faces.sample(frameSample.value.performers);
               if (oceans.size > 0) waterTimes.push(seconds);
               const figurePlacements: readonly (readonly SceneTrack.IPlacement[])[] =
                 resolveFigures(frameSample.value.performers, seconds);
@@ -465,6 +470,8 @@ export namespace TakeCompute {
             },
             reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
             figures,
+            ...(figures.length === 0 ? {} : { faces: packed.success ? faces.tracks
+              : faces.tracks.map((face) => ({ ...face, frames: face.frames.slice(0, count) })) }),
             props,
             ...(water.length === 0 ? {} : { water }),
             ...(textiles === undefined ? {} : { textiles: packed.success ? textiles.tracks

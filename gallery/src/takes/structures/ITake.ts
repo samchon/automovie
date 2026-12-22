@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   IAutoMovieBodyMeasure,
   IAutoMovieError,
   IAutoMovieFluidSpraySample,
@@ -38,6 +39,9 @@ export interface ITake {
 
   /** The figures, in the composition's order. */
   figures: ITake.IFigure[];
+
+  /** What every figure's face shows on the same frame grid, in the figures' order. */
+  faces?: readonly ITake.IFace[];
 
   /** The subject ids of the props, in the track's order after the figures. */
   props: string[];
@@ -135,6 +139,23 @@ export namespace ITake {
      */
     measure?: IAutoMovieBodyMeasure;
   }
+
+  /** One figure's face through the film. */
+  export interface IFace {
+    /** The performer's subject id. */
+    subject: string;
+
+    /** The face at each recorded frame. */
+    frames: readonly IFaceFrame[];
+  }
+
+  /**
+   * The channels that leave rest at one frame, with every preset and viseme
+   * resolved. A value is the weight in units of `TakeFace.SCALE`.
+   */
+  export type IFaceFrame = Readonly<
+    Partial<Record<AutoMovieFacialControlChannel, number>>
+  >;
 
   interface IFramedMesh {
     mesh: IMeshSample;
