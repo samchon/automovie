@@ -2,7 +2,7 @@ import type { IHumanLoftPart } from "../IHumanLoftPart";
 
 export const HUMAN_LOFT_LIDS: IHumanLoftPart = {
   path: [
-    { joint: "leftEye" },
+    { joint: "leftEye", offset: [0, 0, -3] },
   ],
   front: [0, 0, 1],
   detail: 1.4,

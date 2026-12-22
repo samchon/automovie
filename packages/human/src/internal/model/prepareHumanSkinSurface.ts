@@ -20,7 +20,7 @@ import { humanFinding } from "./humanFinding";
  * Build the neutral body surface that one skin preparation binds and draws.
  *
  * The preset's drawing follows the bind stations of the same joint names and
- * takes the person's girths and face.
+ * takes the person's face.
  *
  * @param preset Sketches of the body. The package's own ones are the default.
  */

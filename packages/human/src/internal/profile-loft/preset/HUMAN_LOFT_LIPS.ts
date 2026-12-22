@@ -9,6 +9,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
   detail: 1.4,
   profiles: [
     {
+      vermilion: [11, 38],
       plane: {
         type: "placed", origin: [0, -20.05, 103.67],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -28,6 +29,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [11, 38],
       plane: {
         type: "placed", origin: [4, -20.21, 103.6],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -47,6 +49,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [11, 38],
       plane: {
         type: "placed", origin: [8, -20.3, 102.83],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -66,6 +69,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [12, 38],
       plane: {
         type: "placed", origin: [12, -20.4, 101.15],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -85,6 +89,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [12.5, 38],
       plane: {
         type: "placed", origin: [15.5, -20.46, 99.18],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -104,6 +109,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [13, 38],
       plane: {
         type: "placed", origin: [17.5, -20.75, 97.94],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -123,6 +129,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [14, 37.7],
       plane: {
         type: "placed", origin: [19, -20.91, 96.89],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -142,6 +149,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [15, 37.3],
       plane: {
         type: "placed", origin: [20.5, -20.88, 96.04],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -161,6 +169,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [16, 36.6],
       plane: {
         type: "placed", origin: [22, -21.12, 95.25],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -180,6 +189,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [17.5, 35.3],
       plane: {
         type: "placed", origin: [24, -20.98, 94.31],
         side: [0, 0, -1], front: [0, 1, 0],
@@ -199,6 +209,7 @@ export const HUMAN_LOFT_LIPS: IHumanLoftPart = {
       ],
     },
     {
+      vermilion: [21, 32],
       plane: {
         type: "placed", origin: [26, -20.95, 93.25],
         side: [0, 0, -1], front: [0, 1, 0],

@@ -20,7 +20,6 @@ import { HUMAN_LOFT_MIDDLE } from "./preset/HUMAN_LOFT_MIDDLE";
 import { HUMAN_LOFT_MIDDLETOE } from "./preset/HUMAN_LOFT_MIDDLETOE";
 import { HUMAN_LOFT_MIDDLETOE_NAIL } from "./preset/HUMAN_LOFT_MIDDLETOE_NAIL";
 import { HUMAN_LOFT_MIDDLE_NAIL } from "./preset/HUMAN_LOFT_MIDDLE_NAIL";
-import { HUMAN_LOFT_MOUTH_SAC } from "./preset/HUMAN_LOFT_MOUTH_SAC";
 import { HUMAN_LOFT_NOSTRIL } from "./preset/HUMAN_LOFT_NOSTRIL";
 import { HUMAN_LOFT_PINKY } from "./preset/HUMAN_LOFT_PINKY";
 import { HUMAN_LOFT_PINKY_NAIL } from "./preset/HUMAN_LOFT_PINKY_NAIL";
@@ -46,8 +45,8 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     neck: [0, 1429.27, -13.79],
     atlas: [0, 1481.76, -2.32],
     head: [0, 1536.2, 8.65],
-    leftEye: [31.05, 1591, 90.76],
-    rightEye: [-31.05, 1591, 90.76],
+    leftEye: [31.05, 1591, 93.76],
+    rightEye: [-31.05, 1591, 93.76],
     leftUpperArm: [142.77, 1349.19, -17.04],
     leftLowerArm: [303.6, 1138.47, -9.89],
     leftHand: [426.61, 991.08, 140.75],
@@ -134,7 +133,6 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     middleNail: HUMAN_LOFT_MIDDLE_NAIL,
     middletoe: HUMAN_LOFT_MIDDLETOE,
     middletoeNail: HUMAN_LOFT_MIDDLETOE_NAIL,
-    "mouth.sac": HUMAN_LOFT_MOUTH_SAC,
     nostril: HUMAN_LOFT_NOSTRIL,
     pinky: HUMAN_LOFT_PINKY,
     pinkyNail: HUMAN_LOFT_PINKY_NAIL,
@@ -146,21 +144,23 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     thumbNail: HUMAN_LOFT_THUMB_NAIL,
     trunk: HUMAN_LOFT_TRUNK,
   },
+  // Skins join within the finest cell of the coarser one. A narrower join lies
+  // below what the mesh can show and breaks into specks.
   assembly: {
-    type: "union", radius: 1.2,
+    type: "union", radius: 5.6,
     children: [
       "trunk",
       {
         type: "difference", radius: 0.4,
         children: [
           {
-            type: "union", radius: 1.2,
+            type: "union", radius: 2.8,
             children: [
               "head",
               {
                 type: "pair", radius: 0,
                 child: {
-                  type: "union", radius: 1.2,
+                  type: "union", radius: 1.4,
                   children: [
                     "ear",
                     "earTop",
@@ -183,17 +183,18 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
             child: "nostril",
           },
           "lipSlit",
+          // Drawn from the size of the mouth where the surface is built.
           "mouth.sac",
         ],
       },
       {
         type: "pair", radius: 0,
         child: {
-          type: "union", radius: 1.2,
+          type: "union", radius: 5.6,
           children: [
             "arm",
             {
-              type: "union", radius: 0.6,
+              type: "union", radius: 2.8,
               children: [
                 {
                   type: "union", radius: 0.2,
@@ -236,13 +237,13 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
         },
       },
       {
-        type: "pair", radius: 0.6,
+        type: "pair", radius: 5.6,
         child: {
-          type: "union", radius: 1.2,
+          type: "union", radius: 5.6,
           children: [
             "leg",
             {
-              type: "union", radius: 0.6,
+              type: "union", radius: 2.8,
               children: [
                 {
                   type: "union", radius: 0.2,
