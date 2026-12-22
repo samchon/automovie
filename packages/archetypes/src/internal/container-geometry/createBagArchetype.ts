@@ -315,7 +315,6 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
     case "briefcase":
     case "duffel":
     case "toolbox":
-    default:
       return grip;
   }
 }

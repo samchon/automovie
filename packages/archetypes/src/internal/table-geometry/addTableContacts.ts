@@ -2,6 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { sum } from "../authored-measures/sum";
+import { TABLE_LEG_INSET } from "./TABLE_LEG_INSET";
 import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 import { TABLE_TOP } from "./TABLE_TOP";
 
@@ -11,12 +13,8 @@ const PERCH_DEPTH: number = 0.15;
 /** The grip line in from a side edge, metres. */
 const SIDE: number = 0.03;
 
-/**
- * The middle of a grip in from the front or rear edge, metres.
- *
- * It lies beyond the leg, which stands `TABLE_LEG_INSET` in from the same edge.
- */
-const END: number = 0.15;
+/** The middle of a grip past the axis of the leg at its corner, metres. */
+const PAST_LEG: number = 0.1;
 
 /**
  * Adds the front edge to perch on to every table, and the corner lift grips
@@ -55,7 +53,7 @@ export function addTableContacts(
             part: () => "top",
             along: "z",
             x: SIDE,
-            z: END,
+            z: sum<AutoMovieArchetypeTable.Dimension>(TABLE_LEG_INSET, PAST_LEG),
             aperture: kind === "pupilDesk" ? TABLE_PUPIL_TOP : TABLE_TOP,
           })
         : []),

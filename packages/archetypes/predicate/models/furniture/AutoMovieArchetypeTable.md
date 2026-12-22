@@ -6,7 +6,7 @@ One top with four edges stands on legs, on two pedestals or on a closed base, as
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A leg drops from under the top to the floor by a cast. A counter's base is the depth less the knee room, which for a bar is the guideline's twelve inches.
+A leg drops from under the top to the floor by a cast. A counter's base is the depth less the knee room, which for a bar is the guideline's twelve inches. A lifting grip lies an authored 0.1 m past the leg at its corner and wraps the slab's own thickness.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
