@@ -419,6 +419,8 @@ export function prepareRenderContact(
       | undefined;
     let corrected: ICorrectedRestSurface | undefined;
     let displaced: boolean = false;
+    /** Where `miss` sums a surface's distance from a line, zeros between calls. */
+    let strays: Float64Array | undefined;
     let correctedCopies: ICorrectedCopies[] | undefined;
     let shaded: Int32Array | undefined;
     let normals: Float64Array | undefined =
@@ -673,26 +675,36 @@ export function prepareRenderContact(
       share: number,
       solved: ISkinSurface,
     ): number {
-      const off: Float64Array = new Float64Array(3 * vertexCount);
-      let square: number = 0;
-      for (const [{ corrected: values, unit, vertices, shifts: by }, weight] of [
-        [from, 1 - share],
-        [to, share],
-        [solved, -1],
-      ] as const) {
-        const reach: ArrayLike<number> = corrected?.vertices ?? EMPTY_INT32;
-        for (let i: number = 0; i < reach.length; ++i)
-          for (let k: number = 0; k < 3; ++k)
-            off[3 * reach[i]! + k]! += weight * unit * values[6 * i + k]!;
+      const off: Float64Array = (strays ??= new Float64Array(3 * vertexCount));
+      const reach: ArrayLike<number> = corrected?.vertices ?? EMPTY_INT32;
+      const p: number = (1 - share) * from.unit;
+      const q: number = share * to.unit;
+      const r: number = solved.unit;
+      const [a, b, c]: Int16Array[] = [from.corrected, to.corrected, solved.corrected];
+      for (let i: number = 0; i < reach.length; ++i) {
+        const at: number = 3 * reach[i]!;
+        const e: number = 6 * i;
+        for (let k: number = 0; k < 3; ++k)
+          off[at + k] = p * a![e + k]! + q * b![e + k]! - r * c![e + k]!;
+      }
+      const pressed = [[from, 1 - share], [to, share], [solved, -1]] as const;
+      for (const [{ vertices, shifts: by }, weight] of pressed)
         for (let i: number = 0; i < vertices.length; ++i)
           for (let k: number = 0; k < 3; ++k)
             off[3 * vertices[i]! + k]! += weight * by[3 * i + k]!;
-      }
-      for (let i: number = 0; i < off.length; i += 3)
-        square = Math.max(
-          square,
-          off[i]! * off[i]! + off[i + 1]! * off[i + 1]! + off[i + 2]! * off[i + 2]!,
-        );
+      let square: number = 0;
+      for (const vertices of [reach, ...pressed.map(([{ vertices }]) => vertices)])
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const at: number = 3 * vertices[i]!;
+          square = Math.max(
+            square,
+            off[at]! * off[at]! + off[at + 1]! * off[at + 1]! + off[at + 2]! * off[at + 2]!,
+          );
+        }
+      // The next call reads zeros outside the correctives' reach.
+      for (const [{ vertices }] of pressed)
+        for (let i: number = 0; i < vertices.length; ++i)
+          off.fill(0, 3 * vertices[i]!, 3 * vertices[i]! + 3);
       return Math.sqrt(square);
     }
 
