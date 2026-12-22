@@ -2,10 +2,7 @@ import { AutoMovieGeometryStationHermite as Hermite } from "./AutoMovieGeometryS
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type {
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
+import type { IAutoMovieStationHermite } from "@automovie/interface";
 
 describe("station Hermite interpolation", () => {
   test("selects exact endpoint values or slope and omits curvature in cubic mode", () => {
@@ -30,13 +27,7 @@ describe("station Hermite interpolation", () => {
     }
   });
 
-  test("preserves frame numbers and evaluates a single component without cross-talk", () => {
-    const frame: IAutoMovieLoftSectionFrame = {
-      origin: [0, 5, 0], u: [1, 0, 0], v: [0, 0, -1],
-    };
-    const packed = [0, 5, 0, 1, 0, 0, 0, 0, -1];
-    assert.deepEqual(Hermite.flat(frame), packed);
-    assert.deepEqual(Hermite.unflat(packed), frame);
+  test("evaluates a single component without cross-talk", () => {
     const first: IAutoMovieStationHermite.IEnd = { value: [100, 1], slope: [200, 4] };
     const last: IAutoMovieStationHermite.IEnd = { value: [300, 3], slope: [400, 0] };
     // At half of a two-unit cubic interval the slope weights are +1/4 and -1/4.

@@ -1,26 +1,19 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieConstructionRealization,
-  IAutoMovieGeometryError,
   IAutoMovieMeshExtract,
   IAutoMovieMeshSectionChain,
   IAutoMovieMeshSectionCut,
   IAutoMovieMeshSectionFrame,
   IAutoMovieMillimeterMesh,
-  IAutoMovieNaturalCubicSpline,
   IAutoMoviePlanarHermiteKnot,
-  IAutoMovieResult,
   IAutoMovieScalarHermiteKnot,
-  IAutoMovieStationHermiteLoop,
 } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
 import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { locateSpan } from "../../internal/sorted-search/locateSpan";
-import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 
 /**
@@ -29,13 +22,7 @@ import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVec
  * points in eight in-plane directions and artifact flags, and the fewest cubic
  * Hermite knots (value and slope on a run, point and tangent on a closed loop)
  * that hold a dense sampled line within a tolerance. It is an analysis of an
- * existing mesh, kept apart from construction, whose sources are authored and
- * never fitted to samples: a modeler reads a reference here, corrects the
- * result by eye, and authors the corrected knots as source. {@link profileCurve}
- * is the output adaptor for that hand-over: it turns per-station knot loops
- * (extracted or corrected) into the curve owner the construction profile
- * consumes, which is why this module imports the profile source type and the
- * natural spline; it evaluates the given knots and fits nothing.
+ * existing mesh, kept apart from construction.
  */
 export namespace AutoMovieGeometryMeshExtract {
   /** An upright mesh's referenced vertical extent and unbridged horizontal sections. */
@@ -438,126 +425,6 @@ export namespace AutoMovieGeometryMeshExtract {
       ),
       length,
       error: worstSpan({ t, period: length, values, slopes }, alive),
-    };
-  }
-
-  /**
-   * A section family through reduced loops at several stations, in the shape
-   * the engine's profile construction consumes
-   * (`IAutoMovieConstructionProfileSource.ICurve`): `point(station, clock)`
-   * with its phase and total-order-two jet, in the loops' `[a, b]` millimetres.
-   * Nothing is fitted: each loop is its own periodic Hermite spline, and
-   * stations are joined by the natural cubic spline through the loops' values
-   * at the same clock.
-   *
-   * The clock is each loop's chord length over its total, in [0, 1) with period
-   * 1, so equal clocks are equal fractions of the way round. Every loop is
-   * first turned counter-clockwise in `[a, b]` (positive shoelace area), and
-   * its clock starts at its knot farthest along `+a` (the extreme reduceLoop
-   * always keeps), so clock 0 is the `+a` side at every station. Station
-   * derivatives come from the natural spline's cardinal functions, clock
-   * derivatives from the Hermite spans, so all orders differentiate one
-   * function; past the end stations the spline extends linearly.
-   *
-   * @param stations At least two loops, in strictly increasing station order.
-   * @returns The curve family; its domain is the first to the last station.
-   */
-  export function profileCurve(
-    stations: readonly IAutoMovieStationHermiteLoop[],
-  ): IAutoMovieConstructionProfileSource.ICurve {
-    if (stations.length < 2)
-      throw new Error("A profile curve needs loops at two stations at least");
-    for (let i: number = 1; i < stations.length; ++i)
-      if (stations[i]!.station <= stations[i - 1]!.station)
-        throw new Error(
-          "Profile loops must be in strictly increasing station order",
-        );
-    const xs: number[] = stations.map(
-      (s: IAutoMovieStationHermiteLoop): number => s.station,
-    );
-    // Cardinal natural splines: weight i is 1 at station i and 0 at the others.
-    const cardinal: IAutoMovieNaturalCubicSpline[] = xs.map(
-      (_: number, i: number): IAutoMovieNaturalCubicSpline =>
-        AutoMovieGeometryNaturalSpline.create(
-          xs,
-          xs.map((__: number, j: number): number => (i === j ? 1 : 0)),
-        ),
-    );
-    const loops: IClockLoop[] = stations.map(
-      (s: IAutoMovieStationHermiteLoop): IClockLoop => clockLoop(s.loop),
-    );
-    /** Blend the station loops by cardinal weights into a 2-jet. */
-    function sum(
-      station: number,
-      clock: number,
-    ): IAutoMovieConstructionProfileSource.IJet {
-      const out: IAutoMovieConstructionProfileSource.IJet = {
-        p: { u: 0, v: 0 },
-        s: { u: 0, v: 0 },
-        t: { u: 0, v: 0 },
-        ss: { u: 0, v: 0 },
-        st: { u: 0, v: 0 },
-        tt: { u: 0, v: 0 },
-      };
-      for (let i: number = 0; i < loops.length; ++i) {
-        const [w, ws, wss] = AutoMovieGeometryNaturalSpline.read(
-          cardinal[i]!,
-          station,
-        );
-        if (w === 0 && ws === 0 && wss === 0) continue;
-        const [p, t, tt] = readClock(loops[i]!, clock);
-        for (const d of ["u", "v"] as const) {
-          const index: 0 | 1 = d === "u" ? 0 : 1;
-          out.p[d] += w * p[index];
-          out.s[d] += ws * p[index];
-          out.ss[d] += wss * p[index];
-          out.t[d] += w * t[index];
-          out.st[d] += ws * t[index];
-          out.tt[d] += w * tt[index];
-        }
-      }
-      return out;
-    }
-    return {
-      domain: { start: xs[0]!, end: xs.at(-1)! },
-      clock: { start: 0, end: 1 },
-      period: 1,
-      point: (
-        station: number,
-        clock: number,
-      ): IAutoMovieResult<
-        IAutoMovieConstructionProfileSource.ILocalVector,
-        IAutoMovieGeometryError,
-        null
-      > => ({
-        success: true,
-        value: sum(station, clock).p,
-      }),
-      phase: (
-        station: number,
-        clock: number,
-      ): IAutoMovieResult<
-        IAutoMovieConstructionProfileSource.IPhase,
-        IAutoMovieGeometryError,
-        null
-      > => {
-        const jet: IAutoMovieConstructionProfileSource.IJet = sum(
-          station,
-          clock,
-        );
-        return { success: true, value: { p: jet.p, t: jet.t, tt: jet.tt } };
-      },
-      jet: (
-        station: number,
-        clock: number,
-      ): IAutoMovieResult<
-        IAutoMovieConstructionProfileSource.IJet,
-        IAutoMovieGeometryError,
-        null
-      > => ({
-        success: true,
-        value: sum(station, clock),
-      }),
     };
   }
 
@@ -1006,110 +873,6 @@ export namespace AutoMovieGeometryMeshExtract {
       if (!inside) outer.push({ points: loops[k]!.points, closed: true });
     }
     return { outer, gaps, unclosed: open.length };
-  }
-
-  /** A loop on the unit clock: knot clocks from 0, points, unit tangents. */
-  interface IClockLoop {
-    clocks: number[];
-    points: [number, number][];
-    tangents: [number, number][];
-  }
-
-  /**
-   * Normalise a reduced loop to the unit clock.
-   *
-   * The loop turns counter-clockwise and starts at its +a extreme knot.
-   */
-  function clockLoop(loop: IClockLoopShape): IClockLoop {
-    const k: number = loop.knots.length;
-    if (k < 3) throw new Error("A profile loop needs three knots at least");
-    let knots: IClockLoopKnot[] = loop.knots.map(
-      (
-        x: IAutoMoviePlanarHermiteKnot,
-      ): { t: number; point: [number, number]; tangent: [number, number] } => ({
-        t: x.t,
-        point: x.point,
-        tangent: x.tangent,
-      }),
-    );
-    if (
-      measureTuplePlanarArea(
-        knots.map(
-          (x: { point: [number, number] }): [number, number] => x.point,
-        ),
-      ) < 0
-    )
-      // Reversed travel: the parameter runs back from the loop's length and the tangents flip.
-      knots = knots.reverse().map(
-        (x: {
-          t: number;
-          point: [number, number];
-          tangent: [number, number];
-        }): {
-          t: number;
-          point: [number, number];
-          tangent: [number, number];
-        } => ({
-          t: loop.length - x.t,
-          point: x.point,
-          tangent: [-x.tangent[0], -x.tangent[1]],
-        }),
-      );
-    let first: number = 0;
-    for (let i: number = 1; i < k; ++i)
-      if (knots[i]!.point[0] > knots[first]!.point[0]) first = i;
-    const t0: number = knots[first]!.t;
-    const clocks: number[] = [];
-    const points: [number, number][] = [];
-    const tangents: [number, number][] = [];
-    for (let j: number = 0; j < k; ++j) {
-      const x: {
-        t: number;
-        point: [number, number];
-        tangent: [number, number];
-      } = knots[(first + j) % k]!;
-      clocks.push(
-        positiveModulo(x.t - t0, loop.length) / loop.length,
-      );
-      points.push([x.point[0], x.point[1]]);
-      // d point / d clock = d point / d t * d t / d clock, with t = clock * length.
-      tangents.push([x.tangent[0] * loop.length, x.tangent[1] * loop.length]);
-    }
-    return { clocks, points, tangents };
-  }
-
-  /** Read a unit-clock loop's point and two derivatives, wrapped to [0, 1). */
-  function readClock(
-    loop: IClockLoop,
-    clock: number,
-  ): [[number, number], [number, number], [number, number]] {
-    const c: number = clock - Math.floor(clock);
-    const n: number = loop.clocks.length;
-    // The last knot clock at or before c (the first knot is at 0).
-    const lo: number = locateSpan(loop.clocks, c, n);
-    const j: number = (lo + 1) % n;
-    const c0: number = loop.clocks[lo]!;
-    const h: number = (j === 0 ? 1 : loop.clocks[j]!) - c0;
-    const u: number = (c - c0) / h;
-    // The Hermite basis, its first and second derivatives in u.
-    const b: number[] = cubicHermiteBasis(u, 0);
-    const b1: number[] = cubicHermiteBasis(u, 1);
-    const b2: number[] = cubicHermiteBasis(u, 2);
-    const p0: [number, number] = loop.points[lo]!;
-    const p1: [number, number] = loop.points[j]!;
-    const m0: [number, number] = loop.tangents[lo]!;
-    const m1: [number, number] = loop.tangents[j]!;
-    /** Combine the span's Hermite data by weights `w` in coordinate `d`. */
-    function mix(w: number[], d: 0 | 1): number {
-      return (
-        w[0]! * p0[d] + w[1]! * h * m0[d] + w[2]! * p1[d] + w[3]! * h * m1[d]
-      );
-    }
-    return [
-      [mix(b, 0), mix(b, 1)],
-      [mix(b1, 0) / h, mix(b1, 1) / h],
-      [mix(b2, 0) / (h * h), mix(b2, 1) / (h * h)],
-    ];
   }
 
   /** Measure the parameter from sample i forward to j, wrapping one period. */
@@ -1573,13 +1336,6 @@ export namespace AutoMovieGeometryMeshExtract {
     area: number;
   }
 
-  /** A loop knot's clock, point and tangent. */
-  interface IClockLoopKnot {
-    t: number;
-    point: [number, number];
-    tangent: [number, number];
-  }
-
   /** A span's inner samples, their span parameters and the span length. */
   interface IInsideResult {
     k: number[];
@@ -1612,11 +1368,5 @@ export namespace AutoMovieGeometryMeshExtract {
   interface IRemoveChosen {
     ma: number[];
     mb: number[];
-  }
-
-  /** A reduced loop's Hermite knots and length. */
-  interface IClockLoopShape {
-    knots: readonly IAutoMoviePlanarHermiteKnot[];
-    length: number;
   }
 }

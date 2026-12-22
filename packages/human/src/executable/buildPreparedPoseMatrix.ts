@@ -15,7 +15,6 @@ import {
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
 
-import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
@@ -48,7 +47,6 @@ export function buildPreparedPoseMatrix(
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
   construction?: {
-    readonly source?: IHumanContactSource;
     readonly bitragionMm?: AutoMovieVector3Tuple;
   },
   author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
@@ -168,7 +166,6 @@ export function buildPreparedPoseMatrix(
             ...input,
             centre,
             neutralDistance,
-            source: construction?.source,
           });
     } catch (error) {
       dispose();

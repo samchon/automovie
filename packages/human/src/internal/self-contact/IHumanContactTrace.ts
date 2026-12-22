@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanMaterialCoordinate,
 } from "@automovie/interface";
 
@@ -22,8 +21,4 @@ export interface IHumanContactTrace {
   }[];
   /** A changed direction on an otherwise unchanged local triangle. */
   readonly normalOnly: boolean | null;
-  /** Only a live construction reader can certify an operation occurrence. */
-  readonly producer:
-    | { readonly kind: "unknown" | "ambiguous" }
-    | { readonly kind: "bound"; readonly rows: readonly IAutoMovieConstructionRealization.IVertex[] };
 }

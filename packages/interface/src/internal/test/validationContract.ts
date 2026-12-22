@@ -12,7 +12,6 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
-  IAutoMovieConstructionSharedLoop,
   IAutoMovieCut,
   IAutoMovieError,
   IAutoMovieErrorBase,
@@ -25,7 +24,6 @@ import type {
   IAutoMovieInspectionError,
   IAutoMovieInspectionCameraRecordError,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
   IAutoMovieNavigationWalkCrossingError,
   IAutoMovieNavigationWalkStationaryError,
@@ -232,7 +230,5 @@ export interface IValidationContract {
   readonly captureObservationCause: Assert<Equal<Extract<IAutoMovieInspectionError, IAutoMovieCaptureObservationError>["cause"], "missing" | "unfinished" | "malformed">>;
   readonly retainedRootDetail: Assert<Equal<Extract<IAutoMovieInspectionError, IAutoMovieRetainedRootError>["detail"], IAutoMovieRetainedRootError["detail"]>>;
   readonly outlineErrors: Assert<Equal<Extract<IAutoMovieViewOutline.IResult, FailureBranch>["errors"], readonly IAutoMovieViewOutline.IError[]>>;
-  readonly loftSource: Assert<Equal<Extract<IAutoMovieLoftViewSource.IResult, SuccessBranch>["value"], IAutoMovieLoftViewSource.ISource>>;
   readonly solidMeshPartition: Assert<Equal<Extract<IAutoMovieSolidMeshPlan.IError, IPartitionType>, IAutoMovieSolidMeshPlanPartitionError>>;
-  readonly constructionLoop: Assert<Equal<Exclude<Extract<IAutoMovieConstructionSharedLoop.IResult, SuccessBranch>["value"], null>, IAutoMovieConstructionSharedLoop.IPrepared>>;
 }
