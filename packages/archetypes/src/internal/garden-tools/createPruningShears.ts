@@ -1,11 +1,15 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
-import { add, chamferedXY, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
@@ -13,14 +17,32 @@ import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 type Affordance = AutoMovieArchetypeGardenTool.Affordance;
 type Dimension = AutoMovieArchetypeGardenTool.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
+type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+/** Half of the tang's width as a share of the grip's. */
+const TANG: number = 0.35;
+
+/** Each grip's cut corners as a share of its thickness. */
+const CUT: number = 0.28;
+
+/** The relative density of the steel plates and bolt to the padded grips. */
+const STEEL_DENSITY: number = 6;
+
+/** The turning blade's tip beside the pivot, as a share of its width. */
+const TIP: number = 0.18;
+
+/** Where a stem is cut, as a share of the blades' length. */
+const THROAT: number = 0.35;
 
 /**
  * Bypass pruning shears lying flat with the pivot at the origin.
  *
- * The lower blade lies under the upper one, and each handle lies on the other
- * side of the pivot from its blade, so a positive `pivot` turn spreads both.
+ * Each half is one steel plate, blade before the pivot and tang behind it, with
+ * a thick grip on the tang's end. The two plates lie one on the other and slide
+ * past each other, so nothing thicker than a plate stands near the pivot. Each
+ * handle lies on the other side of the pivot from its blade, so a positive
+ * `pivot` turn spreads both.
  */
 export function createPruningShears(
   params: AutoMovieArchetypeGardenTool.IPruningShearsParams,
@@ -31,97 +53,151 @@ export function createPruningShears(
   const gripLength = { dimension: "gripLength" } as const;
   const handleWidth = { dimension: "handleWidth" } as const;
   const handleThickness = { dimension: "handleThickness" } as const;
-  const handleSpread = { dimension: "handleSpread" } as const;
+  const spread = { dimension: "handleSpread" } as const;
   const bladeLength = { dimension: "bladeLength" } as const;
   const bladeWidth = { dimension: "bladeWidth" } as const;
   const thickness = { dimension: "bladeThickness" } as const;
   const opening = { dimension: "opening" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const halfHandle = mul(0.5, handleWidth);
-  const back = mul(-1, handleLength);
-  const bend = sub(gripLength, handleLength);
-  const handle = (side: 1 | -1, bottom: Value): readonly (readonly Point[])[] =>
-    [
-      [mul(side, handleSpread), back] as const,
-      [mul(side, handleSpread), bend] as const,
-      [mul(side, halfHandle), 0] as const,
-    ].map(([centerX, z]): readonly Point[] =>
-      chamferedXY(centerX, handleWidth, bottom, handleThickness, z),
-    );
-  const section = (
-    centerX: Value,
-    width: Value,
+  const middle = scaled(0.5, handleThickness);
+  const tangLength = difference(handleLength, gripLength);
+  const halfTang = scaled(TANG, handleWidth);
+
+  /** A blade corner, as shares of the blade's length and width. */
+  const edge = (forward: number, across: number): Corner => ({
+    x: scaled(forward, bladeLength),
+    y: scaled(across, bladeWidth),
+  });
+  /** A tang corner: a share of its length back, on its outer or inner side. */
+  const tang = (back: number, side: 1 | -1, rim: 1 | -1): Corner => ({
+    x: scaled(-back, tangLength),
+    y: scaled(side, sum(scaled(back, spread), scaled(rim, halfTang))),
+  });
+  // Both outlines run counterclockwise, X forward and Y to the left (+X).
+  const upperOutline: readonly Corner[] = [
+    tang(1, -1, 1),
+    tang(0.6, -1, 1),
+    tang(0.3, -1, 1),
+    edge(0, -0.4),
+    edge(0.15, -0.24),
+    edge(0.35, -0.17),
+    edge(0.6, -0.12),
+    edge(0.82, -0.02),
+    edge(1, TIP),
+    edge(0.85, 0.42),
+    edge(0.62, 0.6),
+    edge(0.35, 0.68),
+    edge(0.12, 0.62),
+    edge(-0.06, 0.45),
+    tang(0.6, -1, -1),
+    tang(1, -1, -1),
+  ];
+  const lowerOutline: readonly Corner[] = [
+    tang(1, 1, -1),
+    tang(0.6, 1, -1),
+    edge(-0.06, -0.45),
+    edge(0.12, -0.56),
+    edge(0.35, -0.54),
+    edge(0.62, -0.42),
+    edge(0.85, -0.22),
+    edge(0.97, 0.06),
+    edge(0.8, 0.02),
+    edge(0.6, -0.04),
+    edge(0.4, -0.02),
+    edge(0.2, 0.12),
+    edge(0, 0.4),
+    tang(0.3, 1, 1),
+    tang(0.6, 1, 1),
+    tang(1, 1, 1),
+  ];
+  const plate = (
+    name: string,
+    outer: readonly Corner[],
+    color: string,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: { type: "extrusion", outer, depth: thickness },
+    color,
+    density: STEEL_DENSITY,
+    surface: "steel",
+  });
+  const lay = (
+    name: string,
     bottom: Value,
-    z: Value,
-  ): readonly Point[] => [
-    { x: sub(centerX, mul(0.5, width)), y: bottom, z },
-    { x: add(centerX, mul(0.5, width)), y: bottom, z },
-    { x: add(centerX, mul(0.5, width)), y: add(bottom, thickness), z },
-    { x: sub(centerX, mul(0.5, width)), y: add(bottom, thickness), z },
-  ];
-  const blade = (side: 1 | -1, bottom: Value): readonly (readonly Point[])[] => {
-    const center = mul(0.25 * side, bladeWidth);
-    return [
-      section(center, bladeWidth, bottom, 0),
-      section(center, bladeWidth, bottom, mul(0.55, bladeLength)),
-      section(center, mul(0.25, bladeWidth), bottom, bladeLength),
-    ];
-  };
-  const parts: Node<IAutoMovieModelElement>[] = [
-    {
-      id: "lowerBlade",
-      shape: { type: "loft", outer: blade(-1, 0) },
-      color: "#a9b0b6",
+  ): Node<IAutoMovieModelConnection> => ({
+    parent: {
+      part: null,
+      offset: { y: bottom },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
-    {
-      id: "upperBlade",
-      shape: { type: "loft", outer: blade(1, thickness) },
-      color: "#c4c9ce",
-    },
-    {
-      id: "lowerHandle",
-      shape: { type: "loft", outer: handle(1, 0) },
-      color: "#c8432b",
-    },
-    {
-      id: "upperHandle",
-      shape: { type: "loft", outer: handle(-1, thickness) },
-      color: "#c8432b",
-    },
-    {
-      id: "rivet",
-      shape: {
-        type: "tube",
-        segments: 16,
-        stations: [
-          { y: mul(2, thickness), outer: mul(0.25, bladeWidth) },
-          { y: mul(3, thickness), outer: mul(0.2, bladeWidth) },
-        ],
-      },
-      color: "#55595e",
-    },
-  ];
+    child: { part: name, align: { z: "min" } },
+  });
   const grip = (
-    idOf: "lowerHandle" | "upperHandle",
+    name: "lowerHandle" | "upperHandle",
+    side: 1 | -1,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: {
+      type: "loft",
+      outer: (
+        [
+          { back: 1, size: 0.75, out: 0.95 },
+          { back: 0.88, size: 1, out: 1.05 },
+          { back: 0.45, size: 0.95, out: 1.18 },
+          { back: 0.12, size: 1, out: 1.05 },
+          { back: 0, size: 0.75, out: 1 },
+        ] as const
+      ).map(({ back, size, out }) =>
+        chamferedSection<Dimension>(
+          "xy",
+          scaled(-1, sum(tangLength, scaled(back, gripLength))),
+          scaled(0.5 * size, handleWidth),
+          scaled(size, middle),
+          scaled(CUT * size, handleThickness),
+          { x: scaled(side * out, spread), other: middle },
+        ),
+      ),
+    },
+    color: "#c8432b",
+  });
+  const hold = (
+    name: "lowerHandle" | "upperHandle",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
-    id: idOf,
+    id: name,
     kind: "handle",
-    symmetry: "half",
+    symmetry: "none",
     at: {
-      part: idOf,
-      align: { y: "center", z: "min" },
-      offset: {
-        x: mul(side, handleSpread),
-        z: mul(0.5, gripLength),
-      },
+      part: name,
+      align: { y: "center", z: "center" },
+      offset: { x: scaled(1.15 * side, spread) },
       axes: "model",
       facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
     grip: "power",
     aperture: handleWidth,
     length: gripLength,
+  });
+  const boltHead = (
+    name: string,
+    bottom: Value,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: {
+      type: "tube",
+      segments: 16,
+      stations: [
+        { y: bottom, outer: scaled(0.24, bladeWidth) },
+        {
+          y: sum(bottom, scaled(0.7, thickness)),
+          outer: scaled(0.24, bladeWidth),
+        },
+      ],
+    },
+    color: "#55595e",
+    density: STEEL_DENSITY,
+    surface: "steel",
   });
 
   return {
@@ -140,52 +216,71 @@ export function createPruningShears(
       },
       constraints: [
         {
-          terms: { handleLength: 1, gripLength: -1 },
+          terms: { handleLength: 1, gripLength: -1, bladeWidth: -1 },
           minimum: 0,
-          reason: "The straight grip lies within the handle.",
+          reason: "The thick grips stay behind the blades' sweep.",
         },
         {
-          terms: { handleSpread: 1, handleWidth: -0.5 },
+          terms: { handleSpread: 0.95, handleWidth: -0.5 },
           minimum: 0,
-          reason: "The two handles stand apart at their ends.",
+          reason: "The two grips stand apart along their whole length.",
         },
         {
-          terms: { handleWidth: 1, handleThickness: -0.48 },
+          terms: { handleWidth: 0.5, handleThickness: -CUT },
           minimum: 0,
-          reason: "The handle is wide enough for its cut corners.",
+          reason: "The grip is wide enough for its cut corners.",
+        },
+        {
+          terms: { handleThickness: 0.5, bladeThickness: -1.7 },
+          minimum: 0,
+          reason: "The plates and the bolt lie within the grips' thickness.",
         },
       ],
     },
-    parts,
+    parts: [
+      plate("lowerBlade", lowerOutline, "#9aa1a7"),
+      plate("upperBlade", upperOutline, "#c4c9ce"),
+      grip("lowerHandle", 1),
+      grip("upperHandle", -1),
+      boltHead("bolt", sum(middle, thickness)),
+      boltHead("nut", difference(middle, scaled(1.7, thickness))),
+    ],
+    connections: [
+      lay("lowerBlade", difference(middle, thickness)),
+      lay("upperBlade", middle),
+    ],
     joints: [
       {
         id: "pivot",
         kind: "hinge",
-        at: { part: null, offset: { y: thickness } },
+        at: { part: null, offset: { y: middle } },
         travel: opening,
         carries: ["upperBlade", "upperHandle"],
       },
     ],
     sites: [
-      grip("lowerHandle", 1),
-      grip("upperHandle", -1),
+      hold("lowerHandle", 1),
+      hold("upperHandle", -1),
       {
         id: "blade",
-        kind: "surface",
-        direction: "along",
-        symmetry: "none",
+        kind: "socket",
         at: {
           part: "upperBlade",
-          align: { x: "center", y: "center", z: "max" },
+          offset: { x: scaled(TIP, bladeWidth), z: bladeLength },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
+      {
+        id: "cut",
+        kind: "socket",
+        at: {
+          part: null,
+          offset: { y: middle, z: scaled(THROAT, bladeLength) },
+        },
+      },
     ],
     stands: true,
-    physics: {
-      mass,
-      material: "steel",
-    },
+    physics: { mass, material: "steel" },
   };
 }

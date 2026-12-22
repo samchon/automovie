@@ -11,6 +11,12 @@ export const GARDEN_TOOLS_REFERENCE: Readonly<{
   seedling: Readonly<
     Record<AutoMovieArchetypeGardenTool.SeedlingDimension, number>
   >;
+  seedlingPlug: Readonly<
+    Record<AutoMovieArchetypeGardenTool.SeedlingPlugDimension, number>
+  >;
+  nurseryPot: Readonly<
+    Record<AutoMovieArchetypeGardenTool.NurseryPotDimension, number>
+  >;
 }> = {
   handTrowel: {
     handleLength: 0.115,
@@ -24,26 +30,43 @@ export const GARDEN_TOOLS_REFERENCE: Readonly<{
     mass: 0.18,
   },
   pruningShears: {
-    handleLength: 0.17,
+    handleLength: 0.14,
     gripLength: 0.1,
     handleWidth: 0.018,
     handleThickness: 0.014,
-    handleSpread: 0.025,
+    handleSpread: 0.018,
     bladeLength: 0.06,
-    bladeWidth: 0.02,
+    bladeWidth: 0.024,
     bladeThickness: 0.003,
-    opening: 35,
+    opening: 25,
     mass: 0.25,
   },
   seedling: {
     potTopDiameter: 0.09,
     potBottomDiameter: 0.065,
-    potHeight: 0.11,
-    potWall: 0.003,
-    stemHeight: 0.07,
+    potHeight: 0.085,
+    potWall: 0.0015,
+    stemHeight: 0.09,
     stemDiameter: 0.004,
-    leafLength: 0.035,
-    leafWidth: 0.018,
-    mass: 0.35,
+    leafLength: 0.045,
+    leafWidth: 0.02,
+    mass: 0.3,
+  },
+  seedlingPlug: {
+    rootTopDiameter: 0.08,
+    rootBottomDiameter: 0.06,
+    rootHeight: 0.07,
+    stemHeight: 0.09,
+    stemDiameter: 0.004,
+    leafLength: 0.045,
+    leafWidth: 0.02,
+    mass: 0.28,
+  },
+  nurseryPot: {
+    potTopDiameter: 0.09,
+    potBottomDiameter: 0.065,
+    potHeight: 0.085,
+    potWall: 0.0015,
+    mass: 0.02,
   },
 };

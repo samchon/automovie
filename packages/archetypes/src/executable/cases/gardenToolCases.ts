@@ -1,33 +1,81 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
+import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
+import { travelEndPromise } from "./internal/travelEndPromise";
 
-const REF = AutoMovieArchetypeGardenTool.REFERENCE;
+const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
+  AutoMovieArchetypeGardenTool.REFERENCE;
 const FILE = "src/executable/cases/gardenToolCases.ts";
 
-/** What a gardener needs of the trowel, the shears and the seedling. */
+type Changes = Partial<Record<AutoMovieArchetypeGardenTool.Dimension, number>>;
+
+const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 18, column: 3 },
+    kind: "handTrowel",
+    ...handTrowel,
+    ...changes,
+  });
+
+const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 26, column: 3 },
+    kind: "pruningShears",
+    ...pruningShears,
+    ...changes,
+  });
+
+const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 34, column: 3 },
+    kind: "seedling",
+    ...seedling,
+    ...changes,
+  });
+
+const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 42, column: 3 },
+    kind: "seedlingPlug",
+    ...seedlingPlug,
+    ...changes,
+  });
+
+const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeGardenTool.create({
+    location: { file: FILE, line: 50, column: 3 },
+    kind: "nurseryPot",
+    ...nurseryPot,
+    ...changes,
+  });
+
+const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+  create,
+  refused: true,
+});
+
+/** What a gardener needs of the trowel, the shears, the seedling and its pot. */
 export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "garden-tools-hand-trowel-rest": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 12, column: 19 }, kind: "handTrowel", ...REF.handTrowel }),
+    create: () => trowel(),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "bladeWidth", ["blade"]),
-      {
-        name: "the palm side of the grip faces up",
-        read: { type: "angle", from: { site: "grip", axis: "y" }, to: "y" },
-        equals: 0,
-        within: 1e-6,
-      },
-      {
-        name: "the scoop holds soil from above",
-        read: { type: "angle", from: { site: "scoopBlade", axis: "y" }, to: "y" },
-        equals: 0,
-        within: 1e-6,
-      },
+      facingPromise("grip", "y", 0),
+      facingPromise("scoopBlade", "y", 0),
       {
         name: "the scoop lies beyond the handle and neck",
-        read: { type: "distance", from: { site: "grip" }, to: { site: "scoopBlade" }, along: "z" },
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { site: "scoopBlade" },
+          along: "z",
+        },
         equals: {
           read: { type: "dimension", id: "handleLength" },
           times: 0.5,
@@ -39,77 +87,173 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-hand-trowel-foreign-dimension": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 43, column: 19 }, kind: "handTrowel", ...REF.handTrowel, ...REF.seedling }),
-    refused: true,
-  },
+  "garden-tools-hand-trowel-foreign-dimension": refuse(() =>
+    trowel({ opening: pruningShears.opening }),
+  ),
   "garden-tools-pruning-shears-rest": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 47, column: 19 }, kind: "pruningShears", ...REF.pruningShears }),
+    create: () => shears(),
     promises: [
       RESTING_PROMISE,
+      spanPromise("y", "handleThickness", ["lowerHandle"]),
+      liesOn("upperBlade", "lowerBlade"),
+      facingPromise("blade", "z", 0),
+      facingPromise("lowerHandle", "x", 0),
+      facingPromise("upperHandle", "x", 180),
       {
-        name: "the closed handles stand their spread to both sides",
-        read: { type: "distance", from: { site: "upperHandle" }, to: { site: "lowerHandle" }, along: "x" },
-        equals: { read: { type: "dimension", id: "handleSpread" }, times: 2 },
+        name: "the closed grips stand apart",
+        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        least: 0.01,
       },
       {
-        name: "the blade tip points forward",
-        read: { type: "angle", from: { site: "blade", axis: "y" }, to: "z" },
-        equals: 0,
-        within: 1e-6,
+        name: "a grip starts behind the blades' sweep",
+        read: {
+          type: "distance",
+          from: { site: "pivot" },
+          to: { parts: ["lowerHandle"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: {
+          read: { type: "dimension", id: "gripLength" },
+          plus: { read: { type: "dimension", id: "handleLength" }, times: -1 },
+        },
       },
     ],
   },
   "garden-tools-pruning-shears-open": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 64, column: 19 }, kind: "pruningShears", ...REF.pruningShears }),
-    state: { pivot: REF.pruningShears.opening },
+    create: () => shears(),
+    state: { pivot: pruningShears.opening },
     promises: [
+      travelEndPromise("pivot"),
+      facingPromise("blade", "x", 90 - pruningShears.opening),
+      facingPromise("lowerHandle", "x", 0),
       {
-        name: "the hinge reaches its opening",
-        read: { type: "travel", joint: "pivot" },
-        equals: { read: { type: "dimension", id: "opening" } },
+        name: "the turned blade does not touch the fixed grip",
+        read: { type: "gap", from: ["upperBlade"], to: ["lowerHandle"] },
+        least: 0.005,
       },
       {
-        name: "the turning blade swings away from the fixed one",
-        read: { type: "angle", from: { site: "blade", axis: "y" }, to: "x" },
-        equals: 90 - REF.pruningShears.opening,
-        within: 1e-6,
-      },
-      {
-        name: "the fixed handle does not move",
-        read: { type: "angle", from: { site: "lowerHandle", axis: "y" }, to: "x" },
-        equals: 0,
-        within: 1e-6,
+        name: "the opened grips spread to a hand's reach",
+        read: {
+          type: "distance",
+          from: { site: "upperHandle" },
+          to: { site: "lowerHandle" },
+        },
+        least: 0.06,
+        most: 0.1,
       },
     ],
   },
-  "garden-tools-pruning-shears-long-grip": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 87, column: 19 }, kind: "pruningShears", ...REF.pruningShears, gripLength: 0.2 }),
-    refused: true,
-  },
-  "garden-tools-pruning-shears-crossed-handles": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 91, column: 19 }, kind: "pruningShears", ...REF.pruningShears, handleSpread: 0.005 }),
-    refused: true,
-  },
+  "garden-tools-pruning-shears-foreign-dimension": refuse(() =>
+    shears({ potWall: nurseryPot.potWall }),
+  ),
+  "garden-tools-pruning-shears-long-grip": refuse(() =>
+    shears({ gripLength: 0.13 }),
+  ),
+  "garden-tools-pruning-shears-crossed-handles": refuse(() =>
+    shears({ handleSpread: 0.005 }),
+  ),
+  "garden-tools-pruning-shears-thick-handle": refuse(() =>
+    shears({ handleThickness: 0.034 }),
+  ),
+  "garden-tools-pruning-shears-thick-blade": refuse(() =>
+    shears({ bladeThickness: 0.005 }),
+  ),
   "garden-tools-seedling-rest": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 95, column: 19 }, kind: "seedling", ...REF.seedling }),
+    create: () => potted(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("x", "potTopDiameter", ["pot"]),
+      spanPromise("x", "potTopDiameter", ["rim"]),
+      spanPromise("y", "potHeight", ["floor", "pot", "rim"]),
+      liesOn("rootball", "floor"),
+      liesOn("stem", "rootball"),
       {
-        name: "the rootball fills the pot to its brim",
-        read: { type: "distance", from: { at: {} }, to: { site: "rootball" }, along: "y" },
-        equals: { read: { type: "dimension", id: "potHeight" } },
+        name: "the soil reaches the foot of the rim band",
+        read: {
+          type: "distance",
+          from: { site: "rootball" },
+          to: { parts: ["rim"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
       },
       {
-        name: "the stem is grasped halfway up",
-        read: { type: "distance", from: { site: "rootball" }, to: { site: "stem" }, along: "y" },
-        equals: { read: { type: "dimension", id: "stemHeight" }, times: 0.5 },
+        name: "the hand closes below the rim",
+        read: {
+          type: "distance",
+          from: { site: "pot" },
+          to: { parts: ["rim"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: {
+          read: { type: "size", site: "pot", of: "length" },
+          times: 0.5,
+        },
       },
     ],
   },
-  "garden-tools-seedling-thick-pot": {
-    create: () => AutoMovieArchetypeGardenTool.create({ location: { file: FILE, line: 112, column: 19 }, kind: "seedling", ...REF.seedling, potWall: 0.04 }),
-    refused: true,
+  "garden-tools-seedling-foreign-dimension": refuse(() =>
+    potted({ rootHeight: seedlingPlug.rootHeight }),
+  ),
+  "garden-tools-seedling-thick-pot": refuse(() => potted({ potWall: 0.04 })),
+  "garden-tools-seedling-plug-rest": {
+    create: () => plug(),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "rootTopDiameter", ["rootball"]),
+      spanPromise("y", "rootHeight", ["rootball"]),
+      liesOn("stem", "rootball"),
+      facingPromise("rootball", "y", 0),
+      {
+        name: "the fingers take the stem below its leaves",
+        read: {
+          type: "distance",
+          from: { site: "stem" },
+          to: { parts: ["leafLeft"], align: { y: "min" } },
+          along: "y",
+        },
+        least: {
+          read: { type: "size", site: "stem", of: "length" },
+          times: 0.5,
+        },
+      },
+    ],
   },
+  "garden-tools-seedling-plug-foreign-dimension": refuse(() =>
+    plug({ potHeight: nurseryPot.potHeight }),
+  ),
+  "garden-tools-seedling-plug-undercut": refuse(() =>
+    plug({ rootTopDiameter: 0.05 }),
+  ),
+  "garden-tools-nursery-pot-rest": {
+    create: () => pot(),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "potTopDiameter", ["rim"]),
+      {
+        name: "the empty pot takes a root ball down to its floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "potInside" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "potWall" } },
+      },
+      {
+        name: "the room reaches the rim",
+        read: { type: "size", site: "potInside", of: "height" },
+        equals: {
+          read: { type: "dimension", id: "potHeight" },
+          plus: { read: { type: "dimension", id: "potWall" }, times: -1 },
+        },
+      },
+    ],
+  },
+  "garden-tools-nursery-pot-foreign-dimension": refuse(() =>
+    pot({ stemHeight: seedling.stemHeight }),
+  ),
+  "garden-tools-nursery-pot-narrow-top": refuse(() =>
+    pot({ potTopDiameter: 0.06 }),
+  ),
+  "garden-tools-nursery-pot-flat": refuse(() => pot({ potHeight: 0.0016 })),
 };

@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_REFERENCE } from "../../../internal/garden-tools/GARDEN_TOOLS_REFERENCE";
 import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_UNITS";
+import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
 
 /**
- * Declares garden tools: a hand trowel, a pair of bypass pruning shears and a
- * potted seedling.
+ * Declares garden tools: a hand trowel, a pair of bypass pruning shears, and a
+ * seedling in its pot, out of its pot, and the empty pot.
  */
 export namespace AutoMovieArchetypeGardenTool {
   /**
@@ -20,8 +20,10 @@ export namespace AutoMovieArchetypeGardenTool {
    *
    * A trowel lies along `+Z` with its handle at the rear and its scoop blade
    * on the ground. Pruning shears lie flat with their pivot at the origin,
-   * handles toward `-Z` and blades toward `+Z`. A seedling stands in its open
-   * pot on the floor, its rootball filling the pot.
+   * handles toward `-Z` and blades toward `+Z`. A `seedling` stands in its open
+   * pot, its root ball filling the pot below the rim band; a `seedlingPlug` is
+   * the same plant on its bare root ball, and a `nurseryPot` the pot without
+   * it, so a shot that lifts a plant out takes one of each.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements, metres, kilograms and degrees.
@@ -38,8 +40,13 @@ export namespace AutoMovieArchetypeGardenTool {
     return createGardenToolArchetype(params, seed);
   }
 
-  /** The three garden-tool kinds. */
-  export type Kind = "handTrowel" | "pruningShears" | "seedling";
+  /** The garden-tool kinds. */
+  export type Kind =
+    | "handTrowel"
+    | "pruningShears"
+    | "seedling"
+    | "seedlingPlug"
+    | "nurseryPot";
 
   /**
    * Places and controls:
@@ -47,12 +54,15 @@ export namespace AutoMovieArchetypeGardenTool {
    * - `grip`: the trowel handle, a power grip with the palm on top.
    * - `scoopBlade`: the inside of the trowel's scoop, facing `+Y`.
    * - `pivot`: the shears' hinge about `+Y`; positive opens the blades.
-   * - `lowerHandle`: the shears' fixed handle on the `+X` side.
-   * - `upperHandle`: the shears' turning handle on the `-X` side.
+   * - `lowerHandle`: the shears' fixed grip on the `+X` side, facing out.
+   * - `upperHandle`: the shears' turning grip on the `-X` side, facing out.
    * - `blade`: the tip of the shears' turning blade, facing `+Z`.
-   * - `pot`: the seedling's pot, a round power grip.
-   * - `stem`: the seedling's stem, a round precision grip.
+   * - `cut`: where the shears' blades close on a stem that stands along `+Y`.
+   * - `pot`: the wall of a nursery pot, a round power grip.
+   * - `potInside`: the room inside an empty pot.
+   * - `stem`: a seedling's stem, a round precision grip below its leaves.
    * - `rootball`: the top of the soil, facing `+Y`.
+   * - `rootGrip`: the side of a bare root ball, a round power grip.
    */
   export type Affordance =
     | "grip"
@@ -61,9 +71,12 @@ export namespace AutoMovieArchetypeGardenTool {
     | "lowerHandle"
     | "upperHandle"
     | "blade"
+    | "cut"
     | "pot"
+    | "potInside"
     | "stem"
-    | "rootball";
+    | "rootball"
+    | "rootGrip";
 
   /** Measurements of the hand trowel. */
   export type HandTrowelDimension =
@@ -90,12 +103,27 @@ export namespace AutoMovieArchetypeGardenTool {
     | "opening"
     | "mass";
 
-  /** Measurements of the seedling. */
-  export type SeedlingDimension =
+  /** Measurements of the empty nursery pot. */
+  export type NurseryPotDimension =
     | "potTopDiameter"
     | "potBottomDiameter"
     | "potHeight"
     | "potWall"
+    | "mass";
+
+  /** Measurements of the potted seedling. */
+  export type SeedlingDimension =
+    | NurseryPotDimension
+    | "stemHeight"
+    | "stemDiameter"
+    | "leafLength"
+    | "leafWidth";
+
+  /** Measurements of the seedling out of its pot. */
+  export type SeedlingPlugDimension =
+    | "rootTopDiameter"
+    | "rootBottomDiameter"
+    | "rootHeight"
     | "stemHeight"
     | "stemDiameter"
     | "leafLength"
@@ -106,7 +134,9 @@ export namespace AutoMovieArchetypeGardenTool {
   export type Dimension =
     | HandTrowelDimension
     | PruningShearsDimension
-    | SeedlingDimension;
+    | SeedlingDimension
+    | SeedlingPlugDimension
+    | NurseryPotDimension;
 
   /** Source location, optional scene ID and trowel measurements. */
   export interface IHandTrowelParams
@@ -134,7 +164,7 @@ export namespace AutoMovieArchetypeGardenTool {
     id?: string;
   }
 
-  /** Source location, optional scene ID and seedling measurements. */
+  /** Source location, optional scene ID and potted-seedling measurements. */
   export interface ISeedlingParams extends Record<SeedlingDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -146,11 +176,39 @@ export namespace AutoMovieArchetypeGardenTool {
     id?: string;
   }
 
+  /** Source location, optional scene ID and bare-seedling measurements. */
+  export interface ISeedlingPlugParams
+    extends Record<SeedlingPlugDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which garden tool. */
+    kind: "seedlingPlug";
+
+    /** Scene object ID, defaulting to `seedlingPlug`. */
+    id?: string;
+  }
+
+  /** Source location, optional scene ID and nursery-pot measurements. */
+  export interface INurseryPotParams
+    extends Record<NurseryPotDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which garden tool. */
+    kind: "nurseryPot";
+
+    /** Scene object ID, defaulting to `nurseryPot`. */
+    id?: string;
+  }
+
   /** Parameters of any garden tool. */
   export type IParams =
     | IHandTrowelParams
     | IPruningShearsParams
-    | ISeedlingParams;
+    | ISeedlingParams
+    | ISeedlingPlugParams
+    | INurseryPotParams;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -169,5 +227,7 @@ export namespace AutoMovieArchetypeGardenTool {
     handTrowel: Readonly<Record<HandTrowelDimension, number>>;
     pruningShears: Readonly<Record<PruningShearsDimension, number>>;
     seedling: Readonly<Record<SeedlingDimension, number>>;
+    seedlingPlug: Readonly<Record<SeedlingPlugDimension, number>>;
+    nurseryPot: Readonly<Record<NurseryPotDimension, number>>;
   }> = GARDEN_TOOLS_REFERENCE;
 }

@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
-import { add, chamferedXY, mul } from "../hobby-geometry/hobbyGeometry";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
@@ -12,6 +14,9 @@ type Point = Readonly<{ x: Value; y: Value; z: Value }>;
 
 /** The scoop's tip as a share of its full width and depth. */
 const TIP: number = 0.35;
+
+/** The handle's cut corners as a share of its diameter: a regular octagon. */
+const HANDLE_CUT: number = 0.29;
 
 /** The relative density of the steel blade and neck to the wooden handle. */
 const STEEL_DENSITY: number = 11;
@@ -41,13 +46,15 @@ export function createHandTrowel(
   const bladeStart = add(handleLength, neckLength);
   const bladeFull = add(bladeStart, mul(0.6, bladeLength));
   const bladeEnd = add(bladeStart, bladeLength);
+  const handleRadius = mul(0.5, handleDiameter);
   const handleSection = (scale: number, z: Value): readonly Point[] =>
-    chamferedXY(
-      0,
-      mul(scale, handleDiameter),
-      mul(0.5 * (1 - scale), handleDiameter),
-      mul(scale, handleDiameter),
+    chamferedSection(
+      "xy",
       z,
+      mul(scale, handleRadius),
+      mul(scale, handleRadius),
+      mul(HANDLE_CUT * scale, handleDiameter),
+      { x: 0, other: handleRadius },
     );
   /** The trough's five points, raised by the thickness for the inner face. */
   const trough = (

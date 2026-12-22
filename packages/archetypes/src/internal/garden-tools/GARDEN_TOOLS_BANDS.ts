@@ -16,4 +16,6 @@ export const GARDEN_TOOLS_BANDS: Readonly<
   handTrowel: {},
   pruningShears: {},
   seedling: {},
+  seedlingPlug: {},
+  nurseryPot: {},
 };
