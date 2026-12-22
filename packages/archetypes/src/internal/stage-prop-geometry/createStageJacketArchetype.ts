@@ -331,6 +331,56 @@ export function createStageJacketArchetype(
           length: 0.07,
         }),
       ),
+      ...sides.flatMap(
+        ({
+          side,
+          inner,
+        }): IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>[] => {
+          const out = { x: 0, y: 0, z: 1 };
+          const along = { x: 0, y: 1, z: 0 };
+          const suffix = side === "left" ? "Left" : "Right";
+          return [
+            {
+              id: `lapel${suffix}`,
+              kind: "handle",
+              symmetry: "none",
+              at: {
+                part: `${side}-front`,
+                align: { x: inner, y: "max", z: "max" },
+                offset: { y: -0.25 * panel },
+                facing: { out, along },
+              },
+              grip: "precision",
+              aperture: wall,
+            },
+            {
+              id: `frontEdge${suffix}`,
+              kind: "handle",
+              symmetry: "none",
+              at: {
+                part: `${side}-front`,
+                align: { x: inner, z: "max" },
+                offset: { y: -0.25 * panel },
+                facing: { out, along },
+              },
+              grip: "precision",
+              aperture: wall,
+            },
+            {
+              id: `pocket${suffix}`,
+              kind: "aperture",
+              at: {
+                part: `${side}-front`,
+                align: { z: "max" },
+                offset: { y: -0.25 * panel },
+                facing: { out, along: { x: 1, y: 0, z: 0 } },
+              },
+              width: 0.5 * frontWidth,
+              height: wall,
+            },
+          ];
+        },
+      ),
       { id: "wear", kind: "socket", at: { part: null } },
     ],
     physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "soft" },

@@ -43,6 +43,11 @@ export namespace AutoMovieArchetypeStageJacket {
    *   back.
    * - `zip`: the zipper pull on the front placket, a slider whose travel moves it
    *   up toward the neck by up to `zipTravel`.
+   * - `lapelLeft`, `lapelRight`: the inner edge of each front panel below the
+   *   shoulder, pinched.
+   * - `frontEdgeLeft`, `frontEdgeRight`: the same edge near the hem.
+   * - `pocketLeft`, `pocketRight`: a slit half a front panel wide near the hem.
+   *   The panel is solid, so only the mouth is stated.
    */
   export type Affordance =
     | "leftSleeveOpening"
@@ -52,7 +57,13 @@ export namespace AutoMovieArchetypeStageJacket {
     | "hold"
     | "backCollar"
     | "wear"
-    | "zip";
+    | "zip"
+    | "lapelLeft"
+    | "lapelRight"
+    | "frontEdgeLeft"
+    | "frontEdgeRight"
+    | "pocketLeft"
+    | "pocketRight";
 
   /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
   export type Dimension =
