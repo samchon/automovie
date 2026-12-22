@@ -189,7 +189,7 @@ export function authoredFeatureStageBody(): Pick<
           joints: {
             spine: [0, -15, 0],
             chest: [0, -10, 0],
-            rightUpperArm: [170, 10, 0],
+            rightUpperArm: [170, 10, -50],
             rightLowerArm: [10, 0, 0],
           },
         },
@@ -412,7 +412,7 @@ export function authoredFeatureStageBody(): Pick<
           "right",
         ),
         armCircles: workoutRow(
-          { joints: bothArms([175, 5, 0], 3) },
+          { joints: bothArms([175, 5, -50], 3) },
           { joints: bothArms([0, 5, 0], 3) },
         ),
         backSquat: workoutRow(
@@ -482,7 +482,7 @@ export function authoredFeatureStageBody(): Pick<
           blockChamber,
         ),
         overheadPress: workoutRow(
-          { joints: bothArms([178, 0, 0], 3) },
+          { joints: bothArms([178, 0, -50], 3) },
           { joints: bothArms([70, 20, 0], 140) },
         ),
         powerClean: workoutRow(
@@ -515,19 +515,19 @@ export function authoredFeatureStageBody(): Pick<
           { joints: { leftLowerArm: [5, 0, 0], rightLowerArm: [5, 0, 0] } },
         ),
         snatch: workoutRow(
-          { pitch: 15, joints: { ...bothLegs(98, 115, 32), ...bothArms([165, 30, 0], 3) } },
-          { joints: bothArms([172, 30, 0], 3) },
+          { pitch: 15, joints: { ...bothLegs(98, 115, 32), ...bothArms([165, 30, -50], 3) } },
+          { joints: bothArms([172, 30, -50], 3) },
         ),
         streetRock: workoutRow(
           { joints: { ...bothLegs(5, 8, 4), chest: [0, 0, -15], spine: [0, 0, -5], neck: [-5, 0, 0] } },
           { joints: { ...bothLegs(15, 25, 12), chest: [5, 0, 15], spine: [5, 0, 5], neck: [10, 0, 0] } },
         ),
         tricepsExtension: workoutRow(
-          { joints: bothArms([172, 0, 0], 5) },
-          { joints: bothArms([172, 0, 0], 135) },
+          { joints: bothArms([172, 0, -50], 5) },
+          { joints: bothArms([172, 0, -50], 135) },
         ),
         tricepsStretch: workoutRow({
-          joints: { rightUpperArm: [170, 10, 0], rightLowerArm: [130, 0, 0] },
+          joints: { rightUpperArm: [170, 10, -50], rightLowerArm: [130, 0, 0] },
         }),
       },
       stepTouch: {

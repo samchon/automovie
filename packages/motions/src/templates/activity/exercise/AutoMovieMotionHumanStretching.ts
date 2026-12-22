@@ -139,7 +139,7 @@ export namespace AutoMovieMotionHumanStretching {
     manner?: IAutoMovieMotionManner;
   }
 
-  /** The overhead pose also names the arm flexions in degrees. */
+  /** The overhead pose also names the arm elevation and elbow flexion in degrees. */
   export interface IOverhead extends ILateral {
     kind: "overheadSide";
     shoulder: number;
@@ -156,8 +156,10 @@ export namespace AutoMovieMotionHumanStretching {
         ? { neck: bend, head: bend }
         : {
             spine: bend, chest: bend,
-            leftUpperArm: { flexion: props.shoulder },
-            rightUpperArm: { flexion: props.shoulder },
+            // The arms rise sideways: raised forward, an arm turns about its
+            // own axis and could not keep its neutral twist overhead.
+            leftUpperArm: { abduction: props.shoulder },
+            rightUpperArm: { abduction: props.shoulder },
             leftLowerArm: { flexion: props.elbow },
             rightLowerArm: { flexion: props.elbow },
           },
