@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/handFanCases.ts";
 const REFERENCE = AutoMovieArchetypeHandFan.REFERENCE;
@@ -65,7 +65,7 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => folding(),
     state: { spread: REFERENCE.folding.openAngle },
     promises: [
-      travelEndPromise("spread"),
+      travelPromise("spread"),
       facingPromise("tip", "y", REFERENCE.folding.openAngle),
       facingPromise("face", "z", 0),
       ...["rib0", "rib1"].map((blade) => ({

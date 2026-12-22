@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const { cardDeck, matchbox, matchStick, chessClock } =
   AutoMovieArchetypeTabletopSocialProps.REFERENCE;
@@ -98,7 +98,7 @@ export const tabletopSocialPropsCases: Readonly<
     create: () => deck(),
     state: { cut: cardDeck.cut },
     promises: [
-      travelEndPromise("cut"),
+      travelPromise("cut"),
       {
         name: "the upper half slides off the lower one",
         read: {
@@ -135,7 +135,7 @@ export const tabletopSocialPropsCases: Readonly<
     create: () => deck(),
     state: { fanPivot: cardDeck.fanAngle },
     promises: [
-      travelEndPromise("fanPivot"),
+      travelPromise("fanPivot"),
       {
         name: "the second card turns by its share of the fan",
         read: { type: "travel", joint: "card1" },
@@ -190,7 +190,7 @@ export const tabletopSocialPropsCases: Readonly<
     create: () => box(),
     state: { tray: matchbox.trayTravel },
     promises: [
-      travelEndPromise("tray"),
+      travelPromise("tray"),
       {
         name: "the tray stands out by its travel",
         read: {
@@ -315,7 +315,7 @@ export const tabletopSocialPropsCases: Readonly<
     create: () => clock(),
     state: { leftButton: chessClock.buttonTravel },
     promises: [
-      travelEndPromise("leftButton"),
+      travelPromise("leftButton"),
       {
         name: "the pressed button sinks by its travel",
         read: {

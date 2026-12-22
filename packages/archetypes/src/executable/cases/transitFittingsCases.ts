@@ -2,8 +2,8 @@ import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMov
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
-import { travelEndsState } from "./internal/travelEndsState";
+import { travelPromise } from "./internal/travelPromise";
+import { travelEndState } from "./internal/travelEndState";
 
 const FILE = "src/executable/cases/transitFittingsCases.ts";
 
@@ -86,8 +86,8 @@ const moved = (
   straps: number,
   end: "travel" | "reverse",
 ): IArchetypePromise[] => [
-  travelEndPromise("strapPendulum1", end),
-  travelEndPromise("stopButton"),
+  travelPromise("strapPendulum1", end),
+  travelPromise("stopButton"),
   {
     name: "the swung strap clears the rail's hangers and the next strap",
     read: {
@@ -134,7 +134,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "transit-bus-fittings-moved": {
     create: () => bus(6),
-    state: travelEndsState({ strapPendulum1: "travel", stopButton: "travel" }),
+    state: travelEndState({ strapPendulum1: "travel", stopButton: "travel" }),
     promises: moved(6, "travel"),
   },
   "rail-carriage-fittings": {
@@ -143,7 +143,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-carriage-fittings-moved": {
     create: () => carriage(8),
-    state: travelEndsState({ strapPendulum1: "reverse", stopButton: "travel" }),
+    state: travelEndState({ strapPendulum1: "reverse", stopButton: "travel" }),
     promises: moved(8, "reverse"),
   },
   "transit-strap-past-its-swing": {

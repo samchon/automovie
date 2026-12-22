@@ -2,7 +2,7 @@ import { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeD
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { travelEndState } from "./internal/travelEndState";
-import { travelEndPromise as travelPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const create = AutoMovieArchetypeDjDeck.create;
 const layout = AutoMovieArchetypeDjDeck.REFERENCE;

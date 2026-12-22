@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
-import { travelEndsState } from "./internal/travelEndsState";
+import { travelPromise } from "./internal/travelPromise";
+import { travelEndState } from "./internal/travelEndState";
 
 const FILE = "src/executable/cases/wheelchairTransferCases.ts";
 const SIDES = ["left", "right"] as const;
@@ -44,7 +44,7 @@ const shoeGap = (side: (typeof SIDES)[number]) =>
 
 /** A locked shoe bears on its tyre, and its lever clears what stands round it. */
 const locked = (side: (typeof SIDES)[number]): IArchetypePromise[] => [
-  travelEndPromise(`${side}WheelLock`),
+  travelPromise(`${side}WheelLock`),
   {
     name: `the locked ${side} shoe bears on its tyre`,
     read: shoeGap(side),
@@ -93,7 +93,7 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
   },
   "wheelchair-locked": {
     create: chair,
-    state: travelEndsState({
+    state: travelEndState({
       leftWheelLock: "travel",
       rightWheelLock: "travel",
     }),
@@ -101,7 +101,7 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
   },
   "wheelchair-transport-locked": {
     create: transport,
-    state: travelEndsState({
+    state: travelEndState({
       leftWheelLock: "travel",
       rightWheelLock: "travel",
     }),
@@ -109,7 +109,7 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
   },
   "wheelchair-footplates-away": {
     create: chair,
-    state: travelEndsState({
+    state: travelEndState({
       leftWheelLock: "travel",
       rightWheelLock: "travel",
       footplateHingeLeft: "travel",
@@ -147,7 +147,7 @@ export const wheelchairTransferCases: Readonly<Record<string, IArchetypeCase>> =
   },
   "wheelchair-armrests-off": {
     create: chair,
-    state: travelEndsState({
+    state: travelEndState({
       leftArmRelease: "travel",
       rightArmRelease: "travel",
     }),

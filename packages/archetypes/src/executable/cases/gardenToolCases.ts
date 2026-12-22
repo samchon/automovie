@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
   AutoMovieArchetypeGardenTool.REFERENCE;
@@ -123,7 +123,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => shears(),
     state: { pivot: pruningShears.opening },
     promises: [
-      travelEndPromise("pivot"),
+      travelPromise("pivot"),
       facingPromise("blade", "x", 90 - pruningShears.opening),
       facingPromise("lowerHandle", "x", 0),
       {

@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/earbudsCases.ts";
 const REFERENCE = AutoMovieArchetypeEarbuds.REFERENCE;
@@ -77,7 +77,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => charging(),
     state: { lid: REFERENCE.chargingCase.lidAngle },
     promises: [
-      travelEndPromise("lid"),
+      travelPromise("lid"),
       {
         name: "the open lid stands behind the pockets",
         read: {

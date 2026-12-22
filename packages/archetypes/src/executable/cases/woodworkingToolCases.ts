@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const { sandingBlock, measuringTape, chisel } =
   AutoMovieArchetypeWoodworkingTool.REFERENCE;
@@ -135,7 +135,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tape(),
     state: { bladeExtension: measuringTape.travel },
     promises: [
-      travelEndPromise("bladeExtension"),
+      travelPromise("bladeExtension"),
       {
         name: "the hook advances by the draw",
         read: {
@@ -179,7 +179,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tape(),
     state: { bladeLock: measuringTape.lockTravel },
     promises: [
-      travelEndPromise("bladeLock"),
+      travelPromise("bladeLock"),
       {
         name: "the pressed lock button sinks by its travel",
         read: {

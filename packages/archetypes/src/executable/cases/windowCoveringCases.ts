@@ -2,7 +2,7 @@ import { AutoMovieArchetypeWindowCovering } from "../../models/architecture/inte
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
 type Changes = Partial<
@@ -264,7 +264,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => blinds(),
     state: travelEndState("lift"),
     promises: [
-      travelEndPromise("lift"),
+      travelPromise("lift"),
       {
         name: "the stack closes up below the head rail",
         read: underHead("slat-24"),
@@ -342,7 +342,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   "window-covering-blinds-closed-backward": {
     create: () => blinds(),
     state: travelEndState("slatTilt", "reverse"),
-    promises: [travelEndPromise("slat0", "reverse")],
+    promises: [travelPromise("slat0", "reverse")],
   },
   "window-covering-blinds-past-stop": {
     create: () => blinds(),

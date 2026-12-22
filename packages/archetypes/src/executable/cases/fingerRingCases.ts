@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const ring = () =>
   AutoMovieArchetypeFingerRing.create({
@@ -41,7 +41,7 @@ export const fingerRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "fingerRing-spun": {
     create: ring,
     state: { spin: 360 },
-    promises: [travelEndPromise("spin")],
+    promises: [travelPromise("spin")],
   },
   "fingerRing-spun-past-a-turn": {
     create: ring,

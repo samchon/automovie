@@ -4,7 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const headphones = (
   kind: AutoMovieArchetypeHeadphones.Kind,
@@ -54,7 +54,7 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
         .travel!,
     }),
     promises: [
-      travelEndPromise("headbandStretch"),
+      travelPromise("headbandStretch"),
       {
         name: "the band stays on its arm",
         read: { type: "gap", from: ["sleeveLeft"], to: ["armLeft"] },
@@ -66,7 +66,7 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => headphones("overEar"),
     state: { cupSwivel: 90 },
     promises: [
-      travelEndPromise("cupSwivel"),
+      travelPromise("cupSwivel"),
       facingPromise("leftEarSeat", "z", 180),
       facingPromise("rightEarSeat", "z", 180),
       {

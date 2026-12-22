@@ -2,8 +2,8 @@ import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArche
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
-import { travelEndPromise } from "./internal/travelEndPromise";
-import { travelEndsState } from "./internal/travelEndsState";
+import { travelPromise } from "./internal/travelPromise";
+import { travelEndState } from "./internal/travelEndState";
 
 const FILE = "src/executable/cases/carCockpitCases.ts";
 
@@ -208,11 +208,11 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-cockpit-travel-ends": {
     create: sedan,
-    state: travelEndsState(
+    state: travelEndState(
       Object.fromEntries(CONTROLS.map((control) => [control, "travel"])),
     ),
     promises: [
-      ...CONTROLS.map((control) => travelEndPromise(control)),
+      ...CONTROLS.map((control) => travelPromise(control)),
       LEVERS_CLEAR,
       STALK_CLEAR,
       {
@@ -253,15 +253,15 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-cockpit-reverse-ends": {
     create: sedan,
-    state: travelEndsState({
+    state: travelEndState({
       gearSelector: "reverse",
       turnSignalStalk: "reverse",
       parkingBrake: "travel",
       driverSeatBack: "travel",
     }),
     promises: [
-      travelEndPromise("gearSelector", "reverse"),
-      travelEndPromise("turnSignalStalk", "reverse"),
+      travelPromise("gearSelector", "reverse"),
+      travelPromise("turnSignalStalk", "reverse"),
       LEVERS_CLEAR,
       STALK_CLEAR,
       ...belts({ driver: "driver" }),

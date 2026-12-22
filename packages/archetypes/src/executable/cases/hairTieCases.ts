@@ -4,7 +4,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/hairTieCases.ts";
 const REFERENCE = AutoMovieArchetypeHairTie.REFERENCE;
@@ -41,7 +41,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tie("elasticBand"),
     state: { stretch: REFERENCE.elasticBand.stretch },
     promises: [
-      travelEndPromise("stretch"),
+      travelPromise("stretch"),
       {
         name: "both sides draw apart by the stretch",
         read: { type: "extent", along: "x" },

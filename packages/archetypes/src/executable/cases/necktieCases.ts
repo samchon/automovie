@@ -2,7 +2,7 @@ import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovi
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
-import { wornReachPromise } from "./internal/wornReachPromise";
+import { reachesPromise } from "./internal/reachesPromise";
 
 /** What the necktie and bow tie promise. */
 export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -13,7 +13,7 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
   "necktie-loosened": {
     create: () => AutoMovieArchetypeNecktie.create({ location: { file: "src/executable/cases/necktieCases.ts", line: 14, column: 19 }, kind: "necktie", ...AutoMovieArchetypeNecktie.REFERENCE.necktie }, 1),
     state: { knotDrop: 0.08 },
-    promises: [wornReachPromise("knotDrop", 0.08)],
+    promises: [reachesPromise("knotDrop", 0.08)],
   },
   "necktie-bowtie": {
     create: () => AutoMovieArchetypeNecktie.create({ location: { file: "src/executable/cases/necktieCases.ts", line: 19, column: 19 }, kind: "bowtie", ...AutoMovieArchetypeNecktie.REFERENCE.bowtie }, 1),

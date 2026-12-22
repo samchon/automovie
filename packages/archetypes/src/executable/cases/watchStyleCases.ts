@@ -2,7 +2,7 @@ import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovie
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/watchStyleCases.ts";
 
@@ -45,7 +45,7 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => crowned(0.004),
     state: { crown: 360 },
     promises: [
-      travelEndPromise("crown"),
+      travelPromise("crown"),
       {
         name: "the crown stands at 3 o'clock, past the case's side",
         read: {

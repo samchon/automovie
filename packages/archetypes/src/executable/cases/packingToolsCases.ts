@@ -6,7 +6,7 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const { boxCutter, packingTapeDispenser } =
   AutoMovieArchetypePackingTools.REFERENCE;
@@ -81,7 +81,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => cutter(),
     state: { bladeSlider: boxCutter.sliderTravel },
     promises: [
-      travelEndPromise("bladeSlider"),
+      travelPromise("bladeSlider"),
       {
         name: "the blade stands out of the nose by the slider's travel",
         read: {

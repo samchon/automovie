@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/hairClipCases.ts";
 const REFERENCE = AutoMovieArchetypeHairClip.REFERENCE;
@@ -50,7 +50,7 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => claw(),
     state: { jawAngle: REFERENCE.clawClip.jawAngle },
     promises: [
-      travelEndPromise("jawAngle"),
+      travelPromise("jawAngle"),
       {
         name: "squeezed wings leave the middle under the hinge free",
         read: { type: "crossings", ...ACROSS },
