@@ -84,7 +84,8 @@ describe("pruneLoftComposition", () => {
 
   it("leaves only the triangles around the place to search", () => {
     const tree: ILoftComposition = figure();
-    const kept: ILoftComposition = pruneLoftComposition(tree, 14, 8, 1, 1, 1)!;
+    // The limb's surface passes here, and the trunk is five away.
+    const kept: ILoftComposition = pruneLoftComposition(tree, 17.5, 5.5, 3.5, 0.2, 0.2)!;
     expect(kept.type === "part" && kept.name).toBe("limb");
     expect(weigh(kept)).toBeLessThan(weigh(tree) / 20);
   });
