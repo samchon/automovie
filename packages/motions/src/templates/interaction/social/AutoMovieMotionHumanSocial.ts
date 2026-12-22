@@ -20,7 +20,6 @@ import type {
 
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { modifyPlay } from "../../../internal/play/modifyPlay";
-import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { faceShown } from "../../../internal/social-act/faceShown";
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { linkedWalk } from "../../../internal/social-act/linkedWalk";
@@ -326,17 +325,19 @@ export namespace AutoMovieMotionHumanSocial {
     | { away: IAutoMovieMotionFrameTarget; liftMetres?: never }
     | { away?: never; liftMetres: number }
   ) & {
+    /** Pats spread evenly over `hold`. */
+    count: number;
     /** The hand closes on the shoulder once after the last pat; no squeeze when absent. */
     squeeze?: { curlDegrees: number; seconds: number };
     /** Degrees the head dips in one warm nod; no nod when absent. */
     nodDegrees?: number;
   };
 
-  /** Two palm strokes to the shoulder and back to clear of it. */
+  /** Palm strokes to the shoulder and back to clear of it. */
   export function shoulderPat(props: IPat): IAutoMovieMotionHumanPlay {
-    const { side, target, squeeze, nodDegrees, delay } = props;
+    const { side, target, count, squeeze, nodDegrees, delay } = props;
     const parts = strokes({
-      side, surface: "palm", target, count: 2, cycleSeconds: props.hold / 2,
+      side, surface: "palm", target, count, cycleSeconds: props.hold / count,
       to: props.liftMetres === undefined ? { target: props.away }
         : { target, offset: lifted(props.liftMetres) },
       start: "ready", end: squeeze === undefined ? "strokeEnd" : "squeeze", stay: "strokeEnd",
@@ -691,24 +692,36 @@ export namespace AutoMovieMotionHumanSocial {
     steps?: Record<"first" | "second", IAutoMovieMotionHumanBase.IRoute>;
   };
 
+  /** Both palms on the partner's back, the right one higher. */
+  const BACK_PALMS = [
+    { side: "right", on: "upperBack" }, { side: "left", on: "lowerBack" },
+  ] as const satisfies readonly [IHugArm, IHugArm];
+
+  /** The right palm on the shoulder across from it. */
+  const OPPOSITE_SHOULDER = [
+    { side: "right", on: "shoulderLeft" },
+  ] as const satisfies readonly [IHugArm];
+
   /** Both partners reach across each other's back. */
   export function hug(props: IHug): Pair {
-    return embrace(props, "hug");
+    return embrace("hug", {
+      ...props, arms: props.arms ?? { first: BACK_PALMS, second: BACK_PALMS },
+    });
   }
 
   /** Each right palm rests on the opposite left shoulder. */
   export function shoulderClasp(props: IDuet): Pair {
-    return embrace(props, "shoulderClasp");
+    return embrace("shoulderClasp", {
+      ...props, arms: { first: OPPOSITE_SHOULDER, second: OPPOSITE_SHOULDER },
+    });
   }
 
-  function embrace(props: IHug, name: "hug" | "shoulderClasp"): Pair {
+  function embrace(name: string, props: IHug & Required<Pick<IHug, "arms">>): Pair {
     const participants = roles({ first: props.first, second: props.second });
     const delay = props.delay === undefined ? {} : { delay: props.delay };
     const { pats, steps, sway } = props;
     function rolePlay(role: "first" | "second", entity: string): IAutoMovieMotionHumanPlay {
-      const arms: readonly IHugArm[] = name === "shoulderClasp"
-        ? [{ side: "right", on: "shoulderLeft" }]
-        : props.arms?.[role] ?? [{ side: "right", on: "upperBack" }, { side: "left", on: "lowerBack" }];
+      const arms: readonly IHugArm[] = props.arms[role];
       const rub = role === "first" ? props.rub : undefined;
       const parts: Operand[] = [];
       for (const [index, { side, on }] of arms.entries()) {
@@ -1884,30 +1897,19 @@ export namespace AutoMovieMotionHumanSocial {
     /** The listening ear. */
     ear: AutoMovieHumanSide;
   }): IAutoMovieMotionHumanPlay {
-    return supportedPlay({
-      name: "eavesdrop", decisive: "ready",
-      ...(props.manner === undefined ? {} : { manner: props.manner }),
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "ready", length: props.hold, fixed: true },
-        { name: "relax", length: props.withdraw, fixed: true },
-      ],
-      base: AutoMovieMotionHumanBase.support<string>({
-        contacts: [
-          { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
-          {
-            effector: { type: "region", region: props.ear === "left" ? "earLeft" : "earRight" },
-            target: props.surface, start: "ready", end: "relax",
-          },
-          {
-            effector: { type: "hand", side: props.palm.side, surface: "palm" },
-            target: props.palm.on, start: "ready", end: "relax",
-          },
-        ],
-        ends: "standing",
+    return contactPlay("eavesdrop", props, [
+      { type: "trunkHead", props: {
+        goal: {
+          effector: { type: "head", point: props.ear === "left" ? "earLeft" : "earRight" },
+          target: props.surface, align: "contact",
+        },
+        start: "start", time: "ready", holdEnd: "relax", end: "end", lean: true,
+      } },
+      handGoal({
+        side: props.palm.side, surface: "palm", align: "contact", touch: true,
+        target: props.palm.on, start: "ready", end: "relax",
       }),
-      work: [],
-    });
+    ], "ready", "relax");
   }
 
   /** Cast two independent blocking choices against the same stage cue. */

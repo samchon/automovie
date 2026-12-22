@@ -74,7 +74,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       shoulder: "left", armAround: true, supporterHeadRest: true,
     }), ["ready", "relax"], BESIDE),
     one("social-act-shoulder-pat", "a", () => Social.shoulderPat({
-      ...TIMING, side: "right", target: { type: "site", entity: "b", site: "shoulderLeft" },
+      ...TIMING, count: 2, side: "right", target: { type: "site", entity: "b", site: "shoulderLeft" },
       liftMetres: 0.08, squeeze: { curlDegrees: 30, seconds: 0.4 }, nodDegrees: 10,
     }), ["ready", "squeeze", "strokeEnd"]),
     one("social-act-back-rub", "a", () => Social.backRub({

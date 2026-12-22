@@ -1296,6 +1296,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             approach: 0.4,
             hold: 0.8,
             withdraw: 0.4,
+            count: 2,
             side: "left",
             target: {
               type: "surfacePatch",

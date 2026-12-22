@@ -90,7 +90,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
           };
           const play = name === "shoulderPat"
             ? AutoMovieMotionHumanSocial.shoulderPat({
-                ...base,
+                ...base, count: 2,
                 away: stage.shoulderPatAway ?? DEFAULT_SHOULDER_PAT_AWAY,
               })
             : name === "flickOff"

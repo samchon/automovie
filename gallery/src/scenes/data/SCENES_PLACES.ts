@@ -290,6 +290,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           },
         ),
         act("shoulderPat", {
+          count: 2,
           side: "left",
           approach: 0.3,
           hold: 0.6,
