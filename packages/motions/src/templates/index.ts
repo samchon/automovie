@@ -10,3 +10,4 @@ export * from "./locomotion";
 export * from "./performance";
 export * from "./scene";
 export * from "./siege";
+export * from "./topics";

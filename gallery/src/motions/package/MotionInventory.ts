@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -22,13 +21,24 @@ import {
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
+import { bindMotionTemplate } from "./bindMotionTemplate";
 import { galleryGesturePreset } from "./galleryGestureStroke";
 import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
+import { buildingTopicInventory } from "./topics/buildingTopicInventory";
+import { devicesTopicInventory } from "./topics/devicesTopicInventory";
+import { faceTopicInventory } from "./topics/faceTopicInventory";
+import { gestureTopicInventory } from "./topics/gestureTopicInventory";
+import { householdTopicInventory } from "./topics/householdTopicInventory";
+import { socialTopicInventory } from "./topics/socialTopicInventory";
+import { workTopicInventory } from "./topics/workTopicInventory";
+import { wornTopicInventory } from "./topics/wornTopicInventory";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
   export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
-  type Builder<P> = (params: P) => Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+
+  /** A public template, or a wrapper that states one of its parameters apart. */
+  export type Builder<P> = (params: P) => Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 
   export interface ISource {
     expression: string;
@@ -50,122 +60,21 @@ export namespace MotionInventory {
     bind(params: V): IAutoMovieResult<Play, IAutoMovieError, null>;
   }
 
-  /**
-   * A template's inputs with the ones a variant fixes made optional, so a
-   * scene still owes every other input the template requires.
-   *
-   * Of a union of inputs, only the members the fixed values match remain, so
-   * a fixed kind owes that kind's inputs.
-   *
-   * @template P The template's inputs.
-   * @template F The fixed inputs.
-   */
-  type FixedParams<P, F> = P extends object
-    ? F extends Partial<P>
-      ? Omit<P, keyof F> & Partial<Pick<P, Extract<keyof F, keyof P>>>
-      : never
-    : never;
-
-  interface IRequiredParameter {
+  /** An input a serialized caller must have written, and when it is owed. */
+  export interface IRequiredParameter {
     field: string;
     accepts: (value: unknown) => boolean;
     when?: (input: Readonly<Record<string, unknown>>) => boolean;
   }
 
-  interface IRegistration {
+  /** A gallery name with a presentation family or owed inputs of its own. */
+  export interface IRegistration {
     readonly name: string;
     readonly family?: string;
     readonly required?: readonly IRequiredParameter[];
   }
 
   type Registration = string | IRegistration;
-
-  function action<P extends object, const N extends string = string>(
-    family: string,
-    name: N,
-    template: Builder<P> | undefined,
-    expression: string,
-    fixed?: undefined,
-    required?: readonly IRequiredParameter[],
-  ): IBinding<N, P>;
-  // `const F` keeps a fixed literal's values, such as `{ kind: "dig" }`: a
-  // widened `{ kind: string }` fails `Partial<P>`, and inference then falls
-  // back to the constraint, which leaves every input optional.
-  function action<
-    P extends object,
-    const F extends Partial<P>,
-    const N extends string = string,
-  >(
-    family: string,
-    name: N,
-    template: Builder<P> | undefined,
-    expression: string,
-    fixed: F,
-  ): IBinding<N, FixedParams<P, F>>;
-  function action<P extends object>(
-    family: string,
-    name: string,
-    template: Builder<P> | undefined,
-    expression: string,
-    fixed?: Partial<P>,
-    required: readonly IRequiredParameter[] = [],
-  ): IBinding {
-    return {
-      name,
-      family,
-      source: {
-        expression,
-        public: expression.split(".")[0]! in Motions,
-        ...(fixed === undefined ? {} : { fixed }),
-      },
-      bind(params: object): IAutoMovieResult<Play, IAutoMovieError, null> {
-        const input: Record<string, unknown> = (
-          fixed === undefined ? params : { ...params, ...fixed }
-        ) as Record<string, unknown>;
-        const errors: IAutoMovieConstraintError[] = [];
-        for (const { field, accepts, when } of required) {
-          if (when && !when(input)) continue;
-          if (accepts(input[field])) continue;
-          const fix = `Provide the ${field} input declared by the ${name} law.`;
-          errors.push({
-            domain: "constraint",
-            kind: "type",
-            severity: "error",
-            path: `params.${field}`,
-            value: input[field],
-            expected: fix,
-            reason: `The ${name} action needs a valid ${field} parameter.`,
-            fix,
-          });
-        }
-        if (errors.length > 0) return { success: false, value: null, errors };
-        if (template === undefined) {
-          return {
-            success: false,
-            value: null,
-            errors: [
-              {
-                domain: "constraint",
-                kind: "type",
-                severity: "error",
-                path: "template",
-                value: name,
-                expected: expression,
-                reason: `The ${name} action template ${expression} is not exported.`,
-                fix: `Export ${expression} from @automovie/motions.`,
-              },
-            ],
-          };
-        }
-        const bound: P = input as P;
-        const built = template(bound);
-        if ("success" in built) return built;
-        // An agreement names each member's program. Renaming one member
-        // would leave its partners looking for a program nobody plays.
-        return { success: true, value: built.law.timing.type === "agreed" ? built : { ...built, name } };
-      },
-    };
-  }
 
   function oneOf<T extends string>(...values: T[]): (value: unknown) => boolean {
     const allowed: readonly string[] = values;
@@ -260,8 +169,25 @@ export namespace MotionInventory {
       : never;
   }[keyof Exports];
 
+  /** Gallery names of public templates, by owner and member. */
+  export type Registry = {
+    readonly [O in TemplateOwner]?: {
+      readonly [K in TemplateMember<Exports[O]>]?: Registration;
+    };
+  };
+
+  /** What the file of one subject in `topics` adds to the inventory. */
+  export interface ITopic {
+    /** The gallery name of each template of the subject. */
+    readonly names: Registry;
+
+    /** Further names, each fixing distinct inputs of a public template. */
+    readonly presets: readonly IBinding[];
+  }
+
   /**
-   * The gallery name of every public action template, by owner and member.
+   * The gallery name of every public action template, by owner and member. The
+   * files of `topics` add the names of their subjects.
    *
    * It satisfies a shape derived from the package's exports, so a name for a
    * template the package no longer exports fails the type check. A public
@@ -935,11 +861,7 @@ export namespace MotionInventory {
       hangRings: "hangRings",
       exercise: "exercise",
     },
-  } as const satisfies {
-    readonly [O in TemplateOwner]?: {
-      readonly [K in TemplateMember<Exports[O]>]?: Registration;
-    };
-  };
+  } as const satisfies Registry;
 
   /** `PUBLIC_NAMES` naming every public template the package exports. */
   export type IPublicNamesComplete = {
@@ -959,7 +881,15 @@ export namespace MotionInventory {
         ? P
         : never;
 
-  type Registrations = typeof registrations;
+  type Registrations = typeof registrations &
+    typeof buildingTopicInventory.names &
+    typeof devicesTopicInventory.names &
+    typeof faceTopicInventory.names &
+    typeof gestureTopicInventory.names &
+    typeof householdTopicInventory.names &
+    typeof socialTopicInventory.names &
+    typeof workTopicInventory.names &
+    typeof wornTopicInventory.names;
   type Names = {
     [O in keyof Registrations]: {
       [K in keyof Registrations[O]]: Registrations[O][K] extends { name: infer N }
@@ -991,20 +921,30 @@ export namespace MotionInventory {
     }[keyof Names[O]];
   }[keyof Names];
 
-
   const publicActions: IBinding[] = [];
-
-  /** Project the serialized names from the same declarations that bind their inputs. */
-  export const PUBLIC_NAMES = Object.fromEntries(
-    Object.entries<Record<string, Registration>>(registrations).map(([owner, members]) => {
-      const names: Record<string, string> = {};
+  const publicNames: Record<string, Record<string, string>> = {};
+  // Two subjects may name templates of one owner.
+  const named: readonly Readonly<Record<string, Readonly<Record<string, Registration>>>>[] = [
+    registrations,
+    buildingTopicInventory.names,
+    devicesTopicInventory.names,
+    faceTopicInventory.names,
+    gestureTopicInventory.names,
+    householdTopicInventory.names,
+    socialTopicInventory.names,
+    workTopicInventory.names,
+    wornTopicInventory.names,
+  ];
+  for (const registry of named)
+    for (const [owner, members] of Object.entries(registry)) {
+      const names = (publicNames[owner] ??= {});
       for (const [member, registration] of Object.entries(members)) {
         const { name, family = owner.slice("AutoMovieMotionHuman".length), required }: IRegistration =
           typeof registration === "string" ? { name: registration } : registration;
         names[member] = name;
         const template = (Motions as unknown as Record<string, Record<string, Builder<object>>>)
           [owner]?.[member];
-        publicActions.push(action(
+        publicActions.push(bindMotionTemplate(
           family[0]!.toLowerCase() + family.slice(1),
           name,
           template,
@@ -1013,20 +953,29 @@ export namespace MotionInventory {
           required,
         ));
       }
-      return [owner, names] as const;
-    }),
-  ) as Names;
+    }
+
+  /** Project the serialized names from the same declarations that bind their inputs. */
+  export const PUBLIC_NAMES = publicNames as Names;
 
   // Each additional name fixes distinct inputs on a public template.
   const presets = [
-    action(
+    ...buildingTopicInventory.presets,
+    ...devicesTopicInventory.presets,
+    ...faceTopicInventory.presets,
+    ...gestureTopicInventory.presets,
+    ...householdTopicInventory.presets,
+    ...socialTopicInventory.presets,
+    ...workTopicInventory.presets,
+    ...wornTopicInventory.presets,
+    bindMotionTemplate(
       "group",
       "bearing",
       (p: AutoMovieMotionHumanGroup.ICarry & { role?: "bearer" | "second" }): Play =>
         AutoMovieMotionHumanGroup.bearing(p, p.role ?? "bearer"),
       "AutoMovieMotionHumanGroup.bearing",
     ),
-    action(
+    bindMotionTemplate(
       "group",
       "assistedTransferBody",
       (
@@ -1045,72 +994,72 @@ export namespace MotionInventory {
         { field: "partner", accepts: isString },
       ],
     ),
-    action(
+    bindMotionTemplate(
       "social",
       "armWrestleRole",
       (p: AutoMovieMotionHumanSocial.IBout & { role: "first" | "second" }): Play =>
         AutoMovieMotionHumanSocial.armWrestleRole(p, p.role),
       "AutoMovieMotionHumanSocial.armWrestleRole",
     ),
-    action(
+    bindMotionTemplate(
       "social",
       "supportingWalk",
       (p: AutoMovieMotionHumanSocial.IWalk & { role: "helper" | "second" }): Play =>
         AutoMovieMotionHumanSocial.supportingWalk(p, p.role),
       "AutoMovieMotionHumanSocial.supportingWalk",
     ),
-    action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
-    action("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
-    action("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
-    action("upperGesture", "gestureWave", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
-    action("upperGesture", "gestureBeckon", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
-    action("upperGesture", "gestureBow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
-    action("upperGesture", "gestureCheer", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
-    action("upperGesture", "gestureClap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
-    action("upperGesture", "gestureNod", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
-    action("upperGesture", "gesturePalmsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
-    action("upperGesture", "gestureChinLift", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
-    action("upperGesture", "gestureRubHands", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
-    action("upperGesture", "gestureStopPalm", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
-    action("swim", "frontCrawl", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "frontCrawl" }),
-    action("swim", "backstroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "backstroke" }),
-    action("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
-    action("swim", "dogPaddle", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "dogPaddle" }),
-    action("swim", "falter", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "falter" }),
-    action("sport", "throwIn", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "throwIn" }),
-    action("sport", "setShot", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "setShot" }),
-    action("sport", "splitStep", AutoMovieMotionHumanSport.racket, "AutoMovieMotionHumanSport.racket", { kind: "splitStep" }),
-    action("sport", "golfDrive", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfDrive" }),
-    action("sport", "golfPutt", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfPutt" }),
-    action("sport", "baseballHit", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "baseballHit" }),
-    action("sport", "goalkeeperDiveLeft", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "left" }),
-    action("sport", "goalkeeperDiveRight", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "right" }),
-    action("sport", "volleyDig", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "dig" }),
-    action("sport", "volleySet", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "set" }),
-    action("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
-    action("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
-    action("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
-    action("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
-    action("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
-    action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
-    action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
-    action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
-    action("emblem", "airQuotes", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
-    action("emblem", "countFive", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
-    action("emblem", "countFour", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
-    action("emblem", "countOne", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
-    action("emblem", "countThree", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
-    action("emblem", "countTwo", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
-    action("emblem", "crossedFingers", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
-    action("emblem", "dontKnow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
-    action("emblem", "fingerSnap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
-    action("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
-    action("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
-    action("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
+    bindMotionTemplate("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
+    bindMotionTemplate("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
+    bindMotionTemplate("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
+    bindMotionTemplate("upperGesture", "gestureWave", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
+    bindMotionTemplate("upperGesture", "gestureBeckon", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
+    bindMotionTemplate("upperGesture", "gestureBow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
+    bindMotionTemplate("upperGesture", "gestureCheer", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
+    bindMotionTemplate("upperGesture", "gestureClap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
+    bindMotionTemplate("upperGesture", "gestureNod", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
+    bindMotionTemplate("upperGesture", "gesturePalmsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
+    bindMotionTemplate("upperGesture", "gestureChinLift", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
+    bindMotionTemplate("upperGesture", "gestureRubHands", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
+    bindMotionTemplate("upperGesture", "gestureStopPalm", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
+    bindMotionTemplate("swim", "frontCrawl", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "frontCrawl" }),
+    bindMotionTemplate("swim", "backstroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "backstroke" }),
+    bindMotionTemplate("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
+    bindMotionTemplate("swim", "dogPaddle", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "dogPaddle" }),
+    bindMotionTemplate("swim", "falter", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "falter" }),
+    bindMotionTemplate("sport", "throwIn", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "throwIn" }),
+    bindMotionTemplate("sport", "setShot", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "setShot" }),
+    bindMotionTemplate("sport", "splitStep", AutoMovieMotionHumanSport.racket, "AutoMovieMotionHumanSport.racket", { kind: "splitStep" }),
+    bindMotionTemplate("sport", "golfDrive", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfDrive" }),
+    bindMotionTemplate("sport", "golfPutt", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfPutt" }),
+    bindMotionTemplate("sport", "baseballHit", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "baseballHit" }),
+    bindMotionTemplate("sport", "goalkeeperDiveLeft", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "left" }),
+    bindMotionTemplate("sport", "goalkeeperDiveRight", AutoMovieMotionHumanSport.goalkeeperDive, "AutoMovieMotionHumanSport.goalkeeperDive", { side: "right" }),
+    bindMotionTemplate("sport", "volleyDig", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "dig" }),
+    bindMotionTemplate("sport", "volleySet", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "set" }),
+    bindMotionTemplate("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
+    bindMotionTemplate("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
+    bindMotionTemplate("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
+    bindMotionTemplate("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
+    bindMotionTemplate("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
+    bindMotionTemplate("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
+    bindMotionTemplate("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
+    bindMotionTemplate("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
+    bindMotionTemplate("emblem", "airQuotes", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
+    bindMotionTemplate("emblem", "countFive", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
+    bindMotionTemplate("emblem", "countFour", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
+    bindMotionTemplate("emblem", "countOne", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
+    bindMotionTemplate("emblem", "countThree", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
+    bindMotionTemplate("emblem", "countTwo", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
+    bindMotionTemplate("emblem", "crossedFingers", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
+    bindMotionTemplate("emblem", "dontKnow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
+    bindMotionTemplate("emblem", "fingerSnap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
+    bindMotionTemplate("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
+    bindMotionTemplate("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
+    bindMotionTemplate("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
     // A wrist turn alone leaves the thumb oblique. Aim the digit in world space.
-    action("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
-    action("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
-    action("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
+    bindMotionTemplate("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
+    bindMotionTemplate("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
+    bindMotionTemplate("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
   ] as const;
 
   /** Each authored variant's name with its inputs. */
