@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { reachLength } from "../../../internal/play/reachLength";
+import { AutoMovieMotionHumanContact } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 
@@ -421,17 +422,14 @@ export namespace AutoMovieMotionHumanHandling {
     const voice = AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "play", end: "end" });
     const work: IAutoMovieMotionHumanOperand[] = [];
     if (support !== undefined)
-      work.push({
-        type: "contact",
-        props: {
-          part: support.type === "lap" ? (support.side === "left" ? "leftUpperLeg" : "rightUpperLeg") : "chest",
-          kind: "bear",
-          support: support.type === "lap"
-            ? { kind: "prop", subject: passage.instrument.prop, point: support.site }
-            : { kind: "prop", subject: support.strap, point: support.shoulder },
-          start: "start", end: "end",
-        },
-      });
+      work.push(AutoMovieMotionHumanContact.hold<string>({
+        part: support.type === "lap" ? (support.side === "left" ? "leftUpperLeg" : "rightUpperLeg") : "chest",
+        kind: "bear",
+        support: support.type === "lap"
+          ? { kind: "prop", subject: passage.instrument.prop, point: support.site }
+          : { kind: "prop", subject: support.strap, point: support.shoulder },
+        start: "start", end: "end",
+      }));
     if (pedal !== undefined) work.push(AutoMovieMotionHumanFoot.pedal(pedal));
     return {
       name: "play",

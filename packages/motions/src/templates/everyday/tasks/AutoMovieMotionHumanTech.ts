@@ -18,6 +18,7 @@ import { sided } from "../../../internal/social-act/sided";
 import { earFrame } from "../../../internal/work/earFrame";
 import { handWay } from "../../../internal/work/handWay";
 import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
+import { padTap } from "../../../internal/work/padTap";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -109,27 +110,7 @@ export namespace AutoMovieMotionHumanTech {
   }
 
   /** The pad of the thumb of the holding hand on the display. */
-  export interface ITap {
-    /** The place on the display, +Y out of the glass. */
-    readonly key: IAutoMovieMotionFrameTarget;
-
-    /** The same over the glass. */
-    readonly hover: IAutoMovieMotionFrameTarget;
-
-    /**
-     * Seconds the pad stays down.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly dwell: number;
-
-    /**
-     * Seconds it takes to rise.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly lift: number;
-  }
+  export type ITap = padTap.ITap;
 
   /** A stretch of a call. A talk opens at `<name>` and a cradle at `<name>Pressed`. */
   export type ICallStretch = ITalk | ICradle;
@@ -228,6 +209,8 @@ export namespace AutoMovieMotionHumanTech {
     const screen: IAutoMovieMotionFrameTargetSite = { type: "site", entity: phone, site: "screen" };
     const ear: IAutoMovieMotionFrameTarget = earFrame(hand, along);
     const atEar: string = opens(stretches[0]!);
+    const first: padTap.ITouch = padTap({ stem: "answer", down: "answered", lifted: "viewLeft" }, answer);
+    const last: padTap.ITouch = padTap({ stem: "hangUp", down: "hungUp", lifted: "viewLeftAgain" }, hangUp);
     /** The display before the eyes from one instant to another. */
     function read(start: string, end: string): IAutoMovieMotionHumanReach.IStage<string> {
       return {
@@ -237,7 +220,7 @@ export namespace AutoMovieMotionHumanTech {
     }
     const phases: Phase[] = [
       handWay({ name: "start", side: hand, to: view, ...(raise === undefined ? {} : { seconds: raise }) }),
-      { name: "viewed", length: glance }, ...tapPhases("answer", "answered", answer), { name: "viewLeft", length: lift, event: false },
+      { name: "viewed", length: glance }, ...first.phases, { name: "viewLeft", length: lift, event: false },
     ];
     const operations: IAutoMovieMotionHumanOperand<string>[] = [
       AutoMovieMotionHumanLook.at<string>({ target: screen, recruit: "head", start: "start", end: "viewLeft" }),
@@ -282,13 +265,11 @@ export namespace AutoMovieMotionHumanTech {
       stages = [];
     }
     phases.push(
-      { name: "lowered", length: lift }, { name: "viewedAgain", length: glance }, ...tapPhases("hangUp", "hungUp", hangUp),
+      { name: "lowered", length: lift }, { name: "viewedAgain", length: glance }, ...last.phases,
       { name: "viewLeftAgain", length: withdraw, event: false },
     );
     operations.push(...held(stages, taken, from, undefined, "end"));
-    const taps: IAutoMovieMotionHumanHand.ISequenceKey<string>[] = [
-      ...tapKeys("viewLeft", "answered", "answer", answer), ...tapKeys("viewLeftAgain", "hungUp", "hangUp", hangUp),
-    ];
+    const taps: readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] = [...first.keys, ...last.keys];
     if (taps.length !== 0)
       operations.push(AutoMovieMotionHumanHand.sequence<string>({ side: hand, keys: taps, back: "end", prop: phone }));
     return workPlay({
@@ -336,25 +317,6 @@ export namespace AutoMovieMotionHumanTech {
   /** The instant a stretch opens at. */
   function opens(stretch: ICallStretch): string {
     return stretch.type === "talk" ? stretch.name : `${stretch.name}Pressed`;
-  }
-
-  /** The pad is down at `down` and has risen at the instant after. */
-  function tapPhases(stem: string, down: string, tap: ITap | undefined): readonly Phase[] {
-    return tap === undefined ? [] : [
-      { name: down, length: tap.dwell, fixed: true }, { name: `${stem}Released`, length: tap.lift, fixed: true, event: false },
-    ];
-  }
-
-  function tapKeys(
-    lifted: string, down: string, stem: string, tap: ITap | undefined,
-  ): readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] {
-    if (tap === undefined) return [];
-    const pad = { type: "contact", digit: "thumbPad", target: tap.key } as const;
-    return [
-      { time: down, digits: [pad], stop: true },
-      { time: `${stem}Released`, digits: [{ ...pad, hold: false }], stop: true },
-      { time: lifted, digits: [{ ...pad, target: tap.hover, hold: false }] },
-    ];
   }
 
   /** The parameters of {@link earbudsAndHeadphones}. */

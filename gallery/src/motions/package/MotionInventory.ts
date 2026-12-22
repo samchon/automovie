@@ -346,6 +346,8 @@ export namespace MotionInventory {
       selfie: "selfie",
       smoke: "smoke",
       lightCigarette: "lightCigarette",
+      recordSmartphoneVideo: "recordSmartphoneVideo",
+      strikeMatchAndSmokeCycle: "strikeMatchAndSmokeCycle",
       applyLipstick: "applyLipstick",
       applyCream: "applyCream",
       blowNose: {

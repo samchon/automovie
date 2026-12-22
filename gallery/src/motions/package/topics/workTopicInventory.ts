@@ -1,4 +1,5 @@
 import {
+  AutoMovieMotionHumanFace as Face,
   AutoMovieMotionHumanHabit as Habit,
   AutoMovieMotionHumanOffice as Office,
   AutoMovieMotionHumanOutdoor as Outdoor,
@@ -74,6 +75,11 @@ export const workTopicInventory = {
     bindMotionTemplate("service", "trayLow", Service.serveTrayAndTable, "AutoMovieMotionHumanService.serveTrayAndTable", { carry: Service.CARRY.low }),
     bindMotionTemplate("outdoor", "castOverhead", Outdoor.fishingCastAndReel, "AutoMovieMotionHumanOutdoor.fishingCastAndReel", { type: "cast", swing: Outdoor.SWINGS.overhead }),
     bindMotionTemplate("outdoor", "castSidearm", Outdoor.fishingCastAndReel, "AutoMovieMotionHumanOutdoor.fishingCastAndReel", { type: "cast", swing: Outdoor.SWINGS.sidearm }),
+    bindMotionTemplate("habit", "readWatchNeutral", Face.checkWatch, "AutoMovieMotionHumanFace.checkWatch", Face.WATCH_READS.neutral),
+    bindMotionTemplate("habit", "readWatchRelieved", Face.checkWatch, "AutoMovieMotionHumanFace.checkWatch", Face.WATCH_READS.relieved),
+    bindMotionTemplate("habit", "readWatchLate", Face.checkWatch, "AutoMovieMotionHumanFace.checkWatch", Face.WATCH_READS.late),
+    bindMotionTemplate("habit", "puffAndExhale", Face.strikeMatchAndSmokeCycle, "AutoMovieMotionHumanFace.strikeMatchAndSmokeCycle", { stage: "inhaleExhale", rest: Face.SMOKING_REST, exhale: Face.EXHALE }),
+    bindMotionTemplate("habit", "tapAsh", Face.strikeMatchAndSmokeCycle, "AutoMovieMotionHumanFace.strikeMatchAndSmokeCycle", { stage: "tapAsh", ...Face.INTO_TRAY }),
     bindMotionTemplate("habit", "tuckHairPractical", Habit.tuckHair, "AutoMovieMotionHumanHabit.tuckHair", Habit.TUCKS.practical),
     bindMotionTemplate("habit", "tuckHairShy", Habit.tuckHair, "AutoMovieMotionHumanHabit.tuckHair", Habit.TUCKS.shy),
     bindMotionTemplate("habit", "tuckHairFlirtatious", Habit.tuckHair, "AutoMovieMotionHumanHabit.tuckHair", Habit.TUCKS.flirtatious),

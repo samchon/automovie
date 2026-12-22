@@ -20,6 +20,7 @@ import type {
   IAutoMovieMotionSpacingReforming,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanContact } from "../contact/AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
 
@@ -126,13 +127,10 @@ export namespace AutoMovieMotionHumanGroup {
                 back: "end",
               },
             },
-            {
-              type: "contact",
-              props: {
-                part: `${side}Hand`, kind: "grip", start: "stand", end: "release",
-                support: { kind: "person", subject: partner, type: "region", region: palm },
-              },
-            },
+            AutoMovieMotionHumanContact.hold<string>({
+              part: `${side}Hand`, kind: "grip", start: "stand", end: "release",
+              support: { kind: "person", subject: partner, type: "region", region: palm },
+            }),
           ],
         },
       },

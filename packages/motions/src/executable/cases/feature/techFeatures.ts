@@ -82,7 +82,7 @@ function calls(): readonly IMotionFeatureCase[] {
           // Ahead of the chest that walks.
           view: {
             type: "proportional", of: { type: "root" }, axes: "heading",
-            x: { metres: -0.08 }, y: { from: { type: "site", site: "chest" } }, z: { from: { type: "site", site: "chest" }, metres: 0.25 },
+            x: { metres: -0.08 }, y: { from: { type: "site", site: "sternum" } }, z: { from: { type: "site", site: "sternum" }, metres: 0.25 },
             facing: { y: { x: 0, y: 0.5, z: -0.87 }, z: { x: 0, y: -0.87, z: -0.5 } },
           },
           along: Tech.ALONG.mouth, stretches: [{ type: "talk", name: "hello", seconds: 2 }],

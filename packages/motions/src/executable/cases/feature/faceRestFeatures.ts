@@ -17,8 +17,10 @@ interface IFaceStage {
   blowNose?: Omit<Parameters<typeof AutoMovieMotionHumanFace.blowNose>[0], "subject" | "head" | "hand" | "prop" | "point">;
   applyLipstick?: Omit<Parameters<typeof AutoMovieMotionHumanFace.applyLipstick>[0], "subject" | "hand" | "prop" | "point">;
   lightCigarette?: Omit<Parameters<typeof AutoMovieMotionHumanFace.lightCigarette>[0], "hand" | "prop" | "point">;
-  checkWatch?: Omit<Parameters<typeof AutoMovieMotionHumanFace.checkWatch>[0], "hand" | "prop" | "point">;
-  checkPhone?: Omit<Parameters<typeof AutoMovieMotionHumanFace.checkPhone>[0], "hand" | "prop" | "point">;
+  checkWatch?: AutoMovieMotionHumanFace.IWatchFrame;
+  checkPhone?: Omit<
+    Exclude<Parameters<typeof AutoMovieMotionHumanFace.checkPhone>[0], AutoMovieMotionHumanFace.IReadPhone>, "hand" | "prop" | "point"
+  >;
   selfie?: Omit<Parameters<typeof AutoMovieMotionHumanFace.selfie>[0], "hand" | "prop" | "point">;
   fanSelf?: Omit<Parameters<typeof AutoMovieMotionHumanFace.fanSelf>[0], "prop" | "point">;
 }
@@ -118,8 +120,15 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanFace.fanSelf({
         ...(stage.fanSelf ?? DEFAULT_FAN_SELF),
       }),
-      undefined,
-      [],
+      "atFace",
+      [
+        raised("rightHand", "atFace"),
+        // Half of the first round trip of six.
+        {
+          type: "travel", point: { type: "region", region: "palmRight" }, from: "atFace",
+          to: { type: "share", from: "atFace", to: "taskEnd", share: 1 / 12 }, minimum: 0.05,
+        },
+      ],
     ),
     ...(["side", "pocket", "hip", "chinRest"] as const).map(
       (place): IMotionFeatureCase =>
@@ -136,7 +145,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
 function habit(
   name: string,
   play: () => IAutoMovieMotionHumanPlay,
-  arrival: string | undefined,
+  arrival: string,
   promises: IMotionFeaturePromise[],
 ): IMotionFeatureCase {
   return {
@@ -151,18 +160,7 @@ function habit(
       });
     },
     promises: [
-      ...(arrival === undefined
-        ? []
-        : [
-            {
-              type: "order" as const,
-              instants: [
-                { type: "film" as const, bound: "start" as const },
-                arrival,
-                { type: "film" as const, bound: "end" as const },
-              ],
-            },
-          ]),
+      { type: "order", instants: [{ type: "film", bound: "start" }, arrival, { type: "film", bound: "end" }] },
       ...promises,
       ...(["leftHand", "rightHand"] as const).map(
         (bone): IMotionFeaturePromise => ({
