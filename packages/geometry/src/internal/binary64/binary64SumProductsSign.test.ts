@@ -24,5 +24,40 @@ describe("binary64SumProductsSign", () => {
 
   test("keeps products far below the smallest subnormal", () => {
     assert.equal(binary64SumProductsSign([[Number.MIN_VALUE, Number.MIN_VALUE]]), 1);
+    // Half of three least subnormals rounds up to two of them, so the rounded
+    // product 9.9e-24 lies above 8e-24 while the exact 7.4e-24 lies below it.
+    assert.equal(binary64SumProductsSign([[3 * Number.MIN_VALUE, 0.5, 1e300], [-8e-24]]), -1);
+  });
+
+  test("keeps the sign of products beyond the greatest value", () => {
+    assert.equal(binary64SumProductsSign([[1e200, 1e200], [-1e200, 1e200], [-1]]), -1);
+    assert.equal(binary64SumProductsSign([[1e200, 1e200], [1]]), 1);
+  });
+
+  test("agrees with integer arithmetic on nearly cancelling sums", () => {
+    // Points on or a few units in the last place beside a line through the
+    // others, whose orientation is smaller than its rounding error.
+    let state: number = 1;
+    const draw = (): number => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state;
+    };
+    const signs: Set<number> = new Set();
+    for (let round: number = 0; round < 2000; ++round) {
+      const [ax, ay, bx, by]: number[] = [draw(), draw(), draw(), draw()];
+      // Coordinates are integers below 2^53 scaled by 2^-32, so products are exact as integers.
+      const cx: number = 2 * bx! - ax! + (draw() % 3) - 1;
+      const cy: number = 2 * by! - ay! + (draw() % 3) - 1;
+      const exact: bigint =
+        BigInt(bx! - ax!) * BigInt(cy - ay!) - BigInt(by! - ay!) * BigInt(cx - ax!);
+      const [px, py, qx, qy, rx, ry]: number[] =
+        [ax!, ay!, bx!, by!, cx, cy].map((value: number): number => value / 4294967296);
+      const sign: number = binary64SumProductsSign([
+        [qx!, ry!], [-qx!, py!], [-px!, ry!], [-qy!, rx!], [qy!, px!], [py!, rx!],
+      ])!;
+      assert.equal(sign, exact > 0n ? 1 : exact < 0n ? -1 : 0);
+      signs.add(sign);
+    }
+    assert.equal(signs.size, 3);
   });
 });

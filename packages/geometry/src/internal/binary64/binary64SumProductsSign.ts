@@ -4,14 +4,56 @@ import type { IBinary64SumProductsSignProduct } from "./IBinary64SumProductsSign
 import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
 
 /**
+ * The least normal binary64 value. A smaller product may have lost bits to
+ * gradual underflow, which no relative error bound covers.
+ */
+const LEAST_NORMAL: number = 2.2250738585072014e-308;
+
+/**
  * Return the exact sign of a sum of products of finite binary64 factors.
  *
  * Each term lists its factors, and an empty term is one. Never returns
  * `undefined`.
+ *
+ * The rounded sum decides whenever it exceeds its own error, the first stage
+ * of Shewchuk's adaptive predicates (Adaptive Precision Floating-Point
+ * Arithmetic and Fast Robust Geometric Predicates, 1997, section 4). A term of
+ * `k` factors carries at most `k` roundings and joins a sum of `n` terms with
+ * at most `n` more, so the error is below `(k + n) u` times the sum of the
+ * magnitudes to first order (Higham, Accuracy and Stability of Numerical
+ * Algorithms, 2nd ed., sections 3.1 and 4.2). The bound takes `2 u`, which
+ * covers the higher orders and its own rounding. Any closer sum, and any
+ * product that left the normal range, is evaluated in integers.
  */
 export function binary64SumProductsSign(
   terms: readonly (readonly number[])[],
 ): -1 | 0 | 1 | undefined {
+  let sum: number = 0;
+  let magnitude: number = 0;
+  let longest: number = 0;
+  let resolved: boolean = true;
+  for (let at: number = 0; at < terms.length; ++at) {
+    const factors: readonly number[] = terms[at]!;
+    let product: number = 1;
+    for (let of: number = 0; of < factors.length; ++of) {
+      if (factors[of] === 0) {
+        product = 0;
+        break;
+      }
+      product *= factors[of]!;
+      if (Math.abs(product) < LEAST_NORMAL) resolved = false;
+    }
+    sum += product;
+    magnitude += Math.abs(product);
+    if (factors.length > longest) longest = factors.length;
+  }
+  const error: number =
+    (terms.length + longest) * Number.EPSILON * magnitude;
+  if (resolved && Math.abs(sum) > error) return sum < 0 ? -1 : 1;
+  return exactSign(terms);
+}
+
+function exactSign(terms: readonly (readonly number[])[]): -1 | 0 | 1 {
   const products: IBinary64SumProductsSignProduct[] = [];
   let minimum: number = Infinity;
   for (const factors of terms) {
