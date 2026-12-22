@@ -20,7 +20,8 @@ const dim = quantity<Dimension>;
 
 /**
  * A naval gun on its carriage, whose four trucks stand on the deck, each at its
- * own height. The tube turns on its trunnions, a little behind its middle.
+ * own height. The tube turns on its trunnions, a little behind its middle, and
+ * the carriage runs back with it on recoil. The trucks do not turn.
  */
 export function declareNavalGun(
   location: IAutoMovieCompilerLocation,
@@ -130,6 +131,18 @@ export function declareNavalGun(
     ],
     joints: [
       {
+        id: "recoil",
+        kind: "slider",
+        at: {
+          part: "carriage",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+        },
+        travel: dim("recoil"),
+        carries: ["carriage", ...trucks.map((truck) => truck.id)],
+        rides: null,
+      },
+      {
         id: "elevation",
         kind: "hinge",
         at: {
@@ -141,7 +154,7 @@ export function declareNavalGun(
         travel: elevation,
         reverse: depression,
         carries: ["tube"],
-        rides: null,
+        rides: "recoil",
       },
     ],
     sites: [

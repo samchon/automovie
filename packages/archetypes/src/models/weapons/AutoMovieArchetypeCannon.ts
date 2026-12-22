@@ -137,8 +137,9 @@ export namespace AutoMovieArchetypeCannon {
    *   its `elevation` rides it.
    * - `tiller`: a swivel gun's tiller behind the breech, where the hand pans and
    *   tilts it; it rides `elevation`.
-   * - `recoil`: a field gun's whole carriage running back along the ground by its
-   *   `recoil`, a slider every other part and contact rides.
+   * - `recoil`: a field or naval gun's whole carriage running back by its
+   *   `recoil`, a slider every other part rides and every contact but the
+   *   field gun's lanyard.
    * - `elevation`: the tube's hinge on the trunnions' axis, raising the muzzle
    *   and, in reverse, lowering it.
    * - `screwRise`: the elevating screw rising and sinking in its box with the

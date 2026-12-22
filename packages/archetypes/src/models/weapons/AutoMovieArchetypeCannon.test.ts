@@ -47,6 +47,26 @@ test("weighs each mortar as its piece and its bed", (): void => {
   }
 });
 
+test("runs a naval gun and its carriage back together by the authored recoil", (): void => {
+  const { recoil } = FIREARM_SIEGE_INPUTS.cannon.navalGun;
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeCannon.create({
+        location: LOCATION,
+        ...FIREARM_SIEGE_INPUTS.cannon.navalGun,
+      }, 1),
+    ),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  for (const part of ["tube", "carriage", "truck-fore-left", "truck-hind-right"]) {
+    const battery = archetypeExtent(reader, "z", [part]);
+    const run = archetypeExtent(reader, "z", [part], { recoil: [recoil] });
+    near(battery.low - run.low, recoil, `${part} runs back`);
+  }
+});
+
 describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   /** Its tube is 34.91 in from the trunnions to the muzzle's face (p. 19). */
   const TUBE: number = 34.91 * INCH;
