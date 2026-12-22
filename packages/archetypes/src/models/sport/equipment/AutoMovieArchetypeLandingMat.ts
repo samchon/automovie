@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeLandingMat {
   export type Layout = "without front pads" | "with front pads";
 
   /**
-   * The figures each layout fixes, by kind, the default first: the pole vault's
+   * The figures each layout fixes, by kind: the pole vault's
    * landing area "6 m by 6 m by 0.8 m behind the box, 8 m with the front pads"
    * (https://pausatf.org/wp-content/uploads/2025/01/Pole-Vault-Rules-Comparison-Color-2025.pdf).
    */

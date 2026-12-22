@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeBed {
    * @param params Saved kind, scene ID and applicable fixed dimensions. Only a
    *   loose mattress accepts `size`. The ID defaults to `bed`.
    * @param seed Numeric seed for free dimensions and the loose mattress size.
-   *   Omit it for band midpoints and a single loose mattress.
+   *   Without a seed, a dimension or size left free is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -233,8 +233,8 @@ export namespace AutoMovieArchetypeBed {
     kind: "mattress";
 
     /**
-     * Loose-mattress catalogue size. Defaults to `single` when no value or seed
-     * is supplied.
+     * Loose-mattress catalogue size. A seed draws an omitted one; without a
+     * seed it is required.
      */
     size?: Mattress;
   }

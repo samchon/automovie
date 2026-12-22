@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 
 /**
- * Each kind's pull heights, the default first: 100 and 110 cm, tested in
+ * Each kind's pull heights: 100 and 110 cm, tested in
  * Industrial Health 45(6):756-765, 2007
  * (https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article).
  */

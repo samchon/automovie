@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
  * The shared measured rectangular cabinet and its two exterior contact frames.
  */
 /**
- * Each kind's models with the width each gives, metres, the default first: a
+ * Each kind's models with the width each gives, metres: a
  * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
  * model.
  */

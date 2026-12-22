@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeRunnerSled {
   export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60";
 
   /**
-   * Each sled's assembled figures, the default first: Paricon's items 1054,
+   * Each sled's assembled figures: Paricon's items 1054,
    * 1048 and 1060, 54, 48 and 60 in long, each 20.5 in wide and 6.5 in high,
    * weighing 13, 12 and 14 lb (https://www.pariconsleds.com/classic-sleds).
    */

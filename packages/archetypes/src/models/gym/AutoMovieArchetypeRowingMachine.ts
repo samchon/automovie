@@ -26,8 +26,8 @@ export namespace AutoMovieArchetypeRowingMachine {
    *
    * @param params The legs and any dimension the author fixes.
    * @param seed The seed that draws the legs when they are not given and every
-   *   dimension left free inside its band; absent, the standard legs and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, legs or a dimension
+   *   left free are refused.
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(
@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeRowingMachine {
   export type Legs = "standard" | "tall";
 
   /**
-   * Each legs' seat height and mass, metres and kilograms, the default first:
+   * Each legs' seat height and mass, metres and kilograms:
    * Concept2's "14 in (36 cm) from the floor on the standard legs and 20 in (51
    * cm) on the tall legs", "57 lb on the standard legs, 68 lb on the tall legs"
    * (https://www.concept2.com/ergs/rowerg).

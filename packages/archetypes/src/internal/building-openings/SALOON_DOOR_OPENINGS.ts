@@ -4,8 +4,7 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/bui
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * Clear width in metres for each opening label. The first row supplies the
- * seedless selection.
+ * Clear width in metres for each opening label.
  */
 export const SALOON_DOOR_OPENINGS: Readonly<
   Record<

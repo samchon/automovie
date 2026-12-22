@@ -1,36 +1,16 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { BOARD_BANDS } from "./BOARD_BANDS";
 import { BOARD_SIZES } from "./BOARD_SIZES";
 import { BOARD_UNITS } from "./BOARD_UNITS";
 import { declareBoard } from "./declareBoard";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
-
-const DEFAULT_SIZE: Readonly<
-  Record<AutoMovieArchetypeBoard.Kind, AutoMovieArchetypeBoard.Size>
-> = {
-  whiteboard: "24x36-7/16",
-  blackboard: "2x3ft",
-  noticeBoard: "3x5ft",
-};
-
-const positiveLimit = (
-  unit: "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a whiteboard, a blackboard or a notice board. */
 export function createBoardArchetype(
@@ -48,12 +28,11 @@ export function createBoardArchetype(
   ): IAutoMovieModelOption<Dimension> => ({
     bands: BOARD_BANDS[kind],
     limits: {
-      mass: positiveLimit("kg", `Author-supplied ${kind} mass`),
+      mass: authoredLimit("kg", `Author-supplied ${kind} mass`),
     },
     choices: {
       size: {
-        value:
-          params.size ?? (seed === undefined ? DEFAULT_SIZE[kind] : undefined),
+        value: params.size,
         options: Object.fromEntries(
           Object.entries(BOARD_SIZES[kind]).map(([size, figures]) => [
             size,

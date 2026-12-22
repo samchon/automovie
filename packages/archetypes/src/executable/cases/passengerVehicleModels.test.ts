@@ -47,9 +47,11 @@ function build(declaration: IAutoMovieModelDeclaration) {
 describe("a transit bus", (): void => {
   const HALF_WIDTH: number = 51 * INCH;
   const FLOOR: number = 14 * INCH;
-  const buildBus = (seed?: number) =>
+  const buildBus = (seed: number) =>
     build(AutoMovieArchetypeTransitBus.create({ location }, seed));
-  const bus = buildBus();
+  const bus = build(
+    AutoMovieArchetypeTransitBus.create({ location, aisleWidth: 0.59 }),
+  );
 
   test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
     near(
@@ -63,6 +65,14 @@ describe("a transit bus", (): void => {
     // The floor between the two 70 mm end walls.
     near(aisle.depth!, 2 * 241 * INCH - 0.14, "depth");
     near(aisle.frame.translation.y, FLOOR, "height");
+  });
+
+  test("refuses an aisle left without a width or a seed", (): void => {
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeTransitBus.create({ location }),
+    );
+    assert.ok(!refused.success);
+    assert.ok(refused.errors.some(({ segments }) => segments.includes("aisleWidth")));
   });
 
   test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
@@ -176,9 +186,11 @@ describe("a transit bus", (): void => {
 });
 
 describe("a rail carriage", (): void => {
-  test("seats 0.45 m up unseeded and draws 17 to 19 inches, keeping its contacts", (): void => {
-    const plain = build(AutoMovieArchetypeRailCarriage.create({ location }));
-    near(plain.model.dimensions.seatHeight!, 0.45, "unseeded");
+  test("seats at its authored height or draws 17 to 19 inches, keeping its contacts", (): void => {
+    const plain = build(
+      AutoMovieArchetypeRailCarriage.create({ location, seatHeight: 0.45 }),
+    );
+    near(plain.model.dimensions.seatHeight!, 0.45, "authored");
     const heights = new Set<number>();
     for (const seed of [31, 32, 33]) {
       const drawn = build(
@@ -193,7 +205,7 @@ describe("a rail carriage", (): void => {
       );
     }
     assert.ok(heights.size > 1, "no seed varies the seat");
-    for (const seatHeight of [16 * INCH, 0.5]) {
+    for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
       const refused = compiler.model.compile(
         AutoMovieArchetypeRailCarriage.create({ location, seatHeight }),
       );

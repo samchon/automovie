@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeVaultingPole {
   export type Series = "235" | "305" | "520";
 
   /**
-   * Each series' length, metres, the default first: UCS Spirit's poles run
+   * Each series' length, metres: UCS Spirit's poles run
    * "from 7 ft 8 in (the 235 series) to 17 ft 1 in (the 520 series)"
    * (https://ucsspirit.com/products/ucs-spirit-vaulting-poles), and its 305
    * series pole is 10 ft, rated 90 lb (https://spiritpoles.com/305-40-10-90lb).

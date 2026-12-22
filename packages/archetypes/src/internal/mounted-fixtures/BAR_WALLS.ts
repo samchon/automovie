@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 
 /**
- * Each kind's walls with the least length each takes, metres, the default
- * first: 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
+ * Each kind's walls with the least length each takes, metres:
+ * 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
  * mm)" and the side wall bar "at least 42 in (1065 mm)" long; the other bars
  * have none.
  */

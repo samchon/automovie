@@ -27,7 +27,8 @@ export namespace AutoMovieArchetypeMagazine {
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Draws each dimension left free inside its band. Without a seed
+   *   a free dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

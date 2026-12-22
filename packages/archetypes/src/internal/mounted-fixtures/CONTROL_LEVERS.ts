@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeControl } from "../../models/architecture/interi
 import { controlLeverRow } from "./controlLeverRow";
 
 /**
- * Each lever's figures, the default first, by its length l1 in millimetres:
+ * Each lever's figures, by its length l1 in millimetres:
  * Elesa+Ganter DIN 6337 ball levers, type L, l1 63, 80, 100, 125 and 160 mm
  * with DIN 319 ball knobs d5 20, 20, 25, 32 and 40 mm, arms d6 8, 9, 11, 15
  * and 18 mm, hubs d3 16, 20, 25, 32 and 40 mm across and b 12, 14.5, 18.5, 24

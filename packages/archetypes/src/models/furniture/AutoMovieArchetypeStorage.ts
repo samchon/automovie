@@ -26,8 +26,8 @@ export namespace AutoMovieArchetypeStorage {
    *
    * @param params Saved kind, optional scene ID and optional applicable
    *   dimensions or catalogue choice. Defaults to ID `storage`.
-   * @param seed Numeric seed for free dimensions and catalogue choices. Omit it
-   *   for band midpoints and the first available catalogue entry.
+   * @param seed Numeric seed for free dimensions and catalogue choices.
+   *   Without it a dimension or choice left free is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -236,8 +236,8 @@ export namespace AutoMovieArchetypeStorage {
 
     /**
      * Selects a wardrobe hinge, a chest slide or a locker width by depth. When
-     * omitted, the seed selects one of that kind's models. A seedless draw uses
-     * `CLIP top 95`, `3832-E12` or `12x12`, respectively.
+     * omitted, the seed selects one of that kind's models. Without a seed it
+     * is required.
      */
     model?: IKindModels[K];
 

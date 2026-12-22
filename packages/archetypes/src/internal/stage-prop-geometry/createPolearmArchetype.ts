@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
@@ -11,18 +9,6 @@ import { POLEARM_UNITS } from "./POLEARM_UNITS";
 import { declarePolearm } from "./declarePolearm";
 
 type Dimension = AutoMovieArchetypePolearm.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a staff, a spear with a catalogued head or a lance. */
 export function createPolearmArchetype(
@@ -49,24 +35,23 @@ export function createPolearmArchetype(
         options: {
           staff: {
             limits: {
-              length: positiveLimit("m", "Author-supplied staff length"),
-              diameter: positiveLimit("m", "Author-supplied staff diameter"),
-              mass: positiveLimit("kg", "Author-supplied staff mass"),
+              length: authoredLimit("m", "Author-supplied staff length"),
+              diameter: authoredLimit("m", "Author-supplied staff diameter"),
+              mass: authoredLimit("kg", "Author-supplied staff mass"),
             },
           },
           spear: {
             bands: POLEARM_BANDS.spear,
             limits: {
-              length: positiveLimit("m", "Author-supplied spear shaft length"),
-              diameter: positiveLimit(
+              length: authoredLimit("m", "Author-supplied spear shaft length"),
+              diameter: authoredLimit(
                 "m",
                 "Author-supplied spear shaft diameter",
               ),
             },
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "met1989" : undefined),
+                value: params.model,
                 options: {
                   met1989: { figures: heads.met1989 },
                   walesIron: { figures: heads.walesIron },
@@ -85,7 +70,7 @@ export function createPolearmArchetype(
                 unit: "m",
                 source: "Author-supplied lance head length",
               },
-              headWidth: positiveLimit("m", "Author-supplied lance head width"),
+              headWidth: authoredLimit("m", "Author-supplied lance head width"),
               headMass: {
                 minimum: 0,
                 maximum: "mass",
@@ -94,7 +79,7 @@ export function createPolearmArchetype(
                 unit: "kg",
                 source: "Author-supplied lance head mass",
               },
-              diameter: positiveLimit(
+              diameter: authoredLimit(
                 "m",
                 "Author-supplied lance shaft diameter",
               ),

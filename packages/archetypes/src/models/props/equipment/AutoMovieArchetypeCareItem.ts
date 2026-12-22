@@ -104,8 +104,7 @@ export namespace AutoMovieArchetypeCareItem {
   export type Model = GroomingPropDrawModel;
 
   /**
-   * Tube diameters and whole razor measurements, with the default record first
-   * for each kind.
+   * Tube diameters and whole razor measurements of each kind.
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IGroomingPropDrawKindModels[K], Figures>>;

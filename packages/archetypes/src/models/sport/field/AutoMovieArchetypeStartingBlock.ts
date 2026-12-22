@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeStartingBlock {
   export type Model = "PBS-01" | "PBS15-02-W";
 
   /**
-   * Each block's figures, metres and kilograms, the default first: the steel
+   * Each block's figures, metres and kilograms: the steel
    * PBS-01 "with an 85 x 7.5 cm centre bar and 19 x 11.5 cm footplates, 7.7 kg"
    * (https://www.athleticsdirect.co.uk/product/polanik-competition-steel-starting-blocks);
    * the aluminium PBS15-02-W "with a 90.8 x 8 cm bar and 24.5 x 13 cm plates,

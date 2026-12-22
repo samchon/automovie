@@ -19,9 +19,8 @@ export namespace AutoMovieArchetypeHingedCabinet {
    *
    * @param params Cabinet kind, optional scene ID, fixed dimensions and
    *   optional hinge or body-size choice. Defaults to ID `storage`.
-   * @param seed Numeric seed for free dimensions and the model choice. Omit it
-   *   for band midpoints, a 95 degree wardrobe hinge or a 12 by 12 inch locker
-   *   body.
+   * @param seed Numeric seed for free dimensions and the model choice.
+   *   Without it a dimension or model left free is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -119,7 +118,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
     kind: "wardrobe";
 
     /**
-     * Selects the two doors' shared travel. Defaults to the 95 degree hinge
+     * Selects the two doors' shared travel. Required for a wardrobe
      * without a seed.
      */
     model?: Hinge;
@@ -135,8 +134,8 @@ export namespace AutoMovieArchetypeHingedCabinet {
     kind: "locker";
 
     /**
-     * Selects body width by depth in inches. Defaults to the 12 by 12 inch body
-     * without a seed.
+     * Selects body width by depth in inches. Required for a locker without a
+     * seed.
      */
     model?: LockerSize;
   }

@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeCanoe {
    *
    * @param params Optional subject ID, seat height in metres, hull and layup.
    * @param seed Chooses omitted catalogue entries and draws omitted dimensions.
-   *   Omit it to use the first available entries and band midpoints.
+   *   Without a seed, an entry or dimension left free is refused.
    * @returns The canoe and its authored contacts, or the independent findings.
    */
   export function create(
@@ -57,11 +57,10 @@ export namespace AutoMovieArchetypeCanoe {
     AutoMovieArchetypeBoat.IParams,
     "location" | "id" | "seatHeight"
   > {
-    /** Catalogue hull. Defaults to the first hull when no seed is given. */
+    /** Catalogue hull, required without a seed. */
     model?: Model;
     /**
-     * Layup available on the selected hull, defaulting to its first when
-     * unseeded.
+     * Layup available on the selected hull, required without a seed.
      */
     layup?: AutoMovieArchetypeBoat.Layup;
   }

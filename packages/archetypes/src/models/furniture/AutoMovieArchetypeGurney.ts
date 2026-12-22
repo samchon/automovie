@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeGurney {
    *
    * @param params Optional ID and fixed values in the stretcher bands. The ID
    *   defaults to `bed`.
-   * @param seed Numeric seed for omitted dimensions. Without it the litter is
-   *   0.6955 metres and the mattress top is 0.8355 metres high.
+   * @param seed Numeric seed for omitted dimensions. Without it an omitted
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

@@ -127,7 +127,7 @@ export namespace AutoMovieArchetypeClub {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models whole, the default first: the bats' length and weight in
+   * Each kind's models whole: the bats' length and weight in
    * Nathan, Smith and Russell, Studies of the Torpedo Bat, ISEA 2026, Table 1
    * (https://baseball.physics.illinois.edu/ISEA2026-Torpedo-v7.pdf), and the
    * batons' lengths (https://www.defense-technology.com/?p=2138).

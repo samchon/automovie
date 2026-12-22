@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeCrib {
    *
    * @param params Optional ID and fixed crib dimensions within their bands. The
    *   ID defaults to `bed`.
-   * @param seed Numeric seed for omitted settings. Without it the interior is
-   *   28 by 52.375 inches and the mattress top is 0.381 metres high.
+   * @param seed Numeric seed for omitted settings. Without it an omitted
+   *   setting is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

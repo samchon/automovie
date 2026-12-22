@@ -66,7 +66,7 @@ export function drawSmoking(
     bands: SMOKING_PROP_DRAW_BANDS.lighter,
     choices: {
       model: {
-        value: params.model ?? (seed === undefined ? "J26" : undefined),
+        value: params.model,
         options: Object.fromEntries(
           Object.entries<SmokingPropDrawFigures>(
             SMOKING_PROP_DRAW_MODELS.lighter ?? {},

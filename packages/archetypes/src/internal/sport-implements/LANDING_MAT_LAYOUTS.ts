@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /**
- * The figures each landing mat layout fixes, by kind, the default first: the
+ * The figures each landing mat layout fixes, by kind: the
  * pole vault's landing area "6 m by 6 m by 0.8 m behind the box, 8 m with the
  * front pads".
  */

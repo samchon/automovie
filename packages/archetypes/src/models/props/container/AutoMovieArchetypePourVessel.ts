@@ -20,7 +20,8 @@ export namespace AutoMovieArchetypePourVessel {
    * separately.
    *
    * @param params Vessel kind, scene id and any fixed dimensions.
-   * @param seed Draws remaining dimensions. Omit it to use the band midpoints.
+   * @param seed Draws the remaining dimensions. Without a seed a free dimension
+   *   is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

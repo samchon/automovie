@@ -1,26 +1,12 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SHIELD_MODELS } from "./SHIELD_MODELS";
 import { SHIELD_UNITS } from "./SHIELD_UNITS";
 import { declareShield } from "./declareShield";
 
 type Dimension = AutoMovieArchetypeShield.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a catalogued buckler, a round shield or a strapped one. */
 export function createShieldArchetype(
@@ -43,8 +29,7 @@ export function createShieldArchetype(
           buckler: {
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "a315" : undefined),
+                value: params.model,
                 options: {
                   a315: { figures: bucklers.a315 },
                   a316: { figures: bucklers.a316 },
@@ -54,20 +39,20 @@ export function createShieldArchetype(
           },
           round: {
             limits: {
-              diameter: positiveLimit(
+              diameter: authoredLimit(
                 "m",
                 "Author-supplied round shield diameter",
               ),
-              mass: positiveLimit("kg", "Author-supplied round shield mass"),
+              mass: authoredLimit("kg", "Author-supplied round shield mass"),
             },
           },
           strapped: {
             limits: {
-              diameter: positiveLimit(
+              diameter: authoredLimit(
                 "m",
                 "Author-supplied strapped shield diameter",
               ),
-              mass: positiveLimit("kg", "Author-supplied strapped shield mass"),
+              mass: authoredLimit("kg", "Author-supplied strapped shield mass"),
             },
           },
         },

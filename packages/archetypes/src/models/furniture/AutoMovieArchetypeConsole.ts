@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeConsole {
    *
    * @param params Optional size, scene ID, work surface height and mass. The ID
    *   defaults to `console`.
-   * @param seed Numeric seed for omitted options. Without it the width is 48
-   *   inches and the top is 0.73104375 metres high.
+   * @param seed Numeric seed for omitted options. Without it an omitted
+   *   option is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -51,8 +51,7 @@ export namespace AutoMovieArchetypeConsole {
   export type Size = "48in" | "60in" | "72in";
 
   /**
-   * Converts the 48, 60 and 72 inch options to widths in metres. The 48 inch
-   * model is the first entry.
+   * Converts the 48, 60 and 72 inch options to widths in metres.
    */
   export const SIZES: Readonly<
     Record<Size, Readonly<Partial<Record<Dimension, number>>>>
@@ -68,7 +67,7 @@ export namespace AutoMovieArchetypeConsole {
     /** Empty control console mass, kilograms. */
     mass: number;
 
-    /** Catalogue width choice. Defaults to `48in` without a seed. */
+    /** Catalogue width choice, required without a seed. */
     size?: Size;
 
     /** Scene object ID, defaulting to `console`. */

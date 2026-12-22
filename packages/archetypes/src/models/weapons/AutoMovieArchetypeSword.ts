@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeSword {
    * @param params The kind, the model where the kind has read models, and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model left free and draws every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypeSword {
     id?: string;
   }
 
-  /** Each kind's read models whole, the default first. */
+  /** Each kind's read models whole. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<
       Record<

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
- * Each frame's pistols whole, the default first, each from its own maker's
+ * Each frame's pistols whole, each from its own maker's
  * table:
  *
  * - G17 Gen5: 202 mm long, 139 mm high with magazine, slide 25.5 mm wide, trigger

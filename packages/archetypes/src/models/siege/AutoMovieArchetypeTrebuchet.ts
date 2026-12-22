@@ -19,8 +19,8 @@ export namespace AutoMovieArchetypeTrebuchet {
    * arm level toward `+Z`.
    *
    * @param params The model's id and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, the middle of each band.
+   * @param seed The seed that draws every dimension left free inside its band.
+   *   Without a seed a free dimension is refused.
    * @returns The model, or every finding about the parameters.
    */
   export function create(

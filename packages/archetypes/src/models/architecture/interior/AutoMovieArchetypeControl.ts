@@ -35,8 +35,8 @@ export namespace AutoMovieArchetypeControl {
    *
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
-   *   every dimension left free inside its band; absent, the first lever and
-   *   the middle of each band.
+   *   every dimension left free inside its band. Without a seed, a model or
+   *   dimension left free is refused.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeControl {
     | "mass";
 
   /**
-   * Each lever's figures, the default first, by its length l1 in millimetres:
+   * Each lever's figures, by its length l1 in millimetres:
    * Elesa+Ganter DIN 6337 ball levers, type L, l1 63, 80, 100, 125 and 160 mm
    * with DIN 319 ball knobs d5 20, 20, 25, 32 and 40 mm, arms d6 8, 9, 11, 15
    * and 18 mm, hubs d3 16, 20, 25, 32 and 40 mm across and b 12, 14.5, 18.5, 24

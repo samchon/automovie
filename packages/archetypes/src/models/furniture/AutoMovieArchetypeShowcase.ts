@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeShowcase {
    * the body length and mass together.
    *
    * @param params Optional catalogue model and scene object ID.
-   * @param seed Numeric seed for an omitted model. Without either choice the 48
-   *   inch `PW/SC482` model is selected.
+   * @param seed Numeric seed for an omitted model. Without it an omitted model
+   *   is refused.
    * @returns The case with its upper `top` surface and customer-side `edge`,
    *   or a finding for an unavailable catalogue model.
    */
@@ -50,8 +50,7 @@ export namespace AutoMovieArchetypeShowcase {
 
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch
-   * model weighs 170 pounds and the 70 inch model weighs 190 pounds. The 48
-   * inch entry is the seedless default.
+   * model weighs 170 pounds and the 70 inch model weighs 190 pounds.
    *
    * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
    */
@@ -74,8 +73,7 @@ export namespace AutoMovieArchetypeShowcase {
     readonly location: IAutoMovieCompilerLocation;
 
     /**
-     * Selects either recorded size and mass pair. Defaults to the 48 inch model
-     * without a seed.
+     * Selects either recorded size and mass pair. Required without a seed.
      */
     model?: Model;
 

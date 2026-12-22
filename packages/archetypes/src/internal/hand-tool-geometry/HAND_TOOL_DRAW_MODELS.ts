@@ -3,8 +3,7 @@ import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
 
 /**
- * Whole table-knife records. The first row provides the seedless Eichenlaub
- * option. Both record dimensions with each knife's own mass.
+ * Whole table-knife records. Both record dimensions with each knife's own mass.
  *
  * @see https://www.scharferladen.de/en/eichenlaub-series-altdeutsch-table-knife-houndwood
  * @see https://www.johnlewis.com/robert-welch-malvern-stainless-steel-table-knife-12cm/p707599

@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   export type Model = "medievalExtreme" | "gladney";
 
   /**
-   * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base
+   * The stands whole: Medieval Extreme's 66 x 23 cm base
    * (3 cm high) and 84 cm tall
    * (https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/),
    * Gladney's 69.5 x 22 x 66 cm (base thickness not published)

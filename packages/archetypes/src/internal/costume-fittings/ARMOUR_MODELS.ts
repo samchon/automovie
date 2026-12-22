@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 import { armourRecordDimensions } from "./armourRecordDimensions";
 
 /**
- * Each kind's read pieces whole, the default first, as the Metropolitan
+ * Each kind's read pieces whole, as the Metropolitan
  * Museum's records give them (H, W, D, Wt.;
  * https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}):
  *

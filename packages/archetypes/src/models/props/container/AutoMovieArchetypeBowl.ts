@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeBowl {
    *
    * @param params Optional scene ID and a complete bowl catalogue model. The
    *   default ID is `vessel`.
-   * @param seed Numeric seed for an omitted model. Omit it for `ikea365`, 0.16
-   *   metres across and 0.07 metres high, with a provisional packed mass.
+   * @param seed Numeric seed for an omitted model. Without it an omitted model
+   *   is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

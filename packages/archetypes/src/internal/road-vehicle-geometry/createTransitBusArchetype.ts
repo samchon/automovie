@@ -121,12 +121,7 @@ export function createTransitBusArchetype(
       family: "transitBus",
       units: { aisleWidth: "m" },
       seed,
-      fixed:
-        params.aisleWidth !== undefined
-          ? { aisleWidth: params.aisleWidth }
-          : seed === undefined
-            ? { aisleWidth: 0.59 }
-            : {},
+      fixed: { aisleWidth: params.aisleWidth },
       bands: { aisleWidth: TRANSIT_BUS_AISLE_BAND },
     },
     parts: [

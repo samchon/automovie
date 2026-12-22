@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeHighChair {
    *
    * @param params Optional object ID and finite dimensions inside their bands.
    *   The ID defaults to `highChair`.
-   * @param seed Numeric seed for omitted dimensions. Without it, the mass
-   *   defaults to 3.25 kilograms.
+   * @param seed Numeric seed for omitted dimensions. Without it an omitted
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

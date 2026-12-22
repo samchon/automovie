@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
 
 /**
- * Each Polanik block's figures, metres and kilograms, the default first: the
+ * Each Polanik block's figures, metres and kilograms: the
  * steel PBS-01 "with an 85 x 7.5 cm centre bar and 19 x 11.5 cm footplates,
  * 7.7 kg"
  * (https://www.athleticsdirect.co.uk/product/polanik-competition-steel-starting-blocks);

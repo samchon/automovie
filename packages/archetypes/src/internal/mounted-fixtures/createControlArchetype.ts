@@ -28,7 +28,7 @@ export function createControlArchetype(
           lever: {
             choices: {
               lever: {
-                value: params.lever ?? (seed === undefined ? "63" : undefined),
+                value: params.lever,
                 options: Object.fromEntries(
                   Object.entries(CONTROL_LEVERS).map(([lever, figures]) => [
                     lever,

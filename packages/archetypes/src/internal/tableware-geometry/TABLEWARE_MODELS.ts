@@ -2,8 +2,7 @@ import type { AutoMovieArchetypeTableware } from "../../models/props/household/A
 
 /**
  * Whole round-plate and platter measurements. Each row keeps one model's
- * dimensions with its recorded mass. The first entry by shape is the seedless
- * default. IKEA masses use the recorded packed weights.
+ * dimensions with its recorded mass. IKEA masses use the recorded packed weights.
  *
  * @see https://www.ikea.com/gb/en/p/ikea-365-side-plate-white-90621364/
  * @see https://www.ikea.com/gb/en/p/ikea-365-plate-white-70258949

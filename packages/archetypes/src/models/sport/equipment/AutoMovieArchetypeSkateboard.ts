@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeSkateboard {
   export type Model = "7.75x31.75" | "8.5x33.5";
 
   /**
-   * Each deck's width, length and wheelbase, metres, the default first: Powell
+   * Each deck's width, length and wheelbase, metres: Powell
    * Peralta's 7.75 x 31.75 in with a 14 in wheelbase and 8.5 x 33.5 in with a
    * 15 in wheelbase
    * (https://powell-peralta.com/powell-peralta-kilian-martin-wolf-4-skateboard-deck-7-75-x-31-75,

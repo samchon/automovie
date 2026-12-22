@@ -29,7 +29,7 @@ export function createShowcaseArchetype(
       seed,
       choices: {
         model: {
-          value: params.model ?? (seed === undefined ? "PW/SC482" : undefined),
+          value: params.model,
           options: {
             "PW/SC482": { figures: SHOWCASE_MODELS["PW/SC482"] },
             "PW/SC702": { figures: SHOWCASE_MODELS["PW/SC702"] },

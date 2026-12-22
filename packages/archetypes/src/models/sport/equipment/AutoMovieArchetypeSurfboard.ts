@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeSurfboard {
   > = SURFBOARD_UNITS;
 
   /**
-   * Each board's figures, metres, the default first: Lost Driver 2.0 size
+   * Each board's figures, metres: Lost Driver 2.0 size
    * chart, 5'10 x 18.75 x 2.36 in, 6'0 x 19.18 x 2.40 in, 6'2 x 19.50 x 2.50 in
    * (https://lostsurfboards.com/surfboards/driver/).
    */

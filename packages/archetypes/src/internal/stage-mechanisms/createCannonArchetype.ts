@@ -2,10 +2,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { declareFieldGun } from "../firearm-geometry/declareFieldGun";
 import { declareMortar } from "../firearm-geometry/declareMortar";
 import { declareNavalGun } from "../firearm-geometry/declareNavalGun";
@@ -15,18 +15,6 @@ import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /**
  * Declare a field gun, a naval gun, a mortar or a swivel gun. A mortar is one
@@ -65,28 +53,27 @@ export function createCannonArchetype(
           fieldGun: {
             bands: CANNON_BANDS.fieldGun,
             limits: {
-              recoil: positiveLimit("m", "Author-supplied field gun recoil run"),
+              recoil: authoredLimit("m", "Author-supplied field gun recoil run"),
             },
           },
           navalGun: {
             bands: CANNON_BANDS.navalGun,
             limits: {
-              frontWheelDiameter: positiveLimit(
+              frontWheelDiameter: authoredLimit(
                 "m",
                 "Author-supplied naval carriage fore truck diameter",
               ),
-              wheelDiameter: positiveLimit(
+              wheelDiameter: authoredLimit(
                 "m",
                 "Author-supplied naval carriage hind truck diameter",
               ),
-              recoil: positiveLimit("m", "Author-supplied naval gun recoil run"),
+              recoil: authoredLimit("m", "Author-supplied naval gun recoil run"),
             },
           },
           mortar: {
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "siege10" : undefined),
+                value: params.model,
                 options: {
                   siege10: { figures: siege10 },
                   coehorn24: { figures: coehorn24 },
@@ -97,8 +84,8 @@ export function createCannonArchetype(
           swivelGun: {
             bands: CANNON_BANDS.swivelGun,
             limits: {
-              length: positiveLimit("m", "Author-supplied swivel gun tube length"),
-              mass: positiveLimit("kg", "Author-supplied swivel gun mass"),
+              length: authoredLimit("m", "Author-supplied swivel gun tube length"),
+              mass: authoredLimit("kg", "Author-supplied swivel gun mass"),
             },
           },
         },

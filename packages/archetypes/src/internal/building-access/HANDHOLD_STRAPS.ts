@@ -3,7 +3,7 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 
 /**
- * The straps read, metres and kilograms, the default first, each with its
+ * The straps read, metres and kilograms, each with its
  * length and its mass with one of its clamping pieces: HAPPICH Halteschlaufen /
  * Straps catalogue (02/2018): straps 625 mm long for mounting without a rotary
  * catch lock (p. 76) and 673 mm with one (p. 78), each +/-4 mm, weighing 100,

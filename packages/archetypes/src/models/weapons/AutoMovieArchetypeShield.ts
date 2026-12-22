@@ -29,8 +29,8 @@ export namespace AutoMovieArchetypeShield {
    * @param params The kind, a buckler's model and any dimension the author
    *   fixes.
    * @param seed The seed that picks the model left free and draws every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -130,7 +130,7 @@ export namespace AutoMovieArchetypeShield {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models whole, the default first: A315, about 17.5 in and 3 lb 7
+   * Each kind's models whole: A315, about 17.5 in and 3 lb 7
    * oz, and A316, 20.75 in and 3 lb 13 oz (K. Reeves, A Survey of Bucklers at
    * the Wallace Collection,
    * https://nachtanz.org/kjr/a-survey-of-bucklers-wallace-museum.html); a round

@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeTable {
   export type Size = IKindSizes[Kind];
 
   /**
-   * Each kind's listed sizes, the default first, each with the dimension it
+   * Each kind's listed sizes, each with the dimension it
    * fixes, metres; a kind not listed has none.
    */
   export const SIZES: Readonly<{

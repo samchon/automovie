@@ -145,7 +145,7 @@ function drawBag(
     > = {};
     if (models !== undefined) {
       choices.model = {
-        value: params.model ?? (seed === undefined ? "lufthansa" : undefined),
+        value: params.model,
         options: Object.fromEntries(
           Object.entries(models).map(([model, figures]) => [
             model,
@@ -158,7 +158,7 @@ function drawBag(
     }
     if (pulls !== undefined) {
       choices.pull = {
-        value: params.pull ?? (seed === undefined ? "pull100" : undefined),
+        value: params.pull,
         options: Object.fromEntries(
           Object.entries(pulls).map(([pull, figures]) => [pull, { figures }]),
         ),

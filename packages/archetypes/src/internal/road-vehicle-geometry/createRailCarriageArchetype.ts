@@ -118,12 +118,7 @@ export function createRailCarriageArchetype(
       family: "railCarriage",
       units: RAIL_CARRIAGE_UNITS,
       seed,
-      fixed:
-        params.seatHeight !== undefined
-          ? { seatHeight: params.seatHeight }
-          : seed === undefined
-            ? { seatHeight: 0.45 }
-            : {},
+      fixed: { seatHeight: params.seatHeight },
       bands: RAIL_CARRIAGE_BANDS,
     },
     parts: [

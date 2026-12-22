@@ -46,8 +46,7 @@ export function createBoatArchetype(
   const canoes: [string, IAutoMovieModelOption<Dimension>][] = Object.entries(
     BOAT_MODELS.canoe,
   ).map(([hull, { layups, ...figures }]) => {
-    const layupEntries = Object.entries(layups);
-    const options = layupEntries.map(([layup, mass]) => [
+    const options = Object.entries(layups).map(([layup, mass]) => [
       layup,
       { figures: { mass } },
     ]);
@@ -58,9 +57,7 @@ export function createBoatArchetype(
         fixed: measurements[hull as Model],
         choices: {
           layup: {
-            value:
-              params.layup ??
-              (seed === undefined ? layupEntries[0]?.[0] : undefined),
+            value: params.layup,
             options: Object.fromEntries(options),
           },
         },
@@ -86,9 +83,7 @@ export function createBoatArchetype(
             bands: BOAT_BANDS.rowboat,
             choices: {
               model: {
-                value:
-                  params.model ??
-                  (seed === undefined ? "thamesSkiff" : undefined),
+                value: params.model,
                 options: Object.fromEntries(rowboats),
               },
               ...unlaid,
@@ -98,9 +93,7 @@ export function createBoatArchetype(
             bands: BOAT_BANDS.canoe,
             choices: {
               model: {
-                value:
-                  params.model ??
-                  (seed === undefined ? "prospector16" : undefined),
+                value: params.model,
                 options: Object.fromEntries(canoes),
               },
             },

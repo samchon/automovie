@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeBunkBed {
    *
    * @param params Optional ID and fixed dimensions from the bunk bands. The ID
    *   defaults to `bed`.
-   * @param seed Numeric seed for omitted settings. Without it the lower and
-   *   upper mattress tops are 0.345 and 1.255 metres above the floor.
+   * @param seed Numeric seed for omitted settings. Without it an omitted
+   *   setting is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

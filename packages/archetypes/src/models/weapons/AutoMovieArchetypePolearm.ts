@@ -30,8 +30,8 @@ export namespace AutoMovieArchetypePolearm {
    *
    * @param params The kind, a spear's head and any dimension the author fixes.
    * @param seed The seed that picks the head left free and draws every
-   *   dimension left free inside its band; absent, the first head and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a head or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypePolearm {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's heads whole, the default first, each as its record states it:
+   * Each kind's heads whole, each as its record states it:
    *
    * - Met 1989.220, European ca. 800-1000: L. 54 cm, W. 4.8 cm, 444 g
    *   (https://collectionapi.metmuseum.org/public/collection/v1/objects/24939).

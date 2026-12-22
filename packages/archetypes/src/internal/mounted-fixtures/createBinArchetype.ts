@@ -10,13 +10,6 @@ import { declareBin } from "./declareBin";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
 
-const DEFAULT_MODEL: Readonly<
-  Record<AutoMovieArchetypeBin.Kind, AutoMovieArchetypeBin.Model>
-> = {
-  wheelieBin: "240L",
-  dumpster: "2yd",
-};
-
 /** Declare a two-wheeled bin or a front-load dumpster. */
 export function createBinArchetype(
   params: AutoMovieArchetypeBin.IParams,
@@ -27,8 +20,7 @@ export function createBinArchetype(
   ): IAutoMovieModelOption<Dimension> => ({
     choices: {
       model: {
-        value:
-          params.model ?? (seed === undefined ? DEFAULT_MODEL[kind] : undefined),
+        value: params.model,
         options: Object.fromEntries(
           Object.entries(BIN_MODELS[kind]).map(([model, figures]) => [
             model,

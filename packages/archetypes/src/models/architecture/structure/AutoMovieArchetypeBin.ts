@@ -29,8 +29,8 @@ export namespace AutoMovieArchetypeBin {
    * (`AutoMovieArchetypeFriction`).
    *
    * @param params The kind, and the model if the author fixes it.
-   * @param seed The seed that draws the model when it is not given; absent, the
-   *   kind's first.
+   * @param seed The seed that draws the model when it is not given. Without a
+   *   seed, an omitted model is refused.
    * @returns The container or a finding for a kind or catalogue model.
    */
   export function create(
@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeBin {
     Record<Dimension, AutoMovieModelUnit>
   > = BIN_UNITS;
 
-  /** Each kind's models with their figures, its default first. */
+  /** Each kind's models with their figures. */
   export const MODELS: Readonly<
     Record<
       Kind,

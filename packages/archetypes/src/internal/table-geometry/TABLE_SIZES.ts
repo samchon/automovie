@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 
 /**
- * Each kind's listed sizes, the default first, each with the dimension it
+ * Each kind's listed sizes, each with the dimension it
  * fixes, metres; a kind not listed has none.
  */
 export const TABLE_SIZES: Readonly<{

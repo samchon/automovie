@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeGoal {
   export type Net = IKindNets[Kind];
 
   /**
-   * The figures each class fixes, by kind, the default first: a volleyball
+   * The figures each class fixes, by kind: a volleyball
    * net's top, FIVB Official Volleyball Rules 2025-2028, 2.1.1, "2.43 m for men
    * and 2.24 m for women"
    * (https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf).

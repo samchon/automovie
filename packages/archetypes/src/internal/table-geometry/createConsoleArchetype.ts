@@ -67,7 +67,7 @@ export function createConsoleArchetype(
       limits: { mass: MASS_LIMIT },
       choices: {
         size: {
-          value: params.size ?? (seed === undefined ? "48in" : undefined),
+          value: params.size,
           options: {
             "48in": { figures: CONSOLE_SIZES["48in"] },
             "60in": { figures: CONSOLE_SIZES["60in"] },

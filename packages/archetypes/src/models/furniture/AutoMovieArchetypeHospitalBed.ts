@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeHospitalBed {
    *
    * @param params Optional ID and fixed dimensions in the hospital bed bands.
    *   The ID defaults to `bed`.
-   * @param seed Numeric seed for omitted dimensions. Without it the patient
-   *   surface is 0.7025 metres above the floor.
+   * @param seed Numeric seed for omitted dimensions. Without it an omitted
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

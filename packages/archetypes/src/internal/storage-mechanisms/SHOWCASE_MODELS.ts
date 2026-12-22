@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovi
 /**
  * Recorded Econoco Full Vision length and mass pairs in SI units.
  * The 48 inch model weighs 170 pounds and the 70 inch model weighs
- * 190 pounds. The 48 inch entry is the seedless default.
+ * 190 pounds.
  *
  * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
  */

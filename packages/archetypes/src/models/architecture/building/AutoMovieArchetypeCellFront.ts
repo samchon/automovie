@@ -28,7 +28,8 @@ export namespace AutoMovieArchetypeCellFront {
    * `-X`, each a bar along `+Y` a hand grips through the gaps.
    *
    * @param params The cell's width and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Draws each dimension left free inside its band. Without a seed
+   *   a free dimension is refused.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(

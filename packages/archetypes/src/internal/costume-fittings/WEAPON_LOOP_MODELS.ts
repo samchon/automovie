@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /**
- * Each kind's rings whole, the default first, by their opening inside:
+ * Each kind's rings whole, by their opening inside:
  * Safariland 692S 35 mm
  * (https://varusteleka.com/en-us/products/safariland-model-692s-baton-ring-unissued),
  * Rothco 1.5 in

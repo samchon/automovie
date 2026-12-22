@@ -29,8 +29,8 @@ export namespace AutoMovieArchetypeBoard {
    *
    * @param params The kind, its size and any dimension the author fixes.
    * @param seed The seed that draws the size when it is not given and every
-   *   dimension left free inside its band; absent, the kind's first size and
-   *   the middle of each band.
+   *   dimension left free inside its band. Without a seed, a size or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -113,8 +113,7 @@ export namespace AutoMovieArchetypeBoard {
   export type Size = IKindSizes[Kind];
 
   /**
-   * Each kind's standard sizes with the height and width each gives, metres,
-   * its default first.
+   * Each kind's standard sizes with the height and width each gives, metres.
    */
   export const SIZES: Readonly<{
     [K in Kind]: Readonly<

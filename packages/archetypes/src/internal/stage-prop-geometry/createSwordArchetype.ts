@@ -4,23 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import { SWORD_UNITS } from "./SWORD_UNITS";
 import { declareSword } from "./declareSword";
 
 type Dimension = AutoMovieArchetypeSword.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 const balanceLimit = (source: string): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
@@ -49,16 +38,16 @@ export function createSwordArchetype(
   const geometryLimits = (
     kind: string,
   ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
-    bladeLength: positiveLimit("m", `Author-supplied ${kind} blade length`),
-    bladeWidth: positiveLimit("m", `Author-supplied ${kind} blade width`),
-    hiltLength: positiveLimit("m", `Author-supplied ${kind} hilt length`),
+    bladeLength: authoredLimit("m", `Author-supplied ${kind} blade length`),
+    bladeWidth: authoredLimit("m", `Author-supplied ${kind} blade width`),
+    hiltLength: authoredLimit("m", `Author-supplied ${kind} hilt length`),
     balance: balanceLimit(`Author-supplied ${kind} point of balance`),
   });
   const unmodeledLimits = (
     kind: string,
   ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
     ...geometryLimits(kind),
-    mass: positiveLimit("kg", `Author-supplied ${kind} mass`),
+    mass: authoredLimit("kg", `Author-supplied ${kind} mass`),
   });
 
   return declareSword(params, {
@@ -73,8 +62,7 @@ export function createSwordArchetype(
           longsword: {
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "crecy" : undefined),
+                value: params.model,
                 options: {
                   crecy: { figures: longsword!.crecy },
                   regent: { figures: longsword!.regent },
@@ -85,8 +73,7 @@ export function createSwordArchetype(
           armingSword: {
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "knight" : undefined),
+                value: params.model,
                 options: {
                   knight: { figures: armingSword!.knight },
                   poitiers: { figures: armingSword!.poitiers },
@@ -98,8 +85,7 @@ export function createSwordArchetype(
             limits: geometryLimits("sabre"),
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "officer" : undefined),
+                value: params.model,
                 options: {
                   officer: { figures: sabre!.officer },
                   trooper: { figures: sabre!.trooper },

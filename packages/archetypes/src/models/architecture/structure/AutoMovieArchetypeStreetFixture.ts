@@ -136,8 +136,7 @@ export namespace AutoMovieArchetypeStreetFixture {
    */
   export type Model = IKindModels[Kind];
   /**
-   * The models of each kind that has more than one, with the figures each fixes,
-   * its default first.
+   * The models of each kind that has more than one, with the figures each fixes.
    */
   export const MODELS: Readonly<{
     [K in Exclude<Kind, "hydrant" | "lampPost">]: Readonly<

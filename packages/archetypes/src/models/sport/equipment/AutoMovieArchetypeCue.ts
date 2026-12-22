@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeCue {
   export type Butt = "standard" | "skinny" | "average";
 
   /**
-   * Each butt's diameter, metres, the default first: Viking's "standard butt
+   * Each butt's diameter, metres: Viking's "standard butt
    * diameter on all Viking cues measures a highly versatile and
    * industry-standard 1.25"" (https://vikingcue.com/custom-materials-1), its
    * "SKINNY" option "about 1.205"" and the "Average Standard Size of 1.295""
@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeCue {
   export type Shaft = "11.5mm" | "12mm" | "12.5mm" | "13mm";
 
   /**
-   * Each shaft's tip diameter, metres, the default first: McDermott's shaft
+   * Each shaft's tip diameter, metres: McDermott's shaft
    * overview's 11.5, 12, 12.5 and 13 mm
    * (https://mcdermottcue.com/mcdermott_shaft_overview.php), each within WPA
    * Recommended Equipment Specifications 17's 14 mm at most

@@ -258,7 +258,7 @@ export namespace AutoMovieArchetypeBow {
     | "lb60";
 
   /**
-   * Each kind's models whole, the default first: the longbow approximations'
+   * Each kind's models whole: the longbow approximations'
    * mass and draw at 30 in (Aston and Spencer, pp. 25-26, 29), the recurves'
    * bow lengths (Hoyt, p. 5) and the horse bows' length and mass (Bogentandler,
    * the makers' figures); a bow length is taken as nock to nock.

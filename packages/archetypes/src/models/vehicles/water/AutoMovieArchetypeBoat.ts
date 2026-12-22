@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeBoat {
    * @param params Source location, saved boat kind, scene ID, and the
    *   applicable catalogue choices and fixed dimensions. A `launch` uses its
    *   dedicated hull.
-   * @param seed Chooses omitted catalogue values and draws dimensions. Omit it
-   *   to use the first available entries.
+   * @param seed Chooses omitted catalogue values and draws dimensions.
+   *   Without a seed, a value left free is refused.
    * @returns The boat model declaration including its running gear.
    */
   export function create(

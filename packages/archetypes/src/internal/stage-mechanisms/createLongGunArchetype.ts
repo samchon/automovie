@@ -1,10 +1,10 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
@@ -21,18 +21,6 @@ type Quantity =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /**
  * Declare a carbine, a pump shotgun, a musket, a bolt-action rifle or a lever
@@ -72,19 +60,18 @@ export function createLongGunArchetype(
           carbine: {
             bands: LONG_GUN_BANDS.carbine,
             limits: {
-              lengthOfPull: positiveLimit(
+              lengthOfPull: authoredLimit(
                 "m",
                 "Author-supplied carbine length of pull",
               ),
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied carbine sight height",
               ),
             },
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "r0977hb" : undefined),
+                value: params.model,
                 options: {
                   r0977hb: { figures: carbine.r0977hb },
                   r0979: { figures: carbine.r0979 },
@@ -96,31 +83,30 @@ export function createLongGunArchetype(
           shotgun: {
             bands: LONG_GUN_BANDS.shotgun,
             limits: {
-              travel: positiveLimit("m", "Author-supplied shotgun pump stroke"),
-              sightHeight: positiveLimit(
+              travel: authoredLimit("m", "Author-supplied shotgun pump stroke"),
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied shotgun sight height",
               ),
-              mass: positiveLimit("kg", "Author-supplied shotgun mass"),
+              mass: authoredLimit("kg", "Author-supplied shotgun mass"),
             },
           },
           musket: {
             limits: {
-              lengthOfPull: positiveLimit(
+              lengthOfPull: authoredLimit(
                 "m",
                 "Author-supplied musket length of pull",
               ),
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied musket sight height",
               ),
-              mass: positiveLimit("kg", "Author-supplied musket mass"),
-              ball: positiveLimit("m", "Author-supplied musket ball diameter"),
+              mass: authoredLimit("kg", "Author-supplied musket mass"),
+              ball: authoredLimit("m", "Author-supplied musket ball diameter"),
             },
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "shortLand" : undefined),
+                value: params.model,
                 options: {
                   shortLand: { figures: LONG_GUN_MODELS.musket!.shortLand },
                 },
@@ -130,21 +116,20 @@ export function createLongGunArchetype(
           rifle: {
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "m1903" : undefined),
+                value: params.model,
                 options: {
                   m1903: {
                     figures: rifle.m1903,
                     limits: {
-                      barrel: positiveLimit(
+                      barrel: authoredLimit(
                         "m",
                         "Author-supplied M1903 barrel length",
                       ),
-                      lengthOfPull: positiveLimit(
+                      lengthOfPull: authoredLimit(
                         "m",
                         "Author-supplied M1903 length of pull",
                       ),
-                      sightHeight: positiveLimit(
+                      sightHeight: authoredLimit(
                         "m",
                         "Author-supplied M1903 sight height",
                       ),
@@ -153,11 +138,11 @@ export function createLongGunArchetype(
                   kar98k: {
                     figures: rifle.kar98k,
                     limits: {
-                      lengthOfPull: positiveLimit(
+                      lengthOfPull: authoredLimit(
                         "m",
                         "Author-supplied Kar 98k length of pull",
                       ),
-                      sightHeight: positiveLimit(
+                      sightHeight: authoredLimit(
                         "m",
                         "Author-supplied Kar 98k sight height",
                       ),
@@ -170,7 +155,7 @@ export function createLongGunArchetype(
           leverAction: {
             bands: LONG_GUN_BANDS.leverAction,
             limits: {
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied lever-action sight height",
               ),

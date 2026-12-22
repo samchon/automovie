@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeUmbrella {
   export type Model = "classic" | "exec";
 
   /**
-   * Each model whole, the default first: closed length, open canopy and mass,
+   * Each model whole: closed length, open canopy and mass,
    * the Classic's 84 cm, 120 cm and 660 g and the Exec's 95.5 cm, 138 cm and
    * 910 g (BLUNT model comparison,
    * https://bluntumbrellas.com/pages/compare-model).

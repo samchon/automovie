@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 
 /**
- * Each kind's read objects whole, the default first:
+ * Each kind's read objects whole:
  *
  * - Arrows (Aston and Spencer, pp. 27-29): the Westminster Abbey arrow, 11 mm
  *   across at the shoulder and 50 g; AZ472/19, 62.5 g.

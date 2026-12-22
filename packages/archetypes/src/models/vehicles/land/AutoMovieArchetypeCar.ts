@@ -47,8 +47,8 @@ export namespace AutoMovieArchetypeCar {
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model and its tyre and draws every
-   *   dimension left free inside its band; absent, the first model and tyre,
-   *   and each dimension the middle of its band.
+   *   dimension left free inside its band. Without a seed, a model, tyre or
+   *   dimension left free is refused.
    * @returns A declaration including the steering and wheel references.
    */
   export function create(

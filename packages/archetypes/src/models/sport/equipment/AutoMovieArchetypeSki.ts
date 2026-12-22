@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeSki {
   /** LINE Blend's lengths. */
   export type Length = "163cm" | "169cm" | "175cm" | "180cm";
 
-  /** Each length LINE Blend lists, metres, the default first. */
+  /** Each length LINE Blend lists, metres. */
   export const LENGTHS: Readonly<
     Record<Length, Readonly<Partial<Record<Dimension, number>>>>
   > = SKI_LENGTHS;

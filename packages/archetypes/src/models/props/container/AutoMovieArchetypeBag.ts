@@ -34,8 +34,8 @@ export namespace AutoMovieArchetypeBag {
    *
    * @param params The kind, the load and any dimension the author fixes.
    * @param seed The seed that picks the model when none is given and draws
-   *   every dimension left free inside its band; absent, the first model and
-   *   the middle of each band.
+   *   every dimension left free inside its band. Without a seed, a model or
+   *   dimension left free is refused.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -282,7 +282,7 @@ export namespace AutoMovieArchetypeBag {
   export type Model = "lufthansa" | "iata";
 
   /**
-   * Each kind's models whole, the default first: a suitcase's height x width x
+   * Each kind's models whole: a suitcase's height x width x
    * depth, Lufthansa's carry-on limit 55 x 40 x 23 cm
    * (https://www.lufthansa.com/us/en/carry-on-baggage) and IATA's 56 x 45 x 25
    * cm guide
@@ -296,7 +296,7 @@ export namespace AutoMovieArchetypeBag {
   export type Pull = "pull100" | "pull110";
 
   /**
-   * Each kind's pull heights, the default first: 100 and 110 cm, tested in
+   * Each kind's pull heights: 100 and 110 cm, tested in
    * Industrial Health 45(6):756-765, 2007
    * (https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article).
    */

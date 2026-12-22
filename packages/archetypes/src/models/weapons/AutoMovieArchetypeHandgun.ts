@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeHandgun {
    * @param params The frame size, the model and a GLOCK's sights, whether it is
    *   loaded and any dimension the author fixes.
    * @param seed The seed that picks the model and the sights left free and
-   *   draws every dimension left free inside its band; absent, the first model,
-   *   the first sights and the middle of each band.
+   *   draws every dimension left free inside its band. Without a seed, a model,
+   *   sights or dimension left free is refused.
    * @returns The model, or every finding about the parameters.
    */
   export function create(
@@ -184,7 +184,7 @@ export namespace AutoMovieArchetypeHandgun {
   export type Sights = "polymer" | "steel" | "gns";
 
   /**
-   * Each frame's pistols whole, the default first, each from its own maker's
+   * Each frame's pistols whole, each from its own maker's
    * table:
    *
    * - G17 Gen5: 202 mm long, 139 mm high with magazine, slide 25.5 mm wide,

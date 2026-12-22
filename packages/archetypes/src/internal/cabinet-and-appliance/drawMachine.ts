@@ -42,9 +42,7 @@ export function drawMachine(
       entries.length > 0
         ? {
             model: {
-              value:
-                params.model ??
-                (seed === undefined ? entries[0]![0] : undefined),
+              value: params.model,
               options: Object.fromEntries(
                 entries.map(([model, figures]) => [model, { figures }]),
               ),

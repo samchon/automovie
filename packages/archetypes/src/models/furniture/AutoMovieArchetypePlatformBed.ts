@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypePlatformBed {
    *
    * @param params Single or double kind, optional ID and fixed dimensions in
    *   its bands. The ID defaults to `bed`.
-   * @param seed Numeric seed for omitted values. Without it the mattress top is
-   *   0.51 metres high.
+   * @param seed Numeric seed for omitted values. Without it an omitted value is
+   *   refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

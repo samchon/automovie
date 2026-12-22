@@ -83,7 +83,7 @@ export function createUmbrellaArchetype(
       },
       choices: {
         model: {
-          value: params.model ?? (seed === undefined ? "classic" : undefined),
+          value: params.model,
           options: {
             classic: {
               figures: open

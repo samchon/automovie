@@ -97,17 +97,17 @@ export const buildingTopicCaptures: Readonly<
     }),
   "transit-bus-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 100, column: 13 }, standingFittings: { straps: 6 }, fareReader: true }),
+      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 100, column: 13 }, aisleWidth: 0.59, standingFittings: { straps: 6 }, fareReader: true }),
       swung: {
-        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 102, column: 22 }, standingFittings: { straps: 6 }, fareReader: true }),
+        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 102, column: 22 }, aisleWidth: 0.59, standingFittings: { straps: 6 }, fareReader: true }),
         state: { strapPendulum1: [30], stopButton: [0.004] },
       },
     }),
   "rail-carriage-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 108, column: 13 }, standingFittings: { straps: 8 } }),
+      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 108, column: 13 }, seatHeight: 0.45, standingFittings: { straps: 8 } }),
       swung: {
-        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 110, column: 22 }, standingFittings: { straps: 8 } }),
+        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 110, column: 22 }, seatHeight: 0.45, standingFittings: { straps: 8 } }),
         state: { strapPendulum1: [30] },
       },
     }),

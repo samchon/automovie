@@ -16,8 +16,8 @@ export namespace AutoMovieArchetypeBookcase {
    *
    * @param params Optional model ID and fixed dimensions in the band units.
    *   Defaults to ID `storage` and the standard BILLY body size.
-   * @param seed Numeric seed for any free dimensions. Omit it for the 34 kg
-   *   mass midpoint.
+   * @param seed Numeric seed for any free dimensions. Without it a free
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

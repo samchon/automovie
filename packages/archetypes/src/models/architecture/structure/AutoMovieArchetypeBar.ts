@@ -24,8 +24,8 @@ export namespace AutoMovieArchetypeBar {
    * @param params The kind, a grab bar's wall and any dimension the author
    *   fixes.
    * @param seed The seed that draws a grab bar's wall when it is not given and
-   *   every dimension left free inside its band; absent, the rear wall and the
-   *   middle of each band.
+   *   every dimension left free inside its band. Without a seed, a model or
+   *   dimension left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -82,8 +82,8 @@ export namespace AutoMovieArchetypeBar {
   export type Wall = "rear" | "side";
 
   /**
-   * Each kind's walls with the least length each takes, metres, the default
-   * first: 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
+   * Each kind's walls with the least length each takes, metres:
+   * 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
    * mm)" and the side wall bar "at least 42 in (1065 mm)" long; the other bars
    * have none.
    */

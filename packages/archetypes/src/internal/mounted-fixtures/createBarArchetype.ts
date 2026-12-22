@@ -5,24 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
 import { declareBar } from "./declareBar";
 
 type Dimension = AutoMovieArchetypeBar.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a high bar, a grab bar or a level rail. */
 export function createBarArchetype(
@@ -48,7 +37,7 @@ export function createBarArchetype(
     > = {};
     if (walls !== undefined) {
       choices.wall = {
-        value: params.wall ?? (seed === undefined ? "rear" : undefined),
+        value: params.wall,
         options: Object.fromEntries(
           Object.entries(walls).map(([wall, figures]) => [wall, { figures }]),
         ),
@@ -57,10 +46,10 @@ export function createBarArchetype(
       choices.wall = { value: params.wall, options: {} };
     }
     const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-      mass: positiveLimit("kg", `Author-supplied ${kind} bar mass`),
+      mass: authoredLimit("kg", `Author-supplied ${kind} bar mass`),
     };
     if (kind === "rail") {
-      limits.length = positiveLimit("m", "Author-supplied rail length");
+      limits.length = authoredLimit("m", "Author-supplied rail length");
     }
     return {
       bands: BAR_BANDS[kind],

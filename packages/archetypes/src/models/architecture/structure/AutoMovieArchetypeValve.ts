@@ -26,8 +26,8 @@ export namespace AutoMovieArchetypeValve {
    *
    * @param params The model and any dimension the author fixes.
    * @param seed The seed that draws the model when it is not given and every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The fixture declaration.
    */
   export function create(
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeValve {
   export type Model = "4in" | "6in";
 
   /**
-   * Each valve's figures, metres, the default first: NIBCO F-617-ON class 125
+   * Each valve's figures, metres: NIBCO F-617-ON class 125
    * iron gate valve sheet, the 4 in (100 mm) valve 24.00 in (610 mm) high open
    * with a 10 in (254 mm) handwheel, the 6 in (150 mm) valve 31.06 in (789 mm)
    * high open with a 12 in (305 mm) handwheel, the handwheel the drawing's

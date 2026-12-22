@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeFood {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models whole, the default first: USDA FoodData Central 171688,
+   * Each kind's models whole: USDA FoodData Central 171688,
    * Apples, raw, with skin, its portions 2 1/2, 2 3/4, 3 and 3 1/4 in across at
    * 101, 149, 182 and 223 g (https://api.nal.usda.gov/fdc/v1/food/171688).
    */

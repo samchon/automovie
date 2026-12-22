@@ -10,7 +10,7 @@ export namespace AutoMovieArchetypeMattress {
    * @param params Optional catalogue `size`, scene ID, thickness and mass. The
    *   ID defaults to `bed`.
    * @param seed Numeric seed for an omitted catalogue size and band values.
-   *   Omit it for the 0.90 by 1.90 metre single and 0.20 metre thickness.
+   *   Without it an omitted size or value is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * @param params Unit kind, optional scene ID and the applicable dimensions or
    *   chest slide model. Defaults to ID `storage`.
    * @param seed Numeric seed for free dimensions and the chest slide model.
-   *   Omit it for band midpoints and the 12 inch chest slide.
+   *   Without it a dimension or slide left free is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
     kind: "chest";
 
     /**
-     * Selects the Accuride slide and its travel. Defaults to the 12 inch slide
+     * Selects the Accuride slide and its travel. Required for a chest
      * without a seed.
      */
     model?: Slide;

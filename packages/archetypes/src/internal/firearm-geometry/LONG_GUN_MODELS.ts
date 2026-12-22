@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 
 /**
- * Each kind's models whole, the default first: the Colt sheet's weights, 6.9 lb
+ * Each kind's models whole: the Colt sheet's weights, 6.9 lb
  * (3.13 kg), 6.5 lb (2.95 kg) and 6.4 lb (2.90 kg); the Short Land musket's
  * length and barrel (Museums Victoria ST 21813); the M1903's 43.46 in and 8.69
  * lb (TM 9-1270, 1944, par. 4, pp. 18-19,

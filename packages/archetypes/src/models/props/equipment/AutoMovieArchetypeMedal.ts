@@ -19,8 +19,8 @@ export namespace AutoMovieArchetypeMedal {
    *
    * @param params Optional scene ID and finite ribbon length, disc diameter or
    *   mass in their bands. The ID defaults to `medal`.
-   * @param seed Numeric seed for omitted values. Seedless dimensions are a 0.45
-   *   metre ribbon and a 0.0775 metre disc diameter.
+   * @param seed Numeric seed for omitted values. Without it an omitted value is
+   *   refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(

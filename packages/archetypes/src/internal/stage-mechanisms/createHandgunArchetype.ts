@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 import { declareFlintlockPistol } from "../firearm-geometry/declareFlintlockPistol";
 import { declarePistol } from "../firearm-geometry/declarePistol";
@@ -15,27 +16,6 @@ import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
-
-const DEFAULT_MODEL: Readonly<
-  Record<AutoMovieArchetypeHandgun.Frame, AutoMovieArchetypeHandgun.Model>
-> = {
-  fullSize: "g17",
-  compact: "g19",
-  revolver: "saa75",
-  flintlock: "lightDragoon",
-};
 
 /**
  * Declare a self-loading pistol, a revolver or a flintlock pistol, one of its
@@ -63,35 +43,31 @@ export function createHandgunArchetype(
   if (params.mass !== undefined) fixed.mass = params.mass;
 
   const glockLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-    triggerTravel: positiveLimit("m", "Author-supplied pistol trigger travel"),
-    gripDepth: positiveLimit("m", "Author-supplied pistol grip depth"),
+    triggerTravel: authoredLimit("m", "Author-supplied pistol trigger travel"),
+    gripDepth: authoredLimit("m", "Author-supplied pistol grip depth"),
   };
   const sigLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-    width: positiveLimit("m", "Author-supplied pistol slide width"),
-    triggerReach: positiveLimit("m", "Author-supplied pistol trigger reach"),
+    width: authoredLimit("m", "Author-supplied pistol slide width"),
+    triggerReach: authoredLimit("m", "Author-supplied pistol trigger reach"),
     ...glockLimits,
   };
   const flintlockLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-    triggerReach: positiveLimit(
+    triggerReach: authoredLimit(
       "m",
       "Author-supplied flintlock pistol trigger reach",
     ),
-    triggerTravel: positiveLimit(
+    triggerTravel: authoredLimit(
       "m",
       "Author-supplied flintlock pistol trigger travel",
     ),
-    gripDepth: positiveLimit("m", "Author-supplied flintlock pistol grip depth"),
-    mass: positiveLimit("kg", "Author-supplied flintlock pistol mass"),
-    ball: positiveLimit("m", "Author-supplied flintlock pistol ball diameter"),
+    gripDepth: authoredLimit("m", "Author-supplied flintlock pistol grip depth"),
+    mass: authoredLimit("kg", "Author-supplied flintlock pistol mass"),
+    ball: authoredLimit("m", "Author-supplied flintlock pistol ball diameter"),
   };
   const rejectSights =
     params.sights !== undefined
       ? { choices: { sights: { value: params.sights, options: {} } } }
       : {};
-  const modelValue = (frame: AutoMovieArchetypeHandgun.Frame) =>
-    params.model ?? (seed === undefined ? DEFAULT_MODEL[frame] : undefined);
-  const sightsValue =
-    params.sights ?? (seed === undefined ? "polymer" : undefined);
 
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "handgun",
@@ -105,14 +81,14 @@ export function createHandgunArchetype(
           fullSize: {
             choices: {
               model: {
-                value: modelValue("fullSize"),
+                value: params.model,
                 options: {
                   g17: {
                     figures: fullSize.g17,
                     limits: glockLimits,
                     choices: {
                       sights: {
-                        value: sightsValue,
+                        value: params.sights,
                         options: {
                           polymer: { figures: g17.polymer },
                           steel: { figures: g17.steel },
@@ -133,14 +109,14 @@ export function createHandgunArchetype(
           compact: {
             choices: {
               model: {
-                value: modelValue("compact"),
+                value: params.model,
                 options: {
                   g19: {
                     figures: compact.g19,
                     limits: glockLimits,
                     choices: {
                       sights: {
-                        value: sightsValue,
+                        value: params.sights,
                         options: {
                           polymer: { figures: g19.polymer },
                           steel: { figures: g19.steel },
@@ -161,16 +137,16 @@ export function createHandgunArchetype(
           revolver: {
             choices: {
               model: {
-                value: modelValue("revolver"),
+                value: params.model,
                 options: {
                   saa75: {
                     figures: revolver.saa75,
                     limits: {
-                      triggerTravel: positiveLimit(
+                      triggerTravel: authoredLimit(
                         "m",
                         "Author-supplied revolver trigger travel",
                       ),
-                      gripDepth: positiveLimit(
+                      gripDepth: authoredLimit(
                         "m",
                         "Author-supplied revolver grip depth",
                       ),
@@ -180,20 +156,20 @@ export function createHandgunArchetype(
                   vaquero5104: {
                     figures: revolver.vaquero5104,
                     limits: {
-                      height: positiveLimit(
+                      height: authoredLimit(
                         "m",
                         "Author-supplied revolver height",
                       ),
-                      width: positiveLimit("m", "Author-supplied revolver width"),
-                      triggerReach: positiveLimit(
+                      width: authoredLimit("m", "Author-supplied revolver width"),
+                      triggerReach: authoredLimit(
                         "m",
                         "Author-supplied revolver trigger reach",
                       ),
-                      triggerTravel: positiveLimit(
+                      triggerTravel: authoredLimit(
                         "m",
                         "Author-supplied revolver trigger travel",
                       ),
-                      gripDepth: positiveLimit(
+                      gripDepth: authoredLimit(
                         "m",
                         "Author-supplied revolver grip depth",
                       ),
@@ -214,7 +190,7 @@ export function createHandgunArchetype(
           flintlock: {
             choices: {
               model: {
-                value: modelValue("flintlock"),
+                value: params.model,
                 options: {
                   lightDragoon: {
                     figures: flintlock.lightDragoon,

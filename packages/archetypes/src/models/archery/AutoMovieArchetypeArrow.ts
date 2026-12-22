@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeArrow {
     Record<Dimension, AutoMovieModelUnit>
   > = ARROW_UNITS;
 
-  /** Historical specimen figures whole, default first. */
+  /** Historical specimen figures whole. */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = ARROW_MODELS;
