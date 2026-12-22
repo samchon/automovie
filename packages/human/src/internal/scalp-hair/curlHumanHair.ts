@@ -125,7 +125,7 @@ export function curlHumanHair(
     }
     const wound: AutoMovieVector3Tuple = [wx, wy, wz];
     const stepLen: number = Math.hypot(wx - last[0], wy - last[1], wz - last[2]);
-    last = clearHumanHairStep(cranium, last, wound, stepLen, gap, 0, k === 1 ? normal : undefined);
+    last = clearHumanHairStep(cranium, last, wound, stepLen, gap, null, k === 1 ? normal : undefined);
     result.push(last[0], last[1], last[2]);
   }
   return result;

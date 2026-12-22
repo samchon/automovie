@@ -28,6 +28,8 @@ import { HUMAN_HAIR_FOLD } from "./HUMAN_HAIR_FOLD";
  * @param gap Distance to keep from the skin along the ray from the centre.
  * @param least Distance at which the proposed end may stay where it is. The
  *   source's fairing moves only points nearer than 2.8 mm, and to 3.2 mm.
+ *   Null where the caller has already moved the end out of the skin, so only
+ *   the step to it is left to check.
  * @param incoming Direction to keep moving along, or the root's surface
  *   normal on a step leaving a facet.
  */
@@ -37,7 +39,7 @@ export function clearHumanHairStep(
   to: AutoMovieVector3Tuple,
   length: number,
   gap: number,
-  least: number = gap,
+  least: number | null = gap,
   incoming?: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   const cx: number = cranium.centre[0];
@@ -81,13 +83,15 @@ export function clearHumanHairStep(
     const ry: number = end[1] - cy;
     const rz: number = end[2] - cz;
     const rLen: number = Math.hypot(rx, ry, rz);
-    const skin: number | null = rLen > 0
+    const margin: number | null = end === to ? least : gap;
+    const skin: number | null = rLen > 0 && margin !== null
       ? cranium.radius([rx / rLen, ry / rLen, rz / rLen])
       : null;
     if (
       !hasUp ||
       skin === null ||
-      Math.max(rLen, reached) >= skin + (end === to ? least : gap)
+      margin === null ||
+      Math.max(rLen, reached) >= skin + margin
     ) {
       if (
         incoming === undefined ||

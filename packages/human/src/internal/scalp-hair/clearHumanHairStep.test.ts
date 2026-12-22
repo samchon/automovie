@@ -71,6 +71,31 @@ test("an end between its least distance and its gap stays, and a nearer one move
   }
 });
 
+test("an end its caller has cleared is not measured again, and a step to it through an ear still turns", (): void => {
+  const from: AutoMovieVector3Tuple = place(0.1025, 0);
+  const to: AutoMovieVector3Tuple = place(0.1025, 0.005);
+  let rays: number = 0;
+  const counted: ICranium = {
+    ...SPHERE,
+    radius(): number {
+      ++rays;
+      return RADIUS;
+    },
+  };
+  assert.equal(clearHumanHairStep(counted, from, to, LENGTH, GAP, null), to);
+  assert.equal(rays, 0);
+  let calls: number = 0;
+  const eared: ICranium = {
+    ...counted,
+    obstruct: () => (calls++ === 0 ? place(0.106, 0.004) : null),
+  };
+  const end: AutoMovieVector3Tuple = clearHumanHairStep(eared, from, to, LENGTH, GAP, null);
+  assert.notEqual(end, to);
+  assert.ok(Math.abs(Vector.distance(end, from) - LENGTH) < 1e-12);
+  // The turned end is a new one, so its own distance is measured.
+  assert.ok(rays > 0);
+});
+
 test("skin that stands farther out along the turned end is cleared too", (): void => {
   // The head widens by a tenth of the sideways reach, as a brow or an ear root does.
   const widening: ICranium = {
