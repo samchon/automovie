@@ -3,6 +3,8 @@ import type {
   IAutoMovieSpatialQueryEntry,
 } from "@automovie/interface";
 
+import type { ISpatialQueryPlane } from "./ISpatialQueryPlane";
+
 export function collectSpatialQueryCandidates<
   T extends IAutoMovieSpatialQueryEntry,
 >(
@@ -10,6 +12,8 @@ export function collectSpatialQueryCandidates<
   subject: IAutoMovieSpatialQueryEntry,
   cell: number,
   population: "overlap" | "shared-cell",
+  // Drops the overlapping entries whose boxes stay off this plane.
+  plane?: ISpatialQueryPlane,
 ): T[] {
   if (cell <= 0)
     throw new Error("Spatial candidate ordering needs a positive cell width.");
@@ -84,7 +88,8 @@ export function collectSpatialQueryCandidates<
         nh[1]! < sLow1 ||
         nl[1]! > sHigh1 ||
         nh[2]! < sLow2 ||
-        nl[2]! > sHigh2
+        nl[2]! > sHigh2 ||
+        (plane !== undefined && missesPlane(nl, nh, plane))
       )
         continue;
       if (node.type === "leaf") {
@@ -99,7 +104,8 @@ export function collectSpatialQueryCandidates<
             eh[1]! >= sLow1 &&
             el[1]! <= sHigh1 &&
             eh[2]! >= sLow2 &&
-            el[2]! <= sHigh2
+            el[2]! <= sHigh2 &&
+            (plane === undefined || !missesPlane(el, eh, plane))
           )
             candidates.push(entry);
         }
@@ -140,4 +146,25 @@ export function collectSpatialQueryCandidates<
   const out: T[] = new Array<T>(len);
   for (let i: number = 0; i < len; ++i) out[i] = candidates[order[i]!]!;
   return out;
+}
+
+/** Whether a box lies wholly on one side of the plane, farther than its slack. */
+function missesPlane(
+  low: readonly number[], high: readonly number[], plane: ISpatialQueryPlane,
+): boolean {
+  const n: readonly number[] = plane.normal;
+  const p: readonly number[] = plane.point;
+  const n0: number = n[0]!;
+  const n1: number = n[1]!;
+  const n2: number = n[2]!;
+  const from0: number = n0 * (low[0]! - p[0]!);
+  const from1: number = n1 * (low[1]! - p[1]!);
+  const from2: number = n2 * (low[2]! - p[2]!);
+  const to0: number = n0 * (high[0]! - p[0]!);
+  const to1: number = n1 * (high[1]! - p[1]!);
+  const to2: number = n2 * (high[2]! - p[2]!);
+  return (
+    (n0 > 0 ? from0 : to0) + (n1 > 0 ? from1 : to1) + (n2 > 0 ? from2 : to2) > plane.slack ||
+    (n0 > 0 ? to0 : from0) + (n1 > 0 ? to1 : from1) + (n2 > 0 ? to2 : from2) < -plane.slack
+  );
 }

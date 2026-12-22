@@ -9,6 +9,7 @@ import { collectSpatialQueryCandidates } from "../mesh-query-hierarchy/collectSp
 import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
+import { spanMeshCrossingPlane } from "./spanMeshCrossingPlane";
 import { trianglesPierce } from "./trianglesPierce";
 
 /**
@@ -36,7 +37,9 @@ export function measureMeshCrossings(
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
     const candidates: IMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
+      collectSpatialQueryCandidates(
+        hierarchy, triangle, cell, "overlap", spanMeshCrossingPlane(triangle),
+      );
     let pierced: IMeshCrossingTriangle | undefined;
     let flat: IMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {
