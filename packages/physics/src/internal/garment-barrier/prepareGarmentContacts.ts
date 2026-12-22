@@ -3,13 +3,16 @@ import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeatu
 import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
 import type { RefitIndexedClothSweptTree } from "../soft-body-contact/RefitIndexedClothSweptTree";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
+import type { GarmentPairVisitor } from "./GarmentPairVisitor";
 import type { IGarmentContacts } from "./IGarmentContacts";
+import type { IGarmentImpact } from "./IGarmentImpact";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 import type { IGarmentPair } from "./IGarmentPair";
 import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { prepareFrozenGarmentTree } from "./prepareFrozenGarmentTree";
+import { prepareGarmentNearPairs } from "./prepareGarmentNearPairs";
 import { prepareStationaryObstacleIndex } from "./prepareStationaryObstacleIndex";
 import { readGarmentPair } from "./readGarmentPair";
 
@@ -22,6 +25,12 @@ const SELF_VOX_Y: number = 16;
 const SELF_VOX_Z: number = 8;
 const SELF_NUM_CELLS: number = SELF_VOX_X * SELF_VOX_Y * SELF_VOX_Z;
 const SELF_MAX_CELLS: number = 64;
+/**
+ * Share within which two impacts count as simultaneous, and which an impact must
+ * leave of the travel, libuipc's `ALCandidateTOITolerance` and
+ * `ALCandidateTOIUpperBound`.
+ */
+const SIMULTANEOUS: number = 1e-6;
 
 interface ISelfGrid {
   readonly count: number;
@@ -49,6 +58,11 @@ interface ISelfGrid {
  * source's voxel hash, which only proposes the same pairs. IPC Toolkit,
  * `candidates/candidates.cpp`, `compute_collision_free_stepsize`: search
  * each next pair only up to the earliest contact found so far.
+ *
+ * `impacts` follows libuipc 60ff5bae (Apache-2.0),
+ * `src/backends/cuda/active_set_system/global_active_set_manager.cu`,
+ * `filter_new_candidates`: a pair counts when it is the first new one for at least
+ * one of its vertices.
  */
 export function prepareGarmentContacts(props: {
   count: number;
@@ -162,6 +176,19 @@ export function prepareGarmentContacts(props: {
         outer,
       })
     : undefined;
+  // Enumerating a small cloth or a small surface costs less than keeping a list.
+  const near = stationaryIndex !== undefined && useSelfGrid
+    ? prepareGarmentNearPairs({
+        count,
+        positions,
+        steps,
+        activation,
+        enumerate: (accept, margin): void => {
+          stationaryIndex.visit(false, accept, undefined, undefined, margin);
+          visitSelfGrid(false, accept, undefined, margin);
+        },
+      })
+    : undefined;
 
   let skinFaces: readonly IndexedClothFeature[] = [];
   let skinEdges: readonly IndexedClothFeature[] = [];
@@ -200,10 +227,7 @@ export function prepareGarmentContacts(props: {
     skinPointTree = skinTree(collectedPoints);
   }
 
-  let curAccept: (
-    edges: boolean, a: number, b: number, c: number, d: number,
-    offset: number, parallel: number,
-  ) => void = (): void => {};
+  let curAccept: GarmentPairVisitor = (): void => {};
   let curP: number = 0;
   let curPHeld: boolean = false;
   let curF0: number = 0;
@@ -248,12 +272,13 @@ export function prepareGarmentContacts(props: {
 
   function visitSelfGrid(
     sweep: boolean,
-    accept: (
-      edges: boolean, a: number, b: number, c: number, d: number,
-      offset: number, parallel: number,
-    ) => void,
+    accept: GarmentPairVisitor,
     onChunk?: () => number,
+    /** Metres that every feature grows by. */
+    margin: number = 0,
   ): void {
+    // One box of each pair carries the growth of both.
+    const inner: number = thickness + activation + 2 * margin;
     const fg: ISelfGrid = selfFaceGrid!;
     const eg: ISelfGrid = selfEdgeGrid!;
     const fBounds: Float64Array = fg.bounds;
@@ -609,15 +634,22 @@ export function prepareGarmentContacts(props: {
   /** Visit every pair whose boxes meet, with its offset and rest product. */
   function visit(
     sweep: boolean,
-    accept: (
-      edges: boolean, a: number, b: number, c: number, d: number,
-      offset: number, parallel: number,
-    ) => void,
+    accept: GarmentPairVisitor,
     /** Cut the travel of a feature before its box is drawn. */
     shorten: (feature: IndexedClothFeature) => void = noopShorten,
     onSkinChunk?: () => number,
-    initialLimit?: number,
+    initialLimit: number = 1,
   ): void {
+    if (near !== undefined) {
+      const covered: number = near.visit(sweep, accept, initialLimit, onSkinChunk !== undefined);
+      if (covered >= (sweep ? initialLimit : 0)) return;
+      if (covered > 0) {
+        // The list held every contact on this first part. Any later one needs a full visit.
+        initialLimit = onSkinChunk!();
+        if (initialLimit <= covered) return;
+        for (let i: number = 0; i < 3 * count; ++i) ends[i] = positions[i]! + initialLimit * steps[i]!;
+      }
+    }
     curAccept = accept;
     const mode = sweep ? "swept" : "still";
     if (stationaryIndex !== undefined) {
@@ -794,9 +826,37 @@ export function prepareGarmentContacts(props: {
       ends[at + 2] = positions[at + 2]! + advanceTime * steps[at + 2]!;
     }
   };
+  /** Earliest new impact at each vertex. */
+  const firsts: Float64Array = new Float64Array(length / 3);
   return {
     positions,
     steps,
+    impacts: (known): { share: number; pairs: IGarmentImpact[] } => {
+      const found: IGarmentImpact[] = [];
+      let share: number = 1;
+      firsts.fill(1);
+      const endCount: number = moving ? ends.length : 3 * count;
+      for (let i: number = 0; i < endCount; ++i) ends[i] = positions[i]! + steps[i]!;
+      visit(true, (edges, a, b, c, d, offset, parallel) => {
+        quad[0] = a;
+        quad[1] = b;
+        quad[2] = c;
+        quad[3] = d;
+        // Later than the first of all its vertices, a pair changes nothing.
+        const last: number = Math.max(firsts[a]!, firsts[b]!, firsts[c]!, firsts[d]!);
+        const time: number = advanceGarmentPair(edges, quad, positions, steps, offset, last, advanceScratch);
+        if (time >= last) return;
+        if (time < share) share = time;
+        if (known(edges, a, b, c, d)) return;
+        for (const v of quad) if (time < firsts[v]!) firsts[v] = time;
+        found.push({ edges, vertices: [a, b, c, d], offset, parallel, time });
+      });
+      return {
+        share,
+        pairs: found.filter(({ vertices, time }) => time < 1 - SIMULTANEOUS &&
+          vertices.some((v) => time <= firsts[v]! + SIMULTANEOUS)),
+      };
+    },
     collect: (): IGarmentPair[] => {
       const pairs: IGarmentPair[] = [];
       collectPairs = pairs;

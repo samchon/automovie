@@ -1,4 +1,5 @@
 import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeature";
+import type { GarmentPairVisitor } from "./GarmentPairVisitor";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 
 const LEAF_SIZE: number = 8;
@@ -48,6 +49,12 @@ interface IRoiIndex {
  * binary BVHs (leaf size <= 8) with precomputed primitive AABBs. Each `visit`
  * queries only the small cloth feature sets (`freePoints`, `freeFaces`,
  * `looseEdges`) using a fixed stack and live `onChunk` limit shrinking.
+ *
+ * A moving face or edge also leaves out what stays beyond the outer distance along
+ * its starting normal for the whole way, the separating axis of libuipc 60ff5bae
+ * (Apache-2.0), `src/backends/cuda/utils/distance/swept_lower_bound.h`,
+ * `projected_gap`: every point of a moving feature lies between the least and the
+ * greatest projection of its moving vertices.
  */
 export function prepareStationaryObstacleIndex(props: {
   readonly count: number;
@@ -65,17 +72,11 @@ export function prepareStationaryObstacleIndex(props: {
 }): {
   readonly visit: (
     sweep: boolean,
-    accept: (
-      edges: boolean,
-      a: number,
-      b: number,
-      c: number,
-      d: number,
-      offset: number,
-      parallel: number,
-    ) => void,
+    accept: GarmentPairVisitor,
     onChunk?: () => number,
     initialLimit?: number,
+    /** Metres added to the outer distance of this visit. */
+    margin?: number,
   ) => void;
 } {
   const {
@@ -89,7 +90,6 @@ export function prepareStationaryObstacleIndex(props: {
     positions,
     steps,
     clearances,
-    outer,
   } = props;
 
   let totalTris: number = 0;
@@ -471,7 +471,7 @@ export function prepareStationaryObstacleIndex(props: {
     };
   }
 
-  function ensureRoi(sweep: boolean, limit: number): IRoiIndex {
+  function ensureRoi(sweep: boolean, limit: number, outer: number): IRoiIndex {
     let cMinX: number = Infinity;
     let cMinY: number = Infinity;
     let cMinZ: number = Infinity;
@@ -533,10 +533,11 @@ export function prepareStationaryObstacleIndex(props: {
   }
 
   return {
-    visit: (sweep, accept, onChunk, initialLimit): void => {
+    visit: (sweep, accept, onChunk, initialLimit, margin = 0): void => {
       if (totalTris === 0 || freeFaces.length === 0) return;
+      const outer: number = props.outer + margin;
       let activeLimit: number = initialLimit ?? 1;
-      const idx: IRoiIndex = ensureRoi(sweep, activeLimit);
+      const idx: IRoiIndex = ensureRoi(sweep, activeLimit, outer);
 
       // 1. Cloth freePoints vs static skin triangles.
       if (idx.faceBvh.count > 0) {
@@ -687,33 +688,41 @@ export function prepareStationaryObstacleIndex(props: {
           }
           x0 -= outer; y0 -= outer; z0 -= outer;
           x1 += outer; y1 += outer; z1 += outer;
-          // Exact normal-slab pre-rejection for static point-vs-face queries.
+          // Slab that the face sweeps along its starting normal, widened by the outer distance.
           let useSlab: boolean = false;
           let fnx: number = 0;
           let fny: number = 0;
           let fnz: number = 0;
-          let fnd: number = 0;
-          let slabLimit: number = 0;
-          if (!sweep) {
-            const e1x: number = bx - ax;
-            const e1y: number = by - ay;
-            const e1z: number = bz - az;
-            const e2x: number = cx - ax;
-            const e2y: number = cy - ay;
-            const e2z: number = cz - az;
-            const snx: number = e1y * e2z - e1z * e2y;
-            const sny: number = e1z * e2x - e1x * e2z;
-            const snz: number = e1x * e2y - e1y * e2x;
-            const snLen: number = Math.hypot(snx, sny, snz);
-            if (snLen > 1e-15) {
-              const invSn: number = 1 / snLen;
-              fnx = snx * invSn;
-              fny = sny * invSn;
-              fnz = snz * invSn;
-              fnd = fnx * ax + fny * ay + fnz * az;
-              slabLimit = outer + 1e-12 * (1 + Math.abs(fnd) + Math.abs(ax) + Math.abs(ay) + Math.abs(az));
-              useSlab = true;
+          let slabLow: number = 0;
+          let slabHigh: number = 0;
+          const e1x: number = bx - ax;
+          const e1y: number = by - ay;
+          const e1z: number = bz - az;
+          const e2x: number = cx - ax;
+          const e2y: number = cy - ay;
+          const e2z: number = cz - az;
+          const snx: number = e1y * e2z - e1z * e2y;
+          const sny: number = e1z * e2x - e1x * e2z;
+          const snz: number = e1x * e2y - e1y * e2x;
+          const snLen: number = Math.hypot(snx, sny, snz);
+          if (snLen > 1e-15) {
+            const invSn: number = 1 / snLen;
+            fnx = snx * invSn;
+            fny = sny * invSn;
+            fnz = snz * invSn;
+            const fnd: number = fnx * ax + fny * ay + fnz * az;
+            const slabLimit: number =
+              outer + 1e-12 * (1 + Math.abs(fnd) + Math.abs(ax) + Math.abs(ay) + Math.abs(az));
+            if (sweep) {
+              const ta: number = activeLimit * (fnx * steps[pa]! + fny * steps[pa + 1]! + fnz * steps[pa + 2]!);
+              const tb: number = activeLimit * (fnx * steps[pb]! + fny * steps[pb + 1]! + fnz * steps[pb + 2]!);
+              const tc: number = activeLimit * (fnx * steps[pc]! + fny * steps[pc + 1]! + fnz * steps[pc + 2]!);
+              slabLow = Math.min(0, ta, tb, tc);
+              slabHigh = Math.max(0, ta, tb, tc);
             }
+            slabLow += fnd - slabLimit;
+            slabHigh += fnd + slabLimit;
+            useSlab = true;
           }
           let sp: number = 0;
           stack[sp++] = 0;
@@ -728,6 +737,20 @@ export function prepareStationaryObstacleIndex(props: {
             ) {
               continue;
             }
+            if (useSlab) {
+              const n0: number = nBounds[b6]!;
+              const n1: number = nBounds[b6 + 1]!;
+              const n2: number = nBounds[b6 + 2]!;
+              const n3: number = nBounds[b6 + 3]!;
+              const n4: number = nBounds[b6 + 4]!;
+              const n5: number = nBounds[b6 + 5]!;
+              if (
+                fnx * (fnx > 0 ? n0 : n3) + fny * (fny > 0 ? n1 : n4) + fnz * (fnz > 0 ? n2 : n5) > slabHigh ||
+                fnx * (fnx > 0 ? n3 : n0) + fny * (fny > 0 ? n4 : n1) + fnz * (fnz > 0 ? n5 : n2) < slabLow
+              ) {
+                continue;
+              }
+            }
             const left: number = nLeft[node]!;
             if (left < 0) {
               const start: number = ~left;
@@ -740,7 +763,10 @@ export function prepareStationaryObstacleIndex(props: {
                 if (vy < y0 || vy > y1) continue;
                 const vz: number = vCoords[k3 + 2]!;
                 if (vz < z0 || vz > z1) continue;
-                if (useSlab && Math.abs(fnx * vx + fny * vy + fnz * vz - fnd) > slabLimit) continue;
+                if (useSlab) {
+                  const height: number = fnx * vx + fny * vy + fnz * vz;
+                  if (height < slabLow || height > slabHigh) continue;
+                }
                 accept(false, vIds[k]!, fa, fb, fc, vClear[k]!, 0);
                 hitAny = true;
               }
@@ -841,26 +867,36 @@ export function prepareStationaryObstacleIndex(props: {
                   y0 <= eBounds[k6 + 4]! && eBounds[k6 + 1]! <= y1 &&
                   z0 <= eBounds[k6 + 5]! && eBounds[k6 + 2]! <= z1
                 ) {
+                  const m4: number = 4 * k;
+                  const mx: number = eMid[m4]! - cmx;
+                  const my: number = eMid[m4 + 1]! - cmy;
+                  const mz: number = eMid[m4 + 2]! - cmz;
                   if (!sweep) {
-                    const m4: number = 4 * k;
                     const rSum: number = cHalfPlusOuter + eMid[m4 + 3]!;
-                    const mx: number = eMid[m4]! - cmx;
-                    const my: number = eMid[m4 + 1]! - cmy;
-                    const mz: number = eMid[m4 + 2]! - cmz;
                     if (mx * mx + my * my + mz * mz > rSum * rSum) continue;
-                    if (invCLen > 0) {
-                      const u3: number = 3 * k;
-                      const sux: number = eDir[u3]!;
-                      const suy: number = eDir[u3 + 1]!;
-                      const suz: number = eDir[u3 + 2]!;
-                      const crossX: number = cuy * suz - cuz * suy;
-                      const crossY: number = cuz * sux - cux * suz;
-                      const crossZ: number = cux * suy - cuy * sux;
-                      const crossSq: number = crossX * crossX + crossY * crossY + crossZ * crossZ;
-                      if (crossSq > 1e-8) {
-                        const lineDot: number = crossX * mx + crossY * my + crossZ * mz;
-                        if (lineDot * lineDot > crossSq * outerGuardSq) continue;
+                  }
+                  if (invCLen > 0) {
+                    const u3: number = 3 * k;
+                    const sux: number = eDir[u3]!;
+                    const suy: number = eDir[u3 + 1]!;
+                    const suz: number = eDir[u3 + 2]!;
+                    const crossX: number = cuy * suz - cuz * suy;
+                    const crossY: number = cuz * sux - cux * suz;
+                    const crossZ: number = cux * suy - cuy * sux;
+                    const crossSq: number = crossX * crossX + crossY * crossY + crossZ * crossZ;
+                    if (crossSq > 1e-8) {
+                      let lineDot: number = crossX * mx + crossY * my + crossZ * mz;
+                      if (sweep) {
+                        // Take off what the moving edge covers along the common normal.
+                        const ta: number = activeLimit *
+                          (crossX * steps[pa]! + crossY * steps[pa + 1]! + crossZ * steps[pa + 2]!);
+                        const tb: number = activeLimit *
+                          (crossX * steps[pb]! + crossY * steps[pb + 1]! + crossZ * steps[pb + 2]!);
+                        const low: number = ta < tb ? (ta < 0 ? ta : 0) : (tb < 0 ? tb : 0);
+                        const high: number = ta > tb ? (ta > 0 ? ta : 0) : (tb > 0 ? tb : 0);
+                        lineDot = lineDot < low ? lineDot - low : lineDot > high ? lineDot - high : 0;
                       }
+                      if (lineDot * lineDot > crossSq * outerGuardSq) continue;
                     }
                   }
                   const k2: number = 2 * k;

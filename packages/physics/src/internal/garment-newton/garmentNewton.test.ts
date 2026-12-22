@@ -263,6 +263,7 @@ describe("garmentNewton", () => {
     }));
     const contacts: IGarmentContacts = {
       positions, steps,
+      impacts: () => assert.fail("a projection follows no impacts"),
       collect: () => { ++traversals; return pairs; },
       advance: (limit) => {
         for (let i = 0; i < target.length; ++i) steps[i] = target[i]! - positions[i]!;
@@ -292,6 +293,7 @@ describe("garmentNewton", () => {
     }));
     const contacts: IGarmentContacts = {
       positions, steps, collect: () => pairs,
+      impacts: () => assert.fail("a projection follows no impacts"),
       advance: (limit) => {
         for (let i = 0; i < target.length; ++i) steps[i] = target[i]! - positions[i]!;
         return Math.min(...pairs.map(({ vertices, offset }) =>
@@ -303,6 +305,41 @@ describe("garmentNewton", () => {
     assert.deepEqual(target.slice(0, 3), target.slice(3));
     assert.ok(target[0]! > 0.002 && -0.6 * target[0]! + 0.8 * target[1]! > 0.002);
     assert.equal(contacts.advance(1), 1);
+  });
+
+  it("travels as far as every other part may go while a wall stops one corner", () => {
+    // Two free triangles under a pull of a metre per step: a wall stops the first.
+    const flat: IAutoMovieVector2[] = [0, 1].flatMap((x) =>
+      [{ x, y: 0 }, { x: x + 0.1, y: 0 }, { x, y: 0.1 }]);
+    const indices: number[] = [0, 1, 2, 3, 4, 5];
+    const masses: number[] = flat.map(() => fabric.density * 0.005 / 3);
+    const prepared = Fabric.prepare(
+      { flat, indices, masses, panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [] },
+      { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] },
+      fabric,
+    );
+    assert.ok(prepared.success, JSON.stringify(prepared));
+    const contacts = prepareGarmentContacts({
+      count: 6, held: new Set(), indices, thickness: fabric.thickness, activation: 1e-3,
+      rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
+      obstacles: [{ clearance: 0.002, positions: [-0.5, -0.1, -0.5, -0.5, -0.1, 0.5, 0.5, -0.1, 0], indices: [0, 1, 2] }],
+    });
+    contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
+    const solver = prepareGarmentDescent({
+      potential: prepared.value.potential(), contacts, masses, held: new Set(), activation: 1e-3, offset: 0.002,
+      interval: 0.04, steps: 200,
+    });
+    solver.free.set(contacts.positions.subarray(0, 18));
+    for (let i: number = 1; i < 18; i += 3) solver.free[i]! -= 1;
+    assert.equal(solver.descend({ terms: [], travelling: true }), true);
+    for (let i: number = 1; i < 18; i += 3) {
+      const height: number = contacts.positions[i]!;
+      if (i < 9) assert.ok(height > -0.1 + 0.002 && height < -0.1 + 0.004, `${height}`);
+      else assert.ok(nclose(height, -1, 2e-3), `${height}`);
+    }
+    // Nothing that a barrier would refuse to start from.
+    assert.ok(contacts.collect().every(({ edges, vertices, offset }) =>
+      advanceGarmentPair(edges, vertices, contacts.positions, new Float64Array(27), offset, 1) === 1));
   });
 
   it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {

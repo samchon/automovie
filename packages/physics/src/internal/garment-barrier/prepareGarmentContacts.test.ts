@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { IGarmentObstacle } from "./IGarmentObstacle";
+import { advanceGarmentPair } from "./advanceGarmentPair";
 import { prepareGarmentContacts } from "./prepareGarmentContacts";
 
 const CLEARANCE: number = 0.01;
@@ -76,5 +77,76 @@ describe("prepareGarmentContacts", () => {
     assert.ok(time <= 0.3 - CLEARANCE, `${time}`);
     assert.ok(time > 0.8 * (0.3 - CLEARANCE), `${time}`);
     assert.equal(fall([denseFloor], 0.25), 0.25);
+  });
+
+  it("reports each first impact once, and a known one only by its share", () => {
+    const [sheet, apex] = [[0, 0, 0, 1, 0, 0, 0, 0, 1], [0.25, -0.5, 0.25]];
+    const contacts = prepareGarmentContacts({
+      count: 3, held: new Set(), indices: [0, 1, 2], rest: (): number => 1, thickness: 0.001, activation: 0.001,
+      obstacles: [{ positions: [...apex, 0.3, -2, 0.2, 0.2, -2, 0.3], indices: [0, 1, 2], clearance: CLEARANCE }],
+    });
+    contacts.positions.set(sheet);
+    for (let i: number = 0; i < 3; ++i) contacts.steps.set([0, -1, 0], 3 * i);
+    const first = contacts.impacts(() => false);
+    assert.ok(first.share <= 0.5 - CLEARANCE && first.share > 0.8 * (0.5 - CLEARANCE), `${first.share}`);
+    assert.deepEqual(first.pairs.map(({ edges, vertices }) => ({ edges, vertices })), [
+      { edges: false, vertices: [3, 0, 1, 2] },
+    ]);
+    assert.equal(first.pairs[0]!.time, first.share);
+    const again = contacts.impacts((edges, a) => !edges && a === 3);
+    assert.equal(again.share, first.share);
+    assert.ok(again.pairs.every(({ edges, vertices: [a] }) => edges || a !== 3));
+    contacts.steps.fill(0);
+    assert.deepEqual(contacts.impacts(() => false), { share: 1, pairs: [] });
+  });
+
+  it("keeps every pair of a creeping sheet that a new search would find", () => {
+    // Fine enough for the self grid, above a floor fine enough for the indexed skin.
+    const [side, cells] = [12, 40];
+    const grid = (n: number, size: number, y: (x: number, z: number) => number): { positions: number[]; indices: number[] } => {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let i: number = 0; i <= n; ++i)
+        for (let j: number = 0; j <= n; ++j) {
+          const [x, z] = [size * i / n, size * j / n];
+          positions.push(x, y(x, z), z);
+          if (i === n || j === n) continue;
+          const a: number = i * (n + 1) + j;
+          indices.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1);
+        }
+      return { positions, indices };
+    };
+    const floor = grid(cells, 0.4, (x, z) => 0.004 * Math.sin(40 * x) * Math.cos(30 * z));
+    const sheet = grid(side, 0.3, (x) => 0.015 + 0.02 * x);
+    const create = () => prepareGarmentContacts({
+      count: sheet.positions.length / 3, held: new Set(), indices: sheet.indices, rest: (): number => 0.02,
+      obstacles: [{ ...floor, clearance: 0.002 }], thickness: 0.001, activation: 0.001,
+    });
+    const creeping = create();
+    creeping.positions.set(sheet.positions);
+    const name = (pairs: ReturnType<typeof creeping.collect>): string[] =>
+      pairs.map(({ edges, vertices, type }) => `${edges}:${vertices}:${type}`).sort();
+    let met: number = 0;
+    for (let step: number = 0; step < 24; ++step) {
+      // One long step in between leaves the list behind.
+      const pace: number = step === 12 ? 0.012 : 0.0012;
+      for (let i: number = 0; i < sheet.positions.length; i += 3)
+        creeping.steps.set([pace * Math.sin(i + step), -pace * (0.4 + 0.3 * Math.cos(i * step)), pace * Math.cos(2 * i + step)], i);
+      const fresh = create();
+      fresh.positions.set(creeping.positions);
+      fresh.steps.set(creeping.steps);
+      const [kept, found] = [creeping.collect(), fresh.collect()];
+      assert.deepEqual(name(kept), name(found));
+      met += found.length;
+      const [part, whole] = [creeping.advance(1), fresh.advance(1)];
+      for (const share of [part, whole]) {
+        const probe = create();
+        probe.positions.set(creeping.positions.map((x, i) => x + share * creeping.steps[i]!));
+        assert.ok(probe.collect().every(({ edges, vertices, offset }) =>
+          advanceGarmentPair(edges, vertices, probe.positions, probe.steps, offset, 1) === 1));
+      }
+      for (let i: number = 0; i < sheet.positions.length; ++i) creeping.positions[i]! += part * creeping.steps[i]!;
+    }
+    assert.ok(met > 0);
   });
 });
