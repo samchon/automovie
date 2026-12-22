@@ -9,8 +9,7 @@ import type {
 
 /**
  * Prepare the helper articulation a tongue pose gives a prepared skin's tongue
- * helpers, as RigLogic sums the deltas its tongue controls give the tongue
- * joints.
+ * helpers.
  *
  * A field value `v` moves each joint by `|v|` times the motions of its sign;
  * the motions of every field add on each joint, and the sum is clamped to the

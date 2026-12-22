@@ -20,7 +20,7 @@ import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/huma
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
-import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
+import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -82,7 +82,7 @@ function place(
   return frames;
 }
 
-/** The tip's world place under a tongue pose, mm. */
+/** World place of the tongue's front end, carried by the tip helper, mm. */
 function tipAt(
   rig: IHumanTongueRig,
   tongue: IAutoMovieHumanTonguePose,
@@ -91,8 +91,21 @@ function tipAt(
     skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
     tongueMotions: rig.motions,
   });
-  const p = place(rig, JAW, read(tongue)).get("tongueTip")!.position;
-  return [p[0] * 1000, p[1] * 1000, p[2] * 1000];
+  const helper: IFrame = place(rig, JAW).get("tongueTip")!;
+  const { tip, tipTop } = rest();
+  // The helper rests unturned here, so the offset is already in its frame.
+  const offset: AutoMovieVector3Tuple = [
+    tip / 1000 - helper.position[0],
+    tipTop / 1000 - helper.position[1],
+    0,
+  ];
+  const posed: IFrame = place(rig, JAW, read(tongue)).get("tongueTip")!;
+  const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(posed.rotation, offset);
+  return [
+    (posed.position[0] + arm[0]) * 1000,
+    (posed.position[1] + arm[1]) * 1000,
+    (posed.position[2] + arm[2]) * 1000,
+  ];
 }
 
 describe("deriveHumanTongueRig", (): void => {
@@ -144,7 +157,7 @@ describe("deriveHumanTongueRig", (): void => {
       "tongueRoot", "tongueBody", "tongueBodyDorsum", "tongueBladeDorsum", "tongueTip",
     ];
     const flat: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, {
-      ...HUMAN_TONGUE_METAHUMAN,
+      ...HUMAN_TONGUE_LAW,
       weights: helpers.map((joint: AutoMovieSkinJoint) => ({
         joint,
         left: false,
@@ -167,7 +180,7 @@ describe("deriveHumanTongueRig", (): void => {
       const binding = truncateAndNormalizeWeights(
         rig.weigh([0.04, 0.021, z]), "jaw", swapSkinJointSide,
       );
-      return binding.weights[binding.joints.indexOf("tongueBladeDorsum")]!;
+      return binding.weights[binding.joints.indexOf("tongueBlade")]!;
     };
     const centre: number = dorsal(0);
     const near: number = Math.abs(dorsal(0.00005) - centre);
@@ -196,8 +209,8 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("hangs eleven bilateral helpers under the jaw, each after its parent, inside the tongue", (): void => {
-    assert.equal(rig.helpers.length, 11);
+  test("hangs eight bilateral helpers under the jaw, each after its parent, inside the tongue", (): void => {
+    assert.equal(rig.helpers.length, 8);
     const seen: Set<AutoMovieSkinJoint> = new Set(["jaw"]);
     for (const helper of rig.helpers) {
       assert.ok(seen.has(helper.parent), `${helper.bone} before ${helper.parent}`);
@@ -243,19 +256,19 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("moves the tip as each MetaHuman tongue control does", (): void => {
+  test("moves the tip the way each tongue field names", (): void => {
     const still = tipAt(rig, {});
     const shift = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple => {
       const p = tipAt(rig, tongue);
       return [p[0] - still[0], p[1] - still[1], p[2] - still[2]];
     };
-    assert.ok(shift({ protrusion: 1 })[0] > 10, "tongueOut slides the tip forward");
-    assert.ok(shift({ protrusion: -1 })[0] < 0, "tongueIn draws it back");
-    assert.ok(shift({ height: 1 })[1] > 5, "tongueUp raises it");
-    assert.ok(shift({ tipElevation: 1 })[1] > 3, "tongueTipUp raises it");
-    assert.ok(shift({ tipElevation: -1 })[1] < -3, "tongueTipDown lowers it");
-    assert.ok(shift({ curl: 1 })[1] > 3, "tongueBendUp curls it up");
-    assert.ok(shift({ press: 1 })[1] > 3, "tonguePress raises it");
+    assert.ok(shift({ protrusion: 1 })[0] > 10, "protrusion 1 slides it forward");
+    assert.ok(shift({ protrusion: -1 })[0] < 0, "protrusion -1 draws it back");
+    assert.ok(shift({ height: 1 })[1] > 5, "height 1 raises it");
+    assert.ok(shift({ tipElevation: 1 })[1] > 3, "tipElevation 1 raises it");
+    assert.ok(shift({ tipElevation: -1 })[1] < -3, "tipElevation -1 lowers it");
+    assert.ok(shift({ curl: 1 })[1] > 3, "curl 1 raises it");
+    assert.ok(shift({ press: 1 })[1] > 3, "press 1 raises it");
     for (const field of ["lateral", "tipLateral"] as const) {
       const left = shift({ [field]: 1 });
       const right = shift({ [field]: -1 });

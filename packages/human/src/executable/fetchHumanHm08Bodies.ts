@@ -116,6 +116,7 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
       tongue,
       joints,
       dominant,
+      weights,
       flatChest: chest && await shape(vertices, [...macro, chest]),
       flatSeat: await shape(vertices, [...macro, SEAT]),
     });

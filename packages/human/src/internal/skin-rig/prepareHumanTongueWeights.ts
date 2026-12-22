@@ -2,7 +2,7 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
-import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
+import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { projectHumanSkinWeights } from "./projectHumanSkinWeights";
 import { smoothstep5 } from "./smoothstep5";
@@ -17,29 +17,24 @@ import { swapSkinJointSide } from "./swapSkinJointSide";
  * quintic interpolation between phases keeps both derivatives zero on the
  * midline even when mirrored joints exchange rank at the four-slot cutoff.
  *
- * References: SciPy 1.15.3, FITPACK `spgrid.f` L3-33, conditions 1, 3 and 5,
- * for the poles and the periodic seam; GLM 1.0.1, `detail::fade`, for the
- * quintic.
- *
  * @param back Root position in millimetres.
  * @param length Root-to-tip length in millimetres.
  * @param sections Rest sections ordered from the root to the tip.
- * @param law Joint means on the donor's station and phase grid.
+ * @param law Joint means on the law's station and phase grid.
  * @returns Projected scores at a rest point in metres.
+ * @reference SciPy 1.15.3, FITPACK `spgrid.f` L3-33, conditions 1, 3 and 5:
+ *   the poles and the periodic seam.
+ * @reference GLM 1.0.1, `detail::fade`: the quintic.
  */
 export function prepareHumanTongueWeights(
   back: number,
   length: number,
   sections: readonly IHumanTongueSection[],
-  law: IHumanTongueMetaHuman,
-): IHumanTongueRig["weigh"] {
+  law: IHumanTongueLaw,
+):IHumanTongueRig["weigh"] {
   const stations: number = law.weights[0]!.station.length;
   const phases: number = law.weights[0]!.phase.length;
   const radiansToBins: number = phases / (2 * Math.PI);
-  const extent: number = (law.length * stations) / law.axis;
-  // The donor can extend past the recipient's anatomical root.
-  const last: number = Math.min(stations, Math.ceil(extent - 0.5)) - 0.5;
-  const rootSpan: number = extent - last;
   const opposite: number[] = Array.from(
     { length: phases },
     (_: unknown, k: number): number => (phases + phases / 2 - k) % phases,
@@ -51,7 +46,7 @@ export function prepareHumanTongueWeights(
     deviation: number[];
   }
   const rows: IRow[] = law.weights.map(
-    (row: IHumanTongueMetaHuman.IWeight): IRow => ({
+    (row: IHumanTongueLaw.IWeight): IRow => ({
       joint: row.joint,
       mirror: row.left ? swapSkinJointSide(row.joint) : null,
       station: row.station,
@@ -74,14 +69,14 @@ export function prepareHumanTongueWeights(
       sections,
       share,
     );
-    const distance: number = (1 - share) * extent;
+    const distance: number = (1 - share) * stations;
     const s: number = Math.max(0, Math.min(stations - 1, distance - 0.5));
     const i: number = Math.min(stations - 2, Math.floor(s));
     const fraction: number = s - i;
     const ring: IRing = {
       section,
       height: section.up + section.down,
-      angular: smoothstep5(Math.min(2 * distance, share * extent / rootSpan)),
+      angular: smoothstep5(2 * Math.min(distance, share * stations)),
       along: rows.map((row: IRow): number => {
         const low: number = row.station[i]!;
         return low + fraction * (row.station[i + 1]! - low);

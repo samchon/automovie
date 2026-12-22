@@ -32,7 +32,7 @@ import { HUMAN_JAW_LAW } from "../HUMAN_JAW_LAW";
 import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SPOKEN_VISEMES } from "../HUMAN_SPOKEN_VISEMES";
-import { HUMAN_TONGUE_METAHUMAN } from "../HUMAN_TONGUE_METAHUMAN";
+import { HUMAN_TONGUE_LAW } from "../HUMAN_TONGUE_LAW";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "../HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanSkinTableSelection } from "./IHumanSkinTableSelection";
 import { digestSkinArgument } from "./digestSkinArgument";
@@ -109,7 +109,7 @@ export function prepareHumanSkinTableDigests(): (
       HUMAN_FACE_UNITS_HM08,
       HUMAN_JAW_LAW,
       HUMAN_LIP_OPENING,
-      HUMAN_TONGUE_METAHUMAN,
+      HUMAN_TONGUE_LAW,
       // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
       HUMAN_MOUTH_PRIOR_TONGUE,
       // A face without a realized cut binds against the sampled mouth line.
