@@ -1,98 +1,48 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
+import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypePackingTools.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
-function add(left: Value, right: Value): Value {
-  return { operator: "+", left, right };
-}
+const FRAME: string = "#b3261e";
+const STEEL: string = "#aeb4bb";
 
-function sub(left: Value, right: Value): Value {
-  return { operator: "-", left, right };
-}
+/** The hub axle's radius as a share of the tape core's. */
+const AXLE: number = 0.16;
 
-function mul(left: number, right: Value): Value {
-  return { operator: "*", left, right };
-}
+/** The roller pin's radius as a share of the roller's. */
+const PIN: number = 0.25;
 
-/** A chamfered rectangle in X and Z at one Y. */
-function chamferedXZ(width: Value, depth: Value, y: Value): readonly Point[] {
-  const halfWidth = mul(0.5, width);
-  const halfDepth = mul(0.5, depth);
-  const chamfer = mul(0.12, depth);
-  const across = sub(halfWidth, chamfer);
-  const along = sub(halfDepth, chamfer);
-  return [
-    { x: mul(-1, halfWidth), y, z: mul(-1, along) },
-    { x: mul(-1, across), y, z: mul(-1, halfDepth) },
-    { x: across, y, z: mul(-1, halfDepth) },
-    { x: halfWidth, y, z: mul(-1, along) },
-    { x: halfWidth, y, z: along },
-    { x: across, y, z: halfDepth },
-    { x: mul(-1, across), y, z: halfDepth },
-    { x: mul(-1, halfWidth), y, z: along },
-  ];
-}
+/** Straight edges of the tape's half turn round the roller. */
+const WRAP: number = 24;
 
-/** A chamfered rectangle in X and Y centred at one height and one Z. */
-function chamferedXY(
-  width: Value,
-  height: Value,
-  yCenter: Value,
-  z: Value,
-): readonly Point[] {
-  const halfWidth = mul(0.5, width);
-  const halfHeight = mul(0.5, height);
-  const chamfer = mul(0.12, height);
-  const across = sub(halfWidth, chamfer);
-  const up = sub(halfHeight, chamfer);
-  return [
-    { x: mul(-1, halfWidth), y: add(yCenter, mul(-1, up)), z },
-    { x: mul(-1, across), y: sub(yCenter, halfHeight), z },
-    { x: across, y: sub(yCenter, halfHeight), z },
-    { x: halfWidth, y: add(yCenter, mul(-1, up)), z },
-    { x: halfWidth, y: add(yCenter, up), z },
-    { x: across, y: add(yCenter, halfHeight), z },
-    { x: mul(-1, across), y: add(yCenter, halfHeight), z },
-    { x: mul(-1, halfWidth), y: add(yCenter, up), z },
-  ];
-}
+/** The relative densities of steel and rubber to the plastic frame. */
+const STEEL_DENSITY: number = 7;
+const RUBBER_DENSITY: number = 1.2;
 
-/** A rectangle in X and Z at one Y, centred at one Z. */
-function rectangleXZ(
-  width: Value,
-  depth: Value,
-  y: Value,
-  centerZ: Value,
-): readonly Point[] {
-  const halfWidth = mul(0.5, width);
-  const halfDepth = mul(0.5, depth);
-  const back = sub(centerZ, halfDepth);
-  const front = add(centerZ, halfDepth);
-  return [
-    { x: mul(-1, halfWidth), y, z: back },
-    { x: halfWidth, y, z: back },
-    { x: halfWidth, y, z: front },
-    { x: mul(-1, halfWidth), y, z: front },
-  ];
-}
+/** The cutter's points across the tape. */
+const TEETH: number = 12;
 
 /**
- * A desktop packing-tape dispenser along `+Z`.
+ * A hand-held packing-tape gun standing on its pistol handle, front to `+Z`.
  *
- * The base lies on the floor, the roll clears the base by `baseGap` and turns
- * on the axle about `+X`, and the tape lead runs from the top of the roll to
- * the serrated cutter at the front. The cheek, support, nose, tape and handle
- * proportions as shares of the declared dimensions are authored layout
- * choices.
+ * One plate at the `-X` side carries the tape's hub, the rubber application
+ * roller ahead of it and the toothed cutter above the roller. The tape runs down
+ * from the front of its roll, under the roller and up to the teeth, where its
+ * free end shows its adhesive to `+Z`.
  */
 export function createPackingTapeDispenser(
   params: AutoMovieArchetypePackingTools.IPackingTapeDispenserParams,
@@ -101,320 +51,326 @@ export function createPackingTapeDispenser(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const baseThickness = { dimension: "baseThickness" } as const;
-  const baseGap = { dimension: "baseGap" } as const;
+  const { kind: _kind, location, id, ...fixed } = params;
+  const handleLength = { dimension: "handleLength" } as const;
+  const handleWidth = { dimension: "handleWidth" } as const;
+  const handleDepth = { dimension: "handleDepth" } as const;
+  const frame = { dimension: "frameThickness" } as const;
   const rollDiameter = { dimension: "rollDiameter" } as const;
   const rollWidth = { dimension: "rollWidth" } as const;
   const coreDiameter = { dimension: "coreDiameter" } as const;
-  const handleDiameter = { dimension: "handleDiameter" } as const;
-  const handClearance = { dimension: "handClearance" } as const;
-  const tapeThickness = { dimension: "tapeThickness" } as const;
-  const cutterWidth = { dimension: "cutterWidth" } as const;
+  const rollerDiameter = { dimension: "rollerDiameter" } as const;
+  const rollerDrop = { dimension: "rollerDrop" } as const;
+  const leadLength = { dimension: "leadLength" } as const;
+  const tape = { dimension: "tapeThickness" } as const;
   const cutterDepth = { dimension: "cutterDepth" } as const;
   const cutterThickness = { dimension: "cutterThickness" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const positive = (
-    unit: "m" | "kg",
-    reason: string,
-  ): IAutoMovieModelLimit<Dimension> => ({
-    required: true,
-    unit,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    source: reason,
-  });
-  const within = (
-    maximum: Dimension,
-    reason: string,
-  ): IAutoMovieModelLimit<Dimension> => ({
-    required: true,
-    unit: "m",
-    minimum: 0,
-    maximum,
-    open: "both",
-    source: reason,
-  });
+  const half = (value: Value): Value => scaled(0.5, value);
+  const negative = (value: Value): Value => scaled(-1, value);
+  const roll = half(rollDiameter);
+  const core = half(coreDiameter);
+  const axle = scaled(AXLE, core);
+  const roller = half(rollerDiameter);
+  const pin = scaled(PIN, roller);
+  const halfRoll = half(rollWidth);
+  const halfDepth = half(handleDepth);
 
-  const halfLength = mul(0.5, length);
-  const halfWidth = mul(0.5, width);
-  const halfRoll = mul(0.5, rollDiameter);
-  const halfCore = mul(0.5, coreDiameter);
-  const halfBar = mul(0.5, handleDiameter);
-  const halfRollWidth = mul(0.5, rollWidth);
-  const cheek = mul(0.06, width);
-  const innerCheek = sub(halfWidth, cheek);
-  const rollCenterY = add(add(baseThickness, baseGap), halfRoll);
-  const rollTop = add(rollCenterY, halfRoll);
-  const rollCenterZ = mul(-0.05, length);
-  const supportHeight = add(rollCenterY, mul(0.22, rollDiameter));
-  const supportBack = sub(rollCenterZ, mul(0.35, rollDiameter));
-  const supportFront = add(rollCenterZ, mul(0.35, rollDiameter));
-  const supportTopBack = sub(rollCenterZ, mul(0.18, rollDiameter));
-  const supportTopFront = add(rollCenterZ, mul(0.18, rollDiameter));
-  const handleBackZ = mul(-0.45, length);
-  const handleFrontZ = mul(0.39, length);
-  const tapeTop = add(rollTop, tapeThickness);
-  const handleAxisY = add(add(tapeTop, handClearance), halfBar);
-  const tapeDepth = sub(halfLength, rollCenterZ);
-  const tapeCenterZ = add(rollCenterZ, mul(0.5, tapeDepth));
-  const noseTop = rollTop;
-  const noseHeight = sub(noseTop, baseThickness);
-  const noseCenterY = add(baseThickness, mul(0.5, noseHeight));
-  const noseBackZ = sub(halfLength, mul(0.22, length));
-  const noseWidth = mul(0.86, width);
-  const halfCutterWidth = mul(0.5, cutterWidth);
-  const cutterNotch = mul(0.65, cutterDepth);
-  const cutterTooth = mul(0.375, cutterWidth);
-  const cutterGap = mul(0.25, cutterWidth);
-  const cutterHalfGap = mul(0.125, cutterWidth);
-  const axleRadius = mul(0.08, coreDiameter);
+  // The plate stands one frame thickness clear of the tape's edge.
+  const plateInner = sum(halfRoll, frame);
+  const plateOuter = sum(plateInner, frame);
+  const saddleTop = sum(handleLength, scaled(2, frame));
+  const hubY = sum(sum(saddleTop, frame), roll);
+  const rollerY = difference(hubY, rollerDrop);
+  const rollerZ = sum(sum(roll, tape), roller);
+  const wrap = sum(roller, tape);
+  const front = sum(rollerZ, wrap);
+  const leadTop = sum(rollerY, leadLength);
+  const barBack = difference(front, cutterDepth);
+  const barDepth = scaled(0.6, cutterDepth);
+  // The roller, not the plate, meets the box first.
+  const plateFront = sum(rollerZ, half(roller));
 
-  const supportSection = (x: Value): readonly Point[] => [
-    { x, y: baseThickness, z: supportBack },
-    { x, y: supportHeight, z: supportTopBack },
-    { x, y: supportHeight, z: supportTopFront },
-    { x, y: baseThickness, z: supportFront },
-  ];
+  /** A place on the hub's or the roller's axis, at one x. */
+  const shaft = (x: Value, y: Value, z: Value) =>
+    ({ part: null, offset: { x, y, z } }) as const;
+  const spin = {
+    out: { x: 1, y: 0, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  } as const;
+  /** Lays a round part drawn about its own Y across the tape's width. */
+  const across = (
+    part: string,
+    y: Value,
+    z: Value,
+  ): Node<IAutoMovieModelConnection> => ({
+    parent: { ...shaft(0, y, z), facing: spin },
+    child: { part, align: { y: "center" } },
+  });
+  const ring = (
+    name: string,
+    outer: Value,
+    inner: Value,
+    color: string,
+    more: Pick<IAutoMovieModelElement, "surface"> &
+      Readonly<{ density?: number }>,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: {
+      type: "tube",
+      segments: 2 * WRAP,
+      stations: [
+        { y: 0, outer, inner },
+        { y: rollWidth, outer, inner },
+      ],
+    },
+    color,
+    ...more,
+  });
+  const teeth: readonly Corner[] = Array.from(
+    { length: 2 * TEETH + 1 },
+    (_, i): Corner => ({
+      x: scaled(0.5 - i / (2 * TEETH), rollWidth),
+      y: i % 2 === 1 ? cutterDepth : scaled(0.8, cutterDepth),
+    }),
+  );
+  /** Turns a profile drawn with X forward and Y up into the frame's side view. */
+  const profile = (x: Value) =>
+    ({
+      part: null,
+      offset: { x },
+      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+    }) as const;
 
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "packingTapeDispenser",
+    location,
+    id: id ?? "packingTapeDispenser",
     name: "packing tape dispenser",
     draw: {
       family: "packingTools",
       units: PACKING_TOOLS_UNITS,
       seed,
-      fixed: params,
+      fixed,
       bands: PACKING_TOOLS_BANDS.packingTapeDispenser,
-      limits: {
-        length: positive("m", "The dispenser base has positive length along +Z."),
-        width: positive("m", "The dispenser has positive width."),
-        baseThickness: positive("m", "The base slab has positive thickness."),
-        baseGap: positive("m", "The roll clears the base by a positive gap."),
-        rollDiameter: positive("m", "The tape roll has positive diameter."),
-        rollWidth: within("width", "The tape roll fits across the dispenser."),
-        coreDiameter: within("rollDiameter", "The hollow core is inside the roll."),
-        handleDiameter: positive("m", "The handle bar has positive diameter."),
-        handClearance: positive("m", "The fingers' room under the handle is positive."),
-        tapeThickness: positive("m", "The tape lead has positive thickness."),
-        cutterWidth: within("width", "The cutter blade fits across the dispenser."),
-        cutterDepth: positive("m", "The cutter teeth have positive depth."),
-        cutterThickness: positive("m", "The cutter blade has positive thickness."),
-        mass: positive("kg", "The complete tape dispenser has positive mass."),
+      choices: {
+        kind: { value: "packingTapeDispenser", options: PACKING_TOOLS_OPTIONS },
       },
       constraints: [
         {
-          terms: { rollWidth: 1, width: -0.88 },
-          maximum: 0,
-          reason: "The tape roll fits between the two cheeks.",
-        },
-        {
-          terms: { length: -0.4, rollDiameter: 0.5, handleDiameter: 0.5 },
-          maximum: 0,
-          reason: "The rear handle post stands behind the roll.",
-        },
-        {
-          terms: { length: 0.33, rollDiameter: -0.5 },
+          terms: { rollDiameter: 1, coreDiameter: -1 },
           minimum: 0,
-          reason: "The nose stands ahead of the roll.",
+          reason: "Tape is wound round the core.",
+        },
+        {
+          terms: { leadLength: 1, rollerDiameter: -0.5 },
+          minimum: 0,
+          reason: "The cutter stands above the roller.",
+        },
+        {
+          terms: { rollerDrop: 1, leadLength: -1 },
+          minimum: 0,
+          reason: "The tape's free end stays below the hub's axis.",
+        },
+        {
+          terms: { rollerDiameter: 1, cutterDepth: -1 },
+          minimum: 0,
+          reason: "The cutter reaches no farther back than the roller.",
+        },
+        {
+          terms: { rollDiameter: 0.5, rollerDrop: -1, rollerDiameter: 0.5 },
+          minimum: 0,
+          reason: "The roller hangs no lower than the frame that holds it.",
+        },
+        {
+          terms: { rollWidth: 1, handleWidth: -1 },
+          minimum: 0,
+          reason: "The handle stands under the roll.",
         },
       ],
     },
     parts: [
       {
-        id: "base",
+        id: "handle",
         shape: {
           type: "loft",
           outer: [
-            chamferedXZ(width, length, 0),
-            chamferedXZ(mul(0.97, width), mul(0.97, length), baseThickness),
+            {
+              y: 0,
+              radius: { x: half(handleWidth), z: halfDepth },
+              segments: 24,
+            },
+            {
+              y: handleLength,
+              radius: { x: half(handleWidth), z: halfDepth },
+              segments: 24,
+            },
           ],
         },
-        color: "#484d55",
+        color: "#26292d",
       },
       {
-        id: "support-left",
+        id: "saddle",
         shape: {
-          type: "loft",
+          type: "extrusion",
           outer: [
-            supportSection(mul(-1, halfWidth)),
-            supportSection(mul(-1, innerCheek)),
+            { x: negative(plateOuter), y: handleLength },
+            { x: half(handleWidth), y: handleLength },
+            { x: half(handleWidth), y: saddleTop },
+            { x: negative(plateOuter), y: saddleTop },
           ],
+          depth: handleDepth,
         },
-        color: "#5c626b",
+        color: FRAME,
       },
       {
-        id: "support-right",
+        id: "plate",
         shape: {
-          type: "loft",
+          type: "extrusion",
           outer: [
-            supportSection(innerCheek),
-            supportSection(halfWidth),
+            { x: negative(halfDepth), y: saddleTop },
+            { x: halfDepth, y: saddleTop },
+            { x: rollerZ, y: difference(rollerY, scaled(0.7, roller)) },
+            { x: plateFront, y: rollerY },
+            { x: plateFront, y: sum(leadTop, frame) },
+            { x: scaled(2, axle), y: sum(hubY, scaled(3, axle)) },
+            { x: scaled(-2, axle), y: sum(hubY, scaled(3, axle)) },
           ],
+          depth: frame,
         },
-        color: "#5c626b",
+        color: FRAME,
       },
       {
         id: "axle",
         shape: {
           type: "strut",
-          radius: axleRadius,
-          from: {
-            part: null,
-            offset: { x: mul(-1, halfWidth), y: rollCenterY, z: rollCenterZ },
-          },
-          to: {
-            part: null,
-            offset: { x: halfWidth, y: rollCenterY, z: rollCenterZ },
-          },
+          radius: axle,
+          from: shaft(negative(plateInner), hubY, 0),
+          to: shaft(halfRoll, hubY, 0),
         },
-        color: "#8d949c",
+        color: STEEL,
+        density: STEEL_DENSITY,
+        surface: "steel",
       },
+      ring("roll", roll, core, "#c9a25e", { density: 0.8 }),
+      ring("hub", core, axle, "#26292d", { density: 0.35 }),
       {
-        id: "roll",
+        id: "pin",
         shape: {
-          type: "tube",
-          segments: 32,
-          stations: [
-            { y: 0, outer: halfRoll, inner: halfCore },
-            { y: rollWidth, outer: halfRoll, inner: halfCore },
-          ],
+          type: "strut",
+          radius: pin,
+          from: shaft(negative(plateInner), rollerY, rollerZ),
+          to: shaft(halfRoll, rollerY, rollerZ),
         },
-        color: "#d9c27a",
+        color: STEEL,
+        density: STEEL_DENSITY,
+        surface: "steel",
       },
+      ring("roller", roller, pin, "#3a3d41", {
+        density: RUBBER_DENSITY,
+        surface: "rubber",
+      }),
       {
-        id: "hub",
+        id: "tape",
         shape: {
-          type: "tube",
-          segments: 24,
-          stations: [
-            { y: 0, outer: halfCore, inner: axleRadius },
-            { y: rollWidth, outer: halfCore, inner: axleRadius },
-          ],
-        },
-        color: "#8a7d58",
-      },
-      {
-        id: "tapeLead",
-        shape: {
-          type: "loft",
+          type: "extrusion",
           outer: [
-            rectangleXZ(rollWidth, tapeDepth, rollTop, tapeCenterZ),
-            rectangleXZ(
-              rollWidth,
-              tapeDepth,
-              add(rollTop, tapeThickness),
-              tapeCenterZ,
-            ),
+            { x: roll, y: hubY },
+            {
+              center: { x: rollerZ, y: rollerY },
+              radii: { x: wrap, y: wrap },
+              from: 180,
+              to: 360,
+              segments: WRAP,
+            },
+            { x: front, y: leadTop },
+            { x: difference(front, tape), y: leadTop },
+            {
+              center: { x: rollerZ, y: rollerY },
+              radii: { x: roller, y: roller },
+              from: 360,
+              to: 180,
+              segments: WRAP,
+            },
+            { x: sum(roll, tape), y: hubY },
           ],
+          depth: rollWidth,
         },
-        color: "#eadfae",
+        color: "#d8b877",
       },
       {
-        id: "nose",
+        id: "cutterBar",
         shape: {
-          type: "loft",
+          type: "extrusion",
           outer: [
-            chamferedXY(noseWidth, noseHeight, noseCenterY, noseBackZ),
-            chamferedXY(noseWidth, noseHeight, noseCenterY, halfLength),
+            { x: barBack, y: sum(leadTop, cutterThickness) },
+            { x: sum(barBack, barDepth), y: sum(leadTop, cutterThickness) },
+            { x: sum(barBack, barDepth), y: sum(leadTop, frame) },
+            { x: barBack, y: sum(leadTop, frame) },
           ],
+          depth: sum(plateOuter, halfRoll),
         },
-        color: "#4f555d",
+        color: FRAME,
       },
       {
         id: "cutter",
         shape: {
           type: "extrusion",
           outer: [
-            { x: mul(-1, halfCutterWidth), y: 0 },
-            { x: halfCutterWidth, y: 0 },
-            { x: halfCutterWidth, y: cutterNotch },
-            { x: cutterTooth, y: cutterDepth },
-            { x: cutterGap, y: cutterNotch },
-            { x: cutterHalfGap, y: cutterDepth },
-            { x: 0, y: cutterNotch },
-            { x: mul(-1, cutterHalfGap), y: cutterDepth },
-            { x: mul(-1, cutterGap), y: cutterNotch },
-            { x: mul(-1, cutterTooth), y: cutterDepth },
-            { x: mul(-1, halfCutterWidth), y: cutterNotch },
+            { x: scaled(-0.5, rollWidth), y: 0 },
+            { x: scaled(0.5, rollWidth), y: 0 },
+            ...teeth,
           ],
           depth: cutterThickness,
         },
-        color: "#aeb4bb",
-      },
-      {
-        id: "handlePostBack",
-        shape: {
-          type: "strut",
-          radius: halfBar,
-          from: { part: null, offset: { y: baseThickness, z: handleBackZ } },
-          to: { part: null, offset: { y: handleAxisY, z: handleBackZ } },
-        },
-        color: "#3d4249",
-      },
-      {
-        id: "handleBar",
-        shape: {
-          type: "strut",
-          radius: halfBar,
-          round: true,
-          from: { part: null, offset: { y: handleAxisY, z: handleBackZ } },
-          to: { part: null, offset: { y: handleAxisY, z: handleFrontZ } },
-        },
-        color: "#3d4249",
+        color: STEEL,
+        density: STEEL_DENSITY,
+        surface: "steel",
       },
     ],
     connections: [
       {
-        parent: {
-          part: null,
-          offset: {
-            x: mul(-1, halfRollWidth),
-            y: rollCenterY,
-            z: rollCenterZ,
-          },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        child: { part: "roll", align: { y: "min" } },
+        parent: profile(negative(plateInner)),
+        child: { part: "plate", align: { z: "min" } },
       },
+      { parent: profile(halfRoll), child: { part: "tape", align: { z: "min" } } },
+      {
+        parent: profile(halfRoll),
+        child: { part: "cutterBar", align: { z: "min" } },
+      },
+      across("roll", hubY, 0),
+      across("hub", hubY, 0),
+      across("roller", rollerY, rollerZ),
       {
         parent: {
           part: null,
-          offset: {
-            x: mul(-1, halfRollWidth),
-            y: rollCenterY,
-            z: rollCenterZ,
-          },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        child: { part: "hub", align: { y: "min" } },
-      },
-      {
-        parent: {
-          part: null,
-          offset: {
-            x: 0,
-            y: add(add(rollTop, tapeThickness), mul(0.5, cutterThickness)),
-            z: sub(halfLength, cutterDepth),
-          },
+          offset: { y: sum(leadTop, half(cutterThickness)), z: barBack },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        child: { part: "cutter", align: { x: "center", y: "min", z: "center" } },
+        child: { part: "cutter" },
       },
     ],
     joints: [
       {
         id: "roller",
         kind: "crank",
-        at: {
-          part: null,
-          offset: { y: rollCenterY, z: rollCenterZ },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        at: { ...shaft(0, rollerY, rollerZ), facing: spin },
+        carries: ["roller"],
+      },
+      {
+        id: "tapeRoll",
+        kind: "crank",
+        at: { ...shaft(0, hubY, 0), facing: spin },
+        // The tape passes both at one speed and turns them opposite ways.
+        follows: {
+          type: "ratio",
+          id: "roller",
+          ratio: {
+            operator: "/",
+            left: negative(rollerDiameter),
+            right: rollDiameter,
+          },
         },
         carries: ["roll", "hub"],
       },
@@ -423,29 +379,28 @@ export function createPackingTapeDispenser(
       {
         id: "handle",
         kind: "handle",
-        symmetry: "round",
+        symmetry: "none",
         at: {
-          part: "handleBar",
+          part: "handle",
           align: { y: "center" },
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: handleDiameter,
-        length: sub(sub(handleFrontZ, handleBackZ), mul(0.5, handleDiameter)),
+        aperture: handleDepth,
+        length: handleLength,
       },
       {
         id: "cutterEdge",
         kind: "surface",
-        direction: "normal",
+        direction: "along",
         symmetry: "none",
         at: {
           part: "cutter",
-          align: { x: "center", y: "max", z: "center" },
+          align: { y: "max" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: cutterWidth,
+        width: rollWidth,
       },
       {
         id: "tapeLead",
@@ -453,20 +408,17 @@ export function createPackingTapeDispenser(
         direction: "normal",
         symmetry: "none",
         at: {
-          part: "tapeLead",
-          align: { x: "center", y: "max", z: "center" },
+          part: "tape",
+          align: { x: "max", y: "max", z: "center" },
+          offset: { y: difference(half(leadLength), rollerDrop) },
           axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: rollWidth,
-        depth: tapeDepth,
+        depth: leadLength,
       },
     ],
     stands: true,
-    physics: {
-      mass,
-      material: "plastic",
-      rests: "rubber",
-    },
+    physics: { mass, material: "plastic", rests: "plastic" },
   };
 }

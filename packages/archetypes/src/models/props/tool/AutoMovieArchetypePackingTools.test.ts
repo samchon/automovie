@@ -5,53 +5,44 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { AutoMovieArchetypePackingTools } from "./AutoMovieArchetypePackingTools";
 
 const FILE = "src/models/props/tool/AutoMovieArchetypePackingTools.test.ts";
+const { boxCutter, packingTapeDispenser } =
+  AutoMovieArchetypePackingTools.REFERENCE;
+type Changes = Partial<
+  Record<AutoMovieArchetypePackingTools.Dimension, number>
+>;
+
+const cutter = (changes: Changes): boolean =>
+  compiler.model.compile(
+    AutoMovieArchetypePackingTools.create({
+      location: { file: FILE, line: 16, column: 5 },
+      kind: "boxCutter",
+      ...boxCutter,
+      ...changes,
+    }),
+  ).success;
+
+const dispenser = (changes: Changes): boolean =>
+  compiler.model.compile(
+    AutoMovieArchetypePackingTools.create({
+      location: { file: FILE, line: 26, column: 5 },
+      kind: "packingTapeDispenser",
+      ...packingTapeDispenser,
+      ...changes,
+    }),
+  ).success;
 
 describe("AutoMovieArchetypePackingTools", (): void => {
   test("builds each kind from its reference layout", (): void => {
-    assert.ok(
-      compiler.model.compile(
-        AutoMovieArchetypePackingTools.create({
-          location: { file: FILE, line: 13, column: 9 },
-          kind: "boxCutter",
-          ...AutoMovieArchetypePackingTools.REFERENCE.boxCutter,
-        }),
-      ).success,
-    );
-    assert.ok(
-      compiler.model.compile(
-        AutoMovieArchetypePackingTools.create({
-          location: { file: FILE, line: 22, column: 9 },
-          kind: "packingTapeDispenser",
-          ...AutoMovieArchetypePackingTools.REFERENCE.packingTapeDispenser,
-        }),
-      ).success,
-    );
+    assert.ok(cutter({}));
+    assert.ok(dispenser({}));
   });
 
   test("refuses a dimension of the other kind", (): void => {
-    const foreign = {
-      ...AutoMovieArchetypePackingTools.REFERENCE.boxCutter,
-      rollDiameter: AutoMovieArchetypePackingTools.REFERENCE.packingTapeDispenser.rollDiameter,
-    };
-    const built = compiler.model.compile(
-      AutoMovieArchetypePackingTools.create({
-        location: { file: FILE, line: 37, column: 9 },
-        kind: "boxCutter",
-        ...foreign,
-      }),
-    );
-    assert.ok(!built.success);
+    assert.ok(!cutter({ rollDiameter: packingTapeDispenser.rollDiameter }));
+    assert.ok(!dispenser({ bladeLength: boxCutter.bladeLength }));
   });
 
   test("refuses a blade wider than its body", (): void => {
-    const built = compiler.model.compile(
-      AutoMovieArchetypePackingTools.create({
-        location: { file: FILE, line: 48, column: 9 },
-        kind: "boxCutter",
-        ...AutoMovieArchetypePackingTools.REFERENCE.boxCutter,
-        bladeWidth: AutoMovieArchetypePackingTools.REFERENCE.boxCutter.bodyWidth * 2,
-      }),
-    );
-    assert.ok(!built.success);
+    assert.ok(!cutter({ bladeWidth: boxCutter.bodyWidth * 2 }));
   });
 });

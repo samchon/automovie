@@ -11,16 +11,17 @@ import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOO
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
 
 /**
- * Declares packing tools: a retractable box cutter and a desktop packing-tape
+ * Declares packing tools: a retractable box cutter and a hand-held packing-tape
  * dispenser.
  */
 export namespace AutoMovieArchetypePackingTools {
   /**
    * Declare one packing tool chosen by `kind`.
    *
-   * A box cutter lies along `+Z` on its side, its blade retracting to the nose.
-   * A packing-tape dispenser rests on its base with the tape roll turning about
-   * `+X` and its tape lead running toward `+Z`.
+   * A box cutter lies along `+Z` with its slider on top, its blade retracted to
+   * the nose. A packing-tape dispenser stands on its pistol handle with its
+   * front to `+Z`: the tape runs from the roll down under a rubber roller, which
+   * presses it on the box, and up to the cutter, where its free end waits.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
@@ -47,11 +48,14 @@ export namespace AutoMovieArchetypePackingTools {
    * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
    * - `bladeTip`: the box cutter's cutting tip, facing `+Z` and riding
    *   `bladeSlider`.
-   * - `handle`: the tape dispenser's carrying bar, a power grip across its
-   *   diameter.
-   * - `roller`: the tape roll's axle, a crank turning about `+X`.
-   * - `cutterEdge`: the tape dispenser's serrated cutter, facing `+Z`.
-   * - `tapeLead`: the exposed tape face, pointing up along `+Y`.
+   * - `handle`: the tape dispenser's pistol handle, a power grip along `+Y` with
+   *   the palm behind it.
+   * - `roller`: the rubber roller that presses the tape on, a crank about `+X`.
+   *   A negative turn feeds tape.
+   * - `tapeRoll`: the tape's roll, which the roller turns the other way as the
+   *   tape passes both.
+   * - `cutterEdge`: the tape dispenser's toothed cutter, facing `+Z`.
+   * - `tapeLead`: the adhesive face of the tape's free end, facing `+Z`.
    */
   export type Affordance =
     | "grip"
@@ -59,6 +63,7 @@ export namespace AutoMovieArchetypePackingTools {
     | "bladeTip"
     | "handle"
     | "roller"
+    | "tapeRoll"
     | "cutterEdge"
     | "tapeLead";
 
@@ -76,19 +81,23 @@ export namespace AutoMovieArchetypePackingTools {
     | "sliderRise"
     | "mass";
 
-  /** Measurements of the packing-tape dispenser. */
+  /**
+   * Measurements of the packing-tape dispenser. `rollerDrop` is how far the
+   * roller's axis lies below the roll's, and `leadLength` how far the tape's free
+   * end rises above the roller's axis.
+   */
   export type PackingTapeDispenserDimension =
-    | "length"
-    | "width"
-    | "baseThickness"
-    | "baseGap"
+    | "handleLength"
+    | "handleWidth"
+    | "handleDepth"
+    | "frameThickness"
     | "rollDiameter"
     | "rollWidth"
     | "coreDiameter"
-    | "handleDiameter"
-    | "handClearance"
+    | "rollerDiameter"
+    | "rollerDrop"
+    | "leadLength"
     | "tapeThickness"
-    | "cutterWidth"
     | "cutterDepth"
     | "cutterThickness"
     | "mass";
