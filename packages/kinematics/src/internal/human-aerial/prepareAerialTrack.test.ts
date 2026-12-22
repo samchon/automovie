@@ -104,7 +104,7 @@ test("the planted crouch, ballistic arc and landing meet at the same position an
   assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, { ...times, touch: 4.125 }), []).success);
 });
 
-test("a shallow vertical push fits its extension without retiming a named low point", () => {
+test("a shallow vertical push fits its extension, and goes deeper where its low point is named", () => {
   const launch = { type: "course", start: "support", apex: 0.45 } as const;
   for (const feet of ["both", "left", "right"] as const) {
     const push = { start: "start", time: "takeoff", launch, feet, depth: 55, arms: false } as const;
@@ -122,7 +122,15 @@ test("a shallow vertical push fits its extension without retiming a named low po
     assert.ok(nclose(at(0.45, true).velocity!.y, Math.sqrt(2 * Gravity.STANDARD * 0.45), tolerance));
     assert.ok(nclose(at(0.45 + clock.value.seconds / 2, false).root.position.y, 0.45, tolerance));
     parts[0] = { type: "flightTakeoff", props: { ...push, lowest: "low" } };
-    assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, times), []).success);
+    const named = prepareAerialTrack(clock.value, athlete(), action(parts, times), []);
+    assert.ok(named.success);
+    assert.ok(named.value.knots.includes(times.low));
+    // The cubic from rest to speed v over T that never turns back covers v T / 3,
+    // which is farther than a knee of 55 degrees lets the hips down here.
+    const low = named.value.at(times.low, false);
+    assert.ok(nclose(low.root.position.y, -clock.value.launch.y * (times.takeoff - times.low) / 3, tolerance));
+    assert.ok(nclose(low.velocity!.y, 0, tolerance));
+    assert.ok(nclose(named.value.at(times.takeoff, true).velocity!.y, clock.value.launch.y, tolerance));
   }
 });
 
