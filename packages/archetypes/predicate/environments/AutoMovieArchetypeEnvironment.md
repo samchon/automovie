@@ -1,0 +1,83 @@
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.create
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+The entries are passed through in their written order and only the `environment` tag is added. References between entries, forward ones included, stay names for the compiler to resolve.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+Nothing is read from the entries, so no placement, order or passage is decided here.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironment.create.test.ts` places an entry on an anchor of a later one while keeping the source order, refuses an unknown anchor with the anchors there are, and refuses entries that stand on each other by naming the circle once.
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+Levels, rooms, openings and stairs become the building's own declarations: an opening names the two rooms its wall parts, a door is the stock hinged door bound by its `aperture` and its `leaf` joint, and a stair names the rooms it joins and its run. An exterior footprint becomes one mass. Wall and slab thickness, sill, offset, edge, elevation and the angle a door stands at each reach the declaration unchanged.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+Finding the wall between two rooms, cutting it, stacking levels and dividing a flight are the compiler's. An absent elevation or offset is left absent instead of being filled in. Only two swatches and their roughness are supplied, the wall's when no colour is given.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironment.building.test.ts` asks for a leaf that is one revolute panel, a window without a leaf or connector, walkable thresholds at the open door and the outdoor passage only, a flight that joins rooms, a polygon's hole and an anchor at the stated offset. Its two tables of refusals cover openings, levels, rooms and stairs that cannot stand.
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+The car, the landing doors and the call plate are three models of one elevator draw, tied to the shaft by the car's `entrance`, its two door joints and the plate's `call` site. Each stop is a local height or a named world anchor, and the gap, the landing depth and the rest state are the author's.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+The height of the call button is a reference to the drawn `callHeight`. Pit, overhead and landing are declared as thick as the author's car wall, and the shaft stands off the car by the stated gap. Travel, door slides and the check of the stops against each other belong to the compiler.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironmentLift.test.ts` asks that car, aperture and call height come from one draw, that each stop has a door set of which only the rest stop's stands open, that middle landings lie at their fraction of the rise and that sills lie on the shaft axis. It refuses a gap thinner than the car's leaf, stops closer than a doorway is high and an anchor off the axis.
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+Both ends are anchor paths, and an end named as an opening is marked to be fitted to that opening's clear section. The form is a bridge, a ramp with an optional greatest slope, or a flight with its number of steps. Width and headroom are passed on as stated.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+Direction, run, rise and slope are never worked out here, since the two landings are only names. A flight carries its admissible range, 2 steps up to the most the stair family has, as a limit for the compiler to check.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironment.passage.test.ts` spans two landings as a deck, a slope and steps, meets an opening square and refuses an oblique approach, takes flights at both ends of the range and refuses others with that range, and refuses an opening end whose anchor is no opening.
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.model
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+The author's model, anchors, support, spaces and prop facts are handed on as one `object`; the function adds the tag.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+No field is read, defaulted or changed.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironment.model.test.ts` shares one compiled model across equal sources, publishes an authored anchor under its entry and carries it with the placement, turns a stated space with its entry, and refuses a space on a leaning frame and an anchor whose rotation is no unit quaternion.
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+Pads, paths, water, regions, holes and amenities keep their outlines, widths, heights and shoulders, and a pad's height or a path's point may be a named anchor. A disk of trees is a planting of white oaks, a wood one of its weighted species with its spacing, count, variation and lean.
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+Relief, graded falloff and the place of every tree are computed by the compiler. One stated slope is given as both cut and fill. Level ground at height 0, an earth and a water colour, and a tree scale of 1 stand in for absent options, and an absent shoulder stays absent.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+`AutoMovieArchetypeEnvironmentTerrain.test.ts` walks the ground and the paths but not the water, stands a plane relief at its height, supports nothing in a hole or a cut pad, returns the ground at the stated slope, and refuses features that ask for different heights by naming both. For trees it asks for the stated count on the ground, apart, inside the outline and clear of the lane, and for the same wood from the same seed.
