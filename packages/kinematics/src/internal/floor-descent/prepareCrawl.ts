@@ -109,6 +109,8 @@ export function prepareCrawl(
   let gait: IFloorRest | string;
   if (props.chest === "up") {
     if (knees) return fail("A body with its chest up bears on its feet.");
+    // The feet lie ahead of the hands, so the way itself says which end leads.
+    if (props.lead && !(local.z * (props.lead === "feet" ? 1 : -1) > 0)) return fail("The way does not go toward the leading " + props.lead + ".");
     if (rig.stature === undefined) return fail("The height of the pelvis needs the measured stature.");
     gait = prepareHandFootRest(rig, { height: (props.height ?? PELVIS_HEIGHT) * rig.stature, backbend: props.backbend === true });
   } else gait = knees ? rests("quadruped") : prepareHandFootRest(rig);

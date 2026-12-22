@@ -23,7 +23,10 @@ export namespace IAutoMovieMotionHumanCrabWalk {
      */
     to: IAutoMovieVector3;
 
-    /** Which end leads; `feet` when absent. */
+    /**
+     * Which end leads. The feet lead toward `+z` and the head toward `-z`, so
+     * a lead that `to` contradicts is refused. Read from `to` when absent.
+     */
     lead?: Lead;
 
     /**

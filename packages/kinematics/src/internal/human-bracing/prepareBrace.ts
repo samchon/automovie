@@ -58,6 +58,7 @@ export function prepareBrace(
   const { performer, action: actionName, interval } = row;
   const fail = (kind: string, reason: string, field: string = "time") =>
     motionFailure("motion.brace", kind, actionName, "a measured standing brace", reason, ["props", field]);
+  if (part.props.palms) return fail("service", "No law bears the palms of a brace on pads.", "palms");
   if (!rig.resolve || !rig.skeleton || !rig.human)
     return fail("reference", "Bracing requires a measured human rig.");
   if (root.rotation.x !== 0 || root.rotation.z !== 0)

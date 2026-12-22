@@ -154,6 +154,32 @@ test("a body with its chest up walks on its hands and soles at the stated height
   }
 });
 
+test("a crab walk refuses a leading end that its way contradicts", () => {
+  const times = { start: 0, down: 1, end: 3 };
+  const rig: IRig = floorFigure();
+  function plays(lead: "feet" | "head", to: IAutoMovieVector3): boolean {
+    const part: Crawl = { type: "crawl", props: { count: 2, lift: 0.04, start: "start", settled: "down", end: "end", rear: "foot",
+      pairing: "diagonal", chest: "up", to, lead, height: 0.2 } };
+    return prepareCrawl(act(part, times, "standing", 3), part, rig, ORIGIN, [], new Map(Object.entries(times))).success;
+  }
+  const back: IAutoMovieVector3 = { x: 0, y: 0, z: -0.6 }, ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 0.6 };
+  assert.deepEqual([plays("head", back), plays("feet", back), plays("head", ahead)], [true, false, false]);
+  assert.equal(plays("feet", { x: 0.6, y: 0, z: 0 }), false);
+});
+
+test("a lying body turns over and refuses touches and a fall on the way", () => {
+  const supine: IAutoMovieRigidTransform = { position: { x: 0, y: 0.2, z: 0 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) };
+  const rig: IRig = floorFigure();
+  function turn(stage: Partial<LieDown["props"]["route"][number]>): boolean {
+    const part: LieDown = { type: "lieDown", props: { start: "start", route: [
+      { posture: "lateralLeft", time: "end", ...stage } as LieDown["props"]["route"][number]] } };
+    return prepareLongRoll(act(part, { start: 0, end: 2 }, "lying", 2), part, rig, supine, []).success;
+  }
+  assert.equal(turn({ balance: "static" }), true);
+  assert.equal(turn({ balance: "free" }), false);
+  assert.equal(turn({ touches: ["palmLeft"] }), false);
+});
+
 test("a long roll always bears on a part and moves by its height times its rate", () => {
   const times = { start: 0, end: 2 };
   for (const figure of FIGURES) for (const turns of [0.25, 1, -1.5]) {

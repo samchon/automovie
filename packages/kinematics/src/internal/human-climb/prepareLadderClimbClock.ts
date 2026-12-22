@@ -39,6 +39,10 @@ export function prepareLadderClimbClock(input: {
   if (part.props.route.type !== "ladder")
     return fail("service", "route", part.props.route.type, "a fixed ladder climb route",
       "Only fixed ladder climbing is bound by this climb law.");
+  const { hands } = part.props;
+  if (hands && !(hands.includes("left") && hands.includes("right")))
+    return fail("service", "hands", hands.join(" and "), "both hands on a ladder",
+      "A ladder climb moves the two hands in turn.");
   if (!entry || entry.rotation.x !== 0 || entry.rotation.z !== 0)
     return fail("base", "route", null, "an upright standing entry placement",
       "Ladder climbing requires a resolved upright standing entry.");

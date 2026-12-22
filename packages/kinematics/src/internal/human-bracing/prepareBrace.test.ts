@@ -104,4 +104,8 @@ test("prepareBrace keeps the front foot fixed and staggers the rear foot by brac
   assert.ok(track.contacts.some((c) => c.part === "leftFoot" && c.kind === "plant" && c.start <= 0.25 && c.end >= 0.25));
   assert.ok(!track.contacts.some((c) => c.part === "rightFoot" && c.kind === "plant" && c.start <= 0.25 && c.end >= 0.25));
   assert.ok(track.contacts.some((c) => c.part === "rightFoot" && c.kind === "plant" && c.start <= 0.5 && c.end >= 0.5));
+  const pad = { frame: root } as unknown as NonNullable<typeof part.props.palms>["left"];
+  const refused = prepareBrace(action, { ...part, props: { ...part.props, palms: { left: pad, right: pad } } }, rig, root, []);
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors[0]!.segments, ["props", "palms"]);
 });

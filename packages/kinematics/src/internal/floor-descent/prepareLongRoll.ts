@@ -89,7 +89,9 @@ export function prepareLongRoll(
   const marks: IMark[] = [{ time: start, angle: 0 }];
   if (part.type === "lieDown") {
     if (part.props.on) return fail("A turn onto a named surface has no law yet.");
-    for (const { posture, time: name } of part.props.route) {
+    for (const { posture, time: name, touches, balance } of part.props.route) {
+      if (touches?.length) return fail("A lying body turns on its trunk, and no law bears it on stated touches.");
+      if (balance === "free") return fail("A lying body rolls on its supports and does not fall into " + posture + ".");
       const time: number | undefined = times.get(name);
       const target: number | undefined = LYING[posture];
       const last: IMark = marks.at(-1)!;
