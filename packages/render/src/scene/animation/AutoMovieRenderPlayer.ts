@@ -83,9 +83,15 @@ export class AutoMovieRenderPlayer {
    *   model's viseme joints and weigh its viseme targets, or its mouth
    *   presets on a model without them; omitted or `{ sil: 1 }`, the authored
    *   expression shows alone.
+   * @param voiceEffort How far the jaw opens in the visemes, against a voice at
+   *   conversation level (`IAutoMovieMotionSample.voiceEffort`). Omitted: 1.
    */
-  public update(t: number, visemes?: IAutoMovieHumanVisemeWeights): void {
-    updatePlayer(this.player_, t, visemes);
+  public update(
+    t: number,
+    visemes?: IAutoMovieHumanVisemeWeights,
+    voiceEffort?: number,
+  ): void {
+    updatePlayer(this.player_, t, visemes, voiceEffort);
   }
 
   /** The most recently sampled facial expression, or `null`. */
