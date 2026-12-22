@@ -613,8 +613,6 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     for (let g: number = 0; g < groups.length; ++g) penalties[g] = start.held?.[g]?.penalty ?? FIRST_PENALTY;
     /** How well each group must hold for its multipliers to move. */
     const near: Float64Array = penalties.map(entry);
-    /** What each group was missed by when its penalty was last raised. */
-    const left: Float64Array = new Float64Array(groups.length).fill(Infinity);
     let trials: number = 0;
     problem.read(point);
     weighForces(read, (g) => !!start.held?.[g]);
@@ -700,11 +698,10 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       }
       if (!failed.length) continue;
       problem.slope();
-      // What a penalty leaves falls with it. Where a tenfold one took next to nothing, all further ones take less.
-      if (stuck() || failed.every((g) => Math.abs(left[g]! - missed(g)) <= FEASIBLE)) return end("infeasible");
+      // How slowly a violation falls proves nothing. Only a violation that no small change lowers is out of reach.
+      if (stuck()) return end("infeasible");
       if (failed.every((g) => penalties[g]! >= GREATEST_PENALTY)) return end("undecided");
       for (const g of failed) {
-        left[g] = missed(g);
         penalties[g] = Math.min(GREATEST_PENALTY, 10 * penalties[g]!);
         near[g] = entry(penalties[g]!);
       }

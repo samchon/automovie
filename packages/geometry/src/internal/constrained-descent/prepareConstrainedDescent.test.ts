@@ -133,6 +133,14 @@ describe("prepareConstrainedDescent", () => {
     assert.ok(trials < 200);
   });
 
+  it("does not call a limit out of reach because it comes slowly", () => {
+    // A row so flat that a tenfold penalty takes only a twentieth of its violation. The least change that meets it is ten.
+    const flat = prepareConstrainedDescent(problem([1], [{ blocks: [0], rows: [{ kind: equal, at: ([x = 0]) => [0.02 * x - 0.2, [0.02]] }] }]));
+    const { termination, point } = flat({ point: new Float64Array(1) }, 400);
+    assert.equal(termination, "solved");
+    assert.ok(Math.abs(point[0]! - 10) <= 0.5, `${point}`);
+  });
+
   it("says undecided when the steps run out", () => {
     const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: reach(300, 300) }]));
     const { termination, trials, steps } = descend({ point: Float64Array.of(0.2, 0.4) }, 1);
