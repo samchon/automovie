@@ -12,7 +12,7 @@ import type {
 import type { AutoMoviePhysicsSoftBody as Soft } from "../../soft/AutoMoviePhysicsSoftBody";
 import { placementError } from "../inspection/placementError";
 import { prepareIndexedSoftClothDomain } from "../soft-body-lattice/prepareIndexedSoftClothDomain";
-import { measureSoftDomainPieces } from "../soft-body-topology/measureSoftDomainPieces";
+import { readSoftRims } from "../soft-body-topology/readSoftRims";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
 import { bindSoftReplay } from "./bindSoftReplay";
 import { prepareSoftBodyBoundaryIntegration } from "./prepareSoftBodyBoundaryIntegration";
@@ -22,26 +22,16 @@ export function prepareSoftReplay(
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
 ): IAutoMovieResult<Soft.IReplay, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
-  const rims: Map<string, number[]> = new Map();
+  let rims: Map<string, number[]> = new Map();
   let begin: (initial: IAutoMovieSoftBodyBoundarySample) => Soft.ISoftBodyBoundaryIntegration;
   if (domain.type === "indexed-cloth") {
     const checked: ReturnType<typeof prepareIndexedSoftClothDomain> = prepareIndexedSoftClothDomain(domain);
     if (!checked.success) return checked;
     if (domain.cuffHandoff)
       errors.push(placementError("cuffHandoff", domain.id, "resolved hand and foot ownership at the transfer"));
-    if (domain.rims) {
-      const cycles: number[][] = measureSoftDomainPieces(domain).flatMap((piece) => piece.boundaryCycles ?? []);
-      for (const [name, marker] of Object.entries(domain.rims)) {
-        const matches: number[][] = cycles.filter((cycle) => cycle.includes(marker));
-        if (matches.length !== 1 || !name.trim()) {
-          errors.push(placementError("rims." + name, marker, "a named marker on one directed boundary"));
-          continue;
-        }
-        const cycle: number[] = matches[0]!;
-        const start: number = cycle.indexOf(marker);
-        rims.set(name, cycle.slice(start).concat(cycle.slice(0, start)));
-      }
-    }
+    const named: ReturnType<typeof readSoftRims> = readSoftRims(domain);
+    rims = named.rims;
+    errors.push(...named.errors);
     begin = checked.value.prepareStepWithBoundaries();
   } else {
     const checked: ReturnType<typeof validateSoftBodyDomain> = validateSoftBodyDomain({ domain });

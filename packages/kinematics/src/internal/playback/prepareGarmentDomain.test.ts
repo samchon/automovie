@@ -10,6 +10,7 @@ import type {
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import type { IRig } from "../performance/retainedRigs";
 import { prepareGarmentDomain } from "./prepareGarmentDomain";
 
 const zero = { x: 0, y: 0, z: 0 };
@@ -23,7 +24,10 @@ const fit: IAutoMovieMotionGarmentFit = {
   colliders: [], selfCollision: true,
 };
 const layer: Products.ILayer = {
-  id: fit.layer, origin: { ...zero, y: 1.25 },
+  id: fit.layer, origin: { ...zero, y: 1.25 }, stance: [],
+  support: { clearance: 0.01, stretch: 0.1, fabric: {
+    id: "sheet", density: 1, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
+  } },
   rest: { rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], mass: [1, 2, 3], indices: [0, 2, 1],
     solver: { stretchCompliance: 0.125, dihedralCompliance: 0 } },
   cut: {
@@ -39,10 +43,26 @@ const layer: Products.ILayer = {
     mesh: { positions: [], indices: [], normals: null, skin: null, uvs: null } },
 };
 
-function bind(input: IAutoMovieMotionGarmentFit, layers: Products["layers"], wearer: string = "person") {
+/** A rig that stands upright in the dressing's stance, with its hips higher than the skin's. */
+const rig: IRig = {
+  parents: new Map([["hips", null]]), sites: new Map(), skeleton: { id: "rig", bones: [] },
+  resolve: () => {
+    const bones: IAutoMovieResolvedBone[] = [];
+    const upright = { ...zero, w: 1 };
+    bones[Index.hips] = { bone: "hips", localRotation: upright, worldPosition: { ...zero, y: 1.25 }, worldRotation: upright };
+    return bones;
+  },
+};
+
+function bind(
+  input: IAutoMovieMotionGarmentFit,
+  layers: Products["layers"],
+  wearer: string = "person",
+  joints: Products["wearer"]["joints"] = {},
+) {
   const reads: unknown[] = [];
   const products: Partial<Products> = {
-    layers, wearer: { positions: [], indices: [], joints: { hips: { ...zero, y: 1 } } },
+    layers, wearer: { positions: [], indices: [], joints: { hips: { ...zero, y: 1 }, ...joints } },
   };
   function product<const R extends Model.IProduct>(...[source, query]: R) {
     reads.push([source, query.type]);
@@ -64,19 +84,19 @@ function bind(input: IAutoMovieMotionGarmentFit, layers: Products["layers"], wea
         placement: null, frames: [], polygon: null, motion: null, clinical: null, velocity: null,
         angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null }],
     } };
-  });
+  }, undefined, undefined, undefined, new Map([["person", rig]]));
   const scope = [{ type: "performance", id: "act" }, { type: "prop", id: "cape" }];
   const result = prepareGarmentDomain({ product }, reader, "cape", wearer, input, ["cloth"], scope);
   return { result, reads, scope };
 }
 
-test("a scoped dressing places the sewn rows and binds the inclusive band in the entry bone frame once", () => {
+test("a scoped dressing stands the sewn rows on the stance it was fitted in, whatever the entry pose is", () => {
   const { result, reads } = bind(fit, [{ ...layer, id: "other" }, layer]);
   assert.ok(result.success);
   const selection = { target: "dressing", id: "coat", scope: [] };
   assert.deepEqual(reads, [[selection, "layers"], [selection, "wearer"], 0]);
   const cloth = result.value;
-  assert.deepEqual(cloth.rest, [5, -3, 2, 4, -3, 2, 5, -2, 2]);
+  assert.deepEqual(cloth.rest, [5, -1.25, 2, 4, -1.25, 2, 5, -0.25, 2]);
   assert.deepEqual(cloth.mass, [1, 2, 3]);
   assert.deepEqual(cloth.indices, [0, 2, 1]);
   assert.deepEqual(cloth.rims, { opening: 2 });
@@ -86,11 +106,19 @@ test("a scoped dressing places the sewn rows and binds the inclusive band in the
   assert.ok(binding?.kind === "actor-bone");
   assert.equal(binding.actor, "person");
   assert.equal(binding.bone, "hips");
-  assert.equal(binding.offset.x, -1);
+  assert.equal(binding.offset.x, 1);
   cloth.rest[0] = 7;
   cloth.mass[0] = 0;
   assert.equal(layer.rest!.rest[0], 0);
   assert.equal(layer.rest!.mass[0], 1);
+});
+
+test("a skin that faces +X is turned to the performer's front by its hips", () => {
+  const { result } = bind(fit, [layer], "person", {
+    leftUpperLeg: { x: 0, y: 1, z: -0.125 }, rightUpperLeg: { x: 0, y: 1, z: 0.125 },
+  });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.rest.slice(3, 6), [5, -1.25, 3]);
 });
 
 test("an inline dressing stays under its prop and missing material evidence skips the pose", () => {

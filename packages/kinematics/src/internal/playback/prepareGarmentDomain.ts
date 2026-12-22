@@ -1,9 +1,8 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerScope,
-  IAutoMovieCompilerSelection,
   IAutoMovieMotionGarmentFit,
   IAutoMovieMotionIndexedCloth,
   IAutoMoviePerformanceReader,
@@ -13,9 +12,17 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { readGarmentLayer } from "./readGarmentLayer";
+import { standGarmentWearer } from "./standGarmentWearer";
 
-// Resolve a layer in the prop's lexical scope once, before the physics
-// clock starts. The sewn product retains physical rows across UV seams.
+/**
+ * Stand a fitted layer on the performer who wears it.
+ *
+ * The cloth lies where the dressing fitted it, about the wearer in the dressing's
+ * stance. The performer takes the same stance at its place of step zero, and the band's
+ * joint and the direction between the hips carry the cloth over from the skin's frame.
+ * The motion of the cloth leads the body to its entry pose afterwards.
+ */
 export function prepareGarmentDomain(
   model: Pick<IAutoMovieCompilerModel, "product">,
   reader: IAutoMoviePerformanceReader,
@@ -26,60 +33,52 @@ export function prepareGarmentDomain(
   scope?: IAutoMovieCompilerScope["scope"],
   initial?: ReturnType<IAutoMoviePerformanceReader["read"]>,
 ): IAutoMovieResult<IAutoMovieMotionIndexedCloth, IAutoMovieCompilerFinding, null> {
-  const { dressing, band } = fit;
+  const { band } = fit;
   if (band.depth < 0) return motionFailure("motion.soft", "range", band.depth,
     "a nonnegative depth in metres", "The attachment band extends above its origin.", [...path, "band", "depth"]);
-  const selection: IAutoMovieCompilerSelection<"dressing"> = {
-    target: "dressing", id: dressing.id, scope: dressing.type === "reference" ? dressing.scope ?? scope : scope,
-  };
-  const layers = model.product(selection, { type: "layers" });
-  if (!layers.success) return layers;
-  const layer = layers.value.find(({ id }) => id === fit.layer);
-  if (!layer) return motionFailure("motion.soft", "reference", fit.layer, "a layer of the selected dressing",
-    "The dressing has no layer with this id.", [...path, "layer"]);
-  const { rest, cut, origin } = layer;
-  if (!rest || !cut.topology) return motionFailure("motion.soft", "unsupported", layer.id,
-    "a sewn rest mesh with measured indexed compliance",
-    "The selected layer lacks physical particles or their fabric law.", [...path, "layer"]);
-  const neutral = model.product(selection, { type: "wearer" });
-  if (!neutral.success) return neutral;
+  const fitted = readGarmentLayer(model, fit, path, scope);
+  if (!fitted.success) return fitted;
+  const { layer: { origin, stance }, topology, rest, joints } = fitted.value;
   const entry = initial ?? reader.read({ filmSecond: reader.interval.start });
   if (!entry.success) return entry;
   const actor = entry.value.performers.find(({ id }) => id === wearer);
-  const bone = actor?.bones?.find((row) => row?.bone === band.joint);
-  const joint = bone && neutral.value.joints[bone.bone];
-  if (!actor || !bone || !joint) return motionFailure("motion.soft", "reference", band.joint,
+  const stood = actor && standGarmentWearer(reader, wearer, stance, path);
+  if (stood && !stood.success) return stood;
+  const [bone, frame] = [...stood?.value ?? []].find(([name]) => name === band.joint) ?? [];
+  const joint: IAutoMovieVector3 | undefined = bone && joints[bone];
+  if (!actor || !bone || !frame || !joint) return motionFailure("motion.soft", "reference", band.joint,
     "a common joint on the neutral wearer and the posed performer",
     "The band has no registered attachment frame.", [...path, "band", "joint"]);
 
-  // The support provides a joint centre in model metres. Translate the
-  // whole panel with that centre, then bind offsets in the actual entry
-  // bone frame. Its initial rotation must not rotate the cloth twice.
+  const { leftUpperLeg, rightUpperLeg } = joints;
+  // A performer faces +Z with its left along +X. A skin may face any way.
+  const left: IAutoMovieVector3 = leftUpperLeg && rightUpperLeg
+    ? V.normalize(V.horizontal(V.subtract(leftUpperLeg, rightUpperLeg))) : { x: 1, y: 0, z: 0 };
   const place = Rigid.preparePoint(actor.root);
-  const local = Rigid.prepareLocalDirection(Rigid.bone(bone));
+  const local = Rigid.prepareLocalDirection(frame);
   const lower: number = origin.y - band.depth;
   const positions: number[] = new Array<number>(rest.rest.length);
   const anchors: IAutoMovieSoftAnchor[] = [];
   for (let i = 0; i < rest.rest.length; i += 3) {
     const y: number = rest.rest[i + 1]!;
+    const x: number = rest.rest[i]! - joint.x;
+    const z: number = rest.rest[i + 2]! - joint.z;
     const delta: IAutoMovieVector3 = {
-      x: rest.rest[i]! - joint.x, y: y - joint.y, z: rest.rest[i + 2]! - joint.z,
+      x: x * left.x + z * left.z, y: y - joint.y, z: z * left.x - x * left.z,
     };
-    const p = place({
-      x: bone.worldPosition.x + delta.x, y: bone.worldPosition.y + delta.y, z: bone.worldPosition.z + delta.z,
-    });
+    const p: IAutoMovieVector3 = place(V.add(frame.position, delta));
     positions[i] = p.x;
     positions[i + 1] = p.y;
     positions[i + 2] = p.z;
     if (y >= lower) anchors.push({
       id: String(i / 3), particle: i / 3, position: null,
-      binding: { kind: "actor-bone", actor: wearer, bone: bone.bone, offset: local(delta) },
+      binding: { kind: "actor-bone", actor: wearer, bone, offset: local(delta) },
     });
   }
   if (!anchors.length) return motionFailure("motion.soft", "range", band.depth,
     "a band containing at least one sewn particle", "No particle lies in the declared band.", [...path, "band"]);
   const rims: Map<string, number> = new Map();
-  for (const rim of cut.topology.rims) {
+  for (const rim of topology.rims) {
     const name = rim.names[0];
     if (!name || !rim.names.every((id) => id === name)) continue;
     if (rims.has(name)) return motionFailure("motion.soft", "duplicate", name, "one opening per rim name",
