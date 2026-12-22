@@ -122,8 +122,10 @@ export function prepareAerialCarriage({
     } } };
   }
 
+  // The course ends where an upright body would hang. What takes a turned body takes it elsewhere.
+  const taken: Vector = clock.rest?.touch.position ?? clock.exit.position;
   const turn = prepareAerialTurn(history, turning ? turns! : { arrival: entry }, entry,
-    posture?.times ?? [release, touch]);
+    posture?.times ?? [release, touch], V.subtract(taken, course(seconds).position));
   if (!turn)
     return motionFailure("motion.aerial", "infeasible", action, "one angular momentum that gives the turn",
       "No constant angular momentum was found that takes the body through this turn in its declared shape.",
