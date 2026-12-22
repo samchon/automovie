@@ -170,8 +170,11 @@ export namespace AutoMovieMotionHumanFloor {
       case "sitSide":
         route.push(overHip(props.side, "sitSide"));
         break;
-      default:
+      case "supine":
+      case "sitLong":
+      case "sitCrossed":
         route.push(overHip(props.side, "seatContact"), { posture: props.kind, time: props.kind });
+        break;
     }
     return descend(
       "lieDown", props, route, props.kind, props.from === "standing" ? props.kneel : props.stage,
