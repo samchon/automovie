@@ -10,7 +10,7 @@ The leg height and the species' measured rows are parameters. The primitive stat
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-No test plays it. A test has to ask for feet that bear in turn and do not slide.
+The stock pigeon walks a quarter of a metre from two places in the test. A foot on the ground has to lie on the floor and may not slip between two samples.
 
 # src/primitives/entity/animal/AutoMovieMotionBird.ts#AutoMovieMotionBird.bindWings
 

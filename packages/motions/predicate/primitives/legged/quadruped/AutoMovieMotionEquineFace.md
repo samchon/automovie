@@ -10,7 +10,7 @@ The directions are the author's targets.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-No test plays it. The face of a horse has no case in this package.
+The face table plays one ear forward and one pinned back and asks for a legged act that ends after its start. The direction of the ears is not compared.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineFace.ts#AutoMovieMotionEquineFace.jaw
 
@@ -24,7 +24,7 @@ Half the angle is the middle of the swing and also its size, and a rate per minu
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Chewing, yawning and opening are all without a test.
+Chewing and a yawn are both played in the face table for type and length. The opening of the jaw in degrees is not read, and the rate of chewing is not either.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineFace.ts#AutoMovieMotionEquineFace.lip
 
@@ -38,7 +38,7 @@ A curl is a negative turn on the lip's axis.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Neither movement has been declared in a test so far.
+A curled lip is played by the suite, which looks at the kind of movement and its end. The angle of the lip has no assertion.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineFace.ts#AutoMovieMotionEquineFace.muzzle
 
@@ -52,7 +52,7 @@ The point is stated and not derived.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A horse that sniffs at something is missing from the tests.
+A muzzle on its way to a point in front is played with the other expressions. Its distance from that point is not measured by the test.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineFace.ts#AutoMovieMotionEquineFace.threaten
 
@@ -66,4 +66,4 @@ Ears are directions and the rest are turns, as the author gave them.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is untested, and no two horses meet in this package's films.
+The suite plays one horse that threatens with pinned ears and a turned neck and wants only the type and a duration. No film of this package puts a second horse before it.

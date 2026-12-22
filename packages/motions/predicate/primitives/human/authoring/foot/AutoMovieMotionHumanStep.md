@@ -108,7 +108,7 @@ It is the plain form of the operation, and it leaves gaps as gaps.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Under this name there is no test; the timed form beside it is admitted, and the gait and locomotion templates declare it.
+The step suite admits it only in the form that brings its own clock. The gait and the locomotion templates declare this one, and their tests and cases are what plays it.
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.lunge
 

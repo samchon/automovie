@@ -10,7 +10,7 @@ Four instants of the author become keys.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-No animal is seen attending in a test.
+An animal that turns its neck at a cue and sits is played by the table of quadruped acts. It must give posture keys of some length; the turn at the cue is not read.
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.face
 
@@ -38,7 +38,7 @@ A roll adds four keys and nothing else.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It has no test yet, with or without the roll.
+It is played with a roll to the right side, and the test asks for posture keys that end after their start. The lying body and the roll are not measured.
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.shake
 
@@ -52,7 +52,7 @@ Its window is also the time of standing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A wet dog that shakes is not among the tests.
+A shaken neck is played among the quadruped acts for its type and length alone. How far and how fast it goes is not asserted.
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.sit
 
@@ -80,4 +80,4 @@ It is the sit with its two keys exchanged.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The rise is not played anywhere. Its match with a sit before it is up to the author.
+The table of quadruped acts plays it over one second and asks for posture keys with a length. That it starts from the sit before it is up to the author.

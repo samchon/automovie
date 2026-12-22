@@ -24,4 +24,4 @@ The props receive their kind and are returned.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It has no test of its own name. The workout, sport and car templates declare it, and their cases are the only films it stands in.
+A test plays a standing body whose chest a wall cuts by three centimetres, for several bodies and two gaps: the chest has to stay the gap behind the wall from `reach` to `pass`, and the body has to be back upright at the end.

@@ -38,7 +38,7 @@ The stretch is a distance from the resting hoof.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A bowing horse is not yet part of any test.
+The horse suite plays a bow on the left leg and asks for the type of its movement and an end after its start. How low the head and the forehand come is not asserted.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.buck
 
@@ -52,7 +52,7 @@ Forehand down is a negative pitch, and the count is the author's.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-This act has only its declaration, without a test.
+Two bucks are played in the table of acts, where only the movement type and a positive length are wanted. No assertion reads the height of the croup.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.campOut
 
@@ -66,7 +66,7 @@ The same offset is given to both.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-No suite looks at the parked stance.
+A parked stance with a raised tail is played by the table of acts. That table checks what kind of movement comes out and that it lasts, and does not look where the hind hooves stand.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.capriole
 
@@ -80,7 +80,7 @@ The flight's key lies at the middle of the hold.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The leap is untested, although it is the hardest of the airs.
+One leap with tucked forelegs and a kick is played by the suite. It has to be a legged act of some length; the flight and the kick, the hardest of the airs, are not measured.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.carry
 
@@ -94,7 +94,7 @@ Both are turns about the side axis as authored.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-There is no test for it.
+The table plays a neck and a head carried back and wants a legged act that ends after it begins. The two angles are not read back.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.courbette
 
@@ -108,7 +108,7 @@ Its pitch is that of the levade.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Repeated leaps have not been tested.
+Two leaps are played among the acts. The type and the length are all that is asserted, so nothing shows that the forelegs stay off the ground.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.cowKick
 
@@ -122,7 +122,7 @@ The fold is the author's set of angles.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is without a test of any kind.
+It is played once, on the left, for its movement type and its duration. Where the hoof goes is left open by that test.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.fall
 
@@ -136,7 +136,7 @@ Three spans name their lengths by the author's seconds or by that end, and halfw
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A falling horse is declared and has never been compiled by a test.
+A horse on a route is brought down on its left side and up again by the table of acts, which asks for keyed spans and an end after the start. Whether it lies on its side in between is not asked.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.hop
 
@@ -178,7 +178,7 @@ The points are the author's for either side.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A kick that has to meet something is missing from the tests.
+Both hind hooves are sent to a point each in the played table. It asserts the type of the movement and its length, and not that a hoof gets to its point.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.kneel
 
@@ -192,7 +192,7 @@ Two equal keys hold a posture.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Kneeling is untested apart from the bow that uses its posture, which has no test either.
+Kneeling is played with the other acts and needs only to be a legged act that lasts. The place of the knees on the ground has no assertion.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.lie
 
@@ -206,7 +206,7 @@ The roll's key is at half of the hold.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-No test puts a horse on the ground with it.
+The suite plays a horse that lies down on its left side. It reads the kind of movement and its end, and does not ask what of the body touches the ground.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.lift
 
@@ -220,7 +220,7 @@ Limb and fold are passed to the common folding act.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A farrier's horse would need it, and it has no test.
+A folded left foreleg is played by the table of acts for its type and its length. The height of the lifted hoof, which a farrier would care about, is not read.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.paw
 
@@ -234,7 +234,7 @@ Behind is a negative distance.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The scraping hoof is not observed by a test.
+Two scrapes are played there. The assertions are those of every act of the table, type and duration; the way of the hoof over the ground is not among them.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.rear
 
@@ -262,7 +262,7 @@ Zero is the share of weight of a resting foot.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is the habit that the idle test schedules. The slack leg is not looked at.
+It is played by itself in the table of acts and is the habit that the idle test schedules. The slack leg is not looked at in either.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.rise
 
@@ -276,7 +276,7 @@ The chest lies at the middle of the span.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A foal's first rise is declared without a test.
+A horse gets up from its left side in the played table, which wants keyed spans that end after their start. That it stands at the end is not asserted.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.setBack
 
@@ -290,7 +290,7 @@ The pitch is the author's, with its sign.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The rope and the horse are not tested together, nor is the act alone.
+The suite plays the horse that throws itself back at a pitch of 20 degrees and checks only its type and length. Neither that pitch nor a rope that holds it is part of a test.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.shake
 
@@ -304,7 +304,7 @@ One rate serves two amplitudes.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It awaits a test.
+Neck and trunk are shaken at 3 Hz in the table of acts. It confirms a legged act with a duration, while the swing and the rate stay unread.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.shift
 
@@ -346,7 +346,7 @@ Up is the only axis used.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Nobody has tested the stamp.
+One stamp of the left forehoof is played, and its movement type and end are asserted. The height it is raised to is not.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.startle
 
@@ -374,7 +374,7 @@ Which leg is near follows from the side, and the width gets that side's sign.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The step has no test, though the hop beside it shares its program.
+The table of acts plays one step to the left. Its assertions stop at the type and the length, so the width of the step is unproved, unlike the way of the hop beside it.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.strike
 
@@ -388,7 +388,7 @@ Pitch and point are both stated.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Striking is untested.
+A foreleg that strikes at a point is played for its type and duration. No assertion compares the hoof with the point.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.tail
 
@@ -402,7 +402,7 @@ Clamped is the negative of raised, and a swish is an oscillation of the author's
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-None of the three carriages has a test.
+Of the three carriages the swishing one is played, and it has to be a legged act that lasts. Its swing is not read, and the other two carriages are not played.
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.tie
 
@@ -430,4 +430,4 @@ The figures come from the author or from the quoted table.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It has no test, and the source for its size is a guinea pig, as its text says.
+It is played at one place of the skin and has to be a keyed pose with a length. The size of the twitch is not asserted, and its source is a guinea pig, as its text says.
