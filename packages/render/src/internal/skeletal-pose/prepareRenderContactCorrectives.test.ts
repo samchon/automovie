@@ -24,6 +24,7 @@ import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
+import { readContactPoseKey } from "./readContactPoseKey";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** The rings around the hinge, which the network moves. */
@@ -382,6 +383,76 @@ describe("a drawn skin with a corrective network", (): void => {
     } finally {
       prepared.dispose(true);
     }
+  });
+
+  test("draws either of the two latest poses again without solving it", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const network: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
+    let reads: number = 0;
+    network.shares = new Proxy(Array.from(network.shares), {
+      get(target: number[], name: string | symbol): unknown {
+        if (name === "0") ++reads;
+        return Reflect.get(target, name);
+      },
+    });
+    const [drawn, measured, later]: IAutoMoviePose[] = [70, -50, 30].map(
+      (flexion: number): IAutoMoviePose => poseOf(model, flexion),
+    );
+    const surfaces: Map<IAutoMoviePose, Float64Array> = new Map(
+      [drawn!, measured!, later!].map(
+        (pose: IAutoMoviePose): [IAutoMoviePose, Float64Array] => [
+          pose,
+          evaluate(model, pose),
+        ],
+      ),
+    );
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    function solves(pose: IAutoMoviePose): boolean {
+      const before: number = reads;
+      instance.applyPose(pose);
+      compare(instance, surfaces.get(pose)!);
+      return reads !== before;
+    }
+    try {
+      assert.deepEqual(
+        [drawn, measured, drawn, measured, later, measured, drawn].map(
+          (pose: IAutoMoviePose | undefined): boolean => solves(pose!),
+        ),
+        [true, true, false, false, true, false, true],
+      );
+      // A new shape takes the poses solved on the old one with it.
+      instance.applyShape({
+        positions: new Map([["tube", meshOf(model).positions]]),
+        normals: new Map([["tube", meshOf(model).normals!]]),
+      });
+      assert.ok(solves(drawn!));
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("a pose is known by its bones, helpers and morph weights", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const rig = prepareRenderRig({ skeleton: model.skeleton! });
+    const keyOf = (
+      flexion: number,
+      lid: number,
+      weight: number | undefined,
+    ): string =>
+      JSON.stringify(
+        readContactPoseKey(
+          readRenderRig(rig, { pose: poseOf(model, flexion) }).bones,
+          [{ bone: "tongueBody", flexion: lid, abduction: null, twist: null }],
+          [weight],
+        ),
+      );
+    assert.equal(keyOf(20, 5, undefined), keyOf(20, 5, 0));
+    assert.equal(
+      new Set([keyOf(20, 5, 0), keyOf(21, 5, 0), keyOf(20, 6, 0), keyOf(20, 5, 0.1)])
+        .size,
+      4,
+    );
   });
 
   test("a skin cannot take strain beside its correctives", (): void => {

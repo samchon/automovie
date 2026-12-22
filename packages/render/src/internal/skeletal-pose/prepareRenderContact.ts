@@ -24,6 +24,7 @@ import { readPreparedMeshBuffers } from "../scene-assembly/readPreparedMeshBuffe
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
+import type { IContactPoseResult } from "./IContactPoseResult";
 import type { IContactRestUpdate } from "./IContactRestUpdate";
 import type { IContactShapePatch } from "./IContactShapePatch";
 import type { IContactTargetTable } from "./IContactTargetTable";
@@ -36,9 +37,17 @@ import { createContactGeometry } from "./createContactGeometry";
 import { createTransportedRegionIndex } from "./createTransportedRegionIndex";
 import { hasContactRegionOverlap } from "./hasContactRegionOverlap";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
+import { readContactPoseKey } from "./readContactPoseKey";
 import { updateContactTargetTable } from "./updateContactTargetTable";
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
+const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
+
+/**
+ * Poses whose results stay. A film frame draws one pose, measures the motion
+ * from another, and draws the first again.
+ */
+const KEPT_POSES: number = 2;
 
 /**
  * Bind one field projector to the original mesh and index each occurrence
@@ -396,6 +405,8 @@ export function prepareRenderContact(
             geometry.setAttribute(name, attribute.clone());
         }
     let previous: Int32Array = EMPTY_INT32;
+    /** Results of the latest poses on this shape, the latest first. */
+    const kept: IContactPoseResult[] = [];
     let correct:
       | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinCorrectives>
       | undefined;
@@ -471,6 +482,23 @@ export function prepareRenderContact(
       flush();
     }
 
+    /** Replace the last pose's contact displacement with this pose's. */
+    function draw(
+      vertices: Int32Array,
+      positions: Float64Array,
+      normalVertices?: Int32Array,
+    ): void {
+      if (previous.length === 0 && vertices.length === 0) return;
+      const base: ArrayLike<number> = corrected?.positions ?? restPositions;
+      write(previous, "position", base);
+      if (shaded && restNormals !== null) write(shaded, "normal", restNormals);
+      write(vertices, "position", base, positions);
+      if (normalVertices) write(normalVertices, "normal", normals!);
+      shaded = normalVertices;
+      previous = vertices;
+      flush();
+    }
+
     function flush(): void {
       for (const buffer of dirty) buffer.needsUpdate = true;
       dirty.clear();
@@ -483,6 +511,7 @@ export function prepareRenderContact(
      */
     function applyCorrectives(
       resolved: readonly IAutoMovieResolvedBone[],
+      known: Float64Array | undefined,
     ): Float64Array | undefined {
       if (correctives === undefined || bindCorrected === undefined)
         return undefined;
@@ -497,7 +526,9 @@ export function prepareRenderContact(
         currentRest,
         vertexCount,
       );
-      const offsets: Float64Array | null = resting ? null : correct(resolved);
+      const offsets: Float64Array | null = resting
+        ? null
+        : (known ?? correct(resolved));
       corrected.move(offsets);
       displaced = !resting;
       if (previous.length !== 0) {
@@ -507,6 +538,37 @@ export function prepareRenderContact(
       writeCorrected(corrected);
       flush();
       return offsets ?? undefined;
+    }
+
+    /** The kept result of an equal pose, which becomes the latest. */
+    function recall(
+      key: readonly (string | number)[],
+    ): IContactPoseResult | undefined {
+      const at: number = kept.findIndex(
+        (one: IContactPoseResult): boolean =>
+          one.key.length === key.length &&
+          one.key.every(
+            (value: string | number, i: number): boolean => value === key[i],
+          ),
+      );
+      if (at === -1) return undefined;
+      const [found]: IContactPoseResult[] = kept.splice(at, 1);
+      kept.unshift(found!);
+      return found;
+    }
+
+    /** Keep a new pose's result in place of the oldest one. */
+    function keep(result: IContactPoseResult): void {
+      const oldest: IContactPoseResult | undefined =
+        kept.length === KEPT_POSES ? kept.pop() : undefined;
+      // The network writes every pose into one buffer.
+      if (result.offsets !== undefined) {
+        const copy: Float64Array =
+          oldest?.offsets ?? new Float64Array(result.offsets.length);
+        copy.set(result.offsets);
+        result.offsets = copy;
+      }
+      kept.unshift(result);
     }
 
     /** Write every copy of the vertices the correctives can change. */
@@ -592,8 +654,27 @@ export function prepareRenderContact(
           dirtyRest = false;
         }
 
-        const offsets: Float64Array | undefined = applyCorrectives(resolved);
+        // Strain writes the normals of each pose into one shared buffer.
+        const key: (string | number)[] | undefined = hasStrain
+          ? undefined
+          : readContactPoseKey(resolved, pose.helpers, resolvedWeights());
+        const known: IContactPoseResult | undefined =
+          key === undefined ? undefined : recall(key);
+        const offsets: Float64Array | undefined = applyCorrectives(
+          resolved,
+          known?.offsets,
+        );
+        if (known !== undefined) {
+          draw(known.vertices, known.positions);
+          onContact?.(
+            onContact === undefined ? 0 : performance.now() - start,
+            known.regions,
+            known.vertices.length,
+          );
+          return;
+        }
         if (!hasStrain && contact === undefined) {
+          remember(0, EMPTY_INT32, EMPTY_FLOAT64);
           onContact?.(
             onContact === undefined ? 0 : performance.now() - start,
             0,
@@ -673,6 +754,7 @@ export function prepareRenderContact(
           )
         ) {
           clearPreviousCorrections();
+          remember(0, EMPTY_INT32, EMPTY_FLOAT64);
           onContact?.(
             onContact === undefined ? 0 : performance.now() - start,
             0,
@@ -730,14 +812,6 @@ export function prepareRenderContact(
           activeProject = ensureTemplateFactory().instantiate();
         }
 
-        // Strain acts on the driven skin. Contact and normal reconstruction
-        // also need the authored shapes, when they visit this part.
-        function resolvedWeights(): (number | undefined)[] {
-          const complete: (number | undefined)[] = driven.slice();
-          for (const [weights, local, sourceIndex] of expressions)
-            complete[sourceIndex] = weights[local];
-          return complete;
-        }
         const {
           regions,
           vertices,
@@ -751,26 +825,42 @@ export function prepareRenderContact(
           expressions.length === 0 ? undefined : resolvedWeights,
           offsets,
         );
-        if (previous.length !== 0 || vertices.length !== 0) {
-          const base: ArrayLike<number> = corrected?.positions ?? restPositions;
-          write(previous, "position", base);
-          if (shaded && restNormals !== null)
-            write(shaded, "normal", restNormals);
-          write(vertices, "position", base, positions);
-          if (normalVertices) write(normalVertices, "normal", normals!);
-          shaded = normalVertices;
-          previous = vertices;
-          flush();
-        }
+        draw(vertices, positions, normalVertices);
+        remember(regions, vertices, positions);
         onContact?.(
           onContact === undefined ? 0 : performance.now() - start,
           regions,
           vertices.length,
         );
+
+        // Strain acts on the driven skin. Contact and normal reconstruction
+        // also need the authored shapes, when they visit this part.
+        function resolvedWeights(): (number | undefined)[] {
+          const complete: (number | undefined)[] = driven.slice();
+          for (const [weights, local, sourceIndex] of expressions)
+            complete[sourceIndex] = weights[local];
+          return complete;
+        }
+
+        function remember(
+          visited: number,
+          moved: Int32Array,
+          displacement: Float64Array,
+        ): void {
+          if (key === undefined) return;
+          keep({
+            key,
+            offsets,
+            regions: visited,
+            vertices: moved,
+            positions: displacement,
+          });
+        }
       };
     }
 
     return (patch: IContactShapePatch): void => {
+      kept.length = 0;
       if (patch.positions !== undefined) {
         const positions: ArrayLike<number> = patch.positions;
         if (
