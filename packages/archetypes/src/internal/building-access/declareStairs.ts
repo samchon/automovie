@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -19,7 +20,9 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
  * A rail runs above the nosing line from one tread before the first nosing to
  * the last, then level past it, with a post under each end. Its gripping top
  * stands `railHeight` above the nosings: the sloped bar's axis lies its radius
- * square below that line and ends where it meets the level bar's axis.
+ * square below that line and ends over the first and the last nosing's places,
+ * so that it climbs a whole riser for every step. The level bar goes on from its
+ * end.
  */
 export function declareStairs(
   params: AutoMovieArchetypeStairs.IParams & Readonly<{ rail: AutoMovieArchetypeStairs.Rail }>,
@@ -47,8 +50,6 @@ export function declareStairs(
 
   const landing: Length = { operator: "min", left: width, right: STAIRS_LANDING };
   const radius: Length = { operator: "*", left: 0.5, right: railDiameter };
-  // The level bar's axis lies its radius under its top.
-  const axis: Length = { operator: "-", left: railHeight, right: radius };
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
 
@@ -159,33 +160,41 @@ export function declareStairs(
       out: { x: 0, y: tread, z: fall },
       along: { x: 0, y: riser, z: tread },
     } as const;
-    const low = {
+    const sloped = {
       ...foot,
       axes: "model",
       offset: { x, y: railHeight, z: back },
       facing,
       reach: { y: { operator: "*", left: -1, right: radius } },
     } as const;
-    const high = {
+    /** Where the sloped axis passes the upright plane through a place. */
+    const over = (
+      plane: IAutoMovieModelDeclaration.IBind<
+        IAutoMovieModelAnchor,
+        AutoMovieArchetypeStairs.Dimension
+      >,
+    ) => ({
       part: null,
       cast: {
-        from: low,
+        from: sloped,
         toward: facing.along,
-        stop: { plane: { ...head, offset: { x, y: axis } } },
+        stop: {
+          plane: {
+            ...plane,
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          behind: true as const,
+        },
       },
-    } as const;
-    const end = { ...head, offset: { x, y: axis, z: STAIRS_EXTENSION } };
+      axes: "model" as const,
+    });
+    const low = over({ ...foot, offset: { z: back } });
+    const high = over(head);
+    const end = { ...high, offset: { z: STAIRS_EXTENSION } };
     for (const [name, from, to] of [
       ["rail", low, high],
       ["rail-top", high, end],
-      [
-        "post-low",
-        {
-          part: null,
-          cast: { from: low, toward: { x: 0, y: -1, z: 0 }, stop: { plane: foot } },
-        },
-        low,
-      ],
+      ["post-low", { ...foot, offset: { x, z: back } }, low],
       ["post-high", { ...head, offset: { x, z: STAIRS_EXTENSION } }, end],
     ] as const)
       parts.push({
@@ -211,7 +220,7 @@ export function declareStairs(
       id: `${side}Handrail`,
       kind: "bar",
       symmetry: "round",
-      at: low,
+      at: { ...low, facing },
       to: high,
       grip: "power",
       aperture: railDiameter,

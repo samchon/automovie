@@ -6,7 +6,7 @@ One step is declared and repeated by a riser and a tread for each riser but the 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The slant is a distance law over riser and tread. The sloped rail is stated as a line square to the slope, its radius below the gripping line, and the compiler finds where that line meets the level rail and how long the bar is. The mass per riser times the count of risers is the one product written here.
+The slant is a distance law over riser and tread. The sloped rail is stated as a line square to the slope, its radius below the gripping line, and the compiler finds where that line passes over the first and last nosings' places and how long the bar is. The level rail goes on from its upper end. The mass per riser times the count of risers is the one product written here.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
