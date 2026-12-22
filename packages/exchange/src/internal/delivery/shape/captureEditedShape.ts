@@ -56,7 +56,9 @@ export function captureEditedShape(
       if (delta.indices.length)
         lookupCost += 32 - Math.clz32(delta.indices.length);
       let previous: number = -1;
-      for (const vertex of delta.indices) {
+      const deltaIndices: Uint32Array = delta.indices;
+      for (let idx: number = 0; idx < deltaIndices.length; ++idx) {
+        const vertex: number = deltaIndices[idx]!;
         if (vertex <= previous || vertex >= size) {
           invalid(
             path + ".indices",
@@ -98,8 +100,15 @@ export function captureEditedShape(
     const count: number = vertices?.length ?? size;
     const length: number = prepared.get(id)?.positions?.length ??
       mesh.positions.length;
-    if (!count || length !== 3 * count ||
-      vertices?.some((vertex: number): boolean => vertex >= size)) {
+    let vertexOutOfRange: boolean = false;
+    if (vertices !== null) {
+      for (let vi: number = 0; vi < vertices.length; ++vi)
+        if (vertices[vi]! >= size) {
+          vertexOutOfRange = true;
+          break;
+        }
+    }
+    if (!count || length !== 3 * count || vertexOutOfRange) {
       invalid(
         path + ".vertices",
         id,
@@ -219,15 +228,21 @@ export function captureEditedShape(
   };
 
   function check(values: Float64Array | Float32Array, path: string): void {
-    for (let i: number = 0; i < values.length; ++i) {
-      // Reject non-finite components or binary32 overflow before glTF serialization.
-      const encoded: number = Math.fround(values[i]!);
-      const validComponent: boolean =
-        encoded > -Infinity && encoded < Infinity;
-      if (!validComponent) {
+    const len: number = values.length;
+    if (values instanceof Float32Array) {
+      for (let i: number = 0; i < len; ++i) {
+        // Reject non-finite components before glTF serialization.
+        if (Math.abs(values[i]!) < Infinity) continue;
         invalid(path, i, "A captured component does not fit a glTF float.");
         break;
       }
+      return;
+    }
+    for (let i: number = 0; i < len; ++i) {
+      // Reject non-finite components or binary32 overflow before glTF serialization.
+      if (Math.abs(Math.fround(values[i]!)) < Infinity) continue;
+      invalid(path, i, "A captured component does not fit a glTF float.");
+      break;
     }
   }
 
