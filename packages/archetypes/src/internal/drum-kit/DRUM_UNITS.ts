@@ -16,10 +16,12 @@ export const DRUM_UNITS: Readonly<
   floorTomDiameter: "m",
   hiHatDiameter: "m",
   hiHatHeight: "m",
+  hiHatGap: "m",
   cymbalDiameter: "m",
   cymbalHeight: "m",
   pedalLength: "m",
   pedalHeight: "m",
+  pedalTravel: "degrees",
   spacing: "m",
   mass: "kg",
 };
