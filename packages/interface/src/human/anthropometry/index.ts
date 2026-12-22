@@ -5,5 +5,3 @@ export type * from "./IAutoMovieHumanCalibrationBone";
 export type * from "./IAutoMovieHumanFaceLandmarks";
 export type * from "./IAutoMovieHumanHandMeasures";
 export type * from "./IAutoMovieHumanHeadLandmarks";
-export type * from "./IAutoMovieHumanScapularMass";
-export type * from "./IAutoMovieHumanTrunkLandmarks";

@@ -10,7 +10,6 @@ import type {
  * @param width Half width at the station, mm.
  * @param shape The station's shape.
  * @param stature Stature in calibration millimetres.
- * @param anterior Lateral share of the anterior axillary guide.
  * @returns The key.
  */
 export function humanTrunkShapesKey(
@@ -18,7 +17,6 @@ export function humanTrunkShapesKey(
   width: number,
   shape: IAutoMovieHumanTrunkShapes.IShape,
   stature: number,
-  anterior: number,
 ): IAutoMovieHumanTrunkKey {
   const depth: number = shape.depthRatio * 2 * width;
   const middle: number = shape.middle * stature;
@@ -31,6 +29,5 @@ export function humanTrunkShapesKey(
     back: middle - (1 - shape.frontShare) * depth,
     squareFront: shape.squareFront,
     squareBack: shape.squareBack,
-    anterior,
   };
 }

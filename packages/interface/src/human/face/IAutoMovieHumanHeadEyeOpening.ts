@@ -1,32 +1,17 @@
-/** One eye's opening, calibration millimetres. */
+/** One eye's opening in a straight gaze, calibration millimetres. */
 export interface IAutoMovieHumanHeadEyeOpening {
-  /** Distance of the fissure's centre from the midline. */
-  place: number;
-
-  /** Length of the margin, endocanthion to exocanthion in 3D. */
-  length: number;
-
-  /** Height of the margin. */
-  height: number;
-
-  /** Half the intercanthal width: the endocanthion's distance from the midline. */
+  /** Distance of the endocanthion from the midline. */
   inner: number;
 
-  /**
-   * Half-span of the margin's lateral harmonic, solved so the canthi stand the
-   * length apart.
-   */
-  span: number;
+  /** Distance of the exocanthion from the midline. */
+  outer: number;
 
-  /** Medial and lateral phases in radians on this side's planned lid margin. */
-  canthalPhases?: readonly [number, number];
+  /** Height of the upper lid's margin over the pupil. */
+  upper: number;
 
-  /** Vertical harmonic scale in mm that realizes the requested opening at the pupil. */
-  verticalSpan?: number;
+  /** Height of the lower lid's margin under the pupil. */
+  lower: number;
 
-  /** The two phases in radians where the margin crosses the pupil's vertical plane. */
-  pupilPhases?: readonly [number, number];
-
-  /** Globe axis height in the head's +Y frame, in calibration millimetres. */
+  /** Height of the pupil, the globe's axis. */
   pupilHeight: number;
 }

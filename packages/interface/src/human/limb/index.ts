@@ -1,8 +1,6 @@
 export type * from "./IAutoMovieHumanAnatomicalChainToe";
 export type * from "./IAutoMovieHumanArmIdentity";
 export type * from "./IAutoMovieHumanArmPrior";
-export type * from "./IAutoMovieHumanArmRootArc";
-export type * from "./IAutoMovieHumanBreastFootprint";
 export type * from "./IAutoMovieHumanExtremityDimensions";
 export type * from "./IAutoMovieHumanFootFrame";
 export type * from "./IAutoMovieHumanFootPlaces";

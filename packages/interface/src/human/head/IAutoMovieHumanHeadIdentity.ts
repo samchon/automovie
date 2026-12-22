@@ -144,8 +144,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Subnasale ahead of the soft-tissue glabella, parallel to the Frankfort
-   * plane in the midsagittal plane, millimetres (negative: behind). Absent: the
-   * subnasale's forward place closes FaceBase's tragion-subnasale depth.
+   * plane in the midsagittal plane, millimetres (negative: behind). Absent:
+   * ANSUR 1988's women's or men's mean offset over the mean head length.
    *
    * @minimum -40
    * @maximum 40
@@ -154,7 +154,7 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Soft-tissue glabella ahead of the soft-tissue nasion, parallel to the
-   * Frankfort plane, millimetres. Absent: 1.9 (declared).
+   * Frankfort plane, millimetres. Absent: as `subnasaleAheadOfGlabella`.
    *
    * @minimum -15
    * @maximum 30
@@ -163,7 +163,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Soft-tissue glabella above the soft-tissue nasion, normal to the Frankfort
-   * plane, millimetres. Absent: 0.14 of the face height (declared).
+   * plane, millimetres. Absent: ANSUR 1988's women's or men's mean share of the
+   * height from menton to nasion.
    *
    * @minimum -10
    * @maximum 60
@@ -173,8 +174,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Soft pogonion ahead of the soft-tissue glabella, parallel to the Frankfort
    * plane, millimetres (negative: behind). With `pogonionAboveMenton`, places
-   * the chin's most prominent point. Absent: Legan and Burstone's facial
-   * convexity from the subnasale at a declared height.
+   * the chin's most prominent point. Absent: as `subnasaleAheadOfGlabella`.
    *
    * @minimum -60
    * @maximum 40
@@ -183,7 +183,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Soft pogonion above the menton, normal to the Frankfort plane, millimetres.
-   * Absent: as `pogonionAheadOfGlabella`.
+   * Absent: ANSUR 1988's women's or men's mean share of the height from menton to
+   * stomion.
    *
    * @minimum 0
    * @maximum 60
@@ -222,7 +223,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Upper lip protrusion: labrale superius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 3.
+   * line, millimetres (Legan and Burstone). Absent: their norm, 3 on FaceBase's
+   * women's or men's mean face height.
    *
    * @minimum -10
    * @maximum 20
@@ -231,7 +233,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Lower lip protrusion: labrale inferius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 2.
+   * line, millimetres (Legan and Burstone). Absent: their norm, 2 on FaceBase's
+   * women's or men's mean face height.
    *
    * @minimum -10
    * @maximum 20
@@ -271,7 +274,8 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Upper facial height: nasion to stomion, the three-dimensional distance
    * (FaceBase n-sto), millimetres. With `upperLipHeight`, places the stomion.
-   * Absent: Legan and Burstone's Sn-Stms / Stmi-Me' of one half.
+   * Absent: ANSUR 1988's women's or men's mean share of the height from subnasale
+   * to menton.
    *
    * @minimum 40
    * @maximum 120
