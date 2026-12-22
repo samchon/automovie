@@ -39,7 +39,7 @@ export function prepareShot(
   retainSource: boolean = false,
   collision: boolean = true,
 ): IFilmResult<IShotReader> {
-  const { shot, performance, environment, performers, props, range } = binding;
+  const { shot, performance, environment, performers, range } = binding;
   const { lens, exposure: settings, clearance, placement, solve } = shot;
   const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
@@ -69,7 +69,8 @@ export function prepareShot(
   const source: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = request.motion.author.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
     frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
-    shapes: physical ? [...performers, ...props] : [],
+    // Motion publishes no shape of a prop and refuses such a request.
+    shapes: physical ? performers : [],
   });
   const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = source.success && retainSource ?
     request.motion.author.prepare(source.value, { interval: window }) : source;
