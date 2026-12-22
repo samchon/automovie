@@ -20,8 +20,12 @@ test("the free hand drives the runner up to open an umbrella and down to close i
     assert.ok(drive?.type === "drive");
     assert.equal(drive.props.keys[0]?.travel, from);
     assert.equal(drive.props.keys.find(({ time }) => time === there)?.travel, to);
-    const sides = operations(play).flatMap((part) => part.type === "reachArm" ? [part.props.side] : []);
-    assert.deepEqual([...new Set(sides)].sort(), ["left", "right"]);
+    // The hand that holds the umbrella places it, and the other one keeps the runner.
+    assert.deepEqual(operations(play).flatMap((part) => part.type === "reachArm" ? [part.props.side] : []), ["right"]);
+    assert.deepEqual(
+      operations(play).flatMap((part) => part.type === "gripOn" ? [[part.props.side, part.props.target]] : []),
+      [["left", { type: "site", entity: "umbrella", site: "runner" }]],
+    );
   }
 });
 
@@ -75,8 +79,12 @@ test("the wind leans the body by its force and each gust adds its own", () => {
   assert.ok(base?.type === "footwork");
   assert.deepEqual(base.props.steps.map(({ side, leave, time }) => [side, leave, time]), [["right", "gust", "gustHeld"]]);
   assert.equal(base.props.lift, 0.05);
-  const hands = operations(play).flatMap((part) => part.type === "reachArm" ? [part.props.side] : []);
-  assert.deepEqual([...new Set(hands)].sort(), ["left", "right"]);
+  // The right hand is on the hat and the left one at the coat, both on what they touch.
+  const hands = operations(play).flatMap((part) => part.type === "reachBoth" ? [part.props.left, part.props.right] : []);
+  assert.deepEqual(hands.map(({ stages }) => stages.map((stage) => stage.type === "goal" ? [stage.start, stage.goal.target, stage.touch] : [])), [
+    [["carried", { type: "site", site: "sternum" }, true]],
+    [["carried", { type: "site", entity: "hat", site: "crownTop" }, true]],
+  ]);
   const walked = Weather.braceAgainstWind({ ...props, on: { type: "walk", route: { to: TO } } });
   assert.equal(walked.binding?.operands?.route?.type, "travel");
 });

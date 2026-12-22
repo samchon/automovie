@@ -97,6 +97,11 @@ async function replays(
     assert.ok(start && typeof start === "object" && "contacts" in start && start.contacts === 0);
     assert.ok(late && typeof late === "object" && "contacts" in late && late.contacts === 3);
   }
+  // The one button that the stroke works is shut, and its neighbours stay open.
+  if (name === "AutoMovieMotionGarmentClosures.prepare:buttons") {
+    assert.ok(start && typeof start === "object" && "contacts" in start && start.contacts === 0);
+    assert.ok(late && typeof late === "object" && "contacts" in late && late.contacts === 1);
+  }
   if (name === "AutoMovieMotionGarmentDressing.prepare") {
     for (const [time, owners] of [[5, ["grip", "wearer"]], [6, ["wearer"]], [12, ["hanger"]]] as const) {
       const sample = plan.read(time);

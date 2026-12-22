@@ -1,10 +1,14 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieArchetypeShirt as Shirt } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeHoodie as Hoodie,
+  AutoMovieArchetypeShirt as Shirt,
+} from "@automovie/archetypes";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanSide,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentTopology,
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionFrameTargetWorld,
@@ -66,6 +70,40 @@ function shirtCut(cuff: number = 0.28): IAutoMovieGarmentCut {
     stations: [0.125, 0.25, 0.375],
     density: 0.16,
   });
+  return garmentCut(garment);
+}
+
+/** Draft and cut a hoodie that opens in front along a zipper, the edges of its fronts meeting at the centre. */
+function zipHoodieCut(): IAutoMovieGarmentCut {
+  const quarters = (width: number): Hoodie.IBase["chest"] => ({
+    frontLeft: width, frontRight: width, backLeft: width, backRight: width,
+  });
+  return garmentCut(Hoodie.draft(profileEntityLocation, {
+    kind: "zipUp",
+    left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22 },
+    chest: quarters(0.25),
+    chestEase: quarters(0.03),
+    hip: quarters(0.23),
+    hipEase: quarters(0.04),
+    levels: [],
+    allowance: { seam: 0.01, neck: 0.01, hem: 0.02, cuff: 0.01 },
+    density: 0.3,
+    torso: 0.7,
+    depth: 0.22,
+    slope: 13,
+    halfNeck: 0.1,
+    frontDrop: 0.155,
+    backDrop: 0.045,
+    placket: 0.02,
+    band: 0.05,
+    segments: 8,
+    head: 0.57,
+    pocket: { level: 0.08, height: 0.2, width: 0.3, top: 0.2 },
+    stations: [0.125, 0.25, 0.375],
+  }));
+}
+
+function garmentCut(garment: IAutoMovieGarmentDeclaration): IAutoMovieGarmentCut {
   const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     return admitted(compiler.model.product(garment, { type: "cut" }));
@@ -143,52 +181,45 @@ function stagedPerformer(
   };
 }
 
-/** Pull the slider from the lower stop with the left hand bracing the facing. */
-function closeZip(): IProfileEntityPlan {
-  const cut: IAutoMovieGarmentCut = shirtCut();
-  const topology: IAutoMovieGarmentTopology | null = cut.topology;
-  if (topology === null) throw new Error("Missing shirt garment topology");
+/** Metres between the two facings of a front that waits to be closed. */
+const FACING_GAP: number = 0.004;
 
-  const pairs = cut.closures.map((site) => ({
-    site,
-    left: closureParticleIndex(topology, site.left),
-    right: closureParticleIndex(topology, site.right),
-  }));
-  const distances: number[] = [0];
-  for (let i: number = 1; i < pairs.length; ++i) {
-    const prev = pairs[i - 1]!.site.left.point;
-    const curr = pairs[i]!.site.left.point;
-    distances.push(distances[i - 1]! + Math.hypot(curr.x - prev.x, curr.y - prev.y));
-  }
-  const stop: number = distances.at(-1)!;
+/** The height and the distance of the staged front before the wearer, in metres. */
+const FRONT = { y: 1.04, z: 0.28 } as const;
 
-  // Stage the cut's physical particles in front of the wearer's chest with the
-  // placket teeth separated by 4 mm (< 6 mm slider width).
+/** The left pieces flat in the front plane, and the right ones on a plane beside it. */
+function flatFront(topology: IAutoMovieGarmentTopology, beside: number): number[] {
   const rest: number[] = new Array<number>(3 * topology.masses.length).fill(0);
   const placed: boolean[] = new Array<boolean>(topology.masses.length).fill(false);
-  const baseY: number = 1.04;
-  const frontZ: number = 0.28;
-  const gap: number = 0.004;
   for (const [draw, point] of topology.flat.entries()) {
     const particle: number = topology.particles[draw]!;
     if (placed[particle]) continue;
     placed[particle] = true;
     rest[3 * particle] = point.x;
-    rest[3 * particle + 1] = baseY + point.y;
-    rest[3 * particle + 2] = topology.panels[draw]!.startsWith("right.") ? frontZ + gap : frontZ;
+    rest[3 * particle + 1] = FRONT.y + point.y;
+    rest[3 * particle + 2] = topology.panels[draw]!.startsWith("right.") ? FRONT.z + beside : FRONT.z;
   }
+  return rest;
+}
 
-  const startY: number = baseY + pairs[0]!.site.left.point.y;
-  const endY: number = baseY + pairs.at(-1)!.site.left.point.y;
-  const bracePoint: IAutoMovieVector3 = { x: 0, y: startY, z: frontZ + gap };
-  const sliderStart: IAutoMovieVector3 = { x: 0, y: startY, z: frontZ + gap / 2 };
-  const sliderEnd: IAutoMovieVector3 = { x: 0, y: endY, z: frontZ + gap / 2 };
-
+/**
+ * The garment before the wearer, whose left hand braces one place while the right one
+ * goes from a second place to a third in the second that the stroke lasts.
+ */
+function closurePerformance(props: {
+  garment: string;
+  topology: IAutoMovieGarmentTopology;
+  rest: number[];
+  brace: IAutoMovieVector3;
+  from: IAutoMovieVector3;
+  to: IAutoMovieVector3;
+}): IAutoMovieMotionPerformance {
+  const { garment, topology, rest, brace, from, to } = props;
   const soft: IAutoMovieIndexedSoftCloth = {
     type: "indexed-cloth",
     version: 1,
     units: "meter",
-    id: "shirt",
+    id: garment,
     rest,
     indices: clothIndices(topology),
     mass: [...topology.masses],
@@ -208,20 +239,18 @@ function closeZip(): IProfileEntityPlan {
     selfCollision: false,
     contact: null,
   };
-
-  const gripTarget = (
-    side: AutoMovieHumanSide,
-    position: IAutoMovieVector3,
-  ): IAutoMovieMotionFrameTargetWorld => ({
-    type: "world",
-    transform: {
-      position,
-      rotation: { x: 0, y: 0, z: (side === "left" ? 1 : -1) * Math.SQRT1_2, w: Math.SQRT1_2 },
+  const goal = (side: AutoMovieHumanSide, position: IAutoMovieVector3) => ({
+    effector: { type: "hand" as const, side, surface: "grip" as const },
+    target: {
+      type: "world" as const,
+      transform: {
+        position,
+        rotation: { x: 0, y: 0, z: (side === "left" ? 1 : -1) * Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
     },
+    freedom: { type: "sphere" as const, normal: { x: 0, y: 1, z: 0 } },
   });
-  const sphereFreedom = { type: "sphere" as const, normal: { x: 0, y: 1, z: 0 } };
-
-  const performance: IAutoMovieMotionPerformance = {
+  return {
     type: "performance",
     id: "profile-garment-closures",
     location: profileEntityLocation,
@@ -230,81 +259,49 @@ function closeZip(): IProfileEntityPlan {
         "wearer",
         {
           phases: [
-            { name: "approach", length: 0.5, fixed: true, event: false },
-            { name: "ready", length: 1, fixed: true },
+            { name: "approach", length: STROKE.start, fixed: true, event: false },
+            { name: "ready", length: STROKE.end - STROKE.start, fixed: true },
           ],
         },
         [
           AutoMovieMotionHumanReach.arm({
             side: "left",
             start: "start",
-            stages: [
-              {
-                type: "goal",
-                start: "ready",
-                end: "end",
-                goal: {
-                  effector: { type: "hand", side: "left", surface: "grip" },
-                  target: gripTarget("left", bracePoint),
-                  freedom: sphereFreedom,
-                },
-              },
-            ],
+            stages: [{ type: "goal", start: "ready", end: "end", goal: goal("left", brace) }],
           }),
           AutoMovieMotionHumanReach.arm({
             side: "right",
             start: "start",
             stages: [
-              {
-                type: "goal",
-                start: "ready",
-                goal: {
-                  effector: { type: "hand", side: "right", surface: "grip" },
-                  target: gripTarget("right", sliderStart),
-                  freedom: sphereFreedom,
-                },
-              },
-              {
-                type: "goal",
-                start: "end",
-                goal: {
-                  effector: { type: "hand", side: "right", surface: "grip" },
-                  target: gripTarget("right", sliderEnd),
-                  freedom: sphereFreedom,
-                },
-              },
+              { type: "goal", start: "ready", goal: goal("right", from) },
+              { type: "goal", start: "end", goal: goal("right", to) },
             ],
           }),
         ],
       ),
     ],
-    props: [{ id: "shirt", location: profileEntityLocation, frame: origin, soft, points: {} }],
+    props: [{ id: garment, location: profileEntityLocation, frame: origin, soft, points: {} }],
   };
+}
 
-  const moved = compileMovement(
-    Closures.prepare({
-      garment: "shirt",
-      performer: "wearer",
-      topology,
-      sites: cut.closures,
-      mechanism: { type: "zipper", width: 0.006 },
-      strokes: [
-        {
-          type: "zip",
-          start: 0.5,
-          end: 1.5,
-          travel: stop,
-          grip: "right",
-          brace: "left",
-        },
-      ],
-    }),
-    [],
-    performance,
-  );
+/** Film seconds of the only stroke. */
+const STROKE = { start: 0.5, end: 1.5 } as const;
+
+/** The cloth in time, with the number of closures whose two sides are together. */
+function closurePlan(
+  topology: IAutoMovieGarmentTopology,
+  movement: Parameters<typeof Closures.prepare>[0],
+  sites: readonly IAutoMovieGarmentClosure[],
+  performance: IAutoMovieMotionPerformance,
+): IProfileEntityPlan {
+  const pairs = sites.map((site) => ({
+    left: closureParticleIndex(topology, site.left),
+    right: closureParticleIndex(topology, site.right),
+  }));
+  const moved = compileMovement(Closures.prepare(movement), [], performance);
   if (moved.cloth === undefined) throw new Error("Missing garment closure cloth reader");
   return {
-    duration: 1.5,
+    duration: STROKE.end,
     read: (t: number) => {
       const frame = moved.cloth!(t);
       let contacts: number = 0;
@@ -316,6 +313,95 @@ function closeZip(): IProfileEntityPlan {
       return { ...frame, contacts };
     },
   };
+}
+
+/** Pull the slider from the lower stop with the left hand bracing the facing. */
+function closeZip(): IProfileEntityPlan {
+  const cut: IAutoMovieGarmentCut = zipHoodieCut();
+  const topology: IAutoMovieGarmentTopology | null = cut.topology;
+  if (topology === null) throw new Error("Missing hoodie garment topology");
+
+  // The slider runs over the front's teeth. The corner of the hood closes apart from them.
+  const teeth: IAutoMovieGarmentClosure[] = cut.closures.filter(({ left }) => left.panel === "left.placket");
+  let stop: number = 0;
+  for (let i: number = 1; i < teeth.length; ++i) {
+    const prev = teeth[i - 1]!.left.point;
+    const curr = teeth[i]!.left.point;
+    stop += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+  }
+  const startY: number = FRONT.y + teeth[0]!.left.point.y;
+  const endY: number = FRONT.y + teeth.at(-1)!.left.point.y;
+  return closurePlan(
+    topology,
+    {
+      garment: "hoodie",
+      performer: "wearer",
+      topology,
+      sites: teeth,
+      // Wider than the gap between the facings, so the slider takes the teeth.
+      mechanism: { type: "zipper", width: 0.006 },
+      strokes: [{ type: "zip", ...STROKE, travel: stop, grip: "right", brace: "left" }],
+    },
+    teeth,
+    closurePerformance({
+      garment: "hoodie",
+      topology,
+      rest: flatFront(topology, FACING_GAP),
+      brace: { x: 0, y: startY, z: FRONT.z + FACING_GAP },
+      from: { x: 0, y: startY, z: FRONT.z + FACING_GAP / 2 },
+      to: { x: 0, y: endY, z: FRONT.z + FACING_GAP / 2 },
+    }),
+  );
+}
+
+/** Push the middle button of a shirt's lapped front through its hole with the left hand bracing the hole. */
+function closeButton(): IProfileEntityPlan {
+  const cut: IAutoMovieGarmentCut = shirtCut();
+  const topology: IAutoMovieGarmentTopology | null = cut.topology;
+  if (topology === null) throw new Error("Missing shirt garment topology");
+
+  const buttons: IAutoMovieGarmentClosure[] = cut.closures.filter(({ left }) => left.panel === "left.placket");
+  const button: IAutoMovieGarmentClosure = buttons[1]!;
+  const radius: number = 0.006;
+  // The hole lies on the side that its piece faces, and the button comes through to there.
+  const out: 1 | -1 = facedZ(topology, closureParticleIndex(topology, button.right));
+  const hole: IAutoMovieVector3 = {
+    x: button.right.point.x, y: FRONT.y + button.right.point.y, z: FRONT.z + out * FACING_GAP,
+  };
+  return closurePlan(
+    topology,
+    {
+      garment: "shirt",
+      performer: "wearer",
+      topology,
+      sites: buttons,
+      mechanism: { type: "buttons", radius },
+      strokes: [{
+        type: "button", id: button.id, close: true, aperture: 2 * radius, ...STROKE, grip: "right", brace: "left",
+      }],
+    },
+    buttons,
+    closurePerformance({
+      garment: "shirt",
+      topology,
+      rest: flatFront(topology, out * FACING_GAP),
+      brace: hole,
+      from: { ...hole, z: FRONT.z - out * radius },
+      to: { ...hole, z: hole.z + 2 * out * radius },
+    }),
+  );
+}
+
+/** The side of the flat front, along Z, that the triangles around a particle face. */
+function facedZ(topology: IAutoMovieGarmentTopology, particle: number): 1 | -1 {
+  let area: number = 0;
+  for (let i: number = 0; i < topology.indices.length; i += 3) {
+    const corners = topology.indices.slice(i, i + 3);
+    if (!corners.some((draw) => topology.particles[draw] === particle)) continue;
+    const [a, b, c] = corners.map((draw) => topology.flat[draw]!);
+    area += (b!.x - a!.x) * (c!.y - a!.y) - (b!.y - a!.y) * (c!.x - a!.x);
+  }
+  return area > 0 ? 1 : -1;
 }
 
 /** Transfer a staged shirt across supports while both hands cross its cuffs. */
@@ -513,5 +599,6 @@ function dress(): IProfileEntityPlan {
 
 export const garmentFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionGarmentClosures.prepare": closeZip,
+  "AutoMovieMotionGarmentClosures.prepare:buttons": closeButton,
   "AutoMovieMotionGarmentDressing.prepare": dress,
 };
