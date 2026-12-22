@@ -16,6 +16,7 @@ import type { DriveStation } from "../human-drive/DriveStation";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { pedalTerms } from "../human-ride/pedalTerms";
+import { plantedSole } from "../human-ride/plantedSole";
 import { rideFoot } from "../human-ride/rideFoot";
 import { rideStation } from "../human-ride/rideStation";
 import { supportSocket } from "../human-support/supportSocket";
@@ -61,9 +62,9 @@ export function prepareMountLeg(props: IProps): Result<null, Finding, null> {
   const { bones } = owner;
   const knee = bones?.[Index[`${side}LowerLeg`]];
   const hip = bones?.[Index[upper]];
-  const sole = bones && rigSite(rig, bones, name);
+  const ankle = bones?.[Index[part]];
   const socket = bones && supportSocket(rig, bones, part, name);
-  if (!bones || !sole || !socket || !knee || !hip) return fail("reference", "Missing entered leg or measured sole.");
+  if (!bones || !ankle || !socket || !knee || !hip) return fail("reference", "Missing entered leg or measured sole.");
   const plants = prior.filter((c) => c.part === part);
   const entered = plants[0];
   if (plants.length !== 1 || !entered || entered.kind !== "plant" || entered.support.kind !== "ground" ||
@@ -87,7 +88,9 @@ export function prepareMountLeg(props: IProps): Result<null, Finding, null> {
   const face = wall?.(instant);
   if (!rider || !station || !rest || (flank && !face))
     return fail("reference", "The transfer needs independently placed receiving sites.");
-  const from: Frame = Rigid.prepareCompose(owner.root)(sole);
+  // The swing leaves from the very sole that the hold keeps on the ground.
+  const from: Frame = plantedSole(entered.support, Rigid.prepareCompose(owner.root)(
+    Rigid.prepareCompose(Rigid.bone(ankle))(socket))).sole;
   const landed: Frame = { position: station.root.position,
     rotation: Q.multiply(station.root.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
   const swing = mountSwing(from, landed, rider.root, leave, land, lift);

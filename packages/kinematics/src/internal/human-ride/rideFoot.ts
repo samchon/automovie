@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryHumanoidRomOperations as Rom,
-  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -26,7 +25,9 @@ import { pitchFoot } from "../human-support/pitchFoot";
 import { supportSocket } from "../human-support/supportSocket";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { laySole } from "./laySole";
 import { pedalTerms } from "./pedalTerms";
+import { plantedSole } from "./plantedSole";
 
 interface IProps {
   readonly context: IGoalContext;
@@ -64,23 +65,17 @@ export function rideFoot(props: IProps): Result<null, Finding, null> {
   const ankle = bones?.[Index[part]], top = bones?.[hip], fold = bones?.[knee];
   const socket = bones && supportSocket(rig, bones, part, name);
   if (!ankle || !top || !fold || !socket) return fail("a posed leg and its measured contact socket", "The rider has no foot attachment.");
-  const ground: Frame | undefined = support.kind === "ground"
-    ? support.frame ?? { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: Q.identity() } : undefined;
+  const entry: Frame = Rigid.prepareCompose(owner.root)(Rigid.prepareCompose(Rigid.bone(ankle))(socket));
+  const planted = support.kind === "ground" ? plantedSole(support, entry) : undefined;
   function station(instant: Reader.IInstant): Frame | undefined {
-    if (!target) return deck ? deck(instant)?.root : ground;
+    if (!target) return deck ? deck(instant)?.root : planted?.ground;
     const live = goalFrame(context, target, instant, owner);
     return live.success ? live.value : undefined;
   }
   const placed = station({ filmSecond: start, side: "right" });
   if (!placed) return fail("a placed surface under the foot", "The surface has no frame at the start of the ride.");
-  const entry: Frame = Rigid.prepareCompose(owner.root)(Rigid.prepareCompose(Rigid.bone(ankle))(socket));
-  const normal: Vector = Q.rotateVector(placed.rotation, { x: 0, y: 1, z: 0 });
-  const point: Vector | undefined = target ? placed.position
-    : support.kind === "ground" && support.point ? Rigid.preparePoint(placed)(support.point) : undefined;
-  const rest: Frame = Rigid.prepareRelative(placed)({
-    position: point ?? V.addScaled(entry.position, normal, V.dot(V.subtract(placed.position, entry.position), normal)),
-    rotation: Q.multiply(MathOps.rotationBetween(Q.rotateVector(entry.rotation, { x: 0, y: -1, z: 0 }), normal), entry.rotation),
-  });
+  const rest: Frame = Rigid.prepareRelative(placed)(
+    !target && !deck && planted ? planted.sole : laySole(placed, entry, target && placed.position));
   const ball: boolean = name === "ballLeft" || name === "ballRight";
   contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart,
     // Preserve material identity for subsequent rides. A bare ankle-local
