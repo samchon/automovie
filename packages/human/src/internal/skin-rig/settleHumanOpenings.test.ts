@@ -83,6 +83,14 @@ describe("openings of a closed skin", (): void => {
     assert.equal(drawn[v], 0);
   });
 
+  test("two parts with one owner are one opening and keep their own rows", (): void => {
+    const halves: Int32Array = paint(block).map((label, v) => (label && v % SIZE > 9 ? 2 : label));
+    const settled: Float64Array = settleHumanOpenings(
+      { positions, indices, coordinates: rows(halves), owners: ["trunk", "mouth.sac", "mouth.sac"] }, ["mouth.sac"],
+    );
+    assert.deepEqual(settled, rows(halves));
+  });
+
   test("an opening without a surface is refused", (): void => {
     assert.throws(() => settleHumanOpenings(
       { positions, indices, coordinates: rows(paint(block)), owners: ["trunk", "mouth.sac"] }, ["mouth.sac", "eye.pocket"],

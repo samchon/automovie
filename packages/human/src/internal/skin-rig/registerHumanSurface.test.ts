@@ -14,6 +14,7 @@ test("every part takes one owner per side and an unknown or one-sided part is re
     humanSurfaceOwners(["trunk", "globe", "globe.right", "bigtoe", "bigtoe.right", "bigtoeNail", "bigtoeNail.right"]),
     ["trunk", "eye.pocket.mirror", "eye.pocket", "toe.left.1", "toe.right.1", "toe.left.1.nail", "toe.right.1.nail"],
   );
+  assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.sac", "mouth.sac"]);
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
   assert.throws(() => humanSurfaceOwners(["arm"]), /arm/u);
   assert.throws(() => humanSurfaceOwners(["trunk", "trunk.right"]), /trunk/u);

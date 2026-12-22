@@ -3,7 +3,8 @@
  *
  * A part with a reflection is the left one of its pair. Toes are numbered from
  * the big toe. The nail of a digit takes the digit's name with `.nail`. A cut
- * leaves its own surface: the eye pocket, the nasal passage and the mouth.
+ * leaves its own surface: the eye pocket, the nasal passage and the mouth. The
+ * slit between the lips and the cavity behind it are one mouth.
  *
  * @param parts Part names of the surface. A reflected part ends in `.right`.
  */
@@ -26,7 +27,7 @@ export function humanSurfaceOwners(parts: readonly string[]): string[] {
 /** Owner of each part. The side of a paired part stands at the asterisk. */
 const NAMES: Readonly<Record<string, string>> = {
   trunk: "trunk", head: "head.mass", ear: "auricle.*", nose: "nose", lips: "lips", lids: "eyelid.*",
-  globe: "eye.pocket", nostril: "nose.nostril.*", lipSlit: "mouth.sac",
+  globe: "eye.pocket", nostril: "nose.nostril.*", lipSlit: "mouth.sac", "mouth.sac": "mouth.sac",
   arm: "arm.*", thumb: "finger.*.thumb", index: "finger.*.index", middle: "finger.*.middle",
   ring: "finger.*.ring", pinky: "finger.*.pinky",
   leg: "leg.*", bigtoe: "toe.*.1", indextoe: "toe.*.2", middletoe: "toe.*.3", ringtoe: "toe.*.4", littletoe: "toe.*.5",
