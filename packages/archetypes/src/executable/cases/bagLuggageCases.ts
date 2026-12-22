@@ -25,7 +25,9 @@ const WHEEL_FACTS: readonly IArchetypePromise[] = ["wheel-left", "wheel-right"].
   { name: `${wheel} clears its fork`, read: { type: "gap", from: [wheel], to: [`${wheel}-arm-left`, `${wheel}-arm-right`] }, least: 0.003 },
   { name: `${wheel} clears its pin`, read: { type: "gap", from: [wheel], to: [`${wheel}-axle`] }, least: 0.001 },
   { name: `${wheel} clears the case`, read: { type: "gap", from: [wheel], to: ["body"] }, least: 0.002 },
-  { name: `${wheel}'s fork stands on the case`, read: { type: "gap", from: [`${wheel}-arm-left`], to: ["body"] }, equals: 0 },
+  ...["left", "right"].map((arm): IArchetypePromise => (
+    { name: `${wheel}'s ${arm} arm stands on the case's back`, read: { type: "distance", from: { parts: [`${wheel}-arm-${arm}`], align: { z: "max" } }, to: { parts: ["body"], align: { z: "min" } }, along: "z" }, equals: 0 }
+  )),
   { name: `${wheel} stands on the floor`, read: { type: "extent", parts: [wheel], along: "y", end: "min" }, equals: 0 },
 ]);
 
