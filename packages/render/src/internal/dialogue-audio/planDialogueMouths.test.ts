@@ -33,6 +33,18 @@ describe("planDialogueMouths", (): void => {
     assert.ok((loud ?? 0) > 0);
   });
 
+  test("opens the jaw of a declared volume by the measured ratio and leaves an undeclared one out", (): void => {
+    const loud: IAutoMovieMixFilmSound.ILine = entry("l1", "ann");
+    loud.line.volume = 10;
+    const plan = planDialogueMouths({
+      lines: [loud, entry("l2", "ann")],
+      speakers: [{ speaker: "ann", actor: "actor-a" }],
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    assert.ok(Math.abs(plan.lines[0]!.voiceEffort! - 6.06 / 4.86) < 1e-12);
+    assert.equal("voiceEffort" in plan.lines[1]!, false);
+  });
+
   test("leaves out a line whose speaker is unbound, bound twice or absent", (): void => {
     const plan = planDialogueMouths({
       lines: [entry("l2", "bob"), entry("l3", "twin"), entry("l4")],

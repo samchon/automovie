@@ -52,6 +52,15 @@ export function createDialogueMouthRecord(
         entry(actor).visemes = { ...visemes };
         return visemes;
       },
+      voiceEffort: (actor: string, seconds: number): number => {
+        const effort: number = AutoMovieFilmSound.sampleDialogueMouth({
+          track,
+          actor,
+          seconds,
+        }).voiceEffort;
+        entry(actor).voiceEffort = effort;
+        return effort;
+      },
     },
   };
 }

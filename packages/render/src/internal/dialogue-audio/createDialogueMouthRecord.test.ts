@@ -7,6 +7,7 @@ import type {
 
 import { createDialogueMouthRecord } from "./createDialogueMouthRecord";
 import type { IDialogueMouthRecord } from "./IDialogueMouthRecord";
+import { readDrawnDialogueMouths } from "./readDrawnDialogueMouths";
 
 describe("createDialogueMouthRecord", (): void => {
   const track: IAutoMovieDialogueMouthTrack = {
@@ -46,5 +47,21 @@ describe("createDialogueMouthRecord", (): void => {
     assert.notEqual(recorded, weights);
     weights.aa = 1;
     assert.notEqual(record.read.get("ann")?.visemes?.aa, 1);
+  });
+
+  test("reports the voice effort a subject read and leaves it out when unread", (): void => {
+    const record: IDialogueMouthRecord = createDialogueMouthRecord({
+      fps: 24,
+      lines: [{
+        line: "ann-1", actor: "ann", startFrame: 0, endFrame: 2, jaw: [6, 6],
+        ranges: [{ startFrame: 0, endFrame: 2, viseme: "aa" }], voiceEffort: 1.25,
+      }],
+    });
+    assert.equal(record.mouths.voiceEffort("ann", 1 / 24), 1.25);
+    record.mouths.jaw("bob", 1 / 24);
+    assert.deepEqual(readDrawnDialogueMouths(record), [
+      { actor: "ann", voiceEffort: 1.25 },
+      { actor: "bob", jaw: 0 },
+    ]);
   });
 });

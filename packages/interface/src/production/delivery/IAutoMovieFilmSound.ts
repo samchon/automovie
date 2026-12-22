@@ -68,6 +68,14 @@ export namespace IAutoMovieFilmSound {
     speaker?: string;
 
     /**
+     * The level of the acted voice in decibels above conversation; negative for
+     * a quieter one. The jaw opens further in the visemes of a louder voice. It
+     * leaves the recording's own level in the mix unchanged. Omitted: 0,
+     * conversation.
+     */
+    volume?: number;
+
+    /**
      * Film-global start frame, a nonnegative safe integer.
      *
      * @type int64

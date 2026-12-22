@@ -23,4 +23,13 @@ export interface IAutoMovieDialogueMouths {
    * `applyExpression`; `{ sil: 1 }` while the actor speaks no line.
    */
   visemes(actor: string, seconds: number): IAutoMovieHumanVisemeWeights;
+
+  /**
+   * How far the actor's jaw opens in those visemes at `seconds`, against a
+   * voice at conversation level. A subject passes it beside `visemes` to
+   * `AutoMovieRenderPlayer.update` or `applyExpression`. It is 1 for a line
+   * without a declared `volume` or phoneme chunks, and while the actor speaks
+   * no line.
+   */
+  voiceEffort(actor: string, seconds: number): number;
 }

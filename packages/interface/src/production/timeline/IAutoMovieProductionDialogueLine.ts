@@ -20,6 +20,12 @@ export interface IAutoMovieProductionDialogueLine {
   /** Optional authored speaker identity. */
   speaker?: string;
 
+  /**
+   * The level of the voice in decibels above conversation, as
+   * `IAutoMovieMotionSpeechLine.volume`. Omitted: 0.
+   */
+  volume?: number;
+
   /** Film-global inclusive start frame. */
   startFrame: number;
 

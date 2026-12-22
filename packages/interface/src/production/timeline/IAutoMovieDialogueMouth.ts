@@ -26,4 +26,12 @@ export interface IAutoMovieDialogueMouth {
    * opening and `sil` for the rest.
    */
   visemes: IAutoMovieHumanVisemeWeights;
+
+  /**
+   * How far the jaw opens in the visemes, against a voice at conversation
+   * level: the speaking line's factor when it has phoneme chunks. It is 1 for a
+   * line without them, whose `aa` already follows the recorded level, and
+   * outside every line.
+   */
+  voiceEffort: number;
 }

@@ -1,4 +1,5 @@
 import { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieGeometrySpeechOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueSpeakerBinding,
@@ -14,7 +15,8 @@ import { SAMPLE_RATE } from "./SAMPLE_RATE";
  * Plan mouth motion for dialogue lines bound to one actor.
  *
  * Use one envelope jaw per speech frame. Split each phoneme chunk evenly
- * among its phonemes and place the corresponding visemes on the film clock.
+ * among its phonemes and place the corresponding visemes on the film clock. A
+ * declared volume sets how far the jaw opens in them.
  *
  * @param props The admitted lines, speaker bindings and admission frame rate.
  * @returns The film's dialogue mouth track.
@@ -65,6 +67,13 @@ export function planDialogueMouths(
       endFrame: entry.line.endFrame,
       jaw,
       ranges,
+      ...(entry.line.volume === undefined
+        ? {}
+        : {
+            voiceEffort: AutoMovieGeometrySpeechOperations.voiceEffort(
+              entry.line.volume,
+            ),
+          }),
     });
   }
   return { fps, lines };

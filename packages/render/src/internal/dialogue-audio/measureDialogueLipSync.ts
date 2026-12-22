@@ -15,8 +15,8 @@ import { unmeasured } from "./unmeasured";
  * Measure one lip-sync result per dialogue line from drawn mouth readings.
  *
  * Mark lines without a single speaker, a phoneme track or drawn visemes as
- * unmeasured. Compare viseme jaw weights and dialogue levels, with missing
- * readings treated as zero. Widen the speech window by `ceil(0.25 * fps)`
+ * unmeasured. Compare viseme jaw weights, scaled by the drawn voice effort, and
+ * dialogue levels, with missing readings treated as zero. Widen the speech window by `ceil(0.25 * fps)`
  * frames on each side and clip it to the film bounds.
  *
  * @param props The adopted lines, handed mouth track, film plan and drawn
@@ -89,17 +89,18 @@ export function measureDialogueLipSync(
       const mouth: number[] = [];
       const level: number[] = [];
       for (let frame: number = first; frame < last; ++frame) {
-        const weights: IAutoMovieDrawnMouth["visemes"] = read(
+        const drawn: IAutoMovieDrawnMouth | undefined = read(
           frame,
           planned.actor,
-        )?.visemes;
+        );
+        const weights: IAutoMovieDrawnMouth["visemes"] = drawn?.visemes;
         if (weights === undefined) mouth.push(0);
         else {
           const result: ReturnType<IAutoMovieCompilerMotion["author"]["visemes"]> =
             statelessMotion().author.visemes(weights);
           if (!result.success)
             throw new Error("Cannot read drawn visemes", { cause: result.errors });
-          mouth.push(result.value.get("jawOpen") ?? 0);
+          mouth.push((result.value.get("jawOpen") ?? 0) * (drawn?.voiceEffort ?? 1));
         }
         level.push(levels[frame - entry.line.startFrame] ?? 0);
       }

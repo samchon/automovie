@@ -52,6 +52,11 @@ describe("admitFilmDialogue", (): void => {
     assert.equal(admitted?.samples.length, speech.length);
   });
 
+  test("keeps the declared level of the voice on the placed line", async (): Promise<void> => {
+    const [admitted] = requireVideoValue(await admit([{ ...line(6), volume: -10 }]));
+    assert.equal(admitted?.line.volume, -10);
+  });
+
   test("refuses a repeated id before reading any file", async (): Promise<void> => {
     const reads: string[] = [];
     const refused = await admit([line(0), line(12)], reads);

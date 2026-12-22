@@ -26,12 +26,13 @@ export function sampleDialogueMouth(
       (speaking === null || line.startFrame >= speaking.startFrame)
     )
       speaking = line;
-  if (speaking === null) return { jaw: 0, visemes: { sil: 1 } };
+  if (speaking === null) return { jaw: 0, visemes: { sil: 1 }, voiceEffort: 1 };
 
   const jaw: number = speaking.jaw[whole - speaking.startFrame] ?? 0;
   if (speaking.ranges !== null)
     return {
       jaw,
+      voiceEffort: speaking.voiceEffort ?? 1,
       visemes: sampleDialogueVisemeWeights({
         timeline: {
           line: speaking.line,
@@ -46,8 +47,10 @@ export function sampleDialogueMouth(
     1,
     Math.max(0, jaw / DIALOGUE_ENVELOPE_JAW.maximumOpeningMm),
   );
+  // The envelope already opens `aa` by the recorded level.
   return {
     jaw,
+    voiceEffort: 1,
     visemes: open === 0 ? { sil: 1 } : { aa: open, sil: 1 - open },
   };
 }

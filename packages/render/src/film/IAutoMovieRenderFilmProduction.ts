@@ -187,8 +187,8 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Accept rendered dialogue mouths once before capture or delivery.
    *
-   * Read jaw or visemes at the film second during each placement. Layer them
-   * over the authored expression. The interactive inspector supplies no track.
+   * Read jaw, or visemes with their voice effort, at the film second during
+   * each placement. Layer them over the authored expression. The interactive inspector supplies no track.
    */
   speak?: (mouths: IAutoMovieDialogueMouths) => void;
 

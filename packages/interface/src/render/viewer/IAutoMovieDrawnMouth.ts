@@ -22,4 +22,10 @@ export interface IAutoMovieDrawnMouth {
    * model read them; absent when unread.
    */
   visemes?: IAutoMovieHumanVisemeWeights;
+
+  /**
+   * The factor read for how far the jaw opens in the visemes, against a voice
+   * at conversation level; absent when unread.
+   */
+  voiceEffort?: number;
 }

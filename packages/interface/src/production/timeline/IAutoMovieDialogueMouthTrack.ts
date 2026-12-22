@@ -54,5 +54,12 @@ export namespace IAutoMovieDialogueMouthTrack {
      * phoneme chunks; null for a line without chunks.
      */
     ranges: IAutoMovieDialogueMouthRange[] | null;
+
+    /**
+     * How far the jaw opens in the line's visemes, against a voice at
+     * conversation level, from the line's `volume`. The envelope jaw already
+     * follows the recorded level, so it takes no such factor. Omitted: 1.
+     */
+    voiceEffort?: number;
   }
 }
