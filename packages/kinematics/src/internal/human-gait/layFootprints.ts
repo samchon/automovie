@@ -10,6 +10,7 @@ import type { IGaitFootprint } from "./IGaitFootprint";
 import type { IGaitLeg } from "./IGaitLeg";
 import type { IGaitStance } from "./IGaitStance";
 import { LONGEST_STEP } from "./LONGEST_STEP";
+import { WHOLE } from "./WHOLE";
 import { placeLevel } from "./placeLevel";
 import { resolveTurnLimit } from "./resolveTurnLimit";
 import { soleHeading } from "./soleHeading";
@@ -20,9 +21,6 @@ const OUTER_TURN: number = 45;
 
 // A planted leg leans at most 20 degrees to its side, by the walk's contract.
 const SIDE_LEAN: number = Math.sin(20 * Math.PI / 180);
-
-// A quotient of two route lengths is whole within the rounding of coordinates.
-const WHOLE: number = 1 - 2 ** -40;
 
 const OTHER: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = { left: "right", right: "left" };
 
@@ -130,7 +128,8 @@ export function layFootprints(props: {
       if (late) put(late, start, faced, body.spacing, advance);
       for (let k: number = 1; k <= count; ++k) for (const side of [first, OTHER[first]] as const)
         put(side, at(k), facing(at(k)), body.spacing, step);
-      home.left = home.right = true;
+      home.left = true;
+      home.right = true;
       advance = step;
     } else {
       let side: AutoMovieHumanSide = moved ? OTHER[moved]

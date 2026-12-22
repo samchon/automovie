@@ -19,6 +19,7 @@ import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
 import { LONGEST_STEP } from "./LONGEST_STEP";
+import { WHOLE } from "./WHOLE";
 import { assembleGait } from "./assembleGait";
 import { meetPath } from "./meetPath";
 import { nameFootfalls } from "./nameFootfalls";
@@ -36,9 +37,6 @@ const SIDE_LEAN: number = Math.sin(20 * Math.PI / 180);
 
 // A walk's step width where a style states none, hip heights.
 const WIDTH: number = 0.1;
-
-// A count of steps is whole within the rounding of coordinates.
-const WHOLE: number = 1 - 2 ** -40;
 
 /** A stretch of the follower's own path at one velocity. */
 interface IStretch {

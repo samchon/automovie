@@ -125,6 +125,6 @@ test("a duration that ends before the landing names the missing seconds", () => 
   const { plan } = answer(0, 0, { push, seconds: 3 });
   assert.equal(plan!.seconds, 3);
   assert.ok(nclose(plan!.events[1]!.second, 1.034, 1e-12));
-  assert.deepEqual(plan!.contacts.filter((contact) => contact.start === 0).map((contact) => contact.end).sort(), [0.889, 3]);
+  assert.deepEqual(plan!.contacts.filter((contact) => contact.start === 0).map((contact) => contact.end).sort((a, b) => a - b), [0.889, 3]);
   assert.ok(vclose(plan!.guide(3).position, plan!.end.position, 1e-9));
 });
