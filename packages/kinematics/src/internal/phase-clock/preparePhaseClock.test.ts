@@ -49,6 +49,9 @@ test("a paced circular trace uses one circumference for any number of turns", ()
   }
   assert.equal(plan(1000000, 0.5).value?.seconds, Math.PI * 1000000);
   assert.equal(reads, 1);
+  // The other way round takes as long, and no turn is no circle.
+  assert.equal(plan(-3, 0.5).value?.seconds, Math.PI * 3);
+  assert.ok(!plan(0, 1).success);
   assert.ok(!plan(1.5, 1).success);
   assert.ok(!plan(1, 0).success);
 });

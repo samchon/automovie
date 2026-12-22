@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieMotionCompose,
   IAutoMovieMotionHumanInput,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSideRule,
@@ -14,6 +15,8 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
+import { mirrors } from "../human-mirror/mirrors";
+import { reflectDeclaration } from "../human-mirror/reflectDeclaration";
 import type { IAimedPoint } from "./IAimedPoint";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -314,17 +317,29 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const command of program.commands) if (command.type === "compose") {
       const item = action.bindings.find((row) => row.name === command.input);
       const binding = item?.type === "human" ? item.binding : undefined;
-      const { timing } = command.law;
-      const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
-        ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
-      if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
-        need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
-      });
-      if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases)
-        if (binding?.lengths?.[name] === undefined) visitReach(length, performer);
-      for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
-        if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
+      visitLaw(command.law, binding, performer);
+      // Which branch is mirrored is known only at entry, so both images are read.
+      if (!mirrors(binding)) continue;
+      const image = reflectDeclaration(command.law, binding, performer);
+      visitBinding(image.binding, performer);
+      visitLaw(image.law, image.binding, performer);
     }
+  }
+  function visitLaw(
+    law: Context.IData<IAutoMovieMotionCompose["law"]>,
+    binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>,
+    performer: string,
+  ): void {
+    const { timing } = law;
+    const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
+      ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
+    if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
+      need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
+    });
+    if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases)
+      if (binding?.lengths?.[name] === undefined) visitReach(length, performer);
+    for (const part of [law.base, ...law.parts, ...law.tail ?? []])
+      if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
   }
   const scope: IAutoMovieCompilerOwner[] = [...selection.scope ?? [], { type: "performance", id: selection.id }];
   function model(subject: NonNullable<IPerformanceSnapshot["props"][number]["subject"]>, owner: IAutoMovieCompilerOwner) {

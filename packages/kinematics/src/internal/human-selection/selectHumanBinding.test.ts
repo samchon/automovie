@@ -103,6 +103,17 @@ test("the acting hand selects the whole binding before the chosen alternative", 
   assert.equal(pick({ type: "holder", prop: "blade" }), null);
 });
 
+test("a mirrored binding takes the branch whose image the acting hand plays", () => {
+  function pick(by: IAutoMovieMotionHumanSideRule, right: Binding = discharge): Binding | null | undefined {
+    return selectHumanBinding({ mirror: true, sided: { by, left: misfire, right } }, entry()).value;
+  }
+  // A right-handed actor plays the right branch. Its image plays it with the left hand.
+  assert.deepEqual(pick({ type: "dominant", limb: "hand" }), { ...discharge, mirror: true });
+  // The blade stays in the right hand, which plays the image of the left branch.
+  assert.deepEqual(pick({ type: "holder", of: "peer", prop: "blade" }), { ...misfire, mirror: true });
+  assert.deepEqual(pick({ type: "dominant", limb: "hand" }, { ...discharge, mirror: true }), discharge);
+});
+
 test("only a retained strike at the named performer supplies a struck region or blade permission", () => {
   const against = { performer: "peer", action: "attack" };
   function attack(site: string, taken?: true, end: number = 2): IHumanAction {
