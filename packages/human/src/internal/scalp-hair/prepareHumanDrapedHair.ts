@@ -27,6 +27,7 @@ import { phaseHumanHairLock } from "./phaseHumanHairLock";
 import { prepareHumanBobComb } from "./prepareHumanBobComb";
 import { prepareHumanHairCards } from "./prepareHumanHairCards";
 import { roundHumanHairTurns } from "./roundHumanHairTurns";
+import { sampleHumanHairAxis } from "./sampleHumanHairAxis";
 import { shareHumanHairLength } from "./shareHumanHairLength";
 import { thinHumanHair } from "./thinHumanHair";
 import { visitHumanScalpSites } from "./visitHumanScalpSites";
@@ -148,13 +149,15 @@ export function prepareHumanDrapedHair(
       const combed: number[] | null = bob.comb(
         root.position,
         root.normal,
-        countHumanHairSteps(helix, hung, Math.max(STEPS, Math.ceil(hung / CHORD))),
+        Math.max(STEPS, Math.ceil(hung / CHORD)),
       );
       if (combed === null)
         throw new RangeError(`hair.length ${hair.length} mm is a level the bob cannot hang to.`);
-      const guide: number[] = helix === null
-        ? combed
-        : curlHumanHair(cranium, combed, helix, root.phase, extent(combed), root.normal);
+      let guide: number[] = combed;
+      if (helix !== null) {
+        const axis: number[] = sampleHumanHairAxis(combed, helix);
+        guide = curlHumanHair(cranium, axis, helix, root.phase, extent(axis), root.normal);
+      }
       roundHumanHairTurns(cranium, guide);
       lay(helix === null ? thinHumanHair(cranium, guide, SAG) : guide);
     }

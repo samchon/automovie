@@ -242,6 +242,33 @@ test("a bob hangs every guide to one level below the vertex", (): void => {
   }
 });
 
+test("a curled bob walks the comb of the straight one and pays only for its own turns", (): void => {
+  /** Skin tests of one bob, and its points. */
+  function count(curl: AutoMovieHumanHairCurl): { readonly tests: number; readonly points: number } {
+    const { cranium, surface }: ReturnType<typeof sphere> = sphere(0.1);
+    let tests: number = 0;
+    const hair: IHumanScalpHair = prepareHumanDrapedHair(surface, {
+      ...cranium,
+      // Without skin the outline of the roots alone holds the hair out.
+      radius: (): null => null,
+      obstruct(): null {
+        ++tests;
+        return null;
+      },
+    }, { style: "bob", length: 160, curl }, {
+      count: 60, sectors: 32, width: 0.018, boundary: (): number => Math.PI / 2,
+    });
+    return { tests, points: hair.strands.points.length / 3 };
+  }
+  const straight: ReturnType<typeof count> = count("I");
+  const coiled: ReturnType<typeof count> = count("IV");
+  // Eight chords to each 14 mm of drop give a coil many more points.
+  assert.ok(coiled.points > 3 * straight.points);
+  // Winding tests a free point once. A comb at those chords would test it once
+  // when it walks there and once in each of its four fairing passes.
+  assert.ok(coiled.tests - straight.tests < 2 * coiled.points);
+});
+
 test("cuts that reach the shoulders or miss their hairline are refused", (): void => {
   assert.throws((): IHumanScalpHair => drape({ style: "bob", length: 401 }), /401 mm reaches the shoulders/u);
   assert.throws((): IHumanScalpHair => drape({ length: 900 }), /900 mm reaches the shoulders/u);
