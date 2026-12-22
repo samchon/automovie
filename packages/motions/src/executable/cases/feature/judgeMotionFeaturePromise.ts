@@ -7,6 +7,7 @@ import type {
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
@@ -45,6 +46,18 @@ export function judgeMotionFeaturePromise(
       return result.success ? result.value.value : JSON.stringify(result.errors);
     };
   }
+  /** Read where a point lies on the world's floor. */
+  function readFloor(
+    point: IMotionFeaturePoint, at: IMotionFeatureCase.Instant,
+  ): { x: number; z: number } | string {
+    const time = instant(at);
+    if (typeof time === "string") return time;
+    const frame = prepareMotionFeaturePoint(point, first!);
+    const x = compare(plane({ x: 1, y: 0, z: 0 }), frame, "projection")(time);
+    if (typeof x === "string") return x;
+    const z = compare(plane({ x: 0, y: 0, z: 1 }), frame, "projection")(time);
+    return typeof z === "string" ? z : { x, z };
+  }
   if (promise.type === "order") {
     const times: number[] = [];
     for (const event of promise.instants) {
@@ -76,6 +89,25 @@ export function judgeMotionFeaturePromise(
     const measure = promise.measure === "height" ? "rise"
       : promise.measure === "floor" ? "horizontal" : "distance";
     return judgeRange(name, "m", promise, [to], compare(point, point, measure, from));
+  }
+  if (promise.type === "turned") {
+    const to = instant(promise.to);
+    if (typeof to === "string") return fail(to);
+    const place = readFloor(promise.of, promise.from);
+    if (typeof place === "string") return fail(place);
+    const pivot = readFloor(promise.about.point, promise.about.at);
+    if (typeof pivot === "string") return fail(pivot);
+    const reached = readFloor(promise.point, promise.to);
+    if (typeof reached === "string") return fail(reached);
+    const turn = (promise.degrees * Math.PI) / 180;
+    const x = place.x - pivot.x;
+    const z = place.z - pivot.z;
+    const due = {
+      x: pivot.x + x * Math.cos(turn) + z * Math.sin(turn) + (promise.offset?.x ?? 0),
+      z: pivot.z - x * Math.sin(turn) + z * Math.cos(turn) + (promise.offset?.z ?? 0),
+    };
+    return judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, [to],
+      () => Math.hypot(reached.x - due.x, reached.z - due.z));
   }
   if (promise.type === "end") {
     let last: Reader.IAction | undefined;

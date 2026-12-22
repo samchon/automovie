@@ -10,7 +10,7 @@ Each turn's marks, postures and seconds are the author's, and the template only 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `sport-hammer-turn` asks for heel, ball, plant and turn in order, for a heel and then a ball that stay in place while the foot turns about them, for the free sole a foot or so beside the other, and for a standing end. Where on the floor the marks lie is not asked. It refuses until they are supplied, and no case turns with an implement.
+The case `sport-hammer-turn` asks for heel, ball, plant and turn in order, for a heel and then a ball that stay in place while the foot turns about them, and for a standing end. The ball must end where 156 degrees about the heel take it, and the free sole on its target, two hip half widths and about half a foot from where the second turn takes the heel. It refuses until they are supplied, and no case turns with an implement.
 
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.fosburyFlop
 

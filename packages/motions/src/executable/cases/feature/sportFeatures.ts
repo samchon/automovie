@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
@@ -12,6 +13,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { captureBody } from "../captureBody";
 import { requireValue } from "../requireValue";
 import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
 import { need } from "./need";
@@ -225,6 +227,23 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
   } as const);
   const marks = () => need(stage.hammer, "Hammer turn needs the left heel and ball and right sole marks for this performer.");
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+  let measured: { hipHalfWidth: number; footLength: number } | undefined;
+  function measures(): { hipHalfWidth: number; footLength: number } {
+    if (measured !== undefined) return measured;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const body = captureBody("m-average", {
+        file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 240, column: 7,
+      });
+      measured = {
+        hipHalfWidth: requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hipHalfWidth" })),
+        footLength: requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "footLength" })),
+      };
+      return measured;
+    } finally {
+      compiler.close();
+    }
+  }
   return {
     name: "sport-hammer-turn",
     location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 241, column: 5 },
@@ -247,13 +266,33 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
         }),
       });
     },
-    promises: [
+    get promises(): IMotionFeatureCase["promises"] { return [
       {
         type: "order",
         instants: [at("windup"), at("heel"), at("ball1"), at("plant1"), at("turn1")],
       },
-      // The foot turns about the heel, then about the ball, and the free sole
-      // comes down beside it, wherever the body's own measures put them.
+      // The foot turns about the heel, so its ball ends where that turn takes it.
+      {
+        type: "turned",
+        point: { type: "socket", subject: "a", socket: "ballLeft" },
+        to: at("ball1"),
+        of: { type: "socket", subject: "a", socket: "ballLeft" },
+        from: start,
+        about: { point: { type: "socket", subject: "a", socket: "heelLeft" }, at: start },
+        degrees: -156,
+      },
+      // It then turns about the ball, and the free sole comes down beside where
+      // that second turn takes the heel, by the target's shares of this body.
+      {
+        type: "turned",
+        point: { type: "socket", subject: "a", socket: "soleRight" },
+        to: at("plant1"),
+        of: { type: "socket", subject: "a", socket: "heelLeft" },
+        from: start,
+        about: { point: { type: "socket", subject: "a", socket: "ballLeft" }, at: at("ball1") },
+        degrees: -204,
+        offset: { x: -2 * measures().hipHalfWidth, z: 0.55 * measures().footLength },
+      },
       {
         type: "travel",
         point: { type: "socket", subject: "a", socket: "ballLeft" },
@@ -261,23 +300,6 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
         to: at("plant1"),
         measure: "floor",
         maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-      },
-      {
-        type: "travel",
-        point: { type: "socket", subject: "a", socket: "ballLeft" },
-        from: at("heel"),
-        to: at("ball1"),
-        measure: "floor",
-        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-      },
-      {
-        type: "apart",
-        a: { type: "socket", subject: "a", socket: "soleLeft" },
-        b: { type: "socket", subject: "a", socket: "soleRight" },
-        during: { type: "at", instants: [at("plant1")] },
-        on: "floor",
-        minimum: 0.1,
-        maximum: 0.4,
       },
       {
         type: "travel",
@@ -308,7 +330,7 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
         minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       { type: "end", base: "standing" },
-    ],
+    ]; },
   };
 }
 

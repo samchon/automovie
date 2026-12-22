@@ -50,6 +50,10 @@ export namespace prepareMotionFeaturePoint {
       } else if (promise.type === "past") {
         add(promise.point);
         add(promise.of);
+      } else if (promise.type === "turned") {
+        add(promise.point);
+        add(promise.of);
+        add(promise.about.point);
       } else if (promise.type === "travel") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
     }

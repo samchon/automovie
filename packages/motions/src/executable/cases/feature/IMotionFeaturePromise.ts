@@ -18,6 +18,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `last` | The plank is held two seconds |
  * | `meet` | The rim of the cup meets the mouth |
  * | `travel` | The hips go down at least a hand's breadth in a squat |
+ * | `turned` | The ball of the foot lies where the turn about the heel takes it |
  * | `aim` | The eyes face the target while the aimed movement opens |
  * | `apart` | The hands stand a shoulder's width apart |
  * | `past` | The thumb's tip is above the knuckles |
@@ -34,6 +35,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.ILast
   | IMotionFeaturePromise.IMeet
   | IMotionFeaturePromise.ITravel
+  | IMotionFeaturePromise.ITurned
   | IMotionFeaturePromise.IAim
   | IMotionFeaturePromise.IApart
   | IMotionFeaturePromise.IPast
@@ -133,6 +135,50 @@ export namespace IMotionFeaturePromise {
      * negative when it goes the other way.
      */
     along?: IAutoMovieVector3;
+  }
+
+  /**
+   * A point lies on the floor where a turn about an upright axis takes another
+   * place, so a foot that pivots about its heel must bring its ball to the end of
+   * that turn and nowhere else. Heights do not count.
+   */
+  export interface ITurned {
+    /** A turned place. */
+    type: "turned";
+
+    /** The point that arrives. */
+    point: IMotionFeaturePoint;
+
+    /** When it has arrived. */
+    to: IMotionFeatureCase.Instant;
+
+    /** The place that is turned: where this point lies at `from`. */
+    of: IMotionFeaturePoint;
+
+    /** When the turned place is read. */
+    from: IMotionFeatureCase.Instant;
+
+    /** What the upright axis passes through, read at its own instant. */
+    about: {
+      /** The point under the axis. */
+      point: IMotionFeaturePoint;
+
+      /** When that point is read. */
+      at: IMotionFeatureCase.Instant;
+    };
+
+    /** The turn in degrees, positive from the world's +Z towards its +X. */
+    degrees: number;
+
+    /** Metres along the world's axes added after the turn; none when absent. */
+    offset?: { x: number; z: number };
+
+    /**
+     * Metres it may lie away. Omission uses the compiler's site tolerance.
+     *
+     * @minimum 0
+     */
+    within?: number;
   }
 
   /**
