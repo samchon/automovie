@@ -422,7 +422,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
         rotation: { x: world[at + 3]!, y: world[at + 4]!, z: world[at + 5]!, w: world[at + 6]! } };
     }
     return {
-      refer, move, pointSlope, turnSlope, centreSlope, range, rangeSlope, frame,
+      world, refer, move, pointSlope, turnSlope, centreSlope, range, rangeSlope, frame,
       point(bone, local) {
         const at: number = indices.get(bone)! * 7;
         rotate(world, at + 3, local.x, local.y, local.z, slot);
@@ -446,7 +446,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       },
     };
   }
-  return { count, scales: Float64Array.from(scales), variables, ranges, open };
+  return { count, bones: ordered.map(({ bone }) => bone), scales: Float64Array.from(scales), variables, ranges, open };
 }
 
 /** The ceiling of an axis, raised by flexion where the joint couples them. */

@@ -15,6 +15,8 @@ import type {
 export interface IArticulatedBody {
   /** Variables of one pose: root translation, root rotation, then the joints. */
   readonly count: number;
+  /** Every bone, parents first: the order of a pose's `world`. */
+  readonly bones: readonly AutoMovieHumanoidBone[];
   /** Metres or degrees of one unit of each variable. */
   readonly scales: Float64Array;
   /** The joint and axis each variable turns, null for the root. */
@@ -35,6 +37,8 @@ export interface IArticulatedBody {
 export namespace IArticulatedBody {
   /** One pose. Its buffers are reused by every move. */
   export interface IPose {
+    /** World place then rotation of every bone shown, seven numbers each. */
+    readonly world: Float64Array;
     /** Set the reference that a zero change shows. */
     refer(root: IAutoMovieRigidTransform, joints: readonly IAutoMovieJointPose[]): void;
     /** Show the reference changed by `count` variables of `change` from `from`. */
