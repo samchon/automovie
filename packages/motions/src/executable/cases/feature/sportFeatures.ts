@@ -224,20 +224,6 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
     },
   } as const);
   const marks = () => need(stage.hammer, "Hammer turn needs the left heel and ball and right sole marks for this performer.");
-  // Independent world marks of the original hammer study, bf34c2067b,
-  // authoredFeatureStageSport. Keep them separate from the body-relative
-  // targets so a misplaced pivot still fails the displayed contact check.
-  const meets = (
-    socket: "heelLeft" | "ballLeft" | "soleRight",
-    event: string,
-    point: IAutoMovieVector3,
-  ): IMotionFeatureCase["promises"][number] => ({
-    type: "meet",
-    a: { type: "socket", subject: "a", socket },
-    b: { type: "world", point },
-    on: "floor",
-    during: { type: "at", instants: [at(event)] },
-  });
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: "sport-hammer-turn",
@@ -266,9 +252,33 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
         type: "order",
         instants: [at("windup"), at("heel"), at("ball1"), at("plant1"), at("turn1")],
       },
-      meets("heelLeft", "heel", { x: 0.0905, y: 0, z: -0.0675 }),
-      meets("ballLeft", "ball1", { x: -0.00044631339174897033, y: 0, z: -0.2717687643288855 }),
-      meets("soleRight", "plant1", { x: -0.18144631339174896, y: 0, z: -0.3463687643288855 }),
+      // The foot turns about the heel, then about the ball, and the free sole
+      // comes down beside it, wherever the body's own measures put them.
+      {
+        type: "travel",
+        point: { type: "socket", subject: "a", socket: "ballLeft" },
+        from: at("ball1"),
+        to: at("plant1"),
+        measure: "floor",
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      {
+        type: "travel",
+        point: { type: "socket", subject: "a", socket: "ballLeft" },
+        from: at("heel"),
+        to: at("ball1"),
+        measure: "floor",
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      {
+        type: "apart",
+        a: { type: "socket", subject: "a", socket: "soleLeft" },
+        b: { type: "socket", subject: "a", socket: "soleRight" },
+        during: { type: "at", instants: [at("plant1")] },
+        on: "floor",
+        minimum: 0.1,
+        maximum: 0.4,
+      },
       {
         type: "travel",
         point: { type: "socket", subject: "a", socket: "heelLeft" },

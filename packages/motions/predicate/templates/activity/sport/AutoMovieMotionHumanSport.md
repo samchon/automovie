@@ -10,7 +10,7 @@ Each turn's marks, postures and seconds are the author's, and the template only 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `sport-hammer-turn` asks for heel, ball, plant and turn in order, each on its own world mark, the pivot foot open on the floor and a standing end. It refuses until the marks are supplied, and no case turns with an implement.
+The case `sport-hammer-turn` asks for heel, ball, plant and turn in order, for a heel and then a ball that stay in place while the foot turns about them, for the free sole a foot or so beside the other, and for a standing end. Where on the floor the marks lie is not asked. It refuses until they are supplied, and no case turns with an implement.
 
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.fosburyFlop
 
@@ -90,7 +90,7 @@ One weapon strike with the instep and one custody strike on the ball share the s
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Contact speed, follow, backswing, recovery and the ball's speed and line are given. The leg's downswing of 0.1 s cites a study, and the windup, the knee's pole and the follow direction are constant shares and directions of the skill. The leg itself is solved by the compiler.
+Contact speed, follow, backswing, recovery and the ball's speed and line are given. So are the downswing's seconds and the direction through the ball, for which `INSTEP_KICK` holds a cited time and authored directions. The windup and the knee's pole are shares of the body that belong to the skill. The leg itself is solved by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -118,7 +118,7 @@ The held racket's face strikes through the shared ball contact, and the ball is 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Impact second, contact speed, follow and recovery are given. The last 0.26 s before the contact and the 0.065 s after it are constants of a cited tennis study, declared as a split of the author's impact. The arm's swing is the compiler's.
+Impact second, contact speed, follow and recovery are given. The seconds of the swing before and after the ball are an input, with a cited tennis study's in `FOREHAND_SWING`, and the first is declared as a split of the impact second. The arm's swing is the compiler's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

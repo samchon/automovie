@@ -30,7 +30,8 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
+import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import type { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -1486,29 +1487,49 @@ export namespace AutoMovieMotionHumanSocial {
    * land on their own marks with a fist raised. Walk the two steps in before it.
    */
   export function chestBump(props: IChestBumpStyle & {
-    first: Omit<Jumping.IJump, "apex"> & { partner: string };
-    second: Omit<Jumping.IJump, "apex"> & { partner: string };
+    first: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string };
+    second: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string };
     /** The hand that pumps after the landing. */
     pump: AutoMovieHumanSide;
   }): Pair {
     const { arms, fist, pump } = props;
-    function leap({ partner, ...jump }: Omit<Jumping.IJump, "apex"> & { partner: string }): IAutoMovieMotionHumanPlay {
-      const play: IAutoMovieMotionHumanPlay = { ...Jumping.jump({ ...jump, apex: props.jumpHeight }), name: "chestBump" };
-      const timing = play.binding!.timing!;
+    function leap({ partner, to, on, foot, push, recover, manner }: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string }): IAutoMovieMotionHumanPlay {
+      const land = {
+        type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      } as const;
+      const launch = { type: "course", start: "support", end: land, apex: props.jumpHeight } as const;
+      const flight = Flight.arc({ start: "takeoff", end: "touchdown", launch, land, landing: "feet" });
       return {
-        ...play,
-        law: { ...play.law, parts: [...play.law.parts, { type: "inputs", name: "greeting" }] },
+        name: "chestBump",
+        law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", name: "push", operation: "flightTakeoff" },
+          parts: [
+            { type: "inputs", name: "leap", over: ["base"], chained: true },
+            { type: "inputs", name: "greeting" },
+          ],
+          policy: { decisive: "takeoff" },
+        },
         binding: {
-          ...play.binding,
-          // The flight is the one phase an operation times. The chests meet at its apex.
-          timing: { ...timing, phases: timing.phases.flatMap((phase): Phase[] => {
-            const { length } = phase;
-            return typeof length !== "object" || length.type !== "operation" ? [phase] : [
-              { ...phase, length: { ...length, end: "apex" } },
-              { ...phase, name: "bump", length: { ...length, start: "apex" } },
-            ];
-          }) },
-          groups: { ...play.binding!.groups, greeting: [
+          // The chests meet at the apex of the flight.
+          timing: {
+            phases: [
+              { name: "push", length: push, event: false },
+              { name: "takeoff", length: { type: "operation", operation: flight, end: "apex" }, fixed: true },
+              { name: "bump", length: { type: "operation", operation: flight, start: "apex" }, fixed: true },
+              { name: "touchdown", length: recover },
+            ],
+            names: { end: "settled" },
+            ...(manner === undefined ? {} : { manner }),
+          },
+          operands: { push: Flight.takeoff({ start: "start", time: "takeoff", feet: foot, launch }) },
+          groups: { leap: [
+            flight,
+            Flight.land({
+              time: "touchdown", end: "end", feet: "both",
+              ...(on === undefined ? {} : { on: { kind: "prop", subject: on } }),
+            }),
+          ], greeting: [
             AutoMovieMotionHumanPose.add({
               angles: { leftUpperArm: arms, rightUpperArm: arms },
               start: "start", end: "touchdown", rise: { start: "start", end: "takeoff" },

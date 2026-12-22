@@ -34,7 +34,7 @@ Two staged arm reaches, a crouch, a look, the hands' digits and one prepared lau
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The palm marks are the author's arm-length shares and the flight's seconds are given. A constant quarter turn faces each palm to the ball, the ball's own radius sets the width between them, and arms and launch speed are solved by the compiler.
+The palm marks are the author's arm-length shares and the flight's seconds are given. The way the palms face is given too, or is `PASS_PALM`. The ball's own radius sets the width between them, and arms and launch speed are solved by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -48,7 +48,7 @@ Both arms take two staged goals over the same planted crouch and look that the c
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The marks of the elbows and palms are shares of the performer's own arm, mirrored by sign. A constant facing opens the palms forward, and the compiler solves the shoulders and elbows.
+The marks of the elbows and palms are shares of the performer's own arm, mirrored by sign. The palms' attitude is an input with `CONTEST_PALM` for the usual one, and the compiler solves the shoulders and elbows.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

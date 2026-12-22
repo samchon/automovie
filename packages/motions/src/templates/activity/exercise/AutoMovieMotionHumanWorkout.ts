@@ -323,8 +323,10 @@ export namespace AutoMovieMotionHumanWorkout {
 
   export interface IStanding extends IRepetition {
     kind: Standing;
-    /** The working leg for a one-foot row. */
-    side?: AutoMovieHumanSide;
+    /** What each planted foot bears on; the sole when absent. */
+    bears?: "sole" | "ball";
+    /** The leg off the floor from each repetition's start to its top; none when absent. */
+    lifts?: AutoMovieHumanSide;
     load?: never;
   }
 
@@ -807,14 +809,14 @@ export namespace AutoMovieMotionHumanWorkout {
   function repeated(
     name: string,
     props: IRepetition,
-    options: { kind?: Standing; side?: AutoMovieHumanSide; load?: ILoaded["load"] },
+    options: Pick<IStanding, "bears" | "lifts"> & { load?: ILoaded["load"] },
   ): IAutoMovieMotionHumanPlay {
     const { count, tempo, effort, rest, manner } = props;
-    const { kind, side, load } = options;
+    const { bears = "sole", lifts, load } = options;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
       (["left", "right"] as const).map((leg) => ({
-        effector: { type: "foot", side: leg, point: kind === "calfRaise" ? "ball" : "sole" },
-        ...(leg === side && (kind === "arabesque" || kind === "legSwings" || kind === "thighTrap") ? { start: "top", end: "next" } : {}),
+        effector: { type: "foot", side: leg, point: bears },
+        ...(leg === lifts ? { start: "top", end: "next" } : {}),
       }));
     const cut = [{
       window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],

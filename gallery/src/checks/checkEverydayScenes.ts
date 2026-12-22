@@ -12,7 +12,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanHandFrame,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -253,8 +252,8 @@ function checkTiptoe({ composition, performance }: checkSceneTakes.IPlayed): voi
     for (const { filmSecond: second } of strikes) {
       assert(second <= arrived, `${side} foot lands before arrival`);
       const [heel, ball, toe] = read(bones(second));
-      assert(heel!.point.y > AutoMovieMotionHumanFoot.BEARING, `${side} heel stays above the floor`);
-      assert(Math.min(Math.abs(ball!.point.y), Math.abs(toe!.point.y)) <= AutoMovieMotionHumanFoot.BEARING);
+      assert(heel!.point.y > AutoMovieGeometryFilmToleranceOperations.FILM_BEARING, `${side} heel stays above the floor`);
+      assert(Math.min(Math.abs(ball!.point.y), Math.abs(toe!.point.y)) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING);
     }
   }
 }
@@ -465,7 +464,7 @@ function checkRecovery(
       assert(
         read(bones).some(
           (socket: Pick<IAutoMovieMotionHumanFoot.ISocket, "point">): boolean =>
-            Math.abs(socket.point.y) <= AutoMovieMotionHumanFoot.BEARING,
+            Math.abs(socket.point.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
       );

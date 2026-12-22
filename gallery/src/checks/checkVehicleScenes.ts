@@ -15,7 +15,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { playgroundActionIds } from "../playground/package/playgroundActionIds";
@@ -383,7 +382,7 @@ function checkRide(
       AutoMovieGeometryVector3.subtract(seatPoint, support.pose.translation),
     );
     assert(
-      Math.abs(onSeat.y - lift) <= AutoMovieMotionHumanFoot.BEARING,
+      Math.abs(onSeat.y - lift) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
       label + " seat height",
     );
     assert(
@@ -398,7 +397,7 @@ function checkRide(
         )!.point;
         const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
         assert(
-          AutoMovieGeometryVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
+          AutoMovieGeometryVector3.distance(ball, anchor) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
           label + " " + foot.rest,
         );
       }

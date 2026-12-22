@@ -104,7 +104,7 @@ A standing row repeats an effort and a rest over the feet it stands on, and carr
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Shapes, tempo and count are parameters. The kind only decides whether the ball or the sole bears and whether the working foot leaves the floor.
+Shapes, tempo and count are parameters, and so are the part of the foot that bears and the leg that leaves the floor. The kind of a standing row names it and changes nothing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

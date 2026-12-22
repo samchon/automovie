@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHandShape,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { mirrorFacing } from "../../../../internal/play/mirrorFacing";
 import { reachLength } from "../../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
@@ -56,6 +58,27 @@ export namespace AutoMovieMotionHumanGesture {
     angles: IAutoMovieMotionHumanPose.Angles;
   }
 
+  /** The attitudes of a pumped fist: +Z out of the palm and +Y along the knuckles, for a left hand. */
+  export interface IFistAttitude {
+    /** Held at the place each pump rises to. */
+    top: IAutoMovieMotionFrameTargetProportional.IFacing;
+
+    /** Reached at the bottom of each drop. */
+    bottom: IAutoMovieMotionFrameTargetProportional.IFacing;
+  }
+
+  /**
+   * A fist whose palm faces the midline and whose knuckles come down from
+   * halfway up to level, as the forearm does. Directions the author chose.
+   */
+  export const FIST_PUMP_ATTITUDE = {
+    top: { y: { x: 0, y: 1, z: 1 }, z: { x: -1, y: 0, z: 0 } },
+    bottom: { y: { x: 0, y: 0, z: 1 }, z: { x: -1, y: 0, z: 0 } },
+  } as const satisfies IFistAttitude;
+
+  /** A fist pump whose fist may keep another attitude than {@link FIST_PUMP_ATTITUDE}. */
+  export type IFistPump = IAutoMovieMotionHumanGesture.IFistPump & { attitude?: IFistAttitude };
+
   /** A gesture this builder declares, or a stroke that a production authored whole. */
   export type Props =
     | IAutoMovieMotionHumanGesture.IPoint
@@ -63,7 +86,7 @@ export namespace AutoMovieMotionHumanGesture {
     | (IAutoMovieMotionHumanGesture.IOneHandRepeated & { kind: "pushGlasses" | "scratchHead" })
     | (IAutoMovieMotionHumanGesture.IOneHand & IAt)
     | (IAutoMovieMotionHumanGesture.IOneHandRepeated & { kind: "wave" | "beckon" } & IBetween)
-    | IAutoMovieMotionHumanGesture.IFistPump
+    | IFistPump
     | IAutoMovieMotionHumanGesture.IPalmsTogether
     | (IAutoMovieMotionHumanGesture.ITwoHands & { kind: "palmsUp" } & IPair)
     | (IAutoMovieMotionHumanGesture.ITwoHands & { kind: "shrug" } & IPair & IJoints)
@@ -620,21 +643,10 @@ export namespace AutoMovieMotionHumanGesture {
     };
   }
 
-  /** Build a fist-pump stroke with neutral inward-palm facing and side-mirrored lateral placement. */
-  function prepareFistPump(props: IAutoMovieMotionHumanGesture.IFistPump): Stroke {
-    const { side, count, hold, pump } = props;
+  /** Build a fist-pump stroke whose place and attitude are mirrored for a right hand. */
+  function prepareFistPump(props: IFistPump): Stroke {
+    const { side, count, hold, pump, attitude = FIST_PUMP_ATTITUDE } = props;
     const sign: number = side === "left" ? 1 : -1;
-    // Neutral fist orientation: palm normal (+Z) faces inward toward midline
-    // while the knuckle axis (+Y) pitches with the forearm from raised at the
-    // top of the pump to level forward at the bottom of the drop.
-    const topFacing = {
-      y: { x: 0, y: 1, z: 1 },
-      z: { x: -sign, y: 0, z: 0 },
-    };
-    const bottomFacing = {
-      y: { x: 0, y: 0, z: 1 },
-      z: { x: -sign, y: 0, z: 0 },
-    };
     const top: IAutoMovieMotionFrameTarget = {
       type: "proportional",
       of: { type: "root" },
@@ -656,14 +668,14 @@ export namespace AutoMovieMotionHumanGesture {
       },
       y: pump.place.up,
       z: pump.place.forward,
-      facing: topFacing,
+      facing: mirrorFacing(side, attitude.top),
     };
     const bottom: IAutoMovieMotionFrameTarget = {
       type: "proportional",
       of: top,
       axes: "heading",
       y: { shares: { forearm: -pump.drop } },
-      facing: bottomFacing,
+      facing: mirrorFacing(side, attitude.bottom),
     };
     return {
       clock: travelClock(props, travel(side, top, "fist"), repeated(props), hold, props.manner),

@@ -27,7 +27,7 @@ export const EMBLEM_DIGIT_POSES: Readonly<
   count3: [posedDigit("thumb", THUMB_FOLDED), posedDigit("index", OPEN, 6), posedDigit("middle", OPEN), posedDigit("ring", OPEN, -6), posedDigit("little", CURLED)],
   count4: [posedDigit("thumb", THUMB_FOLDED), posedDigit("index", OPEN, 6), posedDigit("middle", OPEN), posedDigit("ring", OPEN), posedDigit("little", OPEN, -6)],
   count5: [posedDigit("thumb", OPEN), posedDigit("index", OPEN, 8), posedDigit("middle", OPEN), posedDigit("ring", OPEN), posedDigit("little", OPEN, -8)],
-  snap: [posedDigit("thumb", [25, 35, 35]), posedDigit("index", CURLED), posedDigit("middle", [55, 65, 35]), posedDigit("ring", CURLED), posedDigit("little", CURLED)],
+  snap: [posedDigit("thumb", [25, 35, 35]), posedDigit("index", CURLED), posedDigit("ring", CURLED), posedDigit("little", CURLED)],
   quotes: [posedDigit("thumb", THUMB_FOLDED), posedDigit("index", [30, 70, 50]), posedDigit("middle", [30, 70, 50]), posedDigit("ring", CURLED), posedDigit("little", CURLED)],
   claw: [posedDigit("thumb", [20, 40, 40]), posedDigit("index", [30, 80, 60], 10), posedDigit("middle", [30, 80, 60]), posedDigit("ring", [30, 80, 60], -5), posedDigit("little", [30, 80, 60], -10)],
   horns: [posedDigit("thumb", THUMB_FOLDED), posedDigit("index", OPEN), posedDigit("middle", CURLED), posedDigit("ring", CURLED), posedDigit("little", OPEN)],

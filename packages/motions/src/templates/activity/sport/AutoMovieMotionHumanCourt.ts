@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { mirrorFacing } from "../../../internal/play/mirrorFacing";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -141,22 +142,33 @@ export namespace AutoMovieMotionHumanCourt {
      * outward clearance beyond the ball, Y is up and Z is forward.
      */
     marks: Readonly<Record<"ready" | "stroke" | "strokeEnd", IAutoMovieVector3>>;
+    /**
+     * Where the left palm (+Y) and its fingers (+Z) point between the shoulders'
+     * axes, mirrored for the right one. {@link PASS_PALM} when absent.
+     */
+    palm?: IAutoMovieMotionFrameTargetProportional.IFacing;
     /** A locomotion carrier supplies the support when passing on the move. */
     moving?: boolean;
   }
+
+  /** Palms that press the ball from its two sides with the fingers forward. */
+  export const PASS_PALM = {
+    y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 0, z: 1 },
+  } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
 
   /** Extend the held ball along the midline, then spread both palms after launch. */
   export function chestPass(props: IChestPass): IAutoMovieMotionHumanPlay {
     const arms: Operand[] = [];
     for (const side of SIDES) {
       const keys = props.marks;
+      const facing = mirrorFacing(side, props.palm ?? PASS_PALM);
       function reach(held: boolean): Operand {
         return AutoMovieMotionHumanReach.arm({
           side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
           stages: [
-            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", end: "ready", touch: true },
-            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", end: "stroke", touch: true },
-            { type: "goal", goal: palm(side, keys.strokeEnd, props.prop, false), start: "strokeEnd", end: "relax" },
+            { type: "goal", goal: palm(side, keys.ready, facing, props.prop, held), start: "ready", end: "ready", touch: true },
+            { type: "goal", goal: palm(side, keys.stroke, facing, props.prop, held), start: "stroke", end: "stroke", touch: true },
+            { type: "goal", goal: palm(side, keys.strokeEnd, facing, props.prop, false), start: "strokeEnd", end: "relax" },
           ],
           back: "end",
         });
@@ -191,7 +203,17 @@ export namespace AutoMovieMotionHumanCourt {
     elbow: IAutoMovieVector3;
     ready: IAutoMovieVector3;
     raised: IAutoMovieVector3;
+    /**
+     * Where the left palm (+Y) and its fingers (+Z) point from the shoulder,
+     * mirrored for the right one. {@link CONTEST_PALM} when absent.
+     */
+    palm?: IAutoMovieMotionFrameTargetProportional.IFacing;
   }
+
+  /** An open palm held to the shooter with the fingers up. */
+  export const CONTEST_PALM = {
+    y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 },
+  } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
 
   /** Contest a shot with open palms above the shoulders and both feet planted. */
   export function highHandContest(props: IContest): IAutoMovieMotionHumanPlay {
@@ -203,8 +225,8 @@ export namespace AutoMovieMotionHumanCourt {
           target: shoulderMark(side, props.elbow),
         },
         stages: [
-          { type: "goal", goal: raised(side, props.ready), start: "ready" },
-          { type: "goal", goal: raised(side, props.raised), start: "stroke", end: "relax" },
+          { type: "goal", goal: raised(side, props.ready, props.palm), start: "ready" },
+          { type: "goal", goal: raised(side, props.raised, props.palm), start: "stroke", end: "relax" },
         ],
         back: "end",
       })), { relaxed: ["any"] });
@@ -679,39 +701,42 @@ function shoulderMark(
   };
 }
 
-function raised(side: AutoMovieHumanSide, mark: IAutoMovieVector3): Goal {
+function raised(
+  side: AutoMovieHumanSide,
+  mark: IAutoMovieVector3,
+  palm: IAutoMovieMotionFrameTargetProportional.IFacing = AutoMovieMotionHumanCourt.CONTEST_PALM,
+): Goal {
   return {
     effector: { type: "hand", side },
     target: {
       ...shoulderMark(side, mark),
-      facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
+      facing: mirrorFacing(side, palm),
     },
     track: "live",
   };
 }
 
-function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, held: boolean): Goal {
+function palm(
+  side: AutoMovieHumanSide,
+  key: IAutoMovieVector3,
+  facing: IAutoMovieMotionFrameTargetProportional.IFacing,
+  ball: string,
+  held: boolean,
+): Goal {
   const outward = side === "left" ? 1 : -1;
   const pose: IAutoMovieMotionFrameTarget = {
-    type: "offset",
+    type: "proportional",
     of: {
-      type: "proportional",
-      of: {
-        type: "between", axes: "root",
-        a: { type: "place", name: "shoulder", side: "left" },
-        b: { type: "place", name: "shoulder", side: "right" },
-      },
-      x: {
-        ...armLengths(key.x * outward),
-        ...(held ? {} : { radii: { [ball]: outward } }),
-      },
-      y: armLengths(key.y), z: armLengths(key.z),
+      type: "between", axes: "root",
+      a: { type: "place", name: "shoulder", side: "left" },
+      b: { type: "place", name: "shoulder", side: "right" },
     },
-    transform: {
-      position: { x: 0, y: 0, z: 0 },
-      // Quarter-turn local +Y toward the ball on each side.
-      rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
+    x: {
+      ...armLengths(key.x * outward),
+      ...(held ? {} : { radii: { [ball]: outward } }),
     },
+    y: armLengths(key.y), z: armLengths(key.z),
+    facing,
   };
   return {
     effector: { type: "hand", side },

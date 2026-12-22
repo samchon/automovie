@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,43 +69,37 @@ function palmGoal(
   };
 }
 
-interface ICourtKeySpec {
+/**
+ * A place from the middle of the shoulders in arm lengths, outward on either
+ * side, and the attitude of the hand there. The hand's frame, +Y out of the palm
+ * and +Z along the fingers, starts in the shoulders' axes, takes `yaw` and then
+ * `pitch` in degrees, and then points as `facing` says.
+ */
+interface ICourtKeySpec
+  extends Pick<IAutoMovieMotionFrameTargetProportional, "yaw" | "pitch" | "facing"> {
   readonly offset: readonly [number, number, number];
-  readonly palm: IAutoMovieQuaternion;
 }
 
-const GUIDE_PALM: Readonly<Record<AutoMovieHumanSide, IAutoMovieQuaternion>> = {
-  left: {
-    x: -Math.sin((35 * Math.PI) / 180) * Math.SQRT1_2,
-    y: Math.cos((35 * Math.PI) / 180) * Math.SQRT1_2,
-    z: Math.cos((35 * Math.PI) / 180) * Math.SQRT1_2,
-    w: Math.sin((35 * Math.PI) / 180) * Math.SQRT1_2,
-  },
-  right: {
-    x: Math.sin((35 * Math.PI) / 180) * Math.SQRT1_2,
-    y: Math.cos((35 * Math.PI) / 180) * Math.SQRT1_2,
-    z: Math.cos((35 * Math.PI) / 180) * Math.SQRT1_2,
-    w: -Math.sin((35 * Math.PI) / 180) * Math.SQRT1_2,
-  },
+/** The guide hand's palm on the side of the ball, twenty degrees round to the front, fingers up. */
+const GUIDE_PALM: Readonly<Record<AutoMovieHumanSide, Omit<ICourtKeySpec, "offset">>> = {
+  left: { yaw: 20, facing: { y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 1, z: 0 } } },
+  right: { yaw: -20, facing: { y: { x: 1, y: 0, z: 0 }, z: { x: 0, y: 1, z: 0 } } },
 };
 
-function shootPalm(degrees: number): IAutoMovieQuaternion {
-  const radians = (degrees * Math.PI) / 180;
-  return { x: 0, y: Math.cos(radians), z: Math.sin(radians), w: 0 };
+/** The shooting palm under the ball, tipped forward by `degrees` with the fingers toward the shooter. */
+function shootPalm(degrees: number): Omit<ICourtKeySpec, "offset"> {
+  return { yaw: 180, pitch: -degrees };
 }
 
+/** An open palm with the fingers raised by `degrees`, turned `inward` across for each one up. */
 function stancePalm(
   side: AutoMovieHumanSide,
-  pitchDegrees: number,
-  rollDegrees: number,
-): IAutoMovieQuaternion {
-  const pitch = (pitchDegrees * Math.PI) / 180;
-  const roll = ((side === "left" ? rollDegrees : -rollDegrees) * Math.PI) / 180;
+  degrees: number,
+  inward: number,
+): Omit<ICourtKeySpec, "offset"> {
   return {
-    x: Math.sin(pitch) * Math.cos(roll),
-    y: -Math.sin(pitch) * Math.sin(roll),
-    z: Math.cos(pitch) * Math.sin(roll),
-    w: Math.cos(pitch) * Math.cos(roll),
+    pitch: -degrees,
+    facing: { y: { x: side === "left" ? -inward : inward, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
   };
 }
 
@@ -116,17 +109,17 @@ function courtKey(
   outward: IAutoMovieMotionFrameTargetProportional.IDistance,
 ): IAutoMovieMotionFrameTarget {
   const sign: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    type: "offset",
-    of: {
-      type: "proportional",
-      of: SHOULDERS,
-      x: { ...armLengths(sign * key.offset[0]), ...outward },
-      y: armLengths(key.offset[1]),
-      z: armLengths(key.offset[2]),
-    },
-    transform: { position: { x: 0, y: 0, z: 0 }, rotation: key.palm },
+  const { yaw, pitch, facing } = key;
+  const placed: IAutoMovieMotionFrameTargetProportional = {
+    type: "proportional",
+    of: SHOULDERS,
+    x: { ...armLengths(sign * key.offset[0]), ...outward },
+    y: armLengths(key.offset[1]),
+    z: armLengths(key.offset[2]),
+    ...(yaw === undefined ? {} : { yaw }),
+    ...(pitch === undefined ? {} : { pitch }),
   };
+  return facing === undefined ? placed : { type: "proportional", of: placed, facing };
 }
 
 function courtBallHand(
@@ -415,30 +408,32 @@ function racketSwing(
     z: { x: out * profile.axis[0], y: profile.axis[1], z: profile.axis[2] },
     exact: "y",
   };
-  const mark = (offset: readonly [number, number, number]): IAutoMovieMotionFrameTarget => ({
+  const from = (
+    of: IAutoMovieMotionFrameTarget,
+    offset: readonly [number, number, number],
+    share = 1,
+  ): IAutoMovieMotionFrameTargetProportional => ({
     type: "proportional",
-    of: SHOULDERS,
+    of,
     axes: "heading",
-    x: armLengths(out * offset[0]),
-    y: armLengths(offset[1]),
-    z: armLengths(offset[2]),
-    facing,
+    x: armLengths(share * out * offset[0]),
+    y: armLengths(share * offset[1]),
+    z: armLengths(share * offset[2]),
   });
-  const along = (share: -1 | 0 | 1): readonly [number, number, number] => [
-    profile.reach[0] + share * profile.drive[0],
-    profile.reach[1] + share * profile.drive[1],
-    profile.reach[2] + share * profile.drive[2],
-  ];
-  const ready = mark(along(-1));
-  const stroke = mark(along(0));
-  const strokeEnd = mark(profile.finish ?? along(1));
+  const contact = from(SHOULDERS, profile.reach);
+  const ready = { ...from(contact, profile.drive, -1), facing };
+  const stroke = { ...contact, facing };
+  const strokeEnd = {
+    ...(profile.finish === undefined ? from(contact, profile.drive) : from(SHOULDERS, profile.finish)),
+    facing,
+  };
   const phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[] = [
     { name: "approach", length: prepare, fixed: true, event: false },
     { name: "ready", length: 0.05, fixed: true },
     { name: "strokeStart", length: attack, fixed: true },
-    { name: "stroke", length: 0.56 * recover, fixed: true },
-    { name: "strokeEnd", length: 0.11 * recover, fixed: true },
-    { name: "relax", length: 0.33 * recover, fixed: true },
+    { name: "stroke", length: { type: "part", of: recover, share: 0.56 }, fixed: true },
+    { name: "strokeEnd", length: { type: "part", of: recover, share: 0.11 }, fixed: true },
+    { name: "relax", length: { type: "part", of: recover, share: 0.33 }, fixed: true },
   ];
   const stance: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases"> = {
     contacts: [
@@ -497,32 +492,32 @@ export function authoredFeatureStageSport(): Pick<
     give: 0.55,
   };
   const jumpShotShoot: Readonly<Record<"gather" | "lift" | "release" | "follow", ICourtKeySpec>> = {
-    gather: { offset: [0.04, -0.18, 0.34], palm: shootPalm(22.5) },
-    lift: { offset: [0.08, 0.28, 0.34], palm: shootPalm(22.5) },
-    release: { offset: [0.1, 0.62, 0.36], palm: shootPalm(35) },
-    follow: { offset: [0.1, 0.66, 0.4], palm: shootPalm(62.5) },
+    gather: { offset: [0.04, -0.18, 0.34], ...shootPalm(45) },
+    lift: { offset: [0.08, 0.28, 0.34], ...shootPalm(45) },
+    release: { offset: [0.1, 0.62, 0.36], ...shootPalm(70) },
+    follow: { offset: [0.1, 0.66, 0.4], ...shootPalm(125) },
   };
   const jumpShotGuide = (
     side: AutoMovieHumanSide,
   ): Readonly<Record<"gather" | "lift" | "release" | "follow", ICourtKeySpec>> => ({
-    gather: { offset: [-0.04, -0.16, 0.34], palm: GUIDE_PALM[side] },
-    lift: { offset: [-0.08, 0.28, 0.34], palm: GUIDE_PALM[side] },
-    release: { offset: [0.04, 0.44, 0.34], palm: GUIDE_PALM[side] },
-    follow: { offset: [0.08, 0.42, 0.32], palm: GUIDE_PALM[side] },
+    gather: { offset: [-0.04, -0.16, 0.34], ...GUIDE_PALM[side] },
+    lift: { offset: [-0.08, 0.28, 0.34], ...GUIDE_PALM[side] },
+    release: { offset: [0.04, 0.44, 0.34], ...GUIDE_PALM[side] },
+    follow: { offset: [0.08, 0.42, 0.32], ...GUIDE_PALM[side] },
   });
   const layupFinish: Readonly<Record<"gather" | "lift" | "release" | "follow", ICourtKeySpec>> = {
-    gather: { offset: [0.08, -0.22, 0.34], palm: shootPalm(22.5) },
-    lift: { offset: [0.12, 0.24, 0.34], palm: shootPalm(30) },
-    release: { offset: [0.12, 0.72, 0.32], palm: shootPalm(30) },
-    follow: { offset: [0.12, 0.74, 0.36], palm: shootPalm(40) },
+    gather: { offset: [0.08, -0.22, 0.34], ...shootPalm(45) },
+    lift: { offset: [0.12, 0.24, 0.34], ...shootPalm(60) },
+    release: { offset: [0.12, 0.72, 0.32], ...shootPalm(60) },
+    follow: { offset: [0.12, 0.74, 0.36], ...shootPalm(80) },
   };
   const layupGuide = (
     side: AutoMovieHumanSide,
   ): Readonly<Record<"gather" | "lift" | "release" | "follow", ICourtKeySpec>> => ({
-    gather: { offset: [-0.08, -0.2, 0.34], palm: GUIDE_PALM[side] },
-    lift: { offset: [0.06, 0.18, 0.32], palm: GUIDE_PALM[side] },
-    release: { offset: [0.22, 0.12, 0.24], palm: GUIDE_PALM[side] },
-    follow: { offset: [0.24, 0.06, 0.22], palm: GUIDE_PALM[side] },
+    gather: { offset: [-0.08, -0.2, 0.34], ...GUIDE_PALM[side] },
+    lift: { offset: [0.06, 0.18, 0.32], ...GUIDE_PALM[side] },
+    release: { offset: [0.22, 0.12, 0.24], ...GUIDE_PALM[side] },
+    follow: { offset: [0.24, 0.06, 0.22], ...GUIDE_PALM[side] },
   });
   const football = { location: LOCATION, grip: "two-hand" as const, seed: 1 };
   const tennis = { location: LOCATION, grip: "power" as const, seed: 1 };
@@ -646,12 +641,12 @@ export function authoredFeatureStageSport(): Pick<
         grab: 0.48,
         arms: {
           left: {
-            grab: courtOpenHand("left", { offset: [0.04, 0.68, 0.26], palm: GUIDE_PALM.left }, 0.12),
-            secure: courtOpenHand("left", { offset: [0.02, -0.08, 0.32], palm: GUIDE_PALM.left }, 0.12),
+            grab: courtOpenHand("left", { offset: [0.04, 0.68, 0.26], ...GUIDE_PALM.left }, 0.12),
+            secure: courtOpenHand("left", { offset: [0.02, -0.08, 0.32], ...GUIDE_PALM.left }, 0.12),
           },
           right: {
-            grab: courtOpenHand("right", { offset: [0.04, 0.68, 0.26], palm: GUIDE_PALM.right }, 0.12),
-            secure: courtOpenHand("right", { offset: [0.02, -0.08, 0.32], palm: GUIDE_PALM.right }, 0.12),
+            grab: courtOpenHand("right", { offset: [0.04, 0.68, 0.26], ...GUIDE_PALM.right }, 0.12),
+            secure: courtOpenHand("right", { offset: [0.02, -0.08, 0.32], ...GUIDE_PALM.right }, 0.12),
           },
         },
       },
@@ -673,8 +668,8 @@ export function authoredFeatureStageSport(): Pick<
         depth: 0.12,
         pitch: 18,
         hands: {
-          left: courtOpenHand("left", { offset: [0.44, -0.02, 0.3], palm: stancePalm("left", -25, 27.5) }),
-          right: courtOpenHand("right", { offset: [0.44, -0.02, 0.3], palm: stancePalm("right", -25, 27.5) }),
+          left: courtOpenHand("left", { offset: [0.44, -0.02, 0.3], ...stancePalm("left", 50, 1.4) }),
+          right: courtOpenHand("right", { offset: [0.44, -0.02, 0.3], ...stancePalm("right", 50, 1.4) }),
         },
       },
       ready: {
@@ -682,8 +677,8 @@ export function authoredFeatureStageSport(): Pick<
         depth: 0.08,
         pitch: 12,
         hands: {
-          left: courtOpenHand("left", { offset: [0.3, -0.22, 0.44], palm: stancePalm("left", -12.5, 30) }),
-          right: courtOpenHand("right", { offset: [0.3, -0.22, 0.44], palm: stancePalm("right", -12.5, 30) }),
+          left: courtOpenHand("left", { offset: [0.3, -0.22, 0.44], ...stancePalm("left", 25, 1.7) }),
+          right: courtOpenHand("right", { offset: [0.3, -0.22, 0.44], ...stancePalm("right", 25, 1.7) }),
         },
       },
       guard: {

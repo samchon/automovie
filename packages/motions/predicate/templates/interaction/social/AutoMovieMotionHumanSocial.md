@@ -520,7 +520,7 @@ The case `social-act-dap` asks only for the order of the instants. A case has to
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The jump of `Jumping.jump` for each, with its flight parted at the apex, wide arms, a `Base.nestle` of the chests from the apex to the landing and a raised fist.
+A `Flight.takeoff`, a `Flight.arc` timed in two phases that part at the apex and a `Flight.land` for each, wide arms, a `Base.nestle` of the chests from the apex to the landing and a raised fist.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

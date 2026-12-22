@@ -673,15 +673,9 @@ function drill(subject: string, input: NonNullable<IUtensilStage["drill"]>, wher
   );
 }
 
-function yawed(degrees: number): IAutoMovieQuaternion {
-  const half = (degrees * Math.PI) / 360;
-  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
-}
+const yawed = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
-function tilted(degrees: number): IAutoMovieQuaternion {
-  const half = (degrees * Math.PI) / 360;
-  return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
-}
+const tilted = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 

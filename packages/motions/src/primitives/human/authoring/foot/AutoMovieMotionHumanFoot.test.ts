@@ -271,7 +271,6 @@ describe("AutoMovieMotionHumanFoot", () => {
     const bouncePerformance = admit(bounce, hold);
     assert.equal(motionSession().motion.author.prepare(bouncePerformance).success, false);
 
-    assert.equal(Foot.BEARING, 0.006);
     assert.ok(AutoMovieGeometryBoneIndex.leftFoot >= 0);
   });
 });

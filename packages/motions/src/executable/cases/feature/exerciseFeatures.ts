@@ -72,8 +72,8 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
         get composition() {
           const row = stage.rows?.[kind];
           if (!row) throw new MissingMotionFeatureInput(`Missing ${kind} tempo, pause and body shapes.`);
-          if ((kind === "arabesque" || kind === "legSwings") && !row.side)
-            throw new MissingMotionFeatureInput(`Missing ${kind} working side.`);
+          if ((kind === "arabesque" || kind === "legSwings") && !row.lifts)
+            throw new MissingMotionFeatureInput(`Missing ${kind} lifted leg.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "workout",
             location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 58, column: 13 },

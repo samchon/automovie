@@ -30,7 +30,7 @@ No feature case plays it. A case has to ask for four grips from the lift to the 
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The `Handling.pickUp` of the first person, an `Exchange` between each pair of neighbours with a lean and a turn of the hips, and the `Handling.putDown` of the last.
+The `Handling.pickUp` of the first person, an `Exchange` between each pair of neighbours, given a lean and a turn of the hips for each body, and the `Handling.putDown` of the last.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -146,6 +146,8 @@ export namespace AutoMovieMotionHumanBase {
     IAutoMovieMotionHumanBase.ISitDown<Instant>, "phases" | "legs" | "back"
   > {
     readonly posture?: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+    /** The deepest bend of the trunk, reached at `times.forward`. {@link SEAT_LEAN} when absent. */
+    readonly lean?: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
     readonly cross?: {
       /** The leg that crosses over the other. */
       readonly side: AutoMovieHumanSide;
@@ -160,14 +162,20 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Sit down on the stated seat. The deepest trunk pitch follows Janssen,
-   * Bussmann and Stam (2002), Phys Ther 82:866, for a knee-height seat.
-   * Supply the resting posture for a lean or slump.
+   * The deepest bend of the trunk on the way to a knee-height seat, from Janssen,
+   * Bussmann and Stam (2002), Phys Ther 82:866. A lower seat asks for a deeper one.
+   */
+  export const SEAT_LEAN = {
+    pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {},
+  } as const satisfies IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+
+  /**
+   * Sit down on the stated seat. Supply the resting posture for a lean or slump.
    */
   export function sitDown<Instant extends string>(
     props: ISeating<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    const { seat, times, cross, posture, footrests } = props;
+    const { seat, times, cross, posture, footrests, lean = SEAT_LEAN } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
       ...(["right", "left"] as const).map((side): IAutoMovieMotionHumanBase.ISupportContact<Instant> => ({
         effector: { type: "foot", side },
@@ -200,10 +208,7 @@ export namespace AutoMovieMotionHumanBase {
       });
     const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [];
     if (times.forward !== undefined)
-      keys.push({
-        time: times.forward,
-        posture: { pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {} },
-      });
+      keys.push({ time: times.forward, posture: lean });
     if (posture !== undefined) keys.push({ time: times.seated, posture });
     return { type: "support", props: { contacts, keys, ends: "seated" } };
   }
@@ -227,6 +232,8 @@ export namespace AutoMovieMotionHumanBase {
       settle: number;
       hold: number;
       posture?: ISeating<string>["posture"];
+      /** The deepest bend of the trunk on the way down. {@link SEAT_LEAN} when absent. */
+      lean?: ISeating<string>["lean"];
       manner?: IAutoMovieMotionHumanSit.IParams["manner"];
       cross?: {
         side: AutoMovieHumanSide;
@@ -239,7 +246,7 @@ export namespace AutoMovieMotionHumanBase {
     "descent" | "forward" | "seatContact" | "seated" | "crossed",
     IAutoMovieMotionHumanPartSupport<"forward" | "seatContact" | "seated" | "crossed">
   > {
-    const { cross, manner, posture, footrests } = props;
+    const { cross, manner, posture, footrests, lean } = props;
     return {
       clock: {
         phases: [
@@ -255,6 +262,7 @@ export namespace AutoMovieMotionHumanBase {
         times: { forward: "forward", contact: "seatContact", seated: "seated" },
         seat: props.seat,
         ...(posture === undefined ? {} : { posture }),
+        ...(lean === undefined ? {} : { lean }),
         ...(cross === undefined ? {} : { cross: { side: cross.side, at: "crossed", target: cross.target } }),
         ...(footrests ? {
           footrests: {

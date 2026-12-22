@@ -18,12 +18,6 @@ import type {
  */
 export namespace AutoMovieMotionHumanFoot {
   /**
-   * Sole contact tolerance in metres, below half the mean 12.9 mm minimum
-   * toe clearance reported by Winter (1992), Physical Therapy 72(1), 45–53.
-   */
-  export const BEARING: number = 0.006;
-
-  /**
    * Plant a foot on a surface over a window.
    *
    * @param props The foot, the surface, the bearing point, the window, and any

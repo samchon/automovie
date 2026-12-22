@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
@@ -136,14 +135,14 @@ export function checkReplant(kick: IKick, feet: (time: number) => Feet): void {
       assert(sole.every(({ y }) => y >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID), `${label} below floor`);
       const ball = sole[1]!;
       if (time === impact && side !== support)
-        assert(ball.y > AutoMovieMotionHumanFoot.BEARING, `${label} never leaves the floor`);
+        assert(ball.y > AutoMovieGeometryFilmToleranceOperations.FILM_BEARING, `${label} never leaves the floor`);
       if (side !== support && time > launch && time < recovered) continue;
       const lowest = Math.min(sole[0]!.y, ball.y, sole[2]!.y);
-      assert(ball.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE && ball.y - lowest <= AutoMovieMotionHumanFoot.BEARING,
+      assert(ball.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE && ball.y - lowest <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
         `${label} off support at ${ball.y} m above the floor`);
       const heel = sole[0]!;
       const initial = entry[side][0]!;
-      if (initial.y <= AutoMovieMotionHumanFoot.BEARING) {
+      if (initial.y <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING) {
         if (time === launch || time >= recovered)
           assert(heel.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${label} heel stays raised`);
         if (heel.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE) {

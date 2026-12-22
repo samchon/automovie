@@ -73,14 +73,14 @@ function workoutRow(
   effort: IAutoMovieMotionHumanPose.IBodyShape,
   rest: IAutoMovieMotionHumanPose.IBodyShape | "entered" = "entered",
   tempo = { eccentricDuration: 0.9, bottomPauseDuration: 0.2, concentricDuration: 0.9 },
-  side?: AutoMovieHumanSide,
+  lifts?: AutoMovieHumanSide,
 ): Omit<AutoMovieMotionHumanWorkout.IStanding, "kind" | "count"> {
   return {
     tempo,
     pause: 0.3,
     effort,
     rest,
-    ...(side === undefined ? {} : { side }),
+    ...(lifts === undefined ? {} : { lifts }),
   };
 }
 
@@ -426,14 +426,17 @@ export function authoredFeatureStageBody(): Pick<
           { pitch: 60, joints: { ...bentRow, ...bothArms([15, 10, 0], 110) } },
           { pitch: 60, joints: { ...bentRow, ...bothArms([60, 0, 0], 3) } },
         ),
-        calfRaise: workoutRow({
-          joints: {
-            leftFoot: [-30, 0, 0],
-            rightFoot: [-30, 0, 0],
-            leftToes: [30, 0, 0],
-            rightToes: [30, 0, 0],
-          },
-        }),
+        calfRaise: {
+          ...workoutRow({
+            joints: {
+              leftFoot: [-30, 0, 0],
+              rightFoot: [-30, 0, 0],
+              leftToes: [30, 0, 0],
+              rightToes: [30, 0, 0],
+            },
+          }),
+          bears: "ball",
+        },
         chestStretch: workoutRow({ joints: bothArms([-30, 25, 0], 15) }),
         closedHold: workoutRow({ joints: bothArms([65, -20, 0], 90) }),
         curl: workoutRow(

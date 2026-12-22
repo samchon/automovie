@@ -231,6 +231,10 @@ export namespace AutoMovieMotionHumanCollaboration {
           giver: giver.performer, receiver: receiver.performer, giverAction, receiverAction,
           giverHand: giver.hand, receiverHand: receiver.hand,
           prop, handle: handles[(i + 1) % 2]!, outcome: "transfer",
+          body: {
+            giver: reaching(giver.downstream, props.reach),
+            receiver: reaching(other(receiver.downstream), props.reach),
+          },
           meeting: Meeting.share({
             kind: "handover", prop, ...props.joint, placement: props.placement,
             roles: [
@@ -242,11 +246,11 @@ export namespace AutoMovieMotionHumanCollaboration {
         return [
           {
             performer: giver.performer, action: giverAction,
-            play: turned(Exchange.handOver(handover), giver.downstream, props.reach),
+            play: Exchange.handOver(handover),
           },
           {
             performer: receiver.performer, action: receiverAction,
-            play: turned(Exchange.receive(handover), other(receiver.downstream), props.reach),
+            play: Exchange.receive(handover),
           },
         ];
       }),
@@ -628,40 +632,24 @@ function pulling(
   ];
 }
 
-/** Turn a hand-over toward a neighbour, the hips going over that foot. */
-function turned(
-  play: IAutoMovieMotionHumanPlay, toward: AutoMovieHumanSide,
+/** Turn toward a neighbour through a hand-over, the hips going over that foot. */
+function reaching(
+  toward: AutoMovieHumanSide,
   reach: AutoMovieMotionHumanCollaboration.IBucketBrigade["reach"],
-): IAutoMovieMotionHumanPlay {
+): Operand[] {
   const left = toward === "left";
   const window = {
     start: "start", end: "end",
     rise: { start: "start", end: "contact" }, fall: { start: "release", end: "end" },
   };
-  return {
-    ...play,
-    law: {
-      ...play.law,
-      parts: [
-        { type: "inputs", name: "neighbour", over: ["base"], chained: true },
-        { type: "inputs", name: "custody", over: ["base", "neighbour"] },
-      ],
-    },
-    binding: {
-      ...play.binding,
-      groups: {
-        ...play.binding!.groups,
-        neighbour: [
-          AutoMovieMotionHumanTrunk.lean({
-            toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: reach.shiftMetres,
-            share: "hips", ...window,
-          }),
-          AutoMovieMotionHumanTrunk.turn({
-            by: { type: "yaw", degrees: left ? reach.turnDegrees : -reach.turnDegrees },
-            share: "hips", ...window,
-          }),
-        ],
-      },
-    },
-  };
+  return [
+    AutoMovieMotionHumanTrunk.lean({
+      toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: reach.shiftMetres,
+      share: "hips", ...window,
+    }),
+    AutoMovieMotionHumanTrunk.turn({
+      by: { type: "yaw", degrees: left ? reach.turnDegrees : -reach.turnDegrees },
+      share: "hips", ...window,
+    }),
+  ];
 }

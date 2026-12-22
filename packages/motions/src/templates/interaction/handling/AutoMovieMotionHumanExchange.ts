@@ -46,6 +46,11 @@ export namespace AutoMovieMotionHumanExchange {
     approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace for each role's release. Omit to match `approach`. */
     release?: IAutoMovieMotionHumanReachTiming;
+    /**
+     * What each role's trunk and legs do under the exchanging hand, on the
+     * instants `start`, `contact`, `release` and `end`. The entered posture when absent.
+     */
+    body?: Partial<Record<"giver" | "receiver", readonly IAutoMovieMotionHumanOperand<string>[]>>;
   }
 
   /** Offer the held object. A withdrawal or decline retains its grip. */
@@ -61,6 +66,7 @@ export namespace AutoMovieMotionHumanExchange {
   function handover(props: IHandover, role: "giver" | "receiver"): IAutoMovieMotionHumanPlay {
     const { prop, handle, outcome, meeting, giverHand, receiverHand } = props;
     const gives = role === "giver";
+    const body = props.body?.[role];
     const name = gives ? "handOver" : "receive";
     const decisive = gives ? "offered"
       : outcome === "transfer" ? "gripClosed"
@@ -107,7 +113,10 @@ export namespace AutoMovieMotionHumanExchange {
         type: "human",
         timing: { type: "agreed", act: "handover", role, roles: { giver: timed("giver"), receiver: timed("receiver") } },
         base: AutoMovieMotionHumanBase.entered(),
-        parts: [{ type: "inputs", name: "custody", over: ["base"] }],
+        parts: body === undefined ? [{ type: "inputs", name: "custody", over: ["base"] }] : [
+          { type: "inputs", name: "body", over: ["base"], chained: true },
+          { type: "inputs", name: "custody", over: ["base", "body"] },
+        ],
         policy: {
           family: name, interrupts: { stand: cuts, walk: cuts },
           ...(decisive === undefined ? {} : { decisive }),
@@ -118,6 +127,7 @@ export namespace AutoMovieMotionHumanExchange {
           ? { performer: props.receiver, action: props.receiverAction, role: "receiver" }
           : { performer: props.giver, action: props.giverAction, role: "giver" }],
         groups: {
+          ...(body === undefined ? {} : { body }),
           custody: [gives
             ? AutoMovieMotionHumanCustody.give({
                 prop, side: giverHand, meeting, outcome, time: "contact", release: "release",

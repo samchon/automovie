@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryPhysics,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -68,7 +67,7 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
       }
       assert.ok(
         height >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
-          height <= AutoMovieMotionHumanFoot.BEARING,
+          height <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
         `${side} at ${time} clearance ${height} m`,
       );
     }

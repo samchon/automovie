@@ -612,18 +612,41 @@ export namespace AutoMovieMotionHumanSport {
     follow: number;
   }
 
+  /** How the leg goes through a kicked ball. */
+  export interface IKickSwing {
+    /** Seconds from the end of the backswing to the ball. */
+    seconds: number;
+    /** The unit direction the instep drives on in, in the frame that `facing` states. */
+    through: IAutoMovieVector3;
+    /** Where the struck place's +Y and +Z point in the axes of the ball's way out. */
+    facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 };
+  }
+
+  /**
+   * An instep kick that rises halfway up after a level instep. The downswing's
+   * seconds are Wesson's (2002), cited in Kapidžić et al. (2014), J Hum Kinet
+   * 42:81. The directions are values the author chose.
+   */
+  export const INSTEP_KICK = {
+    seconds: 0.1,
+    through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
+    facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+  } as const satisfies IKickSwing;
+
   /** Strike with the instep at the authored contact speed. */
   export function kickBall(
-    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & {
+      foot: AutoMovieHumanSide;
+      /** The downswing and the way through the ball. {@link INSTEP_KICK} when absent. */
+      swing?: IKickSwing;
+    },
   ): IAutoMovieMotionHumanPlay {
+    const { swing = INSTEP_KICK } = props;
     const instep = props.foot === "left" ? "instepLeft" : "instepRight";
-    // Keep the instep level (+Y dorsum up, +Z toes forward) with a forward
-    // knee pole and a 45-degree upward-forward swing follow-through.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
-        // Wesson (2002), cited in Kapidžić et al. (2014), J Hum Kinet 42:81.
-        { name: "strokeStart", length: 0.1 },
+        { name: "strokeStart", length: swing.seconds },
         { name: "stroke", length: props.followThrough },
         { name: "strokeEnd", length: props.recovery },
       ],
@@ -655,12 +678,9 @@ export namespace AutoMovieMotionHumanSport {
       effector: { type: "foot", side: props.foot, point: "instep" },
       speed: props.contactSpeed,
       follow: props.follow,
-      through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
+      through: swing.through,
       throughTime: "strokeEnd",
-    }, undefined, {
-      y: { x: 0, y: -1, z: 0 },
-      z: { x: 0, y: 0, z: 1 },
-    });
+    }, undefined, swing.facing);
   }
 
   /** Drive the forehead to the back of the sphere while the feet stay planted. */
@@ -675,17 +695,32 @@ export namespace AutoMovieMotionHumanSport {
     }, { start: "ready", effector: { type: "head", point: "forehead" } });
   }
 
+  /** Seconds of a racket's swing on the two sides of the ball. */
+  export interface IRacketSwing {
+    /** The forward swing up to the ball. */
+    forward: number;
+    /** From the ball to the end of the follow-through. */
+    through: number;
+  }
+
+  /** The forehand of Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2. */
+  export const FOREHAND_SWING = { forward: 0.26, through: 0.065 } as const satisfies IRacketSwing;
+
   /** Meet the ball at the authored impact second with the held racket face. */
   export function forehand(
-    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & { hand: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & {
+      hand: AutoMovieHumanSide;
+      /** The seconds of the swing around the ball. {@link FOREHAND_SWING} when absent. */
+      swing?: IRacketSwing;
+    },
   ): IAutoMovieMotionHumanPlay {
-    // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
-    const swing = { type: "split", of: props.impact, lead: 0.26, exact: true } as const;
+    const { forward, through } = props.swing ?? FOREHAND_SWING;
+    const swing = { type: "split", of: props.impact, lead: forward, exact: true } as const;
     return ballContact("forehand", props, {
       phases: [
         { name: "ready", length: { ...swing, take: "rest" }, fixed: true },
         { name: "strokeStart", length: { ...swing, take: "lead" }, fixed: true },
-        { name: "stroke", length: 0.065, fixed: true },
+        { name: "stroke", length: through, fixed: true },
         { name: "strokeEnd", length: props.recovery, fixed: true },
       ],
       names: { stroke: "contact", strokeEnd: "relax" },

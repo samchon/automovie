@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Custody.give` at the shared meeting, on a clock both roles agree on.
+One `Custody.give` at the shared meeting, on a clock both roles agree on. Operations that the author gives for the giver's body play beneath it.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -16,7 +16,7 @@ The two `exchange-handover-*` pairs ask for a grip that opens only after the rec
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Custody.receive` at the shared meeting, with the prop brought to the carrying place after a transfer.
+One `Custody.receive` at the shared meeting, with the prop brought to the carrying place after a transfer, over whatever the author has the receiver's body do.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

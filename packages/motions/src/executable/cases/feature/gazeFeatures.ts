@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGaze,
@@ -313,8 +313,8 @@ function world(
 
 /** A point at eye height 3 m away, `degrees` to the left of the facing. */
 function at(degrees: number): IAutoMovieVector3 {
-  const angle: number = (degrees * Math.PI) / 180;
-  return { x: 3 * Math.sin(angle), y: 1.6, z: 3 * Math.cos(angle) };
+  const turned = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+  return AutoMovieGeometryQuaternion.rotateVector(turned, { x: 0, y: 1.6, z: 3 });
 }
 
 /** Authored look rise, hold and fall seconds for the gaze feature cases. */

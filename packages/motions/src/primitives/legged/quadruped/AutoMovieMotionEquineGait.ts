@@ -65,7 +65,7 @@ export namespace AutoMovieMotionEquineGait {
    * using Robilliard, Pfau and Wilson (2007), J Exp Biol 210:187, Table 4:
    * - `walk`: 0.50 fore/hind pair ratios with an even quarter-stride lag.
    * - `trot`: diagonal pairs landing together.
-   * - `canter`: fore ratio 0.73, hind ratio 0.32.
+   * - `canter`: fore ratio 0.73, hind ratio 0.32, with leftHind landing beside rightFore.
    * - `gallop`: fore ratio 0.78, hind ratio 0.29, with rightHind placed 0.05
    *   stride after leftFore liftoff at the longest measured duty factor (0.37).
    */
@@ -74,8 +74,8 @@ export namespace AutoMovieMotionEquineGait {
   > = {
     walk: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
     trot: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
-    canter: { leftFore: 0, rightFore: 0.73, leftHind: 0.73, rightHind: 0.41 },
-    gallop: { leftFore: 0, rightFore: 0.78, leftHind: 0.71, rightHind: 0.42 },
+    canter: { leftFore: 0, rightFore: 0.73, leftHind: 0.73, rightHind: 0.73 - 0.32 },
+    gallop: { leftFore: 0, rightFore: 0.78, leftHind: 0.37 + 0.05 + 0.29, rightHind: 0.37 + 0.05 },
   };
 
   /**

@@ -18,6 +18,7 @@ export const EMBLEM_DIGIT_CONTACTS: Readonly<
   ok: [{ digit: "indexTip", on: "thumbTip" }],
   crossed: [{ digit: "middlePad", on: "indexPad" }],
   fingerHeart: [{ digit: "thumbPad", on: "indexPad" }],
+  snap: [{ digit: "middlePad", on: "thumbPad" }],
   moneyRub: [
     { digit: "thumbPad", on: "indexPad" },
     { digit: "middlePad", on: "thumbPad" },
