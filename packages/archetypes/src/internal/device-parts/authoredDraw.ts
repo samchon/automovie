@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { authoredLimit } from "../hobby-geometry/hobbyGeometry";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 
 /**
  * The draw of a family whose dimensions are all authored: each one is required,
@@ -20,6 +20,6 @@ export function authoredDraw<D extends string>(
 ): IAutoMovieModelDraw<D> {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
   for (const key of Object.keys(units) as D[])
-    limits[key] = authoredLimit<D>(units[key] === "kg" ? "kg" : "m");
+    limits[key] = authoredLimit(units[key], `The object has a ${key}.`);
   return { family, units, seed, fixed, limits, constraints };
 }
