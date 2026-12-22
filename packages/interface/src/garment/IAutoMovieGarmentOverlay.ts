@@ -6,8 +6,8 @@ import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
  * sides and bottom of a patch pocket, or one end of a belt loop. The line's
  * cloth stays whole under the stitches, unlike at a seam, where two edges meet.
  *
- * The runs need no seam and no opening. A dressing refuses a cut with an
- * overlay until the cloth law lays one face on the other.
+ * The runs need no seam and no opening. A worn garment refuses an overlay whose
+ * piece is placed on the other side of the piece below.
  *
  * @example
  *   A patch pocket on the left front, open at its top run.

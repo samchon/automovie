@@ -18,8 +18,31 @@ export interface IAutoMovieGarmentTopology {
 
   /** Where the cloth rests folded. Absent: every piece rests flat. */
   readonly folds?: readonly IAutoMovieGarmentTopology.IFold[];
+
+  /** Where a piece is sewn onto the face of another. Absent: nowhere. */
+  readonly overlays?: readonly IAutoMovieGarmentTopology.IOverlay[];
 }
 export namespace IAutoMovieGarmentTopology {
+  /**
+   * An overlay as pairs of draw vertices, in sewing order. The two vertices of
+   * a pair stay two particles, held together by the stitches and apart by the
+   * thickness of the cloth.
+   */
+  export interface IOverlay {
+    /** The cut's overlay. */
+    readonly id: string;
+
+    /** The face of the piece below that the other lies on. */
+    readonly side: "outer" | "inner";
+
+    /** Draw vertices of the piece on top. */
+    readonly above: readonly number[];
+
+    /** Draw vertices of the piece below, one for each of `above`. */
+    readonly below: readonly number[];
+  }
+
+
   /** A fold as the edges of the cloth that lie along it. */
   export interface IFold {
     /** The cut's fold. */

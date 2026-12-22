@@ -1,0 +1,88 @@
+import type {
+  IAutoMovieGarmentCut, IAutoMovieGarmentEdge, IAutoMovieGarmentPanel, IAutoMovieVector2,
+} from "@automovie/interface";
+
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { CUT_MEET } from "./CUT_MEET";
+import type { ICutRun } from "./ICutRun";
+import type { ICutStitch } from "./ICutStitch";
+import { cutCross } from "./cutCross";
+import { cutMark } from "./cutMark";
+import { cutMarks } from "./cutMarks";
+import { cutMouth } from "./cutMouth";
+import { cutNearest } from "./cutNearest";
+import { cutPairs } from "./cutPairs";
+import { cutRun } from "./cutRun";
+import { cutSide } from "./cutSide";
+import { cutStation } from "./cutStation";
+
+/**
+ * Match the runs of an overlay to the line below them.
+ *
+ * The line counts only the cloth it crosses. A sewn-out dart leaves none, so the
+ * line continues from one leg of the dart to the other. Its stations on the stitch
+ * loop become stations of that loop, before a seam there is matched.
+ *
+ * @param runs Runs of every piece, which receive the stations.
+ * @returns The pairs from top to below, and each stretch of the line with the
+ *   station at each of its points.
+ */
+export function cutLay(
+  { id, runs: sewn, points }: Pick<IAutoMovieGarmentCut.IOverlay, "id" | "runs" | "points">,
+  panel: IAutoMovieGarmentPanel,
+  runs: ReadonlyMap<string, Map<string, ICutRun>>,
+  spacing?: number,
+): { pairs: ICutStitch; lines: { points: IAutoMovieVector2[]; stations: { index: number }[] }[] } {
+  const owner: string = `Overlay ${id}`;
+  const loop: Map<string, ICutRun> = runs.get(panel.id)!;
+  const { points: line, marks } = cutMarks(owner, points, panel);
+  for (const [run, shares] of marks) for (const share of shares) cutMark(loop.get(run)!, share);
+
+  const mouths: IAutoMovieVector2[][] = (panel.darts ?? []).map((dart) => cutMouth(panel, dart));
+  const legs: IAutoMovieVector2[][] = mouths.map((ring) => [ring.at(-2)!, ring.at(-1)!, ring[0]!]);
+  const stretches: IAutoMovieVector2[][] = [];
+  let open: IAutoMovieVector2[] | null = null;
+  for (let i: number = 1; i < line.length; ++i) {
+    const a: IAutoMovieVector2 = line[i - 1]!;
+    const b: IAutoMovieVector2 = line[i]!;
+    const at = (t: number): IAutoMovieVector2 =>
+      t === 0 ? a : t === 1 ? b : { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    const stops: number[] = [0, ...cutCross(a, b, legs), 1];
+    for (let j: number = 1; j < stops.length; ++j) {
+      const from: number = stops[j - 1]!;
+      const to: number = stops[j]!;
+      if ((to - from) * Math.hypot(b.x - a.x, b.y - a.y) <= CUT_MEET) continue;
+      if (mouths.some((ring) => pointInPlanarRing(at((from + to) / 2), ring))) {
+        open = null;
+        continue;
+      }
+      if (!open) stretches.push(open = [at(from)]);
+      open.push(at(to));
+    }
+  }
+  if (!stretches.length) throw new RangeError(`${owner} has no cloth below it`);
+
+  const below: Map<string, ICutRun> = new Map(stretches.map((points, i): [string, ICutRun] => {
+    const edge: IAutoMovieGarmentEdge = { id: `${id}.${i}`, points, allowance: 0 };
+    return [edge.id, cutRun({ id: panel.id, grain: panel.grain, edges: [edge] }, edge)];
+  }));
+  const pairs: ICutStitch = cutPairs(
+    id, cutSide(sewn, runs),
+    cutSide([...below.keys()].map((edge) => ({ panel: panel.id, edge, from: 0, to: 1 })), new Map([[panel.id, below]])),
+    true, spacing,
+  );
+  return { pairs, lines: Array.from(below.values(), ({ edge, length, stations }) => {
+    const order: number[] = [...stations.keys()].sort((s: number, t: number): number => s - t);
+    return {
+      stations: order.map((t) => stations.get(t)!),
+      points: order.map((t): IAutoMovieVector2 => {
+        const point: IAutoMovieVector2 = t === 0 ? edge.points[0]!
+          : t === 1 ? edge.points[edge.points.length - 1]! : cutStation(edge.points, t * length);
+        const { gap, run, share, place } = cutNearest(panel, point);
+        if (gap > CUT_MEET) return point;
+        cutMark(loop.get(run)!, share);
+        return place;
+      }),
+    };
+  }) };
+}

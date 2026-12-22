@@ -1,5 +1,6 @@
 import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMoviePhysicsGarmentFabric";
 import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
+import { GARMENT_STITCH } from "./GARMENT_STITCH";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentTerm } from "./IGarmentTerm";
 import { approachGarmentTarget } from "./approachGarmentTarget";
@@ -10,8 +11,6 @@ import { tieGarmentParticles } from "./tieGarmentParticles";
 
 /** Seconds per step, the `dt` of Codim-IPC's garment project. */
 const INTERVAL: number = 0.04;
-/** The `k_stitch` of Codim-IPC's garment project in N/m. */
-const STITCH: number = 1000;
 /** Steps in GarmentCode's ten weightless frames at 60 per second, its `zero_gravity_steps`. */
 const WEIGHTLESS: number = Math.ceil(10 / 60 / INTERVAL);
 /** Travel in metres between frames, summed over the axes, its `static_threshold`. */
@@ -63,6 +62,8 @@ export function minimizeGarment(props: {
   levels?: readonly IGarmentLevel[];
   /** Pairs of particles that open seams draw together, none of them held. */
   stitches?: readonly (readonly [number, number])[];
+  /** Pairs that stay two particles, held together by springs against their contact. */
+  ties?: readonly (readonly [number, number])[];
   /** Revisit a stationary pose if a material constraint still needs tightening. */
   refine?: (positions: Float64Array) => boolean;
   /** Where the particles of a pose stand once the stitches have joined them. */
@@ -83,7 +84,7 @@ export function minimizeGarment(props: {
   /** Whether no seam is open. Contact can keep stitched copies from meeting. */
   closed: boolean;
 } {
-  const { potential, contacts, masses, held, weight, activation, offset, steps, levels, stitches = [] } = props;
+  const { potential, contacts, masses, held, weight, activation, offset, steps, levels, stitches = [], ties = [] } = props;
   const size: number = 3 * masses.length;
   const square: number = INTERVAL * INTERVAL;
   const x: Float64Array = contacts.positions.subarray(0, size);
@@ -97,7 +98,8 @@ export function minimizeGarment(props: {
   const terms: readonly IGarmentTerm[] = [
     holdGarmentLevels(x, levels ?? [], square),
     tieGarmentParticles(x, stitches, (i): number =>
-      approach ? approach.penalty() * reduced[i]! : square * STITCH),
+      approach ? approach.penalty() * reduced[i]! : square * GARMENT_STITCH),
+    tieGarmentParticles(x, ties, (): number => square * GARMENT_STITCH),
   ];
   let peak: number = Infinity;
   const end = (step: number, settled: boolean, closed: boolean): ReturnType<typeof minimizeGarment> =>
@@ -120,7 +122,7 @@ export function minimizeGarment(props: {
       gate: approach?.gate,
       relaxing: levels !== undefined,
       // The stitches draw the pieces together from where they were placed.
-      travelling: step === 0 && stitches.length > 0,
+      travelling: step === 0 && stitches.length + ties.length > 0,
     });
     if (done === null) return end(step, true, true);
     if (!done) return end(step, false, false);

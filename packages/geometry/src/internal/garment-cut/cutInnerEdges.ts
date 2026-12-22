@@ -9,14 +9,15 @@ import { cutCross } from "./cutCross";
  * vertex wherever they meet each other or the ring. The stretch that a line
  * spends inside a sewn-out dart has no cloth and gets no edge.
  *
- * @returns The ring's vertices followed by the new ones, and the edges of each
- *   line as pairs of them.
+ * @returns The ring's vertices followed by the new ones, the edges of each line
+ *   as pairs of them, and the vertex at each point of a line, or -1 where a dart
+ *   leaves no cloth.
  */
 export function cutInnerEdges(
   ring: readonly IAutoMovieVector2[],
   lines: readonly (readonly IAutoMovieVector2[])[],
   spacing?: number,
-): { points: IAutoMovieVector2[]; edges: [number, number][][] } {
+): { points: IAutoMovieVector2[]; edges: [number, number][][]; places: number[][] } {
   const points: IAutoMovieVector2[] = [...ring];
   const corners: IAutoMovieVector2[] = lines.flat();
   const edges: [number, number][][] = lines.map((line): [number, number][] => {
@@ -58,10 +59,14 @@ export function cutInnerEdges(
     }
     return pairs;
   });
-  return { points, edges };
+  return { points, edges, places: lines.map((line) => line.map(find)) };
+
+  function find(p: IAutoMovieVector2): number {
+    return points.findIndex((q) => Math.hypot(p.x - q.x, p.y - q.y) <= CUT_MEET);
+  }
 
   function vertex(p: IAutoMovieVector2): number {
-    const known: number = points.findIndex((q) => Math.hypot(p.x - q.x, p.y - q.y) <= CUT_MEET);
+    const known: number = find(p);
     return known >= 0 ? known : points.push(p) - 1;
   }
 }

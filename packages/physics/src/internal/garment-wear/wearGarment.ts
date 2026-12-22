@@ -16,10 +16,12 @@ import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
+import { listGarmentTies } from "../garment-newton/listGarmentTies";
 import { minimizeGarment } from "../garment-newton/minimizeGarment";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
+import { findMisplacedOverlays } from "./findMisplacedOverlays";
 import { levelGarment } from "./levelGarment";
 import { measureGarmentEdges } from "./measureGarmentEdges";
 import { measureGarmentExtension } from "./measureGarmentExtension";
@@ -91,6 +93,10 @@ export function wearGarment(
   const pieces = prepareGarmentFabric(open.topology, pattern, fabric, limit);
   if (!pieces.success) return refuse(pieces.errors);
   const placed: Float64Array = placeGarment(topology, cut.placements, at, left);
+  for (const { id, side, above, below } of findMisplacedOverlays(topology, placed))
+    reject(`pieces[${topology.panels[above[0]!]!}].placement`, side,
+      `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
+  if (errors.length) return { success: false, value: null, errors };
   // Float32 rounds each normal coordinate by at most 2^-24 of its
   // magnitude. Reserve both endpoints' displacement at the initial
   // scene scale in the potential only. The draw is still checked with
@@ -195,6 +201,7 @@ export function wearGarment(
       steps: STEPS,
       levels,
       stitches,
+      ties: listGarmentTies(cloth),
       refine: stitches ? undefined : (positions): boolean => {
         final = measureGarmentExtension(cloth, pattern, positions);
         if (final.extension > stretch && final.extension < previous) {

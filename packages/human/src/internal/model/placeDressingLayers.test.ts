@@ -53,7 +53,7 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
-test("a folded piece goes to the shell solver and a sewn-on piece is refused by name", (): void => {
+test("a folded piece goes to the shell solver", (): void => {
   const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
   const folded: IAutoMovieGarmentCut = {
     ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
@@ -72,13 +72,6 @@ test("a folded piece goes to the shell solver and a sewn-on piece is refused by 
   assert.equal(worn, folded);
   assert.ok(!result.success);
   assert.match(result.errors[0]!.reason, /seen/);
-  const sewn = placeDressingLayers(surface, [layer], [{
-    ...cut, overlays: [{ id: "pocket", panel: "panel", points: line, side: "outer",
-      runs: [{ panel: "bag", edge: "side", from: 0, to: 1 }] }],
-  }], {});
-  assert.ok(!sewn.success);
-  assert.deepEqual(sewn.errors.map(({ kind }) => kind), ["unsupported"]);
-  assert.match(sewn.errors[0]!.reason, /pocket/);
 });
 
 test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {

@@ -7,14 +7,17 @@ import type {
 import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMoviePhysicsGarmentFabric";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { GARMENT_STITCH } from "../garment-newton/GARMENT_STITCH";
 import type { IGarmentLoad } from "../garment-newton/IGarmentLoad";
 import type { IGarmentPin } from "../garment-newton/IGarmentPin";
 import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
+import { listGarmentTies } from "../garment-newton/listGarmentTies";
 import { pinGarmentParticles } from "../garment-newton/pinGarmentParticles";
 import { prepareGarmentIncrement } from "../garment-newton/prepareGarmentIncrement";
 import { prepareGarmentRelaxation } from "../garment-newton/prepareGarmentRelaxation";
 import { prepareGarmentSystem } from "../garment-newton/prepareGarmentSystem";
 import { resistGarmentSliding } from "../garment-newton/resistGarmentSliding";
+import { tieGarmentParticles } from "../garment-newton/tieGarmentParticles";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { measureGarmentEdges } from "../garment-wear/measureGarmentEdges";
 
@@ -93,6 +96,7 @@ export function prepareGarmentMotion(props: {
   const before: Float64Array = new Float64Array(size);
   let pins: readonly IGarmentPin[] = [];
   const pin = pinGarmentParticles(cloth, masses, () => pins);
+  const tie = tieGarmentParticles(cloth, listGarmentTies(topology), (): number => square * GARMENT_STITCH);
   const slide = resistGarmentSliding({ positions: contacts.positions, count, interval });
   return {
     positions: cloth,
@@ -110,7 +114,7 @@ export function prepareGarmentMotion(props: {
         free[i + 2] = cloth[i + 2]! + interval * velocities[i + 2]! + square * gravity.z;
       }
       slide.begin(relaxation.loads(), goal, friction);
-      const all: readonly IGarmentTerm[] = [pin, slide, ...terms];
+      const all: readonly IGarmentTerm[] = [pin, slide, tie, ...terms];
       const settles = (from: Float64Array, to: Float64Array, balanced: boolean): boolean => {
         if (!balanced) return false;
         let way: number = 0;

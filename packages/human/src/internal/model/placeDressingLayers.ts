@@ -65,11 +65,6 @@ export function placeDressingLayers(
       refuse("unsupported", "The cut requires a verified closure placement.");
       continue;
     }
-    if (cut.overlays.length) {
-      for (const overlay of cut.overlays)
-        refuse("unsupported", `No cloth law lays a piece on another at ${overlay.id}.`);
-      continue;
-    }
     let origin: IAutoMovieVector3;
     if ("type" in layer.at) {
       const points: Readonly<Record<string, IAutoMovieVector3 | undefined>> =

@@ -10,6 +10,8 @@ import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { advanceGarmentPair } from "../garment-barrier/advanceGarmentPair";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
+import { findMisplacedOverlays } from "../garment-wear/findMisplacedOverlays";
+import { listGarmentTies } from "./listGarmentTies";
 import { minimizeGarment } from "./minimizeGarment";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
@@ -387,6 +389,36 @@ describe("garmentNewton", () => {
     // Nothing that a barrier would refuse to start from.
     assert.ok(contacts.collect().every(({ edges, vertices, offset }) =>
       advanceGarmentPair(edges, vertices, contacts.positions, new Float64Array(27), offset, 1) === 1));
+  });
+
+  it("holds a sewn-on piece one thickness off the face below, on the side it starts", () => {
+    const corners: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.1 }];
+    const flat: IAutoMovieVector2[] = [...corners, ...corners];
+    const topology: IAutoMovieGarmentTopology = {
+      flat, indices: [0, 1, 2, 3, 4, 5], masses: flat.map(() => fabric.density * 0.005 / 3),
+      panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [],
+      overlays: [{ id: "patch", side: "outer", above: [3, 4, 5], below: [0, 1, 2] }],
+    };
+    for (const height of [0.01, -0.01]) {
+      const start: number[] = flat.flatMap(({ x, y }, i) => [x, y, i < 3 ? 0 : height]);
+      assert.equal(findMisplacedOverlays(topology, start).length, height > 0 ? 0 : 1);
+      const prepared = Fabric.prepare(topology, { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const contacts = prepareGarmentContacts({
+        count: 6, held: new Set(), indices: topology.indices, thickness: fabric.thickness, activation: 1e-3, obstacles: [],
+        rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
+      });
+      contacts.positions.set(start);
+      const result = minimizeGarment({
+        potential: prepared.value.potential(), contacts, masses: topology.masses, held: new Set(), weight: 0,
+        activation: 1e-3, offset: 0.002, acceleration: 0.01, steps: 900, ties: listGarmentTies(topology),
+      });
+      assert.ok(result.settled, JSON.stringify(result));
+      for (let i: number = 0; i < 3; ++i) {
+        const gap: number = Math.sign(height) * (contacts.positions[3 * (i + 3) + 2]! - contacts.positions[3 * i + 2]!);
+        assert.ok(gap > fabric.thickness && gap < fabric.thickness + 1e-3, `${gap}`);
+      }
+    }
   });
 
   it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {

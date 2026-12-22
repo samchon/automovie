@@ -215,12 +215,59 @@ test("a patch pocket keeps the cloth below whole, and a fold keeps its sign on a
   assert.deepEqual(overlays[0]!.points,
     [{ x: -1, y: 0.6 }, { x: -1, y: 0.1 }, { x: -1.5, y: 0.1 }, { x: -1.5, y: 0.6 }]);
   assert.equal(overlays[0]!.side, "outer");
-  // Two loose rectangles and the fold's two ends: no particle is shared and both keep their mass.
-  assert.equal(new Set(topology!.particles).size, 10);
+  // Two loose rectangles, the fold's two ends and the pocket's four corners on the
+  // cloth below: no particle is shared and both pieces keep their mass.
+  assert.equal(new Set(topology!.particles).size, 14);
+  const [patch] = topology!.overlays!;
+  assert.equal(patch!.side, "outer");
+  assert.deepEqual(patch!.above.map((v) => topology!.flat[v]), [{ x: 0, y: 0.5 }, { x: 0, y: 0 }, { x: 0.5, y: 0 }, { x: 0.5, y: 0.5 }]);
+  assert.equal(patch!.below.length, 4);
+  for (const [i, v] of patch!.below.entries()) {
+    const [p, q] = [topology!.flat[v]!, overlays[0]!.points[i]!];
+    assert.ok(Math.hypot(p.x - q.x, p.y - q.y) < 1e-12);
+  }
   const [crease] = topology!.folds!;
   assert.equal(crease!.degrees, 180);
   assert.deepEqual(crease!.edges.map((edge) => edge.map((v) => topology!.flat[v]!.x + 0)), [[0, -2]]);
-  assert.equal(topology!.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 + 0.25));
+  assert.ok(Math.abs(topology!.masses.reduce((x: number, y: number): number => x + y, 0) - 3 * (2 + 0.25)) < 1e-12);
+});
+
+test("an overlay across a dart counts only the cloth and gives a seam at its end the station", (): void => {
+  const front: IAutoMovieGarmentDeclaration.IPiece = { ...rectangle("front"),
+    darts: [{ run: "top", at: 0.5, intake: 0.5, depth: 0.5 }],
+    runs: rectangle("front").runs.map((run) => run.id === "right" ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  const beside: IAutoMovieGarmentDeclaration.IPiece = { ...rectangle("beside"),
+    runs: rectangle("beside").runs.map((run) => run.id === "left" ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  // At 0.75 the dart takes a quarter of a metre, so the line crosses 1.25 m of cloth.
+  const strap: IAutoMovieGarmentDeclaration.IPiece = { id: "strap", grain: { x: 0, y: 1 }, runs: [
+    { id: "sewn", from: { x: 0, y: 0 }, allowance: 0 },
+    { id: "end", from: { x: 1.25, y: 0 }, allowance: 0, opening: "end" },
+    { id: "free", from: { x: 1.25, y: 0.1 }, allowance: 0, opening: "end" },
+    { id: "start", from: { x: 0, y: 0.1 }, allowance: 0, opening: "end" },
+  ] };
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces: [front, beside, strap], spacing: 0.2,
+    seams: [{ id: "join", a: [{ panel: "front", edge: "right", from: 0, to: 1 }],
+      b: [{ panel: "beside", edge: "left", from: 1, to: 0 }] }],
+    overlays: [{ id: "strap", runs: [{ panel: "strap", edge: "sewn", from: 0, to: 1 }],
+      onto: { piece: "front", points: [{ x: 0.5, y: 0.75 }, { x: 2, y: 0.75 }] } }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, overlays, seams, panels, indices } = result.value.topology!;
+  const [{ above, below }] = overlays as [NonNullable<typeof overlays>[number]];
+  assert.equal(above.length, below.length);
+  for (const [i, v] of below.entries()) {
+    const { x, y } = flat[v]!;
+    assert.equal(panels[v], "front");
+    assert.ok(indices.includes(v) && Math.abs(y - 0.75) < 1e-11);
+    // The cloth before a place, without the dart between 1.375 and 1.625.
+    const along: number = x - 0.5 - (x > 1.5 ? 0.25 : 0);
+    assert.ok(Math.abs(flat[above[i]!]!.x - along) < 1e-9, `${flat[above[i]!]!.x} and ${along}`);
+    assert.ok(!i || flat[above[i]!]!.x - flat[above[i - 1]!]!.x <= 0.2 + 1e-9);
+  }
+  const join = seams.find(({ id }) => id === "join")!;
+  assert.ok(join.a.includes(below.at(-1)!));
+  assert.ok(join.b.some((v) => Math.abs(flat[v]!.y - 0.75) < 1e-11));
 });
 
 test("a fold across a dart lies on whole edges of the cloth and gives the sewn run its station", (): void => {
