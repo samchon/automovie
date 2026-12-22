@@ -4,9 +4,9 @@ import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 /**
  * One pose-angle factor multiplied into a multi-axis morph target driver.
  *
- * Combines with the primary driver axis (MetaHuman / pose-space deformation
- * combination corrective pattern) so a corrective activates only when every
- * participating joint axis enters its supported region.
+ * Multiplied with the primary driver axis, as a combination corrective of
+ * pose-space deformation is, so that it acts only when every participating
+ * joint axis enters its supported region.
  */
 export interface IAutoMovieMorphTargetDriverFactor {
   /** Humanoid bone or skeleton helper whose clinical angle supplies this factor. */

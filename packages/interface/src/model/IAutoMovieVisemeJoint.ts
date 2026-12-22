@@ -12,10 +12,8 @@ import type { AutoMovieViseme } from "../production/timeline/AutoMovieViseme";
  * target `viseme_<name>`, weighted by the viseme. `{ sil: 1 }`, outside every
  * line, moves nothing and leaves the expression's joints as they are.
  *
- * References: Meta, Oculus Lipsync viseme reference, the 15 visemes,
- * https://developers.meta.com/horizon/documentation/unity/audio-ovrlipsync-viseme-reference/;
- * Epic Games, MetaHuman DNA Calibration (8297ff1), the `CTRL_expressions.tongue*`
- * controls, whose joint rows span a viseme's tongue.
+ * Reference: Meta, Oculus Lipsync viseme reference, the 15 visemes,
+ * https://developers.meta.com/horizon/documentation/unity/audio-ovrlipsync-viseme-reference/.
  */
 export interface IAutoMovieVisemeJoint extends IAutoMovieJointMotion {
   /** Viseme whose weight moves the joint. */

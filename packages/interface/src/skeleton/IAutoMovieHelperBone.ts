@@ -10,22 +10,18 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
 
 /**
  * A joint a pose moves beyond the humanoid bones, such as a tongue segment or
- * an eyelid, as the MetaHuman face rig moves them with joints of their own.
+ * an eyelid.
  *
  * The helper rides `parent` at `rest`. Its pose in `IAutoMoviePose.helpers`
  * turns it about `axes` by clinical angles, composed after `rest.rotation` as
  * a humanoid bone's articulation is, and slides its origin by a translation in
- * the parent's frame, as a RigLogic joint both turns and slides.
+ * the parent's frame.
  * `IAutoMovieModel.expressionJoints` add to that pose, `follow` adds a
  * share of a humanoid bone's angles where the pose is placed, and the
  * skeleton's `drivers` add their interpolated articulations. Each angle is
  * clamped to `constraint` and each slide axis to `slide`, then a `closure`
  * stops two helpers where their margins meet. A helper with
  * `segmentTwist` turns by its share of a limb segment's twist instead.
- *
- * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
- * `data/dna_files/Ada.dna`, the `FACIAL_C_Tongue*` and `FACIAL_*_Eyelid*A`
- * joints.
  */
 export interface IAutoMovieHelperBone {
   /**

@@ -1,15 +1,10 @@
 /**
- * Tongue position as weights of the tongue controls of the MetaHuman face
- * rig, each signed where two controls move the tongue in opposite directions.
+ * Tongue position as weights of its controls, each signed where two controls
+ * move the tongue in opposite directions.
  *
  * The Human moves its tongue helpers by each control's motion at full weight,
- * scaled by the weight and summed, as RigLogic sums a joint's control deltas,
- * so 0 is the resting tongue and 1 the control's full motion.
- *
- * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1), the
- * `CTRL_expressions.tongue*` raw controls of `data/dna_files/Ada.dna`; the
- * MetaHuman archetype face (`SKM_Face.dna`), whose controls the curl and roll
- * names follow.
+ * scaled by the weight and summed, so 0 is the resting tongue and 1 the
+ * control's full motion.
  */
 export interface IAutoMovieHumanTonguePose {
   /**
@@ -58,8 +53,8 @@ export interface IAutoMovieHumanTonguePose {
   tipLateral?: number;
 
   /**
-   * The blade curled up and back, `tongueBendUp` at 1 (Ada's `tongueRollUp`),
-   * or down and under, `tongueBendDown` at -1.
+   * The blade curled up and back, `tongueBendUp` at 1, or down and under,
+   * `tongueBendDown` at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -68,8 +63,7 @@ export interface IAutoMovieHumanTonguePose {
 
   /**
    * The tongue rolled about its long axis until the dorsum faces the person's
-   * left, `tongueTwistLeft` at 1 (Ada's `tongueRollLeft`), or right,
-   * `tongueTwistRight` at -1.
+   * left, `tongueTwistLeft` at 1, or right, `tongueTwistRight` at -1.
    *
    * @minimum -1
    * @maximum 1

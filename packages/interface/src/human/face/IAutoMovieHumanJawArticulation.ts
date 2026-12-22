@@ -1,7 +1,7 @@
 /**
  * What a jaw pose asks of a prepared realistic Human: the jaw joint's
  * flexion and the weights of the ARKit jaw channels that move it aside and
- * forward, as MetaHuman's jaw controls do.
+ * forward.
  */
 export interface IAutoMovieHumanJawArticulation {
   /** The jaw joint's flexion, degrees, from the pose's opening. */
