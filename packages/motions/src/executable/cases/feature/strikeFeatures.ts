@@ -486,7 +486,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
  * metres ahead, facing back: it launches, lands and recovers in that order,
  * its striking surface meets the region at `impact`, the striking elbow there
  * lies in its technique's band, the striking foot is off the floor and a
- * striking point that comes down onto the target is lower than at the launch.
+ * striking point that comes down onto the target is lower than at the chamber.
  */
 function row(props: {
   name: string;
@@ -570,7 +570,7 @@ function row(props: {
             {
               type: "travel",
               point: props.falls,
-              from: at("launch"),
+              from: at("chamber"),
               to: at("impact"),
               measure: "height",
               maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
