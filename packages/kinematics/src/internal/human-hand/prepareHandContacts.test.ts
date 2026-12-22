@@ -114,6 +114,23 @@ test("a finger on a fixed wrist presses to where it is nearest and each finger h
   assert.equal(fault(conflict)?.kind, "duplicate");
 });
 
+test("a press on a kept arm refuses the clock of a hand that travels", () => {
+  const key = {
+    digit: "thumbPad", target: { type: "world", transform: surface },
+    touch: "start", time: "touch", hold: "release", rest: "lift", travel: 0,
+  } as const;
+  const chord = { arms: "kept", side: "right", start: "start", contacts: [key] } as const;
+  for (const [props, segments] of [
+    [{ ...chord, time: "start" }, ["tap", "time"]],
+    [{ ...chord, end: "end" }, ["tap", "end"]],
+    [{ ...chord, contacts: [{ ...key, after: 1 }] }, ["tap", "contacts", 0, "after"]],
+  ] as const) {
+    const refused = fault(prepare([{ row, parts: [{ type: "pressSites", props }] }]));
+    assert.equal(refused?.kind, "service");
+    assert.deepEqual(refused?.segments, segments);
+  }
+});
+
 test("a held thumb follows its entered pad offset with two site reads for the entire action", () => {
   const action: IHumanAction = { row, parts: [{ type: "handDriveHeld", props: {
     side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },

@@ -318,19 +318,25 @@ test("reachOverHead neckLoop places a medal over a partner's crown onto the nape
         worldRotation: origin.rotation, localRotation: origin.rotation },
     ]),
   });
-  const snapshot: IPerformanceSnapshot = {
-    selection: { target: "performance", id: "award" }, environment: undefined, performers: [],
-    props: loopProps.declarations, groupContacts: [], forces: [], simulations: [],
-    timing: { interval, humans: [{ row, parts: [{
-      type: "reachOverHead",
-      props: { type: "neckLoop", prop: "medal", partner: "b", side: "right",
-        times: { lifted: "ready", placed: "seat", release: "release" } },
-    }] }], performers: ["a", "b"], actions: [row], tracks: [], calls: [], events: [], cues: [], interactions: [] },
-  };
-  const result = prepareDressing(snapshot, {
-    props: loopProps, rigs, base: loopActor, terminal: interval.end, actors: new Set(["a", "b"]), driven: new Map(),
-    declarations: new Map(loopProps.declarations.map((item) => [item.id, item])), custody: initial.value,
-  });
+  const entered = initial.value;
+  function award(side: "left" | "right") {
+    const snapshot: IPerformanceSnapshot = {
+      selection: { target: "performance", id: "award" }, environment: undefined, performers: [],
+      props: loopProps.declarations, groupContacts: [], forces: [], simulations: [],
+      timing: { interval, humans: [{ row, parts: [{
+        type: "reachOverHead",
+        props: { type: "neckLoop", prop: "medal", partner: "b", side,
+          times: { lifted: "ready", placed: "seat", release: "release" } },
+      }] }], performers: ["a", "b"], actions: [row], tracks: [], calls: [], events: [], cues: [], interactions: [] },
+    };
+    return prepareDressing(snapshot, {
+      props: loopProps, rigs, base: loopActor, terminal: interval.end, actors: new Set(["a", "b"]), driven: new Map(),
+      declarations: new Map(loopProps.declarations.map((item) => [item.id, item])), custody: entered,
+    });
+  }
+  const empty = award("left");
+  assert.ok(!empty.success && empty.errors[0]?.segments.at(-1) === "side");
+  const result = award("right");
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   assert.equal(result.value.custody[1]?.carrier, "b");
   assert.equal(result.value.custody[1]?.bone, "chest");

@@ -104,6 +104,10 @@ export function prepareOverHead(
   if (!grips.length) return motionFailure("motion.dressing", "reference", prop,
     "one or two hands holding the wearable at entry",
     "The overhead wearable is not held by the dresser at entry.", ["prop"]);
+  const stated: AutoMovieHumanSide | undefined = "type" in p ? p.side : undefined;
+  if (stated && !grips.some(({ side }) => side === stated))
+    return motionFailure("motion.dressing", "conflict", prop, `the loop in the ${stated} hand at entry`,
+      "The hand that is to hold the loop at entry does not hold it.", ["side"]);
   const hand: Frame | null = gripFrame(rigs, owner, grips[0]!.side);
   if (!hand) return motionFailure("motion.dressing", "reference", performer, "a measured grip socket at entry",
     "The holding hand lacks a measured grip frame.", ["prop"]);

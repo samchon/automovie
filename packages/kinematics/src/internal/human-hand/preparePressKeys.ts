@@ -42,6 +42,13 @@ export function preparePressKeys(
       typeof first.hold !== "string" || typeof first.rest !== "string")
     return motionFailure("motion.hand", "timing", action, "a timed press, hold and return",
       "The fixed wrist needs explicit contact boundaries.", [action, "contacts"]);
+  // Every contact states its instants, so nothing is counted, waited for or brought back.
+  for (const field of ["time", "end"] as const) if (props[field] !== undefined)
+    return motionFailure("motion.hand", "service", props[field], "contacts that state their own instants",
+      "The arms are kept, so no hand leaves or returns and no seconds are counted.", [action, field]);
+  const waiting: number = props.contacts.findIndex(({ after }) => after !== undefined);
+  if (waiting >= 0) return motionFailure("motion.hand", "service", waiting, "a press at its stated instant",
+    "A press with a stated instant has no wait before it.", [action, "contacts", waiting, "after"]);
   const precision = row.defaults.some((item) => item.key === "contact.point") ? handPrecision(row) : undefined;
   if (precision && !precision.success) return precision;
   const tolerance = precision?.value.metres ?? Film.FILM_SITE;
