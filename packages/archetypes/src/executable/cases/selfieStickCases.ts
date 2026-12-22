@@ -2,7 +2,7 @@ import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/Auto
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
 import { travelEndState } from "./internal/travelEndState";
-import { travelPromise } from "./internal/travelPromise";
+import { travelEndPromise as travelPromise } from "./internal/travelEndPromise";
 
 const create = AutoMovieArchetypeSelfieStick.create;
 const stick = AutoMovieArchetypeSelfieStick.REFERENCE;

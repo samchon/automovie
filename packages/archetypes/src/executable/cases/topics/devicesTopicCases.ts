@@ -1,5 +1,9 @@
 import type { IArchetypeCase } from "../IArchetypeCase";
+import { accessHardwareCases } from "../accessHardwareCases";
 import { cameraStandCases } from "../cameraStandCases";
+import { coinCases } from "../coinCases";
+import { keyRingCases } from "../keyRingCases";
+import { walletCases } from "../walletCases";
 import { clickPenCases } from "../clickPenCases";
 import { computerMouseCases } from "../computerMouseCases";
 import { deskBoomMicCases } from "../deskBoomMicCases";
@@ -13,8 +17,12 @@ import { stylusCases } from "../stylusCases";
 
 /** Handheld devices, instruments and machines with controls. */
 export const devicesTopicCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...accessHardwareCases,
   ...cameraStandCases,
+  ...coinCases,
   ...clickPenCases,
+  ...keyRingCases,
+  ...walletCases,
   ...computerMouseCases,
   ...deskBoomMicCases,
   ...deskMonitorCases,

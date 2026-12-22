@@ -3,7 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { travelEndState } from "./internal/travelEndState";
-import { travelPromise } from "./internal/travelPromise";
+import { travelEndPromise as travelPromise } from "./internal/travelEndPromise";
 
 const create = AutoMovieArchetypeDeskMonitor.create;
 const single = AutoMovieArchetypeDeskMonitor.REFERENCE.single;

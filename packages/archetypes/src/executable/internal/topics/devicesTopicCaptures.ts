@@ -8,7 +8,11 @@ import { AutoMovieArchetypeMicrophone } from "../../../models/music/AutoMovieArc
 import { CLICK_PEN_INPUTS } from "../../cases/internal/CLICK_PEN_INPUTS";
 import { KEYBOARD_INPUTS } from "../../cases/internal/KEYBOARD_INPUTS";
 import { MICROPHONE_INPUTS } from "../../cases/internal/MICROPHONE_INPUTS";
+import { accessHardwareCases } from "../../cases/accessHardwareCases";
 import { cameraStandCases } from "../../cases/cameraStandCases";
+import { coinCases } from "../../cases/coinCases";
+import { keyRingCases } from "../../cases/keyRingCases";
+import { walletCases } from "../../cases/walletCases";
 import { computerMouseCases } from "../../cases/computerMouseCases";
 import { deskBoomMicCases } from "../../cases/deskBoomMicCases";
 import { selfieStickCases } from "../../cases/selfieStickCases";
@@ -78,6 +82,36 @@ export const devicesTopicCaptures: Readonly<
       mouse,
       mousepad: computerMouseCases["computerMouse-mousepad"]!.create(),
       pressed: atTravelEnd(mouse, "leftButton"),
+    });
+  },
+  "access-hardware": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const keypad = accessHardwareCases["accessHardware-keypad"]!.create();
+    const bell = accessHardwareCases["accessHardware-doorbell"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      key: accessHardwareCases["accessHardware-key"]!.create(),
+      keycard: accessHardwareCases["accessHardware-keycard"]!.create(),
+      keypad,
+      keypadPressed: atTravelEnd(keypad, "enterKey"),
+      bell,
+      bellPressed: atTravelEnd(bell, "button"),
+    });
+  },
+  coin: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      coin: coinCases["coin-rest"]!.create(),
+    }),
+  "key-ring": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const bunch = keyRingCases["keyRing-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      bunch,
+      swung: atTravelEnd(bunch, "key0"),
+    });
+  },
+  wallet: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const wallet = walletCases["wallet-closed"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      closed: wallet,
+      open: atTravelEnd(wallet, "foldHinge"),
     });
   },
   "camera-stand": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
