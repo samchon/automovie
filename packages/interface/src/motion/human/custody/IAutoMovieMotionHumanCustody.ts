@@ -927,8 +927,9 @@ export namespace IAutoMovieMotionHumanCustody {
     height: number;
 
     /**
-     * The share of a hand's cycle it holds a prop, in (0, 1). With `height` it
-     * decides the time between two throws.
+     * The share of the two beats between a hand's throws in which it holds the
+     * next prop, in (0, 1), or of the single beat of a digit 1. With `height`
+     * it decides the time between two throws.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1

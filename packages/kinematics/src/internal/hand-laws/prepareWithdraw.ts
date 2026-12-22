@@ -131,7 +131,7 @@ export function prepareWithdraw(
   if (since > start) return motionFailure("motion.withdraw", "timing", prop, "a prop that no other law moves any more",
     "The draw overlaps an earlier move of the prop.", ["start"]);
   const taker: Reader.ISubject | undefined = previous && base(performer, { filmSecond: since });
-  const taken: Frame | null | undefined = taker && previous.at(since, taker);
+  const taken: Frame | null | undefined = taker && previous?.at(since, taker);
   if (taken) {
     const seated: Frame = Rigid.prepareCompose(resting(since, taker!))(seat);
     const apart: number = V.distance(taken.position, seated.position);

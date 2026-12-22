@@ -67,7 +67,7 @@ export function bindDrivenProp(
     if (findings.length) return { success: false, value: null, errors: findings };
   }
   const fixed: boolean = !(prop.held || prop.worn || prop.mounted || prop.mate);
-  return { success: true, value: {
+  const driven: IDrivenProp = {
     rests(name, interval) {
       if (!fixed) return false;
       const site = model.affordances.find((item) => item.id === name);
@@ -89,5 +89,20 @@ export function bindDrivenProp(
     },
     bound: model.solids && !prop.soft && !prop.softSpan && !prop.tethers?.length
       ? prepareDriveBound(model.joints, model.affordances, model.solids, tracks) : () => null,
-  } };
+    bent(travels) {
+      const at = (second: number): Record<string, number> => ({
+        ...Object.fromEntries(Array.from(tracks, ([id, track]) => [id, track.at(second)])), ...travels(second),
+      });
+      return { ...driven,
+        // A hand moves the prop, so no riding site rests and nothing bounds its speed ahead of the body.
+        rests: (name, interval) => !model.affordances.some((item) => item.id === name && item.rides) && driven.rests(name, interval),
+        station: () => undefined,
+        bound: () => null,
+        travels: at,
+        site: (name, second, root) => model.site(name,
+          Object.fromEntries(Object.entries(at(second)).map(([id, travel]): [string, number[]] => [id, [travel]])), root),
+      };
+    },
+  };
+  return { success: true, value: driven };
 }

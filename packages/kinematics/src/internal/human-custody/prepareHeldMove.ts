@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { prepareCarryPath } from "../carry-path/prepareCarryPath";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -53,10 +54,12 @@ export function prepareHeldMove(
   const ownBodyFrame = (frame.type === "site" || frame.type === "link") &&
     (!frame.entity || frame.entity === row.performer);
   const relative: boolean = (frame.type === "root" && (!frame.entity || frame.entity === row.performer)) || ownBodyFrame;
-  if (!relative && frame.type !== "world")
-    return motionFailure("motion.custody", "service", frame.type,
-      "a world or performer frame", "The path needs a separate moving carrier.");
-  const entered: Frame = relative ? Rigid.prepareRelative(owner.root)(entry) : entry;
+  /** The keys belong to something else that moves, and the prop follows it between them. */
+  const follows: boolean = !relative && frame.type !== "world";
+  const parent = follows ? context.resolve(frame, entry, hold.prop, owner, start) : null;
+  if (parent && !parent.success) return parent;
+  const entered: Frame = relative ? Rigid.prepareRelative(owner.root)(entry)
+    : parent ? Rigid.prepareRelative(parent.value)(entry) : entry;
   const world = frame.type === "world" ? Rigid.prepareCompose(frame.transform) : undefined;
   const keys: IFrameKey[] = [];
   const kept: IAutoMovieMotionInterval[] = [];
@@ -74,7 +77,10 @@ export function prepareHeldMove(
         "a performer at the key", "The path frame cannot be read.");
       const result = context.resolve(key.pose, entry, hold.prop, at, time);
       if (!result.success) return result;
-      pose = relative ? Rigid.prepareRelative(at.root)(result.value) : result.value;
+      const carrying = follows ? context.resolve(frame, entry, hold.prop, at, time) : null;
+      if (carrying && !carrying.success) return carrying;
+      pose = relative ? Rigid.prepareRelative(at.root)(result.value)
+        : carrying ? Rigid.prepareRelative(carrying.value)(result.value) : result.value;
     } else if (ownBodyFrame) {
       const at = time === start ? owner : base(row.performer, { filmSecond: time });
       if (!at) return motionFailure("motion.custody", "reference", key.time,
@@ -93,19 +99,24 @@ export function prepareHeldMove(
     keys.push({ time, pose });
     kept.push({ start: time, end: time });
   }
-  if (orientation === "upright" && (relative || keys.some(({ pose }) =>
+  if (orientation === "upright" && (relative || follows || keys.some(({ pose }) =>
       pose.rotation.x !== 0 || pose.rotation.z !== 0)))
     return motionFailure("motion.custody", "service", hold.prop,
       "level world keys", "These keys do not establish an upright path.");
   if (first > start) {
     const placed = keys.slice(1).flatMap((key): IFrameKey[] => {
-      const root = relative ? base(row.performer, { filmSecond: key.time })?.root : undefined;
-      return relative && !root ? [] : [root ? { time: key.time, pose: Rigid.prepareCompose(root)(key.pose) } : key];
+      if (!relative && !follows) return [key];
+      const at = base(row.performer, { filmSecond: key.time });
+      const carrying = follows && at ? context.resolve(frame, entry, hold.prop, at, key.time) : null;
+      const root: Frame | null | undefined = follows ? carrying?.value : at?.root;
+      return root ? [{ time: key.time, pose: Rigid.prepareCompose(root)(key.pose) }] : [];
     });
     const regripped = regripEntered(context, hold, owner, placed);
     if (!regripped.success) return regripped;
     const taken: Frame | null = regripped.value ? heldFrame(hold, owner, start, rigs) : null;
-    if (taken) keys[0] = { time: start, pose: relative ? Rigid.prepareRelative(owner.root)(taken) : taken };
+    if (taken) keys[0] = { time: start, pose: relative ? Rigid.prepareRelative(owner.root)(taken)
+      : parent ? Rigid.prepareRelative(parent.value)(taken) : taken };
   }
+  if (follows) return prepareCarryPath(context, hold, frame, entry, keys, kept, context.mount?.(frame, start) ?? undefined);
   return prepareHoldPath(hold, row, keys, relative, base, kept);
 }

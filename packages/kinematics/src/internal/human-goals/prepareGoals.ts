@@ -9,6 +9,7 @@ import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFreeReach } from "../human-action/prepareFreeReach";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { prepareReachPoint } from "../hand-laws/prepareReachPoint";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
 import { contactHands } from "../human-hand/contactHands";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
@@ -247,6 +248,10 @@ export function prepareGoals(
       arms.push(result.value.arm);
       contacts.push(...result.value.contacts);
       consumed.add(part);
+    } else if (part.type === "reachPoint") {
+      const track = prepareReachPoint(context, row, part.props);
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "drawAcross") {
       const result = prepareDrawAcross(context, row, part.props);
       if (!result.success) return result;

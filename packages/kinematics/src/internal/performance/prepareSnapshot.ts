@@ -104,12 +104,16 @@ export function prepareSnapshot(
       if (part.props.contact === "sphere") round.add(part.props.prop);
     }
     if (part.type === "custodyLoose") launches = true;
+    if (part.type === "custodyJuggle") {
+      launches = true;
+      for (const id of part.props.props) if (propIds.has(id)) round.add(id);
+    }
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
     if (part.type === "drive" || part.type === "gripDrive" || part.type === "gripDriveTool" ||
         part.type === "handDriveHeld" || part.type === "gripOn" || part.type.startsWith("custody") ||
-        part.type === "moveHeld")
+        part.type === "moveHeld" || part.type === "withdraw")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();

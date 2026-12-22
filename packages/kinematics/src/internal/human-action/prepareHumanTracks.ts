@@ -160,6 +160,7 @@ export function prepareHumanTracks(
             part.type === "custodyTransfer" || part.type === "custodyPlace" ||
             part.type === "custodyGive" || part.type === "custodyReceive" ||
             part.type === "custodyPush" || part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
+            part.type === "custodyBend" || part.type === "custodyJuggle" || part.type === "withdraw" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
         if (part.type === "bearingCompress" || part.type === "fingerOverlay") {
@@ -188,6 +189,7 @@ export function prepareHumanTracks(
             part.type === "typing" || part.type === "voice" || part.type === "pressSites" || part.type === "drawAcross" ||
             part.type === "gripDrive" || part.type === "gripDriveTool" || part.type === "reachFace" ||
             part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
+            part.type === "traceSwipe" || part.type === "reachPoint" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "aim" || part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {

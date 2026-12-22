@@ -14,6 +14,7 @@ import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IBodySupports } from "../body-solve/IBodySupports";
 import { prepareBodyFits } from "../body-solve/prepareBodyFits";
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
+import { bindJuggleThrows } from "../hand-laws/bindJuggleThrows";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { findGazeShifts } from "../human-face/findGazeShifts";
 import { prepareFace } from "../human-face/prepareFace";
@@ -43,7 +44,6 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import { prepareRelease } from "../human-release/prepareRelease";
 import { admitTaken } from "../human-against/admitTaken";
 import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
-import { clampOfferedTracks } from "../human-strike/clampOfferedTracks";
 import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { carryRiders } from "../human-ride/carryRiders";
 import { isMount, prepareMount } from "../human-mount/prepareMount";
@@ -149,11 +149,13 @@ export function bindKinematicReader(
       return frame && { position: frame.world.translation, rotation: frame.world.rotation };
     };
   }
-  const material = { ...props, carrier: carrier() };
+  const staged: IRetainedProps = { ...props, carrier: carrier() };
   const contacts = plans.flatMap((plan) => plan.contacts);
-  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true, station);
+  const controlled = prepareCustody(snapshot, staged, rigs, custody.value, base, contacts, true, station);
   if (!controlled.success) return controlled;
   const held = controlled.value;
+  // A rod between a hand and its plant has the joints that the hand gives it.
+  const material: IRetainedProps = held.bends.size ? { ...staged, drives: props.drives?.bending?.bent(held.bends) } : staged;
   const bind = prepareLimbBinder(true);
   const grips = prepareGripGoals(held.arms, rigs, bind);
   if (!grips.success) return grips;
@@ -491,7 +493,7 @@ export function bindKinematicReader(
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
         traceEntry(fits), carriedDrives, held);
       if (!goals.success) return goals;
-      collect({ ...goals.value, arms: clampOfferedTracks(active, current, goals.value.arms) });
+      collect(goals.value);
       const attach = activeGrips !== grips.value && (take || !takes.size);
       if (attach) activeGrips = grips.value;
       if (attach || goals.value.arms.length) {
@@ -548,7 +550,8 @@ export function bindKinematicReader(
   const proof = locators.some((item) => item.taken) || timing.humans?.some(({ parts }) => parts.some((part) =>
     (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
     part.props.require?.held?.some((item) => item.takenBy)));
-  const prefix = launched || proof || held.attach ? prepareReader(fits, true) : undefined;
+  const juggled: boolean = held.throws.length > 0;
+  const prefix = launched || juggled || proof || held.attach ? prepareReader(fits, true) : undefined;
   if (held.attach && prefix) {
     const attached = held.attach(prefix, settled);
     if (!attached.success) return attached;
@@ -563,8 +566,10 @@ export function bindKinematicReader(
   const paired = launched && prefix && requests.length ? pairedReleases(timing.humans!, prefix, arms) : undefined;
   if (paired && !paired.success) return paired;
   const relays = paired?.value;
-  const flight = launched && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value,
-    relays?.size ? [...relays.values()] : undefined) : undefined;
+  const thrown = juggled && prefix ? bindJuggleThrows(held.throws, prefix) : undefined;
+  if (thrown && !thrown.success) return thrown;
+  const flight = (launched || juggled) && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value,
+    relays?.size ? [...relays.values()] : undefined, thrown?.value) : undefined;
   if (flight && !flight.success) return flight;
   let paths = flight?.value;
   if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyStrike"))) {

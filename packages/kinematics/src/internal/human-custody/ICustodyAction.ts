@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyMount } from "../body-solve/IBodyMount";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { IArmTrack } from "./IArmTrack";
@@ -23,6 +24,8 @@ export interface ICustodyAction {
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
   moving(target: IAutoMovieMotionFrameTarget): boolean;
   mountRests?(carrier: string, site: string, start: number, end: number): boolean;
+  /** The bone that carries a target at a film second, null for a place that no body carries. */
+  mount?(target: IAutoMovieMotionFrameTarget, second: number): IBodyMount | null;
   resolve(target: IAutoMovieMotionFrameTarget, entry: Frame, prop: string, owner: Reader.ISubject, time: number):
     IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 }

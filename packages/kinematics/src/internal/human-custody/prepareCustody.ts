@@ -23,8 +23,14 @@ import { sampleProp } from "../performance/sampleProp";
 import { prepareCradle } from "../human-cradle/prepareCradle";
 import type { IWearTie } from "../human-dressing/IWearTie";
 import { prepareDressing } from "../human-dressing/prepareDressing";
+import type { IJuggleThrow } from "../hand-laws/IJuggleThrow";
+import { prepareCustodyBend } from "../hand-laws/prepareCustodyBend";
+import { prepareCustodyJuggle } from "../hand-laws/prepareCustodyJuggle";
+import { prepareWithdraw } from "../hand-laws/prepareWithdraw";
+import type { DriveTravels } from "../human-drive/DriveTravels";
 import { drivenLimbs } from "../human-goals/drivenLimbs";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { targetMount } from "../human-goals/targetMount";
 import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -64,6 +70,8 @@ export function prepareCustody(
   const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
   const goals: IGoalTrack[] = [];
   const ties: IWearTie[] = [];
+  const bends = new Map<string, DriveTravels>();
+  const throws: IJuggleThrow[] = [];
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
@@ -489,6 +497,39 @@ export function prepareCustody(
           "The performer does not hold the shared prop at exactly these sites.");
       return prepareHeldMove(context, hold, part);
     }
+    if (part.type === "withdraw") {
+      const guided = held.get(part.props.from.prop);
+      const drawn = prepareWithdraw(context, part.props, { hold: held.get(part.props.prop), guided, custody, terminal,
+        attached: (id, second) => resolveAttached(id, second) });
+      if (!drawn.success) return drawn;
+      if (guided && drawn.value) {
+        close(guided, drawn.value.interval.start);
+        if (drawn.value.interval.start < terminal) custody.push(drawn.value);
+      }
+      return done;
+    }
+    if (part.type === "custodyBend") {
+      const { prop } = part.props;
+      const bent = prepareCustodyBend(context, part.props, { hold: held.get(prop), model: props.drives?.bending?.model(prop) });
+      if (!bent.success) return bent;
+      const start = times.get(part.props.start)!;
+      const earlier = bends.get(prop);
+      bends.set(prop, earlier ? (second) => (second < start ? earlier : bent.value)(second) : bent.value);
+      return done;
+    }
+    if (part.type === "custodyJuggle") {
+      const thrown = prepareCustodyJuggle(context, part.props, { held, terminal, close, open(attachment, entered) {
+        const next: IHold = { ...entered, index: custody.length };
+        custody.push(attachment);
+        history.push(next);
+        held.set(next.prop, next);
+        return next;
+      } });
+      if (!thrown.success) return thrown;
+      throws.push(...thrown.value);
+      for (const { prop, caught } of thrown.value) if (!caught) launched.add(prop);
+      return done;
+    }
     if (part.type === "claim" && part.props.role === "grip") {
       const { entity, site, side, start, end } = part.props;
       const from = times.get(start);
@@ -661,6 +702,7 @@ export function prepareCustody(
         p.type === "custodyGive" || p.type === "custodyReceive" ||
         p.type === "custodyShare" || p.type === "custodyPush" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || p.type === "custodyRegrip" ||
+        p.type === "withdraw" || p.type === "custodyBend" || p.type === "custodyJuggle" ||
         (p.type === "claim" && p.props.role === "grip")))
       continue;
     const support = parts.find((p) => p.type === "support");
@@ -675,6 +717,7 @@ export function prepareCustody(
       bearing: bearing?.type === "held" ? bearing.prop : undefined,
       row, arms, props, rigs, moving, mountRests, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
+      mount: (target, filmSecond) => targetMount({ actors: new Set(rigs.keys()), rigs, custody, terminal }, target, { filmSecond }, row.performer),
       resolve(target, entry, prop, owner, time) {
         return resolveFrame(owner, target, (id, site) => {
           const fixed = declarations.get(id);
@@ -758,7 +801,7 @@ export function prepareCustody(
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars, ties,
+  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars, ties, bends, throws,
     regrip(row, owner, keys) {
       const hold = history.find((item) => custody[item.index] === row);
       if (!hold) return { success: true, value: row };
