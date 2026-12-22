@@ -6,7 +6,7 @@ The parameter `style` picks a brimmed felt hat, a baseball cap or a cuffed beani
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The visor's arch and reach at each station are design shares written in one table, not measured from a cap. All three hats are stiff: neither the knit nor the brim gives, and none is fitted to a head.
+The visor's outline is a table of design shares, not measured from a cap, and its arch is one authored climb of the seam per metre ahead. All three hats are stiff: neither the knit nor the brim gives, and none is fitted to a head.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -16,18 +16,24 @@ type Dimension = AutoMovieArchetypeHat.Dimension;
  * The visor from side to side, a station every 18 degrees round the crown.
  *
  * `across` and `ahead` name the crown's radius seen from the side and from the
- * front at that station, `rise` is its height as a share of the visor's arch
- * and `reach` how much of the visor's length stands before it. Authored.
+ * front at that station, and `reach` how much of the visor's length stands
+ * before it, the outline of its edge. Authored.
  */
 const VISOR = [
-  { side: -1, across: "visorSpan36", ahead: "visorSpan54", rise: 0, reach: 0.12 },
-  { side: -1, across: "visorSpan54", ahead: "visorSpan36", rise: 0.44, reach: 0.72 },
-  { side: -1, across: "visorSpan72", ahead: "visorSpan18", rise: 0.88, reach: 0.96 },
-  { side: 0, across: "crownRadius", ahead: "crownRadius", rise: 1, reach: 1 },
-  { side: 1, across: "visorSpan72", ahead: "visorSpan18", rise: 0.88, reach: 0.96 },
-  { side: 1, across: "visorSpan54", ahead: "visorSpan36", rise: 0.44, reach: 0.72 },
-  { side: 1, across: "visorSpan36", ahead: "visorSpan54", rise: 0, reach: 0.12 },
+  { side: -1, across: "visorSpan36", ahead: "visorSpan54", reach: 0.12 },
+  { side: -1, across: "visorSpan54", ahead: "visorSpan36", reach: 0.72 },
+  { side: -1, across: "visorSpan72", ahead: "visorSpan18", reach: 0.96 },
+  { side: 0, across: "crownRadius", ahead: "crownRadius", reach: 1 },
+  { side: 1, across: "visorSpan72", ahead: "visorSpan18", reach: 0.96 },
+  { side: 1, across: "visorSpan54", ahead: "visorSpan36", reach: 0.72 },
+  { side: 1, across: "visorSpan36", ahead: "visorSpan54", reach: 0.12 },
 ] as const;
+
+/**
+ * How far the visor's seam climbs the crown for each metre that it runs ahead of
+ * the visor's sides, which arches the visor. Authored.
+ */
+const VISOR_CLIMB: number = 0.4;
 
 /** The crown's radius seen at each angle of the visor's stations. */
 const SPANS = {
@@ -54,7 +60,8 @@ export function createBaseballCap(
   const visor = quantity("visorLength");
   const rim = quantity("crownRadius");
   const inside = difference(rim, thickness);
-  const arch = scaled(0.2, visor);
+  const seam = (ahead: Dimension) =>
+    scaled(VISOR_CLIMB, difference(quantity(ahead), quantity(VISOR[0].ahead)));
   const look = { color: "#27496d", surface: "fabric" } as const;
   return {
     type: "model",
@@ -87,7 +94,8 @@ export function createBaseballCap(
           reason: "The crown wall leaves room for a head.",
         },
         {
-          terms: { height: 1, visorLength: -0.2, thickness: -2 },
+          // The seam runs ahead by less than the crown's radius.
+          terms: { height: 1, depth: -0.5 * VISOR_CLIMB, thickness: -2 },
           minimum: 0,
           reason: "The crown rises above the visor.",
         },
@@ -112,7 +120,7 @@ export function createBaseballCap(
           type: "loft",
           outer: VISOR.map((station) => {
             const x = scaled(station.side, quantity(station.across));
-            const low = scaled(station.rise, arch);
+            const low = seam(station.ahead);
             const high = sum(low, thickness);
             const ahead = quantity(station.ahead);
             // The visor is sewn a cloth's thickness into the crown.
@@ -135,7 +143,7 @@ export function createBaseballCap(
           id,
           {
             x: scaled(at.side, quantity(at.across)),
-            y: sum(scaled(at.rise, arch), scaled(0.5, thickness)),
+            y: sum(seam(at.ahead), scaled(0.5, thickness)),
             z: sum(quantity(at.ahead), scaled(at.reach, visor)),
           },
           { x: 0, y: 0, z: 1 },
