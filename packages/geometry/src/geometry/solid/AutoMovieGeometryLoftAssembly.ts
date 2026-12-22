@@ -30,9 +30,16 @@ export namespace AutoMovieGeometryLoftAssembly {
   }
 
   export interface IBlend {
-    /** A difference takes every later child away from the first. */
-    readonly type: "union" | "difference";
-    /** Width of the round transition between children. Zero leaves an edge. */
+    /**
+     * A difference takes every later child away from the first. A merge joins
+     * overlapping pieces of one surface by the trust of their sketches.
+     */
+    readonly type: "union" | "difference" | "merge";
+    /**
+     * Width of the round transition between children. Zero leaves an edge. In a
+     * merge, children whose distances differ by much more do not mix. It is
+     * never zero.
+     */
     readonly radius: number;
     readonly children: readonly INode[];
   }

@@ -31,16 +31,24 @@ export function placeHumanLoftPart(
   ): AutoMovieVector3Tuple => V.combine([[1, origin], [s, side], [f, ahead], [a, along]]);
   const drawn: AutoMovieVector3Tuple[][] = profiles.map((profile) => {
     const plane: IHumanRigFrame = frame(profile.plane);
-    const row: AutoMovieVector3Tuple[] = profile.points.map(([s, f]) => put(plane, [s, f, 0]));
+    const row: AutoMovieVector3Tuple[] = profile.points.map(([s, f, rise = 0]) => put(plane, [s, f, rise]));
     return symmetric === "around" ? [...row, ...row.slice(1, -1).reverse().map(reflect)] : row;
   });
   const rows: AutoMovieVector3Tuple[][] = symmetric === "along"
     ? [...drawn.slice(1).reverse().map((row) => row.map(reflect)), ...drawn] : drawn;
-  if (!ends) return { detail, rows, corners };
+  let trust: number[][] | undefined;
+  if (profiles.some((profile) => profile.trust)) {
+    const half: number[][] = profiles.map((profile) => {
+      const row: number[] = profile.trust ? [...profile.trust] : profile.points.map(() => 1);
+      return symmetric === "around" ? [...row, ...row.slice(1, -1).reverse()] : row;
+    });
+    trust = symmetric === "along" ? [...half.slice(1).reverse(), ...half] : half;
+  }
+  if (!ends) return { detail, rows, corners, trust };
   const end: AutoMovieVector3Tuple = put(tip(points.length - 2, 1), ends.end);
   if (symmetric !== "along" && !ends.start) throw new RangeError("A part that is not symmetric along its path needs a start.");
   const start: AutoMovieVector3Tuple = ends.start ? put(tip(0, 0), ends.start) : reflect(end);
-  return { detail, rows, corners, start, end };
+  return { detail, rows, corners, trust, start, end };
 }
 
 function reflect([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

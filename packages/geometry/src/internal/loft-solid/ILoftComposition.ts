@@ -16,9 +16,15 @@ export namespace ILoftComposition {
     readonly mirrored: boolean;
   }
   export interface IBlend {
-    /** A difference takes every later child away from the first. */
-    readonly type: "union" | "difference";
-    /** Width of the transition between children. Zero leaves an edge. */
+    /**
+     * A difference takes every later child away from the first. A merge joins
+     * overlapping pieces of one surface.
+     */
+    readonly type: "union" | "difference" | "merge";
+    /**
+     * Width of the transition between children. Zero leaves an edge. In a merge,
+     * children whose distances differ by much more do not mix. It is never zero.
+     */
     readonly radius: number;
     readonly children: readonly ILoftComposition[];
   }

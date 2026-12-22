@@ -136,8 +136,10 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   /** Bring a vertex onto the surface along its gradient. */
   const land = (id: number): ILoftComposition.IReading => {
     for (let step = 0; ; ++step) {
+      const at: [number, number, number] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
+      // Evening out may carry a vertex on a crease farther than its cell reaches.
       const reading: ILoftComposition.IReading =
-        readLoftComposition(tree, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!, reaches[id]!)!;
+        readLoftComposition(tree, ...at, reaches[id]!) ?? readLoftComposition(tree, ...at)!;
       const n: number[] = slope(reading);
       for (let a = 0; a < 3; ++a) {
         positions[3 * id + a]! -= reading.distance * n[a]!;

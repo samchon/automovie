@@ -21,6 +21,7 @@ export function readLoftComposition(
   }
   if (tree.type === "inlay") return readInlay(tree, x, y, z, limit);
   const { radius, children } = tree;
+  if (tree.type === "merge") return readMerge(tree, x, y, z, limit);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
     for (const child of children) {
@@ -40,6 +41,61 @@ export function readLoftComposition(
     if (cut) result = negate(blendLoftReadings(negate(result), cut, radius));
   }
   return result;
+}
+
+/**
+ * Overlapping pieces of one surface merge by the mean of their signed distances,
+ * weighted by trust, as range scans do (Curless and Levoy 1996). A soft minimum
+ * weighs them as well, so surfaces across a gap stay apart.
+ */
+function readMerge(
+  { radius, children }: ILoftComposition.IBlend, x: number, y: number, z: number, limit: number,
+): ILoftComposition.IReading | null {
+  const found: { reading: ILoftComposition.IReading; trust: number }[] = [];
+  let least: number = Infinity;
+  // Where no piece is trusted, the closest one says at least how far away it is.
+  let spare: ILoftComposition.IReading | null = null;
+  for (const child of children) {
+    const reach: number = Math.max(Math.min(limit, least), 0) + 8 * radius;
+    const reading: ILoftComposition.IReading | null = readLoftComposition(child, x, y, z, reach);
+    if (!reading) continue;
+    const trust: number = trustOf(reading);
+    if (trust > 0) {
+      found.push({ reading, trust });
+      least = Math.min(least, reading.distance);
+    } else if (!spare || reading.distance < spare.distance) spare = reading;
+  }
+  if (!found.length) return limit === Infinity ? spare : null;
+  let sum: number = 0;
+  let distance: number = 0;
+  const weights: number[] = found.map(({ reading, trust }) => {
+    const weight: number = trust * Math.exp((least - reading.distance) / radius);
+    sum += weight;
+    distance += weight * reading.distance;
+    return weight;
+  });
+  distance /= sum;
+  if (distance >= limit) return null;
+  return {
+    distance,
+    // The mean also turns as the soft minimum passes from one to the other.
+    parts: found.flatMap(({ reading }, i) => reading.parts.map((entry) => ({
+      ...entry, weight: entry.weight * weights[i]! / sum * (1 - (reading.distance - distance) / radius),
+    }))),
+  };
+}
+
+function trustOf(reading: ILoftComposition.IReading): number {
+  let trust: number = 0;
+  let sum: number = 0;
+  for (const { part: { solid }, weight, reading: { vertices, shares } } of reading.parts) {
+    const size: number = Math.abs(weight);
+    sum += size;
+    trust += size * (solid.trust
+      ? shares[0] * solid.trust[vertices[0]]! + shares[1] * solid.trust[vertices[1]]! + shares[2] * solid.trust[vertices[2]]!
+      : 1);
+  }
+  return sum ? trust / sum : 0;
 }
 
 /**

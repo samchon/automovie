@@ -8,6 +8,8 @@ export interface ILoftSolid {
   readonly normals: Float64Array;
   /** Sketch number along the part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** Share with which each vertex counts in a merge. Absent: fully. */
+  readonly trust?: Float64Array;
   /** Sketches after which a ring comes back to the first. Zero for open lofts. */
   readonly period: number;
   readonly triangles: Int32Array;

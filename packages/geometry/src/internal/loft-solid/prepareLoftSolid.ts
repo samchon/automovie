@@ -84,6 +84,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const positions: Float64Array = new Float64Array(3 * count);
   const normals: Float64Array = new Float64Array(3 * count);
   const charts: Float64Array = new Float64Array(2 * count);
+  // Trust runs straight between the sketch points. The tips have none.
+  const trust: Float64Array | undefined = sketch.trust && new Float64Array(count);
+  const trusted = (e: number, j: number): number => {
+    const { row } = sequence[e % sequence.length]!;
+    return row < 0 || row >= n ? 0 : sketch.trust![row]![j % m]!;
+  };
   if (tips) {
     positions.set(tips[0], 0);
     positions.set(tips[1], 3 * (count - 1));
@@ -119,6 +125,11 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       positions.set(p, 3 * id);
       const [j, share]: [number, number] = vs[c]!;
       charts.set([station, (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phases[m]!], 2 * id);
+      if (trust) {
+        const [e, f]: [number, number] = us[r]!;
+        trust[id] = (1 - f) * ((1 - share) * trusted(e, j) + share * trusted(e, j + 1))
+          + f * ((1 - share) * trusted(e + 1, j) + share * trusted(e + 1, j + 1));
+      }
       const normal: number[] = [
         pv[1]! * pu[2]! - pv[2]! * pu[1]!, pv[2]! * pu[0]! - pv[0]! * pu[2]!, pv[0]! * pu[1]! - pv[1]! * pu[0]!,
       ];
@@ -162,7 +173,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, triangles);
   return {
-    detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, ...hierarchy,
+    detail: sketch.detail, positions, normals, charts, ...(trust && { trust }), period: tips ? 0 : n, ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
     recent: new Int32Array(1), ball: new Float64Array(5),
     rings: { sequence, along, around },
