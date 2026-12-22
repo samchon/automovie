@@ -71,7 +71,7 @@ function play(
   };
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "oralHabit",
-    location: { file: FILE, line: 76, column: 49 },
+    location: { file: FILE, line: 74, column: 5 },
     ...declaration,
   });
 }
@@ -84,7 +84,7 @@ function habitCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 91, column: 3 },
+    location: { file: FILE, line: 87, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: play(times, operations),
     promises,
