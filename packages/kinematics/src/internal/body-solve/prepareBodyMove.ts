@@ -27,13 +27,13 @@ import { turnRate } from "./turnRate";
 /**
  * Prepare the pose of a reference that a change moves.
  *
- * The change moves the root and every joint, and the limbs are measured where
- * that puts them. Laying a held limb onto its place again by its closed form
- * would undo the solve where it matters: the least change stretches a limb, and
- * a stretched limb has no bend plane to lay it by.
+ * The change moves the root and every joint. Between two keys of its curve a held
+ * limb misses its place by a little, which its own joints take back from where
+ * the change puts them. That keeps the bend of the limb that the solve chose, also
+ * where it is stretched and has no bend plane of its own.
  */
 export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>) {
-  const { body, changing } = tools;
+  const { body, changing, place } = tools;
   const pose: Solve.IArticulatedPose = body.open();
   const resolve = rig.resolve!;
   /**
@@ -91,6 +91,9 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
     const base: IAutoMoviePose = subject.motion!.pose;
     pose.refer(demand.root, demand.joints);
     pose.move(change, 0);
+    const settled: Float64Array = change.slice();
+    for (const hold of demand.holds) place(pose, settled, hold, chosen.get(hold)
+      ?? { position: hold.target ?? V.create(0, 0, 0), rotation: hold.attitude ?? Q.identity() });
     const moved = new Map(demand.joints.map((joint) => [joint.bone, joint]));
     for (const joint of pose.joints()) if (changing.has(joint.bone)) moved.set(joint.bone, joint);
     const world: Frame = pose.root();

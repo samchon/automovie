@@ -58,20 +58,34 @@ export function showBodies(props: {
   }
   /** The frames to which the solve took the holds that give or that a body carries. */
   function taken(a: number, demand: IBodyDemand, instant: Reader.IInstant): ReadonlyMap<IBodyHold, Frame> {
-    const frames = new Map<IBodyHold, Frame>();
-    if (!demand.holds.some(({ attitude, terms: { free, on } }) => (attitude && free.length) || on)) return frames;
+    if (!demand.holds.some(({ attitude, terms: { free, on } }) => (attitude && free.length) || on)) return new Map();
     const names: ReadonlySet<string | undefined> = new Set(demand.holds.map(({ terms }) => terms.on?.performer));
-    const demands = actors.map((actor, b) => b === a ? demand
-      : names.has(actor.member.id) ? askBody(actor, actor.member.read(instant), instant) : null);
+    return show(actors.map((actor, b) => b === a ? demand
+      : names.has(actor.member.id) ? askBody(actor, actor.member.read(instant), instant) : null))[a]!;
+  }
+  /**
+   * Show some actors changed, their held limbs at their places. A part that
+   * carries a hold comes to its own place first.
+   *
+   * @returns For each actor the frames of the holds that give or are carried.
+   */
+  function show(demands: readonly (IBodyDemand | null)[]): readonly ReadonlyMap<IBodyHold, Frame>[] {
     for (const [b, item] of demands.entries()) if (item) poses[b]!.refer(item.stated.root, item.stated.joints);
-    const carried = carriers(demands, poses)[a]!;
+    const carried = carriers(demands, poses);
+    const settled: readonly Float64Array[] = changes.map((change) => change.slice());
     for (const [b, item] of demands.entries()) if (item) {
       poses[b]!.refer(item.root, item.joints);
-      poses[b]!.move(changes[b]!, 0);
+      poses[b]!.move(settled[b]!, 0);
     }
-    for (const [i, hold] of demand.holds.entries())
-      if ((hold.attitude && hold.terms.free.length) || carried[i])
-        frames.set(hold, placeBodyHold(hold, carried[i]!, choices).frame);
+    const frames = demands.map(() => new Map<IBodyHold, Frame>());
+    for (const borne of [false, true]) for (const [b, item] of demands.entries()) if (item) {
+      const own = item.holds.flatMap((hold, i) => borne === !!carried[b]![i]
+        ? [{ hold, frame: placeBodyHold(hold, carried[b]![i]!, choices).frame }] : []);
+      for (const { hold, frame } of own) {
+        if (borne || (hold.attitude && hold.terms.free.length)) frames[b]!.set(hold, frame);
+        actors[b]!.tools.place(poses[b]!, settled[b]!, hold, frame);
+      }
+    }
     return frames;
   }
   /** The ties from an actor that the poses shown stretch beyond their length. */
@@ -82,10 +96,7 @@ export function showBodies(props: {
       if (own !== a || !(left ? since < time && time <= until : since <= time && time < until)) return [];
       const other: IBodyDemand | null = b === a ? demand : askBody(actors[b]!, actors[b]!.member.read(instant), instant);
       if (!other) return [];
-      for (const [actor, { root, joints }] of [[a, demand], [b, other]] as const) {
-        poses[actor]!.refer(root, joints);
-        poses[actor]!.move(changes[actor]!, 0);
-      }
+      show(actors.map((_, actor) => actor === a ? demand : actor === b ? other : null));
       const metres: number = V.distance(poses[a]!.point(from.bone, from.local), poses[b]!.point(to.bone, to.local)) - length;
       return metres > Film.FILM_REFINEMENT ? [{ bone: from.bone, metres, degrees: 0 }] : [];
     });

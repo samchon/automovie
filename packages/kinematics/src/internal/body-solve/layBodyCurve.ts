@@ -12,17 +12,27 @@ interface IBeside {
 }
 
 /**
+ * How many times longer than the other the longer span beside a control counts at
+ * most for its rate. Spans are halved, so two halvings of a neighbour stay exact.
+ */
+const LONGER: number = 4;
+
+/**
  * Lay a cubic Hermite curve through controls.
  *
  * The rate at a control is that of the parabola through it and its two
  * neighbours. It is a fixed sum of the three, so a solve reads the rate that is
  * played. At a jump and at an end of the motion it is the slope to the one
- * neighbour.
+ * neighbour. The parabola takes nearly all of its rate from the shorter span, and
+ * a longer one would run on at it far past its other end. A span more than four
+ * times as long therefore has a greater part than the parabola gives it, which
+ * still leaves a straight line straight.
  *
  * Where two controls are more than two ramps apart and the reference may be
  * shown between them, the change falls to zero over one ramp and rises over
- * another. Before the first control and after the last one it falls to zero as
- * well, unless the motion ends within the ramp. There it keeps its value.
+ * another, with no rate at either end of a ramp. Before the first control and
+ * after the last one it falls to zero as well. Where the motion ends within the
+ * ramp, or the reference may be shown nowhere on that side, it keeps its value.
  *
  * @reference numpy/numpy@eb5a552d3e (BSD-3-Clause), `numpy/lib/_function_base_impl.py`, `gradient`: the rates over
  *   uneven spans, with the one-sided ends of `edge_order` 1. Its tests are `TestGradient.test_spacing`.
@@ -41,7 +51,7 @@ export function layBodyCurve(props: {
   const nodes: IBodyCurve.INode[] = [];
   let before: IBeside | null = null;
   for (const [k, { time, side }] of controls.entries()) {
-    if (k === 0 && time - ramp >= from) before = { seconds: ramp, control: null };
+    if (k === 0 && time - ramp >= from && rests(-Infinity, time)) before = { seconds: ramp, control: null };
     if (before?.control === null) nodes.push({ time: time - before.seconds, control: null, rate: [] });
     const after: IBeside | null = beside(k);
     nodes.push({ time, control: k, rate: rate(k, before, after, side !== null || time === from || time === to) });
@@ -51,11 +61,11 @@ export function layBodyCurve(props: {
   }
   const times: Float64Array = Float64Array.from(nodes, ({ time }) => time);
 
-  /** What follows a control, null at the first side of a jump and where the motion ends within the ramp. */
+  /** What follows a control, null at the first side of a jump and where the change keeps its value to the end. */
   function beside(k: number): IBeside | null {
     const { time } = controls[k]!;
     const next: IBodyCurve.IControl | undefined = controls[k + 1];
-    if (!next) return time + ramp <= to ? { seconds: ramp, control: null } : null;
+    if (!next) return time + ramp <= to && rests(time, Infinity) ? { seconds: ramp, control: null } : null;
     const seconds: number = next.time - time;
     if (seconds === 0) return null;
     return seconds > 2 * ramp && rests(time, next.time) ? { seconds: ramp, control: null } : { seconds, control: k + 1 };
@@ -79,9 +89,12 @@ export function layBodyCurve(props: {
 function rate(own: number, before: IBeside | null, after: IBeside | null, ends: boolean): IBodyCurve.INode["rate"] {
   const terms = (list: readonly (readonly [control: number | null, weight: number])[]): IBodyCurve.INode["rate"] =>
     list.flatMap(([control, weight]) => control === null ? [] : [{ control, weight }]);
+  if (before?.control === null || after?.control === null) return [];
   if (before && after) {
-    const past: number = after.seconds / (before.seconds * (before.seconds + after.seconds));
-    const coming: number = before.seconds / (after.seconds * (before.seconds + after.seconds));
+    const { seconds: gone } = before, { seconds: left } = after, both: number = gone + left;
+    // What the slope to each side counts, together one.
+    const share: number = left > gone ? Math.min(left, LONGER * gone) / both : 1 - Math.min(gone, LONGER * left) / both;
+    const past: number = share / gone, coming: number = (1 - share) / left;
     return terms([[before.control, -past], [own, past - coming], [after.control, coming]]);
   }
   if (!ends) return [];

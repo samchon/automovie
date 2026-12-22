@@ -17,6 +17,7 @@ import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { BodyChoices } from "./BodyChoices";
 import { BodyRow } from "./BodyRow";
 import type { IBodyCarrier } from "./IBodyCarrier";
+import type { IBodyCentre } from "./IBodyCentre";
 import type { IBodyClearance } from "./IBodyClearance";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyDrift } from "./IBodyDrift";
@@ -33,6 +34,13 @@ import { turnVector } from "./turnVector";
 const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 const COMPONENTS = ["x", "y", "z"] as const;
 const LEVEL = ["x", "z"] as const;
+const NOTHING: IBodySource.IRows = { kinds: new Uint8Array(0), values: new Float64Array(0), slopes: new Float64Array(0) };
+/**
+ * The rows of a planned place of the mass centre, a thousand times as strong as a
+ * place that a motion only prefers. One of those five centimetres away moves the
+ * centre by less than a tenth of a millimetre, which the next plan takes back.
+ */
+const AIM: number = Math.sqrt(1000) * BodyRow.metre;
 /** A vector is within its limit when each component is within this share of it. */
 const COMPONENT: number = Math.sqrt(1 / 3);
 
@@ -64,7 +72,7 @@ const COMPONENT: number = Math.sqrt(1 / 3);
  */
 export function prepareBodyRows(props: {
   readonly actor: number;
-  readonly tools: Pick<ReturnType<typeof prepareBody>, "body" | "clearance" | "masses" | "mass">;
+  readonly tools: Pick<ReturnType<typeof prepareBody>, "body" | "clearance" | "masses" | "mass" | "place">;
   readonly pose: Solve.IArticulatedPose;
   readonly demand: IBodyDemand;
   readonly carriers: readonly (IBodyCarrier | null)[];
@@ -120,6 +128,8 @@ export function prepareBodyRows(props: {
   const weights = [{ actor, body, pose, drift, mass: tools.mass }, ...loads].flatMap(({ drift: beside, mass, ...rest }) =>
     beside ? [{ actor: rest.actor, body: rest.body, pose: rest.pose, drift: beside, share: mass / borne }] : []);
   const capture = bearing?.standing && weights.length > loads.length ? prepareBodyCapture(weights, bearing) : null;
+  /** The place that a plan gave the common mass centre, null without one. */
+  let aimed: Vector | null = null;
   // Its mass centre follows the capture point and thus stays over the feet once it is there. Nothing brings it there at first.
   const support = capture && !first ? [] : bearing?.edges ?? [];
   // A law leads its own body and knows no weight or force that comes on top, so on both feet none of that lean may stay.
@@ -270,8 +280,7 @@ export function prepareBodyRows(props: {
     unit: (row) => flight && row >= 3 ? degrees : metres,
     read(values): void {
       if (!flight) {
-        const centre: Vector = weigh(loads.map((load) => load.pose.centre()));
-        for (const [i, { normal, offset }] of support.entries()) values[i] = metre * (dot(normal, centre) - offset - leans[i]!);
+        for (const [i, beyond] of tipping(whole()).entries()) values[i] = metre * beyond;
         return;
       }
       const centre: Vector = pose.centre();
@@ -280,11 +289,7 @@ export function prepareBodyRows(props: {
     },
     slope(slopes): void {
       if (!flight) {
-        for (const [i, { normal }] of support.entries()) {
-          pose.centreSlope(normal, metre * tools.mass / borne, slopes, i * across);
-          for (const [k, load] of carried.entries())
-            load.pose.centreSlope(normal, metre * load.mass / borne, slopes, i * across + beside[k]!);
-        }
+        for (const [i, { normal }] of support.entries()) wholeSlope(normal, metre, slopes, i * across);
         return;
       }
       for (const [i, axis] of AXES.entries()) pose.centreSlope(axis, metre, slopes, i * count);
@@ -295,11 +300,35 @@ export function prepareBodyRows(props: {
         pose.centreBend({ x: forces[0]!, y: forces[1]!, z: forces[2]! }, metre, matrix, 0, count);
         return;
       }
-      const force: Vector = support.reduce((sum, { normal }, i) => V.addScaled(sum, normal, forces[i]!), { x: 0, y: 0, z: 0 });
-      pose.centreBend(force, metre * tools.mass / borne, matrix, 0, across);
-      for (const [k, load] of carried.entries())
-        load.pose.centreBend(force, metre * load.mass / borne, matrix, beside[k]! * (across + 1), across);
+      wholeBend(support.reduce((sum, { normal }, i) => V.addScaled(sum, normal, forces[i]!), { x: 0, y: 0, z: 0 }), metre, matrix);
     },
+  });
+  /** The common mass centre as the poses show it. */
+  const whole = (): Vector => weigh(loads.map((load) => load.pose.centre()));
+  /** Metres that a mass centre is beyond each edge of the support, over what it may keep of a lean. */
+  const tipping = (centre: Vector): number[] => support.map(({ normal, offset }, i) => dot(normal, centre) - offset - leans[i]!);
+  function wholeSlope(along: Vector, scale: number, slopes: Float64Array, row: number): void {
+    pose.centreSlope(along, scale * tools.mass / borne, slopes, row);
+    for (const [k, load] of carried.entries()) load.pose.centreSlope(along, scale * load.mass / borne, slopes, row + beside[k]!);
+  }
+  function wholeBend(force: Vector, scale: number, matrix: Float64Array): void {
+    pose.centreBend(force, scale * tools.mass / borne, matrix, 0, across);
+    for (const [k, load] of carried.entries())
+      load.pose.centreBend(force, scale * load.mass / borne, matrix, beside[k]! * (across + 1), across);
+  }
+  // The place is only sought, so no limit gives way to it.
+  const settled = prepare(balance.columns, across, LEVEL.map((): number => preferred), {
+    name: () => "balance",
+    unit: () => ({ amount: 1 / AIM, unit: "m" }),
+    read(values): void {
+      const centre: Vector = whole();
+      for (const [i, axis] of LEVEL.entries()) values[i] = AIM * (centre[axis] - aimed![axis]);
+    },
+    slope(slopes): void {
+      wholeSlope(AXES[0]!, AIM, slopes, 0);
+      wholeSlope(AXES[2]!, AIM, slopes, across);
+    },
+    bend: (forces, matrix) => wholeBend({ x: forces[0]!, y: 0, z: forces[1]! }, AIM, matrix),
   });
   // What the body bears leans with it.
   const lean = sought && prepare([change], count, LEVEL.map((): number => preferred), {
@@ -315,8 +344,25 @@ export function prepareBodyRows(props: {
     },
     bend: (forces, matrix) => pose.centreBend({ x: forces[0]!, y: 0, z: forces[1]! }, metre, matrix, 0, count),
   });
+  // A planned place has the lean in it already, so only one of the two is asked for.
   const sources: readonly IBodySource[] = [limits, grips, balance, ...apart.map(({ source }) => source),
-    ...capture ? [capture.source] : [], ...lean ? [lean] : []];
+    ...lean ? [askedWhile(lean, () => !aimed)] : [], askedWhile(settled, () => !!aimed)];
+  /**
+   * The mass centre under the change and the rate followed last. The capture point
+   * reads how the centre moves within a millisecond, so it is read before the
+   * limbs are brought to their places, which would count as speed.
+   */
+  let seen: IBodyCentre.IState = { at: entered, outside: -Infinity, edges: [] };
+  /** The change with what brings the limbs to their places. */
+  const settling: Float64Array = new Float64Array(count);
+  /** The common mass centre, which a body in flight has no say in. */
+  const centre: IBodyCentre | null = flight ? null : {
+    read: () => seen,
+    aim(place): void {
+      aimed = place;
+    },
+    aimed: () => aimed,
+  };
 
   /** The share that each limit takes. A limit on both sides has a share for each of them. */
   function shares(): number[] {
@@ -347,17 +393,51 @@ export function prepareBodyRows(props: {
     if (flight) for (let i: number = 0; i < 6; ++i)
       both(leant[i]! / ((i < 3 ? metre * Film.FILM_REFINEMENT : degree * Film.FILM_REFINEMENT_ANGLE) * COMPONENT));
     for (const item of apart) list.push(item.share());
-    if (capture) list.push(capture.share());
+    if (capture) list.push(capture.share(seen.outside));
     return list;
   }
+  /** The limit of each share, in their order. */
+  function limitNames(): string[] {
+    const both = (name: string): string[] => [`${name}+`, `${name}-`];
+    return [
+      ...ranges.map(({ bone, axis, side }) => `${bone}.${axis}.${side}`),
+      ...demand.holds.flatMap(({ bone, exact, target, attitude }) => !exact ? [] :
+        [...target ? ["place"] : [], ...attitude ? ["attitude"] : []].flatMap((asked) =>
+          COMPONENTS.flatMap((axis) => both(`${bone}.${asked}.${axis}`)))),
+      ...touches.flatMap(({ bone }, i) => COMPONENTS.flatMap((axis) => both(`${bone}.contact.${i}.${axis}`))),
+      ...spans.map(({ bone }) => `${bone}.span`),
+      ...support.length ? ["support"] : [],
+      ...flight ? [0, 1, 2, 3, 4, 5].flatMap((i) => both(`flight.${i}`)) : [],
+      ...apart.map((_, i) => i ? "ground" : "apart"),
+      ...capture ? ["capture"] : [],
+    ];
+  }
   return {
-    sources, shares, apart, free,
+    sources, shares, names: limitNames(), apart, free, centre,
     /** Whether the limit that reads the rate of the change is passed. */
-    hurried: (): boolean => !!capture && capture.share() > 1,
-    /** Show the reference changed, by the changes and the rates of all actors. */
-    move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
-      pose.move(changes[actor]!, 0);
-      capture?.move(changes, rates);
+    hurried: (): boolean => !!capture && capture.share(seen.outside) > 1,
+    /** Show the reference changed, by the changes of all actors. */
+    move: (changes: readonly Float64Array[]): void => pose.move(changes[actor]!, 0),
+    /** Take the rates of the changes along, and read the mass centre under both. */
+    follow(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
+      settling.set(changes[actor]!);
+      capture?.follow(changes, rates);
+      const at: Vector = whole();
+      seen = { at, outside: capture?.outside() ?? -Infinity, edges: [...capture?.edges() ?? [],
+        ...tipping(at).map((beyond, i) => ({ normal: support[i]!.normal, seconds: 0, beyond }))] };
+    },
+    /**
+     * Bring the held limbs the rest of the way to their places, as playback does.
+     *
+     * @param brought Whether those that a part of a body carries, which has to be at its own place first.
+     * @returns Whether a limb was off by what film shows.
+     */
+    settle(brought: boolean): boolean {
+      if (!demand.holds.some((_, i) => brought === !!carriers[i])) return false;
+      let led: boolean = false;
+      for (const [i, { frame }] of places().entries())
+        if (brought === !!carriers[i] && tools.place(pose, settling, demand.holds[i]!, frame)) led = true;
+      return led;
     },
   };
 
@@ -372,7 +452,10 @@ export function prepareBodyRows(props: {
     let slopes: Float64Array | null = null;
     return {
       columns, name: law.name, unit: law.unit,
-      open: () => ({ kinds, values, get slopes() { return slopes ??= new Float64Array(rows.length * span); } }),
+      open: () => ({ kinds, values, get slopes(): Float64Array {
+        slopes ??= new Float64Array(rows.length * span);
+        return slopes;
+      } }),
       read: () => law.read(values),
       slope(): void {
         slopes!.fill(0);
@@ -381,6 +464,11 @@ export function prepareBodyRows(props: {
       ...law.bend ? { bend: law.bend } : {},
     };
   }
+}
+
+/** A source whose rows count only while they are asked for. */
+function askedWhile(source: IBodySource, asked: () => boolean): IBodySource {
+  return { ...source, open: () => asked() ? source.open() : NOTHING };
 }
 
 function dot(a: Vector, b: Vector): number {

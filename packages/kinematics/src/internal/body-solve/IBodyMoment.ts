@@ -1,3 +1,4 @@
+import type { IBodyCentre } from "./IBodyCentre";
 import type { IBodySource } from "./IBodySource";
 
 /** One instant of the reference that the bodies must be able to show. */
@@ -15,8 +16,19 @@ export interface IBodyMoment {
   readonly sources: readonly IBodySource[];
   /** The freedoms that its holds read, by name. */
   readonly free: readonly string[];
-  /** Show the reference changed, one change and one rate for each actor. */
-  move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void;
+  /** For each actor the mass centre over its feet, null in flight and for one that asks for nothing here. */
+  readonly centres: readonly (IBodyCentre | null)[];
+  /** The limit of each share. */
+  readonly names: readonly string[];
+  /** Show the reference changed, one change for each actor. */
+  move(changes: readonly Float64Array[]): void;
+  /**
+   * Take the rates of the changes along, read the mass centres under both, and
+   * bring the held limbs the rest of the way to their places, as playback does.
+   *
+   * @returns Whether a limb was off by what film shows.
+   */
+  follow(changes: readonly Float64Array[], rates: readonly Float64Array[]): boolean;
   /**
    * The share of what film and range checks admit that each limit takes at the
    * pose shown. One is the limit.

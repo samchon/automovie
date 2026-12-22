@@ -552,12 +552,12 @@ describe("prepareBodyFit", () => {
     assert.ok(times.length <= 6 * 24, `${times.length}`);
   });
 
-  it("answers a hold that one pose keeps with two keys, however long it lasts", () => {
+  it("answers a hold that one pose keeps with one key, however long it lasts", () => {
     for (const end of [4, 12]) {
       const { solution, refusals } = alone(() => asked(far), end);
       assert.deepEqual(refusals, []);
-      assert.equal(solution!.effort.solves, 2, `${end} s`);
-      assert.deepEqual([...solution!.times], [0, end]);
+      assert.equal(solution!.effort.solves, 1, `${end} s`);
+      assert.deepEqual([...solution!.times], [0]);
     }
   });
 
@@ -584,9 +584,9 @@ describe("prepareBodyFit", () => {
     assert.equal(refusals.length, 1);
     const { termination } = refusals[0]!;
     assert.ok(termination === "infeasible" || termination === "exhausted");
-    const { times, effort: { eliminated, solves, bytes } } = solution!;
-    // No key takes part in more than a hundred steps.
-    assert.ok(eliminated <= 100 * times.length, `${eliminated} in ${solves}`);
+    const { effort: { eliminated, solves, steps, bytes } } = solution!;
+    // A hundred steps for each solve, and five hundred that one hard solve may take on top.
+    assert.ok(steps <= 100 * solves + 500, `${steps} in ${solves}`);
     // A ceiling of the work, which stands for no time: far from every one of the 97 instants may use up its steps.
     assert.ok(eliminated <= 6664, `${eliminated} in ${solves}`);
     assert.ok(bytes < 200e6, `${bytes}`);

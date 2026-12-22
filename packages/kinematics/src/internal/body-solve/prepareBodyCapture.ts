@@ -6,16 +6,16 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import { BodyRow } from "./BodyRow";
+import type { IBodyCentre } from "./IBodyCentre";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyDrift } from "./IBodyDrift";
-import type { IBodySource } from "./IBodySource";
 
-/** Metres by which a solved capture point stays inside, for the curve between two solved instants. */
+/** Metres by which a planned capture point stays inside, for the curve between two instants. */
 const INSET: number = Film.FILM_REFINEMENT;
 
 /**
- * Prepare the rows that keep a body standing on both feet from having to step.
+ * Prepare the capture point of a body that stands on both feet, which it must
+ * not have to step for.
  *
  * It keeps its feet where its capture point stays over them: the mass centre,
  * carried on by its velocity for the time constant of the body as an inverted
@@ -34,107 +34,41 @@ export function prepareBodyCapture(
   { edges, floor, height }: NonNullable<IBodyDemand["support"]>,
 ) {
   const { seconds: away } = bodies[0]!.drift;
-  let width: number = 0;
   const parts = bodies.map(({ actor, body, pose, drift, share }) => {
-    const { count } = body;
     const other: Solve.IArticulatedPose = body.open();
     other.refer(drift.root, drift.joints);
-    const at: number = width;
-    width += 2 * count;
-    return { actor, count, pose, other, share, at, moved: new Float64Array(count), beside: new Float64Array(count) };
+    return { actor, pose, other, share, moved: new Float64Array(body.count) };
   });
   const planes: readonly number[] = height > floor ? [floor, height] : [floor];
-  let opened: IBodySource.IRows | null = null;
-
-  const centre = (): Vector => parts.reduce((sum, { pose, share }) => V.addScaled(sum, pose.centre(), share), { x: 0, y: 0, z: 0 });
-  /** Metres a second of the common mass centre. */
-  function velocity(): Vector {
-    const later: Vector = parts.reduce((sum, { other, share }) => V.addScaled(sum, other.centre(), share), { x: 0, y: 0, z: 0 });
-    return V.scale(V.subtract(later, centre()), 1 / away);
-  }
-  /** Seconds that a velocity carries the mass centre at a height over a plane. */
-  const ahead = ({ y }: Vector, plane: number): number => Math.sqrt(Math.max(0, y - plane) / V.length(Gravity.down()));
-  /** Metres that the capture point is beyond each edge, plane after plane. */
-  function outside(): number[] {
-    const from: Vector = centre(), speed: Vector = velocity();
+  /** Metres that the capture point is beyond each edge, plane after plane, with the seconds that carried it. */
+  function read(): IBodyCentre.IEdge[] {
+    let centre: Vector = { x: 0, y: 0, z: 0 }, later: Vector = centre;
+    for (const { pose, other, share } of parts) {
+      centre = V.addScaled(centre, pose.centre(), share);
+      later = V.addScaled(later, other.centre(), share);
+    }
+    const speed: Vector = V.scale(V.subtract(later, centre), 1 / away);
     return planes.flatMap((plane) => {
-      const point: Vector = V.addScaled(from, speed, ahead(from, plane));
-      return edges.map(({ normal, offset }) => V.dot(normal, point) - offset);
+      const seconds: number = Math.sqrt(Math.max(0, centre.y - plane) / V.length(Gravity.down()));
+      const point: Vector = V.addScaled(centre, speed, seconds);
+      return edges.map(({ normal, offset }) => ({ normal, seconds, beyond: V.dot(normal, point) - offset }));
     });
   }
-  const rows: number = planes.length * edges.length;
-  const source: IBodySource = {
-    columns: parts.flatMap(({ actor }): IBodySource.IColumn[] => [{ type: "change", actor }, { type: "rate", actor }]),
-    open: () => opened ??= { kinds: new Uint8Array(rows).fill(Solve.ConstrainedRow.atMost),
-      values: new Float64Array(rows), slopes: new Float64Array(rows * width) },
-    name: () => "balance",
-    unit: () => ({ amount: 1 / BodyRow.metre, unit: "m" }),
-    read(): void {
-      for (const [e, value] of outside().entries()) opened!.values[e] = BodyRow.metre * (value + INSET);
-    },
-    slope(): void {
-      const { slopes } = opened!;
-      slopes.fill(0);
-      const from: Vector = centre(), speed: Vector = velocity();
-      for (const [p, plane] of planes.entries()) {
-        const seconds: number = ahead(from, plane);
-        const part: number = seconds / away;
-        for (const [e, { normal }] of edges.entries()) {
-          const row: number = (p * edges.length + e) * width;
-          // The time constant grows with the square root of the height.
-          const lift: number = V.dot(normal, speed) * seconds / (2 * (from.y - plane));
-          for (const { count, pose, other, share, at, beside } of parts) {
-            pose.centreSlope({ x: normal.x * (1 - part), y: normal.y * (1 - part) + lift, z: normal.z * (1 - part) },
-              BodyRow.metre * share, slopes, row + at);
-            beside.fill(0);
-            other.centreSlope(normal, BodyRow.metre * share, beside, 0);
-            // The pose beside the instant is the change and its rate over the time between.
-            for (let i: number = 0; i < count; ++i) {
-              slopes[row + at + i]! += part * beside[i]!;
-              slopes[row + at + count + i] = seconds * beside[i]!;
-            }
-          }
-        }
-      }
-    },
-    bend(forces, matrix): void {
-      const from: Vector = centre();
-      // Every plane pulls along the edges, each for its own time.
-      let here: Vector = { x: 0, y: 0, z: 0 }, there: Vector = here;
-      for (const [p, plane] of planes.entries()) {
-        const force: Vector = edges.reduce((sum, { normal }, e) =>
-          V.addScaled(sum, normal, forces[p * edges.length + e]!), { x: 0, y: 0, z: 0 });
-        const part: number = ahead(from, plane) / away;
-        here = V.addScaled(here, force, 1 - part);
-        there = V.addScaled(there, force, part);
-      }
-      for (const { count, pose, other, share, at } of parts) {
-        const corner: number = at * (width + 1);
-        const beside: Float64Array = new Float64Array(count * count);
-        other.centreBend(there, BodyRow.metre * share, beside, 0, count);
-        pose.centreBend(here, BodyRow.metre * share, matrix, corner, width);
-        for (let i: number = 0; i < count; ++i) for (let j: number = 0; j < count; ++j) {
-          const value: number = beside[i * count + j]!;
-          matrix[corner + i * width + j]! += value;
-          matrix[corner + i * width + count + j]! += value * away;
-          matrix[corner + (count + i) * width + j]! += value * away;
-          matrix[corner + (count + i) * width + count + j]! += value * away * away;
-        }
-      }
-    },
-  };
+  const outside = (): number => read().reduce((most, { beyond }) => Math.max(most, beyond), -Infinity);
   return {
-    source,
+    outside,
+    /** The edges that a planned shift keeps, a little inside of those that are judged. */
+    edges: (): IBodyCentre.IEdge[] => read().map((edge) => ({ ...edge, beyond: edge.beyond + INSET })),
     /** Show the references beside the instant changed, each actor by its own change and rate. */
-    move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
-      for (const { actor, count, other, moved } of parts) {
+    follow(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
+      for (const { actor, other, moved } of parts) {
         const change: Float64Array = changes[actor]!, rate: Float64Array = rates[actor]!;
-        for (let i: number = 0; i < count; ++i) moved[i] = change[i]! + rate[i]! * away;
+        for (let i: number = 0; i < moved.length; ++i) moved[i] = change[i]! + rate[i]! * away;
         other.move(moved, 0);
       }
     },
-    /** The share that the capture point takes of its way to the nearest edge. */
-    share: (): number => (outside().reduce((most, value) => Math.max(most, value), -Infinity) + INSET) / INSET,
+    /** The share of its way to the nearest edge that a capture point takes which is as many metres outside. */
+    share: (metres: number): number => (metres + INSET) / INSET,
   };
 }
 
@@ -142,7 +76,7 @@ export function prepareBodyCapture(
 export namespace prepareBodyCapture {
   /** One body whose weight the feet bear. */
   export interface IBody {
-    /** Whose change and rate the rows read. */
+    /** Whose change and rate move it. */
     readonly actor: number;
     readonly body: Solve.IArticulatedBody;
     /** The pose of the instant, which the caller moves first. */

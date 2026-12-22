@@ -19,7 +19,8 @@ const CHOICE: number = Math.sqrt(Number.EPSILON);
  * Only the bodies that rows join to a missed limit change, directly or through
  * others. The others would stay where they are, so they are no unknowns.
  *
- * @param props.plan The keys. They begin at their start.
+ * @param props.plan The keys. They begin at their start. Nothing joins two of
+ *   them but a jump of the reference and what a hold leaves free.
  * @param props.pace The time constant of the bodies in seconds.
  * @param props.steps The Newton steps that it may take.
  * @param props.held What an earlier solve found for a source.
@@ -32,23 +33,14 @@ export function solveBodyKeys(props: {
   readonly steps: number;
   held(source: IBodySource): Solve.IConstrainedHeld | null;
 }): solveBodyKeys.IResult {
-  const { actors, freedoms, plan: { keys, readings, links, free }, pace, held } = props;
+  const { actors, freedoms, plan: { keys, readings, free }, pace, held } = props;
   const offsets: readonly number[] = actors.map((_, a) => actors.slice(0, a).reduce((sum, { body }) => sum + body.count, 0));
-  const width: number = actors.reduce((sum, { body }) => sum + body.count, 0);
-  const change: Float64Array = new Float64Array(width), moving: Float64Array = new Float64Array(width);
-  const views = (values: Float64Array): Float64Array[] =>
-    actors.map(({ body }, a) => values.subarray(offsets[a]!, offsets[a]! + body.count));
-  const changes: readonly Float64Array[] = views(change), rates: readonly Float64Array[] = views(moving);
-  /** The distance of each key from its base, and its change. */
-  const distances: readonly Float64Array[] = keys.map(({ start }) => Float64Array.from(start));
+  /** The change of each key, and the part of each actor in it. */
   const values: readonly Float64Array[] = keys.map(({ base, start }) => base.map((value, i) => value + start[i]!));
+  const views: readonly (readonly Float64Array[])[] = values.map((own) =>
+    actors.map(({ body }, a) => own.subarray(offsets[a]!, offsets[a]! + body.count)));
 
-  function show({ reading, key, rate, shares }: IBodyPlan.IReading): void {
-    change.set(values[key]!);
-    moving.set(rate);
-    for (const { key: other, weight } of shares) for (const [i, value] of distances[other]!.entries()) moving[i]! += weight * value;
-    reading.moment.move(changes, rates);
-  }
+  const show = ({ reading, key }: IBodyPlan.IReading): void => reading.moment.move(views[key]!);
   const judged = readings.flatMap((item) => {
     show(item);
     item.reading.moment.approach();
@@ -68,7 +60,7 @@ export function solveBodyKeys(props: {
   /** The names that rows join to one that is missed or asked for. */
   function findActive(): Set<string> {
     const asked = new Set<string>(judged.flatMap(({ item, rows: { kinds, values: read }, names }) =>
-      kinds.some((kind, row) => kind === Solve.ConstrainedRow.preferred ? keys[item.key]!.site.sought
+      kinds.some((kind, row) => kind === Solve.ConstrainedRow.preferred ? item.sought
         : (kind === Solve.ConstrainedRow.atMost ? read[row]! : Math.abs(read[row]!)) > Solve.FEASIBLE) ? names : []));
     for (const { site: { jumps } } of keys) for (const [a, jump] of jumps?.entries() ?? []) if (jump) asked.add(`actor ${a}`);
     // A limit that is missed by less than its rows can tell concerns everyone.
@@ -103,9 +95,8 @@ export function solveBodyKeys(props: {
     const known = own.get(name) ?? source.columns.map((column): Solve.IConstrainedPart => {
       if (column.type === "free") return { size: freedoms.choices.get(column.id)!.length,
         terms: loose.includes(column.id) ? [{ block: looseBlock(column.id), weight: 1 }] : [] };
-      return { size: actors[column.actor]!.body.count, terms: column.type === "change"
-        ? [{ block: blockOf(item.key, column.actor), weight: 1 }]
-        : item.shares.map(({ key, weight }) => ({ block: blockOf(key, column.actor), weight })) };
+      const { actor } = column;
+      return { size: actors[actor]!.body.count, terms: active.has(`actor ${actor}`) ? [{ block: blockOf(item.key, actor), weight: 1 }] : [] };
     });
     own.set(name, known);
     return known;
@@ -113,20 +104,20 @@ export function solveBodyKeys(props: {
   const seams = keys.flatMap(({ site: { jumps, time } }, key) => !jumps || keys[key - 1]?.site !== keys[key]!.site ? []
     : moved.map((a) => ({ a, time, key, jump: jumps[a] })));
 
-  const joined = [...links.flatMap((item) => moved.map((a) => linked(item, a))), ...seams.map(({ a, time, key, jump }) => {
+  const joined = seams.map(({ a, time, key, jump }) => {
     const { body } = actors[a]!;
     // The one before a jump and the one after it are a picture apart.
     const link = prepareJumpLink(body, jump ?? new Float64Array(body.count), Math.sqrt(pace * FRAMES));
     const both: Float64Array = new Float64Array(2 * body.count);
     return { group: { ...link.group, parts: [alone(blockOf(key - 1, a), body.count), alone(blockOf(key, a), body.count)] }, time,
-      name: (row: number): string => `${body.variables[row % body.count]!.bone ?? "root"}.jump`,
+      name: (row: number): string => `${body.variables[row % body.count]!.bone ?? "root"}.jump`, unit: link.unit,
       read(): void {
-        both.set(own(key - 1, a));
-        both.set(own(key, a), body.count);
+        both.set(views[key - 1]![a]!);
+        both.set(views[key]![a]!, body.count);
         link.read(both, 0, body.count);
       },
       slope: link.slope };
-  })];
+  });
   const given = loose.map((id) => {
     const block: number = looseBlock(id);
     return { ...freedoms.rows(id, starts[block]!), block };
@@ -135,13 +126,13 @@ export function solveBodyKeys(props: {
     ...kept.map(({ item, source, rows: { kinds, values: read, slopes } }): IBodyGroup => ({
       group: { kinds, values: read, slopes, parts: partsOf(item, source), ...source.bend ? { bend: source.bend } : {} },
       time: item.reading.moment.time, name: source.name, unit: source.unit, source })),
-    ...joined.map(({ group, time, name }): IBodyGroup => ({ group, time, name, unit: () => ({ amount: 1, unit: "m" }), source: null })),
+    ...joined.map(({ group, time, name, unit }): IBodyGroup => ({ group, time, name, unit, source: null })),
     ...given.map(({ group, name, unit, block }): IBodyGroup =>
       ({ group: { ...group, parts: [alone(block, sizes[block]!)] }, time: keys[0]!.site.time, name, unit, source: null })),
   ];
   const point: Float64Array = new Float64Array(count);
-  for (const [key, distance] of distances.entries()) for (const a of moved)
-    point.set(distance.subarray(offsets[a]!, offsets[a]! + actors[a]!.body.count), starts[blockOf(key, a)]!);
+  for (const [key, { start }] of keys.entries()) for (const a of moved)
+    point.set(start.subarray(offsets[a]!, offsets[a]! + actors[a]!.body.count), starts[blockOf(key, a)]!);
   for (const id of loose) point.set(freedoms.choices.get(id)!, starts[looseBlock(id)]!);
   const outcome: Solve.IConstrainedOutcome = Solve.prepareConstrainedDescent({
     sizes, weights: [...keys.flatMap(({ weight }) => moved.map(() => weight)), ...loose.map(() => CHOICE)],
@@ -151,10 +142,7 @@ export function solveBodyKeys(props: {
       for (const item of given) item.read(found);
       for (const [key, { base }] of keys.entries()) for (const a of moved) {
         const from: number = starts[blockOf(key, a)]!, at: number = offsets[a]!;
-        for (let i: number = 0; i < actors[a]!.body.count; ++i) {
-          distances[key]![at + i] = found[from + i]!;
-          values[key]![at + i] = base[at + i]! + found[from + i]!;
-        }
+        for (let i: number = 0; i < actors[a]!.body.count; ++i) values[key]![at + i] = base[at + i]! + found[from + i]!;
       }
       let shown: IBodyPlan.IReading | null = null;
       for (const { item, source } of kept) {
@@ -169,11 +157,8 @@ export function solveBodyKeys(props: {
       for (const item of joined) item.slope();
     },
   })({ point, held: groups.map(({ source, group }) => source && resume(source, group.values.length)) }, props.steps);
-  return { outcome, groups, values, distances, bytes: weigh() };
+  return { outcome, groups, values, bytes: weigh() };
 
-  function own(key: number, a: number): Float64Array {
-    return values[key]!.subarray(offsets[a]!, offsets[a]! + actors[a]!.body.count);
-  }
   /** What is known of a source. Rows that it did not have press with nothing yet. */
   function resume(source: IBodySource, rows: number): Solve.IConstrainedHeld | null {
     const known: Solve.IConstrainedHeld | null = held(source);
@@ -181,25 +166,6 @@ export function solveBodyKeys(props: {
     const forces: Float64Array = new Float64Array(rows);
     forces.set(known.forces);
     return { forces, penalty: known.penalty };
-  }
-  /** The rows that weigh the difference of two changes of one body. */
-  function linked({ time, weight, before, after }: IBodyPlan.ILink, a: number) {
-    const { body: { count: size, variables } } = actors[a]!;
-    const read: Float64Array = new Float64Array(size);
-    const slopes: Float64Array = new Float64Array(size * size);
-    for (let i: number = 0; i < size; ++i) slopes[i * size + i] = weight;
-    const terms = [[after, 1], [before, -1]] as const;
-    const parts: readonly Solve.IConstrainedPart[] = [{ size, terms: terms.flatMap(([end, sign]) =>
-      typeof end === "number" ? [{ block: blockOf(end, a), weight: sign }] : []) }];
-    return {
-      group: { kinds: new Uint8Array(size).fill(Solve.ConstrainedRow.preferred), values: read, slopes, parts },
-      time, name: (row: number): string => `${variables[row]!.bone ?? "root"}.rate`,
-      read(): void {
-        const [to, from] = terms.map(([end]) => typeof end === "number" ? values[end]! : end) as [Float64Array, Float64Array];
-        for (let i: number = 0; i < size; ++i) read[i] = weight * (to[offsets[a]! + i]! - from[offsets[a]! + i]!);
-      },
-      slope(): void {},
-    };
   }
   /**
    * The bytes of the joined system with its copy, and of the slopes and the
@@ -217,10 +183,6 @@ export function solveBodyKeys(props: {
       const across: number = parts.reduce((sum, { size }) => sum + size, 0);
       numbers += across * (kinds.length + (source.bend ? across : 0));
     }
-    for (const { before, after } of links) for (const a of moved) {
-      if (typeof before === "number" && typeof after === "number") join([blockOf(before, a), blockOf(after, a)]);
-      numbers += actors[a]!.body.count ** 2;
-    }
     for (const { a, key } of seams) {
       join([blockOf(key - 1, a), blockOf(key, a)]);
       numbers += 6 * actors[a]!.body.count ** 2;
@@ -237,9 +199,8 @@ export namespace solveBodyKeys {
     readonly outcome: Solve.IConstrainedOutcome;
     /** The rows as the outcome left them, in the order of what it holds. */
     readonly groups: readonly IBodyGroup[];
-    /** The change of each key, and its distance from the base. */
+    /** The change of each key. */
     readonly values: readonly Float64Array[];
-    readonly distances: readonly Float64Array[];
     /** What the rows and the joined system took. It is told, and bounds nothing. */
     readonly bytes: number;
   }

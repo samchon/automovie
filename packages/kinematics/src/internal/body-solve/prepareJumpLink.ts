@@ -6,6 +6,7 @@ import {
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { BodyRow } from "./BodyRow";
+import type { IBodySource } from "./IBodySource";
 import { turnRate } from "./turnRate";
 import { turnRateRows } from "./turnRateRows";
 import { turnVector } from "./turnVector";
@@ -79,5 +80,8 @@ export function prepareJumpLink(body: Solve.IArticulatedBody, jump: Float64Array
       }
     }
   }
-  return { group: { kinds, values, slopes }, read, slope };
+  return { group: { kinds, values, slopes }, read, slope,
+    /** What one unit of a row that bounds the difference is. */
+    unit: (row: number): IBodySource.IUnit =>
+      row % count < 3 ? { amount: 1 / BodyRow.metre, unit: "m" } : { amount: 1 / BodyRow.degree, unit: "deg" } };
 }

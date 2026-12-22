@@ -1,17 +1,15 @@
 import { FRAMES } from "./FRAMES";
 import { gatherBodyShares } from "./gatherBodyShares";
+import type { IBodyCentre } from "./IBodyCentre";
 import type { IBodyCurve } from "./IBodyCurve";
 import type { IBodyPlan } from "./IBodyPlan";
 import type { IBodySite } from "./IBodySite";
 import { layBodyCurve } from "./layBodyCurve";
+import { planBodyCentre } from "./planBodyCentre";
 
 /**
- * Prepare the curve through the keys of some sites, and the problems that solve
- * some of them.
- *
- * The change is weighed over time as `c² + (pace c')²`. A key weighs what the
- * time around it weighs, and two keys that follow each other weigh the slope
- * between them.
+ * Prepare the curve through the keys of some sites, the problem that solves some
+ * of them, and the plan that moves a mass centre at them.
  *
  * @param props.sites All sites, increasing in time. The list may grow.
  * @param props.width The variables of all actors.
@@ -27,11 +25,10 @@ export function prepareBodyKeys(props: {
   readonly to: number;
 }) {
   const { width, pace, ramp, from, to } = props;
-  const zero: Float64Array = new Float64Array(width);
   let curve: IBodyCurve;
   let values: readonly Float64Array[] = [];
-  /** The first control of each key. */
-  let firsts: ReadonlyMap<IBodySite, number> = new Map();
+  /** The site of each control. */
+  let owners: readonly IBodySite[] = [];
   lay();
 
   /** Whether the reference may be shown at a site between two times. */
@@ -42,17 +39,17 @@ export function prepareBodyKeys(props: {
   function lay(): void {
     const controls: IBodyCurve.IControl[] = [];
     const list: Float64Array[] = [];
-    const known = new Map<IBodySite, number>();
+    const holders: IBodySite[] = [];
     for (const site of props.sites()) if (site.values) {
-      known.set(site, controls.length);
       const split: boolean = site.values.length > 1;
       for (const [i, value] of site.values.entries()) {
         controls.push({ time: site.time, side: split ? i ? "right" : "left" : null });
         list.push(value);
+        holders.push(site);
       }
     }
     values = list;
-    firsts = known;
+    owners = holders;
     curve = layBodyCurve({ controls, ramp, from, to, rests });
   }
   /** Fill the change and its rate at a time or at the left limit of it. */
@@ -69,13 +66,11 @@ export function prepareBodyKeys(props: {
       return change;
     });
   }
-  const controlOf = (site: IBodySite, left: boolean): number => firsts.get(site)! + (left ? 0 : site.values!.length - 1);
-
   /**
-   * Plan some keys by their distance from given changes, each by itself. Their
-   * rates stay those of the curve.
+   * Plan some keys by their distance from given changes, each by itself. Each
+   * weighs what one film instant weighs.
    */
-  function planApart(sites: readonly IBodySite[], bases: ReadonlyMap<IBodySite, readonly Float64Array[]>, free: readonly string[]): IBodyPlan {
+  function plan(sites: readonly IBodySite[], bases: ReadonlyMap<IBodySite, readonly Float64Array[]>, free: readonly string[]): IBodyPlan {
     const starts = new Map<IBodySite, number>();
     const keys: IBodyPlan.IKey[] = [];
     for (const site of sites) {
@@ -83,51 +78,25 @@ export function prepareBodyKeys(props: {
       for (const [i, base] of bases.get(site)!.entries()) keys.push({ site, base,
         start: site.values![i]!.map((value, k) => value - base[k]!), weight: 1 / (FRAMES * pace) });
     }
-    return { keys, links: [], free, readings: sites.flatMap((site) => site.readings.map((reading) => {
-      const { moment: { time, left } } = reading;
-      const rate: Float64Array = new Float64Array(width);
-      read(time, left, new Float64Array(width), rate);
-      return { reading, key: starts.get(site)! + (left ? 0 : site.values!.length - 1), rate, shares: [] };
-    })) };
+    return { keys, free, readings: sites.flatMap((site) => site.readings.map((reading) => ({ reading,
+      key: starts.get(site)! + (reading.moment.left ? 0 : site.values!.length - 1),
+      sought: site.sought || reading.moment.centres.some((centre) => centre?.aimed()) }))) };
   }
-  /** Plan some keys by their changes and the slopes between them, with the rates that they give each other. */
-  function planTogether(sites: readonly IBodySite[]): IBodyPlan {
-    /** The key of each control that is unknown. */
-    const unknown = new Map<number, number>();
-    const holders: IBodySite[] = [];
-    for (const site of sites) for (const i of site.values!.keys()) {
-      unknown.set(firsts.get(site)! + i, holders.length);
-      holders.push(site);
-    }
-    const controls: readonly number[] = [...unknown.keys()];
-    const fixed: readonly Float64Array[] = values.map((value, control) => unknown.has(control) ? zero : value);
-    const weights: Float64Array = new Float64Array(holders.length);
-    const links: IBodyPlan.ILink[] = [];
-    const endOf = (control: number | null): number | Float64Array => control === null ? zero : unknown.get(control) ?? values[control]!;
-    for (const [i, { time, control }] of curve.nodes.entries()) {
-      const next: IBodyCurve.INode | undefined = curve.nodes[i + 1];
-      if (!next || next.time === time) continue;
-      const seconds: number = next.time - time;
-      const before = endOf(control), after = endOf(next.control);
-      for (const end of [before, after]) if (typeof end === "number") weights[end]! += seconds / (2 * pace);
-      if (typeof before === "number" || typeof after === "number")
-        links.push({ time, weight: Math.sqrt(pace / seconds), before, after });
-    }
-    return { links, free: [],
-      keys: controls.map((control, key) => ({ site: holders[key]!, base: zero, start: values[control]!, weight: weights[key]! })),
-      readings: sites.flatMap((site) => site.readings.map((reading) => {
-        const { moment: { time, left } } = reading;
-        const shares = curve.read(time, left);
-        const rate: Float64Array = new Float64Array(width);
-        gatherBodyShares(shares, fixed, new Float64Array(width), rate);
-        return { reading, key: unknown.get(controlOf(site, left))!, rate, shares: shares.flatMap(({ control, rate: weight }) => {
-          const key: number | undefined = unknown.get(control);
-          return key === undefined ? [] : [{ key, weight }];
-        }) };
-      })) };
+  /**
+   * Plan how the mass centre of one actor shifts at some keys, both sides of a
+   * jump alike.
+   *
+   * @param readings Its centre where the plan has to keep it over the feet, at
+   *   these keys and between them.
+   */
+  function shift(sites: readonly IBodySite[], readings: readonly { readonly reading: IBodySite.IReading; readonly state: IBodyCentre.IState }[],
+    stride: number, steps: number): ReturnType<typeof planBodyCentre> {
+    const order: ReadonlyMap<IBodySite, number> = new Map(sites.map((site, key) => [site, key]));
+    return planBodyCentre({ curve, keys: sites.length, keyOf: (control) => order.get(owners[control]!) ?? null, pace, stride, from, to, steps,
+      readings: readings.map(({ reading: { moment: { time, left } }, state: { edges } }) => ({ time, left, edges })) });
   }
   return {
-    lay, read, insert, planApart, planTogether, rests,
+    lay, read, insert, plan, shift, rests,
     /** The times, the changes and the rates of the nodes, without anything of the search. */
     store(): { times: Float64Array; changes: Float64Array; rates: Float64Array } {
       const { nodes } = curve;

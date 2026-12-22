@@ -53,6 +53,19 @@ describe("layBodyCurve", () => {
     near(lay(false)(4)[0], 1, "through");
   });
 
+  it("keeps a value to the end where the reference may be shown nowhere behind it", () => {
+    const at = show(layBodyCurve({ controls: plain([2]), ramp: 0.5, from: 0, to: 8, rests: () => false }), [3]);
+    for (const time of [0, 1.9, 2, 5, 8]) assert.deepEqual(at(time).map(Math.abs), [3, 0], `${time}`);
+  });
+
+  it("runs straight through uneven controls on a line, and past a long level span by little", () => {
+    const at = (values: readonly number[]) =>
+      show(layBodyCurve({ controls: plain([0, 0.1, 3, 4]), ramp: 5, from: 0, to: 4, rests: () => false }), values);
+    for (const time of [0.05, 0.1, 1, 2.9, 3.5]) near(at([0, 0.1, 3, 4])(time)[0], time, `line at ${time}`);
+    // The change rises by one in the first span and stays. No later value may leave it by more than that rise.
+    for (let time: number = 0.1; time <= 4; time += 0.1) assert.ok(Math.abs(at([0, 1, 1, 1])(time)[0] - 1) < 1, `${time}`);
+  });
+
   it("has a value of its own on either side of a jump", () => {
     const controls: IBodyCurve.IControl[] = [{ time: 1, side: null }, { time: 2, side: "left" }, { time: 2, side: "right" }, { time: 3, side: null }];
     const at = show(layBodyCurve({ controls, ramp: 5, from: 1, to: 3, rests: () => false }), [0, 1, 5, 7]);

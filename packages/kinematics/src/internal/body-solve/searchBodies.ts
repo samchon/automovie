@@ -147,26 +147,35 @@ export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
       const firm: ReadonlySet<string> = new Set([
         ...firmly(first, actors[b]!.member.id).map(([own, other]) => `${own}/${other}`),
         ...firmly(second, actors[a]!.member.id).map(([own, other]) => `${other}/${own}`)]);
-      return [prepareSeparationRows({ set, bodies: [actorAt(a, shown), actorAt(b, shown)], limit: Film.FILM_SELF,
+      return [{ name: `apart ${a} ${b}`, rows: prepareSeparationRows({ set, bodies: [actorAt(a, shown), actorAt(b, shown)], limit: Film.FILM_SELF,
         placements: [shown[a]!.world, shown[b]!.world],
-        excludes: ({ first: { bone: own }, second: { bone: other } }) => firm.has(`${own}/${other}`) })];
+        excludes: ({ first: { bone: own }, second: { bone: other } }) => firm.has(`${own}/${other}`) }) }];
     });
     const tied = ties.filter(({ start: from, end: to, ends: [a, b] }) =>
       (left ? from < time && time <= to : from <= time && time < to) && demands[a] && demands[b]);
     const taut = tied.length ? prepareBodyTies(tied.map(({ from, to, length, ends: [a, b] }) =>
       ({ from, to, length, actors: [actorAt(a, shown), actorAt(b, shown)] }))) : null;
-    const apart: readonly IBodyClearance[] = [...present.flatMap((item) => item.apart), ...between];
+    const apart: readonly IBodyClearance[] = [...present.flatMap((item) => item.apart), ...between.map(({ rows: own }) => own)];
     return {
       time, event, left,
       jumps: demands.map((demand, a) => demand && before?.[a] ? jumped[a]!(before[a], demand) : null),
-      sources: [...present.flatMap(({ sources }) => sources), ...between.map(({ source }) => source), ...taut ? [taut.source] : []],
+      sources: [...present.flatMap(({ sources }) => sources), ...between.map(({ rows: { source } }) => source), ...taut ? [taut.source] : []],
       free: [...new Set(present.flatMap(({ free }) => free))],
-      move(moved, moving): void {
+      centres: rows.map((item) => item?.centre ?? null),
+      names: [...rows.flatMap((item, a) => (item?.names ?? []).map((name) => `${a} ${name}`)),
+        ...between.map(({ name }) => name), ...tied.map((tie) => `tie ${ties.indexOf(tie)}`)],
+      move(moved): void {
         // A hold reads its carrier, so every body moves before a row is read.
-        for (const item of rows) item?.move(moved, moving);
+        for (const item of rows) item?.move(moved);
+      },
+      follow(moved, moving): boolean {
+        for (const item of rows) item?.follow(moved, moving);
+        let led: boolean = false;
+        for (const brought of [false, true]) for (const item of rows) if (item?.settle(brought)) led = true;
+        return led;
       },
       shares: () => Float64Array.from([...present.flatMap((item) => item.shares()),
-        ...between.map((item) => item.share()), ...taut?.shares() ?? []]),
+        ...between.map(({ rows: own }) => own.share()),...taut?.shares() ?? []]),
       hurried: () => present.filter((item) => item.hurried()).length,
       approach(): void {
         for (const item of apart) item.approach();

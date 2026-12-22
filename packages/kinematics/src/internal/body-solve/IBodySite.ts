@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryBodySolveOperations as Solve } from "@automovie/geometry";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBodyMoment } from "./IBodyMoment";
 import type { IBodyRefusal } from "./IBodyRefusal";
@@ -20,8 +21,8 @@ export interface IBodySite {
    * for each side of a jump, else one. The curve runs through it.
    */
   values: readonly Float64Array[] | null;
-  /** The Newton steps of all solves that held this key. */
-  spent: number;
+  /** Whether it was read halfway between two others, because a limit may peak there. */
+  readonly halfway: boolean;
   /** Why it misses a limit for good. Nothing more is asked of it then. */
   refused: IBodySite.IRefused | null;
 }
@@ -31,8 +32,6 @@ export namespace IBodySite {
   /** One side of the time under the curve read last. */
   export interface IReading {
     readonly moment: IBodyMoment;
-    /** Whether a limit here reads the rate of the change. */
-    readonly paced: boolean;
     /** The change and the rate that the shares were read at. */
     readonly change: Float64Array;
     readonly rate: Float64Array;
@@ -42,6 +41,19 @@ export namespace IBodySite {
     hurried: number;
     /** Whether a freedom that it reads has changed since. */
     stale: boolean;
+    /**
+     * Where the limits of its pose stopped a mass centre short of a planned place.
+     * It may move no further that way: for a set without hollows, the way from its
+     * nearest point to a place outside bounds the whole set.
+     */
+    readonly stops: IStop[];
+  }
+  export interface IStop {
+    readonly actor: number;
+    /** The level way that is closed, one metre long. */
+    readonly normal: Vector;
+    /** Where the centre came to. */
+    readonly at: Vector;
   }
   export interface IRefused {
     readonly refusal: IBodyRefusal;
