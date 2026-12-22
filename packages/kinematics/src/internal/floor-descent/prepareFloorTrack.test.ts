@@ -102,11 +102,17 @@ test("every other floor posture is reached from the feet", () => {
     [{ posture: "kneel", time: "knees" }, { posture: "sit", time: "seat" }, { posture: "sitLong", time: "back" }],
   ];
   for (const figure of FIGURES) for (const route of routes) {
-    const { at, contacts } = lie(figure(), TURNED, { type: "lieDown", props: { start: "start", route } });
+    const rig: IRig = figure();
+    const { at, contacts } = lie(rig, TURNED, { type: "lieDown", props: { start: "start", route } });
     const last = contacts.filter(({ end }): boolean => end === 4);
     assert.ok(last.length > 0);
     assert.deepEqual(at(3, false).root, at(4, true).root);
-    assert.ok(at(4, true).root.position.y < at(0, false).root.position.y);
+    // The root stands at the soles, so the pelvis tells how low the body is.
+    const heights: readonly number[] = [at(0, false), at(4, true)].map(({ root, joints }): number => {
+      const hips = rigSite(rig, rig.resolve!({ skeleton: "figure", root: null, joints: [...joints] }), "hips")!;
+      return root.position.y + Q.rotateVector(root.rotation, hips.position).y - TURNED.position.y;
+    });
+    assert.ok(heights[1]! > 0 && heights[1]! < heights[0]! / 2, heights.join(" to "));
   }
   const rig: IRig = floorFigure();
   assert.equal(prepareLieDown(act(SUPINE, { ...TIMES, seat: 1 }, "standing", 4), SUPINE, rig, ORIGIN, []).success, false);
