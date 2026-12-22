@@ -133,6 +133,7 @@ test("each seated posture lowers the pelvis and holds it on the floor", () => {
     const film = perform([play]);
     const action = film.actions[0]!;
     const settled = cue(action, "settled");
+    assert.ok(cue(action, "kneeContact") < cue(action, "seatContact"));
     assert.ok(height(film, settled) < height(film, 0));
     assert.equal(height(film, settled), height(film, action.interval.end));
     assert.ok(film.contacts.some((item) => item.part === "seat" &&
@@ -146,6 +147,7 @@ test("a lateral descent turns from the grounded back onto the named side", () =>
     const film = perform([AutoMovieMotionHumanFloor.lieStill({ ...transfer, kind })]);
     const action = film.actions[0]!;
     const back = cue(action, "supine"), end = cue(action, "settled");
+    assert.ok(cue(action, "kneeContact") < cue(action, "seatContact"));
     assert.ok(cue(action, "seatContact") < back && back < end);
     const sample = film.read({ filmSecond: end });
     if (!sample.success) assert.fail(JSON.stringify(sample.errors));

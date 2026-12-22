@@ -129,8 +129,10 @@ export namespace AutoMovieMotionHumanFloor {
     props: ITransfer & { kind: IAutoMovieMotionHumanLieDown.Position; from: "standing" | "low" },
   ): IPlay {
     const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
+    // From standing the knees take the floor first: a straight descent to the
+    // seat leaves the pelvis behind the feet before a hand can reach the ground.
+    if (props.from === "standing") route.push({ posture: "kneel", time: "kneeContact" });
     if (props.kind === "prone") {
-      if (props.from === "standing") route.push({ posture: "kneel", time: "kneeContact" });
       route.push({ posture: "quadruped", time: "handsDown" });
     } else {
       route.push({ posture: "sit", time: "seatContact" });
