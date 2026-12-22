@@ -183,22 +183,26 @@ export namespace FigurePoster {
         round(HEIGHT / 2 - (p.y - cy) * scale),
       ];
     }
+    function pxPair(p: FigureProjection.IPoint): string {
+      return `${round(WIDTH / 2 + (p.x - cx) * scale)} ${round(HEIGHT / 2 - (p.y - cy) * scale)}`;
+    }
 
     const out: string[] = [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">`,
       `<rect width="${WIDTH}" height="${HEIGHT}" fill="${COLOUR.ground}"/>`,
-      grid(frames[key]!, camera, px),
+      grid(frames[key]!, camera, pxPair),
     ];
 
     // Ghosts, faintest first, then the paths, then the key pose on top.
-    chosen.forEach((index: number, order: number): void => {
+    for (let order: number = 0; order < chosen.length; ++order) {
+      const index: number = chosen[order]!;
       const opacity: number = 0.1 + (0.14 * (order + 1)) / chosen.length;
       out.push(
-        `<g opacity="${round(opacity, 2)}">${scene(frames[index]!, drawn.get(index)!, px, scale)}</g>`,
+        `<g opacity="${round(opacity, 2)}">${scene(frames[index]!, drawn.get(index)!, px, pxPair, scale)}</g>`,
       );
-    });
-    out.push(paths(span, px));
-    out.push(scene(frames[key]!, drawn.get(key)!, px, scale));
+    }
+    out.push(paths(span, pxPair));
+    out.push(scene(frames[key]!, drawn.get(key)!, px, pxPair, scale));
     out.push("</svg>");
     return out.join("");
   }
@@ -210,20 +214,24 @@ export namespace FigurePoster {
   function extreme(frames: FigureProjection.IFrame[]): number {
     let best: number = 0;
     let most: number = -1;
-    frames.forEach((frame: FigureProjection.IFrame, k: number): void => {
+    for (let k: number = 0; k < frames.length; ++k) {
+      const frame: FigureProjection.IFrame = frames[k]!;
       let sum: number = 0;
-      for (const figure of frame.figures)
-        for (const [end, root] of REACH) {
-          const a: FigureProjection.IPoint | undefined = figure[end];
-          const b: FigureProjection.IPoint | undefined = figure[root];
+      for (let f: number = 0; f < frame.figures.length; ++f) {
+        const figure: FigureProjection.IFigure = frame.figures[f]!;
+        for (let r: number = 0; r < REACH.length; ++r) {
+          const pair = REACH[r]!;
+          const a: FigureProjection.IPoint | undefined = figure[pair[0]];
+          const b: FigureProjection.IPoint | undefined = figure[pair[1]];
           if (a !== undefined && b !== undefined)
             sum += Math.hypot(a.x - b.x, a.y - b.y);
         }
+      }
       if (sum > most) {
         most = sum;
         best = k;
       }
-    });
+    }
     return best;
   }
 
@@ -438,16 +446,17 @@ export namespace FigurePoster {
   /** Wind all triangles alike so overlapping panels add under SVG's nonzero fill rule. */
   function path(
     { points, triangles }: IOutline,
-    px: (p: FigureProjection.IPoint) => [string, string],
+    pxPair: (p: FigureProjection.IPoint) => string,
   ): string {
-    const screen = points.map((point) => px(point).join(" "));
+    const screen: string[] = new Array<string>(points.length);
+    for (let i: number = 0; i < points.length; ++i) screen[i] = pxPair(points[i]!);
     if (!triangles) return `M${screen.join("L")}Z`;
-    const faces: string[] = [];
-    for (let i: number = 0; i < triangles.length; i += 3) {
+    const faces: string[] = new Array<string>(Math.floor(triangles.length / 3));
+    for (let i: number = 0, f: number = 0; i < triangles.length; i += 3, ++f) {
       const a = triangles[i]!, b = triangles[i + 1]!, c = triangles[i + 2]!;
       const p = points[a]!, q = points[b]!, r = points[c]!;
       const positive = (q.x - p.x) * (r.y - p.y) >= (q.y - p.y) * (r.x - p.x);
-      faces.push(`M${screen[a]}L${screen[positive ? b : c]}L${screen[positive ? c : b]}Z`);
+      faces[f] = `M${screen[a]}L${screen[positive ? b : c]}L${screen[positive ? c : b]}Z`;
     }
     return faces.join("");
   }
@@ -457,26 +466,28 @@ export namespace FigurePoster {
     frame: FigureProjection.IFrame,
     outlines: readonly IOutline[],
     px: (p: FigureProjection.IPoint) => [string, string],
+    pxPair: (p: FigureProjection.IPoint) => string,
     scale: number,
   ): string {
-    const drawn: IDrawn[] = [
-      ...outlines.map(
-        (outline: IOutline): IDrawn => ({
-          depth: outline.depth,
-          text: `<path d="${path(outline, px)}" fill="${outline.colour}" stroke="${outline.colour}" stroke-width="1.5" stroke-linejoin="round"${outline.opacity < 1 ? ` opacity="${round(outline.opacity, 2)}"` : ""}/>`,
-        }),
-      ),
-      ...figures(frame, px, scale).map(
-        (text: string, f: number): IDrawn => ({
-          depth: frame.figures[f]?.["hips"]?.depth ?? 0,
-          text,
-        }),
-      ),
-    ];
-    return drawn
-      .sort((a: IDrawn, b: IDrawn): number => a.depth - b.depth)
-      .map((d: IDrawn): string => d.text)
-      .join("");
+    const drawn: IDrawn[] = new Array<IDrawn>(outlines.length + frame.figures.length);
+    let cursor: number = 0;
+    for (let i: number = 0; i < outlines.length; ++i) {
+      const outline: IOutline = outlines[i]!;
+      drawn[cursor++] = {
+        depth: outline.depth,
+        text: `<path d="${path(outline, pxPair)}" fill="${outline.colour}" stroke="${outline.colour}" stroke-width="1.5" stroke-linejoin="round"${outline.opacity < 1 ? ` opacity="${round(outline.opacity, 2)}"` : ""}/>`,
+      };
+    }
+    const figureTexts: string[] = figures(frame, px, scale);
+    for (let f: number = 0; f < figureTexts.length; ++f)
+      drawn[cursor++] = {
+        depth: frame.figures[f]?.["hips"]?.depth ?? 0,
+        text: figureTexts[f]!,
+      };
+    drawn.sort((a: IDrawn, b: IDrawn): number => a.depth - b.depth);
+    const out: string[] = new Array<string>(drawn.length);
+    for (let i: number = 0; i < drawn.length; ++i) out[i] = drawn[i]!.text;
+    return out.join("");
   }
 
   /** Every figure of a frame, each in its colour, farther capsules lighter. */
@@ -485,48 +496,44 @@ export namespace FigurePoster {
     px: (p: FigureProjection.IPoint) => [string, string],
     scale: number,
   ): string[] {
-    return frame.figures.map(
-      (figure: FigureProjection.IFigure, index: number): string => {
-        const colour: string = COLOUR.figures[index % COLOUR.figures.length]!;
-        const parts: string[] = FigureProjection.capsules(figure).map(
-          (capsule: FigureProjection.ICapsule): string => {
-            const [ax, ay]: [string, string] = px(capsule.a);
-            const [bx, by]: [string, string] = px(capsule.b);
-            const shape: string =
-              capsule.a === capsule.b
-                ? `<circle cx="${ax}" cy="${ay}" r="${round(capsule.radius * scale)}" fill="${colour}" stroke="none"/>`
-                : `<path d="M${ax} ${ay}L${bx} ${by}" stroke-width="${round(capsule.radius * 2 * scale)}"/>`;
-            return capsule.nearness >= 0.5
-              ? shape
-              : `<g opacity="${round(0.72 + 0.56 * capsule.nearness, 2)}">${shape}</g>`;
-          },
-        );
-        return `<g stroke="${colour}" stroke-linecap="round" fill="none">${parts.join("")}</g>`;
-      },
-    );
+    const out: string[] = new Array<string>(frame.figures.length);
+    for (let index: number = 0; index < frame.figures.length; ++index) {
+      const figure: FigureProjection.IFigure = frame.figures[index]!;
+      const colour: string = COLOUR.figures[index % COLOUR.figures.length]!;
+      const capsules: FigureProjection.ICapsule[] = FigureProjection.capsules(figure);
+      const parts: string[] = new Array<string>(capsules.length);
+      for (let i: number = 0; i < capsules.length; ++i) {
+        const capsule: FigureProjection.ICapsule = capsules[i]!;
+        const [ax, ay]: [string, string] = px(capsule.a);
+        const [bx, by]: [string, string] = px(capsule.b);
+        const shape: string =
+          capsule.a === capsule.b
+            ? `<circle cx="${ax}" cy="${ay}" r="${round(capsule.radius * scale)}" fill="${colour}" stroke="none"/>`
+            : `<path d="M${ax} ${ay}L${bx} ${by}" stroke-width="${round(capsule.radius * 2 * scale)}"/>`;
+        parts[i] = capsule.nearness >= 0.5
+          ? shape
+          : `<g opacity="${round(0.72 + 0.56 * capsule.nearness, 2)}">${shape}</g>`;
+      }
+      out[index] = `<g stroke="${colour}" stroke-linecap="round" fill="none">${parts.join("")}</g>`;
+    }
+    return out;
   }
 
   /** The paths of every figure's hands over a span. */
   function paths(
     span: FigureProjection.IFrame[],
-    px: (p: FigureProjection.IPoint) => [string, string],
+    pxPair: (p: FigureProjection.IPoint) => string,
   ): string {
     const out: string[] = [];
     const count: number = span[0]?.figures.length ?? 0;
     for (let f: number = 0; f < count; f++)
-      for (const bone of PATHS) {
-        const points: string[] = span
-          .map(
-            (
-              frame: FigureProjection.IFrame,
-            ): FigureProjection.IPoint | undefined => frame.figures[f]?.[bone],
-          )
-          .filter(
-            (
-              p: FigureProjection.IPoint | undefined,
-            ): p is FigureProjection.IPoint => p !== undefined,
-          )
-          .map((p: FigureProjection.IPoint): string => px(p).join(" "));
+      for (let b: number = 0; b < PATHS.length; ++b) {
+        const bone: string = PATHS[b]!;
+        const points: string[] = [];
+        for (let i: number = 0; i < span.length; ++i) {
+          const point: FigureProjection.IPoint | undefined = span[i]!.figures[f]?.[bone];
+          if (point !== undefined) points.push(pxPair(point));
+        }
         if (points.length > 1) out.push(`<path d="M${points.join("L")}"/>`);
       }
     return `<g stroke="${COLOUR.path}" stroke-width="1.4" fill="none" stroke-linejoin="round" opacity="0.75">${out.join("")}</g>`;
@@ -536,20 +543,25 @@ export namespace FigurePoster {
   function grid(
     frame: FigureProjection.IFrame,
     camera: FigureProjection.ICamera,
-    px: (p: FigureProjection.IPoint) => [string, string],
+    pxPair: (p: FigureProjection.IPoint) => string,
   ): string {
-    const xs: number[] = frame.hips.map(
-      (p: [number, number, number]): number => p[0],
-    );
-    const zs: number[] = frame.hips.map(
-      (p: [number, number, number]): number => p[2],
-    );
-    const x0: number = Math.floor(Math.min(...xs)) - 2;
-    const x1: number = Math.ceil(Math.max(...xs)) + 2;
-    const z0: number = Math.floor(Math.min(...zs)) - 2;
-    const z1: number = Math.ceil(Math.max(...zs)) + 2;
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    for (let i: number = 0; i < frame.hips.length; ++i) {
+      const hip = frame.hips[i]!;
+      if (hip[0] < minX) minX = hip[0];
+      if (hip[0] > maxX) maxX = hip[0];
+      if (hip[2] < minZ) minZ = hip[2];
+      if (hip[2] > maxZ) maxZ = hip[2];
+    }
+    const x0: number = Math.floor(minX) - 2;
+    const x1: number = Math.ceil(maxX) + 2;
+    const z0: number = Math.floor(minZ) - 2;
+    const z1: number = Math.ceil(maxZ) + 2;
     function at(x: number, z: number): string {
-      return px(FigureProjection.project([x, 0, z], camera)).join(" ");
+      return pxPair(FigureProjection.project([x, 0, z], camera));
     }
     const lines: string[] = [];
     for (let x: number = x0; x <= x1; x++)
