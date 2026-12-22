@@ -2,28 +2,36 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 
 /**
- * Bake the gloss of the nails into an image that multiplies the skin's roughness.
+ * Bake the gloss of the nails into two images over the skin's material.
  *
- * Bare skin is one. A nail's share of a texel is interpolated over its triangle
- * and turned into cover by the smoothstep from 0.24 to 0.88 of HumanGenProc's
- * `body.wgsl` (SamG-Coder/HumanGenProc@63a1591eea, MIT). Only green, the
- * roughness, is below one. Bytes are linear.
+ * One multiplies the roughness in green. The other multiplies the strength of the
+ * reflection in alpha, so that skin reflects by its oil and a nail in full. A
+ * nail's share of a texel is interpolated over its triangle and turned into
+ * cover by the smoothstep from 0.24 to 0.88 of HumanGenProc's `body.wgsl`
+ * (SamG-Coder/HumanGenProc@63a1591eea, MIT). The other channels are one. Bytes
+ * are linear.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param nail Share of nail per prepared vertex, 0 to 1.
  * @param ratio Roughness of a nail over that of the skin, 0 to 1.
- * @returns RGB bytes in row order.
+ * @param oil Strength of the skin's reflection over that of a nail, 0 to 1.
+ * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
+ *   row order.
  */
 export function bakeHumanNailGloss(
   unwrap: Pick<IHumanSkinUnwrap, "indices" | "size" | "sources" | "uvs">,
   owners: Int32Array,
   nail: Float32Array,
   ratio: number,
-): Uint8Array {
+  oil: number,
+): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
-  const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
+  const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
+  const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
+  const bare: number = Math.round(255 * oil);
   for (let i: number = 0; i < owners.length; ++i) {
+    strength[2 * i + 1] = bare;
     const t: number = owners[i]!;
     if (t < 0) continue;
     const a: number = indices[3 * t]!;
@@ -47,7 +55,8 @@ export function bakeHumanNailGloss(
     // The smoothstep clamps a texel of the gutter, outside the triangle.
     const cover: number =
       smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc);
-    pixels[3 * i + 1] = Math.round(255 * (1 + cover * (ratio - 1)));
+    roughness[3 * i + 1] = Math.round(255 * (1 + cover * (ratio - 1)));
+    strength[2 * i + 1] = Math.round(255 * (oil + cover * (1 - oil)));
   }
-  return pixels;
+  return { roughness, strength };
 }

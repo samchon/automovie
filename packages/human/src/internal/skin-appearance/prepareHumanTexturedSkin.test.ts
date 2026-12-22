@@ -177,9 +177,11 @@ function read(skin: IHumanTexturedSkin, binding: IAutoMovieMaterial["normalTextu
     if (bytes.toString("latin1", at + 4, at + 8) === "IDAT")
       parts.push(bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at)));
   const raw: Buffer = inflateSync(Buffer.concat(parts));
-  const pixels: Uint8Array = new Uint8Array(3 * width * height);
+  // Colour type 4 is grey with alpha, and the others here are RGB.
+  const stride: number = (bytes[25] === 4 ? 2 : 3) * width;
+  const pixels: Uint8Array = new Uint8Array(stride * height);
   for (let y: number = 0; y < height; ++y)
-    pixels.set(raw.subarray(y * (3 * width + 1) + 1, (y + 1) * (3 * width + 1)), 3 * width * y);
+    pixels.set(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), stride * y);
   return pixels;
 }
 
@@ -241,18 +243,24 @@ test("the film over the cornea shines as far as the limbus and the white is dull
 test("nails shine more than the skin, whatever the skin around them", (): void => {
   const skin: ISkin = fixture(true);
   const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(
-    { ...skin, owners: ["head", "finger.left.index.nail"] }, finish(), SIZE,
+    { ...skin, owners: ["head", "finger.left.index.nail"] }, finish({ oiliness: 0 }), SIZE,
   );
   const gloss: Uint8Array = read(drawn, material(drawn).metallicRoughnessTexture);
+  const strength: Uint8Array = read(drawn, material(drawn).specularIntensityTexture);
   const uvs: ArrayLike<number> = mesh(drawn).uvs!;
   drawn.sources.forEach((from: number, v: number): void => {
     const x: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v]! * SIZE));
     const y: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v + 1]! * SIZE));
     const factor: number = gloss[3 * (SIZE * y + x) + 1]! / 255;
+    const shine: number = material(drawn).specularIntensity! * strength[2 * (SIZE * y + x) + 1]! / 255;
     // The second shell is the nail. No triangle joins the two.
-    if (skin.coordinates[3 * from] === 1)
+    if (skin.coordinates[3 * from] === 1) {
       assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
-    else assert.equal(factor, 1);
+      assert.equal(shine, 1);
+    } else {
+      assert.equal(factor, 1);
+      assert.equal(shine, 0, "skin without oil reflects nothing");
+    }
   });
   // Skin without nails draws no such image.
   assert.equal(

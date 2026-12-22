@@ -82,7 +82,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     drawn = prepareHumanTexturedSkin(skin, AUTHOR, SIZE);
     assert.deepEqual(
       drawn.model.images!.map((image: IAutoMovieImage): string => image.id.split(".")[1]!).sort(),
-      ["film", "iris", "marks", "nail", "relief"],
+      ["film", "iris", "marks", "nail", "oil", "relief"],
     );
   }, 600_000);
 

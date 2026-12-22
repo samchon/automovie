@@ -51,7 +51,7 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * Pigment and regional tone stay vertex colours, so later colour layers still
  * read them there. Images carry only what is finer than a vertex: the relief of
  * pores and wrinkles as a normal map, marks as a multiplier over the tone, and
- * the gloss of nails and corneas as a multiplier over the roughness. Those of
+ * the gloss of nails and corneas as multipliers over the reflection. Those of
  * the skin are laid out by one unwrapping of the rest surface, where the face takes
  * the finer texel. They follow the skin through every pose and under every
  * light. An omitted finish draws no image and splits no vertex, and omitted
@@ -83,7 +83,7 @@ export function prepareHumanTexturedSkin(
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
 
   /**
-   * Carry one RGB image. Its id digests everything it was drawn from, so equal
+   * Carry one RGB or grey-alpha image. Its id digests everything it was drawn from, so equal
    * images share an id and no authored value or shape shows in a published file.
    */
   function carry(
@@ -98,7 +98,7 @@ export function prepareHumanTexturedSkin(
       data: AutoMovieGeometryPicture.encodeAutoMoviePng({
         width: edge,
         height: edge,
-        channels: 3,
+        channels: (pixels.length / (edge * edge)) as 2 | 3,
         pixels,
       }),
     });
@@ -191,7 +191,12 @@ interface IDrawn {
   readonly sources: Int32Array;
   readonly skin: Partial<Pick<
     IAutoMovieMaterial,
-    "baseColorTexture" | "metallicRoughnessTexture" | "normalScale" | "normalTexture"
+    | "baseColorTexture"
+    | "metallicRoughnessTexture"
+    | "normalScale"
+    | "normalTexture"
+    | "specularIntensity"
+    | "specularIntensityTexture"
   >>;
 }
 
@@ -352,6 +357,8 @@ function drawSkin(
     metallicRoughnessTexture?: IAutoMovieTextureReference;
     normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
+    specularIntensity?: number;
+    specularIntensityTexture?: IAutoMovieTextureReference;
   } = {};
 
   if (regions.nail.vertices.length > 0) {
@@ -360,8 +367,13 @@ function drawSkin(
       for (let i: number = 0; i < vertices.length; ++i)
         plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
     const ratio: number = HUMAN_GLOSS_ROUGHNESS.nail / roughness;
-    skin.metallicRoughnessTexture = carry(
-      "nail", bakeHumanNailGloss(unwrap, owners, plate, ratio), size, "linear", [String(ratio)],
+    const gloss: ReturnType<typeof bakeHumanNailGloss> =
+      bakeHumanNailGloss(unwrap, owners, plate, ratio, finish.oiliness);
+    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [String(ratio)]);
+    // The image can only lower the strength, so the material takes the nail's.
+    skin.specularIntensity = 1;
+    skin.specularIntensityTexture = carry(
+      "oil", gloss.strength, size, "linear", [String(finish.oiliness)],
     );
   }
 
