@@ -154,7 +154,9 @@ const DRIBBLE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
       recourse: [],
       back: "end",
       stages: [
-        { type: "goal", goal: DRIBBLE_HIGH, start: "ready", end: "strokeStart" },
+        { type: "goal", goal: DRIBBLE_HIGH, start: "ready" },
+        // Each bounce raises the hand again before it pushes the ball down.
+        { type: "goal", goal: DRIBBLE_HIGH, start: "strokeStart" },
         { type: "goal", goal: dribbleGoal("right", 0.25), start: "stroke" },
         { type: "goal", goal: DRIBBLE_HIGH, start: "strokeEnd", end: "relax" },
       ],
