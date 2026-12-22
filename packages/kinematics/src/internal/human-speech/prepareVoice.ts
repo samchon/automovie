@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometrySpeechOperations as Speech,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySpeechOperations as Speech } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieCompilerQueryContext as Context,
@@ -11,16 +8,6 @@ import type {
 
 import type { ISpokenLine } from "./ISpokenLine";
 import type { IVoice } from "./IVoice";
-
-/**
- * How far the jaw opens in a voice 10 dB louder, against conversation: the
- * opening displacement of 6.06 mm against 4.86 mm that Huber and Chandrasekaran
- * measured on speakers told to aim 10 dB above a comfortable loudness ("Effects
- * of increasing sound pressure level on lip and jaw movement parameters and
- * consistency in young adults", JSLHR 49, 2006, table 1). Every further 10 dB
- * is taken to widen it by the same factor.
- */
-const OPENING_PER_TEN_DECIBELS: number = 6.06 / 4.86;
 
 /** The visemes whose lips close or meet the teeth however little is articulated. */
 const CLOSED: ReadonlySet<AutoMovieViseme> = new Set(["PP", "FF"]);
@@ -40,7 +27,7 @@ export function prepareVoice(lines: readonly ISpokenLine[]): (second: number) =>
       .map((range) => ({ ...range, endFrame: Math.min(range.endFrame, last) }));
     const read: (frame: number) => IAutoMovieHumanVisemeWeights = Speech.prepareVisemes(ranges, fps);
     return {
-      articulation, effort: Math3.pow(OPENING_PER_TEN_DECIBELS, volume / 10),
+      articulation, effort: Speech.voiceEffort(volume),
       at: (second: number): IAutoMovieHumanVisemeWeights => read(opening + (second - start) * fps),
     };
   });
