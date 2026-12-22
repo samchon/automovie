@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 
-/** A butt and a shaft in two narrowing steps, lying on the floor along X. */
+/** A straight butt and a shaft that tapers to the tip, lying on the floor along X. */
 export function declareCue(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeCue.Dimension>,
   params: AutoMovieArchetypeCue.IParams,
@@ -19,13 +19,8 @@ export function declareCue(
   const mass = { dimension: "mass" } as const;
   const y = ({ operator: "*", left: butt, right: 0.5 } as const);
   const start = ({ operator: "*", left: length, right: -0.5 } as const);
-  const quarter = ({ operator: "*", left: length, right: 0.25 } as const);
   const half = ({ operator: "*", left: length, right: 0.5 } as const);
-  const back = ({ operator: "+", left: { operator: "*", left: butt, right: 3 / 8 }, right: { operator: "*", left: tip, right: 1 / 8 } } as const);
-  const front = ({ operator: "+", left: { operator: "*", left: butt, right: 1 / 8 }, right: { operator: "*", left: tip, right: 3 / 8 } } as const);
   const along = { x: 1, y: 0, z: 0 };
-  // The shaft screws into the butt's end; the butt's `+Y` runs along the cue.
-  const joint = { part: "butt", align: { y: "max" } } as const;
   return {
     type: "model",
     location: params.location,
@@ -44,25 +39,23 @@ export function declareCue(
         },
       },
       {
-        // Each half of the shaft takes the taper's radius at its middle.
-        id: "shaft-back",
+        id: "shaft",
         color: "#e8d8b8",
         shape: {
-          type: "strut",
-          radius: back,
-          from: joint,
-          to: { ...joint, offset: { y: quarter } },
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: 0, outer: y },
+            { y: half, outer: { operator: "*", left: tip, right: 0.5 } },
+          ],
         },
       },
+    ],
+    // The shaft screws into the butt's end; the butt's `+Y` runs along the cue.
+    connections: [
       {
-        id: "shaft-front",
-        color: "#e8d8b8",
-        shape: {
-          type: "strut",
-          radius: front,
-          from: { part: "shaft-back", align: { y: "max" } },
-          to: { ...joint, offset: { y: half } },
-        },
+        parent: { part: "butt", align: { y: "max" } },
+        child: { part: "shaft", align: { y: "min" } },
       },
     ],
     sites: [
@@ -84,8 +77,8 @@ export function declareCue(
         kind: "bar",
         symmetry: "round",
         at: {
-          part: "shaft-back",
-          align: { y: "max" },
+          part: "shaft",
+          align: { y: "center" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
@@ -97,7 +90,7 @@ export function declareCue(
         kind: "socket",
         direction: "along",
         at: {
-          part: "shaft-front",
+          part: "shaft",
           align: { y: "max" },
           axes: "model",
           facing: { out: along, along: { x: 0, y: 0, z: 1 } },

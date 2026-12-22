@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -22,13 +23,16 @@ const HEAD: readonly (readonly [along: number, out: number])[] = [
 ];
 
 /**
- * One match lying along `+Z`, its middle over `x` and its axis at the height
- * `y`: a square stick and a rounded head on the stick's `+Z` end.
+ * One match lying along `+Z`, its axis at the height `y` over its `place` on the
+ * floor: a square stick and a rounded head on the stick's `+Z` end.
  */
 export function declareMatch(
   stick: string,
   head: string,
-  x: Value,
+  place: Pick<
+    IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>,
+    "spread"
+  >,
   y: Value,
 ): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
@@ -66,13 +70,14 @@ export function declareMatch(
     ],
     connections: [
       {
-        parent: { part: null, offset: { x, y, z: joinZ } },
+        parent: { part: null, ...place, offset: { y, z: joinZ } },
         child: { part: stick, align: { z: "max" } },
       },
       {
         parent: {
           part: null,
-          offset: { x, y, z: joinZ },
+          ...place,
+          offset: { y, z: joinZ },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         child: { part: head, align: { y: "min" } },

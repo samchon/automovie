@@ -4,6 +4,9 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
+/** Authored distance of the bar's axis from the tyre's outward face, metres. */
+const TYRE_CLEARANCE: number = 0.045;
+
 /** A socket with a hexagonal recess on a cranked bar. */
 export function createWheelServiceWrench(
   { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
@@ -12,7 +15,7 @@ export function createWheelServiceWrench(
   const bore: number = size.fastenerRadius + size.socketClearance;
   // The bar stands clear of the tyre's outward face when both drives mate.
   const elbow: number =
-    size.width - size.pilotLength - size.fastenerStem - size.fastenerHead + 0.045;
+    size.width - size.pilotLength - size.fastenerStem - size.fastenerHead + TYRE_CLEARANCE;
   return declareWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
     family: "lugWrench",
     name: "socket wrench",

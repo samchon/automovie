@@ -21,7 +21,12 @@ export function createInfusionStandArchetype(
   const mass = { dimension: "mass" } as const;
   const { legs, castor, leg, outer, inner, base } = INFUSION_STAND;
   const hub = castor + leg / 2;
-  const reach = (INFUSION_STAND_BANDS.width.minimum - castor) / 2;
+  // Out to the castors' axles, whose outer sides span the base's width.
+  const reach = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: { dimension: "width" }, right: castor },
+  } as const;
   const rest = { operator: "-", left: mass, right: base } as const;
   return {
     type: "model", id: params.id ?? "mobilityAid", location: params.location,
@@ -36,7 +41,12 @@ export function createInfusionStandArchetype(
           model: {
             name: "infusion stand base",
             type: "model", id: "base", location: params.location,
-            draw: { family: "infusionStandBase", units: {} },
+            draw: {
+              family: "infusionStandBase",
+              units: { width: "m" },
+              seed,
+              bands: { width: INFUSION_STAND_BANDS.width },
+            },
             parts: [
               {
                 id: "leg",

@@ -22,6 +22,15 @@ const LENGTH = {
   unit: "m", source: "Positive rider contact and frame dimensions.",
 } as const;
 
+/** Authored gap between the frame and either tyre's tangent, metres. */
+const TYRE_CLEARANCE: number = 0.02;
+
+/** Authored thickness of the seat, metres. */
+const SEAT: number = 0.06;
+
+/** Authored thickness of a scooter's floorboard, metres. */
+const BOARD: number = 0.03;
+
 /** Declare the selected vehicle and its rider contacts. */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
@@ -71,11 +80,15 @@ export function createMotorcycleArchetype(
   const frontRadius = { operator: "*", left: 0.5, right: { dimension: "frontWheelDiameter" } } as const;
   const axle = { operator: "*", left: 0.5, right: wheelbase } as const;
   const rearAxle = { operator: "*", left: -0.5, right: wheelbase } as const;
+  const footrestHeight = { dimension: "footrestHeight" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const seatWidth = { dimension: "seatWidth" } as const;
+  const seatDepth = { dimension: "seatDepth" } as const;
   const rear = {
-    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: 0.02 },
+    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: TYRE_CLEARANCE },
   } as const;
   const frontLimit = {
-    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: 0.02 },
+    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: TYRE_CLEARANCE },
   } as const;
   const front = scooter
     ? { operator: "+", left: seatStation, right: 0.25 } as const
@@ -83,16 +96,19 @@ export function createMotorcycleArchetype(
   const boardDepth = {
     operator: "-", left: { operator: "-", left: frontLimit, right: front }, right: 0.04,
   } as const;
-  const under = scooter ? params.footrestHeight - 0.03 : {
+  // A scooter's body stands on its floorboard's underside. A motorcycle's hangs
+  // no lower than its pegs and no higher than its rear axle, so neither the pegs
+  // nor the swingarm leave it.
+  const under = scooter ? { operator: "-", left: footrestHeight, right: BOARD } as const : {
     operator: "min", left: rearRadius, right: {
-      operator: "-", left: params.footrestHeight, right: { operator: "*", left: 2, right: peg },
+      operator: "-", left: footrestHeight, right: { operator: "*", left: 2, right: peg },
     },
   } as const;
   const bodyHeight = { operator: "-", left: seatHeight, right: under } as const;
-  const handle = { operator: "+", left: seatHeight, right: params.forkRise } as const;
-  const reach = { operator: "-", left: axle, right: params.forkBack } as const;
+  const handle = { operator: "+", left: seatHeight, right: { dimension: "forkRise" } } as const;
+  const reach = { operator: "-", left: axle, right: { dimension: "forkBack" } } as const;
   const halfbar = { operator: "*", left: 0.5, right: { dimension: "width" } } as const;
-  const pegHeight = { operator: "-", left: params.footrestHeight, right: peg } as const;
+  const pegHeight = { operator: "-", left: footrestHeight, right: peg } as const;
   const pegStation = { operator: "+", left: seatStation, right: 0.05 } as const;
   const sides = [
     { side: "left", sign: 1, end: "max" },
@@ -149,7 +165,7 @@ export function createMotorcycleArchetype(
     },
     {
       id: "handlebar",
-      radius: 0.5 * params.gripDiameter,
+      radius: { operator: "*", left: 0.5, right: gripDiameter },
       from: {
         part: null,
         offset: { x: { operator: "*", left: -1, right: halfbar }, y: handle, z: reach },
@@ -178,14 +194,14 @@ export function createMotorcycleArchetype(
   const boxes: Box[] = [
     {
       id: "seat",
-      size: [params.seatWidth, 0.06, params.seatDepth],
+      size: [seatWidth, SEAT, seatDepth],
       on: { part: null, offset: { y: seatHeight, z: seatStation } },
       by: { y: "max" },
       color: "#22262b",
     },
     {
       id: "body",
-      size: [0.3, { operator: "-", left: bodyHeight, right: 0.06 }, { operator: "-", left: front, right: rear }],
+      size: [0.3, { operator: "-", left: bodyHeight, right: SEAT }, { operator: "-", left: front, right: rear }],
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
       color: "#a33a2c",
@@ -194,10 +210,10 @@ export function createMotorcycleArchetype(
       ? ([
           {
             id: "floorboard",
-            size: [0.4, 0.03, boardDepth],
+            size: [0.4, BOARD, boardDepth],
             on: {
               part: null,
-              offset: { y: params.footrestHeight, z: front },
+              offset: { y: footrestHeight, z: front },
             },
             by: { y: "max", z: "min" },
             color: "#55595f",
@@ -257,8 +273,8 @@ export function createMotorcycleArchetype(
         id: "seat",
         kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
-        depth: params.seatDepth,
-        width: params.seatWidth,
+        depth: seatDepth,
+        width: seatWidth,
         // A scooter is sat on with the legs ahead on its floorboard.
         astride: !scooter,
         footrests: scooter
@@ -288,7 +304,7 @@ export function createMotorcycleArchetype(
           ...UPRIGHT,
         },
         grip: "power" as const,
-        aperture: params.gripDiameter,
+        aperture: gripDiameter,
         length: 0.12,
       })),
       ...(scooter

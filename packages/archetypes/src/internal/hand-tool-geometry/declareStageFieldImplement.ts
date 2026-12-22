@@ -30,9 +30,19 @@ export function declareStageFieldImplement(props: {
     location: props.location,
     name: props.name,
     draw: props.draw,
-    parts: rods.map(({ radius, height, ...part }) => ({
+    parts: rods.map(({ radius, top, height, ...part }) => ({
       ...part,
-      shape: { type: "cylinder", radius, height },
+      shape:
+        top === undefined
+          ? { type: "cylinder", radius, height }
+          : {
+              type: "tube",
+              segments: 24,
+              stations: [
+                { y: 0, outer: radius },
+                { y: height, outer: top },
+              ],
+            },
     })),
     connections: rods.map(({ id }, index) => ({
       parent:
@@ -58,10 +68,12 @@ export function declareStageFieldImplement(props: {
         symmetry: "round",
         at: {
           part: held.id,
+          align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "two-hand",
-        aperture: { operator: "*", left: 2, right: held.radius },
+        // Midway along the rod, a tapering one is as thick as the mean of its ends.
+        aperture: { operator: "+", left: held.radius, right: held.top ?? held.radius },
         length: held.height,
       },
     ],

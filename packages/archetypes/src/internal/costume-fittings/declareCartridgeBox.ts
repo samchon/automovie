@@ -85,15 +85,36 @@ export function declareCartridgeBox(
       },
     ],
     sites: [
-      ...CARTRIDGE_BOX_PLACES.rows
-        .flatMap((z) => CARTRIDGE_BOX_PLACES.columns.map((x) => ({ x, z })))
+      ...CARTRIDGE_BOX_PLACES.tins
+        .flatMap(({ start, length: tin, rows }) =>
+          Array.from({ length: rows }, (_, row) => ({ start, tin, rows, row })),
+        )
+        .flatMap((row) => [
+          { ...row, x: -CARTRIDGE_BOX_PLACES.column },
+          { ...row, x: CARTRIDGE_BOX_PLACES.column },
+        ])
         .slice(0, slots)
         .map(
-          (offset, index) =>
+          ({ start, tin, rows, row, x }, index) =>
             ({
               id: `slot${index + 1}` as `slot${number}`,
               kind: "socket",
-              at: { part: "box", align: { y: "max" }, offset },
+              at: {
+                part: "box",
+                align: { y: "max" },
+                spread: {
+                  index: row,
+                  count: rows,
+                  course: {
+                    type: "line",
+                    along: "z",
+                    align: "min",
+                    length: tin,
+                    space: "around",
+                  },
+                },
+                offset: { x, z: start },
+              },
             }) as const,
         ),
       { id: "strap", kind: "hook", at: loops },

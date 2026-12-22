@@ -56,11 +56,9 @@ export function createVenetianBlindsArchetype(
   const fitting = mul<Dimension>(0.5, headHeight);
   // The slats, from the lowest up, share the run between the two rails evenly.
   const slats = Array.from({ length: params.slatCount }, (_, slat) => slat);
+  const run = sub(sub<Dimension>(drop, headHeight), bottomHeight);
   const gaps = params.slatCount + 1;
-  const pitch = mul<Dimension>(
-    1 / gaps,
-    sub(sub<Dimension>(drop, headHeight), bottomHeight),
-  );
+  const pitch = { operator: "/", left: run, right: gaps } as const;
   const barTop = add(
     sub<Dimension>({ dimension: "mountHeight" }, drop),
     bottomHeight,
@@ -162,7 +160,18 @@ export function createVenetianBlindsArchetype(
         (slat): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
-            offset: { y: add(barTop, mul(slat + 1, pitch)) },
+            spread: {
+              index: slat,
+              count: params.slatCount,
+              course: {
+                type: "line",
+                along: "y",
+                align: "min",
+                length: run,
+                space: "evenly",
+              },
+            },
+            offset: { y: barTop },
           },
           child: { part: `slat-${slat}` },
         }),

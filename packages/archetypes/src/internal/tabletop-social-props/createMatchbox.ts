@@ -106,7 +106,19 @@ export function createMatchbox(
     declareMatch(
       `match${i}`,
       `matchHead${i}`,
-      scaled((2 * i + 1) / matches - 1, trayInner),
+      {
+        spread: {
+          index: i,
+          count: matches,
+          course: {
+            type: "line",
+            along: "x",
+            align: "center",
+            length: scaled(2, trayInner),
+            space: "around",
+          },
+        },
+      },
       sum(trayFloor, scaled(0.5, headDiameter)),
     ),
   );

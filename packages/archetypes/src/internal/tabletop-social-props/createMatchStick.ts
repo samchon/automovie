@@ -21,7 +21,7 @@ export function createMatchStick(
   const stickWidth = { dimension: "stickWidth" } as const;
   const headLength = { dimension: "headLength" } as const;
   const headDiameter = { dimension: "headDiameter" } as const;
-  const match = declareMatch("stick", "head", 0, scaled(0.5, headDiameter));
+  const match = declareMatch("stick", "head", {}, scaled(0.5, headDiameter));
   const free = difference(stickLength, headLength);
   return {
     type: "model",

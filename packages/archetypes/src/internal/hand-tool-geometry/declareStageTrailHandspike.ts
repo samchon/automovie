@@ -9,7 +9,7 @@ import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
 
-/** A hickory lever, its two tapers drawn as rods of their mean diameters. */
+/** A hickory lever that widens over its conical foot and narrows to its upper end. */
 export function declareStageTrailHandspike(
   params: AutoMovieArchetypeStageTrailHandspike.IParams,
   draw: IAutoMovieModelDraw<LongImplementDrawDimension>,
@@ -23,7 +23,8 @@ export function declareStageTrailHandspike(
   const lever: IStageImplementRod = {
     id: "lever",
     color: "#b98d5b",
-    radius: (largest + upper) / 4,
+    radius: largest / 2,
+    top: upper / 2,
     height: { operator: "-", left: length, right: conical },
   };
   return declareStageFieldImplement({
@@ -35,7 +36,8 @@ export function declareStageTrailHandspike(
       {
         id: "foot",
         color: "#b98d5b",
-        radius: (lower + largest) / 4,
+        radius: lower / 2,
+        top: largest / 2,
         height: conical,
       },
       lever,
