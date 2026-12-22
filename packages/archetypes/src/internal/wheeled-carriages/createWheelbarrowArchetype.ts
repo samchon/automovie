@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/A
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareTrayWalls } from "../vehicle-structures/declareTrayWalls";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
@@ -11,6 +12,9 @@ import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
+/** Authored thickness of the tray's sheet, its rolled edge included, metres. */
+const SHEET: number = 0.005;
 
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(
@@ -42,22 +46,33 @@ function declareWheelbarrow(): ICartForm {
   const tray: number = 0.88;
   const prop = { operator: "-", left: d.handleHeight, right: 0.2 } as const;
   const steel = { color: "#8a8d91" };
+  const sheet = { color: "#4f7f5a" };
+  const walls = declareTrayWalls<AutoMovieArchetypeCart.Dimension>({
+    floor: "tray",
+    width: d.width,
+    depth: tray,
+    rise: 0.3 - SHEET,
+    wall: SHEET,
+    finish: sheet,
+  });
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
+      // The floor lies on the legs.
       id: "tray",
-      size: [d.width, 0.3, tray],
+      size: [d.width, SHEET, tray],
       on: placeCart(
         0,
-        { operator: "-", left: d.handleHeight, right: 0.05 },
+        prop,
         { operator: "+", left: { operator: "-", left: { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: d.wheelDiameter }, right: { operator: "/", left: tray, right: 2 } }, right: 0.2 },
       ),
-      color: "#4f7f5a",
-      density: 0.2,
+      by: { y: "min" },
+      ...sheet,
     },
   ]);
   return {
     parts: [
       ...parts,
+      ...walls.parts,
       ...declareBars<AutoMovieArchetypeCart.Dimension>([
         {
           id: "wheel",
@@ -97,7 +112,7 @@ function declareWheelbarrow(): ICartForm {
         }),
       ]),
     ],
-    connections,
+    connections: [...connections, ...walls.connections],
     sites: [
       ...CART_SIDES.map(({ side }) => ({
         id: `${side}Handle` as const,
@@ -115,9 +130,9 @@ function declareWheelbarrow(): ICartForm {
       {
         id: "load",
         kind: "surface",
-        at: { part: "tray", align: { y: "min" } },
-        width: d.width,
-        depth: tray,
+        at: { part: "tray", align: { y: "max" } },
+        width: { operator: "-", left: d.width, right: 2 * SHEET },
+        depth: tray - 2 * SHEET,
       },
     ],
   };

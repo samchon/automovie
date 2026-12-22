@@ -9,6 +9,7 @@ import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_UNITS } from "./PRAM_UNITS";
 import { PRAM_WHEEL } from "./PRAM_WHEEL";
 import { UPRIGHT } from "./UPRIGHT";
+import { declareTrayWalls } from "./declareTrayWalls";
 
 type Dim = AutoMovieArchetypePram.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
@@ -21,6 +22,21 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   unit: "m",
   source: "Authored pram bassinet or push-bar measurement in metres.",
 };
+
+/** Authored thickness of the bassinet's walls, metres. */
+const WALL: number = 0.02;
+
+/** The bassinet's two sides, left at +X. */
+const SIDES = [
+  { side: "Left", edge: "max", sign: 1 },
+  { side: "Right", edge: "min", sign: -1 },
+] as const;
+
+/** Its two ends, front at +Z. */
+const ENDS = [
+  { end: "front", edge: "max", sign: 1 },
+  { end: "back", edge: "min", sign: -1 },
+] as const;
 
 /** A bassinet on a four-wheeled chassis, pushed by a bar at its back. */
 export function createPramArchetype(
@@ -47,6 +63,18 @@ export function createPramArchetype(
     right: reach,
   };
   const gripRadius: Bind<number> = { operator: "*", left: 0.5, right: grip };
+  // The bassinet's outside, 3 cm inside each wheel's middle.
+  const across: Bind<number> = { operator: "-", left: width, right: 0.06 };
+  const rise: Bind<number> = { operator: "-", left: depth, right: floor };
+  const cloth = { color: "#3a4a6b" };
+  const walls = declareTrayWalls<Dim>({
+    floor: "bassinet",
+    width: across,
+    depth: bed,
+    rise,
+    wall: WALL,
+    finish: cloth,
+  });
   return {
     type: "model",
     location,
@@ -120,30 +148,54 @@ export function createPramArchetype(
         };
       }),
       {
+        // The floor, whose top is the bed.
         id: "bassinet",
-        shape: {
-          type: "box",
-          width: { operator: "-", left: width, right: 0.06 },
-          height: depth,
-          depth: bed,
-        },
-        color: "#3a4a6b",
+        shape: { type: "box", width: across, height: floor, depth: bed },
+        ...cloth,
       },
+      ...walls.parts,
+      ...ENDS.map(({ end }): Bind<IAutoMovieModelElement> => ({
+        id: `${end}Axle`,
+        shape: {
+          type: "strut",
+          radius: gripRadius,
+          from: { part: `${end}RightWheel` },
+          to: { part: `${end}LeftWheel` },
+        },
+        color: "#8a8d91",
+      })),
+      // A leg stands on each axle inside its wheel, under the corner of the bassinet.
+      ...ENDS.flatMap(({ end, edge, sign }) =>
+        SIDES.map(({ side, edge: outer, sign: outward }): Bind<IAutoMovieModelElement> => ({
+          id: `${end}${side}Leg`,
+          shape: {
+            type: "strut",
+            radius: gripRadius,
+            from: {
+              part: `${end}Axle`,
+              axes: "model",
+              offset: { x: { operator: "*", left: outward / 2, right: barLength } },
+            },
+            to: {
+              part: "bassinet",
+              align: { x: outer, y: "min", z: edge },
+              offset: { x: -outward * WALL, z: -sign * WALL },
+            },
+          },
+          color: "#8a8d91",
+        })),
+      ),
       ...(
         [
-          ["leftPushRod", "max", 1],
-          ["rightPushRod", "min", -1],
+          ["leftPushRod", "leftWall", "min", 1],
+          ["rightPushRod", "rightWall", "max", -1],
         ] as const
-      ).map(([rod, edge, side]): Bind<IAutoMovieModelElement> => ({
+      ).map(([rod, wall, inner, side]): Bind<IAutoMovieModelElement> => ({
         id: rod,
         shape: {
           type: "strut",
           radius: gripRadius,
-          from: {
-            part: "bassinet",
-            align: { x: edge, y: "max", z: "min" },
-            offset: { x: -side * 0.02 },
-          },
+          from: { part: wall, align: { x: inner, y: "max", z: "min" } },
           to: {
             part: null,
             offset: {
@@ -176,6 +228,7 @@ export function createPramArchetype(
         },
         child: { part: "bassinet", align: { y: "min" } },
       },
+      ...walls.connections,
     ],
     sites: [
       {
@@ -190,13 +243,9 @@ export function createPramArchetype(
       {
         id: "bassinet",
         kind: "surface",
-        at: {
-          part: "bassinet",
-          align: { y: "min" },
-          offset: { y: floor },
-        },
-        width: barLength,
-        depth: { operator: "-", left: bed, right: 0.04 },
+        at: { part: "bassinet", align: { y: "max" } },
+        width: { operator: "-", left: across, right: 2 * WALL },
+        depth: { operator: "-", left: bed, right: 2 * WALL },
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

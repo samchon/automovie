@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/la
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareTrayWalls } from "../vehicle-structures/declareTrayWalls";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
@@ -15,6 +16,9 @@ import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
+/** Authored thickness of the basket's wire panels, metres. */
+const WIRE: number = 0.006;
 
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
@@ -49,14 +53,23 @@ function declareTrolley(): ICartForm {
   const back = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: 0.15 } as const;
   const bar = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: grip } as const;
   const steel = { color: "#8a8d91" };
+  // Authored: open wire mesh fills a fifth of its panel.
+  const mesh = { color: "#b9bcc0", density: 0.2 };
+  const walls = declareTrayWalls<AutoMovieArchetypeCart.Dimension>({
+    floor: "basket",
+    width: d.width,
+    depth: run,
+    rise: { operator: "-", left: depth, right: WIRE },
+    wall: WIRE,
+    finish: mesh,
+  });
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "basket",
-      size: [d.width, depth, run],
+      size: [d.width, WIRE, run],
       on: placeCart(0, floor, back),
       by: { y: "min", z: "min" },
-      color: "#b9bcc0",
-      density: 0.1,
+      ...mesh,
     },
     {
       id: "chassis",
@@ -69,6 +82,7 @@ function declareTrolley(): ICartForm {
   return {
     parts: [
       ...parts,
+      ...walls.parts,
       ...declareBars<AutoMovieArchetypeCart.Dimension>([
         ...(["front", "rear"] as const).flatMap((end) =>
           CART_SIDES.map(({ side, sign }): Bind<IBarRow> => {
@@ -123,7 +137,7 @@ function declareTrolley(): ICartForm {
             {
               id: `arm-${side}`,
               radius: grip,
-              from: edge("basket", "max", "min", 0),
+              from: edge(`${side}Wall`, "max", "min", 0),
               to: {
                 part: "handle",
                 align: { x: sign > 0 ? "max" : "min" },
@@ -143,7 +157,7 @@ function declareTrolley(): ICartForm {
         },
       ]),
     ],
-    connections,
+    connections: [...connections, ...walls.connections],
     sites: [
       {
         id: "handle",
@@ -170,9 +184,9 @@ function declareTrolley(): ICartForm {
       {
         id: "load",
         kind: "surface",
-        at: { part: "basket", align: { y: "min" } },
-        width: d.width,
-        depth: run,
+        at: { part: "basket", align: { y: "max" } },
+        width: { operator: "-", left: d.width, right: 2 * WIRE },
+        depth: { operator: "-", left: run, right: 2 * WIRE },
       },
     ],
   };

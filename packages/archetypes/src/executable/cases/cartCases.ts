@@ -50,8 +50,20 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the tray is as wide as the barrow",
-        read: { type: "size", site: "load", of: "width" },
+        read: { type: "extent", along: "x", parts: ["tray"] },
         equals: 0.59,
+        within: 1e-9,
+      },
+      {
+        name: "a load lies between the tray's walls",
+        read: { type: "size", site: "load", of: "width" },
+        equals: 0.58,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 30 cm deep outside",
+        read: { type: "extent", along: "y", parts: ["tray", "leftWall", "frontWall"] },
+        equals: 0.3,
         within: 1e-9,
       },
     ],
