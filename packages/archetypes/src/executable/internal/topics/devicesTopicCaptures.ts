@@ -8,7 +8,11 @@ import { AutoMovieArchetypeMicrophone } from "../../../models/music/AutoMovieArc
 import { CLICK_PEN_INPUTS } from "../../cases/internal/CLICK_PEN_INPUTS";
 import { KEYBOARD_INPUTS } from "../../cases/internal/KEYBOARD_INPUTS";
 import { MICROPHONE_INPUTS } from "../../cases/internal/MICROPHONE_INPUTS";
+import { computerMouseCases } from "../../cases/computerMouseCases";
+import { deskMonitorCases } from "../../cases/deskMonitorCases";
+import { gamepadCases } from "../../cases/gamepadCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
+import { atTravelEnd } from "../capture-subjects/atTravelEnd";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "../capture-subjects/createStillArchetypeCaptureSubject";
 
@@ -65,6 +69,31 @@ export const devicesTopicCaptures: Readonly<
         }),
       },
     }),
+  "computer-mouse": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const mouse = computerMouseCases["computerMouse-mouse"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      mouse,
+      mousepad: computerMouseCases["computerMouse-mousepad"]!.create(),
+      pressed: atTravelEnd(mouse, "leftButton"),
+    });
+  },
+  "desk-monitor": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const single = deskMonitorCases["deskMonitor-single"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      single,
+      dualStand: deskMonitorCases["deskMonitor-dual"]!.create(),
+      raised: atTravelEnd(single, "height"),
+      tipped: atTravelEnd(single, "tilt", "reverse"),
+    });
+  },
+  gamepad: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const pad = gamepadCases["gamepad-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      pad,
+      stickPushed: atTravelEnd(pad, "leftStickPitch"),
+      triggerPulled: atTravelEnd(pad, "rightTrigger"),
+    });
+  },
   phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       released: AutoMovieArchetypePhone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 49, column: 17 }, model: "iphone16" }, 1),
