@@ -154,7 +154,8 @@ export function planPursuit(props: {
       const ahead: number = stretches[stretchAt(Math.min(k, total))]!.leading === side ? k + 1 : k;
       const arrived: boolean = ahead >= total * WHOLE;
       const passes: number = when(arrived ? total : ahead);
-      const goal: number = props.facing?.(passes) ?? headings[stretchAt(arrived ? total : ahead)]!;
+      const along: number = headings[stretchAt(arrived ? total : ahead)]!;
+      const goal: number = props.facing?.(passes) ?? along;
       const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
       const rest: number = Math3.shortestDegrees(goal - turned[other]);
       const reach: number = (gait.turn ?? 1) * resolveTurnLimit(rest);
