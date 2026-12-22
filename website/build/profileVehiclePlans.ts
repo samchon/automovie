@@ -57,6 +57,12 @@ function pointSite(id: string, point: IAutoMovieVector3): IAutoMovieAffordance {
   return site(id, "surface", point);
 }
 
+/**
+ * The last film second of each carrier's course: past the 2.25 s of sitting
+ * down and the longest ride's 2.75 s after it.
+ */
+const CARRIER_END: number = 8;
+
 /** Build a supplied-model carrier that translates along +Z at 80 mm/s from `offset` seconds. */
 function movingRig(
   id: string,
@@ -123,6 +129,7 @@ function movingRig(
       frame: pose(0, 0, -0.08 * offset),
       velocity: { x: 0, y: 0, z: 0.08 },
     },
+    end: CARRIER_END,
   };
   const performer: IAutoMovieMotionPerformance.IPerformer = {
     id,
