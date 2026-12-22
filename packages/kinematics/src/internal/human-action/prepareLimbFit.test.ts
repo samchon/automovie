@@ -440,8 +440,15 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
   lands(result.value.footfalls, [0.9, 1.4, 1.9]);
   const end = result.value.at(1.9, false);
   assert.ok(nclose(end.route!.root.position.z, 0.6, 1e-12));
-  for (const second of [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9])
-    assert.deepEqual(result.value.at(second, false).limbs.map(({ limb }) => limb), ["leftLeg", "rightLeg"]);
+  // The walk fits its legs up to its end. The pose that it leaves there is fitted already.
+  const legs = (second: number, left: boolean): string[] => result.value.at(second, left).limbs.map(({ limb }) => limb);
+  for (const second of [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9]) assert.deepEqual(legs(second, second === 1.9), ["leftLeg", "rightLeg"]);
+  assert.deepEqual(legs(1.9, false), []);
+  const last = result.value.at(1.9, true);
+  for (const joint of end.motion!.pose.joints) {
+    const before = last.motion!.pose.joints.find(({ bone }) => bone === joint.bone)!;
+    for (const axis of ["flexion", "abduction", "twist"] as const) assert.ok(nclose(joint[axis] ?? 0, before[axis] ?? 0, 1e-9));
+  }
   assert.deepEqual(result.value.at(1.9, false), end);
   const contacts = result.value.contacts;
   bears(contacts, [["leftFoot", 0.4, 0.5], ["leftFoot", 0.9, 1.5], ["rightFoot", 0.4, 1], ["rightFoot", 1.4, 1.9]]);
