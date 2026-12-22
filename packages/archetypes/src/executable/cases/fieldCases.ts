@@ -304,14 +304,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, location: { file: "src/executable/cases/fieldCases.ts", line: 304, column: 93 },  event: "shot" }, 1),
     promises: [
       {
-        name: "the circle stands its line above the floor",
+        name: "the thrower stands on the circle's top, its line above the floor",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "circle" },
           along: "y",
         },
-        least: 0,
+        equals: SPORT_INPUTS.throwingCircle.lineHeight,
+        within: 1e-9,
       },
       {
         name: "the circle's width is its inside diameter",
@@ -331,14 +332,25 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, location: { file: "src/executable/cases/fieldCases.ts", line: 331, column: 93 },  event: "javelin" }, 1),
     promises: [
       {
-        name: "the javelin runway ends at the origin on the arc's middle",
+        name: "the javelin runway ends over the origin on the arc's middle",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "arc" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the arc lies on the runway's top",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "arc" },
           along: "y",
         },
-        equals: 0,
+        equals: SPORT_INPUTS.throwingCircle.lineHeight,
         within: 1e-9,
       },
       {

@@ -484,6 +484,83 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-kendo-armour-do": {
+    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 488, column: 19 }, ...SPORT_INPUTS.do, kind: "do" }, 2),
+    promises: [
+      {
+        name: "the breastplate is its width across",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the breastplate's face stands its depth before the wearer",
+        read: {
+          type: "distance",
+          from: { site: "wear" },
+          to: { parts: ["plate"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "depth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the two struck sides stand four fifths of the width apart",
+        read: {
+          type: "distance",
+          from: { site: "migiDo" },
+          to: { site: "hidariDo" },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "width" }, times: 0.8 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "sport-kendo-armour-kote": {
+    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 521, column: 19 }, ...SPORT_INPUTS.kote, kind: "kote" }, 2),
+    promises: [
+      {
+        name: "the kote runs its height from the cuff's end to the fingers",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the struck wrist lies on the cuff",
+        read: {
+          type: "distance",
+          from: { site: "kote" },
+          to: { parts: ["cuff"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.25 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "sport-kendo-armour-tare": {
+    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 545, column: 19 }, ...SPORT_INPUTS.tare, kind: "tare" }, 2),
+    promises: [
+      {
+        name: "the belt is the tare's width across",
+        read: { type: "extent", parts: ["belt"], along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the middle flap hangs its height from the belt's middle",
+        read: {
+          type: "distance",
+          from: { parts: ["middleFlap"], align: { y: "min" } },
+          to: { parts: ["belt"] },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+    ],
+  },
   "sport-ice-hockey-stick": {
     create: () => AutoMovieArchetypeIceHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 419, column: 19 },  ...SPORT_INPUTS.iceHockey,  }, 3),
     promises: [

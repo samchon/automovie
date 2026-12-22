@@ -106,15 +106,15 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the feet run back from the bar, away from the runner, no more than World Athletics' 0.70 m (Technical Rule 22.3)",
+        name: "the feet reach from the bar toward the runner, no more than World Athletics' 0.70 m (Technical Rules 22.1 and 22.3)",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["leftFoot", "rightFoot"], align: { z: "max" } },
+          to: { parts: ["leftFoot", "rightFoot"], align: { z: "min" } },
           along: "z",
         },
-        least: 0.3,
-        most: 0.7,
+        least: -0.7,
+        most: -0.3,
         within: 1e-9,
       },
       {

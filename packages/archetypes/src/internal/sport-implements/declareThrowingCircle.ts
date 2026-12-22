@@ -54,7 +54,13 @@ export function declareThrowingCircle(
         },
       ],
       sites: [
-        { id: "arc", kind: "surface", at: { part: null }, width, depth: radius },
+        {
+          id: "arc",
+          kind: "surface",
+          at: { part: "runway", align: { y: "max", z: "max" } },
+          width,
+          depth: radius,
+        },
       ],
       physics,
     };
@@ -85,7 +91,7 @@ export function declareThrowingCircle(
       {
         id: "circle",
         kind: "surface",
-        at: { part: null },
+        at: { part: "circle", align: { y: "max" } },
         width: diameter,
         depth: diameter,
       },

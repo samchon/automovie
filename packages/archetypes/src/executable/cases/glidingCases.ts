@@ -135,7 +135,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 135, column: 19 },  ...SPORT_INPUTS.surfboard }, 1),
     promises: [
       {
-        name: "the board lies on its rail with its deck up",
+        name: "the board lies flat on the ground",
         read: {
           type: "distance",
           from: { at: {} },
@@ -146,7 +146,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the board spans its length and width",
+        name: "the board spans its length",
         read: { type: "extent", along: "z" },
         equals: { read: { type: "dimension", id: "length" } },
         within: 1e-9,

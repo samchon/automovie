@@ -8,8 +8,12 @@ import type {
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 
 /**
- * Two feet that run back from the uprights on them, and the light top bar across
- * the uprights.
+ * Two feet that reach toward the runner from the uprights on them, and the light
+ * top bar across the uprights.
+ *
+ * @reference World Athletics Competition and Technical Rules, 2020 edition,
+ * https://athletics.lv/file/download/61151, Technical Rule 22.1: the feet stand
+ * on the side of the athlete's approach.
  */
 export function declareHurdle(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHurdle.Dimension>,
@@ -52,7 +56,7 @@ export function declareHurdle(
           shape: {
             type: "strut",
             radius: post / 2,
-            from: { part: `${name}Foot`, align: { y: "max", z: "min" } },
+            from: { part: `${name}Foot`, align: { y: "max", z: "max" } },
             to: { part: "bar", align: { y: "min" }, offset: { x } },
           },
         },
@@ -73,7 +77,7 @@ export function declareHurdle(
       ...sides.map(
         ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeHurdle.Dimension> => ({
           parent: { part: null, offset: { x } },
-          child: { part: `${name}Foot`, align: { y: "min", z: "min" } },
+          child: { part: `${name}Foot`, align: { y: "min", z: "max" } },
         }),
       ),
       {

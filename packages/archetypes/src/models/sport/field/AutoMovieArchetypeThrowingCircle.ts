@@ -37,6 +37,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
+    /** How far the circle's or the runway's top stands above the floor, metres. */
     lineHeight: number;
     /** The event the place serves. */
     event: Event;
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * The throw goes along `+Z`. A circle stands on the floor centred on the
    * origin; `circle` is its top, `+Y` up, its width and depth the inside
    * diameter. A javelin runway ends at the origin, where the middle of its arc
-   * crosses the runway's axis; `arc` is that point on the floor, `+Y` up, its
+   * crosses the runway's axis; `arc` is that point on its top, `+Y` up, its
    * width the runway's and its depth the arc's radius, whose centre lies that
    * far back along `-Z`.
    *
