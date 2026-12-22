@@ -1,12 +1,9 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieMotionHumanWalkParams,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -89,22 +86,6 @@ export namespace AutoMovieMotionHumanCarrier {
         target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
       },
     }));
-  }
-
-  /** Preserve both docking surfaces until the compiler can admit their corner trajectories. */
-  export function supportTransfer(
-    value: IAutoMovieMotionHumanSupportTransfer,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return {
-      success: false, value: null,
-      errors: [{
-        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
-        act: "supportTransfer", axis: "docking", path: "supportTransfer.docking",
-        value, feasible: null, expected: "Two level surfaces maintaining the requested docking relation",
-        reason: "Foot destinations alone cannot establish deck level or corner drift through trailing touchdown.",
-        fix: "Supply compiler support for the measured docking interval before scheduling this transfer.",
-      }],
-    };
   }
 
   /** The destination of the walker and carrier, with independent stepping and resistance inputs. */

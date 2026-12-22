@@ -250,7 +250,6 @@ export namespace MotionInventory {
       getIn: "getIn",
     },
     AutoMovieMotionHumanCarrier: {
-      supportTransfer: "carrierSupportTransfer",
       approachCart: "approachCart",
       pushCart: "pushCart",
       push: "push",

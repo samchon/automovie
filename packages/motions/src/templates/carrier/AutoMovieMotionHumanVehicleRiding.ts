@@ -1,13 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRide,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -16,7 +14,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
   type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-  type Refusal = IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 
   /** Two successive swings between a stopped bicycle and the ground. */
   export type IBikeTransfer = IAutoMovieMotionHumanBikeTransfer & {
@@ -45,12 +42,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     { mode: "dismount"; stance: IAutoMovieMotionHumanBikeTransfer.ILine } );
 
   /** Keep both grounded soles on the prescribed side of the race line. */
-  export function bikeTransfer(props: IBikeTransfer): Play;
-  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer): Refusal;
-  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer | IBikeTransfer): Play | Refusal {
-    if (!("seconds" in props))
-      return unavailable("bikeTransfer", "line", props,
-        "Testing the race line requires both pedal sites, a saddle, foot timing and sole lift.");
+  export function bikeTransfer(props: IBikeTransfer): Play {
     const site = (name: string): IAutoMovieMotionFrameTargetSite =>
       ({ type: "site", entity: props.on, site: name });
     return carried("bikeTransfer", Base.ride<string>({
@@ -338,24 +330,13 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     posture: "seat" | "astride";
     share: number;
     feet?: Record<AutoMovieHumanSide, string>;
-    rising?: never;
-    equestrian?: never;
-    placeFeet?: never;
   } & (
     | { hands: Partial<Record<AutoMovieHumanSide, string>>; approach: number }
     | { hands?: never; approach?: never }
   );
 
   /** Keep the rider on a root or seat and follow named grips and footrests. */
-  export function rideSeated(p: ISeated): Play;
-  export function rideSeated(p: IAutoMovieMotionHumanRide.IParams): Refusal;
-  export function rideSeated(p: ISeated | IAutoMovieMotionHumanRide.IParams): Play | Refusal {
-    if (p.rising !== undefined || p.equestrian !== undefined)
-      return unavailable("rideSeated", p.rising === undefined ? "equestrian" : "rising", p,
-        "A seat transform alone cannot express stride posting or jump posture cues.");
-    if (!("posture" in p))
-      return unavailable("rideSeated", "posture", p,
-        "The ride needs an explicit posture, lean share, paired rests and timing for named grips.");
+  export function rideSeated(p: ISeated): Play {
     const site = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: p.on, site: id });
     const ride = Base.ride({
       site: p.seat === undefined ? { type: "root", entity: p.on } : site(p.seat),
@@ -393,18 +374,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
         timing: { phases }, operands: { carrier: base },
         ...(parts.length ? { groups: { contacts: parts } } : {}),
       },
-    };
-  }
-
-  function unavailable(act: string, axis: string, value: unknown, reason: string): Refusal {
-    return {
-      success: false, value: null,
-      errors: [{
-        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
-        act, axis, path: act + "." + axis, value, feasible: null, reason,
-        expected: "A supported carrier contact and motion declaration",
-        fix: "Keep the requested carrier and supply the missing motion law or authored inputs.",
-      }],
     };
   }
 }

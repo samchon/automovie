@@ -345,25 +345,8 @@ export namespace AutoMovieMotionHumanCannon {
     lanyard: IPullLanyard;
   }
 
-  const CREW_ROLES: readonly CrewRole[] = ["n1", "n2", "n3", "gunner", "n4"];
-
-  function assertDistinctCrew(chains: IDrillChains): void {
-    const seen = new Set<string>();
-    for (const role of CREW_ROLES) {
-      const subject: string = chains[role].subject;
-      if (seen.has(subject))
-        throw new Error(`one performer takes two cannon crew stations: ${subject}`);
-      seen.add(subject);
-    }
-  }
-
-  /**
-   * Join the five stations after their prefixes.
-   *
-   * @throws {Error} When one performer takes two stations.
-   */
+  /** Join the five stations after their prefixes, one performer to a station. */
   export function crew(p: ICrew & { duty: "sponge" | "ram" }): readonly AutoMovieMotionHumanChainCore[] {
-    assertDistinctCrew(p.chains);
     const { chains, location } = p;
     return AutoMovieMotionHumanChain.together([
       { chain: chains.n1, playing: { id: p.duty, location, ...({ sponge, ram })[p.duty](p.bore) } },
@@ -381,13 +364,8 @@ export namespace AutoMovieMotionHumanCannon {
     anchorPrefix?: string;
   }
 
-  /**
-   * Each station waits for the preceding duty to finish. A command can pin the pull.
-   *
-   * @throws {Error} When one performer takes two stations.
-   */
+  /** Each station waits for the preceding duty to finish. A command can pin the pull. */
   export function composeDrill(p: IDrillComposition): readonly AutoMovieMotionHumanChainCore[] {
-    assertDistinctCrew(p.chains);
     const { chains, location, anchorPrefix = "" } = p;
     function play(chain: AutoMovieMotionHumanChainCore, act: Play, id: string): AutoMovieMotionHumanChainCore {
       return chain.play({ ...act, location, id: anchorPrefix + id });
