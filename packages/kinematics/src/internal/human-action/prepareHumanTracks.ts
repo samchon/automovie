@@ -282,8 +282,10 @@ export function prepareHumanTracks(
             ? prepareLongRoll(action, part, rig, placement, entered)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
-          : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times)
-          : part.type === "immersed" ? prepareImmersedTrack(action, part, rig, placement, times)
+          : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times,
+            opening === action ? undefined : entered)
+          : part.type === "immersed" ? prepareImmersedTrack(action, part, rig, placement, times,
+            opening === action ? undefined : entered)
           : part.type === "brace" ? prepareBrace(action, part, rig, placement, entered, fixed)
           : part.type === "crawl" || part.type === "crawlDown" ? prepareCrawl(action, part, rig, placement, entered, times)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
