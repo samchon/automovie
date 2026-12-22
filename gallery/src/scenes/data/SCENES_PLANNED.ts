@@ -1329,7 +1329,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      person("fox", "m1", 1.5, 0.6, 0, [
+      // Facing the helper, so that he sits up toward her hand.
+      person("fox", "m1", 1.5, 0.6, 180, [
         act("lieDown", { kind: "supine", lead: "right", side: "right", kneel: 0.6, stage: 0.6, hold: 0.5, from: "standing" }),
       ]),
       // The helper's right ribs meet the walker's left, the second helper's
