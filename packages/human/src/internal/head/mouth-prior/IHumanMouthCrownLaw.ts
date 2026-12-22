@@ -1,47 +1,39 @@
 /**
- * One tooth kind's crown, as sections read at shares of its height, each a
- * share of the crown's width or depth.
+ * One tooth kind's crown as closed sketches square to its axis, each in shares
+ * of the crown's width and depth.
  */
 export interface IHumanMouthCrownLaw {
   /**
-   * Height shares of the crown's visible top (`visible`), from where it
-   * leaves the gum (0) toward the edge (1), increasing, strictly between
-   * them.
-   */
-  readonly shares: readonly number[];
-
-  /**
-   * The visible top's share of the crown's height, from the edge: the row at
-   * share `s` stands `1 - visible * (1 - s)` of the height above the neck
-   * (`humanToothCrownLawRows`).
-   */
-  readonly visible: number;
-
-  /**
-   * Mesiodistal width at each share, a share of the crown's width. Read only
-   * above `contact`; below it the crown narrows on a straight line from its
-   * whole width to its cervical width (`humanToothCrownSections`).
-   */
-  readonly width: readonly number[];
-
-  /**
    * Height share of the proximal contacts, where the crown is widest
-   * mesiodistally, strictly between the neck and the last share.
+   * mesiodistally. One sketch lies there.
    */
   readonly contact: number;
-
-  /** Labial or buccal reach from the axis, a share of the crown's depth. */
-  readonly labial: readonly number[];
-
-  /** Lingual reach from the axis, a share of the crown's depth. */
-  readonly lingual: readonly number[];
-
-  /** Conic shoulder of every quarter of a section, `sqrt(2) - 1` an ellipse. */
-  readonly shoulder: number;
 
   /**
    * Labial run of the axis toward the edge per millimetre of height: the
    * crown's inclination, 0 upright.
    */
   readonly lean: number;
+
+  /** Sketches from the neck, at 0, toward the edge or cusps, at 1. */
+  readonly sketches: readonly IHumanMouthCrownLaw.ISketch[];
+}
+
+export namespace IHumanMouthCrownLaw {
+  export interface ISketch {
+    /** Height share, in `[0, 1)`. */
+    readonly at: number;
+
+    /**
+     * The sketch's distal half: its labial middle, labial corner, side, lingual
+     * corner and lingual middle. The mesial half reflects it.
+     *
+     * Each point is a share of half the width there and a share of the depth,
+     * positive toward the lip or cheek. A lingual middle nearer the axis than
+     * the lingual corners makes the lingual face hollow.
+     */
+    readonly outline: readonly [IPoint, IPoint, IPoint, IPoint, IPoint];
+  }
+
+  export type IPoint = readonly [side: number, front: number];
 }

@@ -10,10 +10,7 @@ import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
 import { HUMAN_LID_OUTER } from "../../eye-rig/HUMAN_LID_OUTER";
 import { HUMAN_FACE_UNITS_HM08 } from "../../face-units/HUMAN_FACE_UNITS_HM08";
 import { HUMAN_MOUTH_ARCH_BETA } from "../../head/mouth-arch/HUMAN_MOUTH_ARCH_BETA";
-import { HUMAN_CROWN_SAMPLES } from "../../head/mouth-construction/HUMAN_CROWN_SAMPLES";
-import { HUMAN_MOUTH_ROUNDED_END } from "../../head/mouth-construction/HUMAN_MOUTH_ROUNDED_END";
 import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
-import { HUMAN_MOUTH_PRIOR_CAVITY } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
@@ -25,7 +22,7 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../head/mouth-prior/HUMAN_MOUTH_PRI
 import { HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT";
 import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
 import { HUMAN_MOUTH_PRIOR_OVERJET } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_OVERJET";
-import { HUMAN_MOUTH_PRIOR_SAC } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
+import { HUMAN_MOUTH_PRIOR_PALATE_INDEX } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_PALATE_INDEX";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import { HUMAN_MOUTH_CLOSED } from "../../head/mouth/HUMAN_MOUTH_CLOSED";
@@ -70,11 +67,9 @@ export function prepareHumanSkinTableDigests(): (
           eyes: true,
         }),
         ...[
-          HUMAN_CROWN_SAMPLES,
           HUMAN_MOUTH_ARCH_BETA,
           HUMAN_MOUTH_PITCH,
           HUMAN_MOUTH_PRIOR_ARCH_POWER,
-          HUMAN_MOUTH_PRIOR_CAVITY,
           HUMAN_MOUTH_PRIOR_CROWN,
           HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE,
           HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE,
@@ -85,7 +80,7 @@ export function prepareHumanSkinTableDigests(): (
           HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT,
           HUMAN_MOUTH_PRIOR_OVERBITE,
           HUMAN_MOUTH_PRIOR_OVERJET,
-          HUMAN_MOUTH_PRIOR_SAC,
+          HUMAN_MOUTH_PRIOR_PALATE_INDEX,
           HUMAN_MOUTH_PRIOR_UPPER,
         ].map(digestSkinArgument),
       ]);
@@ -117,7 +112,6 @@ export function prepareHumanSkinTableDigests(): (
       HUMAN_TONGUE_METAHUMAN,
       // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
       HUMAN_MOUTH_PRIOR_TONGUE,
-      HUMAN_MOUTH_ROUNDED_END,
       // A face without a realized cut binds against the sampled mouth line.
       HUMAN_MOUTH_SAMPLES,
       // Speech limits lip compression even when the mesh has no oral lining.

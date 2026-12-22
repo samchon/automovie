@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
-import { HUMAN_MOUTH_PRIOR_SAC } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
+import { HUMAN_MOUTH_PRIOR_UPPER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
@@ -30,7 +30,7 @@ describe("digestHumanSkinSpec", (): void => {
     const construction: readonly string[] = digestHumanSkinTables("construction");
     // An already-warm all-features rig must not hide construction inputs.
     for (const digest of realized) assert.ok(construction.includes(digest));
-    for (const source of [HUMAN_MOUTH_PRIOR_SAC, HUMAN_MOUTH_PRIOR_CROWN]) {
+    for (const source of [HUMAN_MOUTH_PRIOR_UPPER,HUMAN_MOUTH_PRIOR_CROWN]) {
       const digest: string = digestSkinArgument(source);
       assert.ok(construction.includes(digest));
       assert.ok(!realized.includes(digest));

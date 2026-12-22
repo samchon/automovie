@@ -2,8 +2,7 @@
  * The jaw's centre of rotation as it opens, in the midsagittal frame of the
  * eye's globe centre and the stomion: from the stomion, `[0]` of the span
  * from the globe to the stomion and `[1]` of the same span turned a right
- * angle forward-up (`(-dy, dx)` in `(x, y)`), as `HUMAN_MOUTH_PRIOR_CAVITY`'s
- * root.
+ * angle forward-up (`(-dy, dx)` in `(x, y)`).
  *
  * Birkholz 2013, Figure 7, rotates the lower jaw about an effective
  * transverse axis and permits translation. This landmark fits a pure
