@@ -66,5 +66,7 @@ function bodySignature(composition: IPlaygroundComposition): string {
   const distinct: Set<string> = new Set();
   for (let i: number = 0; i < performers.length; ++i)
     distinct.add(performers[i]!.body);
-  return [...distinct].sort().join(",");
+  return [...distinct]
+    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+    .join(",");
 }
