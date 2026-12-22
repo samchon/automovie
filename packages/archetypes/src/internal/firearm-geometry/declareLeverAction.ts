@@ -86,11 +86,7 @@ export function declareLeverAction(): IFirearmMechanism<
         travel: lever.hammer,
         carries: ["hammer"],
         rides: null,
-        follows: {
-          type: "ratio",
-          id: "lever",
-          ratio: lever.hammer / lever.swing,
-        },
+        follows: { type: "stroke", id: "lever" },
       },
     ],
     sites: [],

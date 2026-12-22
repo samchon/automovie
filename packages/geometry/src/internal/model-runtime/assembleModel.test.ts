@@ -977,6 +977,28 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   assert.ok(middle.success && middle.value.state.lip![0] === 30);
 });
 
+test("a turn follows from the arc of a point, and a follower goes its stated way within that stroke", (): void => {
+  const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
+    // A point 0.05 m off the axis goes a quarter of its circle.
+    { id: "hammer", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: { arc: 0.025 * Math.PI, radius: 0.05 } },
+    { id: "drum", kind: "knob", at: { part: null }, carries: [], ...(travel !== undefined && { travel }),
+      follows: { type: "stroke", id: "hammer", ...follows } },
+  ] });
+  const drum = (input: IModelInput, hammer: number): number => {
+    const read = modelReader(compile(input), { tables: ["state"], sites: [] }).read({ type: "state", state: { hammer: [hammer] } });
+    assert.ok(read.success);
+    return read.value.state.drum![0]!;
+  };
+  const chamber: IModelInput = gun({ travel: 60 }, 360);
+  assert.ok(Math.abs(compile(chamber).joints[0]!.axes[0]!.range![1] - 90) < 1e-12);
+  assert.ok(Math.abs(drum(chamber, 45) - 30) < 1e-12);
+  assert.ok(Math.abs(drum(gun({}, 24), 45) - 12) < 1e-12);
+  assert.throws(() => compile(gun({})), /needs the whole travel of hammer and its own way/);
+  assert.throws(() => compile({ ...panel, joints: [
+    { id: "bolt", kind: "slider", at: { part: null }, carries: ["leaf"], travel: { arc: 0.1, radius: 0.05 } },
+  ] }), /has no arc/);
+});
+
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
   const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "knob", kind: "knob", at: { part: null }, carries: [] },

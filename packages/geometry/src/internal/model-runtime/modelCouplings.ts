@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelProducts,
+  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieAffordanceCouplingRatio,
+  IAutoMovieModelCouplingStroke, IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
@@ -23,12 +24,13 @@ export function modelCouplings(
     const leader = byId.get(spec.id);
     const follower = byId.get(source.id)!;
     if (!leader) throw new RangeError(`Missing leader ${spec.id} of ${source.id}`);
-    if (spec.type === "ratio") {
-      if (!spec.ratio && spec.reversible)
+    if (spec.type === "ratio" || spec.type === "stroke") {
+      const edge = spec.type === "ratio" ? spec : strokeRatio(spec, leader, follower);
+      if (!edge.ratio && edge.reversible)
         throw new RangeError(`Invalid transmission ratio at ${source.id}`);
-      follower.follows = spec;
-      connect(leader, follower, spec.ratio, false);
-      if (spec.ratio) connect(follower, leader, spec.ratio, true);
+      follower.follows = edge;
+      connect(leader, follower, edge.ratio, false);
+      if (edge.ratio) connect(follower, leader, edge.ratio, true);
       continue;
     }
     const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives);
@@ -88,6 +90,16 @@ export function modelCouplings(
       next = leader;
     }
     for (const id of chain) done.add(id);
+  }
+
+  function strokeRatio(
+    { id, travel, reversible }: IAutoMovieModelCouplingStroke, leader: IAutoMovieAffordance,
+    follower: IAutoMovieAffordance,
+  ): IAutoMovieAffordanceCouplingRatio {
+    const way: number | undefined = travel ?? follower.travel;
+    if (!leader.travel || way === undefined)
+      throw new RangeError(`The stroke of ${follower.id} needs the whole travel of ${id} and its own way`);
+    return { type: "ratio", id, ratio: driverLimit(way, leader.travel), ...(reversible !== undefined && { reversible }) };
   }
 
   // A correctly rounded quotient is at most one adjacent value beyond the stop.

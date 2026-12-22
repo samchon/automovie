@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
@@ -47,9 +46,6 @@ export function declareRevolver(
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
     (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
-  // The spur's read travel along its arc about the pivot.
-  const cocked: number =
-    HANDGUN_ACTIONS_HAMMER.full / (e.spur * AutoMovieArchetypeUnits.DEGREE);
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     color,
@@ -137,7 +133,8 @@ export function declareRevolver(
           align: { z: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: cocked,
+        // The spur's read travel along its arc about the pivot.
+        travel: { arc: HANDGUN_ACTIONS_HAMMER.full, radius: e.spur },
         carries: ["hammer"],
       },
       {
@@ -152,11 +149,7 @@ export function declareRevolver(
         travel: 360,
         carries: ["cylinder"],
         rides: null,
-        follows: {
-          type: "ratio",
-          id: "hammer",
-          ratio: turned(1) / cocked,
-        },
+        follows: { type: "stroke", id: "hammer", travel: turned(1) },
       },
       {
         id: "gate",
