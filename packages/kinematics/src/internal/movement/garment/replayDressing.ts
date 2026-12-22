@@ -34,7 +34,9 @@ export function replayDressing(
     const boundary = boundaries[step]!;
     const anchors = [...boundary.anchors];
     for (const [j, support] of supports.entries()) {
-      if (time <= support.start || time > support.end) continue;
+      // A worn garment is led to step zero, already on the hold that it begins on.
+      const begun = i || !source.input.worn ? time > support.start : time === support.start;
+      if (!begun || time > support.end) continue;
       const particle = particles[j]!;
       if (fixed.has(particle) || anchors.some((pin) => pin.particle === particle)) continue;
       anchors.push({ particle, position: targets[i]![j]! });
@@ -42,7 +44,8 @@ export function replayDressing(
     }
     schedule.push({ ...boundary, anchors });
   }
-  if (!changed) return { success: true, value: { keys, solved: null } };
+  // The staged history keeps no topology of its cuts, which the cuffs are checked on.
+  if (!changed && !source.input.worn?.cuts?.length) return { success: true, value: { keys, solved: null } };
   const result = replayBranch(source, schedule, keys);
   return result.success ? { success: true, value: result.value }
     : dressingFailure("supports", domain.id, result.errors[0]!.reason);

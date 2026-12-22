@@ -7,11 +7,13 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../../performance/preparePerformanceReader";
 import { retainedPropsOf } from "../../performance/retainedProps";
+import type { IReplayInput } from "../../playback/IReplayInput";
 import { prepareMaterials } from "../../playback/prepareMaterials";
 import type { Rigs } from "../../performance/retainedRigs";
 import { bindGarment } from "./bindGarment";
@@ -32,7 +34,22 @@ const topology: IAutoMovieGarmentTopology = {
   })),
 };
 
-function placed(breadth: number, misses: boolean = false, zip: boolean = false, gravity: number = 0): Reader {
+/** The same cloth as a sewn garment that its wearer's body leaves alone. */
+function wear(domain: IAutoMovieMotionIndexedCloth, cuts: NonNullable<Garment.IWorn["cuts"]> = []): IReplayInput {
+  const boundaries = Array.from({ length: 13 }, (_, step) => ({ step, capsules: [], anchors: [] }));
+  return { domain, boundaries, worn: {
+    wearer: "actor", topology, stretch: 0.1, clearance: 0.002, solids: [], approach: [[]],
+    frames: boundaries.map(() => []), cuts,
+    pattern: { panels: ["L", "R"].map((id) => ({ id, grain: { x: 0, y: 1 }, edges: [] })) },
+    // Loose enough for the holds to outweigh what the lips of a cut pull.
+    fabric: { id: "sheet", density: 1, thickness: 0.001, warp: 8, weft: 8, shear: 1, bending: 0.0001, damping: 0 },
+  } };
+}
+
+function placed(
+  breadth: number, misses: boolean = false, zip: boolean = false, gravity: number = 0,
+  dress?: (domain: IAutoMovieMotionIndexedCloth) => IReplayInput,
+): Reader {
   const soft: IAutoMovieMotionIndexedCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "coat",
     rest: topology.flat.flatMap(({ x, y }, i) => [i < 4 ? x - 2 : x, y, i < 4 ? -0.004 : 0]),
@@ -62,7 +79,8 @@ function placed(breadth: number, misses: boolean = false, zip: boolean = false, 
       performers: [{ id: "actor", root: frame, bones, placement: null, frames, polygon: null, motion: null,
         clinical: null, velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
         layers: [], coverage: null }] } };
-  }, undefined, { declarations: [{ id: "coat", frame, soft, points: {} }], sites: new Map() }, undefined, rigs);
+  }, undefined, { declarations: [{ id: "coat", frame, soft, points: {} }], sites: new Map(),
+    ...(dress && { materials: new Map([["coat", { input: dress(soft), below: [] }]]) }) }, undefined, rigs);
   reader.soft = () => ({ success: true, value: [...soft.rest] });
   return reader;
 }
@@ -134,20 +152,74 @@ test("engaging the button pulls both surrounding panels without changing the sou
   assert.equal(coats[0]!.mesh.positions[5], at(1).positions[5]);
 });
 
-for (const garment of ["shirt", "trousers"] as const) test(garment + " requires both oriented passages and continuous supports", () => {
-  const support = (owner: Dressing.Owner, start: number, end: number): Dressing.ISupport => ({
-    owner, start, end, particle: { panel: "R", point: { x: 0, y: 0 } },
-    anchor: owner === "wearer" ? { type: "root", entity: "actor" } : { type: "world", transform: frame },
-  });
+const support = (owner: Dressing.Owner, start: number, end: number): Dressing.ISupport => ({
+  owner, start, end, particle: { panel: "R", point: { x: 0, y: 0 } },
+  anchor: owner === "wearer" ? { type: "root", entity: "actor" } : { type: "world", transform: frame },
+});
+
+/** Put the garment on through both cuffs around second 3, and take it off around second 8. */
+function change(garment: Dressing["garment"]): Dressing {
   const passages: Dressing.IPassage[] = [];
   for (const side of ["left", "right"] as const)
     for (const time of [3, 8]) passages.push({
       limb: garment === "shirt" ? `${side}Hand` : `${side}Foot`, opening: side + ".cuff",
       start: time - 1, time, end: time + 1, direction: time === 3 ? "enter" : "remove",
     });
-  const movement: Dressing = { type: "clothDressing", item: "coat", garment, topology, passages,
+  return { type: "clothDressing", item: "coat", garment, topology, passages,
     supports: [support("hanger", 0, 2), support("grip", 1, 6), support("wearer", 5, 7),
       support("grip", 6, 11), support("hanger", 10, 12)] };
+}
+
+test("a sewn garment is dressed though the hold gives way to its weight", () => {
+  const result = bindGarment(model, occurrence, change("shirt"),
+    placed(0.1, false, false, -0.001, (domain) => wear(domain)));
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const heights = [1, 7, 12].map((time) => result.value.cloth!(time).positions[13]!);
+  // The hold is a spring, so the cloth hangs beside its anchor, yet within a free fall of one step of it.
+  assert.ok(heights.every((y) => y !== 0 && Math.abs(y) < 0.001), JSON.stringify(heights));
+
+  // A grip a millimetre beside the hanger draws the cloth over once the hanger lets go. No load explains that.
+  const movement = change("shirt");
+  const beside: Dressing.ISupport = { ...support("grip", 1, 6), anchor: {
+    type: "world", transform: { ...frame, position: { ...zero, x: 0.001 } },
+  } };
+  const slipped = bindGarment(model, occurrence, {
+    ...movement, supports: [movement.supports[0]!, beside, ...movement.supports.slice(2)],
+  }, placed(0.1, false, false, -0.001, (domain) => wear(domain)));
+  assert.ok(!slipped.success);
+  assert.match(slipped.errors[0]!.reason, /held particle's displacement/);
+  assert.equal(slipped.errors[0]!.location?.filmTime, 3);
+});
+
+test("only a cut that has opened a cuff before its passage ends keeps a limb out of it", () => {
+  const { rest } = retainedPropsOf(placed(0.1))!.declarations[0]!.soft as IAutoMovieMotionIndexedCloth;
+  /** Dress in the garment, held by every corner so that a lip cannot carry it off. */
+  function dress(points: readonly { x: number; y: number }[], start: number) {
+    return bindGarment(model, occurrence, change("shirt"), placed(0.1, false, false, 0, (domain) => wear({
+      ...domain, anchors: topology.masses.map((_, particle) => ({
+        id: String(particle), particle,
+        position: { x: rest[3 * particle]!, y: rest[3 * particle + 1]!, z: rest[3 * particle + 2]! },
+      })),
+    }, [{ type: "line", id: "slit", panel: "R", points, start, end: start + 1 }])));
+  }
+  const through = [{ x: 1, y: -0.1 }, { x: 1.5, y: 0.5 }];
+  for (const [start, time] of [[0, 2], [5, 7]] as const) {
+    const refused = dress(through, start);
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /cut has opened this cuff/);
+    assert.equal(refused.errors[0]!.location?.filmTime, time);
+  }
+  // After the last passage, or within the cloth and clear of the cuff.
+  for (const [points, start] of [[through, 10], [[{ x: 1.5, y: 0.5 }, { x: 0.5, y: 1.5 }], 0]] as const) {
+    const dressed = dress(points, start);
+    if (!dressed.success) assert.fail(JSON.stringify(dressed.errors));
+    assert.ok(dressed.value.cloth!(12).positions.length > rest.length);
+  }
+});
+
+for (const garment of ["shirt", "trousers"] as const) test(garment + " requires both oriented passages and continuous supports", () => {
+  const movement = change(garment);
+  const { passages } = movement;
   const result = bindGarment(model, occurrence, movement, placed(0.1));
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   assert.equal(result.value.cloth!(7).step, 7);

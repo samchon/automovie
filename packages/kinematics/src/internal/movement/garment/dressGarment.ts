@@ -23,6 +23,7 @@ import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 import { checkGarmentPassage } from "./checkGarmentPassage";
 import { dressingFailure } from "./dressingFailure";
+import { prepareRimWhole } from "./prepareRimWhole";
 import { replayDressing } from "./replayDressing";
 
 /**
@@ -30,6 +31,9 @@ import { replayDressing } from "./replayDressing";
  * The fixed-clock record supplies displacement over each common interval.
  * Compare the held particle and anchor on that interval, including the
  * incoming interval at pickup. No instantaneous rate is inferred at a cut.
+ *
+ * A cloth that is cut may be dressed. Only a cuff that a cut has opened by the
+ * time of its passage is refused.
  */
 export function dressGarment(
   reader: Reader,
@@ -135,16 +139,30 @@ export function dressGarment(
   const prepared = material && replayDressing(material, keys, supports, particles, targets);
   if (prepared && !prepared.success) return prepared;
   const { keys: frames, solved } = prepared?.value ?? { keys, solved: null };
+  const cut = solved && "cut" in solved.history ? solved.history.cut : undefined;
+  const whole = cut && passages.map((p) => prepareRimWhole(cut.topology.rims, p.opening));
+  const played = solved?.input ?? material?.input;
+  /**
+   * Where the solver of a worn garment holds a particle, or nothing for a free one. It holds
+   * by a spring, so the particle itself also shows the load that the hold bears.
+   */
+  function pinned(particle: number, step: number): Vector | null | undefined {
+    if (!played?.worn) return undefined;
+    return played.boundaries[step]!.anchors.find((pin) => pin.particle === particle)?.position
+      ?? played.domain.anchors.find((pin) => pin.particle === particle && !pin.binding)?.position;
+  }
   const prior: Vector[] = [];
-  for (const [i, { time, positions }] of frames.entries()) {
+  for (const [i, { time, step, positions }] of frames.entries()) {
     for (const [j, support] of supports.entries()) {
       const anchor = targets[i]![j];
       if (!anchor) continue;
       const base: number = 3 * particles[j]!;
-      const delta: Vector = V.subtract({ x: positions[base]!, y: positions[base + 1]!, z: positions[base + 2]! },
-        anchor);
+      const read = (row: ArrayLike<number>): Vector => ({ x: row[base]!, y: row[base + 1]!, z: row[base + 2]! });
+      const place: Vector = read(positions);
+      const delta: Vector = V.subtract(pinned(particles[j]!, step) ?? place, anchor);
       const previous = prior[j];
-      if (time >= support.start && V.length(delta) > Film.FILM_SITE)
+      // A hold from the start on has to meet the garment as it was staged.
+      if (time >= support.start && V.distance(i ? place : read(keys[0]!.positions), anchor) > Film.FILM_SITE)
         return dressingFailure("supports", j, "Match the held point through pickup.", time);
       if (previous) {
         // Multiply the source's rate tolerance by the shared key interval.
@@ -157,6 +175,8 @@ export function dressGarment(
     }
     for (const [j, p] of passages.entries()) {
       if (time < p.start || time > p.end) continue;
+      if (whole && !whole[j]!(positions))
+        return dressingFailure("opening", p.opening, "A cut has opened this cuff before the limb is through.", time);
       const failure = checkGarmentPassage(p, rims[j]!, positions, time, limbs[i]![j], breadth / 2);
       if (failure) return failure;
     }

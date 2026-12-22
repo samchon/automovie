@@ -92,8 +92,6 @@ export function bindGarment(
     }
   }
   const cuts: boolean = !!input?.worn?.cuts?.length;
-  if (cuts && movement.type === "clothDressing")
-    return fail("item", subject, "Dress in cloth that stays whole. A cut can open the cuff that a limb passes.");
   const keys: IGarmentKey[] = [];
   for (const time of [...times].sort((a, b) => a - b)) {
     const result = reader.soft(subject, { filmSecond: time });
