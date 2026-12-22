@@ -119,8 +119,9 @@ test("a staged hold refuses palm stations beyond the span of both arms", () => {
 
 test("each A-skip landing returns to the opposite foot from the driven knee", () => {
   const reader = perform(AutoMovieMotionHumanWorkout.aSkip({
-    pairs: 1, lead: "right", dip: 20, knee: [80, 90], arms: [45, 20, 90],
-    timing: { drive: 0.25, push: 0.1, flight: 0.2, absorb: 0.1, return: 0.2 },
+    pairs: 1, lead: "right", dip: 30, knee: [80, 90], arms: [45, 20, 90],
+    // The push-off dip must drop the hips enough to launch the authored flight.
+    timing: { drive: 0.25, push: 0.13, flight: 0.19, absorb: 0.13, return: 0.2 },
   }));
   const first = cue(reader, "landedRight1");
   const second = cue(reader, "landedLeft1");
