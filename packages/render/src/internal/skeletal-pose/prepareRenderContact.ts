@@ -42,8 +42,11 @@ import { readContactPoseKey } from "./readContactPoseKey";
 import { updateContactTargetTable } from "./updateContactTargetTable";
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
-const EMPTY_FLOAT32: Float32Array = new Float32Array(0);
+const EMPTY_INT16: Int16Array = new Int16Array(0);
 const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
+
+/** Steps from zero to the end of a signed 16-bit number. */
+const INT16_STEPS: number = 32_767;
 
 /**
  * Poses whose results stay. A film frame draws one pose, measures the motion
@@ -549,19 +552,27 @@ export function prepareRenderContact(
 
     /** Copy what the last solve left on the rest surface. */
     function surface(): ISkinSurface {
-      let values: Float32Array = EMPTY_FLOAT32;
+      let values: Int16Array = EMPTY_INT16;
+      let unit: number = 0;
       if (bindCorrected !== undefined) {
         const { vertices, positions, normals: shading }: ICorrectedRestSurface =
           (corrected ??= bindCorrected(
             restPositions,
             restNormals ?? readDrawnNormals(),
           ));
-        values = new Float32Array(6 * vertices.length);
+        for (let i: number = 0; i < vertices.length; ++i)
+          for (let at: number = 3 * vertices[i]!, k: number = at; k < at + 3; ++k)
+            unit = Math.max(unit, Math.abs(positions[k]! - restPositions[k]!));
+        unit /= INT16_STEPS;
+        values = new Int16Array(6 * vertices.length);
         for (let i: number = 0; i < vertices.length; ++i) {
           const at: number = 3 * vertices[i]!;
           for (let k: number = 0; k < 3; ++k) {
-            values[6 * i + k] = positions[at + k]!;
-            values[6 * i + 3 + k] = shading[at + k]!;
+            if (unit !== 0)
+              values[6 * i + k] = Math.round(
+                (positions[at + k]! - restPositions[at + k]!) / unit,
+              );
+            values[6 * i + 3 + k] = Math.round(shading[at + k]! * INT16_STEPS);
           }
         }
       }
@@ -573,7 +584,7 @@ export function prepareRenderContact(
           const at: number = 3 * lit[i]! + k;
           turns[3 * i + k] = normals![at]! - restNormals![at]!;
         }
-      return { corrected: values, vertices: previous, shifts, shaded: lit, turns };
+      return { corrected: values, unit, vertices: previous, shifts, shaded: lit, turns };
     }
 
     /** Draw the straight mix of two solved surfaces. */
@@ -583,11 +594,16 @@ export function prepareRenderContact(
       if (shaded !== undefined && restNormals !== null)
         write(shaded, "normal", restNormals);
       if (corrected !== undefined) {
-        const a: Float32Array = from.corrected;
-        const b: Float32Array = to.corrected;
+        const a: Int16Array = from.corrected;
+        const b: Int16Array = to.corrected;
+        const p: number = (1 - share) * from.unit;
+        const q: number = share * to.unit;
+        const m: number = (1 - share) / INT16_STEPS;
+        const n: number = share / INT16_STEPS;
         const copies: readonly ICorrectedCopies[] = copiesOf(corrected);
         for (let region: number = 0; region < copies.length; ++region) {
-          const { local, entries, low, high }: ICorrectedCopies = copies[region]!;
+          const { local, vertices, entries, low, high }: ICorrectedCopies =
+            copies[region]!;
           if (local.length === 0) continue;
           const geometry: THREE.BufferGeometry = ownGeometry(region);
           const position: THREE.BufferAttribute = geometry.getAttribute(
@@ -600,13 +616,14 @@ export function prepareRenderContact(
           const shading: THREE.TypedArray = normal.array;
           for (let i: number = 0; i < local.length; ++i) {
             const at: number = 3 * local[i]!;
+            const v: number = 3 * vertices[i]!;
             const e: number = 6 * entries[i]!;
-            points[at] = a[e]! + share * (b[e]! - a[e]!);
-            points[at + 1] = a[e + 1]! + share * (b[e + 1]! - a[e + 1]!);
-            points[at + 2] = a[e + 2]! + share * (b[e + 2]! - a[e + 2]!);
-            shading[at] = a[e + 3]! + share * (b[e + 3]! - a[e + 3]!);
-            shading[at + 1] = a[e + 4]! + share * (b[e + 4]! - a[e + 4]!);
-            shading[at + 2] = a[e + 5]! + share * (b[e + 5]! - a[e + 5]!);
+            points[at] = restPositions[v]! + p * a[e]! + q * b[e]!;
+            points[at + 1] = restPositions[v + 1]! + p * a[e + 1]! + q * b[e + 1]!;
+            points[at + 2] = restPositions[v + 2]! + p * a[e + 2]! + q * b[e + 2]!;
+            shading[at] = m * a[e + 3]! + n * b[e + 3]!;
+            shading[at + 1] = m * a[e + 4]! + n * b[e + 4]!;
+            shading[at + 2] = m * a[e + 5]! + n * b[e + 5]!;
           }
           mark(position, low, high);
           mark(normal, low, high);
@@ -656,7 +673,7 @@ export function prepareRenderContact(
     ): number {
       const off: Float64Array = new Float64Array(3 * vertexCount);
       let square: number = 0;
-      for (const [{ corrected: values, vertices, shifts: by }, weight] of [
+      for (const [{ corrected: values, unit, vertices, shifts: by }, weight] of [
         [from, 1 - share],
         [to, share],
         [solved, -1],
@@ -664,7 +681,7 @@ export function prepareRenderContact(
         const reach: ArrayLike<number> = corrected?.vertices ?? EMPTY_INT32;
         for (let i: number = 0; i < reach.length; ++i)
           for (let k: number = 0; k < 3; ++k)
-            off[3 * reach[i]! + k]! += weight * values[6 * i + k]!;
+            off[3 * reach[i]! + k]! += weight * unit * values[6 * i + k]!;
         for (let i: number = 0; i < vertices.length; ++i)
           for (let k: number = 0; k < 3; ++k)
             off[3 * vertices[i]! + k]! += weight * by[3 * i + k]!;
