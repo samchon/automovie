@@ -1,15 +1,4 @@
-import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
-
-/** One finger of a chord. */
-export interface IGuitarStop {
-  readonly digit: IAutoMovieMotionHumanHand.DigitSurface;
-
-  /** The string, 1 for the highest. */
-  readonly string: number;
-
-  /** Frets above the fret of the chord. */
-  readonly above: number;
-}
+import type { IGuitarStop } from "./IGuitarStop";
 
 /**
  * The fingers of the chord shapes a guitarist slides along the neck, each named by

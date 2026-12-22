@@ -8,21 +8,17 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
-import {
-  CLUB_GROOVES,
-  HEAD_BOB,
-  HIP_HOP_GROOVES,
-  PARTY_GROOVES,
-  POP_ROUTINES,
-} from "../../../internal/dance/DANCE_ROUTINES";
+import { BALLET_POSITIONS } from "../../../internal/dance/BALLET_POSITIONS";
+import { BALLET_SHAPES } from "../../../internal/dance/BALLET_SHAPES";
+import { CELEBRATION_SHAPES } from "../../../internal/dance/CELEBRATION_SHAPES";
+import { CHARLESTON_SHAPES } from "../../../internal/dance/CHARLESTON_SHAPES";
+import { CLUB_GROOVES } from "../../../internal/dance/CLUB_GROOVES";
+import { HEAD_BOB } from "../../../internal/dance/HEAD_BOB";
+import { HIP_HOP_GROOVES } from "../../../internal/dance/HIP_HOP_GROOVES";
+import type { IBalletPosition } from "../../../internal/dance/IBalletPosition";
 import type { IDanceRoutine } from "../../../internal/dance/IDanceRoutine";
-import {
-  BALLET_POSITIONS,
-  BALLET_SHAPES,
-  CELEBRATION_SHAPES,
-  CHARLESTON_SHAPES,
-} from "../../../internal/dance/STAGE_FIGURES";
-import type { IBalletPosition } from "../../../internal/dance/STAGE_FIGURES";
+import { PARTY_GROOVES } from "../../../internal/dance/PARTY_GROOVES";
+import { POP_ROUTINES } from "../../../internal/dance/POP_ROUTINES";
 import { dancePlay } from "../../../internal/dance/dancePlay";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { handDigits } from "../../../internal/hand/handDigits";
