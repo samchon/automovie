@@ -4,6 +4,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 
 /**
@@ -11,11 +12,14 @@ import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
  * producer is read right after the subject has placed its other objects, by
  * `seek`, `place` or `seekShot`, with the output second, and describes that
  * placement, as every reader of a draw subject does: after `seekShot`, the
- * placed shot at its own shot-local time.
+ * placed shot at its own shot-local time, which `placed` names.
  */
 export function bindDrawSceneSoftProps(
   subject: IAutoMovieRenderDrawScene,
-  read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
+  read: (
+    seconds: number,
+    placed?: IShotEffectPlacement,
+  ) => readonly IAutoMovieRenderSoftPropFrame[],
 ): IAutoMovieRenderDrawScene {
   const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(
     subject.scene,
@@ -59,7 +63,7 @@ export function bindDrawSceneSoftProps(
             await seekShot(shot, time, seconds);
             if (closed)
               throw new Error("The soft prop draw subject is closed.");
-            props.update(read(seconds));
+            props.update(read(seconds, { shot, time }));
           },
         }),
     dispose: restoreSceneRenderModeOnce((): void => {

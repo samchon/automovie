@@ -22,7 +22,7 @@ The instrument measures mesh edges, defects and trails. The engine supplies arti
 
 `AutoMovieMotionHumanPerformance.planMarks` supplies what a performance intends at the displayed second. `--marks=plan/contact/**` draws a point at each contact the plan holds, colored by kind: foot, hand on a body, hand on a prop, seat or other. `--marks=plan/**` also names each performer's action and phase in the legend. A limb drawn away from its point has missed its planned contact.
 
-`AutoMovieRenderInspection.markGarmentSlice` turns a horizontal cut through a worn outfit into marks. A subject returns them from its `marks` and declares the kinds. `--marks=slice/**,slice-crossing` with the `top` view draws one line color per layer and a flagged point at each layer crossing.
+A film declares horizontal cuts through worn outfits in `slices`, with a path pattern for the body and for each garment. The instrument cuts the drawn meshes at the captured second. `--marks=slice/**,slice-crossing` with the `top` view draws one line color per layer and a flagged point at each layer crossing. A layer that selects no drawn mesh is refused. Another subject can pass its own cut to `AutoMovieRenderInspection.markGarmentSlice` and return the marks.
 
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 

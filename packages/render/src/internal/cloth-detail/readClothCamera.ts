@@ -1,33 +1,41 @@
-import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
-import * as THREE from "three";
-
-import type { AutoMovieRenderClothDetail } from "../../scene/geometry/AutoMovieRenderClothDetail";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFilmView,
+  IAutoMovieGarmentDetail,
+} from "@automovie/interface";
 
 /**
- * Read a drawing camera as the plain facts a cloth detail planner projects
- * with. The camera's zoom is part of `fovY`, and `height` is the drawn
- * picture's, whether or not a crop is installed.
+ * Read a shot's resolved camera as the facts a cloth detail plan projects with.
+ *
+ * A shifted lens has an asymmetric aperture. It is stated as a window of the
+ * smallest centred gate that holds it, which is the form the plan takes.
  */
 export function readClothCamera(
-  camera: THREE.PerspectiveCamera,
+  { camera, projection }: Pick<IAutoMovieFilmView, "camera" | "projection">,
+  crop: IAutoMovieDeliveryCrop | undefined,
   height: number,
-): AutoMovieRenderClothDetail.ICamera {
-  const position: THREE.Vector3 = camera.getWorldPosition(new THREE.Vector3());
-  const rotation: THREE.Quaternion = camera.getWorldQuaternion(
-    new THREE.Quaternion(),
-  );
-  const crop: IAutoMovieDeliveryCrop | undefined = readSceneDeliveryCrop(camera);
+): IAutoMovieGarmentDetail.ICamera {
+  const { near, far } = projection;
+  const width: number = projection.right - projection.left;
+  const rise: number = projection.top - projection.bottom;
+  const left: number = projection.left + (crop?.left ?? 0) * width;
+  const right: number = projection.left + (crop?.right ?? 1) * width;
+  const top: number = projection.top - (crop?.top ?? 0) * rise;
+  const bottom: number = projection.top - (crop?.bottom ?? 1) * rise;
+  const halfX: number = Math.max(Math.abs(left), Math.abs(right));
+  const halfY: number = Math.max(Math.abs(top), Math.abs(bottom));
   return {
-    camera: {
-      position: { x: position.x, y: position.y, z: position.z },
-      rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+    camera,
+    fovY: (Math.atan(halfY / near) * 360) / Math.PI,
+    aspect: halfX / halfY,
+    near,
+    far,
+    crop: {
+      left: (left + halfX) / (2 * halfX),
+      top: (halfY - top) / (2 * halfY),
+      right: (right + halfX) / (2 * halfX),
+      bottom: (halfY - bottom) / (2 * halfY),
     },
-    fovY: camera.getEffectiveFOV(),
-    aspect: camera.aspect,
-    near: camera.near,
-    far: camera.far,
-    ...(crop === undefined ? {} : { crop }),
     height,
   };
 }

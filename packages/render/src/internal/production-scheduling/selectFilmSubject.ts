@@ -18,6 +18,8 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import { prepareFilmCloth } from "../cloth-detail/prepareFilmCloth";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -26,6 +28,7 @@ import { preparePerformanceInspection } from "../production-admission/preparePer
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { prepareSliceMarks } from "../production-admission/prepareSliceMarks";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
@@ -76,6 +79,13 @@ export function selectFilmSubject<VerdictSource>(
           production,
           new Error("Event sound requires a retained playback production and eventSound: true."),
           "Invalid event sound and film disposal both failed",
+        );
+      const { garments, slices } = production;
+      if (garments !== undefined && reader === undefined)
+        refuseFilmMount(
+          production,
+          new Error("Garment levels require a retained playback production, which supplies the camera of every frame."),
+          "Garment admission and film disposal both failed",
         );
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
@@ -191,7 +201,7 @@ export function selectFilmSubject<VerdictSource>(
       const seekShot: IAutoMovieRenderFilmProduction<VerdictSource>["seekShot"] =
         production.seekShot?.bind(production);
       const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
-        prepareMarkFilmProduction(production);
+        prepareSliceMarks(production, prepareMarkFilmProduction(production));
       let allMarks: IAutoMovieRenderDrawScene["marks"];
       const collisions: IFilmProductionCollisionCache =
         createFilmProductionCollisionCache();
@@ -262,6 +272,12 @@ export function selectFilmSubject<VerdictSource>(
           ...(production.performance?.supports === undefined
             ? []
             : ["support/allocated", "support/shortfall"]),
+          ...(slices === undefined
+            ? []
+            : [
+                ...new Set(slices.flatMap(({ layers }) => layers.map(({ layer }): string => `slice/${layer}`))),
+                "slice-crossing",
+              ]),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
         ...(optics === undefined
@@ -313,13 +329,24 @@ export function selectFilmSubject<VerdictSource>(
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);
+      const cloth: ReturnType<typeof prepareFilmCloth> | undefined =
+        garments === undefined || reader === undefined
+          ? undefined
+          : prepareFilmCloth({
+              production: reader,
+              garments,
+              crop: readSceneDeliveryCrop(production.camera),
+              height: subject.height,
+            });
       const soft: IAutoMovieRenderDrawScene =
-        softPropsAt === undefined
+        softPropsAt === undefined && cloth === undefined
           ? subject
           : bindDrawSceneSoftProps(
               subject,
-              (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
-                softPropsAt(clamp(seconds)),
+              (seconds, placed): readonly IAutoMovieRenderSoftPropFrame[] => [
+                ...(softPropsAt?.(clamp(seconds)) ?? []),
+                ...(cloth?.(clamp(seconds), placed) ?? []),
+              ],
             );
       const mounted: IAutoMovieRenderDrawScene =
         production.shotEffects === undefined

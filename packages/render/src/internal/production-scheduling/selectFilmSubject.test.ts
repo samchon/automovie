@@ -12,6 +12,7 @@ import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieSoftBodySurface,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -153,6 +154,50 @@ describe("selectFilmSubject", (): void => {
       "support/allocated",
       "support/shortfall",
     ]);
+  });
+
+  test("draws the garment level of each placed frame beside the film's soft props and offers its slices", async (): Promise<void> => {
+    const surface = (domain: string, step: number): IAutoMovieSoftBodySurface => ({
+      domain, step,
+      bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } },
+      mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null },
+    });
+    const garments: IAutoMovieRenderFilmProduction.IGarments = {
+      detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
+      interval: 0.5,
+      wearers: () => [{
+        actor: "hero",
+        positions: () => [[0, 0, 0, 1, 0, 0, 0, 1, 0]],
+        levels: [{
+          id: "full", drift: 0,
+          layers: () => [{
+            finish: { id: "wool", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 0, roughness: 1 },
+            history: {
+              subject: "coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
+              sample: (time: number) => ({ support: "hero", time, surface: surface("coat", 0) }),
+            },
+          }],
+        }],
+      }],
+    };
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({
+      playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
+      softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
+      garments,
+      slices: [{ path: "", height: 0.5, layers: [{ layer: "coat", pattern: "soft:coat" }] }],
+    }).film).create();
+    const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
+    await mounted.seek(1);
+    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    await mounted.seekShot?.("a", 2, 2);
+    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    assert.deepEqual(mounted.markKinds, ["slice/coat", "slice-crossing"]);
+    assert.deepEqual(mounted.marks?.(2).map(({ kind }): string => kind), ["slice/coat"]);
+    mounted.dispose();
+
+    const bare: ReturnType<typeof film> = film({ garments });
+    await assert.rejects(selectFilmSubject("f", bare.film).create(), /retained playback/u);
+    assert.equal(bare.record.disposed, 1);
   });
 
   test("gives each mount its own production and forwards dispose", async (): Promise<void> => {

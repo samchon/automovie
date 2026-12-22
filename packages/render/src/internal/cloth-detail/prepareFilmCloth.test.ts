@@ -1,0 +1,171 @@
+import type {
+  IAutoMovieGarmentLayer,
+  IAutoMovieProductionReader,
+  IAutoMovieRenderSoftPropFrame,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { createTestProduction } from "../test/engine/createTestProduction";
+import { prepareFilmCloth } from "./prepareFilmCloth";
+
+/** What a mount has read of its film and its garments. */
+interface IReads {
+  /** Whole shots, each of which reads the performance. */
+  shots: number;
+  cameras: number;
+  positions: number;
+  surfaces: number;
+}
+
+/** A panel that recedes at 12 m/s from 6 m before the fixed camera. */
+function panel(t: number): number[] {
+  const z: number = -2 - 12 * t;
+  return [-0.1, -0.1, z, 0.1, -0.1, z, 0, 0.1, z];
+}
+
+/** The panel's surface, whose step names its level. */
+function layer(level: number, reads: IReads): IAutoMovieGarmentLayer {
+  return {
+    finish: { id: "wool", baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null }, metallic: 0, roughness: 1 },
+    history: {
+      subject: "hero:coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
+      sample: (t: number) => {
+        ++reads.surfaces;
+        const positions: number[] = panel(t);
+        const z: number = positions[2]!;
+        return {
+          support: "hero", time: t,
+          surface: {
+            domain: "hero:coat", step: level,
+            bounds: { min: { x: -0.1, y: -0.1, z }, max: { x: 0.1, y: 0.1, z } },
+            mesh: { positions, normals: null, uvs: null, indices: [0, 1, 2], skin: null },
+          },
+        };
+      },
+    },
+  };
+}
+
+/**
+ * The coarse level departs by 1 cm. At 720 px the test lens gives `1500 / depth`
+ * pixels per metre, so it suffices beyond 15 m and is taken on the way out only
+ * after half a second beyond 30 m.
+ */
+function mount(source: IAutoMovieProductionReader): {
+  read: (seconds: number, placed?: { shot: string; time: number }) => { level: number; z: number };
+  opened: string[];
+  reads: IReads;
+} {
+  const opened: string[] = [];
+  const reads: IReads = { shots: 0, cameras: 0, positions: 0, surfaces: 0 };
+  const production: IAutoMovieProductionReader = new Proxy(source, {
+    get(target, key) {
+      if (key === "layerCamera") ++reads.cameras;
+      else if (["read", "frame", "present", "plan", "layer", "layerTime", "performance"].includes(String(key))) ++reads.shots;
+      return Reflect.get(target, key);
+    },
+  });
+  const garments: IAutoMovieRenderFilmProduction.IGarments = {
+    detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 0.5, share: 0.5 } },
+    interval: 0.125,
+    wearers: (entryId: string) => [{
+      actor: "hero",
+      positions: (filmSecond: number): number[][] => {
+        ++reads.positions;
+        return [panel(filmSecond)];
+      },
+      levels: [0, 0.01].map((drift: number, level: number) => ({
+        id: `level-${level}`, drift,
+        layers: (): IAutoMovieGarmentLayer[] => {
+          opened.push(`${entryId}/${level}`);
+          return [layer(level, reads)];
+        },
+      })),
+    }],
+  };
+  const read: ReturnType<typeof prepareFilmCloth> = prepareFilmCloth({ production, garments, crop: undefined, height: 720 });
+  return {
+    opened,
+    reads,
+    read: (seconds, placed) => {
+      const frames: readonly IAutoMovieRenderSoftPropFrame[] = read(seconds, placed);
+      assert.equal(frames.length, 1);
+      const { step, bounds } = frames[0]!.surface;
+      return { level: step, z: bounds!.min.z };
+    },
+  };
+}
+
+describe("prepareFilmCloth", (): void => {
+  test("shows one level per second whatever was drawn before it", (): void => {
+    const production: IAutoMovieProductionReader = createTestProduction([{ shot: "a", duration: 4 }]);
+    const seconds: number[] = Array.from({ length: 96 }, (_, i: number): number => i / 24);
+    const played: ReturnType<typeof mount> = mount(production);
+    const forward: number[] = seconds.map((second: number): number => played.read(second).level);
+    // The coat stays full while the delay runs, although coarse cloth suffices from 0.75 s on.
+    assert.equal(forward[0], 0);
+    assert.equal(played.read(2.2).level, 0);
+    assert.equal(played.read(3.5).level, 1);
+    assert.equal(forward.filter((level: number, i: number): boolean => i > 0 && level !== forward[i - 1]).length, 1);
+    // Each seek starts from a mount that has drawn nothing.
+    assert.deepEqual(seconds.map((second: number): number => mount(production).read(second).level), forward);
+    const backward: ReturnType<typeof mount> = mount(production);
+    assert.deepEqual([...seconds].reverse().map((second: number): number => backward.read(second).level).reverse(), forward);
+    assert.deepEqual(played.opened, ["play-0/0", "play-0/1"]);
+  });
+
+  test("changes the level at the same second in films of different frame rates", (): void => {
+    const change = (rate: number): number => {
+      const { read } = mount(createTestProduction([{ shot: "a", duration: 4 }], rate));
+      // Every rate shows these seconds, which lie on the clock of the choices.
+      return Array.from({ length: 32 }, (_, i: number): number => i / 8).find((second: number): boolean => read(second).level === 1)!;
+    };
+    assert.ok(change(24) > 2);
+    assert.deepEqual([change(48), change(120)], [change(24), change(24)]);
+  });
+
+  test("reads no whole shot for a late seek and only the shown surface for the next one", (): void => {
+    const { read, reads } = mount(createTestProduction([{ shot: "a", duration: 4 }]));
+    read(3.5);
+    // One choice every eighth of a second from 0 to 4 s, both included.
+    assert.deepEqual(reads, { shots: 0, cameras: 33, positions: 33, surfaces: 1 });
+    read(0.5);
+    assert.deepEqual(reads, { shots: 0, cameras: 33, positions: 33, surfaces: 2 });
+  });
+
+  test("reads the surface at the exact second within its choice's level, and at the film's end", (): void => {
+    const { read } = mount(createTestProduction([{ shot: "a", duration: 4 }]));
+    assert.deepEqual(read(0.515625), { level: 0, z: -2 - 12 * 0.515625 });
+    assert.deepEqual(read(4), { level: 1, z: -50 });
+  });
+
+  test("starts each play anew at a cut and finds the play of a placed shot", (): void => {
+    const production: IAutoMovieProductionReader = createTestProduction([
+      { shot: "a", duration: 2, dissolve: 0.5 },
+      { shot: "b", start: 2.5, duration: 1.5 },
+    ]);
+    const { read } = mount(production);
+    const time: number = production.layerTime("play-0", 2.25).value!;
+    assert.deepEqual(read(2.25), { level: 1, z: -2 - 12 * 2.75 });
+    assert.deepEqual(read(2.25, { shot: "a", time }), { level: 0, z: -2 - 12 * time });
+    assert.throws(() => read(2.25, { shot: "a", time: 7 }), /No play of shot "a"/u);
+  });
+
+  test("refuses a wearer without a level and an interval that never advances", (): void => {
+    const refuse = (interval: number): (() => unknown) => {
+      const read = prepareFilmCloth({
+        production: createTestProduction([{ shot: "a", duration: 1 }]), crop: undefined, height: 720,
+        garments: {
+          detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 1, share: 1 } },
+          interval,
+          wearers: () => [{ actor: "hero", positions: () => [], levels: [] }],
+        },
+      });
+      return () => read(0);
+    };
+    assert.throws(refuse(0.5), /at least one garment level/u);
+    assert.throws(refuse(0), /positive interval/u);
+  });
+});

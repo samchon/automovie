@@ -11,6 +11,8 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
   IAutoMovieFluidDomain,
+  IAutoMovieGarmentDetail,
+  IAutoMovieGarmentLayer,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMotionError,
@@ -53,6 +55,25 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
   /** Supply soft prop surfaces after the placement, using its output second. */
   softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
+
+  /**
+   * Supply worn garments at several levels, drawn beside `softPropsAt`.
+   *
+   * `detail` limits how far a level may depart from the full cloth on the
+   * delivered picture and how soon it may change. The level depends on the
+   * second alone, so playback, a seek, a part of a delivery and another frame
+   * rate show the same cloth. The delivery window that `create` leaves on the
+   * camera is part of the picture. Requires `playback`.
+   */
+  garments?: IAutoMovieRenderFilmProduction.IGarments;
+
+  /**
+   * Declare horizontal cuts through worn outfits.
+   *
+   * Each cut is taken from the drawn meshes when a request marks
+   * `slice/<layer>` or `slice-crossing`.
+   */
+  slices?: readonly IAutoMovieRenderFilmProduction.ISlice[];
 
   /**
    * Declare each shot's particle effects and water features by shot id.
@@ -304,6 +325,68 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
 /** The support, verdict, camera and path-walk records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
+  /** The film's worn garments and the rule that chooses their levels. */
+  export interface IGarments {
+    /** Limits of the choice. The levels come from the wearers. */
+    readonly detail: Omit<IAutoMovieGarmentDetail, "levels">;
+
+    /**
+     * Production seconds from one choice of the levels to the next, counted from
+     * the start of each play. A level holds between two choices, so `lookahead`
+     * must reach at least this far for an approach to be met in time.
+     */
+    readonly interval: number;
+
+    /**
+     * The wearers of one play by its entry id, read when it is first shown.
+     * `AutoMovieRenderGarment.wearer` makes one from certified levels.
+     */
+    readonly wearers: (entryId: string) => readonly IAutoMovieRenderFilmProduction.IWearer[];
+  }
+
+  /** One wearer in one play. */
+  export interface IWearer extends Pick<IAutoMovieGarmentDetail.IActor, "actor" | "priority"> {
+    /** From the finest to the coarsest. The first one is the full cloth. */
+    readonly levels: readonly IAutoMovieRenderFilmProduction.IGarmentLevel[];
+
+    /**
+     * World xyz of the full cloth's particles, one packed list per garment, at a
+     * second of the play's performance clock. They bound the cloth for a choice
+     * without a surface being drawn.
+     */
+    readonly positions: (filmSecond: number) => readonly (readonly number[])[];
+  }
+
+  /**
+   * One level of everything that a wearer has on. Its `drift` is the largest
+   * certified drift among the garments.
+   */
+  export interface IGarmentLevel extends IAutoMovieGarmentDetail.ILevel {
+    /**
+     * Supply the garments solved at this level on the play's performance clock.
+     * Called once, when the level is first shown.
+     */
+    readonly layers: () => readonly IAutoMovieGarmentLayer[];
+  }
+
+  /** A horizontal cut through one worn outfit. */
+  export interface ISlice {
+    /** Inspection path of the wearer. Empty: the scene itself. */
+    readonly path: string;
+
+    /** World Y in metres. */
+    readonly height: number;
+
+    /** Inner first, with the body before its garments. */
+    readonly layers: readonly {
+      /** The layer's name, distinct within the cut. */
+      readonly layer: string;
+
+      /** Path pattern of its drawn meshes. A soft prop is `soft:<subject>`. */
+      readonly pattern: string;
+    }[];
+  }
+
   /**
    * One shot's compiled effects and water features, with the field names of
    * `IAutoMovieCompiledShotSource`.

@@ -1,4 +1,3 @@
-export * from "./AutoMovieRenderClothDetail";
 export * from "./AutoMovieRenderGeometryPhysicalVertices";
 export type * from "./IAutoMovieRenderBuildPlantingObjectProps";
 export * from "./IAutoMovieRenderPlantingObject";
