@@ -16,4 +16,8 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   thickness: "m",
   bridge: "m",
   lensHeight: "m",
+  visorLength: "m",
+  cuffHeight: "m",
+  wristDiameter: "m",
+  crownDiameter: "m",
 };

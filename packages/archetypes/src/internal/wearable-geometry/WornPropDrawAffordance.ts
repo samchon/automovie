@@ -6,7 +6,8 @@
  * only the watch builds; and the spectacles' front `bridge` push, lateral
  * `rimLeft` and `rimRight` pinches, `templeLeft` and `templeRight` grips,
  * `templeTipLeft` and `templeTipRight` ends, and `leftHinge` and `rightHinge`
- * folds.
+ * folds. A hat adds `frontBrim`, `leftBrim`, `crownTop` and `band`, and a watch
+ * `bezel`, `clasp`, `crownPinch` and the `crown` joint.
  */
 export type WornPropDrawAffordance =
   | "hold"
@@ -21,4 +22,12 @@ export type WornPropDrawAffordance =
   | "templeTipLeft"
   | "templeTipRight"
   | "leftHinge"
-  | "rightHinge";
+  | "rightHinge"
+  | "frontBrim"
+  | "leftBrim"
+  | "crownTop"
+  | "band"
+  | "bezel"
+  | "clasp"
+  | "crownPinch"
+  | "crown";
