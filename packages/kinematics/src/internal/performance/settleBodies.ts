@@ -21,7 +21,6 @@ import type { ICustodyPlan } from "../human-custody/ICustodyPlan";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IInterceptPlan } from "../human-intercept/IInterceptPlan";
-import { pairedReleases } from "../human-intercept/pairedReleases";
 import { prepareIntercept } from "../human-intercept/prepareIntercept";
 import { prepareSurfaceDrop } from "../human-intercept/prepareSurfaceDrop";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
@@ -128,14 +127,11 @@ export function settleBodies({ references, binding, reads, layers, face }: {
   const velocities = prefix && release?.fitted(prefix);
   if (velocities && !velocities.success) return stop(velocities);
   const requests = humans.flatMap(({ intercept }) => intercept ? [intercept] : []);
-  const paired = launched && prefix && requests.length ? pairedReleases(humans, prefix, arms) : undefined;
-  if (paired && !paired.success) return stop(paired);
-  const relays = paired?.value;
   const thrown = juggled && prefix ? take(bindJuggleThrows(held.throws, prefix)) : undefined;
-  const flight = (launched || juggled) && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value,
-    relays?.size ? [...relays.values()] : undefined, thrown) : undefined;
+  const flight = (launched || juggled) && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value, arms, thrown) : undefined;
   if (flight && !flight.success) return stop(flight);
-  let paths = flight?.value;
+  const relays = flight?.value.relays;
+  let paths: IPreparedFlights | undefined = flight?.value;
   if (has("custodyStrike")) {
     const incoming = paths || !prefix ? draft.reader(state(), { flights: paths }) : prefix;
     const impacts = prepareImpacts(snapshot, incoming, request, locators);

@@ -50,10 +50,17 @@ describe("playedMeeting", () => {
     for (const after of [0.5, undefined]) assert.equal(meet({ velocity: { x: 0, y: 3, z: 8.5 } }, receiver(after)), 2.5);
   });
 
-  it("takes a turned ball as far as film allows at a site", () => {
-    const turned = (degrees: number): Partial<Launch> => ({ rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees) });
-    assert.equal(meet(turned(4.9)), 2.5);
-    assert.equal(meet(turned(5.1)), null);
+  it("meets the centre of a turned ball where it then is", () => {
+    const sphere = { radius: 0.1, centre: { x: 0, y: 0, z: 0.25 } };
+    const original = { ...LAUNCH, sphere };
+    const known = { event: EVENT, launch: original } as unknown as NonNullable<IClockFacts["releases"]>[number];
+    for (const degrees of [0, 4, 90, 180]) {
+      const rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+      const caught = playedMeeting(known, EVENT, { ...original, rotation }, CROSSING);
+      // The centre lies a quarter of a metre off the origin, along the turned +Z.
+      const ahead: number = 0.25 * Math.cos(degrees * Q.DEG2RAD);
+      assert.ok(caught !== null && nclose(caught, 2 + (4 - ahead) / 8, 1e-12));
+    }
   });
 
   it("refuses another event, prop, time or ball", () => {
