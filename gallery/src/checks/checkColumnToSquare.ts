@@ -7,7 +7,8 @@ import { checkSceneTakes } from "./checkSceneTakes";
 
 /**
  * The guides start in one file, fan out in reverse order and close into
- * two ranks. At the last displayed pose only the front pair should be down.
+ * two ranks. At the last displayed pose only the front pair should be down,
+ * each on one knee.
  */
 export const checkColumnToSquare: checkSceneTakes.IReader = {
   scene: "column-to-square",
@@ -50,10 +51,14 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
       assert.ok(Math.abs(position.z - (front ? 9.144 : 3.048)) < halfStep);
       assert.ok(face.x * position.x > 0 && (front ? face.z > 0 : face.z < 0));
       const end = guide.read(baked.duration);
-      const knee = end[AutoMovieGeometryBoneIndex.rightLowerLeg]!.worldPosition;
-      const ankle = end[AutoMovieGeometryBoneIndex.rightFoot]!.worldPosition;
-      // A kneeling shank lies nearer horizontal than vertical.
-      assert.equal(Math.abs(knee.y - ankle.y) < Math.hypot(knee.x - ankle.x, knee.z - ankle.z), front);
+      // A kneeling shank lies nearer horizontal than vertical. The front pair
+      // mirror each other, each on the knee of its own flank.
+      const down = (["left", "right"] as const).filter((leg) => {
+        const knee = end[AutoMovieGeometryBoneIndex[`${leg}LowerLeg`]]!.worldPosition;
+        const ankle = end[AutoMovieGeometryBoneIndex[`${leg}Foot`]]!.worldPosition;
+        return Math.abs(knee.y - ankle.y) < Math.hypot(knee.x - ankle.x, knee.z - ankle.z);
+      });
+      assert.deepEqual(down, front ? [side > 0 ? "right" : "left"] : [], `guide ${index}'s knees at the end`);
     }
   },
 };
