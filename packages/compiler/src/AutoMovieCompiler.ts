@@ -106,6 +106,16 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     return this.families.film;
   }
 
+  /**
+   * Close the session where the scope of its declaration ends.
+   *
+   * @example
+   *   using compiler = new AutoMovieCompiler();
+   */
+  public [Symbol.dispose](): void {
+    this.close();
+  }
+
   /** Return a view of another entry without changing this view. */
   public open(entry: string): this {
     const opened: this = this.openEntry(entry);

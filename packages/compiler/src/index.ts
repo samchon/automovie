@@ -3,6 +3,7 @@ export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+export { AutoMoviePerformanceBuilder } from "./AutoMoviePerformanceBuilder";
 export type {
   IAutoMovieCompilerEmpty,
   IAutoMovieCompilerEnvironment,

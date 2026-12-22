@@ -25,6 +25,7 @@ export type * from "./IAutoMoviePerformancePart";
 export type * from "./IAutoMoviePerformanceReader";
 export type * from "./IAutoMoviePerformanceSite";
 export type * from "./IAutoMoviePerformanceWater";
+export type * from "./IAutoMoviePropRef";
 export type * from "./chain";
 export type * from "./command";
 export type * from "./contact";
