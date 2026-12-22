@@ -118,7 +118,7 @@ const HIGH_FLEXION = { minimum: 140, maximum: 157 } as const;
 const DEFAULT_CROUCH: Readonly<
   Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>
 > = {
-  partial: { depth: { type: "knee", degrees: 75 }, pitch: 18, descend: 0.5, hold: 0.4, ascend: 0.5 },
+  partial: { depth: { type: "knee", degrees: 75 }, pitch: 30, descend: 0.5, hold: 0.4, ascend: 0.5 },
   full: { depth: { type: "knee", degrees: 145 }, pitch: 25, descend: 0.7, hold: 0.5, ascend: 0.7 },
 };
 

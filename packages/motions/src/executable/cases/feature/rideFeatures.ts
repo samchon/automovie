@@ -65,7 +65,7 @@ export function rideFeatures(input?: {
       return {
         model, site: "seat", rig: performer,
         place: ({ z }) => ({
-          performers: [{ subject: "a", body: "m-average", at: { x: 0.25, y: 0, z } }],
+          performers: [{ subject: "a", body: "m-average", at: { x: 0.18, y: 0, z } }],
         }),
       };
     },

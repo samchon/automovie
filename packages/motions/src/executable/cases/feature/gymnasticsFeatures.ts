@@ -59,7 +59,7 @@ export function gymnasticsFeatures(stage: {
               location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 58, column: 15 },
               ...AutoMovieMotionHumanAerial.salto({
                 apex: 0.7,
-                push: 0.672,
+                push: 0.5,
                 depth: 90,
                 shape: stage.tuck,
                 somersaults,

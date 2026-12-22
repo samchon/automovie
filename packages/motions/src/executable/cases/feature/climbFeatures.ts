@@ -723,7 +723,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 const DEFAULT_GYM_BAR: barFeatures.GymBar = {
   location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 716, column: 3 },
   kind: "gym",
-  height: 2.2,
+  height: 2.07,
   length: 1.15,
   diameter: 0.031,
   upright: 0.03,
@@ -733,12 +733,12 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
   width: 0.6,
-  mount: { reach: 0.6, lift: 0.6 },
+  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
   out: 0.8,
-  back: 0.8,
-  shoulder: 45,
+  back: 0.7,
+  shoulder: 135,
   elbow: 110,
-  spread: 30,
+  spread: 45,
 };
 
 const DEFAULT_LADDER: NonNullable<IClimbStage["ladder"]> = {
