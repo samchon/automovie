@@ -115,7 +115,11 @@ function bindPass(
 
   // ---- the holds
   const contacts: Reader.IContact[] = plans.flatMap((plan) => plan.contacts);
-  const staged: IRetainedProps = { ...props, carrier: reads.carrier() };
+  const carrier = reads.carrier();
+  const staged: IRetainedProps = { ...props, carrier(id, site, instant, chosen) {
+    const place = site === undefined ? undefined : binding.cloth?.(id, site, instant);
+    return place === undefined ? carrier(id, site, instant, chosen) : place ?? undefined;
+  } };
   const custody = prepareCustody(snapshot, staged, rigs, entered, (id, instant) => reads.base(id, instant), contacts, true,
     station, missing);
   if (custody.refusals.length) return refused(custody.refusals);

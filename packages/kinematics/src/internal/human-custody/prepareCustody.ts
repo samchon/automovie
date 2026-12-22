@@ -804,7 +804,7 @@ function bindCustody(
       resolve(target, entry, prop, owner, time) {
         return resolveFrame(owner, target, (id, site) => {
           const fixed = declarations.get(id);
-          if (!fixed) {
+          if (!fixed || fixed.soft) {
             const actor = props.carrier?.(id, site, { filmSecond: time }, id === owner.id ? owner : undefined);
             if (actor) return { success: true, value: actor };
           }

@@ -42,6 +42,7 @@ import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
+import { bindOverCloth } from "./bindOverCloth";
 import { bodyMaterial } from "./bodyMaterial";
 import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -480,13 +481,19 @@ export namespace bindPerformance {
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(fitted, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const resultReader = bindKinematicReader(fitted, needed, {
-    performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
-    simulations, recording, domains: domains || !!passages.length, request,
-    measured(id) {
-      const subject = subjectsMap.get(id);
-      return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
-    },
+  const { bodies: resultReader, draped: native } = bindOverCloth({
+    snapshot: fitted, sites: retained.sites,
+    bind: (source, over) => bindKinematicReader(source, needed, {
+      performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
+      simulations, recording, domains: domains || !!passages.length, request,
+      measured(id) {
+        const subject = subjectsMap.get(id);
+        return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
+      },
+      ...over,
+    }),
+    drape: (bodies) => domains && !snapshot.releaseOnly
+      ? prepareDomains(request, snapshot, bodies, replay) : { success: true, value: bodies },
   });
   if (!resultReader.value) return resultReader.success
     ? motionFailure("motion.goal", "service", selection.id, "a bound reader", "The binding returned no reader.")
@@ -503,10 +510,8 @@ export namespace bindPerformance {
       },
     };
   }
-  const native: IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> = domains
-    ? prepareDomains(request, snapshot, resultReader.value, replay) : { success: true, value: resultReader.value };
-  if (!native.value) {
-    return native.success
+  if (!native?.value) {
+    return !native || native.success
       ? motionFailure("motion.domains", "service", selection.id, "a bound domain reader", "Domain preparation returned no reader.")
       : { ...native, value: null };
   }
