@@ -19,3 +19,15 @@ On a failed sweep, restore the last certified state and discard its rejected mom
 ## Respond to a moving surface
 
 Resolve an impact response relative to the surface velocity at the contact point, then add that velocity back. A speed bound alone cannot supply the velocity.
+
+## Contact tolerances
+
+| Quantity | Value | Applies to | Source |
+| --- | --- | --- | --- |
+| Accepted penetration of rigid bodies | 0.02 m | Depth below which no correction is made | Jolt Physics `PhysicsSettings::mPenetrationSlop` |
+| Accepted penetration of a whole body on its support | 0.001 m | A planned contact at rest | Drake `MultibodyPlantConfig::penetration_allowance` |
+| Foot on its surface | 0.01 m | The distance at which a foot counts as standing | O3DE EMotionFX `BlendTreeFootIKNode` |
+| Distance at which contact is detected | 0.02 m | Generating contacts before they touch | Jolt Physics `mSpeculativeContactDistance`; PhysX `PxShape::setContactOffset` |
+| Cloth against a body | 0.01 m | Thickness of the cloth surface | Unreal Engine 5.8 `ChaosClothConfig.h` |
+
+A slop states where a correction starts, not how exact a drawn contact looks. Judge a drawn contact by the film tolerance and never by a smaller value than the solver accepts.

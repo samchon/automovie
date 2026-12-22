@@ -24,6 +24,8 @@
 - Use the previous key only during preparation, in key order. A start taken from the last call makes the result depend on call order.
 - Put limits inside the solve. Never clamp a solution to meet a limit the solve left out.
 - Stop when the result meets the consumer's tolerance.
+- Never require a zero error. Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict.
+- When a target is missed, keep the best pose found and measure its error.
 
 ## Accept
 
