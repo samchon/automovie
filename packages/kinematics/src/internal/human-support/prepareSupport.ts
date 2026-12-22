@@ -176,11 +176,22 @@ export function prepareSupport(
   const floorRise = part.type === "support" && part.props.ends === "standing" &&
     action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated" || row.entryBase === "kneeling") &&
     (part.props.stances || part.props.contacts?.some((c) => c.effector.type === "foot"));
+  const seatedSite = part.type === "support" && part.props.ends === "seated" &&
+    part.props.contacts?.length === 3 && !part.props.flights?.length && !part.props.selfContacts?.length &&
+    part.props.contacts.some(({ effector, target }) =>
+      effector.type === "pelvis" && target && "type" in target && target.type === "site");
+  const seatedDirect = part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
+    part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length));
   let result = floorRise
     ? prepareFloorRise(input, part.props, action.standingEntry!)
-    : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
-      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length))
+    : seatedDirect
     ? prepareSeating(input, part)
+    : seatedSite
+    ? (() => {
+        const seated = prepareSeating(input, part);
+        if (seated.success || !seated.errors.every((e) => e.kind === "service")) return seated;
+        return coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
+      })()
     : part.type === "reachLeg" ? prepareLegReach(input, part)
     : part.type === "footBounce" ? prepareFootBounce(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)

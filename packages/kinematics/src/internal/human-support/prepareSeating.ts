@@ -91,7 +91,8 @@ export function prepareSeating(
     const pelvis = list?.find((c) => c.effector.type === "pelvis");
     const target = pelvis?.target;
     if (!list || list.length !== 3 || !pelvis || pelvis.end || !target || !("type" in target) ||
-        target.type !== "seat" || target.contacts?.length || part.props.flights?.length ||
+        (target.type !== "seat" && target.type !== "site") ||
+        (target.type === "seat" && target.contacts?.length) || part.props.flights?.length ||
         part.props.selfContacts?.length || list.some((c) => c.load || c.friction !== undefined || c.strideFor ||
           (c !== pelvis && (c.effector.type !== "foot" || c.start || c.end || c.target || c.effector.point))))
       return fail("service", "The seat has additional transfers or linked contacts.");

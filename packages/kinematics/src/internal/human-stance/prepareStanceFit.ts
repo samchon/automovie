@@ -264,9 +264,6 @@ export function prepareStanceFit(
             readonly scale: number;
           }
         | {
-            readonly kind: "comXZ";
-          }
-        | {
             readonly kind: "comNormal";
             readonly normal: Vector;
           }
@@ -564,6 +561,7 @@ export function prepareStanceFit(
       let outside: number = 0;
       let balanceStatus: Balance.ISupportMarginEvaluation["status"] =
         "supported";
+      let secondaryGuide: readonly [number, number] | undefined;
       if (equilibrium) {
         const evaluation = balance?.evaluate(frame, bones, points, precision);
         if (!evaluation || evaluation.status === "missingEvidence") {
@@ -574,7 +572,7 @@ export function prepareStanceFit(
         } else {
           balanceStatus = evaluation.status;
           outside = evaluation.margin < 0 ? -evaluation.margin : 0;
-          if (guide) {
+          if (guide && withSecondary) {
             const contacts = feet.length === 2 ? feet : points;
             let gx = 0;
             let gz = 0;
@@ -582,11 +580,10 @@ export function prepareStanceFit(
               gx += p.x;
               gz += p.z;
             }
-            primary.push(
+            secondaryGuide = [
               evaluation.com.center.x - gx / contacts.length,
               evaluation.com.center.z - gz / contacts.length,
-            );
-            primarySpecs.push({ kind: "comXZ" });
+            ];
           }
           // Continuous C^0 balance inequality inset by cbrt(EPSILON) * precision
           // (~6 nm) so damped LM + Ceres parameterTolerance (1e-8) strictly clear
@@ -607,7 +604,10 @@ export function prepareStanceFit(
       }
 
       const secondary: number[] = withSecondary
-        ? x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever)
+        ? [
+            ...x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever),
+            ...(secondaryGuide ?? []),
+          ]
         : [];
 
       const canAnalytic: boolean =
@@ -778,15 +778,6 @@ export function prepareStanceFit(
               } else if (spec.kind === "coord") {
                 rows[rowIdx]![spec.index] = spec.scale;
                 rowIdx += 1;
-              } else if (spec.kind === "comXZ") {
-                const com = ensureComRows();
-                const dstX = rows[rowIdx]!;
-                const dstZ = rows[rowIdx + 1]!;
-                for (let c: number = 0; c < nVars; ++c) {
-                  dstX[c] = com[0]![c]!;
-                  dstZ[c] = com[2]![c]!;
-                }
-                rowIdx += 2;
               } else {
                 rowIdx += 1;
               }
@@ -808,6 +799,15 @@ export function prepareStanceFit(
               const secScale: number = Q.DEG2RAD * lever;
               for (let c: number = 0; c < nVars; ++c) {
                 rows[rowIdx + c]![c] = secScale;
+              }
+              if (secondaryGuide) {
+                const com = ensureComRows();
+                const dstX = rows[rowIdx + nVars]!;
+                const dstZ = rows[rowIdx + nVars + 1]!;
+                for (let c: number = 0; c < nVars; ++c) {
+                  dstX[c] = com[0]![c]!;
+                  dstZ[c] = com[2]![c]!;
+                }
               }
             }
             return rows;
@@ -849,21 +849,6 @@ export function prepareStanceFit(
     // a stationary hold needs no Jacobian and no iterative fit.
     let x = entered ? preferred : model.project(preferred);
     let result = read(x);
-    if (clearance) {
-      const violated = clearance.inspect(result.root, result.bones);
-      if (violated === undefined)
-        return {
-          ...result,
-          where: "crossing geometry",
-          x,
-          heading,
-          accepted: false,
-        };
-      if (violated) {
-        result = read(x);
-        if (entered) return { ...result, x, heading, accepted: false };
-      }
-    }
 
     // A bent knee and a planted foot share the same chain. Accepting a
     // predictor at the film threshold while solving its neighbours to a
@@ -1027,34 +1012,48 @@ export function prepareStanceFit(
         if (!violated) break;
         if (entered) return { ...read(x), x, heading, accepted: false };
         const correct = freeHeading ? pivot : descend;
-        let clrX: number[] | undefined;
-        let clrReading: IReading | undefined;
-        const clrMatches = (v: readonly number[]): boolean =>
-          clrX !== undefined &&
-          clrX.length === v.length &&
-          clrX.every((val, idx) => val === v[idx]);
-        const correction = correct({
-          start: freeHeading && x.length === count ? [...x, 0] : x,
-          prepare: (v, _needJacobian, isNewPoint) => {
-            if (!isNewPoint && clrReading !== undefined && clrMatches(v))
-              return;
-            clrX = [...v];
-            clrReading = read(v, undefined, false);
-          },
-          read: (v) =>
-            clrReading !== undefined && clrMatches(v)
+        const startX = freeHeading && x.length === count ? [...x, 0] : x;
+        const runClearance = (radius?: number) => {
+          let clrX: number[] | undefined;
+          let clrReading: IReading | undefined;
+          const clrMatches = (v: readonly number[]): boolean =>
+            clrX !== undefined &&
+            clrX.length === v.length &&
+            clrX.every((val, idx) => val === v[idx]);
+          const attempt = correct({
+            start: startX,
+            prepare: (v, _needJacobian, isNewPoint) => {
+              if (!isNewPoint && clrReading !== undefined && clrMatches(v))
+                return;
+              clrX = [...v];
+              clrReading = read(v, undefined, false);
+            },
+            read: (v) =>
+              clrReading !== undefined && clrMatches(v)
+                ? clrReading
+                : read(v, undefined, false),
+            stopAtTolerance: true,
+            tolerance: () => precision / 2,
+            ...(radius === undefined ? {} : { initialRadius: radius }),
+            minDiagonal: distalDiagonalFloor,
+            maxIterations: 150,
+            skipFinalJacobian: true,
+          });
+          const reading =
+            clrReading !== undefined && clrMatches(attempt.values)
               ? clrReading
-              : read(v, undefined, false),
-          stopAtTolerance: true,
-          tolerance: () => precision / 2,
-          initialRadius: localRadius,
-          minDiagonal: distalDiagonalFloor,
-          maxIterations: 150,
-          skipFinalJacobian: true,
-        });
-        x = correction.values;
-        result =
-          clrReading !== undefined && clrMatches(x) ? clrReading : read(x);
+              : read(attempt.values);
+          return { values: attempt.values, reading };
+        };
+        let solvedClearance = runClearance(localRadius);
+        if (atKey && !valid(solvedClearance.reading)) {
+          const retry = runClearance(undefined);
+          if (valid(retry.reading) || retry.reading.miss < solvedClearance.reading.miss) {
+            solvedClearance = retry;
+          }
+        }
+        x = solvedClearance.values;
+        result = solvedClearance.reading;
         if (!valid(result)) break;
       }
     }
