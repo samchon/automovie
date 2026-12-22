@@ -12,12 +12,13 @@ import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfChannelTarget } from "./IGltfChannelTarget";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
-import type { IGltfSourceNodeIndex } from "./IGltfSourceNodeIndex";
+import type { IGltfPathIndex } from "./IGltfPathIndex";
 import type { IGltfTrack } from "./IGltfTrack";
 import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
+import { getGltfPath } from "./getGltfPath";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfTracks } from "./resolveGltfTracks";
-import { setGltfSourceNode } from "./setGltfSourceNode";
+import { setGltfPath } from "./setGltfPath";
 
 /** Bind a held pose or named local animations to the same prepared hierarchy. */
 export function prepareGltfAnimation(
@@ -30,16 +31,16 @@ export function prepareGltfAnimation(
 ): void {
   if (request.type === "production" || request.evaluation.type === "rest")
     return;
-  const frames: IGltfSourceNodeIndex = { children: new Map() };
-  const surfaces: IGltfSourceNodeIndex = { children: new Map() };
+  const frames: IGltfPathIndex<number> = { children: new Map() };
+  const surfaces: IGltfPathIndex<number> = { children: new Map() };
   for (const outcome of outcomes) {
     const pointer: string | undefined = outcome.destination?.pointer;
     if (!pointer?.startsWith("/nodes/")) continue;
     const index: number = Number(pointer.slice(7));
-    const target: IGltfSourceNodeIndex = outcome.feature === "geometry"
+    const target: IGltfPathIndex<number> = outcome.feature === "geometry"
       ? surfaces
       : frames;
-    setGltfSourceNode(target, outcome.source, index);
+    setGltfPath(target, outcome.source, index);
   }
   const evaluation: typeof request.evaluation = request.evaluation;
   const clips: readonly IAutoMovieExportClips.IClip[] = evaluation.type === "clips"
@@ -169,10 +170,9 @@ export function prepareGltfAnimation(
         }
         const source: string[] = ["clip", name, ...track.channel.source, track.channel.path];
         const qualified: string[] = pending.editorial ? ["shot", entryId, ...source] : source;
-        const key = JSON.stringify(qualified);
-        const projected = plan.outcomes.get(key);
+        const projected = getGltfPath(plan.outcomes, qualified);
         if (!projected?.some((item) => item.feature === "animation"))
-          return invalid("The compiler supplied no measurement for " + key);
+          return invalid("The compiler supplied no measurement for " + JSON.stringify(qualified));
         for (const item of projected)
           outcomes.push({ ...item, source, destination: { file, pointer } });
       }

@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { getGltfPath } from "./getGltfPath";
 import { indexGltfAnimation } from "./indexGltfAnimation";
 
 test("reads each animation row once and keeps repeated measurements in order", () => {
@@ -32,7 +33,7 @@ test("reads each animation row once and keeps repeated measurements in order", (
   const index = indexGltfAnimation(channels, outcomes);
   for (const [i, path] of paths.entries()) {
     assert.equal(index.channels.get(path[1]!)![Math.floor(i / 2)], channels[i]);
-    const matches = index.outcomes.get(JSON.stringify(path))!;
+    const matches = getGltfPath(index.outcomes, path)!;
     assert.equal(matches.length, i === 0 ? 2 : 1);
     assert.equal(matches[0], outcomes[i]);
     if (i === 0) assert.equal(matches[1], outcomes.at(-1));

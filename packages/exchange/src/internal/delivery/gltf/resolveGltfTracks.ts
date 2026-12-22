@@ -9,9 +9,9 @@ import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfOptics } from "./IGltfOptics";
-import type { IGltfSourceNodeIndex } from "./IGltfSourceNodeIndex";
+import type { IGltfPathIndex } from "./IGltfPathIndex";
 import type { IGltfTrack } from "./IGltfTrack";
-import { getGltfSourceNode } from "./getGltfSourceNode";
+import { getGltfPath } from "./getGltfPath";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfOptics } from "./resolveGltfOptics";
 
@@ -19,8 +19,8 @@ import { resolveGltfOptics } from "./resolveGltfOptics";
 export function resolveGltfTracks(
   asset: IGltfAsset,
   clip: IAutoMovieExportSource.IClip,
-  frames: IGltfSourceNodeIndex,
-  surfaces: IGltfSourceNodeIndex,
+  frames: IGltfPathIndex<number>,
+  surfaces: IGltfPathIndex<number>,
   target: IAutoMovieExportOptions["target"],
   snapshot: boolean,
   start: number,
@@ -66,9 +66,9 @@ export function resolveGltfTracks(
     )
       return invalid(JSON.stringify(channel.source));
     const index: number | undefined = path === "weights"
-      ? getGltfSourceNode(surfaces, channel.source)
-      : (getGltfSourceNode(frames, channel.source) ??
-          getGltfSourceNode(surfaces, channel.source));
+      ? getGltfPath(surfaces, channel.source)
+      : (getGltfPath(frames, channel.source) ??
+          getGltfPath(surfaces, channel.source));
     if (index === undefined) return invalid(JSON.stringify(channel.source));
     let paths: Set<string> | undefined = written.get(index);
     if (paths === undefined) {
