@@ -1,14 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSection } from "../worn-shared/wornSection";
-import { wornSize } from "../worn-shared/wornSize";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
-
-type Dimension = AutoMovieArchetypeNecktie.Dimension;
 
 /** Two wings about a centre knot with the band behind, front toward `+Z`. */
 export function createBowtie(
@@ -16,29 +14,34 @@ export function createBowtie(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeNecktie.Affordance,
-  Dimension
+  AutoMovieArchetypeNecktie.Dimension
 > {
   const { kind: _kind, location, id, ...fixed } = params;
-  const wingSpan = wornSize("wingSpan");
-  const wingHeight = wornSize("wingHeight");
-  const knotSize = wornSize("knotSize");
-  const collarRadius = wornSize("collarRadius");
-  const thickness = wornSize("thickness");
-  const halfSpan = wornScale(0.5, wingSpan);
-  const halfHeight = wornScale(0.5, wingHeight);
-  const knot = wornScale(0.5, knotSize);
+  const wingSpan = quantity("wingSpan");
+  const wingHeight = quantity("wingHeight");
+  const knotSize = quantity("knotSize");
+  const collarRadius = quantity("collarRadius");
+  const thickness = quantity("thickness");
+  const halfSpan = scaled(0.5, wingSpan);
+  const halfHeight = scaled(0.5, wingHeight);
+  const knot = scaled(0.5, knotSize);
+  // The band passes through the back of the knot, behind the wings.
+  const collar = {
+    y: halfHeight,
+    z: scaled(-1, sum(collarRadius, thickness)),
+  };
   const wing = (side: "left" | "right", sign: 1 | -1) => {
-    const inner: WornAmount<Dimension> = wornScale(0.5 * sign, knotSize);
-    const outer: WornAmount<Dimension> = wornScale(sign, halfSpan);
+    const inner = scaled(0.5 * sign, knotSize);
+    const outer = scaled(sign, halfSpan);
     return {
       id: `${side}Wing`,
       shape: {
         type: "extrusion",
         outer: [
-          { x: inner, y: wornScale(0.375, wingHeight) },
+          { x: inner, y: scaled(0.375, wingHeight) },
           { x: outer, y: 0 },
           { x: outer, y: wingHeight },
-          { x: inner, y: wornScale(0.625, wingHeight) },
+          { x: inner, y: scaled(0.625, wingHeight) },
         ],
         depth: thickness,
       },
@@ -53,13 +56,21 @@ export function createBowtie(
       symmetry: "half",
       at: {
         part: null,
-        offset: { x: wornScale(sign, halfSpan), y: halfHeight },
+        offset: { x: scaled(sign, halfSpan), y: halfHeight },
         facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       grip: "precision",
       aperture: thickness,
       length: halfHeight,
     }) as const;
+  const section = (share: number) =>
+    chamferedSection(
+      "xz",
+      scaled(share, wingHeight),
+      knot,
+      thickness,
+      scaled(0.5, thickness),
+    );
   return {
     type: "model",
     location,
@@ -84,13 +95,7 @@ export function createBowtie(
       wing("right", -1),
       {
         id: "knot",
-        shape: {
-          type: "loft",
-          outer: [
-            wornSection(wornScale(0.25, wingHeight), knot, thickness, wornScale(0.5, thickness)),
-            wornSection(wornScale(0.75, wingHeight), knot, thickness, wornScale(0.5, thickness)),
-          ],
-        },
+        shape: { type: "loft", outer: [section(0.25), section(0.75)] },
         color: "#101014",
         surface: "fabric",
       },
@@ -99,20 +104,14 @@ export function createBowtie(
         shape: {
           type: "torus",
           radius: collarRadius,
-          tube: wornScale(0.5, thickness),
+          tube: scaled(0.5, thickness),
         },
         color: "#16161a",
         surface: "fabric",
       },
     ],
     connections: [
-      {
-        parent: {
-          part: null,
-          offset: { y: halfHeight, z: wornScale(-1, collarRadius) },
-        },
-        child: { part: "band" },
-      },
+      { parent: { part: null, offset: collar }, child: { part: "band" } },
     ],
     stands: true,
     sites: [
@@ -121,7 +120,7 @@ export function createBowtie(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: halfHeight, z: wornScale(-1, collarRadius) },
+          offset: collar,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -135,11 +134,12 @@ export function createBowtie(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
-        aperture: knotSize,
+        aperture: halfHeight,
+        length: knotSize,
       },
       wingGrip("wingLeft", 1),
       wingGrip("wingRight", -1),
     ],
-    physics: { mass: wornSize("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }
