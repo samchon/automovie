@@ -1,0 +1,137 @@
+import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
+
+/**
+ * A named place of a garment that something touches: an edge a hand takes, a
+ * face a palm lies on, a pocket a hand goes into.
+ *
+ * State it on the flat cut. Its place and frame on the worn, moving cloth are
+ * the compiler's. A motion names it as it names a site of a prop, by the
+ * garment's subject and this id.
+ *
+ * As on a model, each frame's `+Y` points out of the contact, so an arriving
+ * hand travels along `-Y`.
+ *
+ * @example
+ *   The hem of a sleeve, a slash pocket and the chest of a coat.
+ *   ```ts
+ *   const sites: IAutoMovieGarmentSite[] = [
+ *     { type: "ledge", id: "leftCuffEdge", at: { type: "run", piece: "leftSleeve", run: "hem", from: 0.4, to: 0.6 } },
+ *     { type: "socket", id: "pocketLeft", depth: 0.18, at: { type: "line", piece: "leftFront", points: ["mouthTop", "mouthEnd"] } },
+ *     { type: "surface", id: "chestLeft", at: { type: "line", piece: "leftFront", points: ["a", "b", "c", "d"] } },
+ *   ];
+ *   ```
+ */
+export type IAutoMovieGarmentSite =
+  | IAutoMovieGarmentSite.ILedge
+  | IAutoMovieGarmentSite.ISurface
+  | IAutoMovieGarmentSite.ISocket;
+export namespace IAutoMovieGarmentSite {
+  interface IBase<Type extends string> {
+    readonly type: Type;
+
+    /**
+     * Unique among the garment's sites.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /** The garment has the site only under this condition. */
+    readonly when?: IAutoMovieGarmentDeclaration.IPresence;
+
+    /**
+     * The side of the cloth that faces the hand, such as `inner` on a collar
+     * leaf that is turned down. Absent: the piece's outer side.
+     */
+    readonly side?: "outer" | "inner";
+  }
+
+  /**
+   * An edge that fingers take, such as a hem, a cuff, a lapel or the front edge
+   * of a coat. The frame lies in the middle of it with `+X` along it, `+Y` away
+   * from the cloth and `+Z` out of the stated side.
+   */
+  export interface ILedge extends IBase<"ledge"> {
+    readonly at: IRun | ILine;
+  }
+
+  /**
+   * A face that a palm lies on or another object rests against. The frame lies
+   * in its centre with `+Y` out of the stated side, and `-Z` toward the piece's
+   * `+Y`.
+   */
+  export interface ISurface extends IBase<"surface"> {
+    /** Its outline, counterclockwise in the chart. The last point joins the first. */
+    readonly at: ILine;
+  }
+
+  /**
+   * A mouth that a hand or an object goes into, such as a pocket or the end of
+   * a sleeve. The frame lies in the middle of it with `+X` along it and `+Y`
+   * out of it. On a mouth stated by a run or a line, `+Z` points out of the
+   * stated side.
+   */
+  export interface ISocket extends IBase<"socket"> {
+    readonly at: IRun | ILine | IOpening;
+
+    /**
+     * How far something can go in, against `+Y`, in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+  }
+
+  /** A stretch of a run. Its cloth lies on one side of it. */
+  export interface IRun {
+    readonly type: "run";
+    readonly piece: string;
+    readonly run: string;
+
+    /**
+     * Share of the run's arc length where the stretch starts, before any
+     * mirror. Absent: the run's start.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly from?: number;
+
+    /**
+     * Share of the run's arc length where the stretch ends, after `from`.
+     * Absent: the run's end.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly to?: number;
+  }
+
+  /**
+   * A line drawn on a piece, before any mirror. The cloth it belongs to lies to
+   * its left in the chart, as the cloth of a stitch loop does: the leaf beside a
+   * fold, or the bag below a pocket's mouth.
+   */
+  export interface ILine {
+    readonly type: "line";
+    readonly piece: string;
+
+    /**
+     * Points on the piece. They read the piece's own points, the figures and
+     * the unknowns.
+     *
+     * @minItems 2
+     */
+    readonly points: readonly IAutoMovieGarmentDeclaration.Point[];
+  }
+
+  /**
+   * The whole of an opening, such as the end of a sleeve. `+Y` points away from
+   * the cloth it ends, and `+X` from its centre toward the start of the first
+   * run that bounds it.
+   */
+  export interface IOpening {
+    readonly type: "opening";
+    readonly opening: string;
+  }
+}
