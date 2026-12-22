@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader, IAutoMovieBodyMeasure, IAutoMovieSkeleton, AutoMovieHumanoidBone, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader, IAutoMovieBodyMeasure, IAutoMovieModelProducts, IAutoMovieSkeleton, AutoMovieHumanoidBone, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IBodyGeometry } from "./IBodyGeometry";
@@ -24,6 +24,7 @@ export interface IClockFacts {
     actor: string;
     skeleton: IAutoMovieSkeleton;
     geometry?: IBodyGeometry;
+    segments?: IAutoMovieModelProducts.IHumanSegments;
     sites: readonly { name: string; bone: AutoMovieHumanoidBone; frame: Frame }[];
   }[];
   readonly measures: readonly { actor: string; name: keyof IAutoMovieBodyMeasure; value: number }[];

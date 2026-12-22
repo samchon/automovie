@@ -1,16 +1,12 @@
 import {
   AutoMovieGeometryBinary64Operations as Binary,
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryGravity as Gravity,
-  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryPolynomialRootsOperations as Roots,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionFrameTarget as Target,
   IAutoMovieProjectileState,
@@ -26,6 +22,9 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IAerialClock } from "./IAerialClock";
 import type { IAerialInput } from "./IAerialInput";
 import type { IAerialRest } from "./IAerialRest";
+import { aerialMassHistory } from "./aerialMassHistory";
+import { aerialReach } from "./aerialReach";
+import { arrivalPose } from "./arrivalPose";
 import { courseLaunch } from "./courseLaunch";
 import { prepareAerialCourse } from "./prepareAerialCourse";
 import { prepareAerialRest } from "./prepareAerialRest";
@@ -76,16 +75,19 @@ export function prepareAerialClock(
   if ((fall?.open === undefined) !== (fall?.canopy === undefined))
     return fail("open", "A canopy and the instant it opens require each other.", "parameter");
   const bodyLanding = air?.landing === "body";
-  if (air?.landing === "hands" || air?.arrival ||
-      (bodyLanding && (!input.rig?.geometry || !input.rig.resolve || !input.rig.skeleton || !input.center)))
-    return fail("landing", "The posed exterior at arrival is needed to time this contact.");
-  if (air?.turns) {
-    const { somersaults, twists = 0 } = air.turns;
+  const lead = air?.landing === "body" || air?.landing === "hands" ? air.landing : undefined;
+  const arrival = air?.arrival?.shape;
+  let turns: IAerialClock["turns"];
+  if (air?.turns || arrival?.pitch) {
+    const { somersaults, twists = 0, axis } = air?.turns ?? { somersaults: 0 };
     if (somersaults === "hipFirst")
       return fail("turns", "A hip-first arrival needs a posed ground-contact solve.");
     if (!Number.isFinite(somersaults) || !Number.isFinite(twists))
       return fail("turns", "The requested angular travel must be finite.", "range");
-    if (!bodyLanding && (!Number.isInteger(somersaults) || !Number.isInteger(twists)))
+    if (arrival?.pitch && axis === "sagittal")
+      return fail("arrival", "A pitched arrival cannot end a turn about the sagittal axis.", "conflict");
+    turns = { somersaults: somersaults + (arrival?.pitch ?? 0) / 360, twists, axis };
+    if (!lead && (!Number.isInteger(turns.somersaults) || !Number.isInteger(twists)))
       return fail("turns", "The entered support frame needs whole turns at touchdown.", "support");
   }
   const gravity: number = air?.gravity ?? Gravity.STANDARD;
@@ -100,45 +102,34 @@ export function prepareAerialClock(
   const start: Frame | undefined = course?.start && course.start !== "support" ? target(course.start) : entry;
   const point: Frame | undefined = air?.point ? target(air.point) : start;
   if (!start || !point) return fail("point", "Cannot resolve the flying point.", "reference");
-  const datum: Vector = air?.landing === "feet" || bodyLanding ? entry.position : point.position;
+  const datum: Vector = air?.landing === "feet" || lead ? entry.position : point.position;
   const planeY: number = plane?.position.y ?? (fall ? 0 : datum.y);
+  const pose = arrival && input.rig && arrivalPose(arrival, input.joints ?? [], input.rig);
+  if (arrival && !pose) return fail("arrival", "The arrival shape needs the measured skeleton and its joint angles.", "reference");
   let arrivalRotation: Rotation = entry.rotation;
   let arrivalOffset: Vector = zero;
-  let height: number = datum.y - planeY;
-  if (bodyLanding && input.rig?.geometry && input.rig.resolve && input.rig.skeleton && input.center) {
-    const turns = air?.turns;
-    const somersaults = turns && typeof turns.somersaults === "number" ? turns.somersaults : 0;
-    const twists = turns?.twists ?? 0;
+  // From the course to the point that meets the landing.
+  let reach: Vector = zero;
+  if (lead) {
+    const joints = pose ?? input.joints ?? [];
+    const centre: Vector | undefined = pose && input.rig
+      ? aerialMassHistory(input.rig, joints, null, 0, 1)?.(0)?.centre : input.center;
     const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turns?.axis === "sagittal" ? 90 : 0);
     const somersaultAxis = Q.rotateVector(axes, { x: 1, y: 0, z: 0 });
     const relative = Q.multiply(
-      Q.prepareAxisAngle(somersaultAxis)(somersaults * 360),
-      Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(twists * 360),
+      Q.prepareAxisAngle(somersaultAxis)((turns?.somersaults ?? 0) * 360),
+      Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })((turns?.twists ?? 0) * 360),
     );
     arrivalRotation = Q.multiply(entry.rotation, relative);
-    const neutralJoints = input.rig.skeleton.bones.map(({ bone }) => ({ bone, flexion: 0, abduction: 0, twist: 0 }));
-    const bones = input.rig.resolve({ skeleton: input.rig.skeleton.id, root: null, joints: neutralJoints });
-    let lowestRelCom = Infinity;
-    for (const seg of input.rig.geometry.segments) {
-      const bone = bones[Index[seg.bone as Bone]];
-      if (!bone) continue;
-      const place = Rigid.preparePoint(Rigid.bone(bone));
-      for (const shape of seg.shapes) {
-        const core = Physics.modelSolidCore(shape);
-        for (const p of core.points) {
-          const rel = V.subtract(place(p), input.center);
-          const y = Q.rotateVector(arrivalRotation, rel).y - core.radius;
-          if (y < lowestRelCom) lowestRelCom = y;
-        }
-      }
-    }
-    if (!Number.isFinite(lowestRelCom))
-      return fail("landing", "The posed exterior at arrival has no solid carrier.", "reference");
-    const cEntry = Q.rotateVector(entry.rotation, input.center);
-    const cArrival = Q.rotateVector(arrivalRotation, input.center);
-    arrivalOffset = V.subtract(cEntry, cArrival);
-    height = (datum.y - planeY) + cEntry.y + lowestRelCom;
+    const arm: Vector | null | undefined = centre && input.rig &&
+      aerialReach(input.rig, joints, arrivalRotation, centre, lead);
+    if (!centre || !arm)
+      return fail("landing", "The posed exterior at arrival is needed to time this contact.", "reference");
+    const standing = Q.rotateVector(entry.rotation, centre);
+    arrivalOffset = V.subtract(standing, Q.rotateVector(arrivalRotation, centre));
+    reach = V.add(standing, arm);
   }
+  const height: number = datum.y - planeY + reach.y;
   const anchors: Record<string, number> = {};
   let seconds: number;
   let velocity: Vector;
@@ -151,7 +142,9 @@ export function prepareAerialClock(
   if (course) {
     const end: Frame | undefined = course.end ? target(course.end) : start;
     if (!end) return fail("launch", "Cannot resolve the course endpoint.", "reference");
-    const delta: Vector = V.subtract(end.position, start.position);
+    // The end is where the leading hands meet it, or the height at which the body does.
+    const delta: Vector = V.subtract(V.subtract(end.position, start.position),
+      lead === "hands" ? reach : { x: 0, y: reach.y, z: 0 });
     if (push && (delta.x || delta.z || course.travel)) {
       pushSeconds = input.pushSeconds;
       if (!(pushSeconds && pushSeconds > 0 && pushSeconds <= Number.MAX_VALUE))
@@ -228,17 +221,28 @@ export function prepareAerialClock(
     return fail("launch", "The free trajectory exceeds the available range.", "range");
   let rest: IAerialRest | undefined;
   let exit: Frame = { position: V.add(final.position, arrivalOffset), rotation: arrivalRotation };
-  if (bodyLanding && bodyGlide) {
+  const water = parts.find((p) => p.type === "immersed");
+  if (water?.type === "immersed") {
+    const { start: enters, stop, speed, stroke, water: { surface } } = water.props;
+    const { settleSeconds } = input;
+    if (enters !== flight.props.end || land || bodyGlide || !stop || stroke || speed !== undefined)
+      return fail("water", "Water after a flight stops the body it receives; begin a stroke in the next action.");
+    if (!(Math.abs(surface - planeY) <= Tolerance.FILM_SITE))
+      return fail("water", "The flight must arrive on the water's surface.", "support");
+    if (!(settleSeconds && settleSeconds > 0))
+      return fail("water", "The stop under the surface needs its duration.", "timing");
+    rest = { touch: { position: exit.position, velocity: final.velocity }, law: { type: "water", seconds: settleSeconds } };
+    exit = { position: prepareAerialRest(rest).at(settleSeconds).position, rotation: arrivalRotation };
+  } else if (bodyLanding && bodyGlide) {
     const friction = bodyGlide.friction;
     if (!(friction > 0 && Number.isFinite(friction)))
       return fail("friction", "Ground slide friction must be positive and finite.", "range");
     rest = {
-      part: "back", support: { kind: "ground", height: planeY },
+      bearing: { part: "back", support: { kind: "ground", height: planeY } },
       touch: { position: exit.position, velocity: final.velocity },
       law: { type: "slide", deceleration: friction * gravity },
     };
-    const slid = prepareAerialRest(rest);
-    exit = { position: slid.at(input.settleSeconds ?? slid.stop!).position, rotation: arrivalRotation };
+    exit = { position: prepareAerialRest(rest).at(input.settleSeconds ?? Infinity).position, rotation: arrivalRotation };
   } else if (bodyLanding && land?.props.give?.type === "cushion") {
     const { feet, on, give } = land.props;
     if (feet !== "back" && feet !== "chest") return fail("feet", "A body that lands on its trunk bears on its back or chest.", "parameter");
@@ -247,7 +251,7 @@ export function prepareAerialClock(
     if (!(Math.abs(mat.position.y - planeY) <= Tolerance.FILM_SITE))
       return fail("on", "The flight must arrive on the mat's surface.", "support");
     const touch = { position: exit.position, velocity: final.velocity };
-    rest = { part: feet, support: on, touch, law: { type: "cushion", frequency: give.frequency, gravity } };
+    rest = { bearing: { part: feet, support: on }, touch, law: { type: "cushion", frequency: give.frequency, gravity } };
     const { deepest, depth } = prepareAerialRest(rest);
     if (deepest > give.travel) return fail("give",
       `The mat gives ${give.travel} m and the body sinks ${deepest.toFixed(3)} m into it.`, "range");
@@ -255,10 +259,10 @@ export function prepareAerialClock(
   }
   if (destination && !(V.distance(final.position, destination) <= Tolerance.FILM_REFINEMENT))
     return fail("launch", "The flight misses its course endpoint.", "reach");
-  if ((plane || fall) && !bodyLanding) {
-    const arrival: Vector = V.add(datum, V.subtract(final.position, entry.position));
-    const miss: number = plane && air && air.landingPlacement !== "height"
-      ? V.distance(arrival, plane.position) : Math.abs(arrival.y - (plane?.position.y ?? 0));
+  if (plane || fall) {
+    const met: Vector = V.add(V.add(datum, V.subtract(final.position, entry.position)), reach);
+    const miss: number = plane && air && !bodyLanding && air.landingPlacement !== "height"
+      ? V.distance(met, plane.position) : Math.abs(met.y - (plane?.position.y ?? 0));
     if (!(miss <= Tolerance.FILM_REFINEMENT)) return fail("land", "The flight misses the landing target.", "reach");
   }
   if (air && velocity.y > 0 && gravity > 0 && velocity.y / gravity <= seconds)
@@ -278,7 +282,7 @@ export function prepareAerialClock(
     : Math.max(V.length(velocity), V.length(final.velocity));
   return { success: true, value: {
     entry, exit, seconds, anchors, origin, launch: velocity, gravity, pushSeconds, driveSeconds,
-    air: resistance, fastest, rest, ...(bodyGlide && rest && { slide: { groundY: planeY } }),
+    air: resistance, fastest, rest, turns, ...(bodyGlide && rest && { slide: { groundY: planeY } }),
     impact: final.velocity, velocity: land || rest ? zero : final.velocity,
   } };
 }

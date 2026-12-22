@@ -4,9 +4,9 @@ import { AutoMoviePhysicsApparatusOperations as Apparatus } from "@automovie/phy
 
 import type { IAerialRest } from "./IAerialRest";
 
-/** Prepare the motion of a landed trunk, by seconds since its touchdown. */
+/** Prepare the motion of a landed or immersed body, by seconds since its touchdown. */
 export function prepareAerialRest({ touch: { position, velocity }, law }: IAerialRest): {
-  /** Seconds to the stop of a slide; absent when the motion only fades out. */
+  /** Seconds to the stop; absent when the motion only fades out. */
   readonly stop?: number;
   /** The greatest depth and the depth at rest, metres. */
   readonly deepest: number;
@@ -28,11 +28,12 @@ export function prepareAerialRest({ touch: { position, velocity }, law }: IAeria
       },
     };
   }
-  const { deceleration } = law;
-  const level = { x: velocity.x, y: 0, z: velocity.z };
-  const speed: number = V.length(level);
-  const direction = speed > 0 ? V.scale(level, 1 / speed) : level;
-  const stop: number = deceleration > 0 ? speed / deceleration : 0;
+  // Friction acts along the ground alone. Water stops the whole course.
+  const course = law.type === "slide" ? { x: velocity.x, y: 0, z: velocity.z } : velocity;
+  const speed: number = V.length(course);
+  const direction = speed > 0 ? V.scale(course, 1 / speed) : course;
+  const deceleration: number = law.type === "slide" ? law.deceleration : speed / law.seconds;
+  const stop: number = law.type === "water" ? law.seconds : deceleration > 0 ? speed / deceleration : 0;
   return {
     stop,
     deepest: 0,

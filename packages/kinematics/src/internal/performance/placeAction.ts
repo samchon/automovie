@@ -44,7 +44,7 @@ export function placeAction(
   clock: ReturnType<typeof registerPhaseClock>,
   call: IPerformanceCall,
   start: number,
-  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
+  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions" | "speech">,
   tracks: IPlacedTrack[] = [],
   entities: IPerformanceTiming.IEntity[] = [],
   humans: IHumanAction[] = [],
@@ -385,6 +385,9 @@ export function placeAction(
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
     if ((parts[0]?.type === "swim" || parts[0]?.type === "immersed") && !entry && index === 0 && row.overlay === null) base = "immersed";
+    // A fall that asks for an airborne entry finds the body in the air at spawn.
+    if (parts[0]?.type === "entered" && parts[0].props.require?.base === "airborne" && !entry && index === 0 && row.overlay === null &&
+        parts.some((part) => part.type === "flightFall")) base = "airborne";
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
@@ -471,6 +474,7 @@ export function placeAction(
         exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
       else if (glide?.type === "glide" && glide.props.on.type === "body" && reached(glide.props.on.start))
         exit = "lying";
+      else if (flight && reached(flight.props.end) && parts.some((part) => part.type === "immersed")) exit = "immersed";
       else if (flight && reached(flight.props.start)) exit = "airborne";
     }
     // A pose contribution reports uses of its own. It cannot supply inputs to

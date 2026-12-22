@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieJointPose,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,6 +16,8 @@ export interface IAerialInput {
   readonly settleSeconds?: number;
   readonly performer?: string;
   readonly rig?: IRig;
+  /** The joints of the body as it enters. */
+  readonly joints?: readonly IAutoMovieJointPose[];
   readonly center?: IAutoMovieVector3;
   readonly measure?: (name: keyof IAutoMovieBodyMeasure) => number | undefined;
   readonly station?: (entity: string, site?: string) => Frame | undefined;

@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
@@ -277,6 +278,71 @@ test("a mat takes a body that lands on its back, carries it on a little and hold
   // A window that ends while the body still sinks is not a landing.
   const cut = prepareAerialTrack(clock.value, keeper(), action(jump(0.5), { ...times, end: touchdown + 0.1 }), [], () => frame);
   assert.ok(!cut.success);
+});
+
+/** The jumper with two arms that hang 0.6 m from the shoulders and end in a 0.05 m ball. */
+function diver(): IRig {
+  const base = keeper();
+  const arm = (side: "left" | "right", x: number): IAutoMovieBone[] => [
+    { bone: `${side}UpperArm`, parent: "hips", constraint: null, rest: { ...Transform.identity(), translation: { x, y: 0.5, z: 0 } } },
+    { bone: `${side}Hand`, parent: `${side}UpperArm`, constraint: null, rest: { ...Transform.identity(), translation: { x: 0, y: -0.6, z: 0 } } },
+  ];
+  const skeleton: IAutoMovieSkeleton = { id: "diver", bones: [
+    ...base.skeleton!.bones, ...arm("left", 0.2), ...arm("right", -0.2),
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const ball = { kind: "sphere", radius: 0.05, material: "",
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() } } as const;
+  return {
+    ...base, skeleton, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+    geometry: { ...base.geometry!, segments: [...base.geometry!.segments,
+      { bone: "leftHand", shapes: [{ ...ball, id: "left" }] }, { bone: "rightHand", shapes: [{ ...ball, id: "right" }] }] },
+  };
+}
+
+test("a dive meets the water with the hands at its spot, inverted, and stops under the surface in the declared time", () => {
+  const surface = -10;
+  const spot = { x: 1, y: surface, z: 4 };
+  const end = { type: "world", transform: { position: spot, rotation: Q.identity() } } as const;
+  const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", end, apex: 0.6 };
+  const stop = 0.8;
+  function dive(water: number): IHumanAction.Part[] {
+    return [
+      { type: "flight", props: { start: "start", end: "entry", launch, land: end, landing: "hands",
+        arrival: { held: 0.2, shape: { pitch: 180, joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] } } } } },
+      { type: "immersed", props: { start: "entry", end: "end", water: { surface: water }, stop: true } },
+    ];
+  }
+  const input = { entry, rig: diver(), joints: [], center: { x: 0, y: 1, z: 0 }, settleSeconds: stop };
+  assert.ok(!prepareAerialClock({ ...input, parts: dive(surface - 1) }).success);
+  assert.ok(!prepareAerialClock({ ...input, parts: dive(surface), settleSeconds: undefined }).success);
+  const clock = prepareAerialClock({ ...input, parts: dive(surface) });
+  assert.ok(clock.success, clock.success ? undefined : JSON.stringify(clock.errors));
+  const { seconds, impact, exit } = clock.value;
+  const track = prepareAerialTrack(clock.value, diver(), action(dive(surface), { start: 0, entry: seconds, end: seconds + stop }), []);
+  assert.ok(track.success, track.success ? undefined : JSON.stringify(track.errors));
+  const { at, contacts, airborne } = track.value;
+  assert.deepEqual(contacts, []);
+  assert.deepEqual(airborne, [{ start: 0, end: seconds + stop }]);
+  // The two balls touch the water together, half of the hands' breadth to either side of the spot.
+  const before = at(seconds, true), after = at(seconds, false);
+  for (const { root, joints } of [before, after]) {
+    const bones = diver().resolve!({ skeleton: "diver", root: null, joints: [...joints] });
+    const [left, right] = (["leftHand", "rightHand"] as const).map((bone) =>
+      Rigid.preparePoint(root)(bones[Index[bone]]!.worldPosition));
+    assert.ok(nclose(left!.y, surface + 0.05, 1e-4) && nclose(right!.y, surface + 0.05, 1e-4));
+    assert.ok(nclose((left!.x + right!.x) / 2, spot.x, 1e-4) && nclose((left!.z + right!.z) / 2, spot.z, 1e-4));
+  }
+  assert.ok(Q.angle(before.root.rotation, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180)) < 1e-2);
+  assert.ok(vclose(after.velocity!, impact, tolerance));
+  // The shape is held from the line-up to the stop.
+  for (const time of [seconds - 0.2, seconds, seconds + stop])
+    assert.ok(nclose(at(time, true).joints.find(({ bone }) => bone === "leftUpperArm")!.flexion!, 180, 1e-9));
+  const still = at(seconds + stop, true);
+  assert.ok(vclose(still.velocity!, { x: 0, y: 0, z: 0 }, 1e-9));
+  assert.ok(vclose(still.root.position, exit.position, 1e-9));
+  assert.ok(nclose(after.root.position.y - still.root.position.y, (-impact.y * stop) / 2, 1e-9));
 });
 
 test("a body-landing sagittal quarter-turn dive times exterior contact and decelerates under ground friction", () => {

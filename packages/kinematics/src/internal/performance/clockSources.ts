@@ -257,7 +257,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       select(part.props.obstacle, "top");
       for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
     }
-    if (part.type === "flight" && part.props.landing === "body") {
+    if (part.type === "flight" && (part.props.landing === "body" || part.props.landing === "hands")) {
       tumblers.add(actor);
       responses.add(actor);
       travelers.add(actor);

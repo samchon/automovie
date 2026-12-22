@@ -43,6 +43,7 @@ import { humanSocket } from "./humanSocket";
 import { isBar } from "../human-bar/isBar";
 import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
+import { readsStance } from "../human-support/readsStance";
 import { supportSites } from "../human-support/supportSites";
 import { crawlGait } from "../human-floor/crawlGait";
 import { carrierGeometry } from "./carrierGeometry";
@@ -140,14 +141,12 @@ export function prepareSubject(
       names.add(target.region);
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
-  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || action.parts.some((part) =>
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial?.turns || action.parts.some((part) =>
     part.type === "standUp" || part.type === "scoot" ||
     (part.type === "support" && part.props.contacts?.some(({ target }) =>
       target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
     (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
       (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower")))) ||
-    (part.type === "flight" && part.props.turns &&
-      (part.props.turns.somersaults !== 0 || (part.props.turns.twists ?? 0) !== 0)) ||
     part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
       (part.props.balance !== "free" ||
         (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
@@ -422,11 +421,13 @@ export function prepareSubject(
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
   const compress = ownActions.some((action) => action.parts.some((part) => part.type === "bearingCompress"));
-  if (human && (row.measures?.length || balance || seats.length || transfer || compress)) {
+  const footed = ownActions.some((action) => action.parts.some((part) => readsStance(action, part)));
+  if (human && (row.measures?.length || balance || seats.length || transfer || compress || footed)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
     if (transfer) names.add("thighRadius");
     if (compress) names.add("chestDepth");
+    if (footed) names.add("footBreadth");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {

@@ -26,6 +26,12 @@ export interface IAerialClock {
   readonly driveSeconds?: number;
   /** The ground that a posed body slides over after its touchdown. */
   readonly slide?: { readonly groundY: number };
-  /** How the landed trunk comes to rest. */
+  /** How the landed or immersed body comes to rest. */
   readonly rest?: IAerialRest;
+  /** The turns made on the way, with the pitch of an arrival shape in them. */
+  readonly turns?: {
+    readonly somersaults: number;
+    readonly twists: number;
+    readonly axis?: "transverse" | "sagittal";
+  };
 }

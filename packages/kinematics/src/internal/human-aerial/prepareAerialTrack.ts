@@ -122,13 +122,26 @@ export function prepareAerialTrack(
       { time: props.end, posture: "entered", stop: true },
     ];
   }
+  if (props?.arrival) {
+    const { shape: { joints }, held } = props.arrival;
+    const arriving: number = touch - held;
+    const before = keys?.slice(0, -1) ?? [{ time: props.start, posture: "entered", stop: true }];
+    const last = instants.find(({ name }) => name === before.at(-1)!.time)!.filmSecond;
+    if (!(held > 0 && last < arriving)) return fail("arrival", "The arrival shape must be reached after the flight's earlier postures.");
+    instants.push({ name: "arriving", filmSecond: arriving });
+    keys = [
+      ...before,
+      { time: "arriving", posture: { joints }, stop: true },
+      { time: props.end, posture: { joints }, stop: true },
+    ];
+  }
   const legs = !!keys?.length;
   if (swing && flight && !legs) keys = [
     { time: flight.props.start, posture: "entered", stop: true },
     { time: flight.props.end, posture: "entered", stop: true },
   ];
-  const turns = props?.turns;
-  const turning = !!turns && (turns.somersaults !== 0 || (turns.twists ?? 0) !== 0);
+  const { turns } = clock;
+  const turning = !!turns && (turns.somersaults !== 0 || turns.twists !== 0);
   const releaseJoints: IAutoMovieJointPose[] = [...(swing?.release ?? [])];
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const contacts: Reader.IContact[] = [];
@@ -203,9 +216,10 @@ export function prepareAerialTrack(
   }
   if (clock.rest && rest && touch < cut) {
     if (rest.stop !== undefined && touch + rest.stop < cut) knots.add(touch + rest.stop);
-    contacts.push({
-      performer: row.performer, action: row.action, part: clock.rest.part, kind: "lie",
-      start: touch, end: cut, support: clock.rest.support, counterpart: null,
+    const { bearing } = clock.rest;
+    if (bearing) contacts.push({
+      performer: row.performer, action: row.action, part: bearing.part, kind: "lie",
+      start: touch, end: cut, support: bearing.support, counterpart: null,
     });
   }
   if (bones) {
@@ -214,7 +228,7 @@ export function prepareAerialTrack(
       const arrivingRotation = rotation ? rotation.at(touch).rotation : arrival.frame?.rotation;
       if (!arrivingRotation || !(Q.angle(arrivingRotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
         return fail("keys", "The arriving posture changes the measured support frame.", "support");
-      if (arrival.joints.some((j) => /Leg|Foot|Toes/.test(j.bone) || j.bone === "hips") && !props?.shape)
+      if (arrival.joints.some((j) => /Leg|Foot|Toes/.test(j.bone) || j.bone === "hips") && !props?.shape && props?.landing !== "hands")
         return fail("keys", "An articulated landing needs its posed sole datum at clock preparation.", "service");
     }
     if (landing && !rest) {
@@ -256,7 +270,8 @@ export function prepareAerialTrack(
       velocity: sample.velocity, angularVelocity: pose?.angularVelocity ?? zero, joints: pose?.joints ?? [], limbs };
   }
   return { success: true, value: {
-    airborne: flight ? [{ start: release, end: touch }] : undefined,
+    // Water bears a body as air does: without a contact.
+    airborne: flight ? [{ start: release, end: clock.rest?.law.type === "water" ? end : touch }] : undefined,
     at, contacts, footfalls, footSpeed, knots: [...knots].filter((t) => t <= cut).sort((a, b) => a - b),
   } };
 }

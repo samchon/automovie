@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryVector3 as V,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieModelProducts, IAutoMovieResult } from "@automovie/interface";
 
 import { hingeArm } from "../human-hand/hingeArm";
 import { humanSocket } from "./humanSocket";
@@ -34,9 +34,11 @@ export function prepareClockFacts(
   for (const { actor, id, scope, bar, response, sockets, tumble, posed } of sources.people) {
     if (!bar && !response && !sockets.length && !tumble && !posed) continue;
     const source = { target: "human" as const, id, scope };
+    let body: IAutoMovieModelProducts.IHumanSegments | undefined;
     if (response) {
       const profile = request.model.product(source, { type: "humanSegments" });
       if (!profile.success) return profile;
+      body = profile.value;
       // Pinocchio b4a22836 center-of-mass.hxx:146-199, unittest/com.cpp:34-66.
       // The physical segments already carry the neutral standing transforms.
       const { segments } = profile.value;
@@ -52,8 +54,8 @@ export function prepareClockFacts(
         left: left.neutral.position, right: right.neutral.position });
     }
     if (!bar && !sockets.length && !tumble && !posed) continue;
-    const body = request.model.product(source, { type: "humanoid" });
-    if (!body.success) return body;
+    const humanoid = request.model.product(source, { type: "humanoid" });
+    if (!humanoid.success) return humanoid;
     const sites = [];
     const needed = new Set(sockets);
     if (bar) needed.add("gripLeft").add("gripRight");
@@ -62,14 +64,14 @@ export function prepareClockFacts(
       if (!socket.success) return socket;
       sites.push({ name: site, ...humanSocket(socket.value) });
     }
-    const { skeleton } = body.value;
+    const { skeleton } = humanoid.value;
     if (tumble) {
       const solids = request.model.product(source, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])), solids.value);
       if (!geometry) return motionFailure("motion.tumble", "reference", actor,
         "solids bound to the rolling skeleton", "The floor envelope has an unknown carrier.");
-      bars.push({ actor, skeleton, sites, geometry });
+      bars.push({ actor, skeleton, sites, geometry, ...(body && { segments: body }) });
     } else bars.push({ actor, skeleton, sites });
   }
   const stations: IClockFacts["stations"][number][] = [];

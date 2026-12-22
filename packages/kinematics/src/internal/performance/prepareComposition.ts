@@ -508,10 +508,11 @@ export function prepareComposition(
         span += length;
       }
     }
-    const glide = parts.find((p) => p.type === "glide" && p.props.on.type === "body");
+    const settle = parts.find((p) => p.type === "immersed" || (p.type === "glide" && p.props.on.type === "body"));
+    const startName = settle?.type === "immersed" ? settle.props.start
+      : settle?.type === "glide" && settle.props.on.type === "body" ? settle.props.on.start : undefined;
     let settleSeconds: number | undefined;
-    if (glide?.type === "glide" && glide.props.on.type === "body") {
-      const startName = glide.props.on.start;
+    if (startName !== undefined) {
       const phase = sequence.phases.find((p) => {
         const names = sequence.names?.[p.name];
         return p.name === startName || (typeof names === "string" ? names === startName : names?.includes(startName));
@@ -525,7 +526,7 @@ export function prepareComposition(
       station(id, site) ?? facts?.targets?.find((item) => item.id === id && item.site === site)?.frame;
     const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
       station: aerialStation, measure, pushSeconds, settleSeconds,
-      rig: shared?.call.bar?.()?.rig,
+      rig: shared?.call.bar?.()?.rig, joints: shared?.call.bar?.()?.joints,
       center: facts?.balances?.find((b) => b.actor === input.performer)?.center,
       velocity: shared?.previousAerial?.velocity });
     if (!planned.success) return planned;
