@@ -339,8 +339,7 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
     (((heelAt.lateral as number) - (heelAt.medial as number)) / 2 - inner) / breadth;
 
   // A breast or a buttock is what the body has over its flattest self. Its edges are
-  // those of the dome that HUMAN_MASS_INTERIM_DOME draws, (1 - rho^2)^3, with the
-  // same reach at half its height.
+  // those of the dome (1 - rho^2)^3 with the same reach at half its height.
   const riseOf = (flat: Float64Array, sign: 1 | -1) => {
     const bare = cutter(unarmed, flat);
     return (y: number, lateral: number): number => {

@@ -9,9 +9,8 @@ import { humanMouthTaperedEnd } from "./humanMouthTaperedEnd";
 import { humanTongueOutline } from "./humanTongueOutline";
 
 /**
- * The resting tongue's sections from its root to its tip, the ones its loft
- * (`humanTongue`) passes through and its helpers (`deriveHumanTongueRig`) sit
- * in.
+ * The resting tongue's sections from its root to its tip, the ones its helpers
+ * (`deriveHumanTongueRig`) sit in.
  *
  * The law's sections (`HUMAN_MOUTH_PRIOR_TONGUE`) on the rest's length and
  * floor-to-dorsum height, each top on the law's dorsum (`humanTongueOutline`)
