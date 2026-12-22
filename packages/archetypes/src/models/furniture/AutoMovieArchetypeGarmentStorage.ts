@@ -37,9 +37,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
   /**
    * Contact places of the garment storage kinds:
    *
-   * - `hook`: a clothes hanger's bent hook at its top, facing `+Y`.
-   * - `shoulderLeft`, `shoulderRight`: the two shoulder arms of a hanger, each
-   *   a surface facing `+Y`.
+   * - `hook`: the inside top of a clothes hanger's bent hook, facing down onto
+   *   the rail it hangs from.
+   * - `shoulderLeft`, `shoulderRight`: the middle of a hanger's two sloping arms
+   *   toward `+X` and `-X`, each a surface facing up and outward.
    * - `trouserBar`: the horizontal bar of a hanger, a round bar along `X`.
    * - `rail`: the top rail of a rack, a round bar along `X`.
    * - `leftPost`, `rightPost`: the two upright posts of a rack, round bars
