@@ -939,7 +939,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     "picnic",
     [
       person("lea", "f1", -1, 0, 45, [
-        act("sitCrossLegged", { kneel: 1.2, stage: 1.2, hold: 1 }),
+        act("sitCrossLegged", { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1 }),
         act("handToFace", {
           approach: 0.45,
           hold: 0,
@@ -952,7 +952,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
       ]),
       person("max", "m1", 1, 0, 315, [
-        act("sitOnFloor", { kneel: 1.2, stage: 1.2, hold: 1 }),
+        act("sitOnFloor", { lead: "left", side: "left", kneel: 1.2, stage: 1.2, hold: 1 }),
         act("handToFace", {
           approach: 0.45,
           hold: 0,
@@ -976,7 +976,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gestureNod"),
       ]),
       person("oto", "m2", 0, -1.2, 0, [
-        act("lieStill", { kind: "supine", kneel: 1.2, stage: 1.2, hold: 2 }),
+        act("lieStill", { kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 2 }),
       ]),
     ],
   ),

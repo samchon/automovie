@@ -180,7 +180,9 @@ function entered(play: IHumanPlay) {
   return readPerformance(result.value, result.value.interval.end).performers[0]!.frames;
 }
 
-const lying = AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", kneel: 1.2, stage: 1.2, hold: 1 });
+const lying = AutoMovieMotionHumanFloor.lieStill({
+  kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1,
+});
 
 test("the underbody reach uses only the free arm while the back stays supported", () => {
   const shoulder = entered(lying)[1]!.world.translation;

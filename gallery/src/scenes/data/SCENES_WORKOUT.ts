@@ -1830,7 +1830,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rise: false,
           posture: "entered",
         }),
-        act("lieDown", { kind: "supine", from: "low", stage: 0.8, hold: 1 }),
+        act("lieDown", { kind: "supine", side: "right", from: "low", stage: 0.8, hold: 1 }),
       ]),
       person("bex", "m1", -1.2, 0, 0, [
         act("sunSalutation", {
@@ -1865,7 +1865,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         lungeExercise("right", 2, 2, 1, true),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
-        act("sitOnFloor", { kneel: 0.8, stage: 0.8, hold: 0.2 }),
+        act("sitOnFloor", { lead: "right", side: "right", kneel: 0.8, stage: 0.8, hold: 0.2 }),
         act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
         act("hurdlerStretch", { enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116] }),
       ]),
@@ -1884,7 +1884,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "partner-stretch",
     [
       person("fly", "m2", 0, 0, 0, [
-        act("lieDown", { kind: "supine", from: "standing", kneel: 0.8, stage: 0.8, hold: 0 }),
+        act("lieDown", { kind: "supine", lead: "left", side: "left", from: "standing", kneel: 0.8, stage: 0.8, hold: 0 }),
         act("pnfHamstring", {
           side: "right", initial: 70, relaxed: 81,
           raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,

@@ -67,6 +67,7 @@ function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number
 }
 
 const transfer = { kneel: 1.2, stage: 1.2, hold: 1 };
+const overRightHip = { ...transfer, lead: "right", side: "right" } as const;
 
 test("fixed palm and knee transfer times lead into three diagonal crawl cycles", () => {
   const reader = perform([
@@ -125,30 +126,29 @@ test("the three forms of travel on hands and feet reach their travel phase", () 
 });
 
 test("each seated posture lowers the pelvis and holds it on the floor", () => {
-  for (const play of [
-    AutoMovieMotionHumanFloor.sitOnFloor(transfer),
-    AutoMovieMotionHumanFloor.sitCrossLegged(transfer),
-    AutoMovieMotionHumanFloor.sitSideways(transfer),
-  ]) {
+  for (const [play, seat] of [
+    [AutoMovieMotionHumanFloor.sitOnFloor(overRightHip), "seatContact"],
+    [AutoMovieMotionHumanFloor.sitCrossLegged(overRightHip), "seatContact"],
+    [AutoMovieMotionHumanFloor.sitSideways(overRightHip), "sitSide"],
+  ] as const) {
     const film = perform([play]);
     const action = film.actions[0]!;
     const settled = cue(action, "settled");
-    assert.ok(cue(action, "kneeContact") < cue(action, "seatContact"));
+    assert.ok(cue(action, "kneeContact") < cue(action, seat));
     assert.ok(height(film, settled) < height(film, 0));
     assert.equal(height(film, settled), height(film, action.interval.end));
-    assert.ok(film.contacts.some((item) => item.part === "seat" &&
-      item.start === settled && item.end === action.interval.end));
-    assert.ok(film.contacts.some((item) => item.part === "seat" && item.support.kind === "ground"));
+    assert.ok(film.contacts.some((item) => item.part === "seat" && item.support.kind === "ground" &&
+      item.start <= settled && item.end === action.interval.end));
   }
 });
 
-test("a lateral descent turns from the grounded back onto the named side", () => {
+test("a lateral descent goes over the hip of the side it ends on", () => {
   for (const kind of ["lateralLeft", "lateralRight"] as const) {
     const film = perform([AutoMovieMotionHumanFloor.lieStill({ ...transfer, kind })]);
     const action = film.actions[0]!;
-    const back = cue(action, "supine"), end = cue(action, "settled");
+    const end = cue(action, "settled");
     assert.ok(cue(action, "kneeContact") < cue(action, "seatContact"));
-    assert.ok(cue(action, "seatContact") < back && back < end);
+    assert.ok(cue(action, "seatContact") < end);
     const sample = film.read({ filmSecond: end });
     if (!sample.success) assert.fail(JSON.stringify(sample.errors));
     const q = sample.value.performers[0]!.root.rotation;
@@ -159,7 +159,7 @@ test("a lateral descent turns from the grounded back onto the named side", () =>
 
 test("a rise from the back crosses the seated stance and recovers standing height", () => {
   const film = perform([
-    AutoMovieMotionHumanFloor.lieDown({ ...transfer, kind: "supine", from: "standing" }),
+    AutoMovieMotionHumanFloor.lieDown({ ...overRightHip, kind: "supine", from: "standing" }),
     AutoMovieMotionHumanFloor.getUp({
       lead: "right",
       route: [

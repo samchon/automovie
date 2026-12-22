@@ -135,6 +135,9 @@ export function authoredFeatureStageBody(): Pick<
     joints: bothArms([-10, 5, 0], 90),
   };
   const floorTransfer: AutoMovieMotionHumanFloor.IStandingTransfer = { kneel: 0.8, stage: 0.8, hold: 0.5 };
+  const hipTransfer: AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip = {
+    ...floorTransfer, lead: "right", side: "right",
+  };
   const rise: Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0] = {
     lead: "right",
     route: [
@@ -576,14 +579,14 @@ export function authoredFeatureStageBody(): Pick<
       },
     },
     floor: {
-      lie: { supine: floorTransfer, prone: floorTransfer, lateralLeft: floorTransfer },
-      still: floorTransfer,
-      supine: floorTransfer,
+      lie: { supine: hipTransfer, prone: floorTransfer, lateralLeft: { ...floorTransfer, lead: "left" } },
+      still: hipTransfer,
+      supine: hipTransfer,
       turnSeconds: floorTransfer.stage,
       logRollSeconds: floorTransfer.stage,
-      sitOnFloor: { transfer: floorTransfer, rise },
-      sitCrossLegged: { transfer: floorTransfer, rise },
-      sitSideways: { transfer: floorTransfer, rise },
+      sitOnFloor: { transfer: hipTransfer, rise },
+      sitCrossLegged: { transfer: hipTransfer, rise },
+      sitSideways: { transfer: hipTransfer, rise },
       getUp: rise,
       forwardRoll: roll,
       backwardRoll: roll,

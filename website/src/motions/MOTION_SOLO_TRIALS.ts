@@ -13,7 +13,7 @@ const soloOrigin: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
   transform: { position: { x: 0, y: 0, z: 0 }, rotation: identityRotation },
 };
-const soloTransfer = { kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
+const soloTransfer = { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
 const guardGlove = { fist: { type: "site" as const, site: "chin" } };
 const guardGloves = {
   left: { lead: guardGlove, rear: guardGlove },
@@ -196,7 +196,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   ["floating", [immersion, act("floating", { cycles: 3, water: 1.1 })]],
   ["treadWater", [immersion, act("treadWater", { cycles: 1, water: 1.1 })]],
   ["pnfHamstring", [
-    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "supine", from: "standing", hold: 0 }),
+    act("lieDown", { ...soloTransfer, kind: "supine", from: "standing", hold: 0 }),
     act("pnfHamstring", {
       side: "right", initial: 70, relaxed: 81,
       raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,

@@ -125,7 +125,22 @@ export namespace AutoMovieMotionHumanFloor {
   export interface IStandingTransfer extends ITransfer {
     /** Seconds from standing until both knees bear. */
     kneel: number;
+    /** The knee that lands first. Both land together when absent. */
+    lead?: AutoMovieHumanSide;
   }
+
+  /** The hip a body sits down on, after the palm of the same side bears. */
+  export interface IHip {
+    side: AutoMovieHumanSide;
+  }
+
+  /**
+   * The posture a descent ends in. Face down is reached over both hands and a
+   * side over its own hip. Every other posture states the hip it is reached over.
+   */
+  export type IRest =
+    | { kind: "prone" | "lateralLeft" | "lateralRight" }
+    | (IHip & { kind: Exclude<IAutoMovieMotionHumanLieDown.Position, "prone" | "lateralLeft" | "lateralRight"> });
 
   /** A transfer and the height it starts from. */
   export type IDescent =
@@ -133,45 +148,58 @@ export namespace AutoMovieMotionHumanFloor {
     | (ITransfer & { from: "low" });
 
   /** Reverse the floor rise sequence of VanSant (1988, Phys Ther 68:185). */
-  export function lieDown(
-    props: IDescent & { kind: IAutoMovieMotionHumanLieDown.Position },
-  ): IPlay {
+  export function lieDown(props: IDescent & IRest): IPlay {
     const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
     // From standing the knees take the floor first: a straight descent to the
     // seat leaves the pelvis behind the feet before a hand can reach the ground.
-    if (props.from === "standing") route.push({ posture: "kneel", time: "kneeContact" });
-    if (props.kind === "prone") {
-      route.push({ posture: "quadruped", time: "handsDown" });
-    } else {
-      route.push({ posture: "sit", time: "seatContact" });
-      if (props.kind === "lateralLeft" || props.kind === "lateralRight")
-        route.push({ posture: "supine", time: "supine" });
+    if (props.from === "standing") route.push({
+      posture: "kneel", time: "kneeContact",
+      ...(props.lead === undefined ? {} : { lead: props.lead }),
+    });
+    switch (props.kind) {
+      case "prone":
+        route.push({ posture: "quadruped", time: "handsDown" }, { posture: "prone", time: "prone" });
+        break;
+      case "lateralLeft":
+      case "lateralRight":
+        route.push(overHip(props.kind === "lateralLeft" ? "left" : "right", "seatContact"),
+          { posture: props.kind, time: props.kind });
+        break;
+      case "sitSide":
+        route.push(overHip(props.side, "sitSide"));
+        break;
+      default:
+        route.push(overHip(props.side, "seatContact"), { posture: props.kind, time: props.kind });
     }
-    route.push({ posture: props.kind, time: props.kind });
     return descend(
       "lieDown", props, route, props.kind, props.from === "standing" ? props.kneel : props.stage,
     );
   }
 
+  /** Sit onto one hip beside its palm, the feet folded to the other side. */
+  function overHip(side: AutoMovieHumanSide, time: string): IAutoMovieMotionHumanBase.IFloorStage<string> {
+    return side === "left"
+      ? { posture: "sitSide", time, legs: "right", touches: ["palmLeft", "hipLeft"] }
+      : { posture: "sitSide", time, legs: "left", touches: ["palmRight", "hipRight"] };
+  }
+
   /** Hold the chosen lying or seated posture for the authored interval. */
-  export function lieStill(
-    props: IStandingTransfer & { kind: IAutoMovieMotionHumanLieDown.Position },
-  ): IPlay {
+  export function lieStill(props: IStandingTransfer & IRest): IPlay {
     return lieDown({ ...props, from: "standing" });
   }
 
   /** Sit with the legs extended. */
-  export function sitOnFloor(props: IStandingTransfer): IPlay {
+  export function sitOnFloor(props: IStandingTransfer & IHip): IPlay {
     return lieStill({ ...props, kind: "sitLong" });
   }
 
   /** Sit with crossed legs. */
-  export function sitCrossLegged(props: IStandingTransfer): IPlay {
+  export function sitCrossLegged(props: IStandingTransfer & IHip): IPlay {
     return lieStill({ ...props, kind: "sitCrossed" });
   }
 
-  /** Sit with the legs folded to one side. */
-  export function sitSideways(props: IStandingTransfer): IPlay {
+  /** Sit on one hip with the feet folded to the other side. */
+  export function sitSideways(props: IStandingTransfer & IHip): IPlay {
     return lieStill({ ...props, kind: "sitSide" });
   }
 

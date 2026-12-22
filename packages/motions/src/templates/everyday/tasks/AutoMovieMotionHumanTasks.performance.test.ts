@@ -20,7 +20,7 @@ function response(kind: "supine" | "prone", depth: number) {
     type: "performance", location, id: "compression",
     props: [{ id: "press", location, frame: movementRig.ORIGIN, points: {} }],
     performers: [humanPerformer(location, "patient", [
-      AutoMovieMotionHumanFloor.lieDown({ kind, from: "standing", kneel: 1.2, stage: 1.2, hold: 1 }),
+      AutoMovieMotionHumanFloor.lieStill({ kind, side: "right", kneel: 1.2, stage: 1.2, hold: 1 }),
       AutoMovieMotionHumanTasks.cprChestResponse({
         by: { type: "root", entity: "press" }, depth, seconds: 1.25,
       }),

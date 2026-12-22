@@ -21,11 +21,15 @@ import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-type Transfer = AutoMovieMotionHumanFloor.IStandingTransfer;
+type Transfer = AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip;
 type Rise = Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0];
 type Sitting = { transfer: Transfer; rise: Rise };
 interface IFloorStage {
-  lie?: Partial<Record<"supine" | "prone" | "lateralLeft", Transfer>>;
+  lie?: {
+    supine?: Transfer;
+    prone?: AutoMovieMotionHumanFloor.IStandingTransfer;
+    lateralLeft?: AutoMovieMotionHumanFloor.IStandingTransfer;
+  };
   still?: Transfer;
   supine?: Transfer;
   turnSeconds?: number;
@@ -67,10 +71,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 64, column: 9 },
         performers: [PERFORMER],
         get composition() {
+          const message: string = "Lying down needs stage and hold seconds.";
           return a().play({
             id: "lieDown",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 69, column: 13 },
-            ...AutoMovieMotionHumanFloor.lieDown({ ...need(stage.lie?.[position], "Lying down needs stage and hold seconds."), kind: position, from: "standing" }),
+            ...AutoMovieMotionHumanFloor.lieStill(position === "supine"
+              ? { ...need(stage.lie?.supine, message), kind: position }
+              : { ...need(stage.lie?.[position], message), kind: position }),
           });
         },
         promises: [

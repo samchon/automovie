@@ -129,5 +129,7 @@ export function tasks(cases: HumanCases): void {
     by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25,
   }), () => [{
     id: "press", location: profileEntityLocation, frame: origin, points: {},
-  }], [act("lieDown", { kind: "supine", from: "standing", kneel: 1.2, stage: 1.2, hold: 0.25 })]);
+  }], [act("lieDown", {
+    kind: "supine", lead: "right", side: "right", from: "standing", kneel: 1.2, stage: 1.2, hold: 0.25,
+  })]);
 }

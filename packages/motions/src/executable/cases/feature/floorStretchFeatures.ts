@@ -10,7 +10,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IFloorStretchStage {
   sit?: Parameters<typeof AutoMovieMotionHumanFloor.sitOnFloor>[0];
-  lie?: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieStill>[0], "kind">;
+  lie?: AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip;
 }
 
 /**
@@ -166,8 +166,8 @@ function at(event: string, action: string = "fold"): IMotionFeatureCase.IEvent {
 /** Pelvis pitch, lumbar and thoracic flexion the case asks of the fold. */
 const BEND = [40, 15, 10] as const;
 
-/** Seconds the case asks to enter and hold the floor sitting and supine setups. */
-const FLOOR_SETUP = { kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
+/** The knee, the hip and the seconds the case asks of the sitting and supine setups. */
+const FLOOR_SETUP = { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
 
 /** Seconds the case asks to enter, hold and release a fold. */
 const TIMES = { enter: 1.5, hold: 3, release: 1.5 } as const;
