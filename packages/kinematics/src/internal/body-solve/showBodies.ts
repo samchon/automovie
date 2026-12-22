@@ -34,10 +34,10 @@ export function showBodies(props: {
   readonly actors: readonly IBodyActor[];
   readonly ties: readonly IBodyTether[];
   readonly carriers: ReturnType<typeof prepareBodyCarriers>;
-  readonly choices: BodyChoices;
   readonly solution: IBodySolution | null;
 }): (IBodyMover | null)[] {
-  const { members, end, actors, ties, carriers, choices, solution } = props;
+  const { members, end, actors, ties, carriers, solution } = props;
+  const choices: BodyChoices = solution?.choices ?? new Map();
   const poses: readonly Solve.IArticulatedPose[] = actors.map(({ tools }) => tools.body.open());
   const changes: readonly Float64Array[] = actors.map(({ tools }) => new Float64Array(tools.body.count));
   const rates: readonly Float64Array[] = actors.map(({ tools }) => new Float64Array(tools.body.count));

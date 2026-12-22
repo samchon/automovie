@@ -9,6 +9,7 @@ import type { IBodyMover } from "./IBodyMover";
 import type { IBodyRefusal } from "./IBodyRefusal";
 import type { IBodySolution } from "./IBodySolution";
 import { placeBodyFreedoms } from "./placeBodyFreedoms";
+import { prepareBodyActors } from "./prepareBodyActors";
 import { searchBodies } from "./searchBodies";
 import { showBodies } from "./showBodies";
 
@@ -19,10 +20,13 @@ import { showBodies } from "./showBodies";
  * @param props.members Those that change together.
  * @param props.events The seconds at which something begins or ends for one of them.
  * @param props.ties What ties two of their parts together, or two parts of one.
+ * @param props.solve Gives the solution, by the search or from what is known
+ *   already. Nothing of the search runs unless it is called. The search is
+ *   called without it.
  * @returns For each member the pose that keeps every limit at an instant, or null
  *   when its reference keeps them all without a layer or its body has no measure.
  *   `turned` tells how a hold that may give was turned from its own frame, null
- *   for one that this solve does not know. `refusals` name the limits that no
+ *   for one that this solve did not turn. `refusals` name the limits that no
  *   change keeps, whether or not anyone reads the pose there.
  */
 export function prepareBodyFit(props: {
@@ -30,17 +34,20 @@ export function prepareBodyFit(props: {
   readonly interval: IAutoMovieMotionInterval;
   readonly events: readonly number[];
   readonly ties?: readonly IWearTie[];
+  solve?(search: () => IBodySolution | null): IBodySolution | null;
 }): {
   readonly movers: readonly (IBodyMover | null)[];
   readonly solution: IBodySolution | null;
   readonly refusals: readonly IBodyRefusal[];
   turned(freedom: IBodyFreedom): Frame | null;
 } {
-  const { members, interval: { end } } = props;
-  const found = searchBodies(props);
-  if (!found) return { movers: members.map(() => null), solution: null, refusals: [], turned: () => null };
-  return { movers: showBodies({ members, end, ...found }), solution: found.solution,
-    refusals: found.solution?.refusals ?? [], turned: prepareTurned(found.choices) };
+  const { members, interval, events } = props;
+  const bodies = prepareBodyActors({ members, end: interval.end, ties: props.ties ?? [] });
+  if (!bodies.actors.length) return { movers: members.map(() => null), solution: null, refusals: [], turned: () => null };
+  const search = (): IBodySolution | null => searchBodies({ ...bodies, members, interval, events });
+  const solution: IBodySolution | null = props.solve ? props.solve(search) : search();
+  return { movers: showBodies({ ...bodies, members, end: interval.end, solution }), solution,
+    refusals: solution?.refusals ?? [], turned: prepareTurned(solution?.choices ?? new Map()) };
 }
 
 /** How a hold was turned from its own frame, seen in that frame. */

@@ -26,6 +26,7 @@ import { prepareIntercept } from "../human-intercept/prepareIntercept";
 import { prepareSurfaceDrop } from "../human-intercept/prepareSurfaceDrop";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import { prepareFingerOverlay } from "../human-layers/prepareFingerOverlay";
+import { prepareHeldLook } from "../human-layers/prepareHeldLook";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
@@ -46,13 +47,15 @@ type Layers = ReadonlyMap<string, Pick<prepareAdditions.IProps, "layers" | "led"
  * the fingers. A stage after the solve leaves out what it refuses and goes on, so
  * the reader still serves to look at the fault.
  *
+ * @param props.face Prepares the faces that wait for the settled bodies, and tells what is wrong with them.
  * @returns The reader with every error, or no reader where nothing can be shown.
  */
-export function settleBodies({ references, binding, reads, layers }: {
+export function settleBodies({ references, binding, reads, layers, face }: {
   readonly references: IReferences;
   readonly binding: IKinematicBinding;
   readonly reads: prepareActorReads.IReads;
   readonly layers: Layers;
+  face(read: (id: string, instant: Reader.IInstant) => Reader.ISubject | null): readonly IAutoMovieCompilerFinding[];
 }): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
   const { snapshot, draft, held, grips, arms, supports, locators, release } = references;
   const { plans, rigs, pending, request, measured } = binding;
@@ -79,11 +82,12 @@ export function settleBodies({ references, binding, reads, layers }: {
   IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> => ({ success: false, value: null, errors: [...errors, ...found] });
 
   /** Let the whole body answer for what the limbs of these goals cannot reach alone, and for these layers. */
-  function settle(goals: prepareActorReads.Fits, performers: readonly string[], worn: Layers,
+  function settle(stage: IKinematicBinding.ISolve["stage"], goals: prepareActorReads.Fits, performers: readonly string[], worn: Layers,
     bearings: ReadonlyMap<string, IBodySupports>, ties: ICustodyPlan["ties"]) {
     const bodies = prepareBodyFits({ fits: goals, performers, layers: worn, supports: bearings, ties, rigs, actions: timing.actions, contacts,
       interval: timing.interval, material: (id) => measured?.(id) ?? null,
-      read: (id, instant) => reads.base(id, instant, goals) ?? null });
+      read: (id, instant) => reads.base(id, instant, goals) ?? null,
+      solve: (group, search) => binding.solve ? binding.solve({ stage, performers: group }, search) : search() });
     for (const { performers: group, refusal } of bodies.refusals)
       errors.push(...motionFailure("motion.body", "reach", group.join(", "), "limits that the bodies can keep together",
         refusal.termination === "infeasible"
@@ -94,7 +98,7 @@ export function settleBodies({ references, binding, reads, layers }: {
   }
 
   // ---- the bodies
-  const bodies = settle(references.fits, plans.flatMap(({ id, limbed }) => limbed ? [id] : []), layers, supports, held.ties);
+  const bodies = settle("reference", references.fits, plans.flatMap(({ id, limbed }) => limbed ? [id] : []), layers, supports, held.ties);
   let fits: prepareActorReads.Fits = bodies.fits;
   const retained: Rigs = [...supports.values()].some(({ loads }) => loads.length)
     ? new Map([...rigs].map(([id, rig]) => {
@@ -204,7 +208,7 @@ export function settleBodies({ references, binding, reads, layers }: {
       const place: IBodyPin.IPlace | null = pin.at(instant);
       return place?.terms ? null : place;
     } })) }] as const] : []));
-  fits = new Map([...fits, ...settle(caught, [], new Map(), kept,
+  fits = new Map([...fits, ...settle("catch", caught, [], new Map(), kept,
     held.ties.filter(({ from, to }) => caught.has(from.performer) && caught.has(to.performer))).fits]);
   // Custody survives the catch. The public contact ledger belongs to the
   // base action active on each interval, including later settled actions.
@@ -237,6 +241,15 @@ export function settleBodies({ references, binding, reads, layers }: {
     if (!shapes.success) return stop(shapes);
     for (const part of shapes.value.consumed) consumed.add(part);
     fits = lay(shapes.value.apply, shapes.value.performers, fits);
+    // A gaze follows what the hands have settled, and it moves nothing that they hold.
+    const settled = state(fits, published);
+    const looked = take(prepareHeldLook({ actions: humans, pending, rigs,
+      settled: (id, instant) => reads.base(id, instant, settled.fits),
+      carrier: draft.context(settled, () => draft.reader(settled, { flights: paths, catches })).props.carrier! }));
+    for (const part of looked.consumed) consumed.add(part);
+    fits = lay(looked.apply, looked.performers, fits);
+    const shown = fits;
+    errors.push(...face((id, instant) => reads.base(id, instant, shown) ?? null));
     for (const human of humans) if (!dropped.has(human)) for (const part of human.parts)
       if (pending.has(part) && !consumed.has(part)) {
         const { performer, action, program } = human.row;

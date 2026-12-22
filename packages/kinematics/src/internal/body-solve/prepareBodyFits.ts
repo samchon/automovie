@@ -18,6 +18,7 @@ import type { IBodyMaterial } from "./IBodyMaterial";
 import type { IBodyMember } from "./IBodyMember";
 import type { IBodyMover } from "./IBodyMover";
 import type { IBodyRefusal } from "./IBodyRefusal";
+import type { IBodySolution } from "./IBodySolution";
 import type { IBodySupports } from "./IBodySupports";
 import { prepareBodyFit } from "./prepareBodyFit";
 
@@ -37,6 +38,8 @@ const NONE: IBodySupports = { terms: [], pins: [], unbalanced: [], loads: [] };
  * @param props.supports What the laws say about each performer's bearings, by performer.
  * @param props.ties What ties two parts together, of one performer or of two.
  * @param props.read A performer's reference at an instant, null where it has none.
+ * @param props.solve Gives the solution of the bodies that change together, by the
+ *   search or from what is known already. The search is called without it.
  * @returns The final poses. `turned` tells how a hold that may give was turned
  *   from its own frame, null for one that no body was asked for. `refusals` name
  *   the limits that no change of the bodies keeps, with the bodies of each.
@@ -53,6 +56,7 @@ export function prepareBodyFits(props: {
   readonly interval: IAutoMovieMotionInterval;
   material(id: string): IBodyMaterial | null;
   read(id: string, instant: Reader.IInstant): Reader.ISubject | null;
+  solve?(performers: readonly string[], search: () => IBodySolution | null): IBodySolution | null;
 }): {
   readonly fits: ReadonlyMap<string, ApplyGoals>;
   readonly refusals: readonly { readonly performers: readonly string[]; readonly refusal: IBodyRefusal }[];
@@ -90,10 +94,12 @@ export function prepareBodyFits(props: {
       members.set(id, member);
       return [{ ...member, rig }];
     });
+    const names: readonly string[] = joined.map(({ id }) => id);
     const solved = prepareBodyFit({ members: joined, interval, events: joined.flatMap(({ events }) => events),
-      ties: ties.filter(({ from }) => ids.includes(from.performer)) });
+      ties: ties.filter(({ from }) => ids.includes(from.performer)),
+      solve: (search) => props.solve ? props.solve(names, search) : search() });
     turns.push(solved.turned);
-    refused.push(...solved.refusals.map((refusal) => ({ performers: joined.map(({ id }) => id), refusal })));
+    refused.push(...solved.refusals.map((refusal) => ({ performers: names, refusal })));
     for (const [i, mover] of solved.movers.entries()) if (mover) movers.set(joined[i]!.id, mover);
   }
 

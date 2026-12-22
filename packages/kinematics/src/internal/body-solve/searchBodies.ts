@@ -9,28 +9,21 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import type { IWearTie } from "../human-dressing/IWearTie";
 import { askBody } from "./askBody";
-import type { BodyChoices } from "./BodyChoices";
 import { easeBodyFreedoms } from "./easeBodyFreedoms";
 import { easedAttitude } from "./easedAttitude";
 import { findReferenceBreaks } from "./findReferenceBreaks";
 import { FRAMES } from "./FRAMES";
-import type { IBodyActor } from "./IBodyActor";
 import type { IBodyClearance } from "./IBodyClearance";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyDrift } from "./IBodyDrift";
 import type { IBodyMember } from "./IBodyMember";
 import type { IBodyMoment } from "./IBodyMoment";
 import type { IBodySolution } from "./IBodySolution";
-import type { IBodyTether } from "./IBodyTether";
-import { prepareBody } from "./prepareBody";
-import { prepareBodyCarriers } from "./prepareBodyCarriers";
+import type { prepareBodyActors } from "./prepareBodyActors";
 import { prepareBodyChange } from "./prepareBodyChange";
-import { prepareBodyDemand } from "./prepareBodyDemand";
 import { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { prepareBodyJump } from "./prepareBodyJump";
-import { prepareBodyMove } from "./prepareBodyMove";
 import { prepareBodyRows } from "./prepareBodyRows";
 import { prepareBodyTies } from "./prepareBodyTies";
 import { prepareSeparationRows } from "./prepareSeparationRows";
@@ -52,24 +45,17 @@ interface IState {
 /**
  * Search the change that keeps every limit of some bodies.
  *
- * Everything that the search reads stays in here. What it returns names the
- * bodies, their laws and the solution alone.
+ * Everything that the search reads stays in here. What it returns is plain data.
  *
- * @returns Null without a measured body.
+ * @param props.actors The measured bodies among the members.
+ * @returns Null where the references keep every limit.
  */
-export function searchBodies(props: {
+export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
   readonly members: readonly IBodyMember[];
   readonly interval: IAutoMovieMotionInterval;
   readonly events: readonly number[];
-  readonly ties?: readonly IWearTie[];
-}): {
-  readonly actors: readonly IBodyActor[];
-  readonly ties: readonly IBodyTether[];
-  readonly carriers: ReturnType<typeof prepareBodyCarriers>;
-  readonly choices: BodyChoices;
-  readonly solution: IBodySolution | null;
-} | null {
-  const { members, interval: { start, end } } = props;
+}): IBodySolution | null {
+  const { members, actors, ties, carriers, interval: { start, end } } = props;
   const events = new Set([start, end, ...props.events.filter((time) => start < time && time < end)]);
   const times = new Set(events);
   for (let frame: number = Math.ceil(start * FRAMES); frame / FRAMES < end; ++frame) times.add(frame / FRAMES);
@@ -98,27 +84,12 @@ export function searchBodies(props: {
       read(time, true, false, { filmSecond: time, side: "right" })])]
     .sort((a, b) => a.time - b.time || Number(b.left) - Number(a.left));
 
-  const actors: readonly IBodyActor[] = members.flatMap((member, m) => {
-    const material = states.some(({ subjects }) => subjects[m]) ? member.material() : null;
-    if (!material) return [];
-    const { rig, contacts, supports, added } = member;
-    const tools = prepareBody(rig.skeleton!, material.segments);
-    return [{ member, m, tools, move: prepareBodyMove(rig, tools),
-      demand: prepareBodyDemand({ rig, body: tools, contacts, soles: material.soles, terminal: end, supports, added }) }];
-  });
-  if (!actors.length) return null;
   const jumped = actors.map(({ tools }) => prepareBodyJump(tools.body));
-
   const order: ReadonlyMap<string, number> = new Map(actors.map(({ member: { id } }, a) => [id, a]));
-  const ties: readonly IBodyTether[] = (props.ties ?? []).flatMap((tie) => {
-    const a = order.get(tie.from.performer), b = order.get(tie.to.performer);
-    return a === undefined || b === undefined ? [] : [{ ...tie, ends: [a, b] as const }];
-  });
   // Flesh gives way by what film shows, as within one body.
   const pairs = actors.flatMap((first, a) => actors.slice(a + 1).map((second, k) => ({ a, b: a + 1 + k,
     set: Separation.prepareSeparationSet({ bodies: [first.tools.clearance.shape, second.tools.clearance.shape],
       gap: (one, two) => one.body === two.body ? null : Film.FILM_REFINEMENT - Film.FILM_SELF }) })));
-  const carriers = prepareBodyCarriers(actors.map(({ member: { id }, tools: { body: { count } } }) => ({ id, count })));
   const pieces: readonly number[] = [...events, ...cuts.keys()];
   const asked = states.map(({ instant, subjects }) => actors.map((actor) => askBody(actor, subjects[actor.m]!, instant)));
   const flat = asked.flatMap((demands, i) => demands.flatMap((demand, a) => demand ? [{ i, a, demand }] : []));
@@ -128,7 +99,9 @@ export function searchBodies(props: {
     const before = !left && states[i - 1]?.time === time ? asked[i - 1]! : null;
     return demands.some((demand) => demand) ? [open(time, event, left, demands, before)] : [];
   });
-  const solution: IBodySolution | null = prepareBodyChange({
+  // A body without a pose at any instant asks for nothing.
+  if (!moments.length) return null;
+  return prepareBodyChange({
     actors: actors.map(({ tools: { body, stride } }) => ({ body, stride })), freedoms, moments, broken: [...broken],
     ease: () => easeBodyFreedoms(freedoms.choices, freedoms.motions, flat.map(({ demand }) => demand), (k, limb) => {
       const { i, a } = flat[k]!;
@@ -141,7 +114,6 @@ export function searchBodies(props: {
       return demands.some((demand) => demand) ? open(time, false, false, demands, null) : null;
     },
   });
-  return { actors, ties, carriers, choices: freedoms.choices, solution };
 
   /** The reference beside an instant, on the side where nothing begins or ends in between. */
   function drift(a: number, time: number, left: boolean): IBodyDrift | null {

@@ -455,8 +455,9 @@ describe("prepareBodyFit", () => {
   });
 
   /** One body on both feet through a longer motion. */
-  function alone(read: (instant: Reader.IInstant) => Reader.ISubject, end: number = 4) {
-    return prepareBodyFit({ interval: { start: 0, end }, events: [], members: [{ id: "a", rig: RIG,
+  function alone(read: (instant: Reader.IInstant) => Reader.ISubject, end: number = 4,
+    solve?: Parameters<typeof prepareBodyFit>[0]["solve"]) {
+    return prepareBodyFit({ solve, interval: { start: 0, end }, events: [], members: [{ id: "a", rig: RIG,
       contacts: CONTACTS.map((contact) => ({ ...contact, end })), added: null, material: () => MATERIAL,
       supports: { terms: [], pins: [], unbalanced: [], loads: [] }, loose: () => false, terms: () => null, read }] });
   }
@@ -498,6 +499,24 @@ describe("prepareBodyFit", () => {
     assert.ok(pieces.every(({ from, to }) => from >= 0 && to <= 6), `${pieces.map(({ to }) => to)}`);
     // At most one control in every film frame of the window.
     assert.ok(count <= 6 * 24, `${count}`);
+  });
+
+  it("shows a known solution without any part of the search, and tells the same refusals", () => {
+    const at = (second: number): Vector => second < 6 ? bump({ x: 0.2, y: 1.2, z: 2.5 }, 2.5, second) : bump(far, 9.5, second);
+    let reads: number = 0;
+    const read = ({ filmSecond }: Reader.IInstant): Reader.ISubject => {
+      ++reads;
+      return asked(at(filmSecond));
+    };
+    const searched = alone(read, 12);
+    const stored = structuredClone(searched.solution);
+    reads = 0;
+    const known = alone(read, 12, () => stored);
+    assert.equal(reads, 0);
+    assert.deepEqual(known.refusals, searched.refusals);
+    for (const filmSecond of [2.5, 6, 9.5])
+      assert.deepEqual(known.movers[0]!(asked(at(filmSecond)), { filmSecond }), searched.movers[0]!(asked(at(filmSecond)), { filmSecond }));
+    assert.deepEqual(alone(read, 12, () => null).movers, [null]);
   });
 
   it("ends an impossible reach within its steps", () => {

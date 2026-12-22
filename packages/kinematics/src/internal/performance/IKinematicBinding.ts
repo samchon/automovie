@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerRequest, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IBodyMaterial } from "../body-solve/IBodyMaterial";
+import type { IBodySolution } from "../body-solve/IBodySolution";
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { prepareCustody } from "../human-custody/prepareCustody";
@@ -24,4 +25,20 @@ export interface IKinematicBinding {
   readonly request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">;
   /** The measured body of a performer. Without one no limb can be helped by the rest of the body. */
   measured?(id: string): IBodyMaterial | null;
+  /**
+   * Give the solution of bodies that change together, by the search or from what
+   * is known already. The search is called without it.
+   */
+  solve?(request: IKinematicBinding.ISolve, search: () => IBodySolution | null): IBodySolution | null;
+}
+
+/** Companion types of {@link IKinematicBinding}. */
+export namespace IKinematicBinding {
+  /** Which solve of a performance is asked for. */
+  export interface ISolve {
+    /** The bodies over their references, or once more with the props that they catch. */
+    readonly stage: "reference" | "catch";
+    /** Everyone who changes together, in the order of the solution's controls. */
+    readonly performers: readonly string[];
+  }
 }

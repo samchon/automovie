@@ -37,12 +37,17 @@ export function bindKinematicReader(
   const reference = (id: string, instant: Reader.IInstant): Reader.ISubject | null => reads.base(id, instant) ?? null;
   // The face moves no bone. It joins the published sample alone.
   const faces = new Map<string, (second: number) => Omit<IAutoMovieMotionSample, "pose">>();
-  for (const source of snapshot.faces ?? []) {
-    const shifts = findGazeShifts(source, interval, (instant) => reference(source.performer, instant));
-    const face = prepareFace(source, interval, shifts);
-    if (face.success) faces.set(source.performer, face.value);
-    else errors.push(...face.errors);
+  // A blink follows the gaze. One that follows what a body carries is known once the bodies are settled.
+  const waiting: ReadonlySet<string> = new Set(snapshot.timing.humans?.flatMap(({ row, parts }) =>
+    parts.some((part) => part.type === "lookAt" && binding.pending.has(part)) ? [row.performer] : []));
+  function face(late: boolean, read: typeof reference): IAutoMovieCompilerFinding[] {
+    return (snapshot.faces ?? []).filter(({ performer }) => waiting.has(performer) === late).flatMap((source) => {
+      const made = prepareFace(source, interval, findGazeShifts(source, interval, (instant) => read(source.performer, instant)));
+      if (made.success) faces.set(source.performer, made.value);
+      return made.success ? [] : [...made.errors];
+    });
   }
+  errors.push(...face(false, reference));
   const seen = prepareFaceSeen(rigs, reference);
   const layers = new Map<string, Pick<prepareAdditions.IProps, "layers" | "led">>();
   for (const [performer, worn] of snapshot.additions ?? []) {
@@ -62,7 +67,8 @@ export function bindKinematicReader(
   const bound = bindReferences({ snapshot, demand, binding, reads, faces });
   if (!bound.success) return { success: false, value: null, errors: [...errors, ...bound.errors] };
   errors.push(...bound.value.refusals.flatMap((refusal) => refusal.errors));
-  const settled = settleBodies({ references: bound.value.value, binding, reads, layers });
+  const settled = settleBodies({ references: bound.value.value, binding, reads, layers,
+    face: (read) => face(true, read) });
   if (!settled.success) errors.push(...settled.errors);
   // Actions that are refused together share one finding.
   return errors.length ? { success: false, value: settled.value, errors: [...new Set(errors)] } : settled;

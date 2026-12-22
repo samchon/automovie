@@ -5,13 +5,16 @@ import type { BodyChoices } from "./BodyChoices";
 import type { IBodyFreedom } from "./IBodyFreedom";
 import type { IBodyScrew } from "./IBodyScrew";
 
-/** The frame that a hold asks for at some choices, and how each motion moves it. */
+/**
+ * The frame that a hold asks for at some choices, and how each motion moves it.
+ * A freedom for which nothing was chosen stays at its reference.
+ */
 export function placeBodyFreedoms(choices: BodyChoices, wanted: Frame, free: readonly IBodyFreedom[]):
 { readonly frame: Frame; readonly screws: readonly IBodyScrew[] } {
   let position: Vector = wanted.position, rotation: Rotation = wanted.rotation;
   const moves = free.flatMap(({ id, share, motions }) => motions.map(({ type, axis, point, least, most }, motion) => {
     const unit: number = (most - least) / 2 * share * (type === "turn" ? Q.DEG2RAD : 1);
-    const amount: number = choices.get(id)![motion]! * unit;
+    const amount: number = (choices.get(id)?.[motion] ?? 0) * unit;
     const along: Vector = Q.rotateVector(rotation, axis);
     const about: Vector = V.add(position, Q.rotateVector(rotation, point));
     if (type === "slide") position = V.addScaled(position, along, amount);
