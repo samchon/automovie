@@ -1,4 +1,5 @@
 import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -15,7 +16,14 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
     type: "world",
     transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
-  roll: { type: "root" },
+  // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
+  roll: {
+    type: "world",
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+    },
+  },
 };
 
 /** Horse canter route starting once the rider is seated in the saddle. */
