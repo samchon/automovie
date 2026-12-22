@@ -585,7 +585,7 @@ describe("prepareBodyFit", () => {
     const { termination } = refusals[0]!;
     assert.ok(termination === "infeasible" || termination === "exhausted");
     const { effort: { eliminated, solves, steps, bytes } } = solution!;
-    // A hundred steps for each solve, and five hundred that one hard solve may take on top.
+    // A hundred steps for each solve, and as many again for each of the five times that a penalty may rise in one of them.
     assert.ok(steps <= 100 * solves + 500, `${steps} in ${solves}`);
     // A ceiling of the work, which stands for no time: far from every one of the 97 instants may use up its steps.
     assert.ok(eliminated <= 6664, `${eliminated} in ${solves}`);

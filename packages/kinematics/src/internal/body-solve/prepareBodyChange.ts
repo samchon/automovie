@@ -1,5 +1,5 @@
 import {
-  type AutoMovieGeometryBodySolveOperations as Solve,
+  AutoMovieGeometryBodySolveOperations as Solve,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryVector3 as V,
@@ -21,17 +21,20 @@ import { prepareBodyKeys } from "./prepareBodyKeys";
 import { solveBodyKeys } from "./solveBodyKeys";
 
 /**
- * The Newton steps that a performance has for each of its solves, and as many
- * again for each further penalty that the rows of one hard solve go through.
+ * The Newton steps that a performance has for each of its solves.
  *
  * A solve ends by itself where it has converged or where its violation is
- * stationary. The numbers only stop solves that do neither. What an easy solve
- * leaves goes to a hard one, up to `HARDEST`, so all solves together never take
- * more than `STEPS` each and `HARDEST` once. No time stands behind the numbers,
- * and a count gives the same result on every machine.
+ * stationary. The number only stops one that does neither, and is chosen as a
+ * round one far above what those take. No time stands behind it, and a count
+ * gives the same result on every machine.
  */
 const STEPS: number = 100;
-const HARDEST: number = 6 * STEPS;
+/**
+ * The most steps of one solve, `STEPS` under each penalty that its rows may go
+ * through. It takes what easier solves have left, so all of them together never
+ * take more than `STEPS` each and `HARDEST` once.
+ */
+const HARDEST: number = Solve.PENALTIES.length * STEPS;
 /** Seconds between two instants below which film shows nothing more. */
 const FINEST: number = 1 / (32 * FRAMES);
 /**

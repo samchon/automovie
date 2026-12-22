@@ -6,6 +6,7 @@ import type { IConstrainedOutcome } from "./IConstrainedOutcome";
 import type { IConstrainedPart } from "./IConstrainedPart";
 import type { IConstrainedProblem } from "./IConstrainedProblem";
 import type { IConstrainedStart } from "./IConstrainedStart";
+import { PENALTIES } from "./PENALTIES";
 
 /**
  * The change that is too small to go on for, a thousandth of half a variable's
@@ -14,10 +15,6 @@ import type { IConstrainedStart } from "./IConstrainedStart";
  * that is still to come.
  */
 const STATIONARY: number = 1e-3;
-/** The penalty of a group that no earlier descent held. */
-const FIRST_PENALTY: number = 10;
-/** The penalty past which a remaining violation is judged. */
-const GREATEST_PENALTY: number = 1e6;
 /** Share of the merit whose loss in one step ends a round. */
 const SETTLED: number = Math.sqrt(Number.EPSILON);
 /** Share of the merit below which a predicted loss is lost in rounding. */
@@ -610,7 +607,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     let point: Float64Array = Float64Array.from(start.point);
     forces = groups.map(({ values }, g) => start.held?.[g]
       ? Float64Array.from(start.held[g].forces) : new Float64Array(values.length));
-    for (let g: number = 0; g < groups.length; ++g) penalties[g] = start.held?.[g]?.penalty ?? FIRST_PENALTY;
+    for (let g: number = 0; g < groups.length; ++g) penalties[g] = start.held?.[g]?.penalty ?? PENALTIES[0]!;
     /** How well each group must hold for its multipliers to move. */
     const near: Float64Array = penalties.map(entry);
     let trials: number = 0;
@@ -700,9 +697,10 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       problem.slope();
       // How slowly a violation falls proves nothing. Only a violation that no small change lowers is out of reach.
       if (stuck()) return end("infeasible");
-      if (failed.every((g) => penalties[g]! >= GREATEST_PENALTY)) return end("undecided");
+      const greatest: number = PENALTIES[PENALTIES.length - 1]!;
+      if (failed.every((g) => penalties[g]! >= greatest)) return end("undecided");
       for (const g of failed) {
-        penalties[g] = Math.min(GREATEST_PENALTY, 10 * penalties[g]!);
+        penalties[g] = PENALTIES.find((penalty) => penalty > penalties[g]!) ?? greatest;
         near[g] = entry(penalties[g]!);
       }
     }

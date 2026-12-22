@@ -8,6 +8,7 @@ import type { IConstrainedOutcome as internalIConstrainedOutcome } from "../inte
 import type { IConstrainedPart as internalIConstrainedPart } from "../internal/constrained-descent/IConstrainedPart";
 import type { IConstrainedProblem as internalIConstrainedProblem } from "../internal/constrained-descent/IConstrainedProblem";
 import type { IConstrainedStart as internalIConstrainedStart } from "../internal/constrained-descent/IConstrainedStart";
+import { PENALTIES as internalPENALTIES } from "../internal/constrained-descent/PENALTIES";
 import { prepareConstrainedDescent as internalPrepareConstrainedDescent } from "../internal/constrained-descent/prepareConstrainedDescent";
 
 /** The least change of a jointed body that meets every declared limit. */
@@ -26,6 +27,8 @@ export namespace AutoMovieGeometryBodySolveOperations {
   export const ConstrainedRow = internalConstrainedRow;
   /** The largest row value that a descent counts as met, in row scales. */
   export const FEASIBLE = internalFEASIBLE;
+  /** The penalties that a group of rows may go through in one descent, increasing. */
+  export const PENALTIES = internalPENALTIES;
   /**
    * Prepare a skeleton whose pose is a reference plus a scaled change, with the
    * exact slopes of its points, turns, mass centre and joint ranges.
