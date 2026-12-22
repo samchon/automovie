@@ -1,6 +1,5 @@
 import type { AutoMovieQuaternionTuple } from "../../geometry/primitive/AutoMovieQuaternionTuple";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanChainRings } from "../anatomy/IAutoMovieHumanChainRings";
 import type { IAutoMovieHumanJointCentres } from "../construction/IAutoMovieHumanJointCentres";
 import type { IAutoMovieHumanSkeletonMath } from "../skeleton/IAutoMovieHumanSkeletonMath";
 
@@ -50,19 +49,4 @@ export namespace IAutoMovieHumanNeutral {
     /** The bone's clinical axes; `twist` runs along the segment. */
     axes: IAutoMovieHumanSkeletonMath.IAxes;
   }
-
-  /**
-   * What a body's neutral is derived from: its skin's rings and its bind
-   * skeleton.
-   */
-  export interface ISource {
-    /** The skin as rings; at least the chains {@link READS} names. */
-    rings: readonly IAutoMovieHumanChainRings[];
-
-    /** The bind skeleton. */
-    joints: readonly IAutoMovieHumanJointCentres.IJoint[];
-  }
-
-  /** Supplies the original rings and bind skeleton once for a neutral request. */
-  export type OfSource = () => ISource;
 }

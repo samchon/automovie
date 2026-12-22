@@ -1,3 +1,4 @@
+import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanCalibrationBone } from "../anthropometry/IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanTrunkLandmarks } from "../anthropometry/IAutoMovieHumanTrunkLandmarks";
@@ -11,10 +12,18 @@ import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 
 /**
  * Parent-before-child bind bone records and the shared anatomical inputs used
- * to place them. Runtime construction and admission remain with
- * AutoMovieHumanSkeletonLaw in Human.
+ * to place them.
  */
 export namespace IAutoMovieHumanSkeletonLaw {
+  /** The person whose bones are placed. */
+  export interface IRoot {
+    /** Stature in calibration mm. */
+    stature: number;
+
+    /** Receives the findings that placing the hands reports. */
+    diagnostics?: IAutoMovieLoftContract.IDiagnostic[];
+  }
+
   /** Body inputs whose attached arm requests have an admitted shoulder. */
   export interface IAdmittedBodyInputs extends IBodyInputs {
     /** Already admitted arm rest supplier. */
@@ -52,8 +61,8 @@ export namespace IAutoMovieHumanSkeletonLaw {
       "axis" | "crotch" | "shoulder" | "glenohumeral"
     >;
 
-    /** The generating head lane's joint and eye references. */
-    head: Pick<IAutoMovieHumanHeadLane.IOutput, "skeleton" | "eyes">;
+    /** The head's joint and eye references. */
+    head: IAutoMovieHumanHeadLane.IOutput;
 
     /** The resolved anatomical sex used by digit dimensions. */
     sex: AutoMovieHumanSex;

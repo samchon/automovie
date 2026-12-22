@@ -12,4 +12,3 @@ export type * from "./IAutoMovieHumanMeasurements";
 export type * from "./IAutoMovieHumanParameters";
 export type * from "./IAutoMovieHumanSurveyPrior";
 export type * from "./IAutoMovieHumanTraits";
-export type * from "./IAutoMovieHumanTrunkBuild";

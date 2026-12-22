@@ -1,7 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "../../construction/assembly/IAutoMovieNaturalCubicSpline";
 import type { IAutoMovieHumanHeadLandmarks } from "../anthropometry/IAutoMovieHumanHeadLandmarks";
 import type { IAutoMovieHumanHeadEyeOpening } from "../face/IAutoMovieHumanHeadEyeOpening";
-import type { IAutoMovieHumanHeadMandible } from "./IAutoMovieHumanHeadMandible";
 import type { IAutoMovieHumanHeadNeck } from "./IAutoMovieHumanHeadNeck";
 
 /**
@@ -168,9 +167,6 @@ export interface IAutoMovieHumanHeadLayout {
 
   /** The midline profile's departure from the vault's ellipse along the height. */
   profile: IAutoMovieNaturalCubicSpline;
-
-  /** The jaw, once the chin and the ears are placed. */
-  mandible?: IAutoMovieHumanHeadMandible;
 }
 
 /** Named shapes of `IAutoMovieHumanHeadLayout`. */

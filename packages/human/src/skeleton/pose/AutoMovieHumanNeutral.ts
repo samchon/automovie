@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanChainRings,
   IAutoMovieHumanJointCentres,
   IAutoMovieHumanNeutral,
@@ -10,7 +9,6 @@ import { HUMAN_NEUTRAL_READS } from "../../internal/rest-pose/neutral/HUMAN_NEUT
 import { HUMAN_NEUTRAL_WRIST_TWIST } from "../../internal/rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
 import { humanNeutralDerive } from "../../internal/rest-pose/neutral/humanNeutralDerive";
 import { humanNeutralFrames } from "../../internal/rest-pose/neutral/humanNeutralFrames";
-import { humanNeutralOf } from "../../internal/rest-pose/neutral/humanNeutralOf";
 
 /**
  * The anatomical neutral of a generated body, derived from its bind skeleton.
@@ -77,20 +75,6 @@ export namespace AutoMovieHumanNeutral {
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): IAutoMovieHumanNeutral.IFrame[] {
     return humanNeutralFrames(joints);
-  }
-
-  /**
-   * Derive the supplied body's neutral from this request's original inputs.
-   *
-   * @param _calibration The body, retained in the call signature for compatibility.
-   * @param source The body's rings and bind skeleton, read once in this call.
-   * @returns The neutral derived from the supplied source.
-   */
-  export function of(
-    _calibration: IAutoMovieHumanBodyCalibration,
-    source: IAutoMovieHumanNeutral.OfSource,
-  ): IAutoMovieHumanNeutral.IOutput {
-    return humanNeutralOf(_calibration, source);
   }
 
   /**

@@ -2,7 +2,6 @@ import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanFootBones,
   IAutoMovieHumanHandBones,
@@ -20,15 +19,15 @@ import { humanSpineStations } from "./humanSpineStations";
  * datum.
  */
 export function humanSkeletonLawBody(
-  root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
+  root: IAutoMovieHumanSkeletonLaw.IRoot,
   inputs: IAutoMovieHumanSkeletonLaw.IAdmittedBodyInputs,
 ): IAutoMovieResult.ISuccess<IAutoMovieHumanSkeletonLaw.IOutput, IAutoMovieGeometryError>;
 export function humanSkeletonLawBody(
-  root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
+  root: IAutoMovieHumanSkeletonLaw.IRoot,
   inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
 ): IAutoMovieResult<IAutoMovieHumanSkeletonLaw.IOutput, IAutoMovieGeometryError, null>;
 export function humanSkeletonLawBody(
-  root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
+  root: IAutoMovieHumanSkeletonLaw.IRoot,
   inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
 ): IAutoMovieResult<IAutoMovieHumanSkeletonLaw.IOutput, IAutoMovieGeometryError, null> {
   return build(root, inputs);
@@ -39,7 +38,7 @@ export function humanSkeletonLawBody(
  * completion.
  */
 function build(
-  root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
+  root: IAutoMovieHumanSkeletonLaw.IRoot,
   inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
 ): IAutoMovieResult<IAutoMovieHumanSkeletonLaw.IOutput, IAutoMovieGeometryError, null> {
   const S: number = root.stature;

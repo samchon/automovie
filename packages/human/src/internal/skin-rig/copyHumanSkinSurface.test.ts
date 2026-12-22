@@ -157,6 +157,10 @@ describe("copyHumanSkinSurface", (): void => {
           0, 0, -0, 2, 1, 0, 3, 0, 1,
         ),
       );
+      // A trimmed row at station 99 must not widen its owner's span, and an
+      // owner that keeps one station has no span.
+      assert.equal(mesh.normalize(2, 2), 0.5);
+      for (const station of [-70, 7, 99]) assert.equal(mesh.normalize(3, station), 0);
     }
   });
 
