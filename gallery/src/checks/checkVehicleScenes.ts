@@ -336,7 +336,7 @@ function checkRide(
   performers: readonly IPlaygroundComposition.IPerformer[],
   label: string,
 ): void {
-  const authored = playgroundActionIds(performers).get(subject)?.find(
+  const authored = playgroundActionIds(performers).get(actor.subject)?.find(
     ({ id, action }) => action.name === "rideSeated" && id === ride.action,
   )?.action;
   assert(authored, `${label}: authored rideSeated params`);
