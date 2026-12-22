@@ -2,9 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { createCurtainArchetype } from "./createCurtainArchetype";
+import { createCurtainPanelArchetype } from "./createCurtainPanelArchetype";
 import { createVenetianBlindsArchetype } from "./createVenetianBlindsArchetype";
 
-/** A curtain or a venetian blind. */
+/** A curtain's rod, its cloth or a venetian blind. */
 export function createWindowCoveringArchetype(
   params: AutoMovieArchetypeWindowCovering.IParams,
   seed?: number,
@@ -12,7 +13,8 @@ export function createWindowCoveringArchetype(
   AutoMovieArchetypeWindowCovering.Affordance,
   AutoMovieArchetypeWindowCovering.Dimension
 > {
-  return params.kind === "curtain"
-    ? createCurtainArchetype(params, seed)
+  if (params.kind === "curtain") return createCurtainArchetype(params, seed);
+  return params.kind === "curtainPanel"
+    ? createCurtainPanelArchetype(params, seed)
     : createVenetianBlindsArchetype(params, seed);
 }

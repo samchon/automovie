@@ -10,19 +10,25 @@ import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WIN
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
 
-/** Declares a pleated two-panel curtain on a rod or a venetian blind. */
+/** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
   /**
-   * Declare a curtain or a blind in its rest pose, hung at `mountHeight` above
-   * the floor with the cloth or slats spanning `X`, facing `+Z`.
+   * Declare a curtain's rod, one side's cloth or a blind in its rest pose,
+   * spanning `X` and facing `+Z`.
    *
-   * The curtain rests closed, its two pleated panels meeting at the middle; the
-   * model's left panel hangs toward `+X`. Each panel hangs from rings on the
-   * rod, and its flat pleat faces turn on them and keep their width, so the
-   * panel gathers into deeper pleats as it is drawn. The free swing and the
-   * soft folds of loose cloth are not stated.
+   * A curtain is three props: the rod, `curtain`, and one cloth,
+   * `curtainPanel`, for each side. The rod rests closed at `mountHeight` above
+   * the floor, its two leading hems meeting at the middle and the model's left
+   * side toward `+X`.
    *
-   * The blind rests lowered with its slats level, its tilt wand toward `+X` and
+   * The cloth hangs flat below the model's origin, the middle of its heading. A
+   * performance lays it with the textile law, whose first row of particles is
+   * the heading from its `+X` end, and binds particles of that row to the rod's
+   * hooks. Stand it with its heading's middle between the first and the last
+   * hook. A cloth as wide as those hooks stand apart starts unstrained. A wider
+   * one starts pulled together, since its gathers are not declared.
+   *
+   * The blind rests lowered below `mountHeight` with its slats level, its tilt wand toward `+X` and
    * its lift cord toward `-X`. Raise it with the slats level, since they stack
    * on one another.
    *
@@ -46,14 +52,18 @@ export namespace AutoMovieArchetypeWindowCovering {
    *
    * - `track`: the slider of a curtain's left leading edge toward `+X`, by up
    *   to `drawTravel` metres. `trackRight` follows it toward `-X`.
-   * - `leftRing1`, `rightRing1` and so on: the sliders of the other rings, from
-   *   the leading edge outward, which follow `track`. The outermost ring of
-   *   each panel is fixed.
-   * - `leftPleat0`, `rightPleat0` and so on: the pleat faces' turns on their
-   *   rings, which follow `track`.
-   * - `leftDrawEdge`, `rightDrawEdge`: the leading edges of the two curtain
-   *   panels, pinched to draw them.
-   * - `wand`: the curtain's draw wand, hanging from the left leading edge.
+   * - `leftRing1` to `leftRing9`, `rightRing1` to `rightRing9`: the sliders of
+   *   the other rings, from the leading edge outward, which follow `track`. The
+   *   outermost ring of each side is fixed.
+   * - `leftHook0` to `leftHook10`, `rightHook0` to `rightHook10`: the lowest
+   *   points of the rings in the same order, where the cloth's heading hangs,
+   *   `+Y` down.
+   * - `leftHemFoot`, `rightHemFoot`: the outer lower corners of the leading
+   *   hems, where the cloth's lower corners are tied, `+Y` down.
+   * - `leftDrawEdge`, `rightDrawEdge`: the leading edges of the two stiff hems,
+   *   pinched to draw the curtain.
+   * - `wand`: the curtain's draw wand, hanging from the left leading hem.
+   * - `heading`, `lowerHem`: the upper and the lower edge of the cloth.
    * - `lift`: the slider of the blind's bottom bar upward, in metres, until the
    *   slats lie stacked below the head rail.
    * - `slatLift0` and so on: the slats' sliders from the lowest slat up, each
@@ -71,10 +81,11 @@ export namespace AutoMovieArchetypeWindowCovering {
   export type Affordance =
     | "track"
     | "trackRight"
-    | `${"left" | "right"}${"Ring" | "Pleat"}${number}`
-    | "leftDrawEdge"
-    | "rightDrawEdge"
+    | `${"left" | "right"}${"Ring" | "Hook"}${number}`
+    | `${"left" | "right"}${"HemFoot" | "DrawEdge"}`
     | "wand"
+    | "heading"
+    | "lowerHem"
     | "lift"
     | "cordPull"
     | "slatTilt"
@@ -85,11 +96,11 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "bottomBar";
 
   /**
-   * Measurements of a curtain, in metres: rod `width`, panel `drop`, the rod's
+   * Measurements of a curtain's rod, in metres: its `width` and diameter, its
    * `mountHeight` above the floor and `wallGap` before the wall, the
-   * `panelWidth` each closed panel covers with its flat leading `hemWidth`,
-   * the closed pleats' `pleatDepth`, the cloth's thickness, the rod diameter,
-   * the way `drawTravel` each leading edge draws and the wand.
+   * `panelWidth` each closed side covers from the middle to its fixed ring, the
+   * stiff leading hem with its hanging length `drop`, the way `drawTravel` each
+   * leading edge draws and the wand.
    */
   export type CurtainDimension =
     | "width"
@@ -98,12 +109,22 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "wallGap"
     | "panelWidth"
     | "hemWidth"
-    | "pleatDepth"
-    | "panelThickness"
+    | "hemThickness"
     | "rodDiameter"
     | "drawTravel"
     | "wandLength"
     | "wandDiameter";
+
+  /**
+   * Measurements of one side's cloth: its flat `width` and hanging `length`
+   * with its `thickness` in metres, and `arealMass` in kilograms a square
+   * metre.
+   */
+  export type CurtainPanelDimension =
+    | "width"
+    | "length"
+    | "thickness"
+    | "arealMass";
 
   /**
    * Measurements of a venetian blind, in metres except the whole number
@@ -130,23 +151,43 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "tasselLength"
     | "tasselDiameter";
 
-  /** Every measurement of both kinds, plus `mass` in kilograms. */
-  export type Dimension = CurtainDimension | BlindsDimension | "mass";
+  /**
+   * Every measurement of all kinds, plus the `mass` in kilograms: stated for a
+   * rod or a blind, computed for a cloth.
+   */
+  export type Dimension =
+    | CurtainDimension
+    | CurtainPanelDimension
+    | BlindsDimension
+    | "mass";
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WINDOW_COVERING_UNITS;
 
-  /** Authored layout of a curtain. */
+  /** Authored layout of a curtain's rod. */
   export interface ICurtainParams extends Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
-    /** Selects the two-panel curtain. */
+    /** Selects the rod with its rings, leading hems and wand. */
     kind: "curtain";
 
-    /** Mass in kilograms. */
+    /** Mass without the cloth, kilograms. */
     mass: number;
+
+    /** Scene object ID, defaulting to `windowCovering`. */
+    id?: string;
+  }
+
+  /** Measurements of one side's cloth. */
+  export interface ICurtainPanelParams
+    extends Record<CurtainPanelDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Selects the cloth. */
+    kind: "curtainPanel";
 
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;
@@ -168,32 +209,38 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Source location, required kind and the authored layout of that kind. */
-  export type IParams = ICurtainParams | IBlindsParams;
+  export type IParams = ICurtainParams | ICurtainPanelParams | IBlindsParams;
 
   /**
    * The kinds of window covering:
    *
-   * - `curtain`: two pleated panels drawn along a rod.
+   * - `curtain`: the rod, whose rings and leading hems draw to both sides.
+   * - `curtainPanel`: the loose cloth of one side.
    * - `blinds`: a venetian blind with slats that tilt and rise.
    */
-  export type Kind = "curtain" | "blinds";
+  export type Kind = "curtain" | "curtainPanel" | "blinds";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = ["curtain", "blinds"];
+  export const KINDS: readonly Kind[] = ["curtain", "curtainPanel", "blinds"];
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
     curtain: Readonly<Partial<Record<CurtainDimension, IAutoMovieModelBand>>>;
+    curtainPanel: Readonly<
+      Partial<Record<CurtainPanelDimension, IAutoMovieModelBand>>
+    >;
     blinds: Readonly<Partial<Record<BlindsDimension, IAutoMovieModelBand>>>;
   }> = WINDOW_COVERING_BANDS;
 
   /**
    * One authored layout for each kind for display and for callers without a
-   * measured product. No product was measured for it. Pass it, or your own, to
+   * measured product. No product was measured for it. The cloth is as wide as
+   * the closed rod's hooks stand apart. Pass it, or your own, to
    * {@link create}.
    */
   export const REFERENCE: Readonly<{
     curtain: Readonly<Record<CurtainDimension | "mass", number>>;
+    curtainPanel: Readonly<Record<CurtainPanelDimension, number>>;
     blinds: Readonly<Record<BlindsDimension | "mass", number>>;
   }> = WINDOW_COVERING_REFERENCE;
 }
