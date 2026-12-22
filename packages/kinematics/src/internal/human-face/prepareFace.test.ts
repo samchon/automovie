@@ -57,7 +57,7 @@ function bind(
   expressions: readonly IFaceSource.IExpression[],
   mix?: IFaceSource["mix"],
 ): (second: number, channel: AutoMovieFacialControlChannel) => number {
-  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech: [] }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech: [], cadences: [], led: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
   return (second, channel) => weigh(face.value(second), channel);
 }
@@ -84,8 +84,9 @@ function speak(
   speech: readonly ISpokenLine[],
   expressions: readonly IFaceSource.IExpression[] = [],
   mix?: IFaceSource["mix"],
+  cadences: readonly IFaceSource.ICadence[] = [],
 ): (second: number) => Omit<IAutoMovieMotionSample, "pose"> {
-  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech, cadences, led: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
   return face.value;
 }
@@ -94,7 +95,7 @@ function refused(
   expressions: readonly IFaceSource.IExpression[],
   speech: readonly ISpokenLine[] = [],
 ): { producer: string; kind: string } {
-  const face = prepareFace({ performer: "a", expressions, eyes: [], speech }, interval);
+  const face = prepareFace({ performer: "a", expressions, eyes: [], speech, cadences: [], led: [] }, interval);
   if (face.success) assert.fail("The face was admitted.");
   const { producer, kind } = face.errors[0]!;
   return { producer, kind };
@@ -190,7 +191,7 @@ describe("prepareFace", () => {
 
   test("blinks over the expression and not while the actions close the eyes", () => {
     const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 10, rate: 60, coupled: false }];
-    const face = prepareFace({ performer: "a", seed: 3, eyes, speech: [], expressions: [
+    const face = prepareFace({ performer: "a", seed: 3, eyes, speech: [], cadences: [], led: [], expressions: [
       visit("wide", 0, { eyeWideLeft: 1 }), visit("sleep", 5, { eyeBlinkLeft: 1, eyeBlinkRight: 0.75 }),
     ] }, interval);
     assert.ok(face.success);
@@ -261,6 +262,30 @@ describe("prepareFace", () => {
       const { visemes } = pair(1 + i / 1000);
       assert.ok(nclose(Object.values(visemes!).reduce((sum, weight) => sum + weight, 0), 1));
     }
+  });
+
+  test("raises the brows to an accent as far as the expression leaves them free, and only inside the window", () => {
+    // The accent lies half a second into the line, at half of the greatest strength the second time.
+    const line = spoken(["aa"], 2, 2, { words: [
+      { text: "one", startFrame: 7, endFrame: 107, stress: { frame: 57, strength: 1 } },
+      { text: "two", startFrame: 107, endFrame: 207, stress: { frame: 157, strength: 0.5 } },
+    ] });
+    const cadence: IFaceSource.ICadence = { start: 0, end: 10, fade: 0, brow: 0.3, waiting: 0 };
+    const plain = speak([line], [], undefined, [cadence]);
+    for (const brow of ["browInnerUp", "browOuterUpLeft", "browOuterUpRight"] as const) {
+      assert.equal(weigh(plain(2.25), brow), 0);
+      assert.ok(nclose(weigh(plain(2.5), brow), 0.3) && nclose(weigh(plain(3.5), brow), 0.15));
+      assert.ok(Math.abs(weigh(plain(2.9), brow)) < 1e-9);
+    }
+    const frown = speak([line], [visit("frown", 0, { browInnerUp: 0.6, browDownLeft: 1, browDownRight: 0.5 })], undefined, [cadence]);
+    assert.ok(nclose(weigh(frown(2.5), "browOuterUpLeft"), 0) && nclose(weigh(frown(2.5), "browOuterUpRight"), 0.15));
+    assert.ok(nclose(weigh(frown(2.5), "browInnerUp"), 0.6));
+    const raised = speak([line], [visit("wonder", 0, { browInnerUp: 0.6 })], undefined, [cadence]);
+    assert.ok(nclose(weigh(raised(2.5), "browInnerUp"), 0.72));
+    // The window opens in the middle of the first movement, which is left out whole.
+    const late = speak([line], [], undefined, [{ ...cadence, start: 2.4 }]);
+    assert.equal(weigh(late(2.5), "browInnerUp"), 0);
+    assert.ok(nclose(weigh(late(3.5), "browInnerUp"), 0.15));
   });
 
   test("refuses a step inside the film, a missing instant and instants out of order", () => {

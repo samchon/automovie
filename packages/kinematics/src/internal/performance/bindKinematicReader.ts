@@ -12,10 +12,12 @@ import type { IBodyMaterial } from "../body-solve/IBodyMaterial";
 import { prepareBodyFits } from "../body-solve/prepareBodyFits";
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { findGazeShifts } from "../human-face/findGazeShifts";
 import { prepareFace } from "../human-face/prepareFace";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { carryLayers } from "../human-layers/carryLayers";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import { prepareFaceSeen } from "../human-layers/prepareFaceSeen";
 import { prepareHumanLayers } from "../human-layers/prepareHumanLayers";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
@@ -91,26 +93,6 @@ export function bindKinematicReader(
   const order = domains ? undefined : demand.performers?.map((id) => byId.get(id)!);
   const custody = initialCustody(props, rigs, timing.interval);
   if (!custody.success) return custody;
-  // The face moves no bone. It joins the published sample alone.
-  const faces = new Map<string, (second: number) => Omit<IAutoMovieMotionSample, "pose">>();
-  for (const source of snapshot.faces ?? []) {
-    const face = prepareFace(source, timing.interval);
-    if (!face.success) return face;
-    faces.set(source.performer, face.value);
-  }
-  const layered = new Map<string, Pick<prepareAdditions.IProps, "layers" | "led">>();
-  for (const [performer, { led, ...worn }] of snapshot.additions ?? []) {
-    const built = prepareHumanLayers({ performer, ...worn, interval: timing.interval });
-    if (!built.success) return built;
-    if (!built.value.length) continue;
-    if (!measured?.(performer))
-      return motionFailure("motion.layer", "service", performer, "a measured human body",
-        `The body of ${performer} has no measured mass to carry a layer.`, ["performers", performer, "layers"]);
-    const carried = carryLayers(performer, built.value,
-      new Set(rigs.get(performer)?.skeleton?.bones.map(({ bone }) => bone)));
-    if (!carried.success) return carried;
-    layered.set(performer, { layers: carried.value, led });
-  }
   const offsets = groups?.offsets;
   type Fits = ReadonlyMap<string, ApplyGoals>;
   const subjectAt = (id: string, instant: Reader.IInstant, fits?: Fits) => {
@@ -122,6 +104,29 @@ export function bindKinematicReader(
     const sample = subjectAt(id, instant, fits);
     return sample?.errors?.length ? undefined : sample?.subject;
   };
+  const reference = (id: string, instant: Reader.IInstant): Reader.ISubject | null => base(id, instant) ?? null;
+  // The face moves no bone. It joins the published sample alone.
+  const faces = new Map<string, (second: number) => Omit<IAutoMovieMotionSample, "pose">>();
+  for (const source of snapshot.faces ?? []) {
+    const shifts = findGazeShifts(source, timing.interval, (instant) => reference(source.performer, instant));
+    const face = prepareFace(source, timing.interval, shifts);
+    if (!face.success) return face;
+    faces.set(source.performer, face.value);
+  }
+  const seen = prepareFaceSeen(rigs, reference);
+  const layered = new Map<string, Pick<prepareAdditions.IProps, "layers" | "led">>();
+  for (const [performer, worn] of snapshot.additions ?? []) {
+    const built = prepareHumanLayers({ performer, ...worn, seen, interval: timing.interval });
+    if (!built.success) return built;
+    if (!built.value.length) continue;
+    if (!measured?.(performer))
+      return motionFailure("motion.layer", "service", performer, "a measured human body",
+        `The body of ${performer} has no measured mass to carry a layer.`, ["performers", performer, "layers"]);
+    const carried = carryLayers(performer, built.value,
+      new Set(rigs.get(performer)?.skeleton?.bones.map(({ bone }) => bone)));
+    if (!carried.success) return carried;
+    layered.set(performer, { layers: carried.value, led: worn.led });
+  }
   function carrier(fits?: Fits): NonNullable<IRetainedProps["carrier"]> {
     return (id, site, instant, selected) => {
       const index = byId.get(id);

@@ -2,7 +2,6 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerSelection,
-  IAutoMovieMotionInterval,
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
@@ -24,7 +23,9 @@ export interface IPerformanceSnapshot {
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[];
       /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
-      readonly shown?: true })[];
+      readonly shown?: true;
+      /** Whether somebody's eyes go over this performer's face, which then needs its mouth. */
+      readonly watched?: true })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly round?: readonly string[];
   readonly domainActors?: readonly string[];
@@ -35,8 +36,6 @@ export interface IPerformanceSnapshot {
 }
 
 export namespace IPerformanceSnapshot {
-  /** What `prepareHumanLayers` reads of a performer, and the spans over which their gaze is led. */
-  export interface IAdditions extends Pick<prepareHumanLayers.IProps, "seed" | "mood" | "layers"> {
-    readonly led: readonly IAutoMovieMotionInterval[];
-  }
+  /** What `prepareHumanLayers` reads of a performer. */
+  export type IAdditions = Pick<prepareHumanLayers.IProps, "seed" | "mood" | "layers" | "lines" | "led">;
 }

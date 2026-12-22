@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionSpeechCue } from "@automovie/interface";
 
 import type { ISpokenLine } from "./ISpokenLine";
+import { speechClock } from "./speechClock";
 
 /**
  * Read an instant of a placed line on the film clock. Null when the line lacks
@@ -10,11 +11,8 @@ export function resolveSpeech(
   { speech, start, end }: ISpokenLine,
   { anchor, index = 0 }: Pick<IAutoMovieMotionSpeechCue, "anchor" | "index">,
 ): number | null {
-  const { fps, ranges, words, phrases } = speech;
-  const opening: number = ranges[0]!.startFrame;
-  function at(frame: number): number {
-    return start + (frame - opening) / fps;
-  }
+  const { words, phrases } = speech;
+  const at: (frame: number) => number = speechClock({ speech, start });
   function seconds(): readonly number[] {
     switch (anchor) {
       case "start": return [start];

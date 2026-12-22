@@ -32,7 +32,10 @@ export function separateFaces(
   const faces: IFaceSource[] = [];
   for (const { id, layers, ...own } of performers) {
     const eyes: IFaceSource.IEyes[] = [];
-    for (const { index, layer, start, end } of layers) {
+    const cadences: IFaceSource.ICadence[] = [];
+    for (const { index, layer, start, end, fade } of layers) {
+      if (layer.type === "speechCadence")
+        cadences.push({ start, end, fade, brow: layer.browScale ?? 0, waiting: layer.pauseBlinks ?? 0 });
       if (layer.type !== "eyes") continue;
       const { blinkRate: rate, saccadeBlinkCoupling: coupled = false } = layer;
       if (rate !== undefined || coupled) eyes.push({ index, start, end, rate, coupled });
@@ -40,13 +43,13 @@ export function separateFaces(
     const expressions: readonly IFaceSource.IExpression[] = shown.get(id) ?? [];
     const speech: readonly ISpokenLine[] = lines.filter((line) => line.performer === id);
     if (expressions.length || eyes.length || speech.length)
-      faces.push({ ...own, performer: id, expressions, eyes, speech });
+      faces.push({ ...own, performer: id, expressions, eyes, speech, cadences });
   }
   return { bodies, faces };
 }
 
 export namespace separateFaces {
-  export interface IPerformer extends Pick<IFaceSource, "seed" | "mix"> {
+  export interface IPerformer extends Pick<IFaceSource, "seed" | "mix" | "led"> {
     readonly id: string;
     readonly layers: readonly ILayerSpan[];
   }

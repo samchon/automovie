@@ -1,12 +1,7 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { IStep } from "./IStep";
-
-/**
- * Seconds of a jump of the eyes, and those each of its degrees adds: the line of
- * Carpenter 1988, Movements of the Eyes, 2nd ed.
- */
-const JUMP: { readonly least: number; readonly degree: number } = { least: 0.021, degree: 0.0022 };
+import { saccadeSeconds } from "./saccadeSeconds";
 
 /** The jumps of a gaze that wanders about the point it rests on, as steps in degrees. */
 export function gazeSteps(
@@ -23,7 +18,7 @@ export function gazeSteps(
     const radius: number = Math.sqrt(reach[0] ** 2 + (reach[1] ** 2 - reach[0] ** 2) * random.float(i + 1));
     const angle: number = 2 * Math.PI * random.float(i + 2);
     const goal: readonly [number, number] = [radius * Math.sin(angle), radius * Math.cos(angle)];
-    const stop: number = second + JUMP.least + JUMP.degree * Math.hypot(goal[0] - pitch, goal[1] - yaw);
+    const stop: number = second + saccadeSeconds(Math.hypot(goal[0] - pitch, goal[1] - yaw));
     if (stop > end) return { down, left };
     down.push({ start: second, end: stop, change: goal[0] - pitch });
     left.push({ start: second, end: stop, change: goal[1] - yaw });

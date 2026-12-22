@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieMotionHumanBreath as Breath,
   IAutoMovieMotionHumanLayerBreath,
   IAutoMovieMotionInterval,
   IAutoMovieRandom,
@@ -15,7 +14,10 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IHumanLayer } from "./IHumanLayer";
 import type { ILayerSpan } from "./ILayerSpan";
+import type { ISpokenBreath } from "./ISpokenBreath";
 import type { IStep } from "./IStep";
+import { breathDemand } from "./breathDemand";
+import { breathJoints } from "./breathJoints";
 import { layerShare } from "./layerShare";
 import { prepareSteps } from "./prepareSteps";
 
@@ -31,27 +33,15 @@ const SIGH_SECONDS: number = 300;
 /** A sigh against a resting breath. Authored: a sigh takes two to three of them. */
 const SIGH: number = 2.5;
 
+/** Breaths a minute at the hardest exercise: Loe, Steinshamn and Wisloff 2014, PLoS ONE 9:e113884. */
+const HARDEST: number = 43;
+
 /**
- * Breaths a minute and their depth against rest at the hardest exercise: Loe,
- * Steinshamn and Wisloff 2014, PLoS ONE 9:e113884.
+ * Prepare the breath of one performer, breath by breath. A breath taken to speak
+ * leads it: the breath before it ends as it begins, and the next one follows it.
  */
-const HARDEST = { rate: 43, depth: 5 } as const;
-
-/** Seconds of the rise, and of a recovery that states none: Whipp and Ward 1990, Med. Sci. Sports Exerc. 22:62. */
-const ONSET_SECONDS: number = 60;
-
-/** Degrees one resting breath adds. Authored: no study found measures the trunk in quiet breathing. */
-const JOINTS: readonly IHumanLayer.IJoint[] = [
-  { bone: "spine", flexion: -0.5, abduction: 0, twist: 0 },
-  { bone: "chest", flexion: -1.5, abduction: 0, twist: 0 },
-  { bone: "upperChest", flexion: -1, abduction: 0, twist: 0 },
-  { bone: "leftShoulder", flexion: 0, abduction: 1, twist: 0 },
-  { bone: "rightShoulder", flexion: 0, abduction: 1, twist: 0 },
-];
-
-/** Prepare the breath of one performer, breath by breath. */
 export function prepareBreath(
-  { performer, seed, span, interval }: prepareBreath.IProps,
+  { performer, seed, span, spoken, interval }: prepareBreath.IProps,
 ): IAutoMovieResult<IHumanLayer, Registry.IRelative<string>, null> {
   const { index, layer: { rate, exertion = [] }, start, end, fade } = span;
   const path: readonly (string | number)[] = ["performers", performer, "layers", index];
@@ -72,11 +62,21 @@ export function prepareBreath(
   const steps: IStep[] = [];
   const phase: number = random ? random.stream("phase").float(0) : 0;
   let second: number = start - phase * 60 / resting;
+  let next: number = 0;
   for (let i = 0; second < end; ++i) {
-    const drive: number = Math.max(0, ...exertion.map((bout) => readDrive(bout, second)));
-    const period: number = 60 / (resting + Math.max(0, HARDEST.rate - resting) * drive);
+    const { drive, depth: driven } = breathDemand(exertion, second);
+    const usual: number = 60 / (resting + Math.max(0, HARDEST - resting) * drive);
+    const ahead: ISpokenBreath | undefined = spoken[next];
+    const left: number = (ahead?.start ?? Infinity) - second;
+    if (ahead && left < usual / 2) {
+      second = Math.max(second, ahead.end);
+      ++next;
+      continue;
+    }
+    // The last breath before the line takes all the time that is left.
+    const period: number = left < 1.5 * usual ? left : usual;
     const sigh: boolean = sighs !== undefined && sighs.float(i) < period / SIGH_SECONDS;
-    const depth: number = Math.max(1 + (HARDEST.depth - 1) * drive, sigh ? SIGH : 0);
+    const depth: number = Math.max(driven, sigh ? SIGH : 0);
     const full: number = second + INSPIRATION * period;
     const out: number = second + period;
     steps.push({ start: second, end: full, change: depth }, { start: full, end: out, change: -depth });
@@ -86,14 +86,7 @@ export function prepareBreath(
   return { success: true, value: {
     performer, start, end, yields: false,
     keys: [start, ...steps.map((step) => step.end).filter((at) => at > start && at < end), end],
-    at: (at) => {
-      const depth: number = layerShare(span, at) * read(at);
-      return {
-        joints: JOINTS.map(({ bone, flexion, abduction, twist }) =>
-          ({ bone, flexion: flexion * depth, abduction: abduction * depth, twist: twist * depth })),
-        pelvis: { x: 0, y: 0, z: 0 },
-      };
-    },
+    at: (at) => ({ joints: breathJoints(layerShare(span, at) * read(at)), pelvis: { x: 0, y: 0, z: 0 } }),
   } };
 }
 
@@ -102,6 +95,9 @@ export namespace prepareBreath {
     readonly performer: string;
     readonly seed?: number | string;
     readonly span: ILayerSpan & { readonly layer: Context.IData<IAutoMovieMotionHumanLayerBreath> };
+
+    /** The breaths that another layer takes to speak, in time order. */
+    readonly spoken: readonly ISpokenBreath[];
     readonly interval: IAutoMovieMotionInterval;
   }
 }
@@ -112,15 +108,4 @@ function drawRate(random: IAutoMovieRandom): number {
     const rate: number = RESTING.mean + RESTING.deviation * Draw.drawNormal(1 - random.float(i), random.float(i + 1))[0];
     if (rate >= RESTING.least && rate <= RESTING.most) return rate;
   }
-}
-
-/** How hard a bout drives the breath: it rises from its start and falls away over its recovery. */
-function readDrive(
-  { start, end, level, recovery = ONSET_SECONDS }: Context.IData<Breath.IExertion>,
-  second: number,
-): number {
-  if (start !== undefined && second <= start) return 0;
-  const missing: number = start === undefined ? 0 : Math.max(0, 1 - (Math.min(second, end) - start) / ONSET_SECONDS);
-  const left: number = Math.max(0, 1 - Math.max(0, second - end) / recovery);
-  return level * (1 - missing * missing * missing) * left * left * left;
 }

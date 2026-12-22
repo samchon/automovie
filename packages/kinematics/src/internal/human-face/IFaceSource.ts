@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ILayerSpan } from "../human-layers/ILayerSpan";
+import type { ILedGaze } from "../human-layers/ILedGaze";
 import type { ISpokenLine } from "../human-speech/ISpokenLine";
 
 /**
@@ -19,6 +21,12 @@ export interface IFaceSource {
 
   /** The performer's lines in time order. */
   readonly speech: readonly ISpokenLine[];
+
+  /** What the lines add to the brows and the blinks, a window each. */
+  readonly cadences: readonly IFaceSource.ICadence[];
+
+  /** The spans over which the performer's gaze is led, whose shifts may bring a blink. */
+  readonly led: readonly ILedGaze[];
 }
 
 export namespace IFaceSource {
@@ -42,5 +50,14 @@ export namespace IFaceSource {
 
     /** Whether a shift of gaze may bring a blink. */
     readonly coupled: boolean;
+  }
+
+  /** How one layer lets the lines lead the face over its window. */
+  export interface ICadence extends Pick<ILayerSpan, "start" | "end" | "fade"> {
+    /** The weight of the raised brows at the strongest accent. */
+    readonly brow: number;
+
+    /** The share of the spontaneous blinks that wait for a pause. */
+    readonly waiting: number;
   }
 }

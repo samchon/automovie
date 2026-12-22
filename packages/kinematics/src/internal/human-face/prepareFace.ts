@@ -15,11 +15,19 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IFaceSource } from "./IFaceSource";
 import type { IFaceWriter } from "./IFaceWriter";
 import type { IGazeShift } from "./IGazeShift";
+import { prepareAccentedBrows } from "./prepareAccentedBrows";
 import { prepareBlinks } from "./prepareBlinks";
 import { prepareFaceWriter } from "./prepareFaceWriter";
 
 /** The order the tiers are laid over each other. Speech lies beneath the last. */
 const TIERS: readonly IFaceWriter["tier"][] = ["base", "beat", "micro", "override"];
+
+/** The channels that raise the brows, each with what draws the same brow down. */
+const BROWS: readonly { readonly raised: Channel; readonly lowered: readonly Channel[] }[] = [
+  { raised: "browInnerUp", lowered: ["browDownLeft", "browDownRight"] },
+  { raised: "browOuterUpLeft", lowered: ["browDownLeft"] },
+  { raised: "browOuterUpRight", lowered: ["browDownRight"] },
+];
 
 /** Whether speech moves what a channel moves: the lips, the jaw or the tongue. */
 function voiced(channel: Channel): boolean {
@@ -35,7 +43,8 @@ function voiced(channel: Channel): boolean {
  * shows. A passing trace joins it by the performer's policy instead. While a
  * sound is spoken the lower face keeps what the policy lets an expression carry,
  * and lips that close or meet the teeth are held apart by no expression. The
- * blinks of the living eyes close the lids over all of them.
+ * accents of a line raise the brows beneath the last tier, and the blinks of the
+ * living eyes close the lids over all of them.
  *
  * @param source The performer's expressions, living eyes and lines.
  * @param interval The film's interval.
@@ -78,9 +87,11 @@ export function prepareFace(
       ["performers", performer, "face"]);
   }
 
+  const accented: ((second: number) => number) | null = prepareAccentedBrows(source, interval);
   const named: ReadonlySet<Channel> = new Set([
     ...writers.flatMap((writer) => writer.channels),
     ...(source.eyes.length ? ["eyeBlinkLeft", "eyeBlinkRight"] as const : []),
+    ...(accented ? BROWS.map(({ raised }) => raised) : []),
   ]);
   const channels: readonly Channel[] = (Object.keys(Channels.FACIAL_CHANNEL_LAYOUT) as Channel[])
     .filter((channel) => named.has(channel));
@@ -94,6 +105,8 @@ export function prepareFace(
   }[] = channels.flatMap((channel, slot) => voiced(channel) ? [{ slot,
     closers: channel === "jawOpen" || channel.startsWith("mouthLowerDown") ? ["PP", "FF"]
       : channel.startsWith("mouthUpperUp") ? ["PP"] : [] }] : []);
+  const brows: readonly { readonly slot: number; readonly held: readonly number[] }[] = BROWS.map(({ raised, lowered }) =>
+    ({ slot: channels.indexOf(raised), held: lowered.map((channel) => channels.indexOf(channel)).filter((at) => at >= 0) }));
   const { speechMouthAuthority: authority, emotionCarryThrough: carried } =
     mix ?? { speechMouthAuthority: 1, emotionCarryThrough: 0 };
 
@@ -132,6 +145,10 @@ export function prepareFace(
   function read(second: number): Omit<IAutoMovieMotionSample, "pose"> {
     const weights: number[] = rest();
     lay(0, over, weights, second);
+    // An accent raises the brows as far as the expression beneath leaves them free to.
+    if (accented) for (const { slot, held } of brows)
+      weights[slot] = weights[slot]! +
+        accented(second) * (1 - weights[slot]!) * (1 - Math.max(0, ...held.map((at) => weights[at]!)));
     const { visemes, share, effort }: IVoice = voice?.(second) ?? { visemes: new Map(), share: 0, effort: 1 };
     for (const { slot, closers } of spoken) {
       const closed: number = closers.reduce((sum, viseme) => sum + (visemes.get(viseme) ?? 0), 0);

@@ -3,9 +3,6 @@ export interface IGazeShift {
   /** The film second the eyes leave. */
   readonly onset: number;
 
-  /** How long the eyes travel. */
-  readonly seconds: number;
-
-  /** How far the line of sight turns. */
+  /** How far the eyes and the head together turn the line of sight. */
   readonly degrees: number;
 }

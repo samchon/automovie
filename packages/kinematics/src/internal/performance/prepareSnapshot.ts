@@ -11,6 +11,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
 import { separateFaces } from "../human-face/separateFaces";
+import type { ILedGaze } from "../human-layers/ILedGaze";
 import { findLedGaze } from "../human-layers/findLedGaze";
 import { prepareLayerSpans } from "../human-layers/prepareLayerSpans";
 import { checkCarrier } from "../human-ride/checkCarrier";
@@ -21,7 +22,6 @@ import type { registerPhaseClock } from "./registerPhaseClock";
 import { coupledRelease } from "./coupledRelease";
 import { launchProps } from "./launchProps";
 import { readTiming } from "./readTiming";
-import { refuseUnplayedActing } from "./refuseUnplayedActing";
 import { scheduleGazes } from "./scheduleGazes";
 
 export function prepareSnapshot(
@@ -173,18 +173,20 @@ export function prepareSnapshot(
     }
   const cast: separateFaces.IPerformer[] = [];
   const additions: Map<string, IPerformanceSnapshot.IAdditions> = new Map();
+  const watched: Set<string> = new Set();
   if (!releaseOnly) for (const id of dependencies) {
     const row = rows.named(id);
     if (!row) continue;
-    const unplayed = refuseUnplayedActing(id, row);
-    if (unplayed) return unplayed;
     const layers = prepareLayerSpans(id, row.child("layers")?.value ?? [], timing.value);
     if (!layers.success) return layers;
     const seed: number | string | undefined = row.child("seed")?.value;
-    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value });
+    const led: readonly ILedGaze[] = findLedGaze(id, timing.value.performers, timing.value.humans ?? [], gazes.value);
+    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value, led });
+    if (layers.value.some(({ layer }) => layer.type === "eyes" && layer.fixationScan === "faceTriangle"))
+      for (const { watched: other } of led) if (other !== undefined) watched.add(other);
     const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
     if (mood || layers.value.length) additions.set(id, { seed, mood, layers: layers.value,
-      led: findLedGaze(id, timing.value.humans ?? [], gazes.value) });
+      lines: timing.value.speech?.filter((line) => line.performer === id), led });
   }
   const { bodies, faces } = separateFaces(
     timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.speech);
@@ -214,6 +216,7 @@ export function prepareSnapshot(
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: undefined,
       ...(faces.some((face) => face.performer === id) && { shown: true as const }),
+      ...(watched.has(id) && { watched: true as const }),
     });
   }
   return { success: true, value: {

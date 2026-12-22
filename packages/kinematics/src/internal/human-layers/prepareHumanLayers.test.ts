@@ -19,13 +19,13 @@ function span(layer: IAutoMovieMotionHumanLayer, rest: Partial<ILayerSpan> = {})
 }
 
 function build(layer: ILayerSpan, seed?: number): IHumanLayer {
-  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], interval });
+  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], led: [], seen: () => null, interval });
   if (!built.success) assert.fail(JSON.stringify(built.errors));
   return built.value[0]!;
 }
 
 function refused(layer: ILayerSpan, seed?: number): string {
-  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], interval });
+  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], led: [], seen: () => null, interval });
   if (built.success) assert.fail("The layer was admitted.");
   return built.errors[0]!.kind;
 }

@@ -14,13 +14,13 @@ function span(layer: IAutoMovieMotionHumanLayer, rest: Partial<ILayerSpan> = {})
 }
 
 function build(layers: readonly ILayerSpan[], seed?: number, mood?: Mood): readonly IHumanLayer[] {
-  const built = prepareHumanLayers({ performer: "a", seed, mood, layers, interval });
+  const built = prepareHumanLayers({ performer: "a", seed, mood, layers, led: [], seen: () => null, interval });
   if (!built.success) assert.fail(JSON.stringify(built.errors));
   return built.value;
 }
 
 function refused(layer: ILayerSpan, seed?: number): string {
-  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], interval });
+  const built = prepareHumanLayers({ performer: "a", seed, layers: [layer], led: [], seen: () => null, interval });
   if (built.success) assert.fail("The layer was admitted.");
   return built.errors[0]!.kind;
 }
@@ -131,9 +131,21 @@ describe("eyes", () => {
     assert.ok(layer!.keys.length > 2 * 300 / 1.6 && layer!.keys.length < 2 * 300 / 0.4);
   });
 
-  test("eyes that only blink move nothing, and a face to scan is not known yet", () => {
+  test("a look over a face goes to its features while it watches one, and only drifts otherwise", () => {
+    const layers: readonly ILayerSpan[] = [span({ type: "eyes", fixationScan: "faceTriangle" })];
+    const watched: string[] = [];
+    const built = prepareHumanLayers({ performer: "a", seed: 9, layers, interval, led: [{ start: 20, end: 60, watched: "b" }],
+      seen: (performer, other) => { watched.push(`${performer} ${other}`); return [[0, -3], [0, 3], [4, 0]]; } });
+    if (!built.success) assert.fail(JSON.stringify(built.errors));
+    const twist = series((at) => angle(built.value[0]!, at, "leftEye").twist);
+    const within = (from: number, to: number): readonly number[] => twist.slice(50 * from, 50 * to);
+    assert.ok(Math.max(...within(20, 60)) > 2.4 && Math.min(...within(20, 60)) < -2.4);
+    for (const rest of [within(0, 20), within(61, 300)]) assert.ok(Math.max(...rest.map(Math.abs)) < 0.6 + 1e-9);
+    assert.deepEqual([...new Set(watched)], ["a b"]);
+  });
+
+  test("eyes that only blink move nothing, and a gaze without a seed or a fade is refused", () => {
     assert.deepEqual(build([span({ type: "eyes", blinkRate: 12 })], 9), []);
-    assert.equal(refused(span({ type: "eyes", fixationScan: "faceTriangle" }), 9), "service");
     assert.equal(refused(span({ type: "eyes", fixationScan: "still" })), "reference");
     assert.equal(refused(span({ type: "eyes", fixationScan: "still" }, { start: 3 }), 9), "timing");
   });

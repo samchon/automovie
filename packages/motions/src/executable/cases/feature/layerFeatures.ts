@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { ACTING_LINE } from "./actingCase";
 
 const FILE = "packages/motions/src/executable/cases/feature/layerFeatures.ts";
 
@@ -108,8 +109,32 @@ export function layerFeatures(): readonly IMotionFeatureCase[] {
           during: { type: "at", instants: [{ type: "share", from: held("start"), to: held("end"), share: 0.5 }] } },
       ],
     },
+    {
+      ...standing("layer-weight-shift"),
+      performers: [{ subject: "a", body: "m-average", layers: [{ type: "idle", weightShift: { rate: 12, amplitude: 0.3 } }] }],
+      promises: [...PLANTED, moves("hips", 0, 1)],
+    },
+    {
+      ...standing("layer-speech-cadence"),
+      performers: [{ subject: "a", body: "m-average", layers: [
+        { type: "speechCadence", headScale: 5, browScale: 0.3, breathCoupling: true },
+      ] }],
+      // The accent of the line falls on the middle of the film.
+      speech: [{ ...ACTING_LINE, performer: "a", start: 4 - ACTING_LINE.words[0]!.stress!.frame / ACTING_LINE.fps }],
+      promises: [
+        ...PLANTED,
+        { type: "bend", bone: "head", axis: "flexion", since: { type: "film", bound: "start" }, minimum: 1.5, during: MIDDLE },
+        { type: "show", channel: "browInnerUp", minimum: 0.2, during: MIDDLE },
+      ],
+    },
   ];
 }
+
+/** Halfway through the film. */
+const MIDDLE: IMotionFeatureCase.IAt = {
+  type: "at",
+  instants: [{ type: "share", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" }, share: 0.5 }],
+};
 
 /** Synthetic authored carriage of a dejected person, degrees. */
 const DEJECTED = { thorax: 14, shoulderProtraction: 8, neck: 10, head: 6 } as const;
@@ -129,10 +154,10 @@ const PLANTED: readonly IMotionFeaturePromise[] = (["leftFoot", "rightFoot"] as 
 function standing(name: string): { name: string } & Pick<IMotionFeatureCase, "location" | "composition"> {
   const composition: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: FILE, line: 126, column: 5 },
+    location: { file: FILE, line: 157, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold: 8 }),
   });
-  return { name, location: { file: FILE, line: 129, column: 3 }, composition };
+  return { name, location: { file: FILE, line: 160, column: 3 }, composition };
 }
 
 /** A joint of the trunk is not where it was, by more than a still body drifts. */

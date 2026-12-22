@@ -32,8 +32,8 @@ export namespace IHumanLayer {
     readonly pelvis: IAutoMovieVector3;
 
     /**
-     * The share of the weight wanted on the left foot. Absent: the layer has no
-     * preference.
+     * The share of the weight wanted on the left foot of a stand on both. Absent
+     * at every second of a layer that has no preference.
      */
     readonly load?: number;
   }

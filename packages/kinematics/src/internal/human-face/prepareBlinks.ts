@@ -1,6 +1,8 @@
 import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type { IAutoMovieCompilerRegistry as Registry, IAutoMovieResult } from "@automovie/interface";
 
+import type { ISpokenPhrase } from "../human-speech/ISpokenPhrase";
+import { spokenPhrases } from "../human-speech/spokenPhrases";
 import { motionFailure } from "../motion/motionFailure";
 import type { IBlink } from "./IBlink";
 import type { IFaceSource } from "./IFaceSource";
@@ -16,11 +18,15 @@ import { scheduleBlinks } from "./scheduleBlinks";
  * @param authored How far the actions alone close the more open lid.
  */
 export function prepareBlinks(
-  source: Pick<IFaceSource, "performer" | "seed" | "eyes">,
+  source: Pick<IFaceSource, "performer" | "seed" | "eyes" | "speech" | "cadences">,
   shifts: readonly IGazeShift[],
   authored: (second: number) => number,
 ): IAutoMovieResult<(second: number) => number, Registry.IRelative<string>, null> {
-  const { performer, seed, eyes } = source;
+  const { performer, seed, eyes, speech, cadences } = source;
+  const phrases: readonly ISpokenPhrase[] = eyes.length ? spokenPhrases(speech) : [];
+  function waiting(second: number): number {
+    return cadences.find((window) => second >= window.start && second <= window.end)?.waiting ?? 0;
+  }
   const blinks: IBlink[] = [];
   for (const [i, { index, start, end, rate, coupled }] of eyes.entries()) {
     const path: readonly (string | number)[] = ["performers", performer, "layers", index];
@@ -34,7 +40,7 @@ export function prepareBlinks(
       return motionFailure("motion.layer", "conflict", index, "one source of blinks at a time",
         `Two layers of ${performer} blink over the same seconds.`, path);
     blinks.push(...scheduleBlinks({
-      start, end, rate,
+      start, end, rate, phrases, waiting,
       shifts: coupled ? shifts : [],
       seed: Random.deriveSeed(String(seed), performer, "eyes", String(index)),
       closed: (blink) => Math.max(authored(blink.start), authored(blink.closed), authored(blink.end)) > 0.5,

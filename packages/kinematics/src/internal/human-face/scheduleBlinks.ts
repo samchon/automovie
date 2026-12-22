@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import type { ISpokenPhrase } from "../human-speech/ISpokenPhrase";
 import type { IBlink } from "./IBlink";
 import type { IGazeShift } from "./IGazeShift";
 
@@ -41,10 +42,11 @@ const COUPLED_DELAY: readonly [number, number] = [0.01, 0.03];
 /**
  * Draw the blinks of one window, in time order and never two at once. A blink
  * that a shift of gaze brings comes first, and a spontaneous one that would
- * meet it, or closed lids, is left out. Every blink lies whole in the window.
+ * meet it, or closed lids, is left out. A spontaneous one that waits for a pause
+ * starts as the phrase ends. Every blink lies whole in the window.
  */
 export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
-  const { start, end, rate, shifts, seed, closed } = props;
+  const { start, end, rate, shifts, phrases, waiting, seed, closed } = props;
   const random: IAutoMovieRandom = Random.createRandom(seed);
   function blink(from: number, draws: IAutoMovieRandom, index: number): IBlink {
     function take([a, b]: readonly [number, number], k: number): number {
@@ -57,6 +59,12 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   function free(item: IBlink, others: readonly IBlink[]): boolean {
     return item.start >= start && item.end <= end && !closed(item) &&
       !others.some((other) => item.start < other.end && other.start < item.end);
+  }
+  /** The second itself when nothing is spoken then, or the end of what is. */
+  function pauseFrom(second: number): number {
+    let at: number = second;
+    for (const phrase of phrases) if (at >= phrase.start && at < phrase.end) at = phrase.end;
+    return at;
   }
 
   const coupled: IBlink[] = [];
@@ -83,8 +91,9 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
     // their length, and the opening lies anywhere in the one it meets.
     let from: number = start + gaps.stream("first").float(0) *
       Math.exp(mean + LOG_VARIANCE + Math.sqrt(LOG_VARIANCE) * normal(0));
+    const patience: IAutoMovieRandom = random.stream("wait");
     for (let i = 1; from < end; ++i) {
-      const item: IBlink = blink(from, shape, i);
+      const item: IBlink = blink(patience.float(i) < waiting(from) ? pauseFrom(from) : from, shape, i);
       if (free(item, coupled)) own.push(item);
       from = item.end + Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
     }
@@ -102,6 +111,12 @@ export namespace scheduleBlinks {
 
     /** The shifts of gaze that may bring a blink; empty when none may. */
     readonly shifts: readonly IGazeShift[];
+
+    /** What the performer says, in time order; empty when they say nothing. */
+    readonly phrases: readonly ISpokenPhrase[];
+
+    /** The share of the spontaneous blinks at a second that wait for the end of a phrase. */
+    waiting(second: number): number;
 
     /** The window's own stream. */
     readonly seed: string;

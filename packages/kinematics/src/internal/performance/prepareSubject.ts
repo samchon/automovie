@@ -215,6 +215,7 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  if (human && row.watched) names.add("mouth");
   // Human measures the terminal surface against its distal segment. Reuse
   // the same material station for aiming and observing the final fitted pose.
   if (human) for (const frame of requests)

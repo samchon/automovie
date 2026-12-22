@@ -4,13 +4,17 @@ import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanLayerEyes,
   IAutoMovieMotionInterval,
+  IAutoMovieRandom,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { FaceSeen } from "./FaceSeen";
 import type { IHumanLayer } from "./IHumanLayer";
 import type { ILayerSpan } from "./ILayerSpan";
+import type { ILedGaze } from "./ILedGaze";
 import type { IStep } from "./IStep";
+import { faceSteps } from "./faceSteps";
 import { gazeSteps } from "./gazeSteps";
 import { layerShare } from "./layerShare";
 import { prepareSteps } from "./prepareSteps";
@@ -28,7 +32,7 @@ const INSPECTION: Pick<gazeSteps.IProps, "reach" | "pause"> = { reach: [0.5, 2.5
 
 /** Prepare the small movements of a resting gaze, null for eyes that only blink. */
 export function prepareFixation(
-  { performer, seed, span, interval }: prepareFixation.IProps,
+  { performer, seed, span, led, seen, interval }: prepareFixation.IProps,
 ): IAutoMovieResult<IHumanLayer | null, Registry.IRelative<string>, null> {
   const { index, layer: { fixationScan: scan }, start, end, fade } = span;
   if (scan === undefined) return { success: true, value: null };
@@ -36,18 +40,17 @@ export function prepareFixation(
   if (seed === undefined)
     return motionFailure("motion.layer", "reference", performer, "a performer with a declared seed",
       `The resting gaze of ${performer} is drawn, and the performer has no seed.`, ["performers", performer, "seed"]);
-  if (scan === "faceTriangle")
-    return motionFailure("motion.layer", "service", scan, "a scan the engine plays",
-      `The eyes of ${performer} have an unsupported "${scan}".`, [...path, "fixationScan"]);
   if (fade === 0 && (start > interval.start || end < interval.end))
     return motionFailure("motion.layer", "timing", fade, "a fade at an edge inside the film",
       `The resting gaze of ${performer} would step in or out while the film runs.`, path);
 
   const key: string = Random.deriveSeed(String(seed), performer, "fixation", String(index));
   const drift: (x: number, y: number) => number = Random.createGradientNoise2(key);
-  const jumps: { readonly down: readonly IStep[]; readonly left: readonly IStep[] } = scan === "environment"
-    ? gazeSteps({ start, end, ...INSPECTION, random: Random.createRandom(key).stream("inspection") })
-    : { down: [], left: [] };
+  const random: IAutoMovieRandom = Random.createRandom(key).stream("inspection");
+  const jumps: { readonly down: readonly IStep[]; readonly left: readonly IStep[] } =
+    scan === "environment" ? gazeSteps({ start, end, ...INSPECTION, random })
+      : scan === "faceTriangle" ? faceSteps({ start, end, led, random, seen: (watched, second) => seen(performer, watched, second) })
+        : { down: [], left: [] };
   const down: (second: number) => number = prepareSteps(jumps.down);
   const left: (second: number) => number = prepareSteps(jumps.left);
   return { success: true, value: {
@@ -71,6 +74,8 @@ export namespace prepareFixation {
     readonly performer: string;
     readonly seed?: number | string;
     readonly span: ILayerSpan & { readonly layer: Context.IData<IAutoMovieMotionHumanLayerEyes> };
+    readonly led: readonly ILedGaze[];
+    readonly seen: FaceSeen;
     readonly interval: IAutoMovieMotionInterval;
   }
 }

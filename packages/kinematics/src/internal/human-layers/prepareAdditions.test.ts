@@ -1,9 +1,11 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanLayer,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -21,12 +23,18 @@ interface IActing {
   readonly walked?: (second: number) => number;
 }
 
+/** The left foot stands 0.3 m to the left of the right one and 0.1 m ahead of it. */
+const placed: IAutoMovieResolvedBone[] = [];
+for (const [bone, x, z] of [["leftFoot", 0.15, 0.1], ["rightFoot", -0.15, 0]] as const)
+  placed[Index[bone]] = { bone, worldPosition: { x, y: 0.08, z },
+    localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } };
+
 function subject({ joints, walked }: IActing, second: number): Reader.ISubject {
   const still = { x: 0, y: 0, z: 0 };
   const poses: IAutoMovieJointPose[] = Object.entries(joints?.(second) ?? {}).map(([bone, flexion]) =>
     ({ bone: bone as Bone, flexion, abduction: null, twist: null }));
   return {
-    id: "a", placement: null, frames: [], bones: null, polygon: null,
+    id: "a", placement: null, frames: [], bones: placed, polygon: null,
     root: { position: { x: 0, y: 0, z: walked?.(second) ?? 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     motion: { pose: { skeleton: "human", root: null, joints: poses }, expression: null },
     clinical: null, velocity: still, angularVelocity: still, surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null,
@@ -39,7 +47,7 @@ function add(
   rest: Partial<Pick<prepareAdditions.IProps, "contacts" | "led" | "events">> = {},
 ): prepareAdditions.IOutput {
   const spans: readonly ILayerSpan[] = layers.map((layer, index) => ({ index, layer, ...interval, fade: 0, onsets: [] }));
-  const built = prepareHumanLayers({ performer: "a", seed: 11, layers: spans, interval });
+  const built = prepareHumanLayers({ performer: "a", seed: 11, layers: spans, led: [], seen: () => null, interval });
   if (!built.success) assert.fail(JSON.stringify(built.errors));
   return prepareAdditions({ layers: built.value, contacts: [], led: [], events: [], ...rest,
     read: ({ filmSecond }) => subject(acting, filmSecond) })!;
@@ -71,14 +79,13 @@ describe("prepareAdditions", () => {
       assert.deepEqual(sum.get("spine"), own.get("spine"));
       assert.equal(sum.get("head")!.flexion, 6);
     }
-    assert.equal(both.at(3).load, undefined);
     assert.ok(both.times.every((second, i) => i === 0 || second > both.times[i - 1]!));
     assert.equal(prepareAdditions({ layers: [], contacts: [], led: [], events: [], read: () => null }), null);
   });
 
   test("a ribcage of one joint takes the whole bend of two, and a bone nobody has is refused", () => {
     const worn: ILayerSpan = { index: 0, layer: { type: "posturalMood", mood: { thorax: 10, neck: 4 } }, ...interval, fade: 0, onsets: [] };
-    const built = prepareHumanLayers({ performer: "a", layers: [worn], interval });
+    const built = prepareHumanLayers({ performer: "a", layers: [worn], led: [], seen: () => null, interval });
     if (!built.success) assert.fail(JSON.stringify(built.errors));
     const one = carryLayers("a", built.value, new Set<Bone>(["spine", "chest", "neck"]));
     if (!one.success) assert.fail(JSON.stringify(one.errors));
@@ -138,9 +145,19 @@ describe("prepareAdditions", () => {
       contacts: [{ part: "leftFoot", ...interval }, { part: "rightFoot", start: 0, end: 45 }], events: [20, 30],
     });
     assert.equal(reach((second) => sum.at(second).pelvis.z, 20, 30), 0);
-    assert.equal(reach((second) => sum.at(second).load! - 0.5, 20, 30), 0);
-    assert.equal(reach((second) => sum.at(second).load! - 0.5, 45, 60), 0);
     assert.ok(reach((second) => sum.at(second).pelvis.z, 45, 60) > 0.005);
-    assert.ok(reach((second) => sum.at(second).load! - 0.5, 0, 19) > 0.09);
+    const shift = add([{ type: "idle", weightShift: { rate: 6, amplitude: 0.2 } }],
+      { walked: (second) => Math.min(10, Math.max(0, second - 20)) }, {
+        contacts: [{ part: "leftFoot", ...interval }, { part: "rightFoot", start: 0, end: 45 }], events: [20, 30],
+      });
+    const across = (second: number): number => shift.at(second).pelvis.x;
+    assert.equal(reach(across, 20, 30), 0);
+    assert.equal(reach(across, 45, 60), 0);
+    // A fifth of the weight more than half stands a fifth of the way between the feet from its middle.
+    assert.ok(reach(across, 0, 19) > 0.09 * 0.3 && reach(across, 0, 45) <= 0.2 * 0.3 + 1e-12);
+    for (const second of [3, 9, 14, 40]) {
+      const { x, y, z } = shift.at(second).pelvis;
+      assert.ok(nclose(z, x / 3, 1e-12) && y === 0);
+    }
   });
 });
