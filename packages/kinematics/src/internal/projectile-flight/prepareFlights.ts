@@ -9,7 +9,7 @@ import type { IPairedRelease } from "../human-intercept/IPairedRelease";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { FittedReleases } from "./FittedReleases";
 import type { IPreparedFlights } from "./IPreparedFlights";
-import type { IRelease } from "./IRelease";
+import type { prepareLaunch } from "./prepareLaunch";
 import { bindReleases } from "./bindReleases";
 import { preparePaths } from "./preparePaths";
 
@@ -20,7 +20,7 @@ export function prepareFlights(
   request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">,
   fitted?: FittedReleases,
   relays?: readonly IPairedRelease[],
-  thrown?: readonly IRelease[],
+  thrown?: readonly Parameters<typeof prepareLaunch>[0][],
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
   const releases = bindReleases(snapshot.timing.humans ?? [], reader, fitted, snapshot.releaseOnly);
   return releases.success ? preparePaths(snapshot, reader, request, releases.value.releases,
