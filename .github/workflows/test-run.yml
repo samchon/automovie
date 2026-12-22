@@ -52,6 +52,8 @@ jobs:
       - id: dependencies
         run: pnpm install
       - name: Run the unit suites
+        env:
+          UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
           if ('${{ matrix.suite }}' -eq 'rest') {
             pnpm --filter=./config --filter=./packages/** --filter=./gallery `
@@ -63,6 +65,13 @@ jobs:
             }
             pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
           }
+      - name: Save every unit verdict and worker death
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-ledger-${{ matrix.suite }}
+          path: ${{ runner.temp }}/unit-ledger
+          if-no-files-found: error
       - name: Check grip contact on the reference hands
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
         run: |

@@ -2,11 +2,18 @@ import * as path from "node:path";
 import type { ViteUserConfig } from "vitest/config";
 
 import { bundledTests } from "./bundledTests";
+import { createUnitLedger } from "./createUnitLedger";
 
-/** Build the Vitest configuration for the package at `root`. */
+/**
+ * Build the Vitest configuration for the package at `root`.
+ *
+ * With `UNIT_LEDGER` naming a folder, the run also records every verdict, heap
+ * use and worker death under the package's name in it.
+ */
 export function createVitestConfig(
   root: string = process.cwd(),
 ): ViteUserConfig {
+  const ledger: string | undefined = process.env.UNIT_LEDGER;
   return {
     root,
     plugins: [bundledTests()],
@@ -25,6 +32,20 @@ export function createVitestConfig(
       include: ["src/**/*.test.{ts,tsx}"],
       exclude: ["**/node_modules/**", "**/lib/**"],
       testTimeout: 120_000,
+      ...(ledger ? recorded(path.resolve(ledger, path.basename(root))) : {}),
     },
+  };
+}
+
+/** Add the ledger to the reporters and let a dying worker leave its report. */
+function recorded(folder: string): NonNullable<ViteUserConfig["test"]> {
+  return {
+    reporters: ["default", "github-actions", createUnitLedger(folder)],
+    setupFiles: [path.join(__dirname, "setupHeapUse.ts")],
+    execArgv: [
+      "--report-on-fatalerror",
+      "--report-exclude-env",
+      `--report-directory=${folder}`,
+    ],
   };
 }

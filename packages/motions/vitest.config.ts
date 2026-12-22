@@ -15,7 +15,12 @@ export default mergeConfig(
       exclude: [FEATURE_CASES],
       ...(profile === undefined
         ? {}
-        : { reporters: ["default", "json"], outputFile: { json: profile } }),
+        : {
+            // The merge appends to the base reporters, which only a run with a
+            // ledger states.
+            reporters: base.test?.reporters === undefined ? ["default", "json"] : ["json"],
+            outputFile: { json: profile },
+          }),
     },
   }),
 );

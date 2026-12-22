@@ -24,6 +24,7 @@
     "../config/find-unused-files.ts",
     "../config/vitest.config.ts",
     "../config/src/vitest/setupBundle.ts",
+    "../config/src/vitest/setupHeapUse.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",
