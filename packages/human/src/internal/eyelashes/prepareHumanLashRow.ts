@@ -1,4 +1,6 @@
 import { AutoMovieGeometryRandom } from "@automovie/geometry";
+import { HUMAN_LASH_SMOOTHING } from "./HUMAN_LASH_SMOOTHING";
+import { HUMAN_LASH_WALL_REACH } from "./HUMAN_LASH_WALL_REACH";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashLaw } from "./IHumanLashLaw";
 import type { IHumanLashMargin } from "./IHumanLashMargin";
@@ -39,7 +41,7 @@ export function prepareHumanLashRow(
   longest: number,
   diagnostics: IHumanLashDiagnostic[],
 ): IHumanLashRow | null {
-  const { side, row, anterior, arc, posterior }: IHumanLashMargin = margin;
+  const { side, row, anterior, arc, posterior, wall, skin }: IHumanLashMargin = margin;
   const rule: IHumanLashLaw.IRow = law[row];
   const path: string = `$skin.eyelid.${side}.${row}`;
   function fault(vertex: number | null, reason: string): null {
@@ -50,21 +52,28 @@ export function prepareHumanLashRow(
   const total: number = arc[count - 1]!;
   const frame: Float64Array = new Float64Array(12);
   function stencil(edge: number): [number, number, number, number] {
-    return [
-      anterior[Math.max(0, edge - 1)]!,
-      anterior[edge]!,
-      anterior[edge + 1]!,
-      anterior[Math.min(count - 1, edge + 2)]!,
-    ];
+    let before: number = Math.max(0, edge - 1);
+    let after: number = Math.min(count - 1, edge + 2);
+    // A cut margin steps between vertices, so its direction shows only over a
+    // stretch longer than the steps.
+    if (wall !== undefined) {
+      while (before > 0 && arc[edge]! - arc[before]! < HUMAN_LASH_SMOOTHING) --before;
+      while (after < count - 1 && arc[after]! - arc[edge + 1]! < HUMAN_LASH_SMOOTHING) ++after;
+    }
+    return [anterior[before]!, anterior[edge]!, anterior[edge + 1]!, anterior[after]!];
   }
-  // The posterior point in the plane normal to the margin through the root,
-  // nearest the root: the opposite end of the margin's column.
+  const segments: ArrayLike<number> = wall ?? posterior;
+  const stride: number = wall === undefined ? 1 : 2;
+  const least: number = wall === undefined ? 0 : HUMAN_LASH_WALL_REACH;
+  // The point in the plane normal to the margin through the root, nearest the
+  // root: the opposite end of the margin's column, or the pocket's wall where
+  // it has left the steps of a cut margin behind.
   function opposite(): [number, number] | null {
     let best: number = Infinity;
     let found: [number, number] | null = null;
-    for (let j: number = 0; j + 1 < posterior.length; ++j) {
-      const a: number = 3 * posterior[j]!;
-      const b: number = 3 * posterior[j + 1]!;
+    for (let j: number = 0; j + 1 < segments.length; j += stride) {
+      const a: number = 3 * segments[j]!;
+      const b: number = 3 * segments[j + 1]!;
       let from: number = 0;
       let to: number = 0;
       for (let k: number = 0; k < 3; ++k) {
@@ -78,9 +87,43 @@ export function prepareHumanLashRow(
         positions[a + 1]! + v * (positions[b + 1]! - positions[a + 1]!) - frame[1]!,
         positions[a + 2]! + v * (positions[b + 2]! - positions[a + 2]!) - frame[2]!,
       );
-      if (distance < best) {
+      if (distance >= least && distance < best) {
         best = distance;
         found = [j, v];
+      }
+    }
+    return found;
+  }
+  // The lid's front edge in the plane normal to the margin through the root:
+  // the skin that lies furthest out of the lid and into the fissure at once.
+  function edgeOf(away: 1 | -1): Pick<IHumanLashRoot, "front" | "frontWeight"> {
+    let best: number = 0;
+    let found: Pick<IHumanLashRoot, "front" | "frontWeight"> = {};
+    if (skin === undefined) return found;
+    for (let j: number = 0; j < skin.length; j += 2) {
+      const a: number = 3 * skin[j]!;
+      const b: number = 3 * skin[j + 1]!;
+      let from: number = 0;
+      let to: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        from += (positions[a + k]! - frame[k]!) * frame[3 + k]!;
+        to += (positions[b + k]! - frame[k]!) * frame[3 + k]!;
+      }
+      if (from === to || from * to > 0) continue;
+      const v: number = from / (from - to);
+      let square: number = 0;
+      let out: number = 0;
+      let aside: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const delta: number = positions[a + k]! + v * (positions[b + k]! - positions[a + k]!) - frame[k]!;
+        square += delta * delta;
+        out += delta * away * frame[6 + k]!;
+        aside += delta * frame[9 + k]!;
+      }
+      // Skin past the line lies over the lid or the nose, not on the edge.
+      if (aside <= 0 && out - aside > best && square <= THICKEST * THICKEST) {
+        best = out - aside;
+        found = { front: [skin[j]!, skin[j + 1]!], frontWeight: v };
       }
     }
     return found;
@@ -97,7 +140,7 @@ export function prepareHumanLashRow(
     const column: [number, number] | null = opposite();
     deep.push(column !== null && readHumanLashFrame(positions, {
       edge: stencil(edge), weight,
-      posterior: [posterior[column[0]]!, posterior[column[0] + 1]!],
+      posterior: [segments[column[0]]!, segments[column[0] + 1]!],
       posteriorWeight: column[1], away: 1,
     }, frame) >= law.minimumShelfDepth);
   }
@@ -166,20 +209,22 @@ export function prepareHumanLashRow(
     const column: [number, number] | null = opposite();
     if (column === null)
       return fault(edge[1], "no posterior margin lies opposite a root");
-    const binding: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away"> = {
+    const binding: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away" | "wall"> = {
       edge,
       weight,
-      posterior: [posterior[column[0]]!, posterior[column[0] + 1]!],
+      posterior: [segments[column[0]]!, segments[column[0] + 1]!],
       posteriorWeight: column[1],
       away: 1,
+      ...(wall === undefined ? {} : { wall: true }),
     };
     if (readHumanLashFrame(positions, binding, frame) <= 0)
       return fault(edge[1], "the margin has no depth at a root");
     // At rest the upper lid's away axis points up and the lower lid's down.
-    const rise: number = frame[10]!;
+    // The wall gives that axis itself, and the lash leaves it forwards.
+    const rise: number = wall === undefined ? frame[10]! : frame[6]!;
     if (rise === 0)
       return fault(edge[1], "the margin frame does not separate the lids at a root");
-    const away: 1 | -1 = (rise > 0) === (row === "upper") ? 1 : -1;
+    const away: 1 | -1 = (rise > 0) === (wall !== undefined ||row === "upper") ? 1 : -1;
     nominal.push(
       (rule.shortest + (1 - rule.shortest) * bump(u, rule.peak)) * (1 - rule.lengthSpread * h1),
     );
@@ -193,6 +238,7 @@ export function prepareHumanLashRow(
       shelf: margin.shelf[3 * lo + 2]!,
       posterior: binding.posterior,
       posteriorWeight: binding.posteriorWeight,
+      ...(wall === undefined ? {} : { wall: true, ...edgeOf(away) }),
       away,
       length: 0,
       lift: rule.lift + rule.liftSpread * (2 * h2 - 1),
@@ -249,6 +295,9 @@ export function prepareHumanLashRow(
     return u;
   }
 }
+
+/** ESTIMATE: furthest a lid's front edge lies from its back one, metres. */
+const THICKEST: number = 2 * HUMAN_LASH_WALL_REACH;
 
 /** Philox key words, the ASCII of "lash" and "root". */
 const KEY: readonly [number, number] = [0x6c617368, 0x726f6f74];

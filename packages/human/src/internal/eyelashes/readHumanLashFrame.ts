@@ -8,7 +8,9 @@ import { readHumanLashTangent } from "./readHumanLashTangent";
  * part normal to the tangent of the chord across the lid margin from its
  * posterior point to the root. The tarsal margin rolls with the lid, so the
  * chord follows a blink, a squint and any corrective on either edge. The
- * third axis is their cross product, signed out of the fissure.
+ * third axis is their cross product, signed out of the fissure. A root bound to
+ * the pocket's wall takes that third axis from the wall and the outward one
+ * from the cross product. Its shaft stands on the lid's front edge.
  *
  * @param positions Skin positions, three per vertex, metres.
  * @param root The binding.
@@ -18,7 +20,7 @@ import { readHumanLashTangent } from "./readHumanLashTangent";
  */
 export function readHumanLashFrame(
   positions: ArrayLike<number>,
-  root: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away">,
+  root: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away" | "wall" | "front" | "frontWeight">,
   out: Float64Array,
 ): number {
   if (!readHumanLashTangent(positions, root.edge, root.weight, out)) return 0;
@@ -55,6 +57,22 @@ export function readHumanLashFrame(
   const depth: number = Math.hypot(fx, fy, fz);
   // Detect overflow from projecting the lid-margin chord.
   if (depth <= 0 || depth === Infinity) return 0;
+  if (root.wall === true) {
+    out[9] = -fx / depth;
+    out[10] = -fy / depth;
+    out[11] = -fz / depth;
+    out[6] = root.away * (out[10]! * tz - out[11]! * ty);
+    out[7] = root.away * (out[11]! * tx - out[9]! * tz);
+    out[8] = root.away * (out[9]! * ty - out[10]! * tx);
+    if (root.front !== undefined) {
+      const share: number = root.frontWeight!;
+      const from: number = 3 * root.front[0];
+      const to: number = 3 * root.front[1];
+      for (let k: number = 0; k < 3; ++k)
+        out[k] = positions[from + k]! + share * (positions[to + k]! - positions[from + k]!);
+    }
+    return depth;
+  }
   out[6] = fx / depth;
   out[7] = fy / depth;
   out[8] = fz / depth;

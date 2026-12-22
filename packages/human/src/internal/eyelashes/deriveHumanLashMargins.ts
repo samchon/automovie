@@ -3,10 +3,13 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import { HUMAN_LASH_SMOOTHING } from "./HUMAN_LASH_SMOOTHING";
+import { HUMAN_LASH_WALL_REACH } from "./HUMAN_LASH_WALL_REACH";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashMargin } from "./IHumanLashMargin";
 import type { IHumanLashMargins } from "./IHumanLashMargins";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
+import { measureHumanLashLine } from "./measureHumanLashLine";
 
 /**
  * Recover each lid's ciliary line and posterior edge from the eyelid ports.
@@ -25,7 +28,9 @@ import type { IHumanLashSurface } from "./IHumanLashSurface";
  *
  * A pocket cut straight from the skin has no strip. The skin's last vertices
  * before the pocket then form the anterior margin, and the pocket's first ones
- * the posterior.
+ * the posterior. The two lie one arbitrary edge of the mesh apart, which is no
+ * depth of a margin, so such a lid also gives the pocket's wall and the skin
+ * beside the line.
  *
  * @param surface Rest skin and its charts.
  * @param centres Rest globe centre of each eye, or undefined without an eye.
@@ -211,16 +216,11 @@ export function deriveHumanLashMargins(
         return sign < 0 ? path.slice().reverse() : path;
       }
       const ciliary: number[] = medial(front);
-      const arc: Float64Array = new Float64Array(ciliary.length);
+      const arc: Float64Array = measureHumanLashLine(positions, ciliary, cut ? HUMAN_LASH_SMOOTHING : 0);
       const shelf: Uint32Array = new Uint32Array(3 * (ciliary.length - 1));
       for (let i: number = 1; i < ciliary.length; ++i) {
         const a: number = ciliary[i - 1]!;
         const b: number = ciliary[i]!;
-        arc[i] = arc[i - 1]! + Math.hypot(
-          positions[3 * b]! - positions[3 * a]!,
-          positions[3 * b + 1]! - positions[3 * a + 1]!,
-          positions[3 * b + 2]! - positions[3 * a + 2]!,
-        );
         const triangle: [number, number, number] = shelves.get(key(a, b))!;
         shelf[3 * i - 3] = a;
         shelf[3 * i - 2] = b;
@@ -244,7 +244,52 @@ export function deriveHumanLashMargins(
         arc,
         posterior: Uint32Array.from(medial(back)),
         shelf,
+        ...(cut
+          ? {
+              wall: besides(2, front, row === "upper" ? anterior![1] : anterior![0]),
+              skin: besides(0, front, row === "upper" ? anterior![1] : anterior![0]),
+            }
+          : {}),
       };
+    }
+
+    // Edges of the skin (0) or the pocket's wall (2) beside one lid's line,
+    // nearer to it than to the other lid's.
+    function besides(surfaced: 0 | 2, own: readonly number[], other: readonly number[]): Uint32Array {
+      function reach(vertex: number, line: readonly number[]): number {
+        let best: number = Infinity;
+        for (const at of line)
+          best = Math.min(best, Math.hypot(
+            positions[3 * vertex]! - positions[3 * at]!,
+            positions[3 * vertex + 1]! - positions[3 * at + 1]!,
+            positions[3 * vertex + 2]! - positions[3 * at + 2]!,
+          ));
+        return best;
+      }
+      const belongs: Map<number, boolean> = new Map();
+      function near(vertex: number): boolean {
+        let found: boolean | undefined = belongs.get(vertex);
+        if (found === undefined) {
+          const distance: number = kind(vertex) === surfaced && Math.sign(positions[3 * vertex + 2]!) === sign
+            ? reach(vertex, own)
+            : Infinity;
+          found = distance <= BESIDE && distance <= reach(vertex, other);
+          belongs.set(vertex, found);
+        }
+        return found;
+      }
+      const edges: number[] = [];
+      for (let offset: number = 0; offset + 2 < indices.length; offset += 3)
+        for (let corner: number = 0; corner < 3; ++corner) {
+          const a: number = indices[offset + corner]!;
+          const b: number = indices[offset + (corner + 1) % 3]!;
+          // The triangle on the other side of the edge lists it the other way.
+          if (a < b && near(a) && near(b)) edges.push(a, b);
+        }
+      return Uint32Array.from(edges);
     }
   }
 }
+
+/** How far from a cut lid margin the wall and the skin are read, metres. */
+const BESIDE: number = 4 * HUMAN_LASH_WALL_REACH;

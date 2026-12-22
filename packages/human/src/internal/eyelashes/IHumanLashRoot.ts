@@ -34,13 +34,33 @@ export interface IHumanLashRoot {
   /** The third corner of the margin strip's triangle on the edge. */
   shelf: number;
 
-  /** The posterior edge segment opposite the root. */
+  /**
+   * The posterior edge segment opposite the root, or with `wall` a segment of
+   * the pocket's wall past the root.
+   */
   posterior: readonly [number, number];
+
+  /**
+   * Whether the frame comes from the pocket's wall, on a lid without a margin
+   * strip. The margin meets that wall at a right angle, so `a` is the
+   * component normal to `t` of the chord from the root to the point on
+   * `posterior`, and `f = away * a x t`.
+   */
+  wall?: boolean;
+
+  /**
+   * The segment of the lid's skin on which the shaft stands, when that is not
+   * the ciliary edge: the lid's front edge, on a lid without a margin strip.
+   */
+  front?: readonly [number, number];
+
+  /** Position along `front`, from 0 at its first vertex. */
+  frontWeight?: number;
 
   /** Position along `posterior`, from 0 at its first vertex. */
   posteriorWeight: number;
 
-  /** Sign giving `a` from `t x f`. */
+  /** Sign giving `a` from `t x f`, or `f` from `a x t` with `wall`. */
   away: 1 | -1;
 
   /**

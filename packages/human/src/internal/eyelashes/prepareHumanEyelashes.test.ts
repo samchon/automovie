@@ -332,8 +332,35 @@ test("faults are located per side, in order, and invalid lengths read nothing", 
   });
 });
 
+/**
+ * Eyes whose pocket is cut straight from the skin. Its wall, the first loop of
+ * each eye, follows the globe under the lid from the rim, the second.
+ *
+ * @param reach Way along the wall from the rim at each loop vertex, metres.
+ */
+function pocketed(reach: (index: number) => number): IEyes {
+  const fixture: IEyes = eyes({ port: false });
+  for (const side of ["left", "right"] as const) {
+    const first: number = side === "left" ? 0 : 7 * LOOP;
+    const [cx, cy, cz]: AutoMovieVector3Tuple = fixture.centres[side];
+    for (let i: number = 0; i < LOOP; ++i) {
+      const theta: number = (2 * Math.PI * i) / LOOP;
+      const step: number = reach(i) / OUTER;
+      const alpha: number = WIDTH * Math.cos(theta) + step * Math.cos(theta);
+      const beta: number = HEIGHT * Math.sin(theta) + step * Math.sin(theta);
+      fixture.rest.splice(
+        3 * (first + i), 3,
+        cx + OUTER * Math.cos(beta) * Math.cos(alpha),
+        cy + OUTER * Math.sin(beta),
+        cz + (side === "right" ? 1 : -1) * OUTER * Math.cos(beta) * Math.sin(alpha),
+      );
+    }
+  }
+  return fixture;
+}
+
 test("a pocket cut straight from the skin grows its lashes on the skin's side of the rim", (): void => {
-  const { skin, rest, centres }: IEyes = eyes({ port: false });
+  const { skin, rest, centres }: IEyes = pocketed((): number => 0.004);
   const cut: IHumanLashSkin = {
     ...skin,
     // No owner is named for a strip.
@@ -345,13 +372,72 @@ test("a pocket cut straight from the skin grows its lashes on the skin's side of
   for (const set of outcome.value) {
     // The pocket holds the first loop of each eye and the skin the second.
     const first: number = set.side === "left" ? 0 : 7 * LOOP;
-    for (const root of roots(set)) {
-      for (const vertex of root.edge) assert.equal(Math.floor((vertex - first) / LOOP), 1);
-      for (const vertex of [...root.posterior, root.shelf]) assert.equal(Math.floor((vertex - first) / LOOP), 0);
-      const height: number = point(rest, root.edge[1])[1] - centres[set.side][1];
-      assert.ok(root.row === "upper" ? height > 0 : height < 0);
+    for (const row of set.rows) {
+      const law: IHumanLashLaw.IRow = HUMAN_LASH_LAW[row.row];
+      assert.ok(nclose(row.span[0], law.medialExclusion, 1e-15));
+      assert.ok(nclose(row.span[1], row.margin - law.lateralExclusion, 1e-15));
     }
+    const shafts: IHumanLashShafts = set.sample(rest);
+    roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
+      for (const vertex of root.edge) assert.equal(Math.floor((vertex - first) / LOOP), 1);
+      assert.equal(Math.floor((root.shelf - first) / LOOP), 0);
+      for (const vertex of root.posterior) assert.equal(Math.floor((vertex - first) / LOOP), 0);
+      const on: AutoMovieVector3Tuple = point(rest, root.edge[1]);
+      const centre: AutoMovieVector3Tuple = centres[set.side];
+      const height: number = on[1] - centre[1];
+      assert.ok(root.row === "upper" ? height > 0 : height < 0);
+      // The wall runs away from the fissure and the lash leaves the globe.
+      const g: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash);
+      const a: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash + 1);
+      const outward: number =
+        g[0] * (on[0] - centre[0]) + g[1] * (on[1] - centre[1]) + g[2] * (on[2] - centre[2]);
+      assert.ok(outward > 0.8 * OUTER * Math.cos(root.fan), `${set.side} ${lash}: ${outward}`);
+      assert.ok(root.row === "upper" ? a[1] > 0 : a[1] < 0);
+    });
   }
+  // Skin that hangs over the line does not turn the lashes down.
+  const hooded: IEyes = pocketed((): number => 0.004);
+  for (let v: number = 0; v < hooded.rest.length / 3; ++v)
+    if (Math.floor((v % (7 * LOOP)) / LOOP) >= 2 && Math.sin(hooded.theta[v]!) > 0) {
+      hooded.rest[3 * v] = hooded.rest[3 * v]! + 0.003;
+      hooded.rest[3 * v + 1] = hooded.rest[3 * v + 1]! - 0.004 * Math.sin(hooded.theta[v]!);
+    }
+  const covered: IHumanLashOutcome = prepareHumanEyelashes({
+    ...hooded.skin, owners: cut.owners,
+  })(pair(10, 10));
+  assert.deepEqual(
+    covered.value.map((set: IHumanLashSet): number[] => Array.from(set.sample(hooded.rest).planes)),
+    outcome.value.map((set: IHumanLashSet): number[] => Array.from(set.sample(rest).planes)),
+  );
+  // The shafts stand on its front edge, 4 mm before the line at the most.
+  for (const set of covered.value) {
+    const shafts: IHumanLashShafts = set.sample(hooded.rest);
+    set.rows[0].roots.forEach((root: IHumanLashRoot, lash: number): void => {
+      const [a, b]: readonly [number, number] = root.front!;
+      const on: AutoMovieVector3Tuple = point(shafts.points, (set.segments + 1) * lash);
+      for (let k: number = 0; k < 3; ++k) {
+        const from: number = hooded.rest[3 * a + k]!;
+        assert.ok(nclose(on[k]!, from + root.frontWeight! * (hooded.rest[3 * b + k]! - from), 1e-15));
+      }
+      const back: AutoMovieVector3Tuple = point(hooded.rest, root.edge[1]);
+      assert.ok(on[0] > back[0], `${set.side} ${lash}`);
+    });
+  }
+});
+
+test("a cut margin grows its whole row however thin its first ring of pocket is", (): void => {
+  /** Lashes per row with the pocket's first loop this far along the wall. */
+  function count(reach: (index: number) => number): number[] {
+    const { skin }: IEyes = pocketed(reach);
+    const { value }: IHumanLashOutcome = prepareHumanEyelashes({
+      ...skin, owners: ["head.mass", "eye.pocket", "eyelid.right", "eye.pocket.mirror", "eyelid.left"],
+    })(pair(10, 10));
+    return value.flatMap((set: IHumanLashSet): number[] =>
+      set.rows.map((row: IHumanLashRow): number => row.roots.length));
+  }
+  const whole: number[] = count((): number => 0.004);
+  assert.equal(whole.length, 4);
+  assert.deepEqual(count((i: number): number => (i % 5 === 0 ? 0.003 : 0.004)), whole);
 });
 
 test("a generated lid's one chart grows the same lashes through its published stations", (): void => {

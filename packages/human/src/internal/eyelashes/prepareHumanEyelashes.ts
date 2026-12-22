@@ -169,6 +169,7 @@ export function prepareHumanEyelashes(
     for (const root of all) {
       for (const vertex of root.edge) used.add(vertex);
       for (const vertex of root.posterior) used.add(vertex);
+      for (const vertex of root.front ?? []) used.add(vertex);
       used.add(root.shelf);
     }
     const segments: number = law.segments;
