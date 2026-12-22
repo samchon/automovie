@@ -23,7 +23,7 @@ export namespace AutoMovieMotionHumanRitual {
       approach?: number;
       /** Seconds between successive body touches. Omit for compiler aimed timing. */
       touch?: number;
-      /** Seconds to return the hand after the final touch. Omit for compiler transport timing. */
+      /** Seconds to return the hand after the final touch. A free movement has no measured duration, so omission is refused. */
       recover?: number;
     },
   ): Play {

@@ -54,7 +54,7 @@ export namespace AutoMovieMotionHumanTool {
     manner?: IAutoMovieMotionManner;
     /** Seconds or steady pace from entry to the first work mark. Omit for compiler aimed timing. */
     approach?: ReachTiming;
-    /** Seconds or steady pace to return after the final cycle. Omit for compiler transport timing. */
+    /** Seconds or steady pace to return after the final cycle. A free movement has no measured duration, so omission is refused. */
     recover?: ReachTiming;
   }
 

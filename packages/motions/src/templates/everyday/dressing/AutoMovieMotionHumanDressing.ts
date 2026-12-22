@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanDressing {
     p: IAutoMovieMotionHumanFasten & {
       /** Seconds or steady pace from entry to the fastener. Omit for compiler aimed timing. */
       approach?: ReachTiming;
-      /** Seconds or steady pace to withdraw the hand after fastening. Omit for compiler transport timing. */
+      /** Seconds or steady pace to withdraw the hand after fastening. A free movement has no measured duration, so omission is refused. */
       recover?: ReachTiming;
     },
   ): IPlay {

@@ -1078,7 +1078,7 @@ export namespace AutoMovieMotionHumanSport {
   /** Each runner names the actual passing hand and the same meeting second. */
   export type IRelay = IAutoMovieMotionHumanRelayPass.IParams & {
     hand: AutoMovieHumanSide;
-    /** Seconds or steady pace to extend the passing hand. Omit for compiler transport timing. */
+    /** Seconds or steady pace to extend the passing hand. A free movement has no measured duration, so omission is refused. */
     approach?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds or steady pace to return the hand after the pass. Omit to match `approach`. */
     back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;

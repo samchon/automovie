@@ -52,11 +52,11 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("crossedFingers"),
   {
     name: "dogPaddle",
-    params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
+    params: { count: 3 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   {
     name: "falter",
-    params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
+    params: { count: 1 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   act("fingerSnap"),
   act("frontCrawl", { count: 2, water: 1.1 }),

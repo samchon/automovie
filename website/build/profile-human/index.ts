@@ -77,7 +77,7 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     ...object("pouch", "createZipperPouch", undefined, -0.16, 0.34, 0, SceneBuild.COUNTER_TOP),
     fixed: true,
   };
-  add(act("fasten", zipper), [pouch]);
+  add(act("fasten", { ...zipper, recover: 0.45 }), [pouch]);
   add(act("workUnderCar", {
     side: "right", target: {
       type: "world",

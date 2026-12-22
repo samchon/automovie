@@ -169,9 +169,9 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
     rebound,
     recover,
   }: IAutoMovieMotionHumanInstrumentStroke.IStickStroke & {
-    /** Seconds or steady pace to raise the stick. Omit for compiler transport timing. */
+    /** Seconds or steady pace to raise the stick. A free movement has no measured duration, so omission is refused. */
     raise?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
-    /** Seconds or steady pace to strike the surface. Omit for compiler transport timing. */
+    /** Seconds or steady pace to strike the surface. A free movement has no measured duration, so omission is refused. */
     fall?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds or steady pace to rebound to the raised height. Omit to match `fall`. */
     rebound?: number | IAutoMovieMotionHumanPhasesPaced.IPace;

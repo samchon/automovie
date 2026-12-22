@@ -23,7 +23,7 @@ export namespace AutoMovieMotionHumanGesture {
     site: IAutoMovieMotionFrameTarget;
     /** Seconds the palms remain together. */
     hold: number;
-    /** Seconds or steady pace to bring the palms together. Omit for compiler transport timing. */
+    /** Seconds or steady pace to bring the palms together. A free movement has no measured duration, so omission is refused. */
     approach?: ReachTiming;
     /** Seconds or steady pace to retract the hands. Omit to match `approach`. */
     retract?: ReachTiming;
@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanGesture {
     hold: number;
     /** Authored placement and drop relative to the performer. */
     pump: IAutoMovieMotionHumanGesture.IParamsPump;
-    /** Seconds or steady pace to reach the top of the pump. Omit for compiler transport timing. */
+    /** Seconds or steady pace to reach the top of the pump. A free movement has no measured duration, so omission is refused. */
     approach?: ReachTiming;
     /** Seconds or steady pace to retract the arm. Omit to match `approach`. */
     retract?: ReachTiming;

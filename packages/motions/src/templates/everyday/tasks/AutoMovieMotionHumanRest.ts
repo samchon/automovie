@@ -62,9 +62,9 @@ export namespace AutoMovieMotionHumanRest {
   export function rest(
     p: IAutoMovieMotionHumanRest.IParams & {
       hold: number;
-      /** Seconds to lower before behind-the-back approach. Omit for compiler transport timing. */
+      /** Seconds to lower the arms before they go behind the back. `claspedBehind` is refused without it. */
       lower?: number;
-      /** Seconds to reach the resting hand placement. Omit for compiler transport timing. */
+      /** Seconds to reach the resting hand placement. Any place other than `side` is refused without it. */
       approach?: number;
       /** Seconds to wrap crossed hands inside `hold`. Omit for compiler grip closure timing. */
       close?: number;

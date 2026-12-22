@@ -74,6 +74,26 @@ describe("MotionInventory.templates", () => {
       assert.ok(!kiss.bind({ ...timing, ...input }).success);
   });
 
+  test("plays an agreed action under the program its partners look for", () => {
+    const hold = {
+      type: "grip", effector: { type: "hand", side: "left", surface: "palm" },
+      on: { type: "site", entity: "b", site: "chest" },
+    };
+    const escort = {
+      approach: 0.4, hold: 2, withdraw: 0.4,
+      holder: { performer: "a", action: "hold1" }, hostage: { performer: "b", action: "held1" },
+      route: { target: { type: "root", entity: "b" } }, holds: [hold], follows: [hold],
+    };
+    for (const [name, role] of [["hostageHold", "holder"], ["held", "hostage"]] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(escort);
+      assert.ok(bound.success);
+      const { timing } = bound.value.law;
+      assert.ok(timing.type === "agreed");
+      assert.equal(timing.role, role);
+      assert.equal(bound.value.name, timing.roles[role]!.action);
+    }
+  });
+
   test("putDown binds the playing that carries the grasp demand", () => {
     const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right" } = {
       type: "world",

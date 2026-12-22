@@ -231,7 +231,12 @@ export function combat(cases: HumanCases): void {
   const bladeAxis = { from: "grip", to: "point" } as const;
   cases.set("taken", humanPlan([
     person("red", "m1", 0, 0, 0, [
-      act("pickUp", { prop: "swordR", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE }),
+      // The attacker settles the grip longer, so the defender has time to raise
+      // the parry onto the stroke.
+      act("pickUp", {
+        prop: "swordR", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE,
+        reach: 0.45, gripClosed: 0.3,
+      }),
       act("lunge", {
         blade: "swordR",
         side: "right",
@@ -257,7 +262,10 @@ export function combat(cases: HumanCases): void {
       }),
     ]),
     person("blu", "m2", 0, 2.2, 180, [
-      act("pickUp", { prop: "swordB", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE }),
+      act("pickUp", {
+        prop: "swordB", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE,
+        reach: 0.45, gripClosed: 0.12,
+      }),
       act("parry", {
         blade: "swordB",
         side: "right",

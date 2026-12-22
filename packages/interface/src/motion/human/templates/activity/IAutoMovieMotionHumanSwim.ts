@@ -19,12 +19,12 @@ export namespace IAutoMovieMotionHumanSwim {
     water?: number;
 
     /**
-     * Number of cycles, a positive integer. The default is three. A `falter`
-     * has one nonrepeating cycle and defaults to one.
+     * Number of cycles, a positive integer. A `falter` has one nonrepeating
+     * cycle, so its count is one.
      *
      * @exclusiveMinimum 0
      */
-    count?: number;
+    count: number;
 
     /**
      * Performance timing. A pace of 1.5 plays each cycle in two thirds of its

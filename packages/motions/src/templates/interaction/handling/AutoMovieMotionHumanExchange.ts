@@ -160,7 +160,7 @@ export namespace AutoMovieMotionHumanExchange {
     partnerAction?: string;
     hand: AutoMovieHumanSide;
     hold: number;
-    /** Seconds or steady pace to extend the hand. Omit for compiler transport timing. */
+    /** Seconds or steady pace to extend the hand. An `offer` or `shake` is refused without it. */
     approach?: ReachTiming;
     /** Seconds or steady pace to withdraw the hand. Omit to match `approach`. */
     release?: ReachTiming;

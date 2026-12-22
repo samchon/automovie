@@ -15,8 +15,7 @@ export namespace AutoMovieMotionHumanAquatic {
 
   /** Swim whole cycles. The named stroke supplies its own measured duration. */
   export function swim(props: IAutoMovieMotionHumanSwim.IParams): IPlay {
-    const { kind, water, turn, manner } = props;
-    const count: number = props.count ?? (kind === "falter" ? 1 : 3);
+    const { kind, water, count, turn, manner } = props;
     return {
       name: "swim",
       law: {

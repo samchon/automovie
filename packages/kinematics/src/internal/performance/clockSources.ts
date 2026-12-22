@@ -1,7 +1,9 @@
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanInput,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionMateSocket,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
@@ -12,6 +14,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
+import type { IAimedPoint } from "./IAimedPoint";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
@@ -37,6 +40,37 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const allSites = new Set<string>();
   const approaches = new Map<string, Set<Model.IHumanoidSite["site"]>>();
   const initial = new Map<string, Set<string | undefined>>();
+  /** Performers whose entered skeleton is read without a site of its own. */
+  const posed = new Set<string>();
+  function needPose(who: string): void {
+    if (!names.has(who)) names.set(who, new Set());
+    posed.add(who);
+  }
+  function needPoint(point: IAimedPoint, performer: string): void {
+    if (point.type === "prop") project({ entity: point.entity, site: point.site });
+    else if (point.type === "own") needSocket(performer, point.site);
+  }
+  /** Read the two ends of a phase that takes its time from a measured reach. */
+  function visitReach(length: Context.IData<IAutoMovieMotionHumanPhases.Length> | undefined, performer: string): void {
+    if (!length || typeof length === "number") return;
+    if (length.type === "sided") {
+      visitReach(length.left, performer);
+      visitReach(length.right, performer);
+      return;
+    }
+    if (length.type !== "aimed" && !(length.type === "transport" && length.pace)) return;
+    const frames = aimedFrames(length);
+    if (frames) {
+      needPoint(frames.from, performer);
+      needPoint(frames.to, performer);
+      return;
+    }
+    const aim = aimedSite(length);
+    if (!aim) return;
+    needPoint(aim.point, performer);
+    if (aim.socket === "leftHand" || aim.socket === "rightHand") needPose(performer);
+    else needSocket(performer, aim.socket);
+  }
   function needSocket(who: string, site: Model.IHumanoidSite["site"]): void {
     if (!names.has(who)) names.set(who, new Set());
     if (!approaches.has(who)) approaches.set(who, new Set());
@@ -281,22 +315,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
         need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
       });
-      if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
-        if (!length || typeof length === "number" || binding?.lengths?.[name] !== undefined ||
-            (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
-        const frames = aimedFrames(length);
-        if (frames) {
-          if (frames.from.entity) project({ entity: frames.from.entity, site: frames.from.site });
-          if (frames.to.entity) project({ entity: frames.to.entity, site: frames.to.site });
-          continue;
-        }
-        const aim = aimedSite(length);
-        if (!aim) continue;
-        if (!names.has(performer)) names.set(performer, new Set());
-        if (!approaches.has(performer)) approaches.set(performer, new Set());
-        approaches.get(performer)!.add(aim.socket);
-        project(aim);
-      }
+      if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases)
+        if (binding?.lengths?.[name] === undefined) visitReach(length, performer);
       for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
         if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
     }
@@ -320,9 +340,29 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
+  // A carrier joins the map while its attachment is read, so the walk covers
+  // the whole mount chain.
   for (const id of initial.keys()) {
-    const held = root.child("props")?.named(id)?.child("held")?.value;
+    const prop = root.child("props")?.named(id);
+    const held = prop?.child("held")?.value;
     if (held) needSocket(held.subject, held.side === "left" ? "gripLeft" : "gripRight");
+    const worn = prop?.child("worn")?.value;
+    if (worn) needPose(worn.subject);
+    const mounted = prop?.child("mounted")?.value;
+    if (mounted) project({ entity: mounted.prop, site: mounted.point });
+    const mate = prop?.child("mate")?.value;
+    if (mate?.type === "socket") project({ entity: mate.carrier, site: mate.mouth });
+  }
+  // The seat, opening and slide of a sheath exist only while a blade is staged in it.
+  const sheaths = new Map<string, { seat: IAutoMovieMotionMateSocket; blade: ReturnType<typeof model> }>();
+  const rows = stations.size || initial.size ? root.child("props") : undefined;
+  for (let i = 0; rows; ++i) {
+    const row = rows.child(i);
+    if (!row) break;
+    const seat = row.child("mate")?.value;
+    if (seat?.type !== "socket" || !(initial.has(seat.carrier) || stations.has(seat.carrier))) continue;
+    const subject = row.child("subject")?.value;
+    if (subject) sheaths.set(seat.carrier, { seat, blade: model(subject, { type: "prop", id: row.child("id")!.value }) });
   }
   const people = [...names].flatMap(([actor, dimensions]) => {
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
@@ -331,7 +371,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions],
       sockets: [...approaches.get(actor) ?? [], ...(travelers.has(actor) && landings.has(actor)
         ? ["soleLeft", "soleRight"] as const : [])],
-      tumble: tumblers.has(actor), response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
+      posed: posed.has(actor), tumble: tumblers.has(actor), response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
   });
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
@@ -341,10 +381,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (!prop.fixed && !targets) return [];
       const sites = new Set(stations.get(id));
       if (prop.held) sites.add(prop.held.site);
+      if (prop.worn?.anchor !== undefined) sites.add(prop.worn.anchor);
       for (const site of targets ?? []) if (site !== undefined) sites.add(site);
       const loadAll = allSites.has(id);
       return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
-        held: prop.held,
+        hold: { held: prop.held, worn: prop.worn, mounted: prop.mounted, mate: prop.mate }, sheath: sheaths.get(id),
         model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
     }
     const targets = initial.get(id);
@@ -354,7 +395,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const sites = new Set<string>();
     for (const site of targets) if (site !== undefined) sites.add(site);
     const subject = model(source.subject, { type: "performer", id });
-    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets], held: undefined,
+    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets],
+      hold: { held: undefined, worn: undefined, mounted: undefined, mate: undefined }, sheath: undefined,
       model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {

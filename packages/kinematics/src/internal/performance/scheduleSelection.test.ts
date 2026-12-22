@@ -3,6 +3,7 @@ import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBinding as Binding,
   IAutoMovieMotionHumanPartTravel,
 } from "@automovie/interface";
@@ -326,7 +327,7 @@ test("a carried root reaches a world mark from the grip after a lead-in with ano
   const result = schedulePerformance(context, clock, ["a", "b"], [hold, {
     ...place, ordinal: 1, action: { ...place.action, id: "put" }, entry: () => at(2),
     bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [], attachments: [{
-      id: "parcel", subject: "a", side: "left", grip: at(0.25), sites: [],
+      id: "parcel", hold: { type: "grip", subject: "a", side: "left", frame: at(0.25) }, sites: [],
     }] },
   }], []);
   assert.ok(result.success);
@@ -359,6 +360,87 @@ test("only a stationary closure at the seam preserves the tool tip for the next 
   assert.ok(!run(2, "end").success);
   assert.ok(!run(1, "start").success);
   assert.equal(reads, 1);
+});
+
+test("two sites of one rigid link are measured in the prop at any instant, and an articulated site is not", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (y: number) => ({ ...frame, position: { ...frame.position, y } });
+  function reach(from: string | undefined, to: string, change: Partial<IPerformanceCall>, start: number) {
+    const opening: IAutoMovieMotionFrameTarget = from === undefined
+      ? { type: "root", entity: "case" } : { type: "site", entity: "case", site: from };
+    const phase = { name: "seat", length: { type: "aimed", target: 0, reach: { type: "frames",
+      from: opening, to: { type: "site", entity: "case", site: to } } } } as const;
+    const { length } = measureAimedSites({ phases: [phase] }, { ...call("a", {}, start), ...change }, start).phases[0]!;
+    return typeof length === "object" && length.type === "aimed" ? length.reach : undefined;
+  }
+  const sites = [{ id: "entry", frame: at(0.75) }, { id: "seat", frame: at(0.25) },
+    { id: "slide", frame: at(0.5), rides: "slider" }];
+  const worn = { measures: [], stations: [], attachments: [{ id: "case", hold: { type: "fitted" }, sites }] } as const;
+  const placed = { measures: [], stations: [], targets: [...sites, { frame, id: undefined }].map(({ id, ...site }) => ({
+    ...site, id: "case", ...(id === undefined ? {} : { site: id }), fixed: false,
+  })) };
+  const base = call("a", {}, 0).action;
+  for (const facts of [worn, placed]) {
+    assert.equal(reach("entry", "seat", { facts, ordinal: 3 }, 7), 0.5);
+    assert.equal(reach(undefined, "seat", { facts, ordinal: 3 }, 7), 0.25);
+    assert.equal(reach("entry", "seat", { facts, action: { ...base, overlay: "walk" } }, 7), 0.5);
+    assert.equal(typeof reach("entry", "slide", { facts, ordinal: 3 }, 7), "object");
+  }
+});
+
+test("a reach to the performer's own body is measured only from the entered pose", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
+      { bone: "rightHand", parent: "hips", constraint: null,
+        rest: { ...Transform.identity(), translation: { x: 0.125, y: 0, z: 0 } } }] },
+    sites: [{ name: "palmRight", bone: "hips", frame: at(0.25) }, { name: "sternum", bone: "hips", frame: at(0.75) },
+      { name: "forehead", bone: "hips", frame: at(2) }],
+  });
+  const sternum = { type: "site", site: "sternum" } as const, forehead = { type: "site", site: "forehead" } as const;
+  const effector = { type: "effector", limb: "rightArm", side: "right", target: sternum } as const;
+  const phases = [
+    { name: "approach", length: { type: "aimed", target: 0, reach: effector } },
+    { name: "wrist", length: { type: "aimed", target: 0,
+      reach: { ...effector, effector: { type: "hand", side: "right", surface: "wrist" } } } },
+    { name: "touch", length: { type: "aimed", target: 0, reach: { type: "frames", from: sternum, to: forehead } } },
+  ] as const;
+  function measure(ordinal: number) {
+    return measureAimedSites({ phases }, { ...call("a", {}, 4), ordinal, entry: () => at(3),
+      bar: () => ({ rig, joints: [] }) }, 4).phases.map(({ length }) =>
+      typeof length === "object" && length.type === "aimed" && typeof length.reach === "number" ? length.reach : null);
+  }
+  assert.deepEqual(measure(0), [0.5, 0.625, 1.25]);
+  assert.deepEqual(measure(1), [null, null, null]);
+});
+
+test("a worn prop and the prop mounted in it are reached where the wearer's bone carries them", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame }],
+  });
+  function schedule(entity: string, at0: number) {
+    const target = { type: "site", entity, site: "handle" } as const;
+    const take = call("a", { timing: { phases: [{ name: "take", length: { type: "aimed", target: 0,
+      reach: { type: "effector", limb: "rightArm", side: "right", target } } }] }, groups: { parts: [] } }, at0);
+    return schedulePerformance(context, clock, ["a"], [{ ...take, entry: () => at(2), bar: () => ({ rig, joints: [] }),
+      facts: { measures: [], stations: [], attachments: [
+        { id: "blade", hold: { type: "mounted", prop: "case", site: "mouth", frame: at(0.125) },
+          sites: [{ id: "handle", frame: at(0.25) }] },
+        { id: "case", hold: { type: "worn", subject: "a", bone: "hips", frame: at(0.5) },
+          sites: [{ id: "mouth", frame: at(0.125) }, { id: "handle", frame: at(0.5) }] },
+      ] } }], []);
+  }
+  for (const [entity, start] of [["case", 0], ["case", 1], ["blade", 0]] as const) {
+    const result = schedule(entity, start);
+    assert.ok(result.success);
+    assert.ok(nclose(result.value.actions[0]!.interval.end, start + 0.58574, 1e-14));
+  }
+  // Someone could already have drawn the blade.
+  assert.ok(!schedule("blade", 1).success);
 });
 
 test("shuffle steps close after both feet land and stay inside the action", () => {

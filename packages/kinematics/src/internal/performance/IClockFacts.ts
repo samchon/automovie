@@ -2,18 +2,13 @@ import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader,
 
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IBodyGeometry } from "./IBodyGeometry";
+import type { IClockAttachment } from "./IClockAttachment";
 
 export interface IClockFacts {
-  readonly attachments?: readonly {
-    id: string;
-    subject: string;
-    side: "left" | "right";
-    grip: Frame;
-    sites: readonly { id: string; frame: Frame; aperture?: number }[];
-  }[];
+  readonly attachments?: readonly IClockAttachment[];
   readonly hinges?: readonly { id: string; site: string; radius: number }[];
   readonly withers?: Readonly<Record<string, number>>;
-  readonly targets?: readonly { id: string; site?: string; frame: Frame; aperture?: number; fixed: boolean }[];
+  readonly targets?: readonly { id: string; site?: string; frame: Frame; aperture?: number; rides?: string; fixed: boolean }[];
   readonly forces?: IPerformanceSnapshot["forces"];
   readonly balances?: readonly {
     actor: string;

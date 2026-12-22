@@ -160,7 +160,9 @@ export namespace MotionInventory {
         const bound: P = input as P;
         const built = template(bound);
         if ("success" in built) return built;
-        return { success: true, value: { ...built, name } };
+        // An agreement names each member's program. Renaming one member
+        // would leave its partners looking for a program nobody plays.
+        return { success: true, value: built.law.timing.type === "agreed" ? built : { ...built, name } };
       },
     };
   }

@@ -583,7 +583,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         // The thinker's pose is a standing rest, so she gets up first.
         act("rise", RISE),
-        act("thinking", { hold: 1.5 }),
+        act("thinking", { hold: 1.5, approach: 0.35 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
@@ -810,7 +810,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gesturePalmsUp"),
         act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
         act("gestureNod"),
-        act("thinking", { hold: 1.1 }),
+        act("thinking", { hold: 1.1, approach: 0.35 }),
         act("stand", { hold: 0.75 }),
         act("gesture", galleryGestureStroke({ kind: "shrug" })),
         act("checkWatch", {

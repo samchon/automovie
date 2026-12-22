@@ -74,7 +74,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recover: 0.35,
     angles: { jaw: [18, 0, 0], head: [-8, 0, 0] },
   }));
-  solo(act("signOfCross", { hand: "right", rite: "latin" }));
+  solo(act("signOfCross", { hand: "right", rite: "latin", recover: 0.45 }));
   solo(act("genuflect", { step: 0.45, lower: 0.6, settle: 0.35, posture: "entered" }));
   solo(act("mountainPose", { hold: 1, sway: 0 }));
   solo(act("fingerspell", {
