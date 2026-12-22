@@ -20,6 +20,8 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   readonly pinned?: readonly number[];
   /** Rise and fall of the radius that marks a landmark. Landmarks stay. */
   readonly prominence?: number;
+  /** Further deviation of every point of every sketch, where nothing shows it. */
+  readonly slack?: readonly (readonly number[])[];
 } = {}): {
   /** Numbers of the sketches that stay. */
   rows: number[];
@@ -29,7 +31,7 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
   places: AutoMovieVector3Tuple[][];
 } {
   const { rows, corners = [], start, end } = sketch;
-  const { mirror, pinned = [], prominence = Infinity } = options;
+  const { mirror, pinned = [], prominence = Infinity, slack } = options;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
   const tips: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | null = start && end ? [start, end] : null;
@@ -41,7 +43,8 @@ export function reduceLoftSketch(sketch: ILoftSolidSketch, tolerance: number, op
     return ends ? [ends[0], ...side, ends[1], ...grid.map((row) => row[(j + m / 2) % m]!).reverse()] : side;
   };
   const lines: AutoMovieVector3Tuple[][] = rows[0]!.map((_, j) => run(rows, tips, j));
-  const facing: ILoftFacing[][] = measureLoftFacing(sketch);
+  const facing: ILoftFacing[][] = measureLoftFacing(sketch)
+    .map((row, r) => (slack ? row.map((entry, j) => ({ ...entry, slack: slack[r]![j]! })) : row));
   // The sketch on the plane of a reflection stays.
   const sketches: number[][] = mirror === "rows"
     ? Array.from({ length: (n - 1) / 2 }, (_, r) => [r, n - 1 - r]) : rows.map((_, r) => [r]);

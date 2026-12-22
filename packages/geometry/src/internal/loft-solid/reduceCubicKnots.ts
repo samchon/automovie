@@ -181,7 +181,7 @@ function measure(
         const u: number = (time(i) - time(from)) / ((time(to) - time(from)) || 1);
         const v: number = 1 - u;
         const sample: AutoMovieVector3Tuple = line[i % n]!;
-        const { normal, curvature } = facing[l]![i % n]!;
+        const { normal, curvature, slack = 0 } = facing[l]![i % n]!;
         let [turn, long, size, rise]: [number, number, number, number] = [0, 0, 0, 0];
         for (let a = 0; a < 3; ++a) {
           const left: number = bends[a]![k + BESIDE]!;
@@ -201,7 +201,7 @@ function measure(
         pulls[4 * k + 3]! += v;
         pulls[4 * next + 3]! += u;
         // Where the skin folds sharply the whole distance counts at most.
-        far = Math.max(far, Math.min(Math.sqrt(size), Math.abs(rise) + curvature * (size - rise * rise) / 2));
+        far = Math.max(far, Math.min(Math.sqrt(size), Math.abs(rise) + curvature * (size - rise * rise) / 2) - slack);
       }
     }
     return held.map((place, k) => (fixed.includes(alive[k]!) ? place

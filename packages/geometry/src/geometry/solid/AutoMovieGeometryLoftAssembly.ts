@@ -75,7 +75,8 @@ export namespace AutoMovieGeometryLoftAssembly {
    *   points of every sketch. `pinned` points stay, as corners do. `prominence`
    *   keeps the landmarks too: the sketches where the part is widest or
    *   narrowest and the points farthest from its middle or nearest to it, where
-   *   the radius rises and falls by that much.
+   *   the radius rises and falls by that much. `slack` adds a deviation of its own
+   *   to every point of every sketch, for skin that nothing shows.
    * @returns Indices of the sketches and points that stay, in order, and their
    *   places, moved within the tolerance to where the curves fit best.
    */
@@ -83,6 +84,7 @@ export namespace AutoMovieGeometryLoftAssembly {
     sketch: ISketch, tolerance: number,
     options: {
       readonly mirror?: "rows" | "points"; readonly pinned?: readonly number[]; readonly prominence?: number;
+      readonly slack?: readonly (readonly number[])[];
     } = {},
   ): { rows: number[]; points: number[]; places: AutoMovieVector3Tuple[][] } {
     return reduceLoftSketch(sketch, tolerance, options);

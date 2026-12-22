@@ -260,6 +260,20 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     for (const row of kept.places) for (const [x, , z] of row) expect(Math.abs(Math.hypot(x, z) - 40)).toBeLessThan(0.7);
   });
 
+  it("lets go of waves where the skin has slack and nowhere else", () => {
+    // A tube of radius 40 with waves of one millimetre. The upper half has slack for them.
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 41 }, (_, i) => Array.from({ length: 48 }, (__, j) => {
+      const [wide, turn] = [40 + Math.sin(Math.PI * i / 4), Math.PI * j / 24];
+      return [wide * Math.cos(turn), 5 * i, wide * Math.sin(turn)];
+    }));
+    const sketch: Assembly.ISketch = { detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] };
+    const slack: number[][] = rows.map((row, i) => row.map(() => (i > 20 ? 3 : 0)));
+    const [firm, loose] = [Assembly.reduce(sketch, 0.35), Assembly.reduce(sketch, 0.35, { slack })];
+    const count = (kept: typeof firm, upper: boolean): number => kept.rows.filter((r) => r > 20 === upper).length;
+    expect(count(loose, true)).toBeLessThan(count(firm, true) / 2);
+    expect(count(loose, false)).toBeGreaterThanOrEqual(count(firm, false) - 1);
+  });
+
   it("keeps the widest and narrowest sketches and the ends of their axes", () => {
     // Widest at sketch 11 and narrowest at sketch 33 of an ellipse.
     const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 45 }, (_, i) => Array.from({ length: 48 }, (__, j) => {

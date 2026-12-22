@@ -52,6 +52,25 @@ test("a part gives up the sketches at its root that another part covers", (): vo
   assert.ok(simple.arm!.profiles.length > 1);
 });
 
+test("a part is drawn with less where it runs inside another", (): void => {
+  // The core waves by 0.65 millimetres, too little for landmarks. The arm covers all of it by 12 millimetres.
+  const core: IHumanLoftPart = {
+    ...arm, profiles: arm.profiles.map((profile, i) => ({
+      ...profile, vermilion: undefined,
+      plane: { type: "across", segment: 0, fraction: 0.1 + 0.8 * i / 20 },
+      points: Array.from({ length: 48 }, (_, j): readonly [number, number] => {
+        const wide: number = 8 + 0.65 * Math.sin(Math.PI * i / 2);
+        return [wide * Math.cos(Math.PI * j / 24), wide * Math.sin(Math.PI * j / 24)];
+      }),
+    })),
+  };
+  const count = (children: readonly string[], type: "union" | "difference"): number => simplifyHumanLoftPreset({
+    parts: { arm, core }, joints, assembly: { type, radius: 0, children },
+  }).core!.profiles.length;
+  // What is taken away shows its skin, wherever it lies.
+  assert.ok(count(["core", "arm"], "union") < count(["arm", "core"], "difference") / 2);
+});
+
 test("a marked place on a sketch stays there when points around it go", (): void => {
   const { points, vermilion } = 
     simplifyHumanLoftPreset({ parts: { arm }, joints, assembly: "arm" }).arm!.profiles[0]!;

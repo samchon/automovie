@@ -27,7 +27,9 @@ const TURN: number = 4;
  * Every part first gives up the sketches at its ends that the other parts
  * cover, so a joint is drawn once and the union makes the join. The sketches
  * and points at the turns of the body stay. Knot removal drops every other one
- * that the curves do not need, and the ones that stay settle on the skin.
+ * that the curves do not need, and the ones that stay settle on the skin. Skin
+ * that runs inside another part may leave its place by half its depth, which
+ * nothing shows.
  */
 export function simplifyHumanLoftPreset(
   { parts, joints, assembly }: Pick<IHumanLoftPreset, "parts" | "joints" | "assembly">,
@@ -46,6 +48,7 @@ export function simplifyHumanLoftPreset(
     const { rows } = placeHumanLoftPart(part, joints);
     const covered: boolean[] = rows.map((row) => row.every((point) => added.some((other) =>
       other !== name && reads.get(other)!(point) < SAME_SKIN * Math.min(part.detail, parts[other]!.detail))));
+    if (covered.every(Boolean)) continue;
     // Covered sketches stay at an end as far as the part and its neighbour take turns.
     const width: number = TURN * Math.max(...added.map((other) => parts[other]!.detail));
     const reach = (from: number, step: 1 | -1): number => {
@@ -56,11 +59,20 @@ export function simplifyHumanLoftPreset(
     };
     const first: number = reach(covered.indexOf(false), -1);
     const last: number = reach(covered.lastIndexOf(false), 1) + 1;
-    if (covered.every(Boolean) || last - first === rows.length) continue;
+    if (last - first === rows.length) continue;
     own[name] = { ...part, profiles: part.profiles.slice(first, last) };
     reads.set(name, read(name));
   }
-  return Object.fromEntries(Object.entries(own).map(([name, part]) => [name, reduce(part, joints, deviation)]));
+  // A left part covers the left half. Whatever crosses the midline is its own reflection.
+  const slack = (name: string, part: IHumanLoftPart): number[][] => placeHumanLoftPart(part, joints).rows.map((row) =>
+    row.map(([x, y, z]) => added.reduce((most, other) => {
+      if (other === name) return most;
+      const cell: number = Math.min(part.detail, parts[other]!.detail);
+      return Math.max(most, (-reads.get(other)!([Math.abs(x), y, z]) - SAME_SKIN * cell) / 2);
+    }, 0)));
+  const cut: ReadonlySet<string> = new Set(listCut(assembly));
+  return Object.fromEntries(Object.entries(own).map(([name, part]) =>
+    [name, reduce(part, joints, deviation, cut.has(name) ? undefined : slack(name, part))]));
 }
 
 type IRead = ReturnType<typeof AutoMovieGeometryLoftAssembly.prepareDistance>;
@@ -72,7 +84,17 @@ function listAdded(node: IHumanLoftPreset.INode): string[] {
   return (node.type === "difference" ? node.children.slice(0, 1) : node.children).flatMap(listAdded);
 }
 
-function reduce(part: IHumanLoftPart, joints: IHumanLoftPreset["joints"], deviation: number): IHumanLoftPart {
+/** Parts that take skin away. */
+function listCut(node: IHumanLoftPreset.INode, cut: boolean = false): string[] {
+  if (typeof node === "string") return cut ? [node] : [];
+  if (node.type === "pair") return listCut(node.child, cut);
+  return node.children.flatMap((child, i) => listCut(child, cut || (node.type === "difference" && i > 0)));
+}
+
+function reduce(
+  part: IHumanLoftPart, joints: IHumanLoftPreset["joints"], deviation: number,
+  slack: readonly (readonly number[])[] | undefined,
+): IHumanLoftPart {
   const { profiles, symmetric, corners = [], detail } = part;
   const kept: ReturnType<typeof AutoMovieGeometryLoftAssembly.reduce> = AutoMovieGeometryLoftAssembly.reduce(
     placeHumanLoftPart(part, joints), deviation * detail, {
@@ -81,6 +103,7 @@ function reduce(part: IHumanLoftPart, joints: IHumanLoftPreset["joints"], deviat
       pinned: profiles[0]!.vermilion,
       // A turn of the body counts where the mesh shows it.
       prominence: SAME_SKIN * detail,
+      ...(slack && { slack }),
     });
   // The placed sketches of a part that is reflected along its path begin with the reflected ones.
   const before: number = symmetric === "along" ? profiles.length - 1 : 0;
