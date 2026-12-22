@@ -363,15 +363,13 @@ function checkRide(
   const bonesAt = readPerformance.bones(performance, actor.subject);
   const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
   const seatSite = readPerformance.prepareBoneSite(actor.body, "seat", actor.subject);
-  const seatSocketSlot: number = AutoMovieGeometryBoneIndex[seatSite.site.bone];
-  const rest = readPerformance.restPositions(actor.body, actor.subject);
+  const rest: IAutoMovieResolvedBones = readPerformance.restBones(actor.body, actor.subject);
   const measure = readPerformance.measure(actor.body, actor.subject);
   // The seat bears on whichever hangs lower, the ischia or the thighs' backs.
   const lift: number = Math.max(
     0,
-    rest[seatSocketSlot]!.y +
-      seatSite.site.point.y -
-      (rest[AutoMovieGeometryBoneIndex.leftUpperLeg]!.y - measure.thighRadius),
+    seatSite.at(rest).point.y -
+      (rest[AutoMovieGeometryBoneIndex.leftUpperLeg]!.worldPosition.y - measure.thighRadius),
   );
   const duration = ride.interval.end - ride.interval.start;
   for (const share of RIDE_SHARES) {

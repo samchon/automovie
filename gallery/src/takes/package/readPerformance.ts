@@ -392,12 +392,12 @@ export namespace readPerformance {
     };
   }
 
-  /** Read a body's canonical rest bone world positions through the compiler rig service. */
-  export function restPositions(
+  /** Read a body's bones at rest at the world origin through the compiler rig service. */
+  export function restBones(
     body: string,
     id: string = body,
     compiler?: AutoMovieCompiler,
-  ): readonly (IAutoMovieVector3 | undefined)[] {
+  ): IAutoMovieResolvedBones {
     const source = PlaygroundBodies.source(body, id);
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
@@ -421,10 +421,10 @@ export namespace readPerformance {
       });
       if (!rest.success)
         throw new Error(rest.errors.map((error) => error.reason).join("\n"));
-      const positions: (IAutoMovieVector3 | undefined)[] = [];
+      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
       for (const bone of rest.value.bones)
-        positions[AutoMovieGeometryBoneIndex[bone.bone]] = bone.worldPosition;
-      return positions;
+        bones[AutoMovieGeometryBoneIndex[bone.bone]] = bone;
+      return bones;
     } finally {
       if (owned) session.close();
     }

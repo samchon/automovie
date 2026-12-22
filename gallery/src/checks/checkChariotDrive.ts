@@ -24,7 +24,13 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
     const sockets = (["left", "right"] as const).map((side) =>
       readPerformance.prepareBoneFootSockets(driver.body, side, "driver"),
     );
-    const horses = ["near", "off"].map((id: string) => readPerformance.prop(performance, id));
+    // A flat foot bears on its heel and ball. The toe tip clears the ground by
+    // the body's own toe spring, so each point stands as high over the deck as
+    // it does over the lowest one at rest.
+    const rest: IAutoMovieResolvedBones = readPerformance.restBones(driver.body, "driver");
+    const flat: number[] = sockets.flatMap((read) => read(rest)).map(({ point }) => point.y);
+    const heights: number[] = flat.map((height) => height - Math.min(...flat));
+    const horses =["near", "off"].map((id: string) => readPerformance.prop(performance, id));
     const origins: number[] = horses.map((horse) => horse(0).position.z);
     const start: IAutoMovieVector3 = deck(0);
     const plants: IAutoMovieVector3[] = [];
@@ -55,10 +61,11 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
         const local: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(socket.point, floor);
         assert(Math.abs(local.x) <= 1.07 / 2 && Math.abs(local.z) <= 0.5 / 2,
           `${socket.socket} leaves the deck at ${time} s`);
+        const lifted: number = local.y - heights[index]!;
         assert(
-          local.y >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
-            local.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-          `${socket.socket} is ${local.y} m above the deck at ${time} s`,
+          lifted >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
+            lifted <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          `${socket.socket} stands ${lifted} m off its flat footing on the deck at ${time} s`,
         );
         if (frame === 0) plants.push(local);
         else assert(AutoMovieGeometryVector3.distance(local, plants[index]!) <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
