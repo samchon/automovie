@@ -51,7 +51,19 @@ export function tetrahedralizeDelaunay(
   cz /= n;
   let radius: number = Number.MIN_VALUE;
   for (let i: number = 0; i < n; ++i) {
-    const dist: number = Math.hypot(px[i]! - cx, py[i]! - cy, pz[i]! - cz);
+    const dx: number = px[i]! - cx;
+    const dy: number = py[i]! - cy;
+    const dz: number = pz[i]! - cz;
+    const ax: number = dx < 0 ? -dx : dx;
+    const ay: number = dy < 0 ? -dy : dy;
+    const az: number = dz < 0 ? -dz : dz;
+    const maxA: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
+    const dist: number =
+      maxA === 0
+        ? 0
+        : maxA > 1e-150 && maxA < 1e150
+          ? Math.sqrt(dx * dx + dy * dy + dz * dz)
+          : Math.hypot(dx, dy, dz);
     if (dist > radius) radius = dist;
   }
 
@@ -75,17 +87,23 @@ export function tetrahedralizeDelaunay(
   // Flat storage of active tetrahedra (4 oriented vertex indices per cell,
   // guaranteed `orient3d(c0, c1, c2, c3) <= 0`). `cellNonFlat[c]` records
   // whether `orient3d < 0` so flat cells never claim to circumscribe a point.
+  // `cellSphere` stores a conservative outer circumsphere `(ox, oy, oz, r2Bound)`
+  // (with `r2Bound = Infinity` for ill-conditioned cells) to reject exterior
+  // points in O(1) before calling exact Shewchuk `insphere`.
   let cellCap: number = Math.max(64, n * 8);
   let cells: Int32Array = new Int32Array(cellCap * 4);
   let cellNonFlat: Uint8Array = new Uint8Array(cellCap);
+  let cellSphere: Float64Array = new Float64Array(cellCap * 4);
   let cellCount: number = 0;
 
   let keptCap: number = cellCap;
   let kept: Int32Array = new Int32Array(keptCap * 4);
   let keptNonFlat: Uint8Array = new Uint8Array(keptCap);
+  let keptSphere: Float64Array = new Float64Array(keptCap * 4);
 
   let badCap: number = 64;
   let bad: Int32Array = new Int32Array(badCap * 4);
+  let badNonFlat: Uint8Array = new Uint8Array(badCap);
 
   // Reusable open-addressing hash table for O(F) interior cavity face cancellation.
   let htSize: number = 128;
@@ -100,7 +118,7 @@ export function tetrahedralizeDelaunay(
   let faceC0: Int32Array = new Int32Array(faceCap);
   let faceC1: Int32Array = new Int32Array(faceCap);
   let faceC2: Int32Array = new Int32Array(faceCap);
-  let faceOpp: Int32Array = new Int32Array(faceCap);
+  let faceOppSign: Int8Array = new Int8Array(faceCap);
   let faceCount: Int32Array = new Int32Array(faceCap);
 
   let boundaryCap: number = 128;
@@ -109,25 +127,38 @@ export function tetrahedralizeDelaunay(
   function appendOriented(
     target: Int32Array,
     targetNonFlat: Uint8Array,
+    targetSphere: Float64Array,
     slot: number,
     a: number,
     b: number,
     c: number,
     d: number,
   ): void {
+    const ax: number = px[a]!;
+    const ay: number = py[a]!;
+    const az: number = pz[a]!;
+    const bx: number = px[b]!;
+    const by: number = py[b]!;
+    const bz: number = pz[b]!;
+    const cx0: number = px[c]!;
+    const cy0: number = py[c]!;
+    const cz0: number = pz[c]!;
+    const dx: number = px[d]!;
+    const dy: number = py[d]!;
+    const dz: number = pz[d]!;
     const orient: number = orient3d(
-      px[a]!,
-      py[a]!,
-      pz[a]!,
-      px[b]!,
-      py[b]!,
-      pz[b]!,
-      px[c]!,
-      py[c]!,
-      pz[c]!,
-      px[d]!,
-      py[d]!,
-      pz[d]!,
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx0,
+      cy0,
+      cz0,
+      dx,
+      dy,
+      dz,
     );
     const base: number = slot * 4;
     if (orient <= 0) {
@@ -141,10 +172,73 @@ export function tetrahedralizeDelaunay(
       target[base + 2] = c;
       target[base + 3] = d;
     }
-    targetNonFlat[slot] = orient !== 0 ? 1 : 0;
+    if (orient === 0) {
+      targetNonFlat[slot] = 0;
+      targetSphere[base + 3] = Infinity;
+      return;
+    }
+    targetNonFlat[slot] = 1;
+    // Conservative circumsphere outer bound for O(1) rejection before exact insphere.
+    const rbx: number = bx - ax;
+    const rby: number = by - ay;
+    const rbz: number = bz - az;
+    const rcx: number = cx0 - ax;
+    const rcy: number = cy0 - ay;
+    const rcz: number = cz0 - az;
+    const rdx: number = dx - ax;
+    const rdy: number = dy - ay;
+    const rdz: number = dz - az;
+    const b2: number = rbx * rbx + rby * rby + rbz * rbz;
+    const c2: number = rcx * rcx + rcy * rcy + rcz * rcz;
+    const d2: number = rdx * rdx + rdy * rdy + rdz * rdz;
+    const maxL2: number = b2 > c2 ? (b2 > d2 ? b2 : d2) : c2 > d2 ? c2 : d2;
+    const cdx: number = rcy * rdz - rcz * rdy;
+    const cdy: number = rcz * rdx - rcx * rdz;
+    const cdz: number = rcx * rdy - rcy * rdx;
+    const det: number = rbx * cdx + rby * cdy + rbz * cdz;
+    const absDet: number = det < 0 ? -det : det;
+    if (
+      maxL2 > 1e-200 &&
+      maxL2 < 1e200 &&
+      absDet > 1e-6 * maxL2 * Math.sqrt(maxL2)
+    ) {
+      const dbx: number = rdy * rbz - rdz * rby;
+      const dby: number = rdz * rbx - rdx * rbz;
+      const dbz: number = rdx * rby - rdy * rbx;
+      const bcx: number = rby * rcz - rbz * rcy;
+      const bcy: number = rbz * rcx - rbx * rcz;
+      const bcz: number = rbx * rcy - rby * rcx;
+      const inv2Det: number = 0.5 / det;
+      const ux: number = (b2 * cdx + c2 * dbx + d2 * bcx) * inv2Det;
+      const uy: number = (b2 * cdy + c2 * dby + d2 * bcy) * inv2Det;
+      const uz: number = (b2 * cdz + c2 * dbz + d2 * bcz) * inv2Det;
+      const r2: number = ux * ux + uy * uy + uz * uz;
+      if (r2 < 1e200) {
+        const ox: number = ax + ux;
+        const oy: number = ay + uy;
+        const oz: number = az + uz;
+        const r: number = Math.sqrt(r2);
+        const scale: number =
+          r +
+          Math.sqrt(maxL2) +
+          (ox < 0 ? -ox : ox) +
+          (oy < 0 ? -oy : oy) +
+          (oz < 0 ? -oz : oz);
+        const rBound: number = r + 1e-5 * scale + 1e-12;
+        targetSphere[base] = ox;
+        targetSphere[base + 1] = oy;
+        targetSphere[base + 2] = oz;
+        targetSphere[base + 3] = rBound * rBound;
+        return;
+      }
+    }
+    targetSphere[base] = 0;
+    targetSphere[base + 1] = 0;
+    targetSphere[base + 2] = 0;
+    targetSphere[base + 3] = Infinity;
   }
 
-  appendOriented(cells, cellNonFlat, 0, n, n + 1, n + 2, n + 3);
+  appendOriented(cells, cellNonFlat, cellSphere, 0, n, n + 1, n + 2, n + 3);
   cellCount = 1;
 
   for (let i: number = 0; i < n; ++i) {
@@ -158,6 +252,7 @@ export function tetrahedralizeDelaunay(
       while (keptCap < cellCount) keptCap *= 2;
       kept = new Int32Array(keptCap * 4);
       keptNonFlat = new Uint8Array(keptCap);
+      keptSphere = new Float64Array(keptCap * 4);
     }
 
     for (let c: number = 0; c < cellCount; ++c) {
@@ -166,37 +261,48 @@ export function tetrahedralizeDelaunay(
       const c1: number = cells[base + 1]!;
       const c2: number = cells[base + 2]!;
       const c3: number = cells[base + 3]!;
-      const inside: boolean =
-        cellNonFlat[c] === 1 &&
-        insphere(
-          px[c0]!,
-          py[c0]!,
-          pz[c0]!,
-          px[c1]!,
-          py[c1]!,
-          pz[c1]!,
-          px[c2]!,
-          py[c2]!,
-          pz[c2]!,
-          px[c3]!,
-          py[c3]!,
-          pz[c3]!,
-          qx,
-          qy,
-          qz,
-        ) < 0;
+      let inside: boolean = false;
+      if (cellNonFlat[c] === 1) {
+        const dxq: number = qx - cellSphere[base]!;
+        const dyq: number = qy - cellSphere[base + 1]!;
+        const dzq: number = qz - cellSphere[base + 2]!;
+        if (dxq * dxq + dyq * dyq + dzq * dzq <= cellSphere[base + 3]!) {
+          inside =
+            insphere(
+              px[c0]!,
+              py[c0]!,
+              pz[c0]!,
+              px[c1]!,
+              py[c1]!,
+              pz[c1]!,
+              px[c2]!,
+              py[c2]!,
+              pz[c2]!,
+              px[c3]!,
+              py[c3]!,
+              pz[c3]!,
+              qx,
+              qy,
+              qz,
+            ) < 0;
+        }
+      }
       if (inside) {
         if (badCount === badCap) {
           badCap *= 2;
           const grown: Int32Array = new Int32Array(badCap * 4);
           grown.set(bad.subarray(0, badCount * 4));
           bad = grown;
+          const grownF: Uint8Array = new Uint8Array(badCap);
+          grownF.set(badNonFlat.subarray(0, badCount));
+          badNonFlat = grownF;
         }
         const bBase: number = badCount * 4;
         bad[bBase] = c0;
         bad[bBase + 1] = c1;
         bad[bBase + 2] = c2;
         bad[bBase + 3] = c3;
+        badNonFlat[badCount] = 1;
         ++badCount;
       } else {
         const kBase: number = keptCount * 4;
@@ -205,6 +311,10 @@ export function tetrahedralizeDelaunay(
         kept[kBase + 2] = c2;
         kept[kBase + 3] = c3;
         keptNonFlat[keptCount] = cellNonFlat[c]!;
+        keptSphere[kBase] = cellSphere[base]!;
+        keptSphere[kBase + 1] = cellSphere[base + 1]!;
+        keptSphere[kBase + 2] = cellSphere[base + 2]!;
+        keptSphere[kBase + 3] = cellSphere[base + 3]!;
         ++keptCount;
       }
     }
@@ -224,7 +334,7 @@ export function tetrahedralizeDelaunay(
         faceC0 = new Int32Array(faceCap);
         faceC1 = new Int32Array(faceCap);
         faceC2 = new Int32Array(faceCap);
-        faceOpp = new Int32Array(faceCap);
+        faceOppSign = new Int8Array(faceCap);
         faceCount = new Int32Array(faceCap);
       }
       if (htSize < maxFaces * 2) {
@@ -247,31 +357,32 @@ export function tetrahedralizeDelaunay(
         const t1: number = bad[bBase + 1]!;
         const t2: number = bad[bBase + 2]!;
         const t3: number = bad[bBase + 3]!;
+        const cellSign: number = badNonFlat[b] === 1 ? -1 : 0;
         for (let side: number = 0; side < 4; ++side) {
           let fa: number;
           let fb: number;
           let fc: number;
-          let opp: number;
+          let oppSign: number;
           if (side === 0) {
             fa = t0;
             fb = t1;
             fc = t2;
-            opp = t3;
+            oppSign = cellSign;
           } else if (side === 1) {
             fa = t0;
             fb = t1;
             fc = t3;
-            opp = t2;
+            oppSign = -cellSign;
           } else if (side === 2) {
             fa = t0;
             fb = t2;
             fc = t3;
-            opp = t1;
+            oppSign = cellSign;
           } else {
             fa = t1;
             fb = t2;
             fc = t3;
-            opp = t0;
+            oppSign = -cellSign;
           }
           // Sort (fa, fb, fc) into (low, mid, high) without allocating arrays.
           let low: number = fa;
@@ -321,7 +432,7 @@ export function tetrahedralizeDelaunay(
             faceC0[e] = fa;
             faceC1[e] = fb;
             faceC2[e] = fc;
-            faceOpp[e] = opp;
+            faceOppSign[e] = oppSign;
             faceCount[e] = 1;
           }
         }
@@ -334,21 +445,7 @@ export function tetrahedralizeDelaunay(
         const c0: number = faceC0[e]!;
         const c1: number = faceC1[e]!;
         const c2: number = faceC2[e]!;
-        const opp: number = faceOpp[e]!;
-        const oppSign: number = orient3d(
-          px[c0]!,
-          py[c0]!,
-          pz[c0]!,
-          px[c1]!,
-          py[c1]!,
-          pz[c1]!,
-          px[c2]!,
-          py[c2]!,
-          pz[c2]!,
-          px[opp]!,
-          py[opp]!,
-          pz[opp]!,
-        );
+        const oppSign: number = faceOppSign[e]!;
         const pSign: number = orient3d(
           px[c0]!,
           py[c0]!,
@@ -404,6 +501,9 @@ export function tetrahedralizeDelaunay(
               const grown: Int32Array = new Int32Array(badCap * 4);
               grown.set(bad.subarray(0, badCount * 4));
               bad = grown;
+              const grownF: Uint8Array = new Uint8Array(badCap);
+              grownF.set(badNonFlat.subarray(0, badCount));
+              badNonFlat = grownF;
             }
             const aBase: number = adjIndex * 4;
             const bBase: number = badCount * 4;
@@ -411,10 +511,12 @@ export function tetrahedralizeDelaunay(
             bad[bBase + 1] = kept[aBase + 1]!;
             bad[bBase + 2] = kept[aBase + 2]!;
             bad[bBase + 3] = kept[aBase + 3]!;
+            badNonFlat[badCount] = keptNonFlat[adjIndex]!;
             ++badCount;
             // Shift kept left by 1 cell to preserve exact cell order.
             kept.copyWithin(aBase, aBase + 4, keptCount * 4);
             keptNonFlat.copyWithin(adjIndex, adjIndex + 1, keptCount);
+            keptSphere.copyWithin(aBase, aBase + 4, keptCount * 4);
             --keptCount;
             expanded = true;
             break;
@@ -429,16 +531,20 @@ export function tetrahedralizeDelaunay(
       while (keptCap < nextCount) keptCap *= 2;
       const grownK: Int32Array = new Int32Array(keptCap * 4);
       const grownF: Uint8Array = new Uint8Array(keptCap);
+      const grownS: Float64Array = new Float64Array(keptCap * 4);
       grownK.set(kept.subarray(0, keptCount * 4));
       grownF.set(keptNonFlat.subarray(0, keptCount));
+      grownS.set(keptSphere.subarray(0, keptCount * 4));
       kept = grownK;
       keptNonFlat = grownF;
+      keptSphere = grownS;
     }
     for (let f: number = 0; f < boundaryCount; ++f) {
       const fBase: number = f * 3;
       appendOriented(
         kept,
         keptNonFlat,
+        keptSphere,
         keptCount + f,
         boundary[fBase]!,
         boundary[fBase + 1]!,
@@ -454,6 +560,9 @@ export function tetrahedralizeDelaunay(
     const tmpNonFlat: Uint8Array = cellNonFlat;
     cellNonFlat = keptNonFlat;
     keptNonFlat = tmpNonFlat;
+    const tmpSphere: Float64Array = cellSphere;
+    cellSphere = keptSphere;
+    keptSphere = tmpSphere;
     const tmpCap: number = cellCap;
     cellCap = keptCap;
     keptCap = tmpCap;
