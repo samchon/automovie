@@ -127,6 +127,46 @@ test("a repeated withdrawal follows the moving surface once per seek, independen
   assert.equal(moving.value.arms[0]!.freeArm, undefined);
 });
 
+test("a repeated stroke joins two unrelated places, each on its own carrier", () => {
+  const near = { effector: right, target: { type: "world", transform: { position: forward, rotation } }, align: "frame" } as const;
+  const far = { effector: right, target: { type: "site", entity: "b", site: "sternum" }, align: "frame" } as const;
+  const stroke = (from: Extract<IHumanAction.Part, { type: "of" }>["props"]["stroke"] & { type: "between" }) =>
+    prepareGoals(snapshot(action("a",
+      { type: "reachArm", props: { side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "next", goal: near }] } },
+      { type: "of", props: { effector: right, start: "meet", end: "next", count: 1, stroke: from } },
+    )), props, rigs, [actor("a"), actor("b")], (id, { filmSecond: x }) =>
+      actor(id, id === "a" ? origin : { position: { ...zero, x }, rotation }));
+  const result = stroke({ type: "between", from: { effector: right, target: near.target }, to: far });
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const track = result.value.arms[0]!;
+  for (const [t, x] of [[2, 2], [1, 0], [3, 0], [2, 2]] as const)
+    assert.ok(vclose(read(track, t).point, { x, y: -0.04, z: 1 }, precision));
+  // At a quarter the minimum-jerk share is one half, and the partner stands at 1.5 m.
+  assert.ok(vclose(read(track, 1.5).point, { x: 0.75, y: -0.04, z: 1 }, precision));
+  assert.equal(stroke({ type: "between", from: far, to: near }).success, false, "a stroke that starts elsewhere than its goal");
+});
+
+test("a held tool strokes between two places of the moving body and stays rigid in the hand", () => {
+  const holder: IRig = { ...body, sites: new Map([...body.sites, ["gripRight", { bone: "rightHand", frame: origin }]]) };
+  const custody: Reader.ICustody[] = [{ prop: "comb", carrier: "a", site: "gripRight", bone: "rightHand", moving: false,
+    frame: origin, interval: { start: 0, end: 4 } }];
+  const from = { effector: { type: "held", prop: "comb", site: "teeth" }, target: { type: "site", site: "sternum" }, align: "frame" } as const;
+  const to = { ...from, offset: { position: { ...zero, x: 0.2 }, rotation } };
+  const result = prepareGoals(snapshot(action("a", { type: "reachArm", props: { side: "right", back: "end", stages: [
+    { type: "goal", start: "meet", goal: from },
+    { type: "stroke", start: "meet", end: "next", count: 2, stroke: { type: "between", from, to } },
+  ] } })), { declarations: [{ id: "comb", frame: origin, points: {} }],
+    sites: new Map([["comb", new Map([["teeth", { position: { ...zero, z: 0.1 }, rotation }]])]]) },
+  new Map([["a", holder]]), [actor("a")], (id) => actor(id), custody);
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const track = result.value.arms[0]!;
+  // The teeth lie 0.1 m ahead of the wrist and the sternum 1 m ahead of the root.
+  for (const [t, x] of [[1.5, 0.2], [1, 0], [2.5, 0.2], [2, 0], [1.25, 0.1]] as const)
+    for (const step of [0, 3])
+      assert.ok(vclose(read(track, t, actor("a", { position: { ...zero, x: step }, rotation })).point,
+        { x: step + x, y: 0, z: 0.9 }, precision));
+});
+
 test("a wiping palm arrives at the nearest circle point and stays on its slab in random seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const wipe = action("a", { type: "reachArm", props: {
@@ -892,6 +932,26 @@ test("a hand on its own body bends at the given elbow and refuses by name what n
     const refused = hold(change);
     assert.ok(!refused.success && refused.errors[0]!.value === field, field);
   }
+});
+
+test("one run names every refused action, and a refused side of a meeting takes the other one along", () => {
+  type Grip = Extract<IHumanAction.Part, { type: "gripOn" }>["props"];
+  const hold = (change: Partial<Grip>): IHumanAction.Part => ({ type: "gripOn", props: {
+    side: "left", start: "start", time: "meet", release: "next", back: "end",
+    target: { type: "site", site: "sternum" }, ...change,
+  } });
+  const apart = prepare(action("a", hold({ grip: "precision" })), action("b", hold({ along: 0.25 })));
+  assert.ok(!apart.success);
+  assert.deepEqual(apart.refusals.map(({ performer, action, entry, errors }) => [performer, action, entry, errors.map(({ value }) => value)]),
+    [["a", "offer", 0, ["grip"]], ["b", "offer", 0, ["along"]]]);
+  assert.deepEqual(apart.errors.map(({ value }) => value), ["grip", "along"]);
+
+  const at = { type: "world", transform: origin } as const;
+  const first = five("a", at);
+  const together = prepare(action("a", ...first.parts, hold({ grip: "precision" })), five("b", at));
+  assert.ok(!together.success);
+  assert.deepEqual(together.refusals.map(({ performer }) => performer), ["a", "b"]);
+  assert.deepEqual(together.errors.map(({ value }) => value), ["grip"], "both sides share one finding");
 });
 
 test("mutual palm gripOn meets at one moving clasp point with opposed palm normals", () => {

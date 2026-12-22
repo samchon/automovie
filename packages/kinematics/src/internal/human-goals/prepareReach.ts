@@ -28,6 +28,7 @@ import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
 import { targetMount } from "./targetMount";
 import { prepareHandStage } from "./prepareHandStage";
+import { prepareRepeatGoal } from "./prepareRepeatGoal";
 import { prepareTraceStage } from "./prepareTraceStage";
 import type { MeetingFrames } from "./MeetingFrames";
 
@@ -49,7 +50,8 @@ export function prepareReach(
   const { side, elbow } = props;
   const [first, second] = props.stages;
   if (repeat && (first?.type !== "goal" || second || (repeat.stroke.type === "meeting"
-      ? first.goal.target.type !== "meeting" || !first.touch : repeat.end !== first.end)))
+      ? first.goal.target.type !== "meeting" || !first.touch
+      : repeat.stroke.type !== "between" || repeat.end !== first.end)))
     return motionFailure("motion.reach", "service", action, "one matching hand stroke",
       "The repeated stroke must occupy the complete hand goal.", [action, side]);
   // A stroke's setup names its frame and effector. With no hold between
@@ -143,7 +145,9 @@ export function prepareReach(
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
     let bound = stage.type === "goal"
-      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, repeat)
+      ? repeat?.stroke.type === "between"
+        ? prepareRepeatGoal(context, meetings, row, side, stage, arrival, stop, departure, previous, repeat)
+        : prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, repeat)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;

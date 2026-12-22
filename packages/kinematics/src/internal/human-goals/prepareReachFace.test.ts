@@ -1,9 +1,10 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
@@ -45,7 +46,7 @@ const row: Reader.IAction = {
   ],
 };
 
-test("a posed fingertip reaches a point independently of its normal and refuses a distant point", () => {
+test("a posed fingertip meets a point of the face and leaves its three turns about that point open", () => {
   const actor = subject("a");
   const bones = [...actor.bones!];
   bones[Index.rightIndexDistal] = {
@@ -71,18 +72,28 @@ test("a posed fingertip reaches a point independently of its normal and refuses 
     actors: new Set(["a"]), rigs: new Map([["a", rig]]), terminal: 4, driven: new Map(),
     declarations: new Map(), base: () => owner, props: { declarations: [], sites: new Map() },
   }, row, { side: "right", region, surface: "indexTip", bearing: true, oppose: false, start: "ready" });
-  const wrists = (["mouth", "forehead"] as const).map((region) => {
+  const fingertip = { x: 0, y: -0.12, z: 0 };
+  // The crown is out of the arm's reach. The law states the place, and the body answers whether it gets there.
+  for (const [region, place] of [["mouth", { x: 0, y: 1.6, z: 0.1 }], ["forehead", { x: 0, y: 1.6, z: 0.1 }],
+    ["crown", { x: 0, y: 2.6, z: 0 }]] as const) {
     const result = bind(region);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    const at = result.value.arm.at({ filmSecond: 2 }, owner);
+    const { arm } = result.value;
+    const at = arm.at({ filmSecond: 2 }, owner);
     assert.ok(at.success && at.value?.rotation);
-    const tip = Rigid.preparePoint({ position: at.value.point, rotation: at.value.rotation })({ x: 0, y: -0.12, z: 0 });
-    assert.ok(vclose(tip, { x: 0, y: 1.6, z: 0.1 }, 1e-12));
-    return at.value.point;
-  });
-  assert.ok(vclose(wrists[0]!, wrists[1]!, 1e-12));
-  const far = bind("crown");
-  assert.ok(!far.success && far.errors[0]?.kind === "reach");
+    assert.ok(vclose(Rigid.preparePoint({ position: at.value.point, rotation: at.value.rotation })(fingertip), place, 1e-12));
+    const [free] = arm.terms!({ filmSecond: 2 })!.free;
+    assert.ok(free && free.share === 1);
+    // Any two attitudes of the finger on a point differ by turns about three lines through it.
+    assert.equal(free.motions.length, 3);
+    for (const { type, point, least, most } of free.motions) {
+      assert.equal(type, "turn");
+      assert.ok(vclose(point, fingertip, 1e-12));
+      assert.deepEqual([least, most], [-180, 180]);
+    }
+    const [a, b, c] = free.motions.map(({ axis }) => axis);
+    assert.ok(nclose(Math.abs(V.dot(V.cross(a!, b!), c!)), 1, 1e-12));
+  }
 });
 
 test("prepareReachFace brings a held vessel lip to the mouth and refuses missing holds or regions", () => {

@@ -19,6 +19,7 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { MeetingFrames } from "./MeetingFrames";
 import { prepareHandStage } from "./prepareHandStage";
+import { roundTripStage } from "./roundTripStage";
 
 /** Resolve a standalone repeated `of` stroke between two hand goal frames. */
 export function prepareRepeatStroke(
@@ -50,6 +51,7 @@ export function prepareRepeatStroke(
   const to = prepareHandStage(context, meetings, row, side,
     { type: "goal", start: startName, end: endName, goal: stroke.to }, start, stop, start);
   if (!to.success) return to;
+  const cycle = roundTripStage(from.value, to.value, count);
   const end = row.interval.end;
   const { share } = Sampling.prepareMinimumJerk();
   const hand = Index[`${side}Hand`];
@@ -66,27 +68,15 @@ export function prepareRepeatStroke(
         if (!wrist || !middle) return motionFailure("motion.reach", "reference", performer,
           "an entered wrist and elbow", "The arm has no posed base.", [action, side]);
         const bend = enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
-        const a = from.value.wrist(instant, owner);
-        if (!a.success) return a;
-        let pose: Frame = a.value;
-        if (t <= stop) {
-          const phase = (t - start) / (stop - start) * count;
-          const fraction = phase - Math.floor(phase);
-          if (fraction > 0) {
-            const b = to.value.wrist(instant, owner);
-            if (!b.success) return b;
-            const weight = share(2 * Math.min(fraction, 1 - fraction));
-            pose = {
-              position: V.prepareLerp(a.value.position, b.value.position)(weight),
-              rotation: Q.prepareSlerp(a.value.rotation, b.value.rotation)(weight),
-            };
-          }
-        } else if (end > stop) {
+        const placed = cycle.wrist(instant, owner);
+        if (!placed.success) return placed;
+        let pose: Frame = placed.value;
+        if (t > stop) {
           const rest = Rigid.prepareCompose(owner.root)(Rigid.bone(wrist));
           const weight = share((t - stop) / (end - stop));
           pose = {
-            position: V.prepareLerp(a.value.position, rest.position)(weight),
-            rotation: Q.prepareSlerp(a.value.rotation, rest.rotation)(weight),
+            position: V.prepareLerp(pose.position, rest.position)(weight),
+            rotation: Q.prepareSlerp(pose.rotation, rest.rotation)(weight),
           };
         }
         return {

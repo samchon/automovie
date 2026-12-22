@@ -24,7 +24,6 @@ import { surfaceSpin } from "../human-held-reach/surfaceSpin";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
-import { sameAuthoringValue } from "./sameAuthoringValue";
 import { goalFrame } from "./goalFrame";
 import { palmSection } from "./palmSection";
 import { handSite } from "./handSite";
@@ -240,36 +239,6 @@ export function prepareHandStage(
       }
     }
   }
-  let retract: ((at: Frame, time: number) => Frame) | undefined;
-  if (repeat && repeat.stroke.type !== "meeting") {
-    const { stroke, count, envelope } = repeat;
-    if (stroke.type !== "between" || stroke.to.target.type !== "offset" ||
-        target.type !== "site" || !live || !entity || !context.actors.has(entity) ||
-        effector.type !== "hand" || offset || envelope === "sine2" ||
-        Object.keys(stroke.from).length !== 2 || Object.keys(stroke.to).length !== 2 ||
-        !sameAuthoringValue(stroke.from.target, target) ||
-        !sameAuthoringValue(stroke.to.target.of, target) ||
-        [stroke.from.effector, stroke.to.effector, repeat.effector].some((point) =>
-          point?.type !== "hand" || point.side !== side || point.surface !== effector.surface))
-      return motionFailure("motion.reach", "service", stroke.type, "a live hand stroke along one material offset",
-        "The stroke requires another path or effector.", [action, stage.start]);
-    const { position, rotation } = stroke.to.target.transform;
-    if (Number.isSafeInteger(count) && count > 0 && end > start &&
-        Math.abs(position.x) !== Infinity && Math.abs(position.y) !== Infinity && Math.abs(position.z) !== Infinity &&
-        rotation.x === 0 && rotation.y === 0 && rotation.z === 0 && Math.abs(rotation.w) === 1) {
-      // Valid repeated translation stroke.
-    } else return motionFailure("motion.reach", "range", count, "positive cycles and a finite translation",
-      "The repeated hand withdrawal needs a translation and an ordered window.", [action, stage.start]);
-    const { share } = Sampling.prepareMinimumJerk();
-    retract = (at, time) => {
-      if (time <= start || time >= end) return at;
-      const phase = (time - start) / (end - start) * count;
-      const fraction = phase - Math.floor(phase);
-      if (fraction === 0) return at;
-      const weight = share(2 * Math.min(fraction, 1 - fraction));
-      return Rigid.prepareCompose(at)({ position: V.scale(position, weight), rotation });
-    };
-  }
   const partner = live && entity !== undefined && entity !== performer && context.actors.has(entity);
   // A driven prop site already carries its world frame. Its release needs no
   // fitted performer and cannot depend on another arm's simultaneous fit.
@@ -335,14 +304,13 @@ export function prepareHandStage(
   }
   return { success: true, value: {
     start, end, contact, limits, touch: stage.touch, fixed, independent, material, free, margin,
-    wrist(instant, owner, returningStroke) {
+    wrist(instant, owner) {
       if (fixed) return { success: true, value: fixed };
       if (independent) return independent(instant);
       const time = partner && effectiveDelay && instant.filmSecond < start
         ? { ...instant, filmSecond: instant.filmSecond - effectiveDelay } : instant;
       const frame = sample(time, owner);
-      const strokeTime = returningStroke ? start + (start - instant.filmSecond) : instant.filmSecond;
-      return frame.success ? { success: true, value: wrist(retract ? retract(frame.value, strokeTime) : frame.value) } : frame;
+      return frame.success ? { success: true, value: wrist(frame.value) } : frame;
     },
   } };
 }
