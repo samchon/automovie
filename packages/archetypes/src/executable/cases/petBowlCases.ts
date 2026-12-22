@@ -2,7 +2,7 @@ import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovi
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
-
+import { refusalCases } from "./internal/refusalCases";
 const BOWL = AutoMovieArchetypePetBowl.REFERENCE.bowl;
 const SCOOP = AutoMovieArchetypePetBowl.REFERENCE.foodScoop;
 
@@ -163,10 +163,21 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pet-bowl-rim-wider-than-base": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 165, column: 19 }, kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
-    refused: true,
+    refused: "The base is wider than the outer rim of the bowl.",
   },
   "pet-bowl-scoop-shallower-than-wall": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
-    refused: true,
+    refused: "The wall rises above the cup's solid floor.",
   },
+  "pet-bowl-scoop-narrows-to-its-rim": {
+    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 173, column: 19 }, kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }, 1),
+    refused: "The cup wall widens from its floor to its open rim.",
+  },
+  ...refusalCases((change: Partial<typeof BOWL>) =>
+    AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 177, column: 5 }, kind: "bowl", ...BOWL, ...change }, 1), {
+    "pet-bowl-floor-wider-than-base": [{ floorDiameter: 0.25 }, "The inner floor is narrower than the base."],
+    "pet-bowl-floor-wider-than-rim": [{ floorDiameter: 0.2 }, "The inner wall narrows from the rim opening down to the flat floor."],
+    "pet-bowl-without-wall": [{ height: 0.02 }, "The wall rises above the floor between the foot ring and the rim."],
+    "pet-bowl-foot-ring-thicker-than-base": [{ footHeight: 0.3 }, "The rubber foot ring fits under the base."],
+  }),
 };

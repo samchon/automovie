@@ -46,14 +46,18 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hair-care-nozzle-wider-than-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 48, column: 19 }, kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
-    refused: true,
+    refused: "The nozzle narrows from the housing.",
   },
   "hair-care-switch-into-housing": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 52, column: 19 }, kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
-    refused: true,
+    refused: "The switch stops below the housing.",
   },
   "hair-care-head-narrower-than-handle": {
     create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 56, column: 19 }, kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
-    refused: true,
+    refused: "The handle runs into a wider head.",
+  },
+  "hair-care-dryer-handle-deeper-than-housing": {
+    create: () => AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/cases/hairCareCases.ts", line: 60, column: 19 }, kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),
+    refused: "The handle stands under the full round of the housing.",
   },
 };

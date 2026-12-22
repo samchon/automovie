@@ -76,18 +76,26 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ironing-set-handle-too-low": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 78, column: 19 }, kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03 }, 1),
-    refused: true,
+    refused: "Fingers need room between the handle and the dial.",
   },
   "ironing-set-dial-wider-than-body": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 82, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.069 }, 1),
-    refused: true,
+    refused: "The dial sits on the body.",
   },
   "ironing-set-legs-too-thick-to-cross": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 86, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, legDiameter: 0.04 }, 1),
-    refused: true,
+    refused: "The inner frame passes between the outer tubes.",
   },
   "ironing-set-nose-longer-than-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 90, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseLength: 1.3 }, 1),
-    refused: true,
+    refused: "The nose is part of the board's length.",
+  },
+  "ironing-set-button-wider-than-bar": {
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 94, column: 19 }, kind: "clothesIron", ...R.clothesIron, buttonDiameter: 0.04 }, 1),
+    refused: "The button stands in the handle's bar.",
+  },
+  "ironing-set-board-lower-than-its-frames": {
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 98, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, height: 0.05 }, 1),
+    refused: "The folded frames lie between floor and top.",
   },
 };

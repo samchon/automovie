@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -58,14 +59,18 @@ export const tissueBoxCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tissue-box-slot-longer-than-cube": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 61, column: 19 }, kind: "cube", ...R.cube, slotLength: 0.2 }, 1),
-    refused: true,
+    refused: "The slot lies inside the top.",
   },
   "tissue-box-slot-wider-than-carton": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 65, column: 19 }, kind: "rectangular", ...R.rectangular, slotWidth: 0.115 }, 1),
-    refused: true,
+    refused: "The slot lies inside the top.",
   },
   "tissue-box-tissue-thicker-than-slot": {
     create: () => AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 69, column: 19 }, kind: "rectangular", ...R.rectangular, tipThickness: 0.02 }, 1),
-    refused: true,
+    refused: "The gathered tissue passes through the slot without its edges.",
   },
+  ...refusalCases((change: Partial<typeof R.rectangular>) =>
+    AutoMovieArchetypeTissueBox.create({ location: { file: "src/executable/cases/tissueBoxCases.ts", line: 73, column: 5 }, kind: "rectangular", ...R.rectangular, ...change }, 1), {
+    "tissue-box-boards-fill-the-box": [{ wallThickness: 0.1 }, "The boards leave room for the tissues."],
+  }),
 };

@@ -6,7 +6,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
-
+import { refusalCases } from "./internal/refusalCases";
 const R = AutoMovieArchetypeBarHospitality.REFERENCE;
 
 /** What a bartender and a barista need of their tools. */
@@ -50,18 +50,30 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bar-hospitality-cap-shorter-than-neck": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 52, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, capHeight: 0.01 }, 1),
-    refused: true,
+    refused: "The cap's straight wall covers the neck.",
   },
   "bar-hospitality-neck-wider-than-tin": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 56, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, neckDiameter: 0.1 }, 1),
-    refused: true,
+    refused: "The strainer narrows to its neck.",
   },
   "bar-hospitality-no-room-for-a-cup": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 60, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),
-    refused: true,
+    refused: "A cup fits under the portafilter.",
   },
   "bar-hospitality-handle-too-short": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 64, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
-    refused: true,
+    refused: "A whole hand fits on the handle in front of the group.",
   },
+  ...refusalCases((change: Partial<typeof R.cocktailShaker>) =>
+    AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 68, column: 5 }, kind: "cocktailShaker", ...R.cocktailShaker, ...change }, 1), {
+    "bar-hospitality-tin-without-hollow": [{ baseDiameter: 0.003 }, "The tin is hollow down to its floor."],
+    "bar-hospitality-neck-without-mouth": [{ neckDiameter: 0.003 }, "The drink pours through the neck."],
+  }),
+  ...refusalCases((change: Partial<typeof R.espressoMachine>) =>
+    AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 73, column: 5 }, kind: "espressoMachine", ...R.espressoMachine, ...change }, 1), {
+    "bar-hospitality-tray-into-column": [{ trayDepth: 0.3 }, "The tray lies in front of the column."],
+    "bar-hospitality-wand-into-tray": [{ wandLength: 0.3 }, "The hanging wand ends above the tray."],
+    "bar-hospitality-wand-inside-group": [{ groupDiameter: 0.25 }, "The wand hangs beside the group."],
+    "bar-hospitality-button-taller-than-head": [{ buttonDiameter: 0.12 }, "The button lies on the head's front."],
+  }),
 };

@@ -66,22 +66,50 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kitchen-utensil-peeler-head-narrower-than-handle": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 68, column: 19 }, kind: "peeler", ...R.peeler, headWidth: 0.02 }, 1),
-    refused: true,
+    refused: "The arms spread from the handle to the blade.",
   },
   "kitchen-utensil-grater-without-finger-room": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 72, column: 19 }, kind: "grater", ...R.grater, handleRise: 0.03 }, 1),
-    refused: true,
+    refused: "The fingers pass under the top handle.",
   },
   "kitchen-utensil-grater-openings-run-together": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 76, column: 19 }, kind: "grater", ...R.grater, holeWidth: 0.025 }, 1),
-    refused: true,
+    refused: "The openings stand apart across the face.",
   },
   "kitchen-utensil-pin-handle-thicker-than-barrel": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 80, column: 19 }, kind: "rollingPin", ...R.rollingPin, handleDiameter: 0.07 }, 1),
-    refused: true,
+    refused: "The handles are narrower than the barrel.",
   },
   "kitchen-utensil-tongs-shorter-than-opening": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 84, column: 19 }, kind: "tongs", ...R.tongs, armLength: 0.07 }, 1),
-    refused: true,
+    refused: "The arms are longer than their opening.",
+  },
+  "kitchen-utensil-grater-openings-run-up": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 88, column: 19 }, kind: "grater", ...R.grater, holeHeight: 0.03 }, 1),
+    refused: "The openings stand apart up the face.",
+  },
+  "kitchen-utensil-peeler-blade-on-table": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 92, column: 19 }, kind: "peeler", ...R.peeler, bladeDepth: 0.03 }, 1),
+    refused: "The blade lies clear of the table beside the handle.",
+  },
+  "kitchen-utensil-spatula-blade-thicker-than-handle": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 96, column: 19 }, kind: "spatula", ...R.spatula, bladeThickness: 0.02 }, 1),
+    refused: "The blade is thinner than the handle.",
+  },
+  "kitchen-utensil-whisk-loops-too-short": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 100, column: 19 }, kind: "whisk", ...R.whisk, headLength: 0.03 }, 1),
+    refused: "Each loop reaches at least the radius of its crown.",
+  },
+  "kitchen-utensil-whisk-loops-inside-handle": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 104, column: 19 }, kind: "whisk", ...R.whisk, headWidth: 0.02 }, 1),
+    refused: "The loops are wider than the handle.",
+  },
+  "kitchen-utensil-tongs-tips-inside-bend": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 108, column: 19 }, kind: "tongs", ...R.tongs, openWidth: 0.03 }, 1),
+    refused: "The arms spread from the bend to the open tips.",
+  },
+  "kitchen-utensil-tongs-strip-fills-bend": {
+    create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 112, column: 19 }, kind: "tongs", ...R.tongs, armThickness: 0.01 }, 1),
+    refused: "The strip bends round an open eye.",
   },
 };
