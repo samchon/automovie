@@ -23,16 +23,17 @@ test("the landing modules print the full round with the published defences", ():
   const [first, second]: string[] = sources.map(
     (source: string[]): string => source.join("\n"),
   );
-  assert.equal(first!.match(/\.play\(/gu)?.length, 16);
-  assert.equal(second!.match(/\.play\(/gu)?.length, 18);
+  // A single overlay is handed to `over` itself, a track of them to its builder.
+  assert.equal(first!.match(/\.(?:play|over)\((?!\()/gu)?.length, 16);
+  assert.equal(second!.match(/\.(?:play|over)\((?!\()/gu)?.length, 18);
   assert.match(first!, /AutoMovieMotionHumanStrike\.defend/u);
   for (const kind of ["sway", "parry", "cover", "check"])
     assert.ok(first!.includes(`kind: "${kind}"`), `the first exchange uses ${kind}`);
   assert.ok(second!.includes('import { firstExchange } from "./firstExchange";'));
   for (const kind of ["roll", "highBlock"])
     assert.ok(second!.includes(`kind: "${kind}"`), `the second exchange uses ${kind}`);
-  assert.ok(second!.includes('of: "kr-ko", event: "impact"'));
-  assert.ok(second!.includes('name: "gestureCheer"'));
+  assert.match(second!, /type: "instant", performer: "\w+", anchor: "kr-ko", name: "impact"/u);
+  assert.match(second!, /AutoMovieMotionHumanEveryday\.gesture\(\{[^\n]*kind: "cheer"/u);
   for (const beat of LANDING_FILM.beats) {
     const source: string = LANDING_FILM.modules[0]!.beats.includes(beat.anchor) ? first! : second!;
     assert.ok(source.includes(`${LANDING_FILM.file}#${beat.anchor} ${beat.text}`));

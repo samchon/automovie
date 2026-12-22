@@ -259,7 +259,7 @@ describe("PlaygroundObjects", (): void => {
     assert.match(code, /const warnings: IAutoMovieError\[\] =/);
     assert.match(code, /const warnings_ = .*AutoMovieArchetypeSeat\.create\(/);
     assert.match(code, /const warnings__ = .*AutoMovieArchetypeSeat\.create\(/);
-    assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult"\)/);
+    assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult", location\)/);
     assert.match(code, /const warnings_Seat0 = AutoMovieMotionHumanObject\.prepareSeat\("warnings"\);/);
     assert.match(code, /seat: warnings_Seat0/);
   });

@@ -38,7 +38,7 @@ export function landingFilmSource(scene: IScene, film: ILandingFilm): readonly s
       ...selected.map(({ anchor, text }: ILandingFilm.IBeat): string => ` * ${film.file}#${anchor} ${text}`),
       " */",
     ];
-    const source: string[] = formatSceneChain.excerpt(chains, rows, module, previous, comments);
+    const source: string[] = formatSceneChain.excerpt(chains, performers, rows, module, previous, comments);
     previous = module;
     return source;
   });
