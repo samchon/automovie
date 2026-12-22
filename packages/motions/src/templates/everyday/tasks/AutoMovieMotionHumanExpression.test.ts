@@ -19,7 +19,7 @@ function admit(play: IAutoMovieMotionHumanPlay): void {
 }
 
 describe("AutoMovieMotionHumanExpression", () => {
-  test("laugh splits each pulse into lead and rest around its note peak and keeps the 0.15 s recovery cut", () => {
+  test("laugh splits each pulse into lead and rest around its note peak and leaves the seconds of a recovery cut to the scene", () => {
     const heave = {
       jaw: [18, 0, 0] as const,
       chest: [6, 0, 0] as const,
@@ -34,7 +34,7 @@ describe("AutoMovieMotionHumanExpression", () => {
     });
     assert.equal(play.law.policy?.decisive, "voice");
     assert.deepEqual(play.law.policy?.interrupts?.any, [
-      { window: { start: "recover", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 },
+      { window: { start: "recover", end: 1 }, kind: "inertialize", entry: 0 },
     ]);
     const names = play.binding?.timing?.phases.map(({ name }) => name) ?? [];
     assert.deepEqual(
@@ -82,7 +82,7 @@ describe("AutoMovieMotionHumanExpression", () => {
       assert.equal(play.law.policy?.decisive, "grip");
       assert.deepEqual(play.law.base, { type: "entered", props: { require: { free: [params.hand] } } });
       assert.deepEqual(play.law.policy?.interrupts?.any, [
-        { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 },
+        { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
       ]);
       const contact = play.binding?.groups?.expression?.[1];
       assert.equal(contact?.type, expectedType);
