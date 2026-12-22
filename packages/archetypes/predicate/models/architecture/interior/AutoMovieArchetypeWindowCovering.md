@@ -6,7 +6,7 @@ The kind declares a rod with sliding rings, the cloth that hangs from them, or a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rings share the curtain's width and travel evenly, and a slat waits in its table until the stack below reaches it. Both are written as arithmetic on the dimensions, and the compiler works out every pose from them.
+Rings share the curtain's width and travel evenly by arithmetic on the dimensions. Each slat names the one below that picks it up and the pitch of the stack, and only the highest states where it stops, below the head rail; the compiler works out when each slat starts and how far the bar rises.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

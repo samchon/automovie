@@ -57,15 +57,11 @@ export function createVenetianBlindsArchetype(
   // The slats, from the lowest up, share the run between the two rails evenly.
   const slats = Array.from({ length: params.slatCount }, (_, slat) => slat);
   const run = sub(sub<Dimension>(drop, headHeight), bottomHeight);
-  const gaps = params.slatCount + 1;
-  const pitch = { operator: "/", left: run, right: gaps } as const;
+  const stackPitch = { dimension: "stackPitch" } as const;
   const barTop = add(
     sub<Dimension>({ dimension: "mountHeight" }, drop),
     bottomHeight,
   );
-  /** How much one gap closes until the slats lie on one another. */
-  const closing = sub<Dimension>(pitch, { dimension: "stackPitch" });
-  const lift = mul(gaps, closing);
 
   const box = (id: string, side: 1 | -1): Node<IAutoMovieModelConnection> => ({
     parent: {
@@ -195,8 +191,8 @@ export function createVenetianBlindsArchetype(
       {
         id: "lift",
         kind: "slider",
+        // The highest slat's stop below the head rail also stops the bar.
         at: { part: "bottom-bar", axes: "model", facing: upright },
-        travel: lift,
         carries: ["bottom-bar"],
         rides: null,
       },
@@ -237,17 +233,31 @@ export function createVenetianBlindsArchetype(
             },
             // The slat hangs still until the stack below reaches it.
             follows: {
-              type: "table",
-              id: "lift",
-              table: [
-                { leader: 0, follower: 0 },
-                { leader: mul(slat + 1, closing), follower: 0 },
-                {
-                  leader: lift,
-                  follower: mul(params.slatCount - slat, closing),
-                },
-              ],
+              type: "pickup",
+              ...(slat === 0
+                ? {
+                    id: "lift",
+                    point: { part: "bottom-bar", align: { y: "max" } },
+                  }
+                : {
+                    id: `slatLift${slat - 1}`,
+                    point: { part: `slat-${slat - 1}` },
+                  }),
+              against: { part: `slat-${slat}` },
+              gap: stackPitch,
             },
+            ...(slat === params.slatCount - 1
+              ? {
+                  travel: {
+                    point: { part: `slat-${slat}` },
+                    plane: {
+                      part: "head-rail",
+                      align: { y: "min" },
+                      offset: { y: mul<Dimension>(-1, stackPitch) },
+                    },
+                  },
+                }
+              : {}),
             carries: [],
             rides: null,
           },
