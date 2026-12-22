@@ -1,6 +1,6 @@
 # Archetypes
 
-Archetypes declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `motions`.
+`@automovie/archetypes` declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
 
 Start every model and environment change with [model and environment declarations](.agents/skills/construction/principle.md).
 

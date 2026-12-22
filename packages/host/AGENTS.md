@@ -1,6 +1,6 @@
 # Host
 
-`@automovie/host` is AutoMovie's Node operational boundary for productions. It runs production commands, publishes files atomically, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse. `automovie` installs the scaffold and launches commands. `@automovie/render` owns drawing and plans, and `@automovie/viewer` owns the interactive display. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/host` is AutoMovie's Node operational boundary for productions. It runs production commands, publishes files atomically, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse. `automovie` installs the scaffold and launches commands. `@automovie/render` owns drawing and plans, and `@automovie/viewer` owns the interactive display. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |

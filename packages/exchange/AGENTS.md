@@ -13,7 +13,7 @@ Name public decoders `AutoMovieIngest<Format>`. Bound sizes before allocation an
 
 ## Conversion
 
-Name the export namespace `AutoMovieExport`. Keep admission, preparation and writing separate. Keep independent readers and validators in tests. [Delivery guide](docs/export.md) · [Inputs](../../.agents/skills/development/convention.md#inputs)
+Name the export namespace `AutoMovieExport`. Keep admission, preparation and writing separate. Keep independent readers and validators in tests. Follow the [delivery guide](docs/export.md) and [input rules](../../.agents/skills/development/convention.md#inputs).
 
 ## Verify
 

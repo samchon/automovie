@@ -2,7 +2,7 @@
 
 `@automovie/film` owns what the audience sees and hears across the edit: rational frame clocks, edit layout, camera placement and optics, visibility and occlusion, attention and lighting, build-up, film pass plans and semantic masks, sound planning, synthesis, propagation, mastering and lip-sync, take admission and delivery plans. Staged action belongs to `@automovie/kinematics`. Drawing belongs to `@automovie/render`. Session state and lazy family registration belong to `@automovie/compiler`.
 
-Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human`, `@automovie/kinematics` and `@automovie/physics`.
+Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human`, `@automovie/kinematics` and `@automovie/physics`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |
