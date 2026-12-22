@@ -1,7 +1,13 @@
+import type { IOpenWay } from "./IOpenWay";
 import type { IRegionReach } from "./IRegionReach";
 import type { IRegionSide } from "./IRegionSide";
 import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { boundRegion } from "./boundRegion";
+
+/** Sine of the turn from one level direction to another, seen from above the plane x, z. */
+function cross(from: Readonly<{ x: number; z: number }>, to: Readonly<{ x: number; z: number }>): number {
+  return from.x * to.z - from.z * to.x;
+}
 
 /**
  * Trace the boundary of a convex level region by its farthest places.
@@ -14,9 +20,15 @@ import { boundRegion } from "./boundRegion";
  * Unlike there the stop is a distance at each side instead of an area, and a
  * direction without an end is an answer instead of a failure.
  *
+ * The rim of an opening is straight or curved. Along a curved one no side is
+ * finite, because each has farther places that lie beyond it by ever less. There
+ * the side leans in by the tolerance over one extent of the contacts, which makes
+ * its search end with a proof.
+ *
  * @param search The farthest place along a level unit direction.
  * @param extent Farthest contact from the mean of all, metres.
- * @param tolerance How far the region may pass a side, metres.
+ * @param tolerance How far the region may pass a side, metres. Along an opening
+ *   it is that far for each extent.
  */
 export function traceSupportRegion(
   search: (x: number, z: number) => IRegionReach,
@@ -24,8 +36,9 @@ export function traceSupportRegion(
   tolerance: number,
 ) {
   const near: number = SUPPORT_RESOLUTION * extent;
+  const lean: number = tolerance / extent;
   const places: IRegionReach[] = [];
-  const open: IRegionReach[] = [];
+  let open: IOpenWay[] = [];
   const searched: { readonly x: number; readonly z: number; readonly found: IRegionReach }[] = [];
 
   /** Search each direction once. */
@@ -37,15 +50,29 @@ export function traceSupportRegion(
     return found;
   }
 
-  /** Take in what a search found, unless it is known. */
-  function take(found: IRegionReach): boolean {
-    if (found.open) {
-      const known: boolean = open.some((way) =>
-        way.x * found.x + way.z * found.z > 0 &&
-        Math.abs(way.x * found.z - way.z * found.x) <= SUPPORT_RESOLUTION);
-      if (!known) open.push(found);
-      return !known;
+  /** Take in an open direction, and tell whether it says anything new. */
+  function widen({ x, z }: IRegionReach, way: IOpenWay | undefined): boolean {
+    const beside: boolean = way !== undefined && way.x * x + way.z * z > 0 &&
+      Math.abs(cross(way, { x, z })) <= lean;
+    const known: IOpenWay | undefined = open.find((other) =>
+      other.x * x + other.z * z > 0 && Math.abs(cross(other, { x, z })) <= SUPPORT_RESOLUTION);
+    if (known) {
+      if (known !== way || known.curved) return false;
+      open = open.map((other) => (other === known ? { ...known, curved: true } : other));
+      return true;
     }
+    open.push({ x, z, curved: beside || way?.curved === true });
+    // A direction between two others adds nothing to them.
+    for (const middle of [...open])
+      if (open.some((from) => cross(from, middle) > 0 && open.some((to) =>
+        cross(middle, to) > 0 && cross(from, to) > SUPPORT_RESOLUTION)))
+        open = open.filter((other) => other !== middle);
+    return true;
+  }
+
+  /** Take in what a search found, unless it is known. */
+  function take(found: IRegionReach, way?: IOpenWay): boolean {
+    if (found.open) return widen(found, way);
     const known: boolean = places.includes(found);
     if (!known) places.push(found);
     return !known;
@@ -55,19 +82,21 @@ export function traceSupportRegion(
   let sides: IRegionSide[] = [];
   for (let settled: boolean = false; !settled; ) {
     settled = true;
-    sides = boundRegion(places, open, near);
-    for (const { x, z, offset } of sides) {
+    sides = boundRegion(places, open, near, lean);
+    for (const { x, z, offset, way } of sides) {
       const found: IRegionReach = reach(x, z);
-      if ((found.open || x * found.x + z * found.z - offset > tolerance) && take(found))
+      if ((found.open || x * found.x + z * found.z - offset > tolerance) && take(found, way))
         settled = false;
     }
   }
+  // Where the two rims all but meet, a side may still have no end, and then it bounds nothing.
+  sides = sides.filter(({ x, z }) => !reach(x, z).open);
 
   // Two sides meet in a corner, and a side without an end touches the region at one place.
   const corners: IRegionReach[] = [];
   for (const [i, side] of sides.entries()) {
     const next: IRegionSide = sides[(i + 1) % sides.length]!;
-    const meets: boolean = side.x * next.z - side.z * next.x > SUPPORT_RESOLUTION;
+    const meets: boolean = cross(side, next) > SUPPORT_RESOLUTION;
     const x: number = meets ? side.x + next.x : side.x;
     const z: number = meets ? side.z + next.z : side.z;
     const corner: IRegionReach = places.reduce((most, place) =>
