@@ -138,6 +138,9 @@ export interface IAutoMovieCompilerMotionPhysics
    *
    * The full cloth comes first and the coarser levels follow by spacing. Refuse a spacing
    * that is no coarser than a garment's own or that loses one of its openings or holds.
+   *
+   * Certifying solves the full cloth and every level once. The database keeps the
+   * certificates, so a level that is not drawn costs no solve after that.
    */
   prepareGarmentLevels(
     props: IAutoMovieGarmentLevel.IProps,
