@@ -13,6 +13,7 @@ const CONTROLS = {
   seatHeight: 0.28,
   pedalPlane: 60,
   seatAft: 0.85,
+  hipAboveSeat: 0.0975,
 } as const;
 
 export const CAR_INPUTS = {

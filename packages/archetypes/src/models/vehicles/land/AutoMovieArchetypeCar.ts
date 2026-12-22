@@ -14,7 +14,6 @@ import { CAR_RECIPE_DOOR_SPAN } from "../../../internal/road-vehicle-geometry/CA
 import { CAR_RECIPE_FLOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FLOOR";
 import { CAR_RECIPE_FOOT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FOOT";
 import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HANDLE";
-import { CAR_RECIPE_HIP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HIP";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
 import { CAR_RECIPE_OCCUPANT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OCCUPANT";
 import { CAR_RECIPE_PILLAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_PILLAR_SGRP";
@@ -72,18 +71,12 @@ export namespace AutoMovieArchetypeCar {
   export const KINDS: readonly Kind[] = CAR_RECIPE_KINDS;
 
   /**
-   * The cabin floor (the heel's rest) above the ground of a sedan, a hatchback
-   * and a pickup, metres, a provisional value: 0.30 m, a typical floor, not
-   * read at a source. It fixes only the interior's height above the ground: the
-   * seat height (SAE J1100's H30), SAE J1516, L6 and H17 fix everything above
-   * it, and the doors' openings start at it. What is read bounds it: it lies
-   * above the rocker's lower edge (`ROCKER`, 176 mm) and so above the 128 to
-   * 146 mm ground clearance of the two Honda hatchbacks (Honda Jazz Hybrid and
-   * Civic Hybrid specifications), and below the belt line (`ROCKER` plus
-   * `BELT`, 921 mm). The source to read is J1100's H5 of a named sedan less its
-   * H30 (SAE 2021-36-0030; the Ergonomics 2012 vehicle ingress and egress
-   * study, https://doi.org/10.1080/00140139.2012.722694; UMTRI's ingress,
-   * egress and seating studies). A van's floor is its measured side step.
+   * The authored cabin floor of a sedan, hatchback and pickup, metres above the
+   * ground.
+   *
+   * It carries the heel's rest, the interior above it and the foot of the door
+   * openings, between the rocker's lower edge and the belt line. A van's floor
+   * is its `sideStep` instead.
    */
   export const FLOOR: number = CAR_RECIPE_FLOOR;
 
@@ -165,25 +158,14 @@ export namespace AutoMovieArchetypeCar {
   export const REAR_SGRP: number = CAR_RECIPE_REAR_SGRP;
 
   /**
-   * The seating reference point above the cushion's surface, metres, a
-   * provisional value: 97.5 mm, recalled as the height of the H-point machine's
-   * (HPM-II's) H-point above its seat pan and not read at a source. The public
-   * sample of ISO 20176:2020 ends before its Annex A (the machine's
-   * description) and Annex B (its specification and tolerances), which are the
-   * source to read, as is SAE J4002. The rear seat's cushion lies at the front
-   * seats' height, also a provisional value: the source to read is SAE J1100's
-   * H5 or H30 of a named sedan's second row.
-   */
-  export const HIP: number = CAR_RECIPE_HIP;
-
-  /**
-   * The outside door handles' place, metres, a provisional value read by the
-   * act that opens a door: each handle's middle `drop` below the belt line and
-   * `aft` ahead of the door's rear edge, `length` long. The source to read is a
-   * side NCAP report that locates the handle against the striker, or a maker's
-   * body dimensions.
+   * The outside door handles' authored place and length, metres.
+   *
+   * Each handle's middle lies `drop` below the belt line and `aft` ahead of the
+   * door's rear edge. The edge grips of the bonnet, lids and gates share the
+   * `length`.
    */
   export const HANDLE: Readonly<IHandle> = CAR_RECIPE_HANDLE;
+
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
@@ -326,7 +308,8 @@ export namespace AutoMovieArchetypeCar {
    * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
    * - `wheelDiameter`: a road wheel with its tyre.
    * - `seatHeight`: the seating reference point above the heel's rest, SAE
-   *   J1100's H30.
+   *   J1100's H30; `hipAboveSeat`: the same point above the cushion, which
+   *   places the cushion of every row.
    * - `steeringDiameter`: the steering wheel's rim.
    * - `steeringAngle`: the steering wheel's plane from upright, degrees.
    * - `steeringRatio`: steering wheel turn over road wheel turn, a ratio.

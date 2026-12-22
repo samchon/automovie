@@ -13,6 +13,7 @@ export const CAR_RECIPE_UNITS: Readonly<
   wheelDiameter: "m",
   seatHeight: "m",
   seatAft: "m",
+  hipAboveSeat: "m",
   pedalPlane: "degrees",
   steeringDiameter: "m",
   steeringAngle: "degrees",

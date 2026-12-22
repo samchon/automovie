@@ -11,7 +11,6 @@ import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_DOOR_AXLE } from "./CAR_RECIPE_DOOR_AXLE";
 import { CAR_RECIPE_DOOR_LEAD } from "./CAR_RECIPE_DOOR_LEAD";
 import { CAR_RECIPE_FLOOR } from "./CAR_RECIPE_FLOOR";
-import { CAR_RECIPE_HIP } from "./CAR_RECIPE_HIP";
 import { CAR_RECIPE_OCCUPANT } from "./CAR_RECIPE_OCCUPANT";
 import { CAR_RECIPE_PILLAR_SGRP } from "./CAR_RECIPE_PILLAR_SGRP";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
@@ -109,7 +108,7 @@ export function layoutCar(
     belt,
     top: d.height,
     driver: side * CAR_RECIPE_OCCUPANT,
-    cushion: { operator: "-", left: { operator: "+", left: floor, right: d.seatHeight }, right: CAR_RECIPE_HIP },
+    cushion: { operator: "-", left: { operator: "+", left: floor, right: d.seatHeight }, right: d.hipAboveSeat },
     pedal: d.pedalPlane,
     at: {
       rear,

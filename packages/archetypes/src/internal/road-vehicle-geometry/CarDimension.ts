@@ -27,6 +27,8 @@
  * - Front overhang runs from the bumper to the centre of the front axle.
  * - The pedal plane rises forward from the floor in degrees. Seat aft measures
  *   how far the seating reference point lies behind the ball of the foot.
+ * - `hipAboveSeat`: the occupant's seating reference point above the cushion,
+ *   less than `seatHeight`; it places the cushion of every row.
  * - `mass`: kerb mass, kilograms.
  */
 export type CarDimension =
@@ -37,6 +39,7 @@ export type CarDimension =
   | "wheelDiameter"
   | "seatHeight"
   | "seatAft"
+  | "hipAboveSeat"
   | "pedalPlane"
   | "steeringDiameter"
   | "steeringAngle"
