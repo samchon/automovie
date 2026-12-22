@@ -808,6 +808,12 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The instant the body arrives in it. */
     time: Instant;
+
+    /**
+     * `static` keeps the centre of mass over the supports while the body goes
+     * down to this posture. `free` lets it fall there. `static` when absent.
+     */
+    balance?: "static" | "free";
   }
 
   /**

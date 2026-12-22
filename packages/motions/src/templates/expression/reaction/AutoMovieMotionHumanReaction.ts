@@ -77,7 +77,11 @@ export namespace AutoMovieMotionHumanReaction {
       names: { seated: "stroke", down: "relax" },
     }, AutoMovieMotionHumanBase.lieDown({
       start: "start",
-      route: [{ posture: "sit", time: "seated" }, { posture: "supine", time: "down" }],
+      // A knocked-down body falls onto its seat instead of lowering there.
+      route: [
+        { posture: "sit", time: "seated", balance: "free" },
+        { posture: "supine", time: "down" },
+      ],
     }), { decisive: "seated" });
   }
 
