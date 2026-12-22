@@ -28,6 +28,29 @@ test("space stitches between mandatory corners without overlaying another grid",
   }
 });
 
+test("corners of the two sides a hundredth of the seam apart are one stitch, each at its own place", (): void => {
+  const stitch = (corner: number): [number, number][] => {
+    const a: ICutRun = side("a", 0.0605);
+    const b: ICutRun = side("b", corner);
+    const seam = cutStitch({
+      id: "join",
+      a: [{ panel: "a", edge: "side", from: 0, to: 1 }],
+      b: [{ panel: "b", edge: "side", from: 1, to: 0 }],
+    }, new Map([["a", new Map([["side", a]])], ["b", new Map([["side", b]])]]));
+    const places = (run: ICutRun): Map<{ index: number }, number> => new Map([...run.stations].map(([t, vertex]) => [vertex, t]));
+    const [own, other] = [places(a), places(b)];
+    return seam.a.map((vertex, i) => [own.get(vertex)! * 0.09, (1 - other.get(seam.b[i]!)!) * 0.09]);
+  };
+  const near = (found: [number, number][], expected: [number, number][]): void => {
+    assert.equal(found.length, expected.length, JSON.stringify(found));
+    for (const [i, pair] of found.entries())
+      for (const [k, value] of pair.entries()) assert.ok(Math.abs(value - expected[i]![k]!) < 1e-12, JSON.stringify(found));
+  };
+  // The corner of the reversed side lies 0.4 mm, then 1.5 mm before the other.
+  near(stitch(0.0299), [[0, 0], [0.0605, 0.0601], [0.09, 0.09]]);
+  near(stitch(0.031), [[0, 0], [0.059, 0.059], [0.0605, 0.0605], [0.09, 0.09]]);
+});
+
 function side(id: string, corner: number): ICutRun {
   const edge: IAutoMovieGarmentEdge = {
     id: "side", allowance: 0,

@@ -4,11 +4,11 @@ import type { ICutStitch } from "./ICutStitch";
 /**
  * Match two sewn sides station by station, and restart at every notch.
  *
- * GarmentCode d44962997902 pygarment/garmentcode/connector.py:7-119. Match the
- * union of the relative subdivisions. Any difference in length is spread evenly
- * between two notches.
+ * The sides share the union of their relative subdivisions. Any difference in
+ * length is spread evenly between two notches.
  *
  * @param mark Whether `b` receives each notch of `a` at the same distance.
+ * @reference GarmentCode d44962997902 (MIT), `pygarment/garmentcode/connector.py` 7-119.
  */
 export function cutPairs(
   id: string,
@@ -37,36 +37,49 @@ export function cutPairs(
     const da: number = right.a - left.a;
     const db: number = right.b - left.b;
     if (da <= 0 || db <= 0) throw new RangeError(`Notches out of order on ${id}`);
-    const stops: number[] = [0, 1];
-    for (const t of a.breaks) if (t > left.a && t < right.a) stops.push((t - left.a) / da);
-    for (const t of b.breaks) if (t > left.b && t < right.b) stops.push((t - left.b) / db);
+    const length: number = Math.max(da, db);
+    const [own, others] = [shares(a.breaks, left.a, da, length), shares(b.breaks, left.b, db, length)];
+    // As `_match_to_fractions` of the source: corners of the two sides that lie this near
+    // each other are one, since two stations there would hold a sliver of cloth.
+    const tolerance: number = Math.min(1e-2, leastStep(own) / 2, leastStep(others) / 2);
+    const stops: [a: number, b: number][] = own.map((t) =>
+      [t, others.find((other) => Math.abs(other - t) < tolerance) ?? t]);
+    for (const t of others) if (!stops.some((stop) => stop[1] === t)) stops.push([t, t]);
     // Subdivide each interval between compulsory corners independently. A
     // separate grid across the whole seam can land arbitrarily near a corner.
-    const length: number = Math.max(da, db);
-    stops.sort((x: number, y: number): number => x - y);
-    let last: number = 0;
+    stops.sort((x, y): number => x[0] - y[0]);
     if (i === 1) {
       result.a.push(station(a, left.a));
       result.b.push(station(b, left.b));
       result.notches.push(left.id);
     }
-    for (const t of stops) {
-      if ((t - last) * length <= 2e-12 || (t < 1 && (1 - t) * length <= 2e-12)) continue;
-      const steps: number = spacing ? Math.ceil((t - last) * length / spacing) : 1;
+    for (let k: number = 1; k < stops.length; ++k) {
+      const [from, to] = [stops[k - 1]!, stops[k]!];
+      const reach: number = Math.max((to[0] - from[0]) * da, (to[1] - from[1]) * db);
+      const steps: number = spacing ? Math.ceil(reach / spacing) : 1;
       if (steps >= 0xffffffff) throw new RangeError("Too many seam stations");
-      for (let j: number = 1; j < steps; ++j) {
-        const at: number = last + (t - last) * (j / steps);
-        result.a.push(station(a, left.a + at * da));
-        result.b.push(station(b, left.b + at * db));
-        result.notches.push(null);
+      for (let j: number = 1; j <= steps; ++j) {
+        const [s, t] = j === steps ? to : [0, 1].map((side) => from[side]! + (to[side]! - from[side]!) * (j / steps));
+        result.a.push(station(a, left.a + s! * da));
+        result.b.push(station(b, left.b + t! * db));
+        result.notches.push(j === steps && k === stops.length - 1 ? right.id : null);
       }
-      result.a.push(station(a, left.a + t * da));
-      result.b.push(station(b, left.b + t * db));
-      result.notches.push(t === 1 ? right.id : null);
-      last = t;
     }
   }
   return result;
+
+  /** Shares of a stretch at which one side has a corner, both ends included. */
+  function shares(breaks: readonly number[], start: number, stretch: number, length: number): number[] {
+    const found: number[] = [0];
+    for (const t of breaks.map((at) => (at - start) / stretch).sort((x, y) => x - y))
+      if ((t - found.at(-1)!) * length > 2e-12 && (1 - t) * length > 2e-12) found.push(t);
+    found.push(1);
+    return found;
+  }
+
+  function leastStep(row: readonly number[]): number {
+    return row.reduce((least, t, k) => k ? Math.min(least, t - row[k - 1]!) : least, Infinity);
+  }
 
   function station(side: ICutSide, distance: number, notch?: string): { index: number } {
     for (const part of side.spans) {
