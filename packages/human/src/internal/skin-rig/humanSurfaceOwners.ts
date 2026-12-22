@@ -4,11 +4,12 @@
  * A part with a reflection is the left one of its pair. Toes are numbered from
  * the big toe. The nail of a digit takes the digit's name with `.nail`. A cut
  * leaves its own surface: the eye pocket, the nasal passage and the mouth. The
- * slit between the lips and the cavity behind it are one mouth. The arch of an
- * ear's rim belongs to the ear, and the scalp drawn above the ear to the head.
+ * slit between the lips and the cavity behind it are one mouth. Every other part
+ * has its own chart, so it has its own owner: the arch of an ear's rim beside
+ * the ear, and the scalp drawn above the ear beside the head.
  *
  * @param parts Part names of the surface. A reflected part ends in `.right`.
- * @returns The owner of each part. Parts of one owner repeat its name.
+ * @returns The owner of each part. Only the mouth's repeats.
  */
 export function humanSurfaceOwners(parts: readonly string[]): string[] {
   const all: ReadonlySet<string> = new Set(parts);
@@ -19,7 +20,7 @@ export function humanSurfaceOwners(parts: readonly string[]): string[] {
     const name: string | undefined = NAMES[nail ? base.slice(0, -"Nail".length) : base];
     if (!name) throw new RangeError(`Unknown part of the skin: ${part}`);
     const paired: boolean = right || all.has(`${part}.right`);
-    if (paired !== (name.includes("*") || base === "globe" || base === "earScalp"))
+    if (paired !== (name.includes("*") || base === "globe"))
       throw new RangeError(`A part of the skin has the wrong number of sides: ${part}`);
     if (base === "globe") return right ? "eye.pocket" : "eye.pocket.mirror";
     return name.replace("*", right ? "right" : "left") + (nail ? ".nail" : "");
@@ -29,7 +30,7 @@ export function humanSurfaceOwners(parts: readonly string[]): string[] {
 /** Owner of each part. The side of a paired part stands at the asterisk. */
 const NAMES: Readonly<Record<string, string>> = {
   trunk: "trunk", head: "head.mass", lips: "lips", lids: "eyelid.*",
-  ear: "auricle.*", earTop: "auricle.*", earScalp: "head.mass",
+  ear: "auricle.*", earTop: "auricle.*.rim", earScalp: "head.scalp.*",
   globe: "eye.pocket", nostril: "nose.nostril.*", lipSlit: "mouth.sac", "mouth.sac": "mouth.sac",
   arm: "arm.*", thumb: "finger.*.thumb", index: "finger.*.index", middle: "finger.*.middle",
   ring: "finger.*.ring", pinky: "finger.*.pinky",

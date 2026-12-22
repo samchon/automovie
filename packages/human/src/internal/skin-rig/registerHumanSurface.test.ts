@@ -2,6 +2,8 @@ import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
+import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
@@ -17,7 +19,10 @@ test("every part takes one owner per side and an unknown or one-sided part is re
   assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.sac", "mouth.sac"]);
   assert.deepEqual(
     humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right", "earScalp", "earScalp.right"]),
-    ["head.mass", "auricle.left", "auricle.right", "auricle.left", "auricle.right", "head.mass", "head.mass"],
+    [
+      "head.mass", "auricle.left", "auricle.right", "auricle.left.rim", "auricle.right.rim",
+      "head.scalp.left", "head.scalp.right",
+    ],
   );
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
   assert.throws(() => humanSurfaceOwners(["earScalp"]), /earScalp/u);
@@ -37,8 +42,17 @@ test("every part of a whole body has an owner", (): void => {
     "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
-  // The mouth's two parts, the two of each ear and the scalp of both sides join an owner.
-  assert.equal(new Set(owners).size, parts.length - 1 - 2 - 2);
+  // A chart is read by its owner's name. Only the mouth's two parts share one.
+  assert.equal(new Set(owners).size, parts.length - 1);
+  // The hair and the skin read the whole head and both whole ears.
+  assert.deepEqual(
+    [...resolveHumanHeadCharts(owners)].map((i) => parts[i]).sort(),
+    ["earScalp", "earScalp.right", "head", "trunk"],
+  );
+  assert.deepEqual(
+    parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
+    ["ear", "ear.right", "earTop", "earTop.right"],
+  );
 });
 
 test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {

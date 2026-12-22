@@ -38,7 +38,7 @@ export function registerHumanSurface(input: {
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
-  // The rig finds an owner by its name, so the parts of one owner share its number.
+  // The rig finds an owner by its name, so the mouth's two parts share one number.
   const names: string[] = humanSurfaceOwners(surface.parts);
   const owners: string[] = [...new Set(names)];
   const numbers: number[] = names.map((name) => owners.indexOf(name));
