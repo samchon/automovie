@@ -21,7 +21,7 @@ If no installed action fits, [write an action](custom-actions.md).
 
 <!-- @reference Installed motion composition and performance declarations. -->
 
-Declare each performer's chain in play order. Give an action an anchor when another action or a reader refers to it. Supply the composition, film seed and every performer and prop to the installed [compiler](../development/sdk.md#compiler).
+Start from the nearest [worked beat](examples.md). Declare each performer's chain in play order. Give an action an anchor when another action or a reader refers to it. Supply the composition, film seed and every performer and prop to the installed [compiler](../development/sdk.md#compiler).
 
 Use `over` for a gesture the underlying action leaves free. To time a reaction to a carton leaving the counter, sync it to the pickup's `liftOff` event, which opens the lift. The grip closes earlier, at `gripClosed`.
 
