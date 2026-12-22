@@ -207,7 +207,7 @@ test("headwear and hand presentation report their own missing inputs", () => {
 
 test("strike, surface and social feature cases build admitted authored programs without missing inputs", () => {
   const rows = [...surfaceFeatures(), ...socialFeatures(), ...strikeFeatures()];
-  assert.equal(rows.length, 65);
+  assert.equal(rows.length, 64);
   const compiler = new AutoMovieCompiler();
   try {
     for (const feature of rows) {

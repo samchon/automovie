@@ -231,7 +231,7 @@ function strokes() {
       digits: true,
     },
   ];
-  return { rows, point, hoe, bandage, sew };
+  return { rows, point, leftFrame, hoe, bandage, sew };
 }
 
 function cue(action: IAutoMoviePerformanceReader.IAction, name: string, seconds: number): void {
@@ -242,14 +242,13 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string, seconds:
 
 function refused(result: ReturnType<typeof prepare>, kind: string, axis: string): void {
   assert.equal(result.success, false);
-  assert.equal(result.value, null);
   assert.ok(result.errors.some((error) => error.kind === kind && error.path.includes(axis)),
     JSON.stringify(result.errors));
 }
 
 for (const name of ["paint", "hoe", "bandage", "sew", "knit"]) {
   test(`${name} keeps the working grip and reaches the authored tip marks`, () => {
-    const { rows, point } = strokes();
+    const { rows, point, leftFrame } = strokes();
     const row = rows.find((candidate) => candidate.name === name)!;
     const play = row.prepare();
     const reader = success(prepare(play, name === "knit"));
@@ -288,7 +287,11 @@ for (const name of ["paint", "hoe", "bandage", "sew", "knit"]) {
     const entry = wrist(0);
     const local = Rigid.prepareLocalPoint({ position: entry.translation, rotation: entry.rotation })(point);
     function checkTip(seconds: number, offset: IAutoMovieVector3): void {
-      const target = { x: point.x + offset.x, y: point.y + offset.y, z: point.z + offset.z };
+      const mark = { x: point.x + offset.x, y: point.y + offset.y, z: point.z + offset.z };
+      // A knitted loop lies on the resting needle and goes wherever that needle is held.
+      const target = name === "knit"
+        ? Rigid.preparePoint(world(reader, "resting", seconds))(Rigid.prepareLocalPoint(leftFrame)(mark))
+        : mark;
       const hand = wrist(seconds);
       const tip = Rigid.preparePoint(world(reader, "tool", seconds))(TIP);
       const heldTip = Rigid.preparePoint({ position: hand.translation, rotation: hand.rotation })(local);
@@ -314,10 +317,12 @@ for (const name of ["paint", "hoe", "bandage", "sew", "knit"]) {
     if (name === "sew" || name === "knit") {
       // The needle's carry requirement precedes the tool trace.
       assert.equal(result.success, false);
-      assert.equal(result.value, null);
       assert.ok(result.errors.some((error) =>
         error.kind === "reference" && error.value === "tool" && error.producer === "motion.custody"));
     } else refused(result, "reference", "effector.prop");
+    // A refusal still returns what holds without the refused act, so the tool must be in no hand there.
+    assert.ok(!result.value?.custody.some(({ prop }) => prop === "tool"));
+    assert.ok(!result.value?.contacts.some(({ support }) => support.kind === "prop" && support.subject === "tool"));
   });
 }
 

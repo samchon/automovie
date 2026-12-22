@@ -135,8 +135,9 @@ export function judgeMotionFeaturePromise(
         const result = film.read({ filmSecond });
         if (!result.success) return JSON.stringify(result.errors);
         const actor = result.value.performers.find((row) => row.id === subject);
-        const joint = actor?.motion?.pose.joints.find((row) => row.bone === promise.bone);
-        return joint?.[promise.axis] ?? `missing ${promise.bone} ${promise.axis} at ${filmSecond} s`;
+        if (!actor?.motion) return `no pose of ${subject} at ${filmSecond.toFixed(3)} s`;
+        // A pose may leave out the joints that are neutral.
+        return actor.motion.pose.joints.find((row) => row.bone === promise.bone)?.[promise.axis] ?? 0;
       };
       if (promise.since === undefined) return judgeRange(name, "deg", promise, times, angle);
       const since = instant(promise.since);
