@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -12,16 +10,11 @@ import { scaled } from "../authored-measures/scaled";
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
+import { declareStackedCards } from "./declareStackedCards";
 
 type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-/** A card's cut corners and its back's white margin, as shares of its width. */
-const CORNER: number = 0.05;
-const MARGIN: number = 0.05;
 
 /**
  * A deck lying flat, card on card, its long edges along `+Z` and its backs up.
@@ -44,62 +37,7 @@ export function createCardDeck(
   const mass = { dimension: "mass" } as const;
   const lower: number = Math.floor(cards / 2);
   const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
-
-  /** The card's outline, inset from every edge by a share of its width. */
-  const outline = (inset: number): readonly Corner[] => {
-    const halfWidth = scaled(0.5 - inset, cardWidth);
-    const halfLength = difference(
-      scaled(0.5, cardLength),
-      scaled(inset, cardWidth),
-    );
-    const across = scaled(0.5 - inset - CORNER, cardWidth);
-    const along = difference(halfLength, scaled(CORNER, cardWidth));
-    return [
-      { x: scaled(-1, across), y: scaled(-1, halfLength) },
-      { x: across, y: scaled(-1, halfLength) },
-      { x: halfWidth, y: scaled(-1, along) },
-      { x: halfWidth, y: along },
-      { x: across, y: halfLength },
-      { x: scaled(-1, across), y: halfLength },
-      { x: scaled(-1, halfWidth), y: along },
-      { x: scaled(-1, halfWidth), y: scaled(-1, along) },
-    ];
-  };
-  const parts: readonly Node<IAutoMovieModelElement>[] = order.flatMap(
-    (i): Node<IAutoMovieModelElement>[] => [
-      {
-        id: `card${i}`,
-        shape: { type: "extrusion", outer: outline(0), depth: card },
-        color: "#f3efe4",
-      },
-      {
-        id: `back${i}`,
-        shape: { type: "sheet", outline: outline(MARGIN) },
-        color: "#7a1f2b",
-      },
-    ],
-  );
-  const connections: readonly Node<IAutoMovieModelConnection>[] = order.flatMap(
-    (i): Node<IAutoMovieModelConnection>[] => [
-      {
-        parent: {
-          part: null,
-          offset: { y: scaled(i, card) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        // Laid flat, its own +Z points down.
-        child: { part: `card${i}`, align: { z: "max" } },
-      },
-      {
-        parent: {
-          part: null,
-          offset: { y: scaled(i + 1, card) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: -1, y: 0, z: 0 } },
-        },
-        child: { part: `back${i}` },
-      },
-    ],
-  );
+  const { parts, connections } = declareStackedCards(cards);
   const fan = order.slice(1).map(
     (i): Node<IAutoMovieModelJoint<Affordance>> => ({
       id: i === cards - 1 ? "fanPivot" : `card${i}`,

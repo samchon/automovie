@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Cards are declared one by one, so a deck can be cut on a slider and fanned by hinges that each follow the top card by their share. The matchbox slides its filled tray out of the sleeve, a match is a stick with a head, and the chess clock presses two buttons.
+Cards are declared one by one, so a deck can be cut on a slider and fanned by hinges that each follow the top card by their share. A player's hand opens the same way to both sides of its middle and keeps every card it has. The matchbox slides its filled tray out of the sleeve, a match is a stick with a head, and the chess clock presses two buttons.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

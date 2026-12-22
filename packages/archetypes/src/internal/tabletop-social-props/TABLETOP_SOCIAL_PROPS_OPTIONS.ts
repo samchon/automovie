@@ -25,6 +25,16 @@ export const TABLETOP_SOCIAL_PROPS_OPTIONS: Readonly<
       mass: "The deck weighs something.",
     }),
   },
+  cardHand: {
+    limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
+      cardWidth: "The hand spans a card's width.",
+      cardLength: "A card has a long edge.",
+      cardThickness: "A card is a stiff sheet.",
+      fanInset: "The fingers hold the cards inside their short edge.",
+      fanAngle: "The cards spread into a fan.",
+      mass: "The cards weigh something.",
+    }),
+  },
   matchbox: {
     limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
       width: "The fingers pinch the box across its width.",

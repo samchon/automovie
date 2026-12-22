@@ -52,6 +52,15 @@ const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
 describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
   test("builds each prop from its reference layout", (): void => {
     assert.ok(compiles(deck()));
+    assert.ok(
+      compiles(
+        AutoMovieArchetypeTabletopSocialProps.create({
+          location: { file: FILE, line: 56, column: 9 },
+          kind: "cardHand",
+          ...AutoMovieArchetypeTabletopSocialProps.REFERENCE.cardHand,
+        }),
+      ),
+    );
     assert.ok(compiles(box()));
     assert.ok(compiles(match()));
     assert.ok(compiles(clock()));

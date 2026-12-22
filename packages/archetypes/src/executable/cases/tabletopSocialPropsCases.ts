@@ -8,7 +8,7 @@ import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
-const { cardDeck, matchbox, matchStick, chessClock } =
+const { cardDeck, cardHand, matchbox, matchStick, chessClock } =
   AutoMovieArchetypeTabletopSocialProps.REFERENCE;
 const FILE = "src/executable/cases/tabletopSocialPropsCases.ts";
 const TOP = cardDeck.cards - 1;
@@ -90,6 +90,36 @@ export const tabletopSocialPropsCases: Readonly<
         equals: {
           read: { type: "dimension", id: "cardThickness" },
           times: 0.5 * cardDeck.cards,
+        },
+      },
+    ],
+  },
+  "tabletop-social-props-card-hand-fanned": {
+    create: () =>
+      AutoMovieArchetypeTabletopSocialProps.create({
+        location: { file: FILE, line: 99, column: 7 },
+        kind: "cardHand",
+        ...cardHand,
+      }),
+    state: { fan: cardHand.fanAngle / 2 },
+    promises: [
+      travelPromise("fan"),
+      {
+        name: "the outer cards open evenly to both sides of the holding fingers",
+        read: {
+          type: "distance",
+          from: { site: "pinch" },
+          to: { parts: ["card0"] },
+          along: "x",
+        },
+        equals: {
+          read: {
+            type: "distance",
+            from: { site: "pinch" },
+            to: { parts: [`card${cardHand.cards - 1}`] },
+            along: "x",
+          },
+          times: -1,
         },
       },
     ],

@@ -6,6 +6,10 @@ export const TABLETOP_SOCIAL_PROPS_REFERENCE: Readonly<{
     Record<AutoMovieArchetypeTabletopSocialProps.CardDeckDimension, number>
   > &
     Readonly<{ cards: number }>;
+  cardHand: Readonly<
+    Record<AutoMovieArchetypeTabletopSocialProps.CardHandDimension, number>
+  > &
+    Readonly<{ cards: number }>;
   matchbox: Readonly<
     Record<AutoMovieArchetypeTabletopSocialProps.MatchboxDimension, number>
   > &
@@ -26,6 +30,15 @@ export const TABLETOP_SOCIAL_PROPS_REFERENCE: Readonly<{
     fanInset: 0.008,
     fanAngle: 110,
     mass: 0.095,
+  },
+  cardHand: {
+    cards: 5,
+    cardWidth: 0.063,
+    cardLength: 0.088,
+    cardThickness: 0.0003,
+    fanInset: 0.012,
+    fanAngle: 60,
+    mass: 0.009,
   },
   matchbox: {
     matches: 9,
