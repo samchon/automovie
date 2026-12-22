@@ -30,7 +30,7 @@ import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
-import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacements";
+import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 

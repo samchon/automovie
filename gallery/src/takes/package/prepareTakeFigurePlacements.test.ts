@@ -5,10 +5,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  prepareTakeFigurePlacementViews,
-  prepareTakeFigurePlacements,
-} from "./prepareTakeFigurePlacements";
+import { prepareTakeFigurePlacements } from "./prepareTakeFigurePlacements";
+import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 
 type ActorSample = Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">;
 
