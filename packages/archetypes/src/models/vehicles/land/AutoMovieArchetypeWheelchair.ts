@@ -88,8 +88,22 @@ export namespace AutoMovieArchetypeWheelchair {
    *   travel rolling it forward.
    * - `leftRim`, `rightRim`: a self-propelled chair's handrims, riding their
    *   wheels; a transport chair has none.
+   * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever's
+   *   throw, and `leftWheelLockGrip`, `rightWheelLockGrip`, its top.
+   * - `footplateHingeLeft`, `footplateHingeRight`, with `swingAwayFootplates`:
+   *   each footplate and its hanger swinging out to clear a transfer.
+   * - `leftArmRelease`, `rightArmRelease`, with `removableArmrests`: each
+   *   armrest lifting off.
    */
   export type Affordance =
+    | "leftWheelLock"
+    | "rightWheelLock"
+    | "leftWheelLockGrip"
+    | "rightWheelLockGrip"
+    | "footplateHingeLeft"
+    | "footplateHingeRight"
+    | "leftArmRelease"
+    | "rightArmRelease"
     | "seat"
     | "leftHandle"
     | "rightHandle"
@@ -248,5 +262,14 @@ export namespace AutoMovieArchetypeWheelchair {
     readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
+
+    /** Adds a wheel-lock lever ahead of each rear wheel. Absent: none. */
+    wheelLocks?: boolean;
+
+    /** Lets each footplate and its hanger swing out. Absent: they are fixed. */
+    swingAwayFootplates?: boolean;
+
+    /** Lets each armrest lift off. Absent: they are fixed. */
+    removableArmrests?: boolean;
   }
 }

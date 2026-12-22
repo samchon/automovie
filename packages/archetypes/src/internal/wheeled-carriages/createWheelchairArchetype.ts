@@ -237,6 +237,34 @@ export function createWheelchairArchetype(
       },
     ],
   );
+  // A wheel lock stands ahead of each rear wheel on a bracket off the frame.
+  const lockY = { operator: "*", left: 0.75, right: wheelDiameter } as const;
+  const lockTop: Bind<number> = { operator: "+", left: lockY, right: 0.1 };
+  const locks = params.wheelLocks === true ? sides : [];
+  bars.push(
+    ...locks.flatMap(({ side, sign, x }): Bind<IBarRow>[] => [
+      {
+        id: `lock-bracket-${side}`,
+        radius: 0.008,
+        from: { part: null, offset: { x, y: lockY } },
+        to: { part: null, offset: { x: across(sign, 0.045), y: lockY, z: wheel } },
+        color: FRAME,
+      },
+      {
+        id: `lock-lever-${side}`,
+        radius: 0.012,
+        from: {
+          part: null,
+          offset: { x: across(sign, 0.045), y: lockY, z: wheel },
+        },
+        to: {
+          part: null,
+          offset: { x: across(sign, 0.045), y: lockTop, z: wheel },
+        },
+        color: TYRE,
+      },
+    ]),
+  );
   const { parts, connections } = declareBoxes<Dimension>(boxes);
   return {
     type: "model",
@@ -267,6 +295,70 @@ export function createWheelchairArchetype(
         side,
         sign,
       }): Bind<IAutoMovieModelJoint<AutoMovieArchetypeWheelchair.Affordance>>[] => [
+        ...(params.wheelLocks === true
+          ? [
+              {
+                id: `${side}WheelLock` as const,
+                kind: "hinge" as const,
+                at: {
+                  part: `lock-lever-${side}`,
+                  align: { y: "min" as const },
+                  axes: "model" as const,
+                  facing: {
+                    out: { x: 1, y: 0, z: 0 },
+                    along: { x: 0, y: 1, z: 0 },
+                  },
+                },
+                travel: 30,
+                carries: [`lock-lever-${side}`],
+                rides: null,
+              },
+            ]
+          : []),
+        // Each footplate and its hanger swing out about the hanger's top.
+        ...(params.swingAwayFootplates === true
+          ? [
+              {
+                id: `footplateHinge${side === "left" ? "Left" : "Right"}` as const,
+                kind: "hinge" as const,
+                at: {
+                  part: null,
+                  offset: {
+                    x: { operator: "*" as const, left: sign, right: halfSeat },
+                    y: seatHeight,
+                    z: seatDepth,
+                  },
+                  facing: {
+                    out: { x: 0, y: sign, z: 0 },
+                    along: { x: 0, y: 0, z: 1 },
+                  },
+                },
+                travel: 90,
+                carries: [`hanger-${side}`, `footplate-${side}`],
+                rides: null,
+              },
+            ]
+          : []),
+        // A removable armrest lifts straight up off its mounts.
+        ...(params.removableArmrests === true
+          ? [
+              {
+                id: `${side}ArmRelease` as const,
+                kind: "slider" as const,
+                at: {
+                  part: `arm-${side}`,
+                  axes: "model" as const,
+                  facing: {
+                    out: { x: sign, y: 0, z: 0 },
+                    along: { x: 0, y: 1, z: 0 },
+                  },
+                },
+                travel: 0.15,
+                carries: [`arm-${side}`],
+                rides: null,
+              },
+            ]
+          : []),
         {
           id: `${side}Footplate`,
           kind: "pedal",
@@ -343,6 +435,16 @@ export function createWheelchairArchetype(
         },
         grip: "power" as const,
         length: seatDepth,
+      })),
+      ...locks.map(({ side }) => ({
+        id: `${side}WheelLockGrip` as const,
+        kind: "handle" as const,
+        symmetry: "round" as const,
+        at: { part: `lock-lever-${side}`, align: { y: "max" as const } },
+        rides: `${side}WheelLock` as const,
+        grip: "power" as const,
+        aperture: 0.024,
+        length: 0.05,
       })),
     ],
     physics: {
