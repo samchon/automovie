@@ -91,7 +91,12 @@ export namespace AutoMovieMotionHumanConversation {
     /** Seconds it lasts between taking up and letting go. */
     readonly duration: number;
 
-    /** The line spoken, from the moment the attitude is taken up. */
+    /**
+     * The line spoken, from the moment the attitude is taken up. A nod or an
+     * answer on one of its words is another action that starts on a speech cue.
+     * A face that writes the mouth, jaw or tongue under the line needs the
+     * performer's facial mix policy.
+     */
     readonly speech?: IAutoMovieMotionSpeechLine;
   }
 

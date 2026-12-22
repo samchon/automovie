@@ -1,6 +1,23 @@
 import { AutoMovieMotionHumanExpression as Expression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
-import { actingCase, actingRests, actingShows } from "./actingCase";
+import { ACTING_LINE, actingCase, actingEvent, actingRests, actingShows } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/** The phrase without its face, so a line may take the mouth. */
+function unfaced<T extends Expression.IVoiceFace>(phrase: T): Omit<T, "face"> {
+  const { face, ...rest } = phrase;
+  return rest;
+}
+
+/** The mouth opens on the line while the sound lasts. */
+function voiced(from: string, to: string): IMotionFeaturePromise {
+  return {
+    type: "show",
+    channel: "jawOpen",
+    minimum: 0.05,
+    during: { type: "between", from: actingEvent(from), to: actingEvent(to) },
+  };
+}
 
 /**
  * Laughing, crying, voicing and the reflexes of breath each carry their face at
@@ -26,6 +43,17 @@ export function distressFeatures(): readonly IMotionFeatureCase[] {
         actingShows("jawOpen", "voice", 0.5),
         actingRests("jawOpen", "end"),
       ])),
+    // Their mouth faces would need a mix policy no case states, so the voiced
+    // line stands alone on the mouth.
+    actingCase("distress-laugh-speaking", Expression.laugh({ ...unfaced(LAUGHS.chuckle), speech: ACTING_LINE }), [
+      voiced("voice", "recover"),
+    ]),
+    actingCase("distress-cry-speaking", Expression.cry({ ...unfaced(CRIES.quietWeep), speech: ACTING_LINE }), [
+      voiced("cover", "release"),
+    ]),
+    actingCase("distress-vocalize-speaking", Expression.vocalize({ ...unfaced(VOCALS.shout), speech: ACTING_LINE }), [
+      voiced("voice", "recover"),
+    ]),
     ...(["relieved", "exasperated", "weary", "wistful"] as const).map((mood) =>
       actingCase(`distress-sigh-${mood}`, Expression.sigh(SIGHS[mood]), [
         actingRests("jawOpen", "inhale"),

@@ -21,7 +21,7 @@ export function stagedPlay(
   phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
   operations: readonly IAutoMovieMotionHumanOperand<string>[],
   manner?: IAutoMovieMotionManner,
-): IAutoMovieMotionHumanPlay {
+):IAutoMovieMotionHumanPlay {
   return {
     name,
     law: {

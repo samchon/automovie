@@ -1,6 +1,7 @@
 import type {
   AutoMovieFacialControlChannel,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionSpeechLine,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -18,16 +19,29 @@ export function actingCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 21, column: 5 },
+    location: { file: FILE, line: 22, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "stand",
-      location: { file: FILE, line: 25, column: 7 },
+      location: { file: FILE, line: 26, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 30 }),
-    }).over({ id: "act", location: { file: FILE, line: 27, column: 25 }, ...play }),
+    }).over({ id: "act", location: { file: FILE, line: 28, column: 25 }, ...play }),
     promises,
   };
 }
+
+/** A short greeting whose mouth opens wide in the middle. */
+export const ACTING_LINE: IAutoMovieMotionSpeechLine = {
+  line: "greeting",
+  fps: 30,
+  ranges: [
+    { startFrame: 0, endFrame: 8, viseme: "sil" },
+    { startFrame: 8, endFrame: 30, viseme: "aa" },
+    { startFrame: 30, endFrame: 45, viseme: "sil" },
+  ],
+  words: [{ text: "hello", startFrame: 8, endFrame: 30, stress: { frame: 14, strength: 0.8 } }],
+  phrases: [],
+};
 
 /** An instant of the play of {@link actingCase}. */
 export function actingEvent(event: string): IMotionFeatureCase.IEvent {
