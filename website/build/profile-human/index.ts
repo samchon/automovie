@@ -1,8 +1,11 @@
 import { SceneBuild, type IPlaygroundComposition } from "@automovie/gallery";
 import type { IAutoMovieMotionHumanFasten } from "@automovie/interface";
 
+import { care } from "./care";
 import { combat } from "./combat";
 import { music } from "./music";
+import { office } from "./office";
+import { social } from "./social";
 import { tasks } from "./tasks";
 import { tools } from "./tools";
 import { wardrobe } from "./wardrobe";
@@ -107,8 +110,11 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
 /** Profile actual SDK plans that start with a grip or a custom prop rig. */
 export function profileHumanPlans(): ReadonlyMap<string, IProfileHumanPlan> {
   const cases: HumanCases = new Map();
+  care(cases);
   combat(cases);
   music(cases);
+  office(cases);
+  social(cases);
   tasks(cases);
   tools(cases);
   wardrobe(cases);

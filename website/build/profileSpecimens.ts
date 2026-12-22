@@ -28,4 +28,28 @@ export const PROFILE_SPECIMENS = {
   lugWrench: { mass: 1.1 },
   trolley: { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 },
   coffeeTable: { kind: "coffee", height: 0.425, mass: 14 },
+  /** A square table for two, 0.8 m deep like every dining table. */
+  smallTable: { kind: "dining", height: 0.75, length: 0.8, mass: 20 },
+  workbench: { kind: "workbench", height: 0.92, mass: 52 },
+  laptop: {
+    model: "air13", margin: 0.008, lidThickness: 0.006, lidMass: 0.39,
+    palmRest: { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 },
+  },
+  officeChair:{ kind: "office", mass: 14, seatWidth: 0.48 },
+  comb: { length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015 },
+  toothbrush: { length: 0.185, width: 0.011, mass: 0.021, headLength: 0.028, headHeight: 0.017 },
+  razor: { model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 },
+  washbasin: {
+    mass: 16, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02,
+    leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
+  },
+  shower: { wallHeight: 2, wall: 0.05, seatThickness: 0.03, mass: 85, valveRadius: 0.03, valveProjection: 0.04 },
+  bathTowel: { model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 },
+  /** 24 by 36 inches, its glass starting 40 inches above the floor. */
+  wallMirror: { kind: "wall", size: "24x36", bottom: 1.016, mass: 9 },
+  plyoBox: { kind: "wood", height: 0.6, width: 0.7, depth: 0.55, mass: 19 },
+  lowWall: { kind: "low", height: 0.8, length: 2, thickness: 0.3, mass: 600 },
+  partition: { kind: "full", height: 2.4, length: 1.2, thickness: 0.12, mass: 160 },
+  /** A blanket for the lap, as wide as two hands take it. */
+  lapBlanket: { kind: "throw", width: 0.7, length: 1, thickness: 0.02, arealMass: 0.4 },
 } as const;

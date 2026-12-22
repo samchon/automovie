@@ -1,11 +1,9 @@
 import { createProfileCompiler } from "./profileCompiler";
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
+import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanoidSocket,
@@ -22,6 +20,7 @@ import {
 } from "@automovie/motions";
 
 import { admitted, origin, profileEntityLocation } from "./profile-entities/plan";
+import { bedside } from "./profile-human/bedside";
 import {
   type HumanCases,
   bodyMeasure,
@@ -182,40 +181,8 @@ function footwork(cases: HumanCases): void {
     motions: ["seatedTransitionsSit", "lieOnSurface"],
     actionCount: 2,
     prepare: () => {
-      const bedFrame = pose(0.8, 0, 0);
-      const bedModel = ArchetypeRegistry.build("createBed", {
-        kind: "single",
-        height: 0.39,
-        mass: 40,
-        thickness: 0.2,
-      });
-      const edge = AutoMovieGeometryTransform.compose(
-        AutoMovieGeometryTransform.of(bedFrame.position, bedFrame.rotation),
-        bedModel.affordance("rightSide").frame,
-      );
-      const ankle = bodyMeasure("f1", "ankleHeight");
-      const outward = AutoMovieGeometryQuaternion.rotateVector(edge.rotation, { x: 0, y: 0, z: 1 });
-      const entry = AutoMovieGeometryTransform.compose(
-        edge,
-        AutoMovieGeometryTransform.of({ x: 0, y: 0, z: ankle }, origin.rotation),
-      ).translation;
-      const bed: IAutoMovieMotionPerformance.IProp = {
-        ...stock("bed", "createBed", bedFrame, {
-          kind: "single",
-          height: 0.39,
-          mass: 40,
-          thickness: 0.2,
-        }),
-        fixed: true,
-      };
-      return humanPlan([
-        person("a", "f1", entry.x, entry.z, AutoMovieGeometryVector3.heading(outward), [
-          act("seatedTransitionsSit", { seat: point("bed", "rightSide"), descent: 0.9, forward: 0.6, settle: 0.5, hold: 0 }),
-          act("lieOnSurface", {
-            prop: "bed", edge: "rightSide", position: "supine", rise: false, stage: 1.5, hold: 1,
-          }),
-        ]),
-      ], [bed]).prepare();
+      const { bed, entry, lie } = bedside("f1");
+      return humanPlan([person("a", "f1", entry.x, entry.z, entry.yaw, lie)], [bed]).prepare();
     },
   });
   stage(cases, act("trampolineBounce", {

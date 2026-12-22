@@ -14,6 +14,7 @@ import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/di
 import { profileCompilerFixtures } from "./profileCompilerFixtures";
 import { profileEntityFixtures } from "./profileEntityFixtures";
 import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
+import { profileActingFixtures } from "./profileActingFixtures";
 import { profileActivityFixtures } from "./profileActivityFixtures";
 import { profileFixtures } from "./profileFixtures";
 import { profileMotionTracks } from "./profileMotionTracks";
@@ -109,6 +110,8 @@ function inventory(): IProfileJob[] {
   }
   // Keep a staged entry independent of the site's unmodified standalone trial.
   for (const [name, composition] of profileFixtures())
+    add("fixture:" + name, composition);
+  for (const [name, composition] of profileActingFixtures())
     add("fixture:" + name, composition);
   for (const [name, composition] of profileActivityFixtures())
     add("fixture:" + name, composition);
