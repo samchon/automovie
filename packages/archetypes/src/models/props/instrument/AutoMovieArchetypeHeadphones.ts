@@ -36,12 +36,14 @@ export namespace AutoMovieArchetypeHeadphones {
    * Places and controls:
    *
    * - `headWear`: the inside of the band's top, facing down onto a crown.
-   * - `neckWear`: the middle between the cups, rested at a collar.
-   * - `leftCup`, `rightCup`: the hand grips round the cups.
+   * - `neckWear`: the middle between the arms, where the band rests behind a neck
+   *   that runs along `+Z`.
+   * - `leftCup`, `rightCup`: the hand grips across the cups' outer faces.
    * - `headband`: the carry grip at the top.
    * - `leftEarSeat`, `rightEarSeat`: the face of each pad, facing inward.
-   * - `headbandStretch` and `headbandStretchRight`: the sides sliding out
-   *   together; `cupSwivel` and `cupSwivelRight`: the cups turning flat.
+   * - `headbandStretch`: the band sliding up out of its arms.
+   * - `cupSwivel`: the left cup turning flat, its pad away from the chin, which
+   *   the right cup follows as `cupSwivelRight`.
    */
   export type Affordance =
     | "headWear"
@@ -52,13 +54,14 @@ export namespace AutoMovieArchetypeHeadphones {
     | "leftEarSeat"
     | "rightEarSeat"
     | "headbandStretch"
-    | "headbandStretchRight"
     | "cupSwivel"
     | "cupSwivelRight";
 
   /**
-   * Band span `width`, `cupDiameter`, `cupDepth`, `bandHeight`,
-   * `bandThickness` (radius) and `stretch` of each side in metres, `swivel` in
+   * In metres: `width` is the room between the two ear pads as worn, `bandHeight`
+   * the rise from the top of the cups to the band's middle line, `bandThickness`
+   * the band's radius and `stretch` how far the band slides up. `cupDepth` does
+   * not count the pad, which is a quarter of `cupDiameter` thick. `swivel` is in
    * degrees and `mass` in kilograms.
    */
   export type Dimension =
@@ -93,17 +96,31 @@ export namespace AutoMovieArchetypeHeadphones {
   > = { overEar: {}, onEar: {} };
 
   /**
-   * One authored layout for display and for callers without a measured pair.
-   * No product was measured for it.
+   * One authored layout of each kind, for display and for callers without a
+   * measured pair. No product was measured for it.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.18,
-    cupDiameter: 0.09,
-    cupDepth: 0.035,
-    bandHeight: 0.1,
-    bandThickness: 0.006,
-    stretch: 0.02,
-    swivel: 90,
-    mass: 0.25,
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Dimension, number>>>
+  > = {
+    overEar: {
+      width: 0.15,
+      cupDiameter: 0.09,
+      cupDepth: 0.03,
+      bandHeight: 0.105,
+      bandThickness: 0.005,
+      stretch: 0.015,
+      swivel: 90,
+      mass: 0.27,
+    },
+    onEar: {
+      width: 0.15,
+      cupDiameter: 0.066,
+      cupDepth: 0.024,
+      bandHeight: 0.115,
+      bandThickness: 0.004,
+      stretch: 0.015,
+      swivel: 90,
+      mass: 0.19,
+    },
   };
 }

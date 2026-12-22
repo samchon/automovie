@@ -14,8 +14,10 @@ export namespace AutoMovieArchetypeTissueBox {
    * Declare a tissue box standing on its base at Y zero, its long side along
    * `X`.
    *
-   * The carton is hollow; its top carries an oval slot with one tissue standing
-   * out of it. Drawing that tissue is a separate `Tissue` model.
+   * The carton is hollow and holds a stack of tissues; its top carries an oval
+   * slot with the top tissue standing gathered in it. `tissuePull` draws that
+   * tissue up until its lower end leaves the slot; the loose sheet in the hand
+   * from there on is a separate `Tissue` model.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -41,14 +43,23 @@ export namespace AutoMovieArchetypeTissueBox {
   export type Kind = "rectangular" | "cube";
 
   /**
-   * Places of the box:
+   * Places and joint of the box:
    *
    * - `base`: the underside it rests on.
-   * - `grip`: a two-hand hold across the carton's length.
-   * - `slot`: the opening in the top, `+Y` into the box.
-   * - `pullTip`: the tip of the standing tissue, a precision pinch.
+   * - `gripLeft`, `gripRight`: the `+X` and `-X` ends, one hand's flat hold each,
+   *   to lift the box or slide it.
+   * - `slot`: the opening in the top, an aperture whose `+Z` goes down into the
+   *   box.
+   * - `pullTip`: the tip of the standing tissue, a precision pinch from above.
+   * - `tissuePull`: the standing tissue's slide up out of the slot.
    */
-  export type Affordance = "base" | "grip" | "slot" | "pullTip";
+  export type Affordance =
+    | "base"
+    | "gripLeft"
+    | "gripRight"
+    | "slot"
+    | "pullTip"
+    | "tissuePull";
 
   /** The measurements both kinds have, metres except `mass` in kilograms. */
   export type SharedDimension =

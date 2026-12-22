@@ -1,72 +1,68 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSection } from "../worn-shared/wornSection";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
 type Dimension = AutoMovieArchetypeEarbuds.Dimension;
 type Affordance = AutoMovieArchetypeEarbuds.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const CASE: string = "#eceeee";
+/** Wall thickness of the shell as a share of the lid's height. */
+const WALL = 0.125;
 
-/** A rounded case with a hollow lid on a back hinge and two bud slots. */
+/** Half the length of a pocket as a share of its width: the ear tip lies in it. */
+const POCKET = 0.8;
+
+const SHELL = { color: "#eceeee", surface: "plastic" } as const;
+
+/** The two bud pockets, the left one toward `+X`. */
+const POCKETS = [
+  { id: "leftSlot", x: 1 },
+  { id: "rightSlot", x: -1 },
+] as const;
+
+/** A hollow case with two open bud pockets and a hollow lid on a back hinge. */
 export function createEarbudCase(
   params: AutoMovieArchetypeEarbuds.ICaseParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const caseWidth = wornSize("caseWidth");
-  const caseHeight = wornSize("caseHeight");
-  const caseDepth = wornSize("caseDepth");
-  const lidHeight = wornSize("lidHeight");
-  const slotDiameter = wornSize("slotDiameter");
-  const halfWidth = wornScale(0.5, caseWidth);
-  const halfDepth = wornScale(0.5, caseDepth);
-  const chamfer = wornScale(0.25, caseDepth);
-  const seam = wornSub(caseHeight, lidHeight);
-  const wall = wornScale(0.25, lidHeight);
-  const inner = wornSub(halfWidth, wall);
-  const innerDepth = wornSub(halfDepth, wall);
-  const slot = (side: "left" | "right"): Node<IAutoMovieModelElement> => ({
-    id: `${side}SlotRim`,
-    shape: {
-      type: "torus",
-      radius: wornScale(0.5, slotDiameter),
-      tube: wornScale(0.125, lidHeight),
-    },
-    color: "#8a8d91",
-  });
-  const slotSite = (
-    side: "leftSlot" | "rightSlot",
-    x: 1 | -1,
-  ): Node<IAutoMovieModelSite<Affordance>> => ({
-    id: side,
-    kind: "socket",
-    at: {
-      part: null,
-      offset: { x: wornScale(0.25 * x, caseWidth), y: seam },
-      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-    },
-  });
+  const caseWidth = quantity("caseWidth");
+  const caseHeight = quantity("caseHeight");
+  const caseDepth = quantity("caseDepth");
+  const lidHeight = quantity("lidHeight");
+  const slotDiameter = quantity("slotDiameter");
+  const halfWidth = scaled(0.5, caseWidth);
+  const halfDepth = scaled(0.5, caseDepth);
+  const corner = scaled(0.25, caseDepth);
+  const wall = scaled(WALL, lidHeight);
+  const seam = difference(caseHeight, lidHeight);
+  const roof = difference(caseHeight, wall);
+  const innerWidth = difference(halfWidth, wall);
+  const innerDepth = difference(halfDepth, wall);
+  const innerCorner = scaled(0.5, corner);
+  const outside = (y: Bind) =>
+    chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, corner);
+  const inside = (y: Bind) =>
+    chamferedSection<Dimension>("xz", y, innerWidth, innerDepth, innerCorner);
   return {
     type: "model",
-    location,
-    id: id ?? "earbudCase",
+    location: params.location,
+    id: params.id ?? "earbudCase",
     name: "earbud case",
     draw: {
       family: "earbuds",
       units: EARBUDS_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "chargingCase", options: EARBUDS_LIMITS } },
       constraints: [
         {
@@ -75,70 +71,85 @@ export function createEarbudCase(
           reason: "The base is at least as tall as the lid.",
         },
         {
-          terms: { caseWidth: 0.5, slotDiameter: -1, lidHeight: -0.5 },
+          terms: { caseWidth: 0.25, slotDiameter: -POCKET, lidHeight: -WALL },
           minimum: 0,
-          reason: "Both slot rims lie inside the case and apart.",
+          reason: "Both pockets lie apart and inside the case's walls.",
         },
         {
-          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -0.5 },
+          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -WALL },
           minimum: 0,
-          reason: "A slot rim lies inside the case's depth.",
+          reason: "A pocket lies between the front and back walls.",
         },
       ],
     },
     parts: [
       {
-        id: "base",
+        id: "floor",
+        shape: { type: "loft", outer: [inside(0), outside(wall)] },
+        ...SHELL,
+      },
+      {
+        id: "baseWall",
         shape: {
           type: "loft",
-          outer: [
-            wornSection(0, halfWidth, halfDepth, chamfer),
-            wornSection(seam, halfWidth, halfDepth, chamfer),
-          ],
+          closed: true,
+          outer: [outside(wall), outside(seam)],
+          inner: [inside(wall), inside(seam)],
         },
-        color: CASE,
+        ...SHELL,
+      },
+      {
+        id: "deck",
+        shape: {
+          type: "extrusion",
+          outer: chamferedSection<Dimension>(
+            "xy",
+            0,
+            innerWidth,
+            innerDepth,
+            innerCorner,
+          ).map(({ x, y }) => ({ x, y })),
+          holes: POCKETS.map(({ x }) => [
+            {
+              center: { x: scaled(0.25 * x, caseWidth), y: 0 },
+              radii: {
+                x: scaled(POCKET, slotDiameter),
+                y: scaled(0.5, slotDiameter),
+              },
+              from: 0,
+              to: 360,
+              segments: 24,
+            },
+          ]),
+          depth: wall,
+        },
+        color: "#d9dbdc",
         surface: "plastic",
       },
-      slot("left"),
-      slot("right"),
       {
         id: "lidWall",
         shape: {
           type: "loft",
           closed: true,
-          outer: [
-            wornSection(seam, halfWidth, halfDepth, chamfer),
-            wornSection(wornSub(caseHeight, wall), halfWidth, halfDepth, chamfer),
-          ],
-          inner: [
-            wornSection(seam, inner, innerDepth, wornScale(0.5, chamfer)),
-            wornSection(wornSub(caseHeight, wall), inner, innerDepth, wornScale(0.5, chamfer)),
-          ],
+          outer: [outside(seam), outside(roof)],
+          inner: [inside(seam), inside(roof)],
         },
-        color: CASE,
-        surface: "plastic",
+        ...SHELL,
       },
       {
         id: "lidTop",
-        shape: {
-          type: "loft",
-          outer: [
-            wornSection(wornSub(caseHeight, wall), halfWidth, halfDepth, chamfer),
-            wornSection(caseHeight, inner, innerDepth, wornScale(0.5, chamfer)),
-          ],
-        },
-        color: CASE,
-        surface: "plastic",
+        shape: { type: "loft", outer: [outside(roof), inside(caseHeight)] },
+        ...SHELL,
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: wornScale(0.25, caseWidth), y: seam } },
-        child: { part: "leftSlotRim" },
-      },
-      {
-        parent: { part: null, offset: { x: wornScale(-0.25, caseWidth), y: seam } },
-        child: { part: "rightSlotRim" },
+        parent: {
+          part: null,
+          offset: { y: difference(seam, scaled(0.5, wall)) },
+          turn: { x: 90 },
+        },
+        child: { part: "deck" },
       },
     ],
     joints: [
@@ -147,32 +158,46 @@ export function createEarbudCase(
         kind: "hinge",
         at: {
           part: null,
-          offset: { y: seam, z: wornScale(-1, halfDepth) },
+          offset: { y: seam, z: scaled(-1, halfDepth) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: wornSize("lidAngle"),
+        travel: quantity("lidAngle"),
         carries: ["lidWall", "lidTop"],
         rides: null,
       },
     ],
-    stands: true,
     sites: [
       {
+        // Held from below, thumb in front, so that the thumb can flick the lid.
         id: "caseGrip",
         kind: "handle",
         symmetry: "half",
         at: {
           part: null,
-          offset: { y: wornScale(0.5, seam) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { y: scaled(0.5, seam) },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
         aperture: caseDepth,
         length: halfWidth,
       },
-      slotSite("leftSlot", 1),
-      slotSite("rightSlot", -1),
+      ...POCKETS.map(
+        ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          kind: "socket",
+          at: {
+            part: null,
+            offset: { x: scaled(0.25 * x, caseWidth), y: seam },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          depth: difference(seam, wall),
+        }),
+      ),
     ],
-    physics: { mass: wornSize("mass"), material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

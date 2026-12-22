@@ -23,15 +23,15 @@ export const WORN_PROP_DRAW_BANDS: Readonly<
   },
   hat: {
     width: AutoMovieArchetypeBand.metres(
-      (20.25 * AutoMovieArchetypeUnits.INCH) / Math.PI +
+      (21.125 * AutoMovieArchetypeUnits.INCH) / Math.PI +
         2 * 2 * AutoMovieArchetypeUnits.INCH,
-      (22.25 * AutoMovieArchetypeUnits.INCH) / Math.PI +
-        2 * 4.125 * AutoMovieArchetypeUnits.INCH,
+      (25.125 * AutoMovieArchetypeUnits.INCH) / Math.PI +
+        2 * 3.75 * AutoMovieArchetypeUnits.INCH,
       `${WORN_STETSON_SOURCE}: a head's round as a circle's across and a brim on either side`,
     ),
     depth: AutoMovieArchetypeBand.metres(
-      (20.25 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-      (22.25 * AutoMovieArchetypeUnits.INCH) / Math.PI,
+      (21.125 * AutoMovieArchetypeUnits.INCH) / Math.PI,
+      (25.375 * AutoMovieArchetypeUnits.INCH) / Math.PI,
       `${WORN_STETSON_SOURCE}: the head's round as a circle's across`,
     ),
     height: AutoMovieArchetypeBand.metres(

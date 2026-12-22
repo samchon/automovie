@@ -1,100 +1,53 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { SCARF_UNITS } from "./SCARF_UNITS";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Fringe tassels across each end. */
-const TASSELS: readonly number[] = [-0.4, -0.2, 0, 0.2, 0.4];
+/**
+ * The places hands take, on an edge of the strip: each one's shares of the
+ * width and the length from the middle, and the way out of the cloth there.
+ */
+const PINCHES = [
+  { id: "neckFront", x: 0.5, z: 0.25, out: { x: 1, y: 0, z: 0 } },
+  { id: "knot", x: 0.5, z: -0.25, out: { x: 1, y: 0, z: 0 } },
+  { id: "leftTail", x: 0, z: 0.5, out: { x: 0, y: 0, z: 1 } },
+  { id: "rightTail", x: 0, z: -0.5, out: { x: 0, y: 0, z: -1 } },
+] as const;
 
-/** A woven strip lying flat along X with a fringe at both ends. */
+/** A woven strip lying flat, its width along X and its length along Z. */
 export function createScarfArchetype(
   params: AutoMovieArchetypeScarf.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
-  const length = wornSize("length");
-  const width = wornSize("width");
-  const thickness = wornSize("thickness");
-  const east = wornScale(0.5, length);
-  const fringe = wornScale(0.125, width);
-  const half = wornScale(0.5, thickness);
-  const tassels = ([1, -1] as const).flatMap((sign) =>
-    TASSELS.map(
-      (share, i): Node<IAutoMovieModelElement> => ({
-        id: `fringe${sign > 0 ? "Left" : "Right"}${i}`,
-        shape: {
-          type: "strut",
-          radius: half,
-          from: {
-            part: null,
-            offset: {
-              x: wornScale(sign, east),
-              y: half,
-              z: wornScale(share, width),
-            },
-          },
-          to: {
-            part: null,
-            offset: {
-              x: wornScale(sign, wornAdd(east, fringe)),
-              y: half,
-              z: wornScale(share, width),
-            },
-          },
-        },
-        color: "#a33a3a",
-        surface: "fabric",
-      }),
-    ),
-  );
-  const site = (
-    id: Affordance,
-    x: WornAmount<Dimension>,
-    out: { x: number; y: number; z: number },
-  ): Node<IAutoMovieModelSite<Affordance>> => ({
-    id,
-    kind: "handle",
-    symmetry: "half",
-    at: {
-      part: null,
-      offset: { x, y: half },
-      facing: { out, along: { x: 0, y: 0, z: 1 } },
-    },
-    grip: "precision",
-    aperture: thickness,
-    length: wornSub(width, thickness),
-  });
-  const quarter = wornScale(0.25, length);
+  const length = quantity("length");
+  const width = quantity("width");
+  const thickness = quantity("thickness");
   return {
     type: "model",
-    location,
-    id: id ?? "scarf",
+    location: params.location,
+    id: params.id ?? "scarf",
     name: "scarf",
     draw: {
       family: "scarf",
       units: SCARF_UNITS,
       seed,
-      fixed,
-      limits: {
-        length: wornLimit("m", "A scarf has a length."),
-        width: wornLimit("m", "A scarf has a width."),
-        thickness: wornLimit("m", "The weave has a thickness."),
-        arealMass: wornLimit("kg/m2", "A weighed fabric."),
-      },
+      fixed: params,
+      limits: authoredLimits(SCARF_UNITS, {
+        length: "A scarf has a length.",
+        width: "A scarf has a width.",
+        thickness: "The weave has a thickness.",
+        arealMass: "The cloth has a weight.",
+      }),
       constraints: [
         {
           terms: { length: 1, width: -2 },
@@ -110,40 +63,48 @@ export function createScarfArchetype(
     },
     parts: [
       {
-        id: "strip",
-        shape: {
-          type: "box",
-          width: length,
-          height: thickness,
-          depth: width,
-        },
+        // One solid, since the law that drapes a textile reads the frame of the
+        // single part called panel.
+        id: "panel",
+        shape: { type: "box", width, height: thickness, depth: length },
         color: "#a33a3a",
         surface: "fabric",
       },
-      ...tassels,
     ],
     connections: [
-      { parent: { part: null }, child: { part: "strip", align: { y: "min" } } },
+      { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
     sites: [
       {
         id: "wear",
         kind: "socket",
         at: {
-          part: null,
-          offset: { y: thickness },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: "panel",
+          align: { x: "center", y: "min", z: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-      site("neckFront", quarter, { x: 0, y: 1, z: 0 }),
-      site("leftTail", east, { x: 1, y: 0, z: 0 }),
-      site("rightTail", wornScale(-1, east), { x: -1, y: 0, z: 0 }),
-      site("knot", wornScale(-1, quarter), { x: 0, y: 1, z: 0 }),
+      ...PINCHES.map(
+        ({ id, x, z, out }): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          kind: "handle",
+          symmetry: "none",
+          at: {
+            part: "panel",
+            axes: "model",
+            offset: { x: scaled(x, width), z: scaled(z, length) },
+            facing: { out, along: { x: out.z, y: 0, z: out.x } },
+          },
+          grip: "precision",
+          aperture: thickness,
+        }),
+      ),
     ],
     physics: {
       massPer: {
-        squareMetre: wornSize("arealMass"),
-        part: "strip",
+        squareMetre: quantity("arealMass"),
+        part: "panel",
         across: "y",
       },
       material: "fabric",

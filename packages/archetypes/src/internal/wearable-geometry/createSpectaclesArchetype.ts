@@ -1,18 +1,30 @@
 import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
-import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
-import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { drawSpectacles } from "./drawSpectacles";
 
 type Dimension = AutoMovieArchetypeSpectacles.Dimension;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type OutlinePoint = IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, Dimension>;
+type Affordance = AutoMovieArchetypeSpectacles.Affordance;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Lens swatch and opacity of each declared style. */
-const LOOKS: Readonly<
+const FRAME = "#1d1f22";
+
+/** Lens colour and opacity of each style. */
+const LENSES: Readonly<
   Record<AutoMovieArchetypeSpectacles.Style, { color: string; opacity: number }>
 > = {
   eyeglasses: { color: "#1d1f22", opacity: 0.32 },
@@ -20,295 +32,230 @@ const LOOKS: Readonly<
   reading: { color: "#2c3038", opacity: 0.18 },
 };
 
-/** A chamfered rectangular ring in the extrusion plane, centred on its origin. */
-function chamferBox(
-  halfWidth: Measure,
-  halfHeight: Measure,
-  chamfer: Measure,
-): readonly OutlinePoint[] {
-  const left = { operator: "*", left: -1, right: halfWidth } as const;
-  const bottom = { operator: "*", left: -1, right: halfHeight } as const;
-  const leftIn = { operator: "+", left, right: chamfer } as const;
-  const bottomIn = { operator: "+", left: bottom, right: chamfer } as const;
-  const rightIn = { operator: "-", left: halfWidth, right: chamfer } as const;
-  const topIn = { operator: "-", left: halfHeight, right: chamfer } as const;
+/**
+ * The two sides. `back` is how many thicknesses behind the front each hinge
+ * stands: the left temple folds first and the right one lies behind it.
+ */
+const SIDES = [
+  {
+    sign: 1,
+    back: 0.5,
+    rim: "leftRim",
+    lens: "lensLeft",
+    pad: "leftNosePad",
+    end: "leftTempleEnd",
+    temple: "leftTemple",
+    hinge: "leftHinge",
+    rimSite: "rimLeft",
+    templeSite: "templeLeft",
+    tipSite: "templeTipLeft",
+  },
+  {
+    sign: -1,
+    back: 1.5,
+    rim: "rightRim",
+    lens: "lensRight",
+    pad: "rightNosePad",
+    end: "rightTempleEnd",
+    temple: "rightTemple",
+    hinge: "rightHinge",
+    rimSite: "rimRight",
+    templeSite: "templeRight",
+    tipSite: "templeTipRight",
+  },
+] as const;
+
+/** A rectangle with cut corners round the origin of an extrusion's plane. */
+function pane(
+  halfWidth: Amount,
+  halfHeight: Amount,
+  cut: Amount,
+): Node<IAutoMovieModelOutlinePoint>[] {
+  const x = difference(halfWidth, cut);
+  const y = difference(halfHeight, cut);
+  const minus = (value: Amount): Amount => scaled(-1, value);
   return [
-    { x: leftIn, y: bottom },
-    { x: rightIn, y: bottom },
-    { x: halfWidth, y: bottomIn },
-    { x: halfWidth, y: topIn },
-    { x: rightIn, y: halfHeight },
-    { x: leftIn, y: halfHeight },
-    { x: left, y: topIn },
-    { x: left, y: bottomIn },
+    { x: minus(x), y: minus(halfHeight) },
+    { x, y: minus(halfHeight) },
+    { x: halfWidth, y: minus(y) },
+    { x: halfWidth, y },
+    { x, y: halfHeight },
+    { x: minus(x), y: halfHeight },
+    { x: minus(halfWidth), y },
+    { x: minus(halfWidth), y: minus(y) },
   ];
 }
 
 /**
- * Spectacles standing on their lenses' lower edge, the front at Z zero and a
+ * Spectacles standing on their rims' lower edge, the front at Z zero and a
  * hinged temple back from each end of it.
  *
- * The front is two rims holding thin tinted lenses with a bridge between them
- * and a soft pad on each side of the nose behind it. A short end piece joins
- * each corner to its hinge on the old temple line; the temple itself turns from
- * the hinge backward. The two hinges stand half and one and a half temple
- * thicknesses behind the front so folded temples lie one behind the other.
+ * Each temple runs straight to two thirds of its depth and then bends down
+ * behind the ear. The bend also lets a folded temple pass under the hinge of the
+ * other side.
  */
 export function createSpectaclesArchetype(
   params: AutoMovieArchetypeSpectacles.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSpectacles.Affordance,
-  AutoMovieArchetypeSpectacles.Dimension
-> {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const bridge = { dimension: "bridge" } as const;
-  const lensHeight = { dimension: "lensHeight" } as const;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const width = quantity("width");
+  const height = quantity("height");
+  const depth = quantity("depth");
+  const thickness = quantity("thickness");
+  const bridge = quantity("bridge");
   const style = params.style ?? "eyeglasses";
-  const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m",
-    source: "Measured wearable span.",
-  } as const;
-  const weighed = { ...span, unit: "kg", source: "Weighed item." } as const;
-  const lensHeightLaw = {
-    operator: "-",
-    left: { operator: "-", left: height, right: thickness },
-    right: thickness,
-  } as const;
-  const draw: IAutoMovieModelDraw<Dimension> = {
-    family: "wearable",
-    units: WORN_PROP_DRAW_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: "spectacles",
-        options: {
-          spectacles: {
-            bands: WORN_PROP_DRAW_BANDS.spectacles,
-            limits: {
-              width: { ...span, minimum: 0.122, source: "Two 50 mm lenses, a 22 mm bridge and the frame." },
-              thickness: { ...span, maximum: "height", open: "both" },
-              mass: weighed,
-            },
-          },
-        },
-      },
-      style: {
-        value: style,
-        options: {
-          eyeglasses: { laws: { lensHeight: lensHeightLaw } },
-          sunglasses: { laws: { lensHeight: lensHeightLaw } },
-          reading: {
-            limits: {
-              lensHeight: {
-                required: true,
-                minimum: 0,
-                maximum: "height",
-                open: "both",
-                unit: "m",
-                source: "Reading lenses are shorter than the front frame height.",
-              },
-            },
-          },
-        },
-      },
-    },
-    constraints: [
-      {
-        terms: { width: 1, bridge: -1, thickness: -6 },
-        minimum: 0,
-        reason: "A rim border, its chamfer and a lens fit on either side of the bridge.",
-      },
-      {
-        terms: { height: 1, lensHeight: -1, thickness: -2 },
-        minimum: 0,
-        reason: "The rims border the lens above and below.",
-      },
-      {
-        terms: { lensHeight: 1, thickness: -2 },
-        minimum: 0,
-        reason: "The lens leaves room for its chamfered corners.",
-      },
-      {
-        terms: { height: 1, thickness: -2 },
-        minimum: 0,
-        reason: "The front height leaves two rim borders.",
-      },
-    ],
-  };
-  const radius = { operator: "*", left: 0.5, right: thickness } as const;
-  const look = LOOKS[style];
-  const temple = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: thickness } } as const;
-  const rear = { operator: "*", left: -1, right: depth } as const;
-  const middle = { operator: "*", left: 0.7, right: height } as const;
-  const halfHeight = { operator: "*", left: 0.5, right: height } as const;
-  const halfThickness = { operator: "*", left: 0.5, right: thickness } as const;
-  const halfBridge = { operator: "*", left: 0.5, right: bridge } as const;
-  const frameWidth = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: bridge } } as const;
-  const halfFrame = { operator: "*", left: 0.5, right: frameWidth } as const;
-  const rimCenter = { operator: "+", left: halfBridge, right: halfFrame } as const;
-  const padX = { operator: "+", left: halfBridge, right: halfThickness } as const;
-  const halfLensWidth = {
-    operator: "*",
-    left: 0.5,
-    right: { operator: "-", left: frameWidth, right: { operator: "*", left: 2, right: thickness } },
-  } as const;
-  const halfLensHeight = { operator: "*", left: 0.5, right: lensHeight } as const;
-  const rimOutline = chamferBox(halfFrame, halfHeight, thickness);
-  const lensOutline = chamferBox(halfLensWidth, halfLensHeight, thickness);
-  const half = { operator: "*", left: -0.5, right: thickness } as const;
-  const threeHalves = { operator: "*", left: -1.5, right: thickness } as const;
-  const temples = [
-    {
-      id: "leftTemple",
-      end: "leftTempleEnd",
-      hinge: "leftHinge",
-      x: temple,
-      hingeZ: half,
-      axis: { x: 0, y: 1, z: 0 },
-      out: { x: 1, y: 0, z: 0 },
-    },
-    {
-      id: "rightTemple",
-      end: "rightTempleEnd",
-      hinge: "rightHinge",
-      x: { operator: "*", left: -1, right: temple },
-      hingeZ: threeHalves,
-      axis: { x: 0, y: -1, z: 0 },
-      out: { x: -1, y: 0, z: 0 },
-    },
-  ] as const;
+  const halfHeight = scaled(0.5, height);
+  const half = scaled(0.5, thickness);
+  const halfBridge = scaled(0.5, bridge);
+  const halfRim = scaled(0.25, difference(width, bridge));
+  const rimCentre = sum(halfBridge, halfRim);
+  const side = difference(scaled(0.5, width), half);
+  const line = scaled(0.7, height);
+  const tip = scaled(0.3, height);
+  const rimOutline = pane(halfRim, halfHeight, thickness);
+  const lensOutline = pane(
+    difference(halfRim, thickness),
+    scaled(0.5, quantity("lensHeight")),
+    thickness,
+  );
+  const front = (sign: 1 | -1): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x: scaled(sign, rimCentre), y: halfHeight, z: half },
+  });
   return {
-    type: "model", id: params.id ?? "wearable", location: params.location,
+    type: "model",
+    id: params.id ?? "wearable",
+    location: params.location,
     name: "spectacles",
-    draw,
+    draw: drawSpectacles(params, style, seed),
     parts: [
-      {
-        id: "leftRim",
-        shape: { type: "extrusion", outer: rimOutline, holes: [lensOutline], depth: thickness },
-        color: "#1d1f22",
-      },
-      {
-        id: "rightRim",
-        shape: { type: "extrusion", outer: rimOutline, holes: [lensOutline], depth: thickness },
-        color: "#1d1f22",
-      },
-      {
-        id: "lensLeft",
-        shape: { type: "extrusion", outer: lensOutline, depth: halfThickness },
-        color: look.color, opacity: look.opacity,
-      },
-      {
-        id: "lensRight",
-        shape: { type: "extrusion", outer: lensOutline, depth: halfThickness },
-        color: look.color, opacity: look.opacity,
-      },
-      ...(["left", "right"] as const).map((side) => ({
-        id: `${side}NosePad`,
-        shape: {
-          type: "ellipsoid" as const,
-          radii: { x: halfThickness, y: thickness, z: halfThickness },
-          latitudes: 6,
-          longitudes: 8,
-        },
-        color: "#d9dde2",
-        opacity: 0.6,
-      })),
-      {
-        id: "bridge",
-        shape: {
-          type: "strut",
-          radius,
-          from: {
-            part: null,
-            offset: { x: halfBridge, y: halfHeight, z: halfThickness },
-          },
-          to: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: -1, right: halfBridge },
-              y: halfHeight,
-              z: halfThickness,
-            },
-          },
-        },
-        color: "#1d1f22",
-      },
-      ...temples.flatMap(
-        ({ id, end, hingeZ, x }) =>
+      ...SIDES.flatMap(
+        ({ sign, back, rim, lens, pad, end, temple }) =>
           [
+            {
+              id: rim,
+              shape: {
+                type: "extrusion",
+                outer: rimOutline,
+                holes: [lensOutline],
+                depth: thickness,
+              },
+              color: FRAME,
+              surface: "plastic",
+            },
+            {
+              id: lens,
+              shape: { type: "extrusion", outer: lensOutline, depth: half },
+              ...LENSES[style],
+            },
+            {
+              id: pad,
+              shape: {
+                type: "ellipsoid",
+                radii: { x: half, y: thickness, z: half },
+                latitudes: 6,
+                longitudes: 8,
+              },
+              color: "#d9dde2",
+              opacity: 0.6,
+            },
             {
               id: end,
               shape: {
                 type: "strut",
-                radius,
-                from: { part: null, offset: { x, y: middle } },
-                to: { part: null, offset: { x, y: middle, z: hingeZ } },
+                radius: half,
+                from: {
+                  part: null,
+                  offset: { x: scaled(sign, side), y: line },
+                },
+                to: {
+                  part: null,
+                  offset: {
+                    x: scaled(sign, side),
+                    y: line,
+                    z: scaled(-back, thickness),
+                  },
+                },
               },
-              color: "#1d1f22",
+              color: FRAME,
             },
             {
-              id,
+              id: temple,
               shape: {
-                type: "strut",
-                radius,
-                from: { part: null, offset: { x, y: middle, z: hingeZ } },
-                to: { part: null, offset: { x, y: middle, z: rear } },
+                type: "loft",
+                outer: [
+                  { z: scaled(-back, thickness), y: line },
+                  { z: scaled(-0.65, depth), y: line },
+                  { z: scaled(-1, depth), y: tip },
+                ].map(({ z, y }) =>
+                  chamferedSection("xy", z, half, half, scaled(0.2, thickness), {
+                    x: scaled(sign, side),
+                    other: y,
+                  }),
+                ),
               },
-              color: "#1d1f22",
+              color: FRAME,
+              surface: "plastic",
             },
-          ] as const,
+          ] satisfies Node<IAutoMovieModelElement>[],
       ),
-    ],
-    connections: [
       {
-        parent: { part: null, offset: { x: rimCenter, y: halfHeight, z: halfThickness } },
-        child: { part: "leftRim" },
-      },
-      {
-        parent: { part: null, offset: { x: { operator: "*", left: -1, right: rimCenter }, y: halfHeight, z: halfThickness } },
-        child: { part: "rightRim" },
-      },
-      ...(["left", "right"] as const).map((side) => ({
-        parent: {
-          part: null,
-          offset: {
-            x: side === "left" ? padX : { operator: "*" as const, left: -1, right: padX },
-            y: { operator: "*" as const, left: 0.4, right: height },
-            z: { operator: "*" as const, left: -0.5, right: thickness },
+        id: "bridge",
+        shape: {
+          type: "strut",
+          radius: half,
+          from: {
+            part: null,
+            offset: { x: halfBridge, y: halfHeight, z: half },
+          },
+          to: {
+            part: null,
+            offset: { x: scaled(-1, halfBridge), y: halfHeight, z: half },
           },
         },
-        child: { part: `${side}NosePad` },
-      })),
-      {
-        parent: { part: null, offset: { x: rimCenter, y: halfHeight, z: halfThickness } },
-        child: { part: "lensLeft" },
-      },
-      {
-        parent: { part: null, offset: { x: { operator: "*", left: -1, right: rimCenter }, y: halfHeight, z: halfThickness } },
-        child: { part: "lensRight" },
+        color: FRAME,
+        surface: "plastic",
       },
     ],
-    joints: temples.map(
-      ({ hinge, id, axis, x, hingeZ }) =>
-        ({
-          id: hinge,
-          kind: "hinge",
-          at: {
+    connections: SIDES.flatMap(
+      ({ sign, rim, lens, pad }): Node<IAutoMovieModelConnection>[] => [
+        { parent: front(sign), child: { part: rim } },
+        { parent: front(sign), child: { part: lens } },
+        {
+          parent: {
             part: null,
-            offset: { x, y: middle, z: hingeZ },
-            axes: "model",
-            facing: { out: axis, along: { x: 0, y: 0, z: -1 } },
+            offset: {
+              x: scaled(sign, sum(halfBridge, half)),
+              y: scaled(0.4, height),
+              z: scaled(-1, half),
+            },
           },
-          travel: 90,
-          carries: [id],
-          rides: null,
-        }) as const,
+          child: { part: pad },
+        },
+      ],
+    ),
+    joints: SIDES.map(
+      ({ sign, back, temple, hinge }): Node<
+        IAutoMovieModelJoint<Affordance>
+      > => ({
+        id: hinge,
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: {
+            x: scaled(sign, side),
+            y: line,
+            z: scaled(-back, thickness),
+          },
+          facing: {
+            out: { x: 0, y: sign, z: 0 },
+            along: { x: 0, y: 0, z: -1 },
+          },
+        },
+        travel: 90,
+        carries: [temple],
+        rides: null,
+      }),
     ),
     sites: [
       {
@@ -317,8 +264,7 @@ export function createSpectaclesArchetype(
         symmetry: "none",
         at: {
           part: null,
-          offset: { y: halfHeight, z: halfThickness },
-          axes: "model",
+          offset: { y: halfHeight, z: half },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
@@ -329,8 +275,7 @@ export function createSpectaclesArchetype(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: { operator: "*", left: 0.4, right: height } },
-          axes: "model",
+          offset: { y: scaled(0.4, height) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -341,72 +286,68 @@ export function createSpectaclesArchetype(
         at: {
           part: null,
           offset: { y: halfHeight, z: thickness },
-          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: bridge,
         depth: thickness,
       },
-      {
-        id: "rimLeft",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "leftRim",
-          align: { x: "max", y: "center" },
-          axes: "model",
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        grip: "precision",
-        aperture: thickness,
-      },
-      {
-        id: "rimRight",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "rightRim",
-          align: { x: "min", y: "center" },
-          axes: "model",
-          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        grip: "precision",
-        aperture: thickness,
-      },
-      ...temples.flatMap(
-        ({ id, hinge, out }) =>
-          [
+      ...SIDES.flatMap(
+        ({
+          sign,
+          rim,
+          temple,
+          hinge,
+          rimSite,
+          templeSite,
+          tipSite,
+        }): Node<IAutoMovieModelSite<Affordance>>[] => {
+          const arm = (
+            id: Affordance,
+            y: Amount,
+            z: Amount,
+          ): Node<IAutoMovieModelSite<Affordance>> => ({
+            id,
+            kind: "handle",
+            symmetry: "none",
+            at: {
+              part: temple,
+              offset: { x: scaled(sign, side), y, z },
+              facing: {
+                out: { x: sign, y: 0, z: 0 },
+                along: { x: 0, y: 0, z: -1 },
+              },
+            },
+            grip: "precision",
+            aperture: thickness,
+            rides: hinge,
+          });
+          return [
             {
-              id: id === "leftTemple" ? "templeLeft" : "templeRight",
+              id: rimSite,
               kind: "handle",
-              symmetry: "round",
+              symmetry: "none",
               at: {
-                part: id,
-                align: { y: "center" },
+                part: rim,
+                align: { x: sign === 1 ? "max" : "min", y: "center" },
                 axes: "model",
-                facing: { out, along: { x: 0, y: 0, z: -1 } },
+                facing: {
+                  out: { x: sign, y: 0, z: 0 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
               },
               grip: "precision",
               aperture: thickness,
-              rides: hinge,
             },
-            {
-              id: id === "leftTemple" ? "templeTipLeft" : "templeTipRight",
-              kind: "handle",
-              symmetry: "round",
-              at: {
-                part: id,
-                align: { y: "max" },
-                axes: "model",
-                facing: { out, along: { x: 0, y: 0, z: -1 } },
-              },
-              grip: "precision",
-              aperture: thickness,
-              rides: hinge,
-            },
-          ] as const,
+            arm(templeSite, line, scaled(-0.4, depth)),
+            arm(tipSite, tip, scaled(-1, depth)),
+          ];
+        },
       ),
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

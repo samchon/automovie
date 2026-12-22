@@ -2,14 +2,13 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 
-/** Units of every sock and belt measurement. */
+/** Units of every belt measurement. */
 export const ACCESSORY_UNITS: Readonly<
   Record<AutoMovieArchetypeAccessoryWearable.Dimension, AutoMovieModelUnit>
 > = {
-  footLength: "m",
-  legLength: "m",
-  ankleDiameter: "m",
   length: "m",
+  breadth: "m",
+  depth: "m",
   width: "m",
   buckleWidth: "m",
   thickness: "m",

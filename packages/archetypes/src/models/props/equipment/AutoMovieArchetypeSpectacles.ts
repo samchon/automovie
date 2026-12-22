@@ -19,8 +19,10 @@ export namespace AutoMovieArchetypeSpectacles {
    * `-Z`.
    *
    * The `hold` faces `+Z` from the bridge. The `wear` socket faces `-Z` from
-   * the back of the front at nose height. Each temple turns inward on its
-   * hinge about a vertical axis.
+   * the back of the front at nose height. Each temple bends down toward its tip
+   * and turns inward on its hinge about a vertical axis. The declaration stands
+   * open; a folded pair is one whose two hinges stand at 90 degrees, and the
+   * left temple then lies in front of the right.
    *
    * Without `style` the spectacles keep their plain dark lenses and full
    * height; `sunglasses` tint the lenses nearly opaque, and `reading` uses the
@@ -65,7 +67,7 @@ export namespace AutoMovieArchetypeSpectacles {
    *
    * - `eyeglasses`: full-height lenses and the plain tint.
    * - `sunglasses`: full-height lenses with a nearly opaque tint.
-   * - `reading`: half-height lenses, which state their own `lensHeight`.
+   * - `reading`: low lenses, which state their own `lensHeight`.
    */
   export type Style = "eyeglasses" | "sunglasses" | "reading";
 

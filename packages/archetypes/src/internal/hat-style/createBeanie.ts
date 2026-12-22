@@ -1,53 +1,58 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
 import { hatPinch } from "./hatPinch";
+import { hatSeat } from "./hatSeat";
 
-/** A knitted beanie standing on its folded cuff, the dome above it. */
+type Dimension = AutoMovieArchetypeHat.Dimension;
+
+const SEGMENTS = 32;
+const DOWN = { x: 0, y: -1, z: 0 } as const;
+
+/**
+ * A knitted beanie standing on its turned-up cuff. The cuff is two layers of
+ * the knit, so it stands out from the single layer of the dome above it.
+ */
 export function createBeanie(
   params: AutoMovieArchetypeHat.IBeanie,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHat.Affordance,
-  AutoMovieArchetypeHat.Dimension
-> {
-  const { location, id, style, ...fixed } = params;
-  const depth = wornSize("depth");
-  const height = wornSize("height");
-  const thickness = wornSize("thickness");
-  const cuff = wornSize("cuffHeight");
-  const rim = wornScale(0.5, depth);
-  const inside = wornSub(rim, thickness);
-  const side = wornScale(0.5, cuff);
-  const color = "#7a3b3b";
-  const segments = 32;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
+  const height = quantity("height");
+  const thickness = quantity("thickness");
+  const cuff = quantity("cuffHeight");
+  const rim = scaled(0.5, quantity("depth"));
+  const dome = difference(rim, thickness);
+  const inside = difference(dome, thickness);
+  const layers = scaled(2, thickness);
+  const lip = scaled(0.25, cuff);
+  const look = { color: "#7a3b3b", surface: "fabric" } as const;
   return {
     type: "model",
-    location,
-    id: id ?? "wearable",
+    location: params.location,
+    id: params.id ?? "wearable",
     name: "beanie",
     draw: {
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed,
-      limits: {
-        depth: wornLimit("m", "A head has a width."),
-        height: wornLimit("m", "A beanie has a height."),
-        thickness: wornLimit("m", "The knit has a thickness."),
-        cuffHeight: wornLimit("m", "A folded cuff has a height."),
-        mass: wornLimit("kg", "A weighed beanie."),
-      },
+      fixed: params,
+      limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
+        depth: "A cuff goes round a head.",
+        height: "A beanie has a height.",
+        thickness: "The knit has a thickness.",
+        cuffHeight: "A turned-up cuff has a height.",
+        mass: "A beanie has a weight.",
+      }),
       constraints: [
         {
-          terms: { depth: 1, thickness: -4 },
+          terms: { depth: 1, thickness: -6 },
           minimum: 0,
-          reason: "The knit leaves room for a head.",
+          reason: "The cuff leaves room for a head.",
         },
         {
           terms: { height: 1, cuffHeight: -1, thickness: -2 },
@@ -63,29 +68,27 @@ export function createBeanie(
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: rim, segments },
-            { y: cuff, radius: rim, segments },
+            { y: 0, radius: rim, segments: SEGMENTS },
+            { y: cuff, radius: rim, segments: SEGMENTS },
           ],
           inner: [
-            { y: 0, radius: inside, segments },
-            { y: cuff, radius: inside, segments },
+            { y: 0, radius: inside, segments: SEGMENTS },
+            { y: cuff, radius: inside, segments: SEGMENTS },
           ],
         },
-        color,
-        surface: "fabric",
+        ...look,
       },
       {
         id: "crown",
         shape: {
           type: "dome",
-          radii: { x: rim, y: wornSub(height, cuff), z: rim },
+          radii: { x: dome, y: difference(height, cuff), z: dome },
           wall: thickness,
           latitude: { from: 0, to: 90 },
           latitudes: 6,
-          longitudes: 24,
+          longitudes: SEGMENTS,
         },
-        color,
-        surface: "fabric",
+        ...look,
       },
     ],
     connections: [
@@ -94,52 +97,29 @@ export function createBeanie(
     sites: [
       hatPinch(
         "hold",
-        { x: wornScale(-1, rim), y: side },
-        { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        thickness,
+        { x: scaled(-1, dome), y: lip },
+        DOWN,
+        { x: 0, y: 0, z: 1 },
+        layers,
       ),
       hatPinch(
         "leftBrim",
-        { x: rim, y: side },
-        { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        thickness,
+        { x: dome, y: lip },
+        DOWN,
+        { x: 0, y: 0, z: 1 },
+        layers,
       ),
       hatPinch(
         "frontBrim",
-        { y: side, z: rim },
-        { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        thickness,
+        { y: lip, z: dome },
+        DOWN,
+        { x: 1, y: 0, z: 0 },
+        layers,
       ),
-      {
-        id: "wear",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: wornSub(height, thickness) },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "crownTop",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: height },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "band",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: cuff },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
+      ...hatSeat(inside),
     ],
     physics: {
-      mass: wornSize("mass"),
+      mass: quantity("mass"),
       material: "fabric",
       acoustic: "soft",
     },

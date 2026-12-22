@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -15,35 +15,40 @@ export function createEarbud(
   AutoMovieArchetypeEarbuds.Affordance,
   AutoMovieArchetypeEarbuds.Dimension
 > {
-  const { kind: _kind, location, id, side, ...fixed } = params;
-  const headDiameter = wornSize("headDiameter");
-  const tipDiameter = wornSize("tipDiameter");
-  const stemDiameter = wornSize("stemDiameter");
-  const stemLength = wornSize("stemLength");
-  const head = wornScale(0.5, headDiameter);
-  const tip = wornScale(0.5, tipDiameter);
-  const center = wornAdd(stemLength, head);
+  const headDiameter = quantity("headDiameter");
+  const stemDiameter = quantity("stemDiameter");
+  const stemLength = quantity("stemLength");
+  const head = scaled(0.5, headDiameter);
+  const tip = scaled(0.5, quantity("tipDiameter"));
+  // The stem ends inside the head.
+  const center = sum(stemLength, scaled(0.8, head));
   // The left bud's tip points toward the middle of the head, `-X`.
-  const medial: 1 | -1 = side === "left" ? -1 : 1;
-  const tipX = wornScale(medial, wornAdd(head, wornScale(0.5, tip)));
+  const medial: 1 | -1 = params.side === "left" ? -1 : 1;
   return {
     type: "model",
-    location,
-    id: id ?? "earbud",
+    location: params.location,
+    id: params.id ?? "earbud",
     name: "earbud",
     draw: {
       family: "earbuds",
       units: EARBUDS_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "earbud", options: EARBUDS_LIMITS } },
+      constraints: [
+        {
+          terms: { headDiameter: 1, stemDiameter: -2 },
+          minimum: 0,
+          reason: "The stem's end lies inside the round head.",
+        },
+      ],
     },
     parts: [
       {
         id: "stem",
         shape: {
           type: "strut",
-          radius: wornScale(0.5, stemDiameter),
+          radius: scaled(0.5, stemDiameter),
           from: { part: null },
           to: { part: null, offset: { y: stemLength } },
         },
@@ -55,8 +60,8 @@ export function createEarbud(
         shape: {
           type: "ellipsoid",
           radii: { x: head, y: head, z: head },
-          latitudes: 8,
-          longitudes: 16,
+          latitudes: 12,
+          longitudes: 24,
         },
         color: "#f2f2f0",
         surface: "plastic",
@@ -65,9 +70,9 @@ export function createEarbud(
         id: "tip",
         shape: {
           type: "ellipsoid",
-          radii: { x: wornScale(0.5, tip), y: tip, z: tip },
-          latitudes: 6,
-          longitudes: 16,
+          radii: { x: scaled(0.6, tip), y: tip, z: tip },
+          latitudes: 8,
+          longitudes: 24,
         },
         color: "#c9cbce",
         surface: "rubber",
@@ -75,13 +80,18 @@ export function createEarbud(
       },
     ],
     connections: [
-      { parent: { part: null, offset: { y: center } }, child: { part: "head" } },
       {
-        parent: { part: null, offset: { x: tipX, y: center } },
+        parent: { part: null, offset: { y: center } },
+        child: { part: "head" },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(medial, sum(head, scaled(0.4, tip))), y: center },
+        },
         child: { part: "tip" },
       },
     ],
-    stands: true,
     sites: [
       {
         id: "stemGrip",
@@ -89,7 +99,6 @@ export function createEarbud(
         symmetry: "round",
         at: {
           part: "stem",
-          align: { y: "center" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
@@ -102,11 +111,11 @@ export function createEarbud(
         kind: "socket",
         at: {
           part: null,
-          offset: {
-            x: wornScale(medial, wornAdd(head, tip)),
-            y: center,
+          offset: { x: scaled(medial, sum(head, tip)), y: center },
+          facing: {
+            out: { x: medial, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
           },
-          facing: { out: { x: medial, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
       {
@@ -115,13 +124,20 @@ export function createEarbud(
         direction: "normal",
         at: {
           part: null,
-          offset: { x: wornScale(-medial, head), y: center },
-          facing: { out: { x: -medial, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          offset: { x: scaled(-medial, head), y: center },
+          facing: {
+            out: { x: -medial, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
         },
-        width: headDiameter,
-        depth: headDiameter,
+        width: head,
+        depth: head,
       },
     ],
-    physics: { mass: wornSize("mass"), material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

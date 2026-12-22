@@ -1,14 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
-/** A hoop with a stone on a drop, standing on the stone. */
+/** Colour and finish of the wire. */
+const GOLD = { color: "#d4af37", surface: "steel" } as const;
+
+/** A hoop with a stone on a drop, upright on the stone as it hangs in an ear. */
 export function createEarring(
   params: AutoMovieArchetypeJewelrySmall.IEarringParams,
   seed?: number,
@@ -16,32 +19,33 @@ export function createEarring(
   AutoMovieArchetypeJewelrySmall.Affordance,
   AutoMovieArchetypeJewelrySmall.Dimension
 > {
-  const { kind: _kind, location, id, side, ...fixed } = params;
-  const hoopDiameter = wornSize("hoopDiameter");
-  const dropLength = wornSize("dropLength");
-  const stoneDiameter = wornSize("stoneDiameter");
-  const wire = wornSize("wire");
-  const tube = wornScale(0.5, wire);
-  const stone = wornScale(0.5, stoneDiameter);
-  const hoop = wornSub(wornScale(0.5, hoopDiameter), tube);
-  const stoneTop = stoneDiameter;
-  const hoopCenter = wornAdd(wornAdd(stoneTop, dropLength), wornScale(0.5, hoopDiameter));
+  const stoneDiameter = quantity("stoneDiameter");
+  const stone = scaled(0.5, stoneDiameter);
+  const tube = scaled(0.5, quantity("wire"));
+  const radius = difference(scaled(0.5, quantity("hoopDiameter")), tube);
+  const foot = sum(sum(stoneDiameter, quantity("dropLength")), tube);
+  const centre = sum(foot, radius);
   return {
     type: "model",
-    location,
-    id: id ?? "earring",
+    location: params.location,
+    id: params.id ?? "earring",
     name: "earring",
     draw: {
       family: "jewelrySmall",
       units: JEWELRY_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "earring", options: JEWELRY_LIMITS } },
       constraints: [
         {
           terms: { hoopDiameter: 1, wire: -3 },
           minimum: 0,
           reason: "A hoop has an opening inside its wire.",
+        },
+        {
+          terms: { stoneDiameter: 1, wire: -1 },
+          minimum: 0,
+          reason: "The stone is thicker than the wire that holds it.",
         },
       ],
     },
@@ -62,34 +66,34 @@ export function createEarring(
         shape: {
           type: "strut",
           radius: tube,
-          from: { part: null, offset: { y: stoneTop } },
-          to: { part: null, offset: { y: wornAdd(stoneTop, dropLength) } },
+          from: { part: null, offset: { y: stone } },
+          to: { part: null, offset: { y: foot } },
         },
-        color: "#d4af37",
-        surface: "steel",
+        ...GOLD,
       },
       {
         id: "hoop",
-        shape: { type: "torus", radius: hoop, tube, round: true },
-        color: "#d4af37",
-        surface: "steel",
+        shape: { type: "torus", radius, tube, round: true },
+        ...GOLD,
       },
     ],
     connections: [
-      { parent: { part: null, offset: { y: stone } }, child: { part: "stone" } },
       {
-        parent: { part: null, offset: { y: hoopCenter }, turn: { x: 90 } },
+        parent: { part: null, offset: { y: stone } },
+        child: { part: "stone" },
+      },
+      {
+        parent: { part: null, offset: { y: centre }, turn: { x: 90 } },
         child: { part: "hoop" },
       },
     ],
-    stands: true,
     sites: [
       {
-        id: side === "left" ? "wearLobeLeft" : "wearLobeRight",
+        id: params.side === "left" ? "wearLobeLeft" : "wearLobeRight",
         kind: "socket",
         at: {
           part: null,
-          offset: { y: wornAdd(hoopCenter, hoop) },
+          offset: { y: sum(centre, difference(radius, tube)) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -100,12 +104,16 @@ export function createEarring(
         at: {
           part: "stone",
           axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
         aperture: stoneDiameter,
       },
     ],
-    physics: { mass: wornSize("mass"), material: "steel" },
+    physics: {
+      mass: quantity("mass"),
+      material: "steel",
+      acoustic: "metal",
+    },
   };
 }

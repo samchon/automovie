@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -15,21 +15,19 @@ export function createBracelet(
   AutoMovieArchetypeJewelrySmall.Affordance,
   AutoMovieArchetypeJewelrySmall.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const diameter = wornSize("diameter");
-  const wire = wornSize("wire");
-  const tube = wornScale(0.5, wire);
-  const radius = wornSub(wornScale(0.5, diameter), tube);
+  const wire = quantity("wire");
+  const tube = scaled(0.5, wire);
+  const radius = difference(scaled(0.5, quantity("diameter")), tube);
   return {
     type: "model",
-    location,
-    id: id ?? "bracelet",
+    location: params.location,
+    id: params.id ?? "bracelet",
     name: "bracelet",
     draw: {
       family: "jewelrySmall",
       units: JEWELRY_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "bracelet", options: JEWELRY_LIMITS } },
       constraints: [
         {
@@ -48,7 +46,10 @@ export function createBracelet(
       },
     ],
     connections: [
-      { parent: { part: null, offset: { y: tube } }, child: { part: "bangle" } },
+      {
+        parent: { part: null, offset: { y: tube } },
+        child: { part: "bangle" },
+      },
     ],
     sites: [
       {
@@ -59,7 +60,7 @@ export function createBracelet(
           offset: { y: tube },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        radius: wornSub(radius, tube),
+        radius: difference(radius, tube),
       },
       {
         id: "pinchGrip",
@@ -74,6 +75,10 @@ export function createBracelet(
         aperture: wire,
       },
     ],
-    physics: { mass: wornSize("mass"), material: "steel" },
+    physics: {
+      mass: quantity("mass"),
+      material: "steel",
+      acoustic: "metal",
+    },
   };
 }

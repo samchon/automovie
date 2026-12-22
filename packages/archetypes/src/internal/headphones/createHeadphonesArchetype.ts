@@ -7,189 +7,210 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
 type Dimension = AutoMovieArchetypeHeadphones.Dimension;
 type Affordance = AutoMovieArchetypeHeadphones.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Amount = WornAmount<Dimension>;
 
-const BAND: string = "#1d1f22";
-const CUP: string = "#2c2f36";
-const PAD: string = "#14161a";
+/** Colours of the frame, the cup shells and the padding. */
+const COLORS = { band: "#1d1f22", cup: "#2c2f36", pad: "#14161a" } as const;
+
+/** Half the thickness of an ear pad as a share of its cup's diameter. */
+const PAD = 0.125;
+
+/** The two sides, the wearer's left toward `+X`. */
+const SIDES = [
+  { side: "Left", sign: 1 },
+  { side: "Right", sign: -1 },
+] as const;
 
 /**
- * Headphones standing on their cups, the band an arc above them; each side's
- * half band, yoke and cup slide out together and the cup turns about the
- * vertical through it.
+ * Headphones standing on their cups. An arch slides up out of two arms that
+ * stand on the cups, and each cup turns about its own arm.
  */
 export function createHeadphonesArchetype(
   params: AutoMovieArchetypeHeadphones.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, ...fixed } = params;
-  const width = wornSize("width");
-  const cupDiameter = wornSize("cupDiameter");
-  const cupDepth = wornSize("cupDepth");
-  const bandHeight = wornSize("bandHeight");
-  const band = wornSize("bandThickness");
-  const stretch = wornSize("stretch");
-  const cupRadius = wornScale(0.5, cupDiameter);
-  const pad = wornScale(0.125, cupDiameter);
-  const yokeX = wornSub(wornScale(0.5, width), band);
-  const cupX = wornSub(wornSub(yokeX, band), wornScale(0.5, cupDepth));
-  const inner = wornSub(cupX, wornScale(0.5, cupDepth));
-  const padX = wornSub(inner, pad);
-  const arcY = wornAdd(cupDiameter, band);
-  const top = wornAdd(arcY, bandHeight);
-  const sides = [
-    { side: "Left", sign: 1, from: 0, to: 90, lead: true },
-    { side: "Right", sign: -1, from: 90, to: 180, lead: false },
-  ] as const;
-  const mirrored = (sign: 1 | -1, value: Amount) => wornScale(sign, value);
+  const width = quantity("width");
+  const cupDiameter = quantity("cupDiameter");
+  const cupDepth = quantity("cupDepth");
+  const bandHeight = quantity("bandHeight");
+  const band = quantity("bandThickness");
+  const stretch = quantity("stretch");
+  const cupRadius = scaled(0.5, cupDiameter);
+  const pad = scaled(PAD, cupDiameter);
+  const padX = sum(scaled(0.5, width), pad);
+  const innerX = sum(padX, pad);
+  const outerX = sum(innerX, cupDepth);
+  const armX = sum(innerX, scaled(0.5, cupDepth));
+  const archY = sum(cupDiameter, scaled(2, stretch));
+  const top = sum(cupDiameter, bandHeight);
+  const arch = (from: number, to: number, segments: number) => ({
+    center: { x: 0, y: archY },
+    radii: { x: armX, y: difference(bandHeight, scaled(2, stretch)) },
+    from,
+    to,
+    segments,
+  });
   const parts: Node<IAutoMovieModelElement>[] = [
-    ...sides.flatMap(
-      ({ side, sign, from, to }): Node<IAutoMovieModelElement>[] => [
-        {
-          id: `band${side}`,
-          shape: {
-            type: "path",
-            radius: band,
-            points: [
-              {
-                center: { x: 0, y: arcY },
-                radii: { x: yokeX, y: bandHeight },
-                from,
-                to,
-                segments: 12,
-              },
-            ],
-          },
-          color: BAND,
-        },
-        {
-          id: `yoke${side}`,
-          shape: {
-            type: "strut",
-            radius: band,
-            from: { part: null, offset: { x: mirrored(sign, yokeX), y: cupRadius } },
-            to: { part: null, offset: { x: mirrored(sign, yokeX), y: arcY } },
-          },
-          color: BAND,
-        },
-        {
-          id: `pin${side}`,
-          shape: {
-            type: "strut",
-            radius: wornScale(0.5, band),
-            from: { part: null, offset: { x: mirrored(sign, wornSub(yokeX, band)), y: cupRadius } },
-            to: { part: null, offset: { x: mirrored(sign, yokeX), y: cupRadius } },
-          },
-          color: "#8a8d91",
-        },
-        {
-          id: `cup${side}`,
-          shape: { type: "cylinder", radius: cupRadius, height: cupDepth },
-          color: CUP,
-        },
-        {
-          id: `cushion${side}`,
-          shape:
-            kind === "overEar"
-              ? { type: "torus", radius: wornSub(cupRadius, pad), tube: pad }
-              : { type: "cylinder", radius: wornSub(cupRadius, pad), height: wornScale(2, pad) },
-          color: PAD,
-          surface: "fabric",
-        },
-      ],
-    ),
+    {
+      id: "band",
+      shape: { type: "path", radius: band, points: [arch(0, 180, 24)] },
+      color: COLORS.band,
+    },
     {
       id: "crownPad",
       shape: {
-        type: "strut",
-        radius: wornScale(1.25, band),
-        from: { part: null, offset: { x: wornScale(-2, stretch), y: top } },
-        to: { part: null, offset: { x: wornScale(2, stretch), y: top } },
+        type: "path",
+        radius: scaled(1.5, band),
+        points: [arch(60, 120, 8)],
       },
-      color: PAD,
+      color: COLORS.pad,
       surface: "fabric",
+      density: 0.2,
     },
+    ...SIDES.flatMap(({ side, sign }): Node<IAutoMovieModelElement>[] => [
+      {
+        id: `sleeve${side}`,
+        shape: {
+          type: "strut",
+          radius: band,
+          from: {
+            part: null,
+            offset: {
+              x: scaled(sign, armX),
+              y: difference(archY, scaled(1.25, stretch)),
+            },
+          },
+          to: { part: null, offset: { x: scaled(sign, armX), y: archY } },
+        },
+        color: COLORS.band,
+      },
+      {
+        id: `arm${side}`,
+        shape: {
+          type: "strut",
+          radius: scaled(0.6, band),
+          from: {
+            part: null,
+            offset: {
+              x: scaled(sign, armX),
+              y: difference(cupDiameter, band),
+            },
+          },
+          to: { part: null, offset: { x: scaled(sign, armX), y: archY } },
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: `cup${side}`,
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: scaled(0.8, cupRadius) },
+            { y: scaled(0.3, cupDepth), outer: cupRadius },
+            { y: cupDepth, outer: cupRadius },
+          ],
+          segments: 32,
+        },
+        color: COLORS.cup,
+      },
+      {
+        id: `cushion${side}`,
+        shape:
+          params.kind === "overEar"
+            ? { type: "torus", radius: difference(cupRadius, pad), tube: pad }
+            : {
+                type: "cylinder",
+                radius: difference(cupRadius, pad),
+                height: scaled(2, pad),
+              },
+        color: COLORS.pad,
+        surface: "fabric",
+        density: 0.2,
+      },
+    ]),
   ];
-  const connections: Node<IAutoMovieModelConnection>[] = sides.flatMap(
+  const connections = SIDES.flatMap(
     ({ side, sign }): Node<IAutoMovieModelConnection>[] => [
       {
         parent: {
           part: null,
-          offset: { x: mirrored(sign, cupX), y: cupRadius },
-          turn: { z: 90 },
+          offset: { x: scaled(sign, outerX), y: cupRadius },
+          turn: { z: 90 * sign },
         },
         child: { part: `cup${side}` },
       },
       {
         parent: {
           part: null,
-          offset: { x: mirrored(sign, padX), y: cupRadius },
-          turn: { z: 90 },
+          offset: { x: scaled(sign, padX), y: cupRadius },
+          turn: { z: 90 * sign },
         },
         child: { part: `cushion${side}` },
       },
     ],
   );
-  const joints: Node<IAutoMovieModelJoint<Affordance>>[] = sides.flatMap(
-    ({ side, sign, lead }): Node<IAutoMovieModelJoint<Affordance>>[] => [
-      {
-        id: lead ? "headbandStretch" : "headbandStretchRight",
-        kind: "slider",
-        at: {
-          part: null,
-          offset: { x: mirrored(sign, yokeX), y: cupDiameter },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: sign, y: 0, z: 0 } },
-        },
-        ...(lead
-          ? { travel: stretch }
-          : { follows: { type: "ratio", id: "headbandStretch", ratio: 1 } }),
-        carries: [`band${side}`, `yoke${side}`, `pin${side}`],
-        rides: null,
+  const joints: Node<IAutoMovieModelJoint<Affordance>>[] = [
+    {
+      id: "headbandStretch",
+      kind: "slider",
+      at: {
+        part: null,
+        offset: { y: top },
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
       },
-      {
-        id: lead ? "cupSwivel" : "cupSwivelRight",
+      travel: stretch,
+      carries: ["band", "crownPad", "sleeveLeft", "sleeveRight"],
+      rides: null,
+    },
+    ...SIDES.map(
+      ({ side, sign }): Node<IAutoMovieModelJoint<Affordance>> => ({
+        id: side === "Left" ? "cupSwivel" : "cupSwivelRight",
         kind: "hinge",
         at: {
           part: null,
-          offset: { x: mirrored(sign, cupX), y: cupRadius },
-          facing: { out: { x: 0, y: sign, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { x: scaled(sign, armX), y: cupDiameter },
+          facing: {
+            out: { x: 0, y: -sign, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
         },
-        ...(lead
-          ? { travel: wornSize("swivel") }
+        ...(side === "Left"
+          ? { travel: quantity("swivel") }
           : { follows: { type: "ratio", id: "cupSwivel", ratio: 1 } }),
         carries: [`cup${side}`, `cushion${side}`],
-        rides: lead ? "headbandStretch" : "headbandStretchRight",
-      },
-    ],
-  );
+        rides: null,
+      }),
+    ),
+  ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "headWear",
       kind: "socket",
       at: {
         part: null,
-        offset: { y: wornSub(top, band) },
+        offset: { y: difference(top, scaled(1.5, band)) },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
+      rides: "headbandStretch",
     },
     {
+      // The band lies behind the neck there, so the neck runs along the front.
       id: "neckWear",
       kind: "socket",
       at: {
         part: null,
-        offset: { y: cupRadius },
-        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        offset: { y: cupDiameter },
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
     },
     {
@@ -197,15 +218,17 @@ export function createHeadphonesArchetype(
       kind: "handle",
       symmetry: "half",
       at: {
-        part: "crownPad",
-        axes: "model",
+        part: null,
+        offset: { y: top },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      grip: "precision",
-      aperture: wornScale(2.5, band),
+      grip: "power",
+      aperture: scaled(3, band),
+      length: armX,
+      rides: "headbandStretch",
     },
-    ...sides.flatMap(
-      ({ side, sign, lead }): Node<IAutoMovieModelSite<Affordance>>[] => [
+    ...SIDES.flatMap(
+      ({ side, sign }): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
           id: side === "Left" ? "leftCup" : "rightCup",
           kind: "handle",
@@ -213,62 +236,75 @@ export function createHeadphonesArchetype(
           at: {
             part: `cup${side}`,
             axes: "model",
-            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+            facing: {
+              out: { x: sign, y: 0, z: 0 },
+              along: { x: 0, y: 1, z: 0 },
+            },
           },
           grip: "precision",
-          aperture: cupDepth,
+          aperture: cupDiameter,
           length: cupRadius,
         },
         {
           id: side === "Left" ? "leftEarSeat" : "rightEarSeat",
           kind: "socket",
           at: {
-            part: null,
-            offset: { x: mirrored(sign, wornSub(padX, pad)), y: cupRadius },
-            facing: { out: { x: -sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            part: `cushion${side}`,
+            axes: "model",
+            offset: { x: scaled(-sign, pad) },
+            facing: {
+              out: { x: -sign, y: 0, z: 0 },
+              along: { x: 0, y: 0, z: 1 },
+            },
           },
-          rides: lead ? "cupSwivel" : "cupSwivelRight",
         },
       ],
     ),
   ];
   return {
     type: "model",
-    location,
-    id: id ?? "headphones",
+    location: params.location,
+    id: params.id ?? "headphones",
     name: "headphones",
     draw: {
       family: "headphones",
       units: HEADPHONES_UNITS,
       seed,
-      fixed,
+      fixed: params,
       limits: {
-        width: wornLimit("m", "A band spans a head."),
-        cupDiameter: wornLimit("m", "A cup has a diameter."),
-        cupDepth: wornLimit("m", "A cup has a depth."),
-        bandHeight: wornLimit("m", "A band rises over a head."),
-        bandThickness: wornLimit("m", "A band has a thickness."),
-        stretch: wornLimit("m", "Each side of the band slides out."),
+        ...authoredLimits(HEADPHONES_UNITS, {
+          width: "The pads leave room for a head between them.",
+          cupDiameter: "A cup has a diameter.",
+          cupDepth: "A cup has a depth.",
+          bandHeight: "The band rises over a head.",
+          bandThickness: "The band has a thickness.",
+          stretch: "The band slides out of its arms.",
+          mass: "Headphones have a weight.",
+        }),
         swivel: {
           required: true,
           minimum: 0,
-          maximum: 180,
+          maximum: 90,
           open: "minimum",
           unit: "degrees",
-          source: "A cup turns flat within a half turn.",
+          source: "A quarter turn lays a cup flat.",
         },
-        mass: wornLimit("kg", "Weighed headphones."),
       },
       constraints: [
         {
-          terms: { width: 0.5, cupDepth: -1, cupDiameter: -0.25, bandThickness: -2 },
+          terms: { width: 0.5, cupDepth: 0.5, cupDiameter: 2 * PAD - 0.5 },
           minimum: 0,
-          reason: "The cups and their pads do not meet in the middle.",
+          reason: "The two cups do not meet when they are turned flat.",
         },
         {
-          terms: { bandHeight: 1, bandThickness: -2 },
+          terms: { cupDepth: 1, bandThickness: -2 },
           minimum: 0,
-          reason: "The band rises above its own thickness.",
+          reason: "The band is no thicker than a cup is deep.",
+        },
+        {
+          terms: { bandHeight: 1, stretch: -2, bandThickness: -3 },
+          minimum: 0,
+          reason: "The arch rises above the arms by more than its padding.",
         },
       ],
     },
@@ -277,6 +313,10 @@ export function createHeadphonesArchetype(
     joints,
     sites,
     stands: true,
-    physics: { mass: wornSize("mass"), material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

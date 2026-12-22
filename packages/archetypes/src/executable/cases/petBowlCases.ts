@@ -75,8 +75,8 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
       },
       {
-        name: "the rim grip faces outward along +Z",
-        read: { type: "angle", from: { site: "rimGrip", axis: "y" }, to: "z" },
+        name: "the rim grip is taken from above, across the wall",
+        read: { type: "angle", from: { site: "rimGrip", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },

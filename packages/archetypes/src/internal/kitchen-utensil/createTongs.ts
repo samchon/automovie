@@ -1,13 +1,14 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -16,7 +17,10 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const STEEL: string = "#cfd2d6";
 
-/** Tongs lying along `+Z`, their two arms hinged at the back and spread. */
+/**
+ * Spring tongs lying on their long edges along `+Z`: one bent steel strip whose
+ * two arms face each other and close together about the ends of its bend.
+ */
 export function createTongs(
   params: AutoMovieArchetypeKitchenUtensil.ITongsParams,
   seed?: number,
@@ -27,18 +31,20 @@ export function createTongs(
   const thickness = quantity<Dimension>("armThickness");
   const openWidth = quantity<Dimension>("openWidth");
   const half = scaled(0.5, openWidth);
-  const pivot = scaled(0.5, armWidth);
-  const y = scaled(0.5, thickness);
-  const tipDepth = scaled(0.04, length);
+  const bend = scaled(0.5, armWidth);
+  const y = scaled(0.5, armWidth);
+  const tipHalf = scaled(0.03, length);
+  const tipThickness = scaled(1.5, thickness);
   const arm = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
     id: side > 0 ? "armLeft" : "armRight",
     shape: {
       type: "plate",
       width: armWidth,
       thickness,
-      from: { part: null, offset: { x: scaled(side, pivot), y } },
+      across: { x: 0, y: 1, z: 0 },
+      from: { part: null, offset: { x: scaled(side, bend), y } },
       to: { part: null, offset: { x: scaled(side, half), y, z: length } },
-      lies: "below",
+      lies: side > 0 ? "above" : "below",
     },
     color: STEEL,
     surface: "steel",
@@ -47,34 +53,25 @@ export function createTongs(
     id: side > 0 ? "tipLeft" : "tipRight",
     shape: {
       type: "ellipsoid",
-      radii: { x: scaled(0.5, armWidth), y, z: tipDepth },
-      latitudes: 4,
-      longitudes: 12,
+      radii: { x: tipThickness, y, z: tipHalf },
+      latitudes: 8,
+      longitudes: 16,
     },
     color: STEEL,
     surface: "steel",
   });
-  const joint = (side: 1 | -1): Node<IAutoMovieModelJoint<Affordance>> => ({
-    id: side > 0 ? "leftArm" : "rightArm",
-    kind: "hinge",
+  const tipFace = (side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
+    id: side > 0 ? "leftTip" : "rightTip",
+    kind: "surface",
+    direction: "normal",
     at: {
-      part: null,
-      offset: { x: scaled(side, pivot), y },
-      facing: { out: { x: 0, y: -side, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+      part: side > 0 ? "tipLeft" : "tipRight",
+      align: { x: side > 0 ? "min" : "max" },
+      axes: "model",
+      facing: { out: { x: -side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
-    travel: {
-      point: {
-        part: side > 0 ? "tipLeft" : "tipRight",
-        align: { x: side > 0 ? "min" : "max" },
-      },
-      plane: {
-        part: null,
-        facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-      },
-    },
-    carries:
-      side > 0 ? ["armLeft", "tipLeft"] : ["armRight", "tipRight"],
-    rides: null,
+    width: scaled(0.5, armWidth),
+    depth: tipHalf,
   });
   return {
     type: "model",
@@ -96,20 +93,33 @@ export function createTongs(
         {
           terms: { openWidth: 1, armWidth: -2 },
           minimum: 0,
-          reason: "The arms spread from the spring to the open tips.",
+          reason: "The arms spread from the bend to the open tips.",
         },
         {
           terms: { armLength: 1, openWidth: -1 },
           minimum: 0,
           reason: "The arms are longer than their opening.",
         },
+        {
+          terms: { armWidth: 0.5, armThickness: -1 },
+          minimum: 0,
+          reason: "The strip bends round an open eye.",
+        },
       ],
     }),
     parts: [
       {
         id: "spring",
-        shape: { type: "cylinder", radius: armWidth, height: thickness },
-        color: "#7c8087",
+        shape: {
+          type: "tube",
+          segments: 16,
+          arc: { from: 180, to: 360 },
+          stations: [
+            { y: 0, outer: bend, inner: difference(bend, thickness) },
+            { y: armWidth, outer: bend, inner: difference(bend, thickness) },
+          ],
+        },
+        color: STEEL,
         surface: "steel",
       },
       arm(1),
@@ -119,8 +129,8 @@ export function createTongs(
     ],
     connections: [
       {
-        parent: { part: null, offset: { z: scaled(-1, armWidth) } },
-        child: { part: "spring", align: { y: "min" } },
+        parent: { part: null },
+        child: { part: "spring" },
       },
       {
         parent: { part: null, offset: { x: half, y, z: length } },
@@ -131,7 +141,39 @@ export function createTongs(
         child: { part: "tipRight" },
       },
     ],
-    joints: [joint(1), joint(-1)],
+    joints: [
+      {
+        id: "leftArm",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: bend, y },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: {
+          point: { part: "tipLeft", align: { x: "min" } },
+          plane: {
+            part: null,
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+        },
+        carries: ["armLeft", "tipLeft"],
+        rides: null,
+      },
+      {
+        // One hand closes both arms of the spring by the same angle.
+        id: "rightArm",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: scaled(-1, bend), y },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        follows: { type: "ratio", id: "leftArm", ratio: 1 },
+        carries: ["armRight", "tipRight"],
+        rides: null,
+      },
+    ],
     sites: [
       {
         id: "grip",
@@ -139,28 +181,25 @@ export function createTongs(
         symmetry: "half",
         at: {
           part: null,
-          offset: { y, z: scaled(0.45, length) },
+          offset: { y, z: scaled(0.4, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: scaled(0.55, openWidth),
-        length: scaled(0.4, length),
+        // The width across both open arms at 0.4 of their length.
+        aperture: sum(scaled(0.4, openWidth), scaled(0.6, armWidth)),
+        length: scaled(0.5, length),
         rides: null,
       },
       {
         id: "tips",
         kind: "bar",
-        symmetry: "none",
-        at: {
-          part: null,
-          offset: { x: scaled(-1, half), y, z: difference(length, tipDepth) },
-        },
-        to: {
-          part: null,
-          offset: { x: half, y, z: difference(length, tipDepth) },
-        },
+        symmetry: "half",
+        at: { part: null, offset: { x: scaled(-1, half), y, z: length } },
+        to: { part: null, offset: { x: half, y, z: length } },
         rides: null,
       },
+      tipFace(1),
+      tipFace(-1),
     ],
     physics: {
       mass: quantity<Dimension>("mass"),

@@ -89,12 +89,14 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         least: 0,
       },
       {
-        name: "the handle site runs the free length from the wall to the tip",
-        read: { type: "size", site: "handle", of: "length" },
-        equals: {
-          read: { type: "dimension", id: "handleLength" },
-          plus: { read: { type: "dimension", id: "wallThickness" }, times: -1 },
+        name: "the bracket ends below the rim",
+        read: {
+          type: "distance",
+          from: { parts: ["handleBracket"], align: { y: "max" } },
+          to: { site: "rim" },
+          along: "y",
         },
+        least: 0,
       },
       {
         name: "the toss pivot lies midway along the handle",
@@ -109,7 +111,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "frying-pan-helper-handle": {
-    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 112, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.08, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 114, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.08, width: 0.11, thickness: 0.01 } }, 1),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "diameter", ["floor", "wall"]),
@@ -134,19 +136,19 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "frying-pan-rim-inside-floor": {
-    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 137, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, floorDiameter: 0.28 }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 139, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, floorDiameter: 0.28 }, 1),
     refused: true,
   },
   "frying-pan-negative-diameter": {
-    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 141, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, diameter: -0.1 }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 143, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, diameter: -0.1 }, 1),
     refused: true,
   },
   "frying-pan-helper-length-negative": {
-    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 145, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: -0.01, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 147, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: -0.01, width: 0.11, thickness: 0.01 } }, 1),
     refused: true,
   },
   "frying-pan-helper-shorter-than-its-end": {
-    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 149, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.04, width: 0.11, thickness: 0.01 } }, 1),
+    create: () => AutoMovieArchetypeFryingPan.create({ location: { file: "src/executable/cases/fryingPanCases.ts", line: 151, column: 19 }, ...AutoMovieArchetypeFryingPan.REFERENCE, helperHandle: { length: 0.04, width: 0.11, thickness: 0.01 } }, 1),
     refused: true,
   },
 };

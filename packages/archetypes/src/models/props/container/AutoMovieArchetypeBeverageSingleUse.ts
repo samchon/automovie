@@ -16,9 +16,10 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * Declare a disposable drink container standing on its base at Y zero.
    *
    * The `takeawayCup` kind is a hollow tapered paper cup with a heat sleeve and
-   * a lid whose raised spout faces `+Z`; `straw` adds a straw through the lid.
-   * The `beverageCan` kind is a sealed can whose pull tab lifts from the lid on
-   * a hinge, its finger end toward `-Z`.
+   * a lid whose raised spout stands toward `+Z`; `straw` adds a straw through
+   * the lid. The `beverageCan` kind is a hollow, sealed can. Its opening lies
+   * toward `+Z` and the finger end of its pull tab toward `-Z`; lifting the tab
+   * folds the opening's flap down into the can.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -49,17 +50,22 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * Places and controls:
    *
    * - `body`: the grip round the sleeve or the can.
-   * - `lip`: the drinking spout or the opening by the tab, facing up.
+   * - `lip`: where the mouth drinks, facing up: the cup's spout or the can's rim
+   *   beside its opening.
    * - `lidRim`: the top of the lid or the can's rim, facing up.
    * - `strawTip`: a cup's straw end, present with a straw.
    * - `pullTab`: a can's tab, a hinge that lifts its finger end.
+   * - `tabEdge`: the finger end of the tab, facing out along it.
+   * - `mouthFlap`: the flap of the can's opening, which follows the tab.
    */
   export type Affordance =
     | "body"
     | "lip"
     | "lidRim"
     | "strawTip"
-    | "pullTab";
+    | "pullTab"
+    | "tabEdge"
+    | "mouthFlap";
 
   /** The cup's measurements, metres except `mass` in kilograms. */
   export type CupDimension =
@@ -99,7 +105,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `wallThickness`: the wall's thickness.
    * - `sleeveBase`, `sleeveHeight`, `sleeveThickness`: the sleeve.
    * - `lidHeight`, `sipDiameter`: the lid and its sip hole.
-   * - `strawLength`, `strawDiameter`: the optional straw above the lid.
+   * - `strawLength`, `strawDiameter`: the optional straw.
    * - `diameter`, `neckDiameter`: the can's body and its narrowed ends.
    * - `shoulderHeight`: the height of each taper of the can.
    * - `recessDepth`: the lid below the can's rim.
@@ -136,9 +142,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    */
   export const REFERENCE: IReference = BEVERAGE_SINGLE_USE_REFERENCE;
 
-  /** The straw of a cup, through the middle of its lid. */
+  /** The straw of a cup, on its floor and through the middle of its lid. */
   export interface IStraw {
-    /** Length above the lid, metres. */
+    /** Whole length, metres. */
     length: number;
 
     /** Outer diameter, metres. */

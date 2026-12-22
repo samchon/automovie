@@ -7,8 +7,9 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Build a hat with its crown toward `+Y`, the model's front toward `+Z`.
    *
-   * `brimHat`, the default, stands on a circular brim. `baseballCap` is a dome
-   * with a flat visor standing forward. `beanie` is a dome on a turned-up cuff.
+   * `brimHat`, the default, is felt and stands on a circular brim.
+   * `baseballCap` is a cloth dome with an arched visor standing forward.
+   * `beanie` is a knitted dome on a turned-up cuff.
    *
    * @param params Source, style and measured dimensions for this item.
    * @param seed Stream for remaining catalogue measurements.
@@ -28,10 +29,10 @@ export namespace AutoMovieArchetypeHat {
    * Places:
    *
    * - `hold`, `leftBrim`, `frontBrim`: finger pinches on the right, left and
-   *   front edges.
+   *   front of the brim, the visor or the cuff.
    * - `wear`: the crown's inside top, which rests on the head.
-   * - `crownTop`: the top of the crown.
-   * - `band`: the opening where the head enters.
+   * - `crownTop`: the top of the crown, where a hand is laid over it.
+   * - `band`: the round opening the head enters.
    */
   export type Affordance =
     | "hold"

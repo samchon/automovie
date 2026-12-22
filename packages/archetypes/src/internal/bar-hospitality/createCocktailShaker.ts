@@ -1,21 +1,25 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
 type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
 type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const STEEL: string = "#c9ccd0";
 
+/** Rows and columns of the strainer's holes, a share of its radius. */
+const HOLES = [-0.5, 0, 0.5] as const;
+
 /**
- * A three-piece shaker standing on its tin: the tin, a strainer shoulder and
- * neck, and a cap that lifts straight off.
+ * A three-piece shaker standing on its tin: the tin, a shoulder with a strainer
+ * plate across the foot of its neck, and a cap that lifts straight off.
  */
 export function createCocktailShaker(
   params: AutoMovieArchetypeBarHospitality.IShakerParams,
@@ -27,11 +31,16 @@ export function createCocktailShaker(
   const height = quantity<Dimension>("tinHeight");
   const wall = quantity<Dimension>("wallThickness");
   const neck = scaled(0.5, quantity<Dimension>("neckDiameter"));
+  const mouth = difference<Dimension>(neck, wall);
   const shoulder = quantity<Dimension>("shoulderHeight");
   const neckHeight = quantity<Dimension>("neckHeight");
   const cap = quantity<Dimension>("capHeight");
   const top = sum<Dimension>(height, shoulder);
   const capRadius = sum<Dimension>(neck, wall);
+  const crown = scaled(0.75, capRadius);
+  const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
+    { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360, segments },
+  ];
   return {
     type: "model",
     location,
@@ -75,9 +84,14 @@ export function createCocktailShaker(
           reason: "The tin is hollow down to its floor.",
         },
         {
-          terms: { capHeight: 1, neckHeight: -1 },
+          terms: { neckDiameter: 1, wallThickness: -4 },
           minimum: 0,
-          reason: "The cap covers the neck.",
+          reason: "The drink pours through the neck.",
+        },
+        {
+          terms: { capHeight: 0.8, neckHeight: -1 },
+          minimum: 0,
+          reason: "The cap's straight wall covers the neck.",
         },
       ],
     },
@@ -108,8 +122,31 @@ export function createCocktailShaker(
           segments: 32,
           stations: [
             { y: 0, outer: tin, inner: difference(tin, wall) },
-            { y: shoulder, outer: neck, inner: difference(neck, wall) },
+            {
+              y: scaled(0.5, shoulder),
+              outer: sum(scaled(0.75, tin), scaled(0.25, neck)),
+              inner: difference(
+                sum<Dimension>(scaled(0.75, tin), scaled(0.25, neck)),
+                wall,
+              ),
+            },
+            { y: shoulder, outer: neck, inner: mouth },
           ],
+        },
+        color: STEEL,
+        surface: "steel",
+      },
+      {
+        id: "strainerPlate",
+        shape: {
+          type: "extrusion",
+          outer: circle(0, 0, mouth, 32),
+          holes: HOLES.flatMap((x) =>
+            HOLES.map((y) =>
+              circle(scaled(x, mouth), scaled(y, mouth), scaled(0.13, mouth), 8),
+            ),
+          ),
+          depth: wall,
         },
         color: STEEL,
         surface: "steel",
@@ -120,8 +157,8 @@ export function createCocktailShaker(
           type: "tube",
           segments: 32,
           stations: [
-            { y: 0, outer: neck, inner: difference(neck, wall) },
-            { y: neckHeight, outer: neck, inner: difference(neck, wall) },
+            { y: 0, outer: neck, inner: mouth },
+            { y: neckHeight, outer: neck, inner: mouth },
           ],
         },
         color: STEEL,
@@ -129,7 +166,7 @@ export function createCocktailShaker(
       },
       {
         id: "cap",
-        shape: { type: "cylinder", radius: capRadius, height: wall },
+        shape: { type: "cylinder", radius: crown, height: wall },
         color: STEEL,
         surface: "steel",
       },
@@ -140,7 +177,8 @@ export function createCocktailShaker(
           segments: 32,
           stations: [
             { y: 0, outer: capRadius, inner: neck },
-            { y: cap, outer: capRadius, inner: neck },
+            { y: scaled(0.8, cap), outer: capRadius, inner: neck },
+            { y: cap, outer: crown, inner: scaled(0.75, neck) },
           ],
         },
         color: STEEL,
@@ -153,6 +191,10 @@ export function createCocktailShaker(
       {
         parent: { part: null, offset: { y: height } },
         child: { part: "strainer", align: { y: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: top }, turn: { x: -90 } },
+        child: { part: "strainerPlate", align: { z: "min" } },
       },
       {
         parent: { part: null, offset: { y: top } },
@@ -197,11 +239,25 @@ export function createCocktailShaker(
         rides: null,
       },
       {
+        id: "capGrip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: null,
+          offset: { y: sum(top, scaled(0.4, cap)) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "precision",
+        aperture: scaled(2, capRadius),
+        length: scaled(0.8, cap),
+        rides: "cap",
+      },
+      {
         id: "strainerTop",
         kind: "surface",
-        at: { part: null, offset: { y: top } },
-        width: scaled(2, neck),
-        depth: scaled(2, neck),
+        at: { part: null, offset: { y: sum(top, wall) } },
+        width: scaled(2, mouth),
+        depth: scaled(2, mouth),
         rides: null,
       },
       {

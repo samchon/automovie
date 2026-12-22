@@ -1,39 +1,40 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { wornLimit } from "../worn-shared/wornLimit";
-
-type Dimension = AutoMovieArchetypeHandFan.Dimension;
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
 /** The authored limits of each kind, which refuse the other's dimensions. */
 export const HAND_FAN_LIMITS: IAutoMovieModelChoice<
-  Dimension,
+  AutoMovieArchetypeHandFan.Dimension,
   AutoMovieArchetypeHandFan.Kind
 >["options"] = {
   folding: {
     limits: {
-      radius: wornLimit("m", "A rib has a length."),
-      ribWidth: wornLimit("m", "A rib has a width."),
-      leafWidth: wornLimit("m", "A leaf panel has a width."),
-      thickness: wornLimit("m", "A stacked rib has a thickness."),
+      ...authoredLimits(HAND_FAN_UNITS, {
+        radius: "A blade has a length.",
+        ribWidth: "A blade's stick has a width.",
+        leafWidth: "A blade's tip has a width.",
+        thickness: "A stacked blade has a thickness.",
+        mass: "A fan has a weight.",
+      }),
       openAngle: {
         required: true,
         minimum: 0,
         maximum: 180,
         open: "minimum",
         unit: "degrees",
-        source: "A spread fan opens at most to a half turn.",
+        source: "A hand fan opens at most to a half turn.",
       },
-      mass: wornLimit("kg", "A weighed fan."),
     },
   },
   paddle: {
-    limits: {
-      handleLength: wornLimit("m", "A handle has a length."),
-      handleDiameter: wornLimit("m", "A handle has a diameter."),
-      bladeRadius: wornLimit("m", "A blade has a radius."),
-      thickness: wornLimit("m", "A blade has a thickness."),
-      mass: wornLimit("kg", "A weighed fan."),
-    },
+    limits: authoredLimits(HAND_FAN_UNITS, {
+      handleLength: "A handle has a length.",
+      handleDiameter: "A handle has a diameter.",
+      bladeRadius: "A blade has a radius.",
+      thickness: "A blade has a thickness.",
+      mass: "A fan has a weight.",
+    }),
   },
 };

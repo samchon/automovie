@@ -14,10 +14,11 @@ export namespace AutoMovieArchetypeHandFan {
   /**
    * Declare a hand fan standing upright in the XY plane, facing `+Z`.
    *
-   * The `folding` kind is `ribs` stacked slats on a rivet with a leaf panel
-   * each, closed at rest; the `spread` hinge opens the last rib by up to
-   * `openAngle` toward `-X` and every rib between follows in its share. The
-   * `paddle` kind is a round blade above a handle.
+   * The `folding` kind is a fan of `ribs` thin wooden blades stacked on a rivet,
+   * closed at rest; the `spread` hinge opens the last blade by up to `openAngle`
+   * toward `-X` and every blade between follows in its share. Blades that are
+   * wide enough at the tip overlap when the fan is open. The `paddle` kind is a
+   * round blade above a handle.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -42,19 +43,23 @@ export namespace AutoMovieArchetypeHandFan {
   /**
    * Places and controls:
    *
-   * - `grip`: the pinch on the outer rib, or the power grasp of the handle.
-   * - `tip`: the outer end, on the last rib or the top of the blade.
-   * - `face`: the plane that moves air, facing `+Z`.
-   * - `spread`: the folding kind's opening hinge, which the ribs between
+   * - `grip`: the pinch across the stacked sticks from the first guard's free
+   *   side, or the power grasp of the handle.
+   * - `tip`: the pinch on the outer edge, of the last blade or of the paddle's
+   *   top.
+   * - `face`: the plane that moves air, facing `+Z`; in an open fan it stands on
+   *   the middle blade.
+   * - `spread`: the folding kind's opening hinge, which the blades between
    *   follow as `rib1` and up.
    */
   export type Affordance = "grip" | "tip" | "face" | "spread" | `rib${number}`;
 
   /**
-   * The folding fan's `radius` (rib length), `ribWidth`, `leafWidth`,
-   * `thickness` and `openAngle` (degrees), the paddle's `handleLength`,
-   * `handleDiameter`, `bladeRadius` and `thickness`, all in metres otherwise,
-   * and `mass` in kilograms.
+   * The folding fan's `radius` from the rivet to a blade's tip, a blade's
+   * `ribWidth` at the stick, `leafWidth` at the tip and `thickness`, and the
+   * `openAngle` in degrees; the paddle's `handleLength`, `handleDiameter`,
+   * `bladeRadius` and `thickness`. Lengths are in metres and `mass` in
+   * kilograms.
    */
   export type Dimension =
     | "radius"
@@ -82,7 +87,7 @@ export namespace AutoMovieArchetypeHandFan {
     kind: "folding";
 
     /**
-     * Number of ribs, the two guards included.
+     * Number of blades, the two guards included.
      *
      * @type uint32
      * @minimum 2
@@ -133,11 +138,11 @@ export namespace AutoMovieArchetypeHandFan {
     readonly paddle: Omit<IPaddleParams, "kind" | "location" | "id">;
   } = {
     folding: {
-      ribs: 11,
+      ribs: 21,
       radius: 0.23,
-      ribWidth: 0.012,
-      leafWidth: 0.07,
-      thickness: 0.0012,
+      ribWidth: 0.014,
+      leafWidth: 0.036,
+      thickness: 0.001,
       openAngle: 150,
       mass: 0.05,
     },

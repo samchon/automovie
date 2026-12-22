@@ -1,27 +1,60 @@
 import { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { wornReachPromise } from "./internal/wornReachPromise";
+import { travelEndPromise } from "./internal/travelEndPromise";
+
+const FILE = "src/executable/cases/hairTieCases.ts";
+const REFERENCE = AutoMovieArchetypeHairTie.REFERENCE;
+
+const tie = (kind: AutoMovieArchetypeHairTie.Kind) =>
+  AutoMovieArchetypeHairTie.create({
+    location: { file: FILE, line: 13, column: 3 },
+    kind,
+    ...REFERENCE[kind],
+  });
 
 /** What the elastic band and scrunchie promise. */
 export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairTie-elasticBand": {
-    create: () => AutoMovieArchetypeHairTie.create({ location: { file: "src/executable/cases/hairTieCases.ts", line: 10, column: 19 }, kind: "elasticBand", ...AutoMovieArchetypeHairTie.REFERENCE }, 1),
-    promises: [RESTING_PROMISE, spanPromise("x", "diameter")],
+    create: () => tie("elasticBand"),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "diameter"),
+      spanPromise("z", "diameter"),
+      facingPromise("wristWear", "y", 180),
+    ],
   },
   "hairTie-scrunchie": {
-    create: () => AutoMovieArchetypeHairTie.create({ location: { file: "src/executable/cases/hairTieCases.ts", line: 14, column: 19 }, kind: "scrunchie", ...AutoMovieArchetypeHairTie.REFERENCE }, 1),
-    promises: [spanPromise("z", "diameter")],
+    create: () => tie("scrunchie"),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "diameter"),
+      spanPromise("z", "diameter"),
+    ],
   },
   "hairTie-stretched": {
-    create: () => AutoMovieArchetypeHairTie.create({ location: { file: "src/executable/cases/hairTieCases.ts", line: 18, column: 19 }, kind: "elasticBand", ...AutoMovieArchetypeHairTie.REFERENCE }, 1),
-    state: { stretch: 0.02 },
-    promises: [wornReachPromise("stretch", 0.02)],
+    create: () => tie("elasticBand"),
+    state: { stretch: REFERENCE.elasticBand.stretch },
+    promises: [
+      travelEndPromise("stretch"),
+      {
+        name: "both sides draw apart by the stretch",
+        read: { type: "extent", along: "x" },
+        equals: {
+          read: { type: "dimension", id: "diameter" },
+          plus: { read: { type: "dimension", id: "stretch" }, times: 2 },
+        },
+      },
+    ],
   },
   "hairTie-stretched-past-its-stop": {
-    create: () => AutoMovieArchetypeHairTie.create({ location: { file: "src/executable/cases/hairTieCases.ts", line: 23, column: 19 }, kind: "elasticBand", ...AutoMovieArchetypeHairTie.REFERENCE }, 1),
-    state: { stretch: 0.03 },
+    create: () => tie("elasticBand"),
+    state: { stretch: 0.05 },
     refused: true,
   },
 };

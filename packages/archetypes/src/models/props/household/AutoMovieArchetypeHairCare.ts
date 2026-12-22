@@ -15,8 +15,9 @@ export namespace AutoMovieArchetypeHairCare {
   /**
    * Declare a hair-care tool resting on the floor at Y zero.
    *
-   * A `hairbrush` lies along `+Z` from its handle, its bristles facing up; the
-   * `hairdryer` stands on its handle with its nozzle toward `+Z`.
+   * A `hairbrush` lies along `+Z` from its handle's butt: a paddle on its back
+   * with its bristles up, a round one on its butt and bristles. The `hairdryer`
+   * stands on its handle with its nozzle toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions; a brush also states its `head`.
@@ -109,11 +110,15 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** One authored layout of each brush head and of the dryer. */
   export interface IReference {
-    /** One authored paddle brush. */
-    readonly paddle: Readonly<Record<PaddleDimension, number>>;
+    /** One authored paddle brush, which stands for the kind. */
+    readonly hairbrush: Readonly<Record<PaddleDimension, number>> & {
+      readonly head: "paddle";
+    };
 
     /** One authored round brush. */
-    readonly round: Readonly<Record<RoundBrushDimension, number>>;
+    readonly round: Readonly<Record<RoundBrushDimension, number>> & {
+      readonly head: "round";
+    };
 
     /** One authored dryer. */
     readonly hairdryer: Readonly<Record<DryerDimension, number>>;

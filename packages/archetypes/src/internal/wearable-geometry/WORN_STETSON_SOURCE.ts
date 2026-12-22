@@ -2,4 +2,4 @@
  * Fedoras, read.
  */
 export const WORN_STETSON_SOURCE: string =
-  "Stetson fedoras: brims of 2 in (Selby) to 4 1/8 in (Sol), crowns of 3 3/4 to 4 1/2 in, sizes for heads 20 1/4 to 22 1/4 in round (https://www.villagehatshop.com/products/selby-fur-felt-fedora-hat, https://www.villagehatshop.com/products/sol-wide-brim-wool-felt-fedora-hat, https://www.dapperfam.com/collections/hats/products/stetson-midtown-wool-pinch-front-wide-brim-fedora)";
+  "Two Stetson fedoras: a 2 in brim on a 3 3/4 in crown for heads of 21 1/8 to 25 3/8 in round (Selby, https://www.villagehatshop.com/products/selby-fur-felt-fedora-hat), and a 3 3/4 in brim on a 4 1/2 in crown for heads of 21 1/4 to 25 1/8 in (Midtown, https://www.dapperfam.com/collections/hats/products/stetson-midtown-wool-pinch-front-wide-brim-fedora)";

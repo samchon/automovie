@@ -78,8 +78,10 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    *   and open foot.
    * - `leftHandle`, `rightHandle`, `barrel`: the rolling pin.
    * - `workingFace`: the spatula's blade or the whisk's crown.
-   * - `leftArm`, `rightArm`: the tongs' hinges, closing to where their tips
-   *   meet; `tips`: the span between the tips.
+   * - `leftArm`, `rightArm`: the tongs' arms. The left one closes to where the
+   *   tips meet and the right one follows it.
+   * - `leftTip`, `rightTip`: the gripping faces, which move with their arms.
+   * - `tips`: the span between the open tips.
    */
   export type Affordance =
     | "grip"
@@ -93,6 +95,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "workingFace"
     | "leftArm"
     | "rightArm"
+    | "leftTip"
+    | "rightTip"
     | "tips";
 
   /** The peeler's measurements, metres except `mass` in kilograms. */

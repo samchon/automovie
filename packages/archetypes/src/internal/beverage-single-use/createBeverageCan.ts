@@ -4,19 +4,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
 type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
 type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const ALUMINIUM: string = "#b9bcc2";
 
-/** A sealed drink can with a recessed lid and a hinged pull tab. */
+/**
+ * The opening in the lid, shares of the lid's radius: its centre ahead of the
+ * rivet, and its half sizes across and along.
+ */
+const MOUTH = { centre: 0.52, across: 0.42, along: 0.34 } as const;
+
+/**
+ * A sealed, hollow drink can with a recessed lid. Lifting the pull tab by its
+ * finger end tips its nose over the edge of the opening and folds the opening's
+ * flap down into the can.
+ */
 export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
   seed?: number,
@@ -33,34 +45,76 @@ export function createBeverageCan(
   const tabThickness = quantity<Dimension>("tabThickness");
   const tabHalf = scaled(0.5, tabWidth);
   const body = difference<Dimension>(height, recess);
+  const lidRadius = difference<Dimension>(neckRadius, wall);
   const fingerEnd = difference<Dimension>(tabLength, tabWidth);
+  const mouthEdge = scaled(MOUTH.centre - MOUTH.along, lidRadius);
+  const ellipse = (y: Bind, across: Bind, along: Bind, segments: number) => [
+    {
+      center: { x: 0, y },
+      radii: { x: across, y: along },
+      from: 0,
+      to: 360,
+      segments,
+    },
+  ];
   const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "bottom",
+      shape: { type: "cylinder", radius: lidRadius, height: wall },
+      color: ALUMINIUM,
+      surface: "aluminium",
+    },
     {
       id: "body",
       shape: {
         type: "tube",
         segments: 48,
         stations: [
-          { y: 0, outer: neckRadius },
-          { y: shoulder, outer: radius },
-          { y: difference(body, shoulder), outer: radius },
-          { y: body, outer: neckRadius },
+          { y: 0, outer: neckRadius, inner: lidRadius },
+          { y: shoulder, outer: radius, inner: difference(radius, wall) },
+          {
+            y: difference(body, shoulder),
+            outer: radius,
+            inner: difference(radius, wall),
+          },
+          { y: body, outer: neckRadius, inner: lidRadius },
+          { y: height, outer: neckRadius, inner: lidRadius },
         ],
       },
       color: ALUMINIUM,
       surface: "aluminium",
     },
     {
-      id: "rim",
+      id: "lid",
       shape: {
-        type: "tube",
-        segments: 48,
-        stations: [
-          { y: 0, outer: neckRadius, inner: difference(neckRadius, wall) },
-          { y: recess, outer: neckRadius, inner: difference(neckRadius, wall) },
+        type: "extrusion",
+        outer: ellipse(0, lidRadius, lidRadius, 48),
+        holes: [
+          ellipse(
+            scaled(-MOUTH.centre, lidRadius),
+            scaled(MOUTH.across, lidRadius),
+            scaled(MOUTH.along, lidRadius),
+            24,
+          ),
         ],
+        depth: wall,
       },
-      color: ALUMINIUM,
+      color: "#cfd2d6",
+      surface: "aluminium",
+    },
+    {
+      id: "mouthFlap",
+      shape: {
+        type: "extrusion",
+        outer: ellipse(
+          scaled(-MOUTH.centre, lidRadius),
+          scaled(0.97 * MOUTH.across, lidRadius),
+          scaled(0.97 * MOUTH.along, lidRadius),
+          24,
+        ),
+        depth: scaled(0.5, wall),
+      },
+      color: "#c3c6cb",
       surface: "aluminium",
     },
     {
@@ -68,7 +122,7 @@ export function createBeverageCan(
       shape: {
         type: "cylinder",
         radius: scaled(0.12, tabWidth),
-        height: scaled(2, tabThickness),
+        height: scaled(1.5, tabThickness),
       },
       color: "#cfd2d6",
       surface: "aluminium",
@@ -94,30 +148,8 @@ export function createBeverageCan(
           },
         ],
         holes: [
-          [
-            {
-              center: { x: 0, y: 0 },
-              radii: {
-                x: scaled(0.17, tabWidth),
-                y: scaled(0.17, tabWidth),
-              },
-              from: 0,
-              to: 360,
-              segments: 10,
-            },
-          ],
-          [
-            {
-              center: { x: 0, y: fingerEnd },
-              radii: {
-                x: scaled(0.3, tabWidth),
-                y: scaled(0.3, tabWidth),
-              },
-              from: 0,
-              to: 360,
-              segments: 12,
-            },
-          ],
+          ellipse(0, scaled(0.17, tabWidth), scaled(0.17, tabWidth), 10),
+          ellipse(fingerEnd, scaled(0.3, tabWidth), scaled(0.3, tabWidth), 12),
         ],
         depth: tabThickness,
       },
@@ -147,7 +179,7 @@ export function createBeverageCan(
                 height: "The can rises from its base to its rim.",
                 shoulderHeight: "Each neck taper has a positive height.",
                 recessDepth: "The lid lies below the rim.",
-                wallThickness: "The rim has a positive thickness.",
+                wallThickness: "The metal has a positive thickness.",
                 tabLength: "The pull tab has a positive length.",
                 tabWidth: "The pull tab has a positive width.",
                 tabThickness: "The pull tab has a positive thickness.",
@@ -178,26 +210,35 @@ export function createBeverageCan(
           minimum: 0,
           reason: "The finger hole lies clear of the rivet.",
         },
+        {
+          terms: { tabWidth: 0.5, neckDiameter: -0.09, wallThickness: 0.18 },
+          minimum: 0,
+          reason: "The tab's nose reaches over the edge of the opening.",
+        },
       ],
     },
     parts,
     connections: [
+      {
+        parent: { part: null },
+        child: { part: "bottom", align: { y: "min" } },
+      },
       { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
       {
-        parent: { part: "body", align: { y: "max" } },
-        child: { part: "rim", align: { y: "min" } },
+        parent: { part: null, offset: { y: body }, turn: { x: -90 } },
+        child: { part: "lid", align: { z: "max" } },
       },
       {
-        parent: { part: "body", align: { y: "max" } },
+        parent: { part: null, offset: { y: body }, turn: { x: -90 } },
+        child: { part: "mouthFlap", align: { z: "max" } },
+      },
+      {
+        parent: { part: null, offset: { y: body } },
         child: { part: "rivet", align: { y: "min" } },
       },
       {
-        parent: {
-          part: "body",
-          align: { y: "max" },
-          offset: { y: scaled(0.5, tabThickness) },
-        },
-        child: { part: "pullTab", turn: { x: 90 } },
+        parent: { part: null, offset: { y: body }, turn: { x: -90 } },
+        child: { part: "pullTab", align: { z: "min" } },
       },
     ],
     joints: [
@@ -205,13 +246,25 @@ export function createBeverageCan(
         id: "pullTab",
         kind: "hinge",
         at: {
-          part: "body",
-          align: { y: "max" },
-          offset: { y: tabThickness },
+          part: null,
+          offset: { y: sum(body, tabThickness), z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: 35,
         carries: ["pullTab"],
+        rides: null,
+      },
+      {
+        id: "mouthFlap",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: body, z: mouthEdge },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        follows: { type: "ratio", id: "pullTab", ratio: 2 },
+        carries: ["mouthFlap"],
+        rides: null,
       },
     ],
     sites: [
@@ -220,34 +273,55 @@ export function createBeverageCan(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "body",
-          align: { y: "center" },
-          axes: "model",
+          part: null,
+          offset: { y: scaled(0.5, body) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
         aperture: quantity<Dimension>("diameter"),
-        length: difference<Dimension>(height, scaled(2, shoulder)),
+        length: difference<Dimension>(body, scaled(2, shoulder)),
+        rides: null,
+      },
+      {
+        id: "tabEdge",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: null,
+          offset: {
+            y: sum(body, scaled(0.5, tabThickness)),
+            z: difference(tabHalf, tabLength),
+          },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "precision",
+        aperture: tabThickness,
+        length: tabWidth,
+        rides: "pullTab",
       },
       {
         id: "lip",
         kind: "surface",
         direction: "normal",
         at: {
-          part: "body",
-          align: { y: "max" },
-          offset: { z: scaled(0.25, quantity<Dimension>("neckDiameter")) },
+          part: null,
+          offset: {
+            y: height,
+            z: difference(neckRadius, scaled(0.5, wall)),
+          },
         },
-        width: tabWidth,
-        depth: tabWidth,
+        width: scaled(2 * MOUTH.across, lidRadius),
+        depth: wall,
+        rides: null,
       },
       {
         id: "lidRim",
         kind: "surface",
         direction: "normal",
-        at: { part: "rim", align: { y: "max" } },
+        at: { part: null, offset: { y: height } },
         width: scaled(2, neckRadius),
         depth: scaled(2, neckRadius),
+        rides: null,
       },
     ],
     physics: {

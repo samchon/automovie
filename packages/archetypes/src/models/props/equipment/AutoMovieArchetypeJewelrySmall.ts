@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeJewelrySmall {
    * - `wearLobeLeft` or `wearLobeRight`: the inside top of an earring's hoop,
    *   by the ear it is made for.
    * - `wearWrist`: a bangle's opening.
-   * - `wearHair`: the underside of a hairpin's prongs.
+   * - `wearHair`: the tips of a hairpin's prongs, which point into the hair.
    * - `pinchGrip`: the stone, the bangle's front or the ornament.
    */
   export type Affordance =

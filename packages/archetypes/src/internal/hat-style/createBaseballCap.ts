@@ -1,49 +1,68 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
 import { hatPinch } from "./hatPinch";
+import { hatSeat } from "./hatSeat";
 
-/** A baseball cap standing on its crown's rim, the visor toward `+Z`. */
+type Dimension = AutoMovieArchetypeHat.Dimension;
+
+/**
+ * The visor from side to side. `x` and `z` are a point of the crown's round as
+ * shares of its radius, `rise` its height as a share of the visor's arch and
+ * `reach` how much of the visor's length stands before it. Authored.
+ */
+const VISOR = [
+  { x: -0.8, z: 0.6, rise: 0, reach: 0.12 },
+  { x: -0.6, z: 0.8, rise: 0.44, reach: 0.72 },
+  { x: -0.28, z: 0.96, rise: 0.88, reach: 0.96 },
+  { x: 0, z: 1, rise: 1, reach: 1 },
+  { x: 0.28, z: 0.96, rise: 0.88, reach: 0.96 },
+  { x: 0.6, z: 0.8, rise: 0.44, reach: 0.72 },
+  { x: 0.8, z: 0.6, rise: 0, reach: 0.12 },
+] as const;
+
+/** The stations of the visor that a hand pinches on either side and in front. */
+const PINCHES = [
+  { id: "hold", at: VISOR[1] },
+  { id: "leftBrim", at: VISOR[5] },
+  { id: "frontBrim", at: VISOR[3] },
+] as const;
+
+/** A baseball cap standing on its crown's rim, an arched visor toward `+Z`. */
 export function createBaseballCap(
   params: AutoMovieArchetypeHat.ICap,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHat.Affordance,
-  AutoMovieArchetypeHat.Dimension
-> {
-  const { location, id, style, ...fixed } = params;
-  const depth = wornSize("depth");
-  const height = wornSize("height");
-  const thickness = wornSize("thickness");
-  const visor = wornSize("visorLength");
-  const rim = wornScale(0.5, depth);
-  const half = wornScale(0.5, thickness);
-  const inside = wornSub(rim, thickness);
-  const tip = wornAdd(rim, visor);
-  const color = "#27496d";
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
+  const height = quantity("height");
+  const thickness = quantity("thickness");
+  const visor = quantity("visorLength");
+  const rim = scaled(0.5, quantity("depth"));
+  const inside = difference(rim, thickness);
+  const arch = scaled(0.2, visor);
+  const look = { color: "#27496d", surface: "fabric" } as const;
   return {
     type: "model",
-    location,
-    id: id ?? "wearable",
+    location: params.location,
+    id: params.id ?? "wearable",
     name: "baseball cap",
     draw: {
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed,
-      limits: {
-        depth: wornLimit("m", "A head has a width."),
-        height: wornLimit("m", "A crown has a height."),
-        thickness: wornLimit("m", "The cloth has a thickness."),
-        visorLength: wornLimit("m", "A visor stands before the crown."),
-        mass: wornLimit("kg", "A weighed cap."),
-      },
+      fixed: params,
+      limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
+        depth: "A crown goes round a head.",
+        height: "A crown has a height.",
+        thickness: "The cloth has a thickness.",
+        visorLength: "A visor stands before the crown.",
+        mass: "A cap has a weight.",
+      }),
       constraints: [
         {
           terms: { depth: 1, thickness: -4 },
@@ -51,9 +70,9 @@ export function createBaseballCap(
           reason: "The crown wall leaves room for a head.",
         },
         {
-          terms: { height: 1, thickness: -2 },
+          terms: { height: 1, visorLength: -0.2, thickness: -2 },
           minimum: 0,
-          reason: "The crown wall leaves room above the rim.",
+          reason: "The crown rises above the visor.",
         },
       ],
     },
@@ -68,90 +87,50 @@ export function createBaseballCap(
           latitudes: 6,
           longitudes: 24,
         },
-        color,
-        surface: "fabric",
+        ...look,
       },
       {
         id: "visor",
         shape: {
-          type: "extrusion",
-          outer: [
-            {
-              center: { x: 0, y: 0 },
-              radii: { x: rim, y: tip },
-              from: 0,
-              to: 180,
-              segments: 24,
-            },
-            {
-              center: { x: 0, y: 0 },
-              radii: { x: inside, y: inside },
-              from: 180,
-              to: 0,
-              segments: 24,
-            },
-          ],
-          depth: thickness,
+          type: "loft",
+          outer: VISOR.map((station) => {
+            const x = scaled(station.x, rim);
+            const low = scaled(station.rise, arch);
+            const high = sum(low, thickness);
+            const root = scaled(station.z, inside);
+            const tip = sum(
+              scaled(station.z, rim),
+              scaled(station.reach, visor),
+            );
+            return [
+              { x, y: low, z: root },
+              { x, y: low, z: tip },
+              { x, y: high, z: tip },
+              { x, y: high, z: root },
+            ];
+          }),
         },
-        color,
-        surface: "fabric",
-      },
-    ],
-    connections: [
-      {
-        parent: { part: null, offset: { y: half }, turn: { x: 90 } },
-        child: { part: "visor" },
+        ...look,
       },
     ],
     sites: [
-      hatPinch(
-        "hold",
-        { x: wornScale(-1, rim), y: half },
-        { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        thickness,
+      ...PINCHES.map(({ id, at }) =>
+        hatPinch(
+          id,
+          {
+            x: scaled(at.x, rim),
+            y: sum(scaled(at.rise, arch), scaled(0.5, thickness)),
+            z: sum(scaled(at.z, rim), scaled(at.reach, visor)),
+          },
+          { x: 0, y: 0, z: 1 },
+          { x: 1, y: 0, z: 0 },
+          thickness,
+        ),
       ),
-      hatPinch(
-        "leftBrim",
-        { x: rim, y: half },
-        { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        thickness,
-      ),
-      hatPinch(
-        "frontBrim",
-        { y: half, z: tip },
-        { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        thickness,
-      ),
-      {
-        id: "wear",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: wornSub(height, thickness) },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "crownTop",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: height },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
-      {
-        id: "band",
-        kind: "socket",
-        at: {
-          part: null,
-          offset: { y: thickness },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-      },
+      ...hatSeat(inside),
     ],
     physics: {
-      mass: wornSize("mass"),
+      mass: quantity("mass"),
       material: "fabric",
       acoustic: "soft",
     },

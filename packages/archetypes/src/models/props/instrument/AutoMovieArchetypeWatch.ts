@@ -28,11 +28,12 @@ export namespace AutoMovieArchetypeWatch {
   /**
    * Places:
    *
-   * - `hold`: the side of the case, pinched.
+   * - `hold`: the case, pinched across its width.
    * - `face`, `bezel`: the dial and the rim toward 12 o'clock.
    * - `wear`: the underside the wrist touches.
-   * - `clasp`: the strap's end, or the closed strap's underside.
-   * - `crownPinch`: the end of the winding crown, when there is one.
+   * - `clasp`: the buckle, at the straight strap's end or under the closed one.
+   * - `crown`, `crownPinch`: the winding crown's turn and the pinch round it, on
+   *   a watch that states `crownDiameter`.
    */
   export type Affordance =
     | "face"
@@ -66,7 +67,10 @@ export namespace AutoMovieArchetypeWatch {
     /** Winding crown diameter in metres; no crown without it. */
     crownDiameter?: number;
 
-    /** The case side the crown stands on, `right` (`+X`) by default. */
+    /**
+     * The case side the crown stands on: 3 o'clock (`right`, toward `+X`), the
+     * default, or 9 o'clock.
+     */
     crownSide?: "right" | "left";
   }
 

@@ -6,7 +6,8 @@ import type { AutoMovieArchetypeHandkerchief } from "../../models/props/househol
 export const HANDKERCHIEF_UNITS: Readonly<
   Record<AutoMovieArchetypeHandkerchief.Dimension, AutoMovieModelUnit>
 > = {
-  sideLength: "m",
+  width: "m",
+  length: "m",
   thickness: "m",
   arealMass: "kg/m2",
 };

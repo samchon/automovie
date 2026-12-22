@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
@@ -16,7 +16,20 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const STEEL: string = "#c3c7cc";
 
-/** A box grater standing on its open base, its perforated face toward `+Z`. */
+/** The columns of openings by their place across the face, a share of `width`. */
+const COLUMNS = [
+  { id: "toothRight", share: -0.25 },
+  { id: "toothMiddle", share: 0 },
+  { id: "toothLeft", share: 0.25 },
+] as const;
+
+/** Openings in each column, equal steps up the face. */
+const ROWS = [1, 2, 3, 4, 5] as const;
+
+/**
+ * A box grater standing on its open base, its cutting face toward `+Z`: a
+ * raised tooth stands out over the lower edge of each opening.
+ */
 export function createGrater(
   params: AutoMovieArchetypeKitchenUtensil.IGraterParams,
   seed?: number,
@@ -36,9 +49,9 @@ export function createGrater(
   const handleRadius = scaled(0.5, quantity<Dimension>("handleDiameter"));
   const reach = difference<Dimension>(halfWidth, scaled(2, handleRadius));
   const arch = sum<Dimension>(height, rise);
-  const openings = [-1, 0, 1].flatMap((column) =>
-    [1, 2, 3, 4, 5].map((row) => {
-      const x = scaled(column * 0.25, width);
+  const openings = COLUMNS.flatMap((column) =>
+    ROWS.map((row) => {
+      const x = scaled(column.share, width);
       const y = scaled(row / 6, height);
       return [
         { x: difference(x, holeWidth), y: difference(y, holeHeight) },
@@ -112,6 +125,19 @@ export function createGrater(
         color: STEEL,
         surface: "steel",
       },
+      ...COLUMNS.map((column) =>
+        plate(column.id, {
+          type: "plate",
+          width: scaled(1.6, holeWidth),
+          thickness: wall,
+          from: { part: null },
+          to: {
+            part: null,
+            offset: { y: holeHeight, z: scaled(0.4, holeHeight) },
+          },
+          lies: "above",
+        }),
+      ),
       plate("back", { type: "box", width, height, depth: wall }),
       plate("sideLeft", {
         type: "box",
@@ -150,6 +176,20 @@ export function createGrater(
         surface: "plastic",
       },
     ],
+    repeats: COLUMNS.map((column) => ({
+      parts: [column.id],
+      at: {
+        part: null,
+        offset: {
+          x: scaled(column.share, width),
+          y: difference(scaled(ROWS[0] / 6, height), holeHeight),
+          z: face,
+        },
+      },
+      course: { type: "line" as const, along: "y" as const, align: "min" as const },
+      count: ROWS.length,
+      spacing: scaled(1 / 6, height),
+    })),
     connections: [
       {
         parent: { part: null, offset: { z: face } },

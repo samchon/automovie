@@ -8,13 +8,16 @@ import type {
 import { SCARF_UNITS } from "../../../internal/scarf/SCARF_UNITS";
 import { createScarfArchetype } from "../../../internal/scarf/createScarfArchetype";
 
-/** Declares a long woven scarf with fringed ends. */
+/** Declares a long woven scarf. */
 export namespace AutoMovieArchetypeScarf {
   /**
-   * Declare a scarf lying flat on Y zero along X.
+   * Declare a scarf lying flat on Y zero, its width along `X` and its length
+   * along `Z`, its left end toward `+Z`.
    *
-   * How it drapes round a neck is the engine's work; the model states the
-   * cloth, its size and weight, and the places hands take.
+   * The declaration holds the flat cloth. The textile law of a performance lays
+   * it round a neck: it reads the part `panel` and the dimensions `width`,
+   * `length`, `thickness` and `arealMass`, and the performance states what
+   * holds the ends.
    *
    * @param params Source location, optional scene ID and the authored
    *   dimensions.
@@ -34,10 +37,11 @@ export namespace AutoMovieArchetypeScarf {
   /**
    * Places:
    *
-   * - `wear`: the middle, laid on a nape.
-   * - `neckFront`: the front loop, a quarter toward `+X`.
-   * - `knot`: the knot place, a quarter toward `-X`.
-   * - `leftTail`, `rightTail`: the ends toward `+X` and `-X`.
+   * - `wear`: the underside of the middle, laid on a nape.
+   * - `neckFront`: the edge halfway to the left end, which lies in front of the
+   *   neck once the scarf is on.
+   * - `knot`: the edge halfway to the right end, where the ends are tied.
+   * - `leftTail`, `rightTail`: the ends toward `+Z` and `-Z`.
    */
   export type Affordance =
     | "wear"

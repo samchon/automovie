@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
@@ -15,7 +15,8 @@ const CARD: string = "#d9b26f";
 
 /**
  * A file folder lying flat, its spine at `-X`, its front cover opening from the
- * spine's top, and a tab on the back cover's fore edge.
+ * spine's top until its edge lies on the desk, and a tab on the back cover's
+ * fore edge.
  */
 export function createFileFolder(
   params: AutoMovieArchetypeDeskTools.IFolderParams,
@@ -72,6 +73,11 @@ export function createFileFolder(
           terms: { depth: 1, tabLength: -1 },
           minimum: 0,
           reason: "The tab lies along the fore edge.",
+        },
+        {
+          terms: { width: 1, spineHeight: -1 },
+          minimum: 0,
+          reason: "The open cover reaches down to the desk.",
         },
       ],
     },
@@ -138,7 +144,10 @@ export function createFileFolder(
           offset: { x: left, y: spine },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: 180,
+        travel: {
+          point: { part: "frontCover", align: { x: "max", y: "max" } },
+          plane: { part: null },
+        },
         carries: ["frontCover"],
         rides: null,
       },
@@ -159,6 +168,19 @@ export function createFileFolder(
         rides: null,
       },
       {
+        id: "coverEdge",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "frontCover",
+          align: { x: "max" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: cover,
+        length: scaled(0.5, depth),
+      },
+      {
         id: "tabGrip",
         kind: "handle",
         symmetry: "none",
@@ -168,7 +190,7 @@ export function createFileFolder(
             x: sum(halfWidth, scaled(0.5, tabWidth)),
             y: scaled(0.5, cover),
           },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: cover,

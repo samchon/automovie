@@ -1,29 +1,32 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
-import { wornLimit } from "../worn-shared/wornLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+const STRAP = {
+  width: "A strap has a width.",
+  buckleWidth: "A buckle spans the strap.",
+  thickness: "A strap has a thickness.",
+  mass: "A belt has a weight.",
+} as const;
+
+/** The authored limits of each form, which refuse the other's dimensions. */
 export const ACCESSORY_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeAccessoryWearable.Dimension,
   AutoMovieArchetypeAccessoryWearable.Kind
 >["options"] = {
-  sock: {
-    limits: {
-      footLength: wornLimit("m", "A sock covers a foot's length."),
-      legLength: wornLimit("m", "A sock rises a length above the ankle."),
-      ankleDiameter: wornLimit("m", "A sock goes round an ankle."),
-      thickness: wornLimit("m", "The knit has a thickness."),
-      mass: wornLimit("kg", "A weighed sock."),
-    },
-  },
   belt: {
-    limits: {
-      length: wornLimit("m", "A belt has a length."),
-      width: wornLimit("m", "A strap has a width."),
-      buckleWidth: wornLimit("m", "A buckle has a width."),
-      thickness: wornLimit("m", "A strap has a thickness."),
-      mass: wornLimit("kg", "A weighed belt."),
-    },
+    limits: authoredLimits(ACCESSORY_UNITS, {
+      length: "An open belt has a length.",
+      ...STRAP,
+    }),
+  },
+  fastenedBelt: {
+    limits: authoredLimits(ACCESSORY_UNITS, {
+      breadth: "A closed belt leaves room from side to side.",
+      depth: "A closed belt leaves room from front to back.",
+      ...STRAP,
+    }),
   },
 };

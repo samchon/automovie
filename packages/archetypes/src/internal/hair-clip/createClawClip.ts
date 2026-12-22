@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -6,8 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -15,138 +18,220 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
+/** Half the height of the ring that the closed teeth make, as a share. */
+const LOOP = 0.3;
+
+/** Colour and material of every moulded part. */
+const LOOK = { color: "#6b3f2a", surface: "plastic" } as const;
+
 /**
- * Two bent jaws crossing no further than their shared hinge: each runs from its
- * wing above the hinge to its teeth below it, one on either side of the clip.
+ * The two jaws, the left one toward `+X`. Their teeth stand at different places
+ * along the hinge, as shares of its length, so that they pass between each
+ * other. `lies` puts each wing on the outer side of its line.
+ */
+const JAWS = [
+  {
+    side: "Left",
+    sign: 1,
+    joint: "jawAngle",
+    pinch: "pinchLeft",
+    teeth: [-0.4, 0, 0.4],
+    arc: { from: 90, to: -90 },
+    beam: 45,
+    lies: "above",
+    outer: "max",
+  },
+  {
+    side: "Right",
+    sign: -1,
+    joint: "jawAngleRight",
+    pinch: "pinchRight",
+    teeth: [-0.2, 0.2],
+    arc: { from: 90, to: 270 },
+    beam: 135,
+    lies: "below",
+    outer: "min",
+  },
+] as const;
+
+/**
+ * Two jaws on one hinge. Each is a wing above the hinge and a row of curved
+ * teeth below it on the same side, so squeezing the wings together opens the
+ * teeth.
  */
 export function createClawClip(
   params: AutoMovieArchetypeHairClip.IClawParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const width = wornSize("width");
-  const height = wornSize("height");
-  const depth = wornSize("depth");
-  const thickness = wornSize("thickness");
-  const tube = wornScale(0.5, thickness);
-  const hinge = wornScale(0.5, height);
-  const low = wornScale(0.25, height);
-  const wing = wornScale(0.25, width);
-  const tooth = wornScale(0.5, width);
-  // The jaw at `+X` is the one the left fingers squeeze.
-  const jaws = [
-    { side: "Left", sign: 1, joint: "jawAngle", pinch: "pinchLeft" },
-    { side: "Right", sign: -1, joint: "jawAngleRight", pinch: "pinchRight" },
-  ] as const;
-  const parts: Node<IAutoMovieModelElement>[] = jaws.flatMap(
-    ({ side, sign }): Node<IAutoMovieModelElement>[] => [
-      ...([-0.5, 0, 0.5] as const).map(
-        (share, i): Node<IAutoMovieModelElement> => ({
-          id: `tooth${side}${i}`,
+  const width = quantity("width");
+  const height = quantity("height");
+  const depth = quantity("depth");
+  const thickness = quantity("thickness");
+  const tube = scaled(0.5, thickness);
+  const rise = scaled(LOOP, height);
+  const centre = sum(tube, rise);
+  const hinge = sum(centre, rise);
+  const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "barrel",
+      shape: {
+        type: "strut",
+        radius: tube,
+        from: { part: null, offset: { y: hinge, z: scaled(-0.5, depth) } },
+        to: { part: null, offset: { y: hinge, z: scaled(0.5, depth) } },
+      },
+      color: "#8a8d91",
+      surface: "steel",
+    },
+    ...JAWS.flatMap(
+      ({ side, sign, teeth, arc, beam, lies }): Node<IAutoMovieModelElement>[] => [
+        ...teeth.map(
+          (_, i): Node<IAutoMovieModelElement> => ({
+            id: `tooth${side}${i}`,
+            shape: {
+              type: "path",
+              radius: tube,
+              round: true,
+              points: [
+                {
+                  center: { x: 0, y: centre },
+                  radii: { x: difference(scaled(0.5, width), tube), y: rise },
+                  ...arc,
+                  segments: 12,
+                },
+              ],
+            },
+            ...LOOK,
+          }),
+        ),
+        {
+          id: `beam${side}`,
           shape: {
-            type: "path",
+            type: "strut",
             radius: tube,
             round: true,
-            points: [
-              { x: wornScale(sign, wing), y: height, z: wornScale(share, depth) },
-              { x: 0, y: hinge, z: wornScale(share, depth) },
-              { x: wornScale(sign, tooth), y: low, z: wornScale(share, depth) },
-              { x: wornScale(sign, thickness), y: tube, z: wornScale(share, depth) },
-            ],
+            from: {
+              part: `tooth${side}0`,
+              station: { arc: 0, angle: beam },
+            },
+            to: {
+              part: `tooth${side}${teeth.length - 1}`,
+              station: { arc: 0, angle: beam },
+            },
           },
-          color: "#6b3f2a",
-          surface: "plastic",
-        }),
-      ),
-      {
-        id: `spine${side}`,
-        shape: {
-          type: "strut",
-          radius: tube,
-          from: {
-            part: null,
-            offset: { x: wornScale(sign, wing), y: height, z: wornScale(-0.5, depth) },
-          },
-          to: {
-            part: null,
-            offset: { x: wornScale(sign, wing), y: height, z: wornScale(0.5, depth) },
-          },
+          ...LOOK,
         },
-        color: "#6b3f2a",
-        surface: "plastic",
-      },
-    ],
-  );
-  const joints: Node<IAutoMovieModelJoint<Affordance>>[] = jaws.map(
-    ({ side, sign, joint }): Node<IAutoMovieModelJoint<Affordance>> => ({
-      id: joint,
-      kind: "hinge",
-      at: {
-        part: null,
-        offset: { y: hinge },
-        facing: { out: { x: 0, y: 0, z: -sign }, along: { x: 1, y: 0, z: 0 } },
-      },
-      ...(joint === "jawAngle"
-        ? { travel: wornSize("jawAngle") }
-        : { follows: { type: "ratio", id: "jawAngle", ratio: 1 } }),
-      carries: [`spine${side}`, `tooth${side}0`, `tooth${side}1`, `tooth${side}2`],
-      rides: null,
-    }),
-  );
-  const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
-    ...jaws.map(
-      ({ sign, joint, pinch }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id: pinch,
-        kind: "handle",
-        symmetry: "half",
-        at: {
-          part: null,
-          offset: { x: wornScale(sign, wing), y: height },
-          facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        {
+          id: `wing${side}`,
+          shape: {
+            type: "plate",
+            width: scaled(0.6, depth),
+            thickness,
+            from: { part: null, offset: { x: scaled(sign, tube), y: hinge } },
+            to: {
+              part: null,
+              offset: { x: scaled(0.25 * sign, width), y: height },
+            },
+            across: { x: 0, y: 0, z: 1 },
+            lies,
+          },
+          ...LOOK,
         },
-        rides: joint,
-        grip: "precision",
-        aperture: thickness,
-        length: depth,
-      }),
+      ],
     ),
-    {
-      id: "wear",
-      kind: "socket",
-      at: {
-        part: null,
-        offset: { y: hinge },
-        facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-      },
-    },
   ];
   return {
     type: "model",
-    location,
-    id: id ?? "clawClip",
+    location: params.location,
+    id: params.id ?? "clawClip",
     name: "claw clip",
     draw: {
       family: "hairClip",
       units: HAIR_CLIP_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
       constraints: [
         {
-          terms: { width: 1, thickness: -4 },
+          terms: { width: 0.25, thickness: -1 },
           minimum: 0,
-          reason: "The teeth of the two jaws stand apart.",
+          reason: "The wings stand apart, so that a hand can squeeze them.",
         },
         {
-          terms: { height: 0.25, thickness: -1 },
+          terms: { height: 1 - 2 * LOOP, thickness: -1.5 },
           minimum: 0,
-          reason: "The teeth turn above the clip's foot.",
+          reason: "The wings rise above the hinge.",
+        },
+        {
+          terms: { depth: 0.2, thickness: -1 },
+          minimum: 0,
+          reason: "The teeth of one jaw pass between those of the other.",
         },
       ],
     },
     parts,
-    joints,
-    sites,
-    physics: { mass: wornSize("mass"), material: "plastic" },
+    connections: JAWS.flatMap(({ side, teeth }) =>
+      teeth.map(
+        (share, i): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null, offset: { z: scaled(share, depth) } },
+          child: { part: `tooth${side}${i}` },
+        }),
+      ),
+    ),
+    joints: JAWS.map(
+      ({ side, sign, joint, teeth }): Node<
+        IAutoMovieModelJoint<Affordance>
+      > => ({
+        id: joint,
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: hinge },
+          facing: {
+            out: { x: 0, y: 0, z: sign },
+            along: { x: 0, y: 1, z: 0 },
+          },
+        },
+        ...(joint === "jawAngle"
+          ? { travel: quantity("jawAngle") }
+          : { follows: { type: "ratio", id: "jawAngle", ratio: 1 } }),
+        carries: [
+          `wing${side}`,
+          `beam${side}`,
+          ...teeth.map((_, i) => `tooth${side}${i}`),
+        ],
+        rides: null,
+      }),
+    ),
+    sites: [
+      ...JAWS.map(
+        ({ side, sign, pinch, outer }): Node<
+          IAutoMovieModelSite<Affordance>
+        > => ({
+          id: pinch,
+          kind: "surface",
+          direction: "normal",
+          at: {
+            part: `wing${side}`,
+            align: { x: "center", y: outer, z: "center" },
+            facing: {
+              out: { x: 0, y: sign, z: 0 },
+              along: { x: 1, y: 0, z: 0 },
+            },
+          },
+          width: scaled(0.6, depth),
+          depth: scaled(0.5 - LOOP, height),
+        }),
+      ),
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: null,
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

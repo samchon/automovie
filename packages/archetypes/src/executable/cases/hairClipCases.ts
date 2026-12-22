@@ -1,30 +1,124 @@
 import { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { spanPromise } from "./internal/spanPromise";
-import { wornReachPromise } from "./internal/wornReachPromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
+import { travelEndPromise } from "./internal/travelEndPromise";
+
+const FILE = "src/executable/cases/hairClipCases.ts";
+const REFERENCE = AutoMovieArchetypeHairClip.REFERENCE;
+
+/** Both ends of a line across the closed teeth, just above the ground. */
+const ACROSS = {
+  from: { at: { x: -0.1 * REFERENCE.clawClip.width, y: 0.002 } },
+  to: { at: { x: 0.1 * REFERENCE.clawClip.width, y: 0.002 } },
+};
+
+const claw = (changes: { height?: number } = {}) =>
+  AutoMovieArchetypeHairClip.create({
+    location: { file: FILE, line: 18, column: 3 },
+    kind: "clawClip",
+    ...REFERENCE.clawClip,
+    ...changes,
+  });
 
 /** What the claw clip, bobby pin and headband promise. */
 export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-clawClip": {
-    create: () => AutoMovieArchetypeHairClip.create({ location: { file: "src/executable/cases/hairClipCases.ts", line: 9, column: 19 }, kind: "clawClip", ...AutoMovieArchetypeHairClip.REFERENCE.clawClip }, 1),
-    promises: [spanPromise("z", "depth", ["spineLeft", "spineRight"])],
+    create: () => claw(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "a closed tooth of the left jaw passes under the middle",
+        read: { type: "crossings", ...ACROSS, parts: ["toothLeft1"] },
+        least: 1,
+      },
+      {
+        name: "teeth of the two jaws pass beside each other",
+        read: { type: "gap", from: ["toothLeft1"], to: ["toothRight1"] },
+        equals: {
+          read: { type: "dimension", id: "depth" },
+          times: 0.2,
+          plus: { read: { type: "dimension", id: "thickness" }, times: -1 },
+        },
+      },
+      facingPromise("wear", "y", 180),
+    ],
   },
   "hairClip-clawClip-open": {
-    create: () => AutoMovieArchetypeHairClip.create({ location: { file: "src/executable/cases/hairClipCases.ts", line: 13, column: 19 }, kind: "clawClip", ...AutoMovieArchetypeHairClip.REFERENCE.clawClip }, 1),
-    state: { jawAngle: 25 },
-    promises: [wornReachPromise("jawAngle", 25)],
+    create: () => claw(),
+    state: { jawAngle: REFERENCE.clawClip.jawAngle },
+    promises: [
+      travelEndPromise("jawAngle"),
+      {
+        name: "squeezed wings leave the middle under the hinge free",
+        read: { type: "crossings", ...ACROSS },
+        equals: 0,
+      },
+    ],
   },
   "hairClip-bobbyPin": {
-    create: () => AutoMovieArchetypeHairClip.create({ location: { file: "src/executable/cases/hairClipCases.ts", line: 18, column: 19 }, kind: "bobbyPin", ...AutoMovieArchetypeHairClip.REFERENCE.bobbyPin }, 1),
-    promises: [{ name: "the tip lies the pin's length from the bend", read: { type: "distance", from: { at: {} }, to: { site: "tip" }, along: "z" }, equals: { read: { type: "dimension", id: "length" } } }],
+    create: () =>
+      AutoMovieArchetypeHairClip.create({
+        location: { file: FILE, line: 63,column: 7 },
+        kind: "bobbyPin",
+        ...REFERENCE.bobbyPin,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the tip lies the pin's length from the bend",
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { site: "tip" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+      },
+      facingPromise("tip", "z", 0),
+    ],
   },
   "hairClip-headband": {
-    create: () => AutoMovieArchetypeHairClip.create({ location: { file: "src/executable/cases/hairClipCases.ts", line: 22, column: 19 }, kind: "headband", ...AutoMovieArchetypeHairClip.REFERENCE.headband }, 1),
-    promises: [{ name: "the crown of the arch stands its height up", read: { type: "distance", from: { at: {} }, to: { site: "crownWear" }, along: "y" }, equals: { read: { type: "dimension", id: "height" } } }],
+    create: () =>
+      AutoMovieArchetypeHairClip.create({
+        location: { file: FILE, line: 86,column: 7 },
+        kind: "headband",
+        ...REFERENCE.headband,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the arch leaves its width free inside",
+        read: { type: "extent", along: "x" },
+        equals: {
+          read: { type: "dimension", id: "width" },
+          plus: { read: { type: "dimension", id: "thickness" }, times: 2 },
+        },
+      },
+      {
+        name: "the arch rises its height and more over its tips",
+        read: {
+          type: "distance",
+          from: { site: "leftTip" },
+          to: { site: "crownWear" },
+          along: "y",
+        },
+        least: { read: { type: "dimension", id: "height" } },
+      },
+      facingPromise("crownWear", "y", 180),
+    ],
   },
   "hairClip-clawClip-past-its-stop": {
-    create: () => AutoMovieArchetypeHairClip.create({ location: { file: "src/executable/cases/hairClipCases.ts", line: 26, column: 19 }, kind: "clawClip", ...AutoMovieArchetypeHairClip.REFERENCE.clawClip }, 1),
+    create: () => claw(),
     state: { jawAngle: 60 },
+    refused: true,
+  },
+  "hairClip-clawClip-lower-than-its-hinge": {
+    create: () => claw({ height: 0.01 }),
     refused: true,
   },
 };

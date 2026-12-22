@@ -1,13 +1,16 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
-/** A round blade above a round handle. */
+/** Share of the blade's radius that the handle's spine runs up into it. */
+const SPINE = 0.7;
+
+/** A round blade held by the spine of the handle below it. */
 export function createPaddleFan(
   params: AutoMovieArchetypeHandFan.IPaddleParams,
   seed?: number,
@@ -15,22 +18,21 @@ export function createPaddleFan(
   AutoMovieArchetypeHandFan.Affordance,
   AutoMovieArchetypeHandFan.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const handleLength = wornSize("handleLength");
-  const handleDiameter = wornSize("handleDiameter");
-  const bladeRadius = wornSize("bladeRadius");
-  const thickness = wornSize("thickness");
-  const center = wornAdd(handleLength, bladeRadius);
+  const handleLength = quantity("handleLength");
+  const handleDiameter = quantity("handleDiameter");
+  const bladeRadius = quantity("bladeRadius");
+  const thickness = quantity("thickness");
+  const center = sum(handleLength, bladeRadius);
   return {
     type: "model",
-    location,
-    id: id ?? "handFan",
+    location: params.location,
+    id: params.id ?? "handFan",
     name: "paddle fan",
     draw: {
       family: "handFan",
       units: HAND_FAN_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "paddle", options: HAND_FAN_LIMITS } },
     },
     parts: [
@@ -38,9 +40,26 @@ export function createPaddleFan(
         id: "handle",
         shape: {
           type: "strut",
-          radius: wornScale(0.5, handleDiameter),
+          radius: scaled(0.5, handleDiameter),
           from: { part: null },
           to: { part: null, offset: { y: handleLength } },
+        },
+        color: "#6b4a2f",
+        surface: "wood",
+      },
+      {
+        id: "spine",
+        shape: {
+          type: "strut",
+          section: {
+            width: scaled(0.5, handleDiameter),
+            depth: scaled(3, thickness),
+          },
+          from: { part: null, offset: { y: handleLength } },
+          to: {
+            part: null,
+            offset: { y: sum(handleLength, scaled(SPINE, bladeRadius)) },
+          },
         },
         color: "#6b4a2f",
         surface: "wood",
@@ -57,7 +76,6 @@ export function createPaddleFan(
         child: { part: "blade" },
       },
     ],
-    stands: true,
     sites: [
       {
         id: "grip",
@@ -65,7 +83,6 @@ export function createPaddleFan(
         symmetry: "round",
         at: {
           part: "handle",
-          align: { y: "center" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
@@ -75,12 +92,16 @@ export function createPaddleFan(
       },
       {
         id: "tip",
-        kind: "socket",
+        kind: "handle",
+        symmetry: "half",
         at: {
           part: null,
-          offset: { y: wornAdd(center, bladeRadius) },
+          offset: { y: sum(center, bladeRadius) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        grip: "precision",
+        aperture: thickness,
+        length: handleDiameter,
       },
       {
         id: "face",
@@ -88,13 +109,13 @@ export function createPaddleFan(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: center, z: wornScale(0.5, thickness) },
+          offset: { y: center, z: scaled(0.5, thickness) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: wornScale(2, bladeRadius),
-        depth: wornScale(2, bladeRadius),
+        width: scaled(2, bladeRadius),
+        depth: scaled(2, bladeRadius),
       },
     ],
-    physics: { mass: wornSize("mass"), material: "wood" },
+    physics: { mass: quantity("mass"), material: "wood" },
   };
 }

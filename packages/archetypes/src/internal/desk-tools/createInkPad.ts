@@ -1,17 +1,26 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
 type Affordance = AutoMovieArchetypeDeskTools.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** An ink pad in its tray under a lid hinged along the back. */
+const CASE: string = "#2f3742";
+
+/**
+ * A shut ink pad: a felt block in an open tray, standing proud of its rim,
+ * under a hollow lid that rests on the rim and turns about its back edge.
+ */
 export function createInkPad(
   params: AutoMovieArchetypeDeskTools.IInkPadParams,
   seed?: number,
@@ -23,10 +32,39 @@ export function createInkPad(
   const pad = quantity<Dimension>("padThickness");
   const lid = quantity<Dimension>("lidHeight");
   const inset = quantity<Dimension>("inset");
+  const floor = scaled(0.2, tray);
+  const lip = scaled(0.7, lid);
   const face = sum<Dimension>(tray, pad);
-  const back = scaled(-0.5, depth);
+  const halfWidth = scaled(0.5, width);
+  const halfDepth = scaled(0.5, depth);
   const inner = difference<Dimension>(width, scaled(2, inset));
   const reach = difference<Dimension>(depth, scaled(2, inset));
+  const rectangle = (x: Bind, y: Bind) => [
+    { x: scaled(-1, x), y: scaled(-1, y) },
+    { x, y: scaled(-1, y) },
+    { x, y },
+    { x: scaled(-1, x), y },
+  ];
+  // A frame as wide as the case whose wall is half of the pad's inset.
+  const rim = (
+    name: string,
+    height: Bind,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: name,
+    shape: {
+      type: "extrusion",
+      outer: rectangle(halfWidth, halfDepth),
+      holes: [
+        rectangle(
+          difference(halfWidth, scaled(0.5, inset)),
+          difference(halfDepth, scaled(0.5, inset)),
+        ),
+      ],
+      depth: height,
+    },
+    color: CASE,
+    surface: "plastic",
+  });
   return {
     type: "model",
     location,
@@ -48,8 +86,8 @@ export function createInkPad(
                 width: "The tray has a positive width.",
                 depth: "The tray has a positive depth.",
                 trayHeight: "The tray has a positive height.",
-                padThickness: "The pad stands above the tray.",
-                lidHeight: "The lid has a positive thickness.",
+                padThickness: "The pad stands proud of the tray's rim.",
+                lidHeight: "The lid has a positive height.",
                 inset: "The pad sits inside the tray's rim.",
                 mass: "The pad has a positive mass.",
               }),
@@ -69,37 +107,60 @@ export function createInkPad(
           minimum: 0,
           reason: "The pad stays within the tray's depth.",
         },
+        {
+          terms: { lidHeight: 0.7, padThickness: -1 },
+          minimum: 0,
+          reason: "The shut lid clears the inked face.",
+        },
       ],
     },
     parts: [
       {
-        id: "tray",
-        shape: { type: "box", width, height: tray, depth },
-        color: "#2f3742",
+        id: "trayFloor",
+        shape: { type: "box", width, height: floor, depth },
+        color: CASE,
         surface: "plastic",
       },
+      rim("trayRim", difference(tray, floor)),
       {
         id: "pad",
-        shape: { type: "box", width: inner, height: pad, depth: reach },
+        shape: {
+          type: "box",
+          width: inner,
+          height: difference(face, floor),
+          depth: reach,
+        },
         color: "#3a3f8f",
         surface: "felt",
       },
+      rim("lidRim", lip),
       {
-        id: "lid",
-        shape: { type: "box", width, height: lid, depth },
-        color: "#2f3742",
+        id: "lidTop",
+        shape: { type: "box", width, height: difference(lid, lip), depth },
+        color: CASE,
         surface: "plastic",
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "tray", align: { y: "min" } } },
       {
-        parent: { part: "tray", align: { y: "max" } },
+        parent: { part: null },
+        child: { part: "trayFloor", align: { y: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: floor }, turn: { x: -90 } },
+        child: { part: "trayRim", align: { z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: floor } },
         child: { part: "pad", align: { y: "min" } },
       },
       {
-        parent: { part: "pad", align: { y: "max" } },
-        child: { part: "lid", align: { y: "min" } },
+        parent: { part: null, offset: { y: tray }, turn: { x: -90 } },
+        child: { part: "lidRim", align: { z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: sum(tray, lip) } },
+        child: { part: "lidTop", align: { y: "min" } },
       },
     ],
     joints: [
@@ -108,11 +169,11 @@ export function createInkPad(
         kind: "hinge",
         at: {
           part: null,
-          offset: { y: face, z: back },
+          offset: { y: tray, z: scaled(-1, halfDepth) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 120,
-        carries: ["lid"],
+        carries: ["lidRim", "lidTop"],
         rides: null,
       },
     ],
@@ -124,6 +185,20 @@ export function createInkPad(
         width: inner,
         depth: reach,
         rides: null,
+      },
+      {
+        id: "lidEdge",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: null,
+          offset: { y: sum(tray, scaled(0.5, lid)), z: halfDepth },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "precision",
+        aperture: lid,
+        length: scaled(0.6, width),
+        rides: "lid",
       },
     ],
     physics: {

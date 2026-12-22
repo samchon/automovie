@@ -15,8 +15,9 @@ export namespace AutoMovieArchetypeHairClip {
   /**
    * Declare one of the three hair fasteners, standing on Y zero.
    *
-   * The claw clip's wings squeeze to open its jaws by `jawAngle`; the bobby pin
-   * lies flat; the headband stands on its tips.
+   * Squeezing the claw clip's wings together opens the teeth under them, each
+   * jaw by `jawAngle`. The bobby pin lies flat with its bend at the origin and
+   * its prongs along `+Z`. The headband stands on its two tips.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -61,6 +62,11 @@ export namespace AutoMovieArchetypeHairClip {
   /**
    * `width`, `height`, `depth`, `length` and `thickness` in metres, `jawAngle`
    * in degrees and `mass` in kilograms.
+   *
+   * The clip's `width` is that of its closed teeth and its `depth` runs along
+   * the hinge. The headband's `width` and `height` are the room inside it, the
+   * height measured from its widest place up. `thickness` is the diameter of a
+   * tooth, a wire or a band.
    */
   export type Dimension =
     | "width"
@@ -142,8 +148,8 @@ export namespace AutoMovieArchetypeHairClip {
       mass: 0.0005,
     },
     headband: {
-      width: 0.14,
-      height: 0.12,
+      width: 0.135,
+      height: 0.115,
       thickness: 0.008,
       mass: 0.02,
     },

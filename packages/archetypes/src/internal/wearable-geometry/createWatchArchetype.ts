@@ -1,5 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { declareWatchCrown } from "../watch-style/declareWatchCrown";
 import { declareWatchStrap } from "../watch-style/declareWatchStrap";
 import { drawWearable } from "./drawWearable";
@@ -12,26 +15,29 @@ export function createWatchArchetype(
   AutoMovieArchetypeWatch.Affordance,
   AutoMovieArchetypeWatch.Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const mass = { dimension: "mass" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const caseLength = { dimension: "caseLength" } as const;
-  const { crownSide, ...drawn } = params;
+  const width = quantity("width");
+  const caseLength = quantity("caseLength");
   const strap = declareWatchStrap(params.wristDiameter !== undefined);
   const crown =
     params.crownDiameter === undefined
       ? null
-      : declareWatchCrown(crownSide === "left");
+      : declareWatchCrown(params.crownSide === "left");
   return {
-    type: "model", id: params.id ?? "wearable", location: params.location,
+    type: "model",
+    id: params.id ?? "wearable",
+    location: params.location,
     name: "watch",
-    draw: drawWearable("watch", drawn, seed),
+    draw: drawWearable("watch", params, seed),
     parts: [
-      strap.part,
+      ...strap.parts,
       {
         id: "case",
-        shape: { type: "box", width, height, depth: caseLength },
+        shape: {
+          type: "box",
+          width,
+          height: quantity("height"),
+          depth: caseLength,
+        },
         color: "#b9bcc0",
       },
       ...(crown === null ? [] : [crown.part]),
@@ -45,7 +51,7 @@ export function createWatchArchetype(
         symmetry: "none",
         at: {
           part: "case",
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: width,
@@ -62,9 +68,13 @@ export function createWatchArchetype(
         id: "bezel",
         kind: "surface",
         direction: "normal",
-        at: { part: "case", align: { y: "max", z: "min" } },
+        at: {
+          part: "case",
+          align: { y: "max", z: "min" },
+          offset: { z: scaled(0.05, caseLength) },
+        },
         width,
-        depth: thickness,
+        depth: scaled(0.1, caseLength),
       },
       {
         id: "wear",
@@ -74,13 +84,13 @@ export function createWatchArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
-      {
-        id: "clasp",
-        kind: "socket",
-        at: strap.clasp,
-      },
+      strap.clasp,
       ...(crown === null ? [] : [crown.site]),
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

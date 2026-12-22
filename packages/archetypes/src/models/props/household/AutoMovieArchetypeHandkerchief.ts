@@ -13,9 +13,12 @@ export namespace AutoMovieArchetypeHandkerchief {
   /**
    * Declare a handkerchief lying centred on the floor at Y zero.
    *
-   * A `folded` handkerchief is four layers, each half the side square; a
-   * `draped` one is opened flat at its full side, and how it hangs over what
-   * holds it is the engine's work.
+   * A `folded` handkerchief is folded in half three times, so that eight layers
+   * lie a quarter of the side wide along `X` and half the side deep along `Z`,
+   * the first fold toward `-Z` and the free edges toward `+Z`. A `draped` one
+   * is opened flat at its full side as the one part `panel`; how it hangs from
+   * what holds it is the engine's work, which reads that part and the
+   * dimensions `width`, `length`, `thickness` and `arealMass`.
    *
    * @param params Source location, optional scene ID, the state and the cloth's
    *   dimensions.
@@ -36,9 +39,12 @@ export namespace AutoMovieArchetypeHandkerchief {
    * Places of the cloth:
    *
    * - `centerDab`: the middle of the upper face, for dabbing.
-   * - `grip`: a pinch across the middle of the cloth.
-   * - `cornerPinch`: a pinch at the `+X`, `+Z` corner.
-   * - `pocketFold`: a folded cloth's underside, to seat it in a pocket.
+   * - `grip`: a pinch of a folded cloth's free `+Z` edge, or of an opened one
+   *   gathered at its middle from above.
+   * - `cornerPinch`: a pinch of the free `+X`, `+Z` corner, for drawing it out of
+   *   a pocket or waving it.
+   * - `pocketFold`: a folded cloth's `-Z` fold, the edge that goes into a pocket
+   *   first, facing out.
    */
   export type Affordance =
     | "centerDab"
@@ -47,13 +53,13 @@ export namespace AutoMovieArchetypeHandkerchief {
     | "pocketFold";
 
   /**
-   * Authored measurements:
+   * Measurements of the model:
    *
-   * - `sideLength`: the opened square's side, metres.
+   * - `width`, `length`: the opened square's one side along `X` and `Z`, metres.
    * - `thickness`: one layer of cloth, metres.
    * - `arealMass`: mass per square metre of cloth, `kg/m2`.
    */
-  export type Dimension = "sideLength" | "thickness" | "arealMass";
+  export type Dimension = "width" | "length" | "thickness" | "arealMass";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -62,25 +68,40 @@ export namespace AutoMovieArchetypeHandkerchief {
   /** No dimension has a measured range; every value is authored. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
+  /** What the author states of the cloth. */
+  export interface ICloth {
+    /** The opened square's side, metres. */
+    sideLength: number;
+
+    /** One layer of cloth, metres. */
+    thickness: number;
+
+    /** Mass per square metre of cloth, `kg/m2`. */
+    arealMass: number;
+  }
+
   /**
    * One authored cotton square for display and for callers without a measured
    * one. Pass it, or your own, to {@link create}.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  export const REFERENCE: Readonly<ICloth> = {
     sideLength: 0.34,
     thickness: 0.0004,
     arealMass: 0.11,
   };
 
-  /** Source location, optional scene ID, state and dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  /** Source location, optional scene ID, state and cloth. */
+  export interface IParams extends ICloth {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `handkerchief`. */
     id?: string;
 
-    /** Folded in quarters, or opened flat for the engine to drape. */
-    state: "folded" | "draped";
+    /**
+     * Folded in eighths, or opened flat for the engine to drape; `folded` when
+     * absent.
+     */
+    state?: "folded" | "draped";
   }
 }

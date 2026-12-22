@@ -3,14 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
@@ -18,175 +15,115 @@ type Dimension = AutoMovieArchetypeHandFan.Dimension;
 type Affordance = AutoMovieArchetypeHandFan.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const WOOD: string = "#6b4a2f";
-const PAPER: string = "#c9b48a";
+/** Share of the radius where a blade begins to widen from its stick. */
+const NECK = 0.4;
 
-/** Ribs stacked behind one another on a rivet, each turning about its foot. */
+/** Share of the radius where a blade reaches its full width. */
+const SHOULDER = 0.85;
+
+/**
+ * Rigid blades stacked on a rivet, each turning about its foot and wide enough
+ * at its tip to cover part of its neighbour when the fan is open.
+ */
 export function createFoldingFan(
   params: AutoMovieArchetypeHandFan.IFoldingParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ribs, ...fixed } = params;
-  const radius = wornSize("radius");
-  const ribWidth = wornSize("ribWidth");
-  const leafWidth = wornSize("leafWidth");
-  const thickness = wornSize("thickness");
-  const pivot = wornScale(0.5, ribWidth);
-  const count: number = ribs;
-  const layers: number[] = Array.from({ length: count }, (_, i) => i);
-  const half = wornScale(0.5, ribWidth);
-  const halfLeaf = wornScale(0.5, leafWidth);
-  const middle = wornScale(0.5, radius);
-  const depthAt = (i: number) => wornScale(2 * i, thickness);
+  const { ribs } = params;
+  const radius = quantity("radius");
+  const thickness = quantity("thickness");
+  const foot = scaled(0.5, quantity("ribWidth"));
+  const tip = scaled(0.5, quantity("leafWidth"));
+  const last = ribs - 1;
+  const middle = Math.floor(last / 2);
+  const layers: readonly number[] = Array.from({ length: ribs }, (_, i) => i);
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "rivet",
       shape: {
         type: "strut",
-        radius: half,
-        from: {
-          part: null,
-          offset: { y: pivot, z: wornScale(-1, thickness) },
-        },
-        to: {
-          part: null,
-          offset: { y: pivot, z: wornScale(2 * count, thickness) },
-        },
+        radius: scaled(0.4, foot),
+        from: { part: "rib0", offset: { z: scaled(-1, thickness) } },
+        to: { part: "rib0", offset: { z: scaled(ribs, thickness) } },
       },
       color: "#8a8d91",
       surface: "steel",
     },
-    ...layers.flatMap((i): Node<IAutoMovieModelElement>[] => [
-      {
+    ...layers.map(
+      (i): Node<IAutoMovieModelElement> => ({
         id: `rib${i}`,
         shape: {
           type: "extrusion",
           outer: [
-            { x: wornScale(-1, half), y: 0 },
-            { x: half, y: 0 },
-            { x: half, y: radius },
-            { x: wornScale(-1, half), y: radius },
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: foot, y: foot },
+              from: 180,
+              to: 360,
+              segments: 8,
+            },
+            { x: foot, y: scaled(NECK, radius) },
+            { x: tip, y: scaled(SHOULDER, radius) },
+            {
+              center: { x: 0, y: scaled(SHOULDER, radius) },
+              radii: { x: tip, y: scaled(1 - SHOULDER, radius) },
+              from: 30,
+              to: 150,
+              segments: 6,
+            },
+            { x: scaled(-1, tip), y: scaled(SHOULDER, radius) },
+            { x: scaled(-1, foot), y: scaled(NECK, radius) },
           ],
           depth: thickness,
         },
-        color: WOOD,
+        color: i === 0 || i === last ? "#6b4a2f" : "#c9b48a",
         surface: "wood",
-      },
-      {
-        id: `leaf${i}`,
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: wornScale(-1, half), y: middle },
-            { x: half, y: middle },
-            { x: halfLeaf, y: radius },
-            { x: wornScale(-1, halfLeaf), y: radius },
-          ],
-          depth: thickness,
-        },
-        color: PAPER,
-        density: 0.3,
-      },
-    ]),
+      }),
+    ),
   ];
-  const connections: Node<IAutoMovieModelConnection>[] = layers.flatMap(
-    (i): Node<IAutoMovieModelConnection>[] => [
-      {
-        parent: { part: null, offset: { y: pivot, z: depthAt(i) } },
-        child: { part: `rib${i}` },
-      },
-      {
-        parent: {
-          part: null,
-          offset: { y: pivot, z: wornAdd(depthAt(i), thickness) },
-        },
-        child: { part: `leaf${i}` },
-      },
-    ],
+  const connections = layers.map(
+    (i): Node<IAutoMovieModelConnection> => ({
+      parent: { part: null, offset: { z: scaled(i, thickness) } },
+      child: { part: `rib${i}` },
+    }),
   );
-  const joint = (i: number): AutoMovieArchetypeHandFan.Affordance =>
-    i === count - 1 ? "spread" : `rib${i}`;
-  const joints: Node<IAutoMovieModelJoint<Affordance>>[] = layers
-    .slice(1)
-    .map((i): Node<IAutoMovieModelJoint<Affordance>> => ({
-      id: joint(i),
+  const joints = layers.slice(1).map(
+    (i): Node<IAutoMovieModelJoint<Affordance>> => ({
+      id: i === last ? "spread" : `rib${i}`,
       kind: "hinge",
       at: {
-        part: null,
-        offset: { y: pivot, z: depthAt(i) },
+        part: `rib${i}`,
         axes: "model",
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
-      ...(i === count - 1
-        ? { travel: wornSize("openAngle") }
-        : {
-            follows: {
-              type: "ratio",
-              id: "spread",
-              ratio: i / (count - 1),
-            },
-          }),
-      carries: [`rib${i}`, `leaf${i}`],
+      ...(i === last
+        ? { travel: quantity("openAngle") }
+        : { follows: { type: "ratio", id: "spread", ratio: i / last } }),
+      carries: [`rib${i}`],
       rides: null,
-    }));
-  const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
-    {
-      id: "grip",
-      kind: "handle",
-      symmetry: "half",
-      at: {
-        part: "rib0",
-        align: { y: "min" },
-        offset: { y: wornScale(0.25, radius) },
-        axes: "model",
-        facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
-      },
-      grip: "precision",
-      aperture: ribWidth,
-      length: wornScale(0.25, radius),
-    },
-    {
-      id: "tip",
-      kind: "socket",
-      at: {
-        part: `rib${count - 1}`,
-        align: { y: "max" },
-        axes: "model",
-        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-      },
-    },
-    {
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      at: {
-        part: null,
-        offset: {
-          y: wornAdd(pivot, wornSub(radius, wornScale(0.25, radius))),
-          z: wornScale(2 * count, thickness),
-        },
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-      },
-      width: radius,
-      depth: radius,
-    },
-  ];
+    }),
+  );
   return {
     type: "model",
-    location,
-    id: id ?? "handFan",
+    location: params.location,
+    id: params.id ?? "handFan",
     name: "folding fan",
     draw: {
       family: "handFan",
       units: HAND_FAN_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: { kind: { value: "folding", options: HAND_FAN_LIMITS } },
       constraints: [
         {
           terms: { leafWidth: 1, ribWidth: -1 },
           minimum: 0,
-          reason: "The leaf panel is wider than the rib that holds it.",
+          reason: "A blade is wider at its tip than at its foot.",
+        },
+        {
+          terms: { radius: NECK, ribWidth: -1 },
+          minimum: 0,
+          reason: "The narrow stick is longer than it is wide.",
         },
       ],
     },
@@ -194,7 +131,57 @@ export function createFoldingFan(
     connections,
     joints,
     stands: true,
-    sites,
-    physics: { mass: wornSize("mass"), material: "wood" },
+    sites: [
+      {
+        // The free side of the first guard, which the others open away from.
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "rib0",
+          offset: {
+            x: foot,
+            y: scaled(0.5 * NECK, radius),
+            z: scaled(0.5 * last, thickness),
+          },
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "precision",
+        aperture: scaled(ribs, thickness),
+        length: scaled(0.5 * NECK, radius),
+      },
+      {
+        id: "tip",
+        kind: "handle",
+        symmetry: "half",
+        at: {
+          part: `rib${last}`,
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "precision",
+        aperture: thickness,
+        length: foot,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: `rib${middle}`,
+          offset: {
+            y: scaled(0.6, radius),
+            z: scaled(last - middle + 0.5, thickness),
+          },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: radius,
+        depth: scaled(0.8, radius),
+      },
+    ],
+    physics: { mass: quantity("mass"), material: "wood" },
   };
 }

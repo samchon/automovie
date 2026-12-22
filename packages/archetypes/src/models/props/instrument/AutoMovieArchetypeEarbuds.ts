@@ -41,9 +41,10 @@ export namespace AutoMovieArchetypeEarbuds {
    * - `stemGrip`: a bud's pinch on the stem.
    * - `earWear`: the face of the ear tip, toward the ear.
    * - `touchTap`: a bud's outer face, tapped to pause.
-   * - `caseGrip`: a case's pinch across its depth.
+   * - `caseGrip`: a case's pinch across its depth, from below.
    * - `lid`: a case's flip hinge at the back.
-   * - `leftSlot`, `rightSlot`: a case's two bud seats, facing up.
+   * - `leftSlot`, `rightSlot`: the mouths of a case's two bud pockets, facing up,
+   *   as deep as the pocket. A bud stands in one on its stem.
    */
   export type Affordance =
     | "stemGrip"
@@ -62,7 +63,11 @@ export namespace AutoMovieArchetypeEarbuds {
     | "stemLength"
     | "mass";
 
-  /** A case's dimensions, metres except `lidAngle` degrees and `mass` kg. */
+  /**
+   * A case's dimensions, metres except `lidAngle` in degrees and `mass` in
+   * kilograms. `slotDiameter` is a pocket's width from front to back; a pocket is
+   * 1.6 times as long from side to side, for the ear tip.
+   */
   export type CaseDimension =
     | "caseWidth"
     | "caseHeight"
@@ -130,11 +135,11 @@ export namespace AutoMovieArchetypeEarbuds {
       mass: 0.005,
     },
     chargingCase: {
-      caseWidth: 0.065,
+      caseWidth: 0.068,
       caseHeight: 0.045,
       caseDepth: 0.025,
       lidHeight: 0.014,
-      slotDiameter: 0.014,
+      slotDiameter: 0.018,
       lidAngle: 105,
       mass: 0.045,
     },

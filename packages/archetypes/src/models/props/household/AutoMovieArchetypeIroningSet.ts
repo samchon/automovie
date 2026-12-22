@@ -37,8 +37,8 @@ export namespace AutoMovieArchetypeIroningSet {
    * The two kinds:
    *
    * - `clothesIron`: a hand steam iron.
-   * - `ironingBoard`: a standing board at a set height. Its folding,
-   *   height-adjustable legs are not declared.
+   * - `ironingBoard`: a board standing at its stated height on two crossed
+   *   frames that fold under it.
    */
   export type Kind = "clothesIron" | "ironingBoard";
 
@@ -51,6 +51,9 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `steamButton`, `dial`: the button on the bar and the heat knob.
    * - `boardTop`, `taperedNose`: the board's ironing faces.
    * - `ironRest`: the plate the iron is set on.
+   * - `boardHeight`: lowers the board from its stated height, in metres, until
+   *   the legs lie folded under it.
+   * - `outerFrame`, `innerFrame`: the crossed legs, which follow the board.
    */
   export type Affordance =
     | "handle"
@@ -60,7 +63,10 @@ export namespace AutoMovieArchetypeIroningSet {
     | "dial"
     | "boardTop"
     | "taperedNose"
-    | "ironRest";
+    | "ironRest"
+    | "boardHeight"
+    | "outerFrame"
+    | "innerFrame";
 
   /** The iron's measurements, metres except `mass` in kilograms. */
   export type IronDimension =

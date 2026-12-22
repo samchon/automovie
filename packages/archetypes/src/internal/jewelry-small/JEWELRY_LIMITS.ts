@@ -1,7 +1,8 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { wornLimit } from "../worn-shared/wornLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
 /** The authored limits of each kind, which refuse the other's dimensions. */
 export const JEWELRY_LIMITS: IAutoMovieModelChoice<
@@ -9,27 +10,27 @@ export const JEWELRY_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeJewelrySmall.Kind
 >["options"] = {
   earring: {
-    limits: {
-      hoopDiameter: wornLimit("m", "A hoop passes a lobe."),
-      dropLength: wornLimit("m", "A drop hangs below the hoop."),
-      stoneDiameter: wornLimit("m", "A stone has a diameter."),
-      wire: wornLimit("m", "A wire has a diameter."),
-      mass: wornLimit("kg", "A weighed earring."),
-    },
+    limits: authoredLimits(JEWELRY_UNITS, {
+      hoopDiameter: "A hoop passes through a lobe.",
+      dropLength: "A drop hangs below the hoop.",
+      stoneDiameter: "A stone has a diameter.",
+      wire: "A wire has a diameter.",
+      mass: "An earring has a weight.",
+    }),
   },
   bracelet: {
-    limits: {
-      diameter: wornLimit("m", "A bangle goes round a wrist."),
-      wire: wornLimit("m", "A bangle has a diameter across."),
-      mass: wornLimit("kg", "A weighed bracelet."),
-    },
+    limits: authoredLimits(JEWELRY_UNITS, {
+      diameter: "A bangle goes round a wrist.",
+      wire: "A bangle has a diameter across.",
+      mass: "A bracelet has a weight.",
+    }),
   },
   decorativeHairpin: {
-    limits: {
-      length: wornLimit("m", "A pin has a length."),
-      wire: wornLimit("m", "A wire has a diameter."),
-      ornamentDiameter: wornLimit("m", "An ornament has a diameter."),
-      mass: wornLimit("kg", "A weighed pin."),
-    },
+    limits: authoredLimits(JEWELRY_UNITS, {
+      length: "A pin has a length.",
+      wire: "A wire has a diameter.",
+      ornamentDiameter: "An ornament has a diameter.",
+      mass: "A pin has a weight.",
+    }),
   },
 };

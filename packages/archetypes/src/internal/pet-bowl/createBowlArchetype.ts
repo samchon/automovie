@@ -157,10 +157,11 @@ export function createBowlArchetype(
       symmetry: "none",
       at: {
         part: "rim",
-        align: { z: "max" },
+        align: { y: "max", z: "max" },
+        offset: { z: { operator: "*", left: -1, right: rimTube } },
         axes: "model",
         facing: {
-          out: { x: 0, y: 0, z: 1 },
+          out: { x: 0, y: 1, z: 0 },
           along: { x: 1, y: 0, z: 0 },
         },
       },

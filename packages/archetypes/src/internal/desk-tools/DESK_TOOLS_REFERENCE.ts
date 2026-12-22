@@ -23,7 +23,7 @@ export const DESK_TOOLS_REFERENCE: AutoMovieArchetypeDeskTools.IReference = {
     depth: 0.075,
     trayHeight: 0.012,
     padThickness: 0.004,
-    lidHeight: 0.006,
+    lidHeight: 0.008,
     inset: 0.008,
     mass: 0.1,
   },

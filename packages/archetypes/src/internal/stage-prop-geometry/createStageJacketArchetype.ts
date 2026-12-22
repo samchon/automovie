@@ -8,6 +8,9 @@ import type {
 import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { STAGE_JACKET_WALL } from "./STAGE_JACKET_WALL";
 
+/** How far a pocket's mouth opens for a flat hand, metres. Authored. */
+const POCKET_MOUTH = 0.04;
+
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
  * middle open, hung below two square sleeves. A zipper stands in the opening and
@@ -372,11 +375,14 @@ export function createStageJacketArchetype(
               at: {
                 part: `${side}-front`,
                 align: { z: "max" },
-                offset: { y: -0.25 * panel },
+                offset: {
+                  x: (side === "left" ? 0.15 : -0.15) * frontWidth,
+                  y: -0.25 * panel,
+                },
                 facing: { out, along: { x: 1, y: 0, z: 0 } },
               },
               width: 0.5 * frontWidth,
-              height: wall,
+              height: POCKET_MOUTH,
             },
           ];
         },

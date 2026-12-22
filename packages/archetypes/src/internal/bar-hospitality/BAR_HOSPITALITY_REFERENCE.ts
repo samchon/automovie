@@ -24,7 +24,7 @@ export const BAR_HOSPITALITY_REFERENCE: AutoMovieArchetypeBarHospitality.IRefere
       groupDiameter: 0.075,
       groupDrop: 0.03,
       basketHeight: 0.035,
-      handleLength: 0.14,
+      handleLength: 0.16,
       handleDiameter: 0.028,
       trayDepth: 0.18,
       trayHeight: 0.02,

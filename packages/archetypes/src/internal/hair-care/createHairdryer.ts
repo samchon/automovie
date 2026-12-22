@@ -1,19 +1,23 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
 
 const SHELL: string = "#2f3742";
+const DARK: string = "#15181d";
 
-/** A pistol-grip dryer standing on its handle, its nozzle toward `+Z`. */
+/**
+ * A pistol-grip dryer standing on its handle, its nozzle toward `+Z`: an open
+ * housing round the motor, with a grille over the intake at the back.
+ */
 export function createHairdryer(
   params: AutoMovieArchetypeHairCare.IDryerParams,
   seed?: number,
@@ -28,24 +32,18 @@ export function createHairdryer(
   const handleDepth = quantity<Dimension>("handleDepth");
   const axis = sum<Dimension>(handleLength, bodyRadius);
   const back = scaled(0.3, bodyLength);
-  const halfWidth = scaled(0.5, handleWidth);
-  const halfDepth = scaled(0.5, handleDepth);
-  const front = sum<Dimension>(back, halfDepth);
+  const front = sum<Dimension>(back, scaled(0.5, handleDepth));
   const switchHeight = scaled(0.75, handleLength);
-  const inset = scaled(0.7, halfWidth);
-  const rear = difference<Dimension>(back, halfDepth);
-  const rearShoulder = difference<Dimension>(back, scaled(0.6, halfDepth));
-  const frontShoulder = sum<Dimension>(back, scaled(0.6, halfDepth));
-  const section = (y: IAutoMovieModelDeclaration.IBind<number, Dimension>) => [
-    { x: scaled(-1, inset), y, z: rear },
-    { x: inset, y, z: rear },
-    { x: halfWidth, y, z: rearShoulder },
-    { x: halfWidth, y, z: frontShoulder },
-    { x: inset, y, z: front },
-    { x: scaled(-1, inset), y, z: front },
-    { x: scaled(-1, halfWidth), y, z: frontShoulder },
-    { x: scaled(-1, halfWidth), y, z: rearShoulder },
-  ];
+  const grille = scaled(0.03, bodyLength);
+  const section = (y: IAutoMovieModelDeclaration.IBind<number, Dimension>) =>
+    chamferedSection<Dimension>(
+      "xz",
+      y,
+      scaled(0.5, handleWidth),
+      scaled(0.5, handleDepth),
+      scaled(0.15, handleWidth),
+      { x: 0, other: back },
+    );
   return {
     type: "model",
     location,
@@ -84,9 +82,14 @@ export function createHairdryer(
           reason: "The nozzle narrows from the housing.",
         },
         {
-          terms: { bodyLength: 0.3, handleDepth: -0.5 },
+          terms: { bodyLength: 0.15, handleDepth: -0.5 },
           minimum: 0,
-          reason: "The handle stands under the housing.",
+          reason: "The handle stands under the full round of the housing.",
+        },
+        {
+          terms: { handleLength: 0.175, switchTravel: -1 },
+          minimum: 0,
+          reason: "The switch stops below the housing.",
         },
       ],
     },
@@ -97,10 +100,26 @@ export function createHairdryer(
           type: "tube",
           segments: 32,
           stations: [
-            { y: 0, outer: scaled(0.8, bodyRadius) },
-            { y: scaled(0.15, bodyLength), outer: bodyRadius },
-            { y: scaled(0.8, bodyLength), outer: bodyRadius },
-            { y: bodyLength, outer: nozzleRadius },
+            {
+              y: 0,
+              outer: scaled(0.8, bodyRadius),
+              inner: scaled(0.7, bodyRadius),
+            },
+            {
+              y: scaled(0.15, bodyLength),
+              outer: bodyRadius,
+              inner: scaled(0.9, bodyRadius),
+            },
+            {
+              y: scaled(0.8, bodyLength),
+              outer: bodyRadius,
+              inner: scaled(0.9, bodyRadius),
+            },
+            {
+              y: bodyLength,
+              outer: nozzleRadius,
+              inner: scaled(0.85, nozzleRadius),
+            },
           ],
         },
         color: SHELL,
@@ -120,8 +139,47 @@ export function createHairdryer(
             },
           ],
         },
-        color: "#15181d",
+        color: DARK,
         surface: "plastic",
+      },
+      {
+        id: "motor",
+        shape: {
+          type: "strut",
+          radius: scaled(0.45, bodyRadius),
+          from: { part: "housing", align: { y: "min" }, offset: { y: grille } },
+          to: {
+            part: "housing",
+            align: { y: "min" },
+            offset: { y: scaled(0.6, bodyLength) },
+          },
+        },
+        density: 3,
+        color: DARK,
+        surface: "steel",
+      },
+      {
+        id: "grilleRing",
+        shape: {
+          type: "torus",
+          radius: scaled(0.6, bodyRadius),
+          tube: scaled(0.02, bodyRadius),
+          sides: 6,
+          segments: 32,
+        },
+        color: DARK,
+        surface: "steel",
+      },
+      {
+        id: "grilleSpoke",
+        shape: {
+          type: "strut",
+          radius: scaled(0.03, bodyRadius),
+          from: { part: null },
+          to: { part: null, offset: { x: scaled(0.75, bodyRadius) } },
+        },
+        color: DARK,
+        surface: "steel",
       },
       {
         id: "handle",
@@ -129,7 +187,7 @@ export function createHairdryer(
           type: "loft",
           outer: [
             section(0),
-            section(sum<Dimension>(handleLength, scaled(0.5, bodyRadius))),
+            section(sum<Dimension>(handleLength, scaled(0.1, bodyRadius))),
           ],
         },
         color: SHELL,
@@ -141,10 +199,18 @@ export function createHairdryer(
           type: "box",
           width: scaled(0.5, handleWidth),
           height: scaled(0.15, handleLength),
-          depth: scaled(0.2, handleDepth),
+          depth: scaled(0.12, handleDepth),
         },
         color: "#d8d8da",
         surface: "plastic",
+      },
+    ],
+    repeats: [
+      {
+        parts: ["grilleSpoke"],
+        at: { part: "housing", align: { y: "min" }, offset: { y: grille } },
+        course: { type: "circle" },
+        count: 12,
       },
     ],
     connections: [
@@ -157,6 +223,10 @@ export function createHairdryer(
         child: { part: "nozzle", align: { y: "min" } },
       },
       {
+        parent: { part: "housing", align: { y: "min" }, offset: { y: grille } },
+        child: { part: "grilleRing" },
+      },
+      {
         parent: { part: null, offset: { y: switchHeight, z: front } },
         child: { part: "powerSwitch", align: { z: "min" } },
       },
@@ -166,12 +236,15 @@ export function createHairdryer(
         id: "powerSwitch",
         kind: "slider",
         at: {
-          part: null,
-          offset: { y: switchHeight, z: front },
+          part: "powerSwitch",
+          align: { z: "max" },
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity<Dimension>("switchTravel"),
+        grip: "precision",
         carries: ["powerSwitch"],
+        rides: null,
       },
     ],
     sites: [

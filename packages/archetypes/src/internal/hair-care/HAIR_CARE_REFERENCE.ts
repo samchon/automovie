@@ -6,7 +6,8 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
  * figure is an authored choice.
  */
 export const HAIR_CARE_REFERENCE: AutoMovieArchetypeHairCare.IReference = {
-  paddle: {
+  hairbrush: {
+    head: "paddle",
     handleLength: 0.12,
     handleWidth: 0.032,
     handleThickness: 0.018,
@@ -17,6 +18,7 @@ export const HAIR_CARE_REFERENCE: AutoMovieArchetypeHairCare.IReference = {
     mass: 0.12,
   },
   round: {
+    head: "round",
     handleLength: 0.12,
     handleWidth: 0.028,
     handleThickness: 0.022,

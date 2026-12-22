@@ -6,49 +6,54 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeWatch.Dimension;
 type Affordance = AutoMovieArchetypeWatch.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
- * The winding crown standing out of one side of the case, turning about its own
- * axis.
+ * The winding crown standing out of the middle of one side of the case, turning
+ * about its own axis.
  *
- * @param left Whether the crown stands toward `-X` instead of `+X`.
- * @returns The crown part, its knob joint and the pinch on its end.
+ * @param left Whether the crown stands at 9 o'clock, toward `-X`, instead of 3
+ *   o'clock.
+ * @returns The crown part, its knob joint and the pinch round it.
  */
 export function declareWatchCrown(left: boolean): {
   part: Node<IAutoMovieModelElement>;
   joint: Node<IAutoMovieModelJoint<Affordance>>;
   site: Node<IAutoMovieModelSite<Affordance>>;
 } {
-  const diameter = wornSize("crownDiameter");
-  const radius = wornScale(0.5, diameter);
+  const diameter = quantity("crownDiameter");
+  const reach = scaled(0.75, diameter);
   const sign = left ? -1 : 1;
   const face = left ? "min" : "max";
-  const reach = wornScale(sign, radius);
+  const facing = {
+    out: { x: sign, y: 0, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  };
   return {
     part: {
       id: "crown",
       shape: {
         type: "strut",
-        radius,
+        radius: scaled(0.5, diameter),
         from: { part: "case", align: { x: face } },
-        to: { part: "case", align: { x: face }, offset: { x: reach } },
+        to: {
+          part: "case",
+          align: { x: face },
+          offset: { x: scaled(sign, reach) },
+        },
       },
       color: "#8f9399",
+      surface: "steel",
     },
     joint: {
       id: "crown",
       kind: "knob",
-      at: {
-        part: "crown",
-        axes: "model",
-        facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-      },
+      at: { part: "crown", axes: "model", facing },
       travel: 360,
       carries: ["crown"],
       rides: null,
@@ -60,11 +65,11 @@ export function declareWatchCrown(left: boolean): {
       at: {
         part: "crown",
         axes: "model",
-        facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: sign, y: 0, z: 0 } },
       },
       grip: "precision",
       aperture: diameter,
-      length: radius,
+      length: reach,
     },
   };
 }

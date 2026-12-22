@@ -1,31 +1,102 @@
 import { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { wornReachPromise } from "./internal/wornReachPromise";
+import { travelEndPromise } from "./internal/travelEndPromise";
+
+const FILE = "src/executable/cases/earbudsCases.ts";
+const REFERENCE = AutoMovieArchetypeEarbuds.REFERENCE;
+
+const bud = (side: "left" | "right") =>
+  AutoMovieArchetypeEarbuds.create({
+    location: { file: FILE, line: 13, column: 3 },
+    kind: "earbud",
+    side,
+    ...REFERENCE.earbud,
+  });
+
+const charging = (
+  changes: Partial<
+    Record<AutoMovieArchetypeEarbuds.CaseDimension, number>
+  > = {},
+) =>
+  AutoMovieArchetypeEarbuds.create({
+    location: { file: FILE, line: 25, column: 3 },
+    kind: "chargingCase",
+    ...REFERENCE.chargingCase,
+    ...changes,
+  });
 
 /** What the earbuds and their charging case promise. */
 export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-left": {
-    create: () => AutoMovieArchetypeEarbuds.create({ location: { file: "src/executable/cases/earbudsCases.ts", line: 10, column: 19 }, kind: "earbud", side: "left", ...AutoMovieArchetypeEarbuds.REFERENCE.earbud }, 1),
-    promises: [RESTING_PROMISE, spanPromise("y", "stemLength", ["stem"])],
+    create: () => bud("left"),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "stemLength", ["stem"]),
+      facingPromise("earWear", "x", 180),
+      facingPromise("touchTap", "x", 0),
+      {
+        name: "the ear tip sits on the head",
+        read: { type: "gap", from: ["head"], to: ["tip"] },
+        most: 0,
+      },
+    ],
   },
   "earbuds-right": {
-    create: () => AutoMovieArchetypeEarbuds.create({ location: { file: "src/executable/cases/earbudsCases.ts", line: 14, column: 19 }, kind: "earbud", side: "right", ...AutoMovieArchetypeEarbuds.REFERENCE.earbud }, 1),
-    promises: [spanPromise("y", "headDiameter", ["head"])],
+    create: () => bud("right"),
+    promises: [
+      facingPromise("earWear", "x", 0),
+      facingPromise("touchTap", "x", 180),
+    ],
   },
   "earbuds-chargingCase": {
-    create: () => AutoMovieArchetypeEarbuds.create({ location: { file: "src/executable/cases/earbudsCases.ts", line: 18, column: 19 }, kind: "chargingCase", ...AutoMovieArchetypeEarbuds.REFERENCE.chargingCase }, 1),
-    promises: [RESTING_PROMISE, spanPromise("y", "caseHeight")],
+    create: () => charging(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "caseWidth"),
+      spanPromise("y", "caseHeight"),
+      spanPromise("z", "caseDepth"),
+      {
+        name: "nothing closes the pocket between its mouth and its floor",
+        read: {
+          type: "crossings",
+          from: { site: "leftSlot", offset: { y: 0.001 } },
+          to: { site: "leftSlot", offset: { y: -0.02 } },
+          parts: ["floor", "baseWall", "deck"],
+        },
+        most: 0,
+      },
+    ],
   },
   "earbuds-chargingCase-open": {
-    create: () => AutoMovieArchetypeEarbuds.create({ location: { file: "src/executable/cases/earbudsCases.ts", line: 22, column: 19 }, kind: "chargingCase", ...AutoMovieArchetypeEarbuds.REFERENCE.chargingCase }, 1),
-    state: { lid: 105 },
-    promises: [wornReachPromise("lid", 105)],
+    create: () => charging(),
+    state: { lid: REFERENCE.chargingCase.lidAngle },
+    promises: [
+      travelEndPromise("lid"),
+      {
+        name: "the open lid stands behind the pockets",
+        read: {
+          type: "distance",
+          from: { site: "leftSlot" },
+          to: { parts: ["lidWall", "lidTop"], align: { z: "max" } },
+          along: "z",
+        },
+        most: 0,
+      },
+    ],
   },
   "earbuds-chargingCase-lid-past-its-stop": {
-    create: () => AutoMovieArchetypeEarbuds.create({ location: { file: "src/executable/cases/earbudsCases.ts", line: 27, column: 19 }, kind: "chargingCase", ...AutoMovieArchetypeEarbuds.REFERENCE.chargingCase }, 1),
+    create: () => charging(),
     state: { lid: 120 },
+    refused: true,
+  },
+  "earbuds-chargingCase-pockets-that-meet": {
+    create: () => charging({ caseWidth: 0.05 }),
     refused: true,
   },
 };

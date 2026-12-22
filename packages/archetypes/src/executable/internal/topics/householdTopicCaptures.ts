@@ -104,7 +104,7 @@ export const householdTopicCaptures: Readonly<
     }),
   "hair-care": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      paddle: AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 107, column: 15 }, ...HAIR.paddle, kind: "hairbrush", head: "paddle" }, 1),
+      paddle: AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 107, column: 15 }, ...HAIR.hairbrush, kind: "hairbrush" }, 1),
       round: AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 108, column: 14 }, ...HAIR.round, kind: "hairbrush", head: "round" }, 1),
       hairdryer: {
         declaration: AutoMovieArchetypeHairCare.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 110, column: 22 }, ...HAIR.hairdryer, kind: "hairdryer" }, 1),
@@ -147,18 +147,18 @@ export const householdTopicCaptures: Readonly<
       },
       fileFolder: {
         declaration: AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 149, column: 22 }, ...DESK.fileFolder, kind: "fileFolder" }, 1),
-        state: { frontCover: [180] },
+        state: (contacts) => ({ frontCover: [contacts.find(({ id }) => id === "frontCover")!.travel!] }),
       },
     }),
   "bar-hospitality": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       cocktailShaker: {
         declaration: AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 156, column: 22 }, ...BAR.cocktailShaker, kind: "cocktailShaker" }, 1),
-        state: { cap: [0.055] },
+        state: (contacts) => ({ cap: [contacts.find(({ id }) => id === "cap")!.travel!] }),
       },
       espressoMachine: {
         declaration: AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/internal/topics/householdTopicCaptures.ts", line: 160, column: 22 }, ...BAR.espressoMachine, kind: "espressoMachine" }, 1),
-        state: { portafilter: [45], steamWand: [90] },
+        state: { portafilter: [45], steamWand: [60] },
       },
     }),
 };

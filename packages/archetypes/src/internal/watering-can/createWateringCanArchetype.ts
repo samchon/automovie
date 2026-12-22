@@ -6,21 +6,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
 
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
 type Affordance = AutoMovieArchetypeWateringCan.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const BODY: string = "#4d6b4a";
 const HANDLE: string = "#2f3b2e";
 
-/** An open can with a rear and a top handle, an inclined spout and a rose. */
+/** Rows and columns of the rose's holes, shares of its plate's radius. */
+const HOLES = [-0.6, -0.2, 0.2, 0.6] as const;
+
+/** Half the arc the body's wall leaves open behind the spout, degrees. */
+const OUTLET: number = 8;
+
+/**
+ * An open can with a rear and a top handle. Its inclined spout runs from an
+ * outlet in the body's wall to a hollow rose with a perforated face.
+ */
 export function createWateringCanArchetype(
   params: AutoMovieArchetypeWateringCan.IParams,
   seed?: number,
@@ -31,9 +41,13 @@ export function createWateringCanArchetype(
   const wall = quantity<Dimension>("wallThickness");
   const fillRadius = scaled(0.5, quantity<Dimension>("fillDiameter"));
   const spoutLength = quantity<Dimension>("spoutLength");
-  const rootRadius = scaled(0.5, quantity<Dimension>("spoutRootDiameter"));
+  const spoutRoot = quantity<Dimension>("spoutRootHeight");
+  const rootDiameter = quantity<Dimension>("spoutRootDiameter");
+  const rootRadius = scaled(0.5, rootDiameter);
   const tipRadius = scaled(0.5, quantity<Dimension>("spoutTipDiameter"));
   const roseRadius = scaled(0.5, quantity<Dimension>("roseDiameter"));
+  const roseLength = quantity<Dimension>("roseLength");
+  const plateRadius = difference<Dimension>(roseRadius, wall);
   const handle = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handle);
   const rise = quantity<Dimension>("topHandleRise");
@@ -47,6 +61,54 @@ export function createWateringCanArchetype(
   const negativeOuter = scaled(-1, outerZ);
   const negativeHalfSpan = scaled(-1, halfSpan);
   const archTop = sum<Dimension>(height, rise);
+  const outletBottom = difference<Dimension>(
+    spoutRoot,
+    scaled(0.3, rootDiameter),
+  );
+  const outletTop = sum<Dimension>(spoutRoot, scaled(0.3, rootDiameter));
+  // The inclined root starts inside the body, so that its whole round end lies
+  // behind the wall: its radius times the spout's slope, and the wall's own
+  // curve.
+  const slope: Bind = {
+    operator: "/",
+    left: quantity<Dimension>("spoutRise"),
+    right: quantity<Dimension>("spoutReach"),
+  };
+  const inset = sum<Dimension>(
+    { operator: "*", left: rootRadius, right: slope },
+    scaled(2, wall),
+  );
+  const spoutEnd = sum<Dimension>(inset, spoutLength);
+  const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
+    {
+      center: { x, y },
+      radii: { x: radius, y: radius },
+      from: 0,
+      to: 360,
+      segments,
+    },
+  ];
+  const ring = (
+    name: string,
+    from: Bind,
+    to: Bind,
+    opening?: number,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: {
+      type: "tube",
+      segments: 48,
+      ...(opening !== undefined
+        ? { arc: { from: 90 + opening, to: 450 - opening } }
+        : {}),
+      stations: [
+        { y: 0, outer: bodyRadius, inner: back },
+        { y: difference(to, from), outer: bodyRadius, inner: back },
+      ],
+    },
+    color: BODY,
+    surface: "plastic",
+  });
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "floor",
@@ -54,23 +116,9 @@ export function createWateringCanArchetype(
       color: BODY,
       surface: "plastic",
     },
-    {
-      id: "wall",
-      shape: {
-        type: "tube",
-        segments: 48,
-        stations: [
-          { y: 0, outer: bodyRadius, inner: difference(bodyRadius, wall) },
-          {
-            y: difference(height, scaled(2, wall)),
-            outer: bodyRadius,
-            inner: difference(bodyRadius, wall),
-          },
-        ],
-      },
-      color: BODY,
-      surface: "plastic",
-    },
+    ring("wallLower", wall, outletBottom),
+    ring("wallOutlet", outletBottom, outletTop, OUTLET),
+    ring("wallUpper", outletTop, difference<Dimension>(height, wall)),
     {
       id: "cover",
       shape: {
@@ -87,15 +135,12 @@ export function createWateringCanArchetype(
     {
       id: "spout",
       shape: {
-        type: "loft",
-        closed: true,
-        outer: [
-          { y: 0, radius: rootRadius, segments: 20 },
-          { y: spoutLength, radius: tipRadius, segments: 20 },
-        ],
-        inner: [
-          { y: 0, radius: difference(rootRadius, wall), segments: 20 },
-          { y: spoutLength, radius: difference(tipRadius, wall), segments: 20 },
+        type: "tube",
+        segments: 24,
+        stations: [
+          { y: 0, outer: rootRadius, inner: difference(rootRadius, wall) },
+          { y: inset, outer: rootRadius, inner: difference(rootRadius, wall) },
+          { y: spoutEnd, outer: tipRadius, inner: difference(tipRadius, wall) },
         ],
       },
       color: BODY,
@@ -107,11 +152,31 @@ export function createWateringCanArchetype(
         type: "tube",
         segments: 24,
         stations: [
-          { y: 0, outer: tipRadius },
-          { y: quantity<Dimension>("roseLength"), outer: roseRadius },
+          { y: 0, outer: tipRadius, inner: difference(tipRadius, wall) },
+          { y: roseLength, outer: roseRadius, inner: plateRadius },
         ],
       },
       color: HANDLE,
+      surface: "plastic",
+    },
+    {
+      id: "rosePlate",
+      shape: {
+        type: "extrusion",
+        outer: circle(0, 0, plateRadius, 24),
+        holes: HOLES.flatMap((x) =>
+          HOLES.map((y) =>
+            circle(
+              scaled(x, plateRadius),
+              scaled(y, plateRadius),
+              scaled(0.07, plateRadius),
+              6,
+            ),
+          ),
+        ),
+        depth: scaled(0.5, wall),
+      },
+      color: "#c3c7cc",
       surface: "plastic",
     },
     {
@@ -155,16 +220,24 @@ export function createWateringCanArchetype(
     { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
     {
       parent: { part: "floor", align: { y: "max" } },
-      child: { part: "wall", align: { y: "min" } },
+      child: { part: "wallLower", align: { y: "min" } },
     },
     {
-      parent: { part: "wall", align: { y: "max" } },
+      parent: { part: "wallLower", align: { y: "max" } },
+      child: { part: "wallOutlet", align: { y: "min" } },
+    },
+    {
+      parent: { part: "wallOutlet", align: { y: "max" } },
+      child: { part: "wallUpper", align: { y: "min" } },
+    },
+    {
+      parent: { part: "wallUpper", align: { y: "max" } },
       child: { part: "cover", align: { y: "min" } },
     },
     {
       parent: {
         part: null,
-        offset: { y: quantity<Dimension>("spoutRootHeight"), z: back },
+        offset: { y: spoutRoot, z: back },
         facing: {
           out: {
             x: 0,
@@ -172,12 +245,17 @@ export function createWateringCanArchetype(
             z: quantity<Dimension>("spoutReach"),
           },
         },
+        reach: { y: scaled(-1, inset) },
       },
       child: { part: "spout", align: { y: "min" } },
     },
     {
       parent: { part: "spout", align: { y: "max" } },
       child: { part: "rose", align: { y: "min" } },
+    },
+    {
+      parent: { part: "rose", align: { y: "max" }, turn: { x: -90 } },
+      child: { part: "rosePlate", align: { z: "max" } },
     },
   ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
@@ -277,9 +355,29 @@ export function createWateringCanArchetype(
           reason: "The fill opening lies inside the wall.",
         },
         {
-          terms: { bodyHeight: 1, wallThickness: -3 },
+          terms: { spoutRootHeight: 1, spoutRootDiameter: -1, wallThickness: -1 },
           minimum: 0,
-          reason: "The body has room between floor and cover.",
+          reason: "The spout's inclined root lies above the floor.",
+        },
+        {
+          terms: {
+            bodyHeight: 1,
+            spoutRootHeight: -1,
+            spoutRootDiameter: -1,
+            wallThickness: -1,
+          },
+          minimum: 0,
+          reason: "The spout leaves the body below its cover.",
+        },
+        {
+          terms: { spoutRootDiameter: 0.35, bodyDiameter: -0.0696 },
+          minimum: 0,
+          reason: "The spout's root covers the outlet in the wall.",
+        },
+        {
+          terms: { bodyDiameter: 0.5, spoutRootDiameter: -1 },
+          minimum: 0,
+          reason: "The spout is narrow beside the round body.",
         },
         {
           terms: { spoutTipDiameter: 0.5, wallThickness: -1 },
@@ -292,6 +390,11 @@ export function createWateringCanArchetype(
           reason: "The spout narrows from the body.",
         },
         {
+          terms: { roseDiameter: 1, spoutTipDiameter: -1 },
+          minimum: 0,
+          reason: "The rose widens from the spout.",
+        },
+        {
           terms: { bodyHeight: 1, rearHandleTop: -1 },
           minimum: 0,
           reason: "The rear handle meets the body wall.",
@@ -302,7 +405,7 @@ export function createWateringCanArchetype(
             rearHandleBottom: -1,
             handleDiameter: -2,
           },
-          minimum: 0.07,
+          minimum: 0.085,
           reason: "A whole hand holds the rear handle's upright bar.",
         },
         {
@@ -314,6 +417,11 @@ export function createWateringCanArchetype(
           terms: { topHandleRise: 1, handleDiameter: -0.5 },
           minimum: 0.035,
           reason: "The fingers pass under the top handle.",
+        },
+        {
+          terms: { topHandleSpan: 1, handleDiameter: -2 },
+          minimum: 0.085,
+          reason: "A whole hand holds the top handle's bar.",
         },
         {
           terms: {

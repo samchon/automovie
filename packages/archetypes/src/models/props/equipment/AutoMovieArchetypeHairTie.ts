@@ -13,8 +13,9 @@ export namespace AutoMovieArchetypeHairTie {
   /**
    * Declare a tie lying flat on Y zero, round the vertical axis.
    *
-   * The `stretch` slider draws the left half toward `+X` and the right half,
-   * which follows it, toward `-X`.
+   * The `stretch` slider draws the left side toward `+X` and the right side,
+   * which follows it, toward `-X`. The strands in front and behind grow with
+   * them, so the loop stays closed at every stretch.
    *
    * @param params The required kind, source location, optional scene ID and the
    *   authored dimensions.
@@ -38,9 +39,11 @@ export namespace AutoMovieArchetypeHairTie {
    * Places and controls:
    *
    * - `wristWear`, `hairWear`: the loop's centre, facing up and down.
-   * - `stretchGripLeft`, `stretchGripRight`: inner pinches on each half.
-   * - `mouthHold`: the front of the left half, held between lips.
-   * - `stretch`, `stretchRight`: the halves drawing apart.
+   * - `stretchGripLeft`, `stretchGripRight`: the band at each side, taken from
+   *   inside the loop.
+   * - `mouthHold`: the middle of the front strand, held between lips.
+   * - `stretch`: the left side drawing out, which the right side follows as
+   *   `stretchRight`.
    */
   export type Affordance =
     | "wristWear"
@@ -52,8 +55,8 @@ export namespace AutoMovieArchetypeHairTie {
     | "stretchRight";
 
   /**
-   * Outer `diameter`, band `thickness` and each half's `stretch` in metres, and
-   * `mass` in kilograms.
+   * Outer `diameter` at rest, band `thickness` and how far each side can
+   * `stretch`, in metres, and `mass` in kilograms.
    */
   export type Dimension = "diameter" | "thickness" | "stretch" | "mass";
 
@@ -79,13 +82,18 @@ export namespace AutoMovieArchetypeHairTie {
   > = { elasticBand: {}, scrunchie: {} };
 
   /**
-   * One authored layout for display and for callers without a measured tie. No
-   * product was measured for it.
+   * One authored layout of each kind, for display and for callers without a
+   * measured tie. No product was measured for it.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    diameter: 0.05,
-    thickness: 0.006,
-    stretch: 0.02,
-    mass: 0.004,
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Dimension, number>>>
+  > = {
+    elasticBand: {
+      diameter: 0.055,
+      thickness: 0.004,
+      stretch: 0.04,
+      mass: 0.002,
+    },
+    scrunchie: { diameter: 0.1, thickness: 0.026, stretch: 0.04, mass: 0.01 },
   };
 }

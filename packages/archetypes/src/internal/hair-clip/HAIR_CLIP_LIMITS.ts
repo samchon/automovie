@@ -1,7 +1,8 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
-import { wornLimit } from "../worn-shared/wornLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
 /** The authored limits of each kind, which refuse the other's dimensions. */
 export const HAIR_CLIP_LIMITS: IAutoMovieModelChoice<
@@ -10,35 +11,37 @@ export const HAIR_CLIP_LIMITS: IAutoMovieModelChoice<
 >["options"] = {
   clawClip: {
     limits: {
-      width: wornLimit("m", "A clip spans a lock of hair."),
-      height: wornLimit("m", "A clip stands off the head."),
-      depth: wornLimit("m", "The teeth are spread along the clip."),
-      thickness: wornLimit("m", "A tooth has a diameter."),
+      ...authoredLimits(HAIR_CLIP_UNITS, {
+        width: "A clip spans a lock of hair.",
+        height: "A clip stands off the head.",
+        depth: "The teeth are spread along the hinge.",
+        thickness: "A tooth has a diameter.",
+        mass: "A clip has a weight.",
+      }),
       jawAngle: {
         required: true,
         minimum: 0,
         maximum: 45,
         open: "minimum",
         unit: "degrees",
-        source: "A spring jaw opens by a small angle.",
+        source: "Each wing turns until the two meet over the hinge.",
       },
-      mass: wornLimit("kg", "A weighed clip."),
     },
   },
   bobbyPin: {
-    limits: {
-      width: wornLimit("m", "The two prongs lie apart."),
-      length: wornLimit("m", "A pin has a length."),
-      thickness: wornLimit("m", "A wire has a diameter."),
-      mass: wornLimit("kg", "A weighed pin."),
-    },
+    limits: authoredLimits(HAIR_CLIP_UNITS, {
+      width: "The two prongs lie apart.",
+      length: "A pin has a length.",
+      thickness: "A wire has a diameter.",
+      mass: "A pin has a weight.",
+    }),
   },
   headband: {
-    limits: {
-      width: wornLimit("m", "A band spans a head."),
-      height: wornLimit("m", "A band rises over a head."),
-      thickness: wornLimit("m", "A band has a diameter."),
-      mass: wornLimit("kg", "A weighed band."),
-    },
+    limits: authoredLimits(HAIR_CLIP_UNITS, {
+      width: "A band leaves room for a head.",
+      height: "A band rises over a head.",
+      thickness: "A band has a diameter.",
+      mass: "A band has a weight.",
+    }),
   },
 };

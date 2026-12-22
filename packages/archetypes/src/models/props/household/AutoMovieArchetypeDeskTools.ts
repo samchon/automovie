@@ -54,22 +54,27 @@ export namespace AutoMovieArchetypeDeskTools {
   /**
    * Places and joints:
    *
-   * - `pressTop`: the stapler's arm, pressed down to the anvil.
+   * - `pressTop`: the stapler's arm, turned down to the anvil; `pressPad`: where
+   *   the palm bears on it.
    * - `throat`, `base`: the paper mouth and the face on the desk.
    * - `handle`, `stampFace`: the stamp's grip and printing face.
-   * - `lid`, `padFace`: the ink pad's hinged lid and inked face.
-   * - `frontCover`, `spine`, `tabGrip`: the folder's opening cover, back fold
-   *   and pinched tab.
+   * - `lid`, `lidEdge`, `padFace`: the ink pad's hinged lid, the edge that lifts
+   *   it and the inked face.
+   * - `frontCover`, `coverEdge`: the folder's opening cover and its fore edge.
+   * - `spine`, `tabGrip`: the folder's back fold and pinched tab.
    */
   export type Affordance =
     | "pressTop"
+    | "pressPad"
     | "throat"
     | "base"
     | "handle"
     | "stampFace"
     | "lid"
+    | "lidEdge"
     | "padFace"
     | "frontCover"
+    | "coverEdge"
     | "spine"
     | "tabGrip";
 
@@ -118,7 +123,8 @@ export namespace AutoMovieArchetypeDeskTools {
    * - `baseHeight`, `armHeight`, `throatHeight`: the stapler's and stamp's
    *   stacked heights.
    * - `faceWidth`, `faceDepth`, `handleHeight`, `handleDiameter`: the stamp.
-   * - `trayHeight`, `padThickness`, `lidHeight`, `inset`: the ink pad.
+   * - `trayHeight`, `lidHeight`, `inset`: the ink pad's case and how far the pad
+   *   lies inside it; `padThickness`: how far the pad stands above the tray.
    * - `coverThickness`, `spineHeight`, `tabWidth`, `tabLength`: the folder.
    * - `mass`: the whole tool.
    */

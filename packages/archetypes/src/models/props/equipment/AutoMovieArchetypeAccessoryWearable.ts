@@ -7,16 +7,19 @@ import type {
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
-import { createSock } from "../../../internal/accessory-wearable/createSock";
+import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
 
 /**
- * Declares a sock and a belt. An everyday glove is
- * `AutoMovieArchetypeDressGlove`, a necktie `AutoMovieArchetypeNecktie` and a
- * scarf `AutoMovieArchetypeScarf`.
+ * Declares a belt with a buckle, laid open or fastened round a waist.
+ *
+ * The other everyday accessories are cloth and are cut as garments:
+ * `AutoMovieArchetypeSock`, `AutoMovieArchetypeDressGlove` and
+ * `AutoMovieArchetypeNecktie`. `AutoMovieArchetypeScarf` is one draped sheet.
  */
 export namespace AutoMovieArchetypeAccessoryWearable {
   /**
-   * Declare a sock standing on its sole, or a belt lying flat along X.
+   * Declare a belt lying flat along X with its buckle toward `+X`, or one
+   * fastened round an upright oval waist with its buckle toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -30,106 +33,106 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     AutoMovieArchetypeAccessoryWearable.Affordance,
     AutoMovieArchetypeAccessoryWearable.Dimension
   > {
-    return params.kind === "sock"
-      ? createSock(params, seed)
-      : createBelt(params, seed);
+    return params.kind === "belt"
+      ? createBelt(params, seed)
+      : createFastenedBelt(params, seed);
   }
 
-  /** The two accessories. */
-  export type Kind = "sock" | "belt";
+  /** A belt laid open, or the same belt fastened. */
+  export type Kind = "belt" | "fastenedBelt";
 
   /**
    * Places:
    *
-   * - `cuffLeft`, `cuffRight`, `opening`, `heel`, `toe`: the sock's mouth, its
-   *   two sides and its sole ends.
-   * - `buckle`, `pin`, `tongueTip`, `strapLoops`, `waistWear`: the belt's ends,
-   *   keeper and middle.
+   * - `buckle`: the frame, pinched across its width.
+   * - `pin`: the free end of the buckle's pin.
+   * - `tongueTip`: the strap's free end.
+   * - `strapLoops`: the keeper, entered by the tongue.
+   * - `waistWear`: the waist's place, inside the fastened belt or under the open
+   *   one.
    */
   export type Affordance =
-    | "cuffLeft"
-    | "cuffRight"
-    | "opening"
-    | "heel"
-    | "toe"
     | "buckle"
     | "pin"
     | "tongueTip"
     | "strapLoops"
     | "waistWear";
 
-  /** A sock's dimensions, metres except `mass` in kilograms. */
-  export type SockDimension =
-    | "footLength"
-    | "legLength"
-    | "ankleDiameter"
-    | "thickness"
-    | "mass";
+  /** What both forms measure, metres except `mass` in kilograms. */
+  export type StrapDimension = "width" | "buckleWidth" | "thickness" | "mass";
 
-  /** A belt's dimensions, metres except `mass` in kilograms. */
-  export type BeltDimension =
-    | "length"
-    | "width"
-    | "buckleWidth"
-    | "thickness"
-    | "mass";
+  /**
+   * Every measurement: an open belt adds its whole `length`, a fastened one the
+   * `breadth` and `depth` of the room inside it.
+   */
+  export type Dimension = StrapDimension | "length" | "breadth" | "depth";
 
-  /** Every measurement of either kind. */
-  export type Dimension = SockDimension | BeltDimension;
-
-  interface IBase {
+  interface IBase extends Record<StrapDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
-    /** Scene object ID, defaulting to the kind's name. */
+    /** Scene object ID, defaulting to `belt`. */
     id?: string;
   }
 
-  /** The sock's parameters. */
-  export interface ISockParams extends IBase, Record<SockDimension, number> {
-    /** Selects the sock. */
-    kind: "sock";
-  }
-
-  /** The belt's parameters. */
-  export interface IBeltParams extends IBase, Record<BeltDimension, number> {
-    /** Selects the belt. */
+  /** The open belt's parameters. */
+  export interface IBeltParams extends IBase {
+    /** Selects the open belt. */
     kind: "belt";
+
+    /** From the tongue's tip to the buckle's far side, metres. */
+    length: number;
   }
 
-  /** Parameters of either kind. */
-  export type IParams = ISockParams | IBeltParams;
+  /** The fastened belt's parameters. */
+  export interface IFastenedBeltParams extends IBase {
+    /** Selects the fastened belt. */
+    kind: "fastenedBelt";
+
+    /** Room inside from side to side, metres. */
+    breadth: number;
+
+    /** Room inside from front to back, metres. */
+    depth: number;
+  }
+
+  /** Parameters of either form. */
+  export type IParams = IBeltParams | IFastenedBeltParams;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     ACCESSORY_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No form has a measured range; every value is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { sock: {}, belt: {} };
+  > = { belt: {}, fastenedBelt: {} };
 
   /**
-   * One authored layout of each kind, for display and for callers without a
-   * measured specimen. No product was measured for it.
+   * One authored layout of each form, for display and for callers without a
+   * measured belt. No product was measured for it.
    */
   export const REFERENCE: {
-    readonly sock: Omit<ISockParams, "kind" | "location" | "id">;
     readonly belt: Omit<IBeltParams, "kind" | "location" | "id">;
+    readonly fastenedBelt: Omit<
+      IFastenedBeltParams,
+      "kind" | "location" | "id"
+    >;
   } = {
-    sock: {
-      footLength: 0.25,
-      legLength: 0.18,
-      ankleDiameter: 0.08,
-      thickness: 0.003,
-      mass: 0.05,
-    },
     belt: {
-      length: 1,
+      length: 1.05,
       width: 0.035,
       buckleWidth: 0.05,
       thickness: 0.004,
-      mass: 0.15,
+      mass: 0.2,
+    },
+    fastenedBelt: {
+      breadth: 0.31,
+      depth: 0.22,
+      width: 0.035,
+      buckleWidth: 0.05,
+      thickness: 0.004,
+      mass: 0.2,
     },
   };
 }

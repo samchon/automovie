@@ -17,9 +17,10 @@ export namespace AutoMovieArchetypeFryingPan {
    * its long handle leaving the wall below the rim toward `+Z`.
    *
    * The pan has a flat cooking floor and a wall that widens to the rim. The
-   * long handle starts inside the wall thickness below the rim and rises by
-   * `handleRise`; `handleLength` is the handle's reach from that root. With
-   * `helperHandle`, a short round loop leaves the opposite side of the wall.
+   * long handle leaves a bracket on the wall below the rim by a short metal
+   * tang and rises by `handleRise`; `handleLength` is its reach from the wall.
+   * With `helperHandle`, a short round loop leaves the opposite side of the
+   * wall.
    *
    * @param params Source location, optional scene ID, the authored dimensions
    *   and the optional helper handle.

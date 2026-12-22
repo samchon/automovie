@@ -72,10 +72,10 @@ export const wornTopicCaptures: Readonly<
     }),
   headphones: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      overEar: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 75, column: 16 }, kind: "overEar", ...Headphones.REFERENCE }, 1),
-      onEar: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 76, column: 14 }, kind: "onEar", ...Headphones.REFERENCE }, 1),
-      stretched: { declaration: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 77, column: 33 }, kind: "overEar", ...Headphones.REFERENCE }, 1), state: { headbandStretch: [0.02] } },
-      swivelled: { declaration: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 78, column: 33 }, kind: "overEar", ...Headphones.REFERENCE }, 1), state: { cupSwivel: [90] } },
+      overEar: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 75, column: 16 }, kind: "overEar", ...Headphones.REFERENCE.overEar }, 1),
+      onEar: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 76, column: 14 }, kind: "onEar", ...Headphones.REFERENCE.onEar }, 1),
+      stretched: { declaration: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 77, column: 33 }, kind: "overEar", ...Headphones.REFERENCE.overEar }, 1), state: { headbandStretch: [Headphones.REFERENCE.overEar.stretch] } },
+      swivelled: { declaration: Headphones.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 78, column: 33 }, kind: "overEar", ...Headphones.REFERENCE.overEar }, 1), state: { cupSwivel: [90] } },
     }),
   earbuds: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -86,9 +86,9 @@ export const wornTopicCaptures: Readonly<
     }),
   hairTie: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      elasticBand: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 89, column: 20 }, kind: "elasticBand", ...HairTie.REFERENCE }, 1),
-      scrunchie: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 90, column: 18 }, kind: "scrunchie", ...HairTie.REFERENCE }, 1),
-      stretched: { declaration: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 91, column: 33 }, kind: "elasticBand", ...HairTie.REFERENCE }, 1), state: { stretch: [0.02] } },
+      elasticBand: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 89, column: 20 }, kind: "elasticBand", ...HairTie.REFERENCE.elasticBand }, 1),
+      scrunchie: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 90, column: 18 }, kind: "scrunchie", ...HairTie.REFERENCE.scrunchie }, 1),
+      stretched: { declaration: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 91, column: 33 }, kind: "elasticBand", ...HairTie.REFERENCE.elasticBand }, 1), state: { stretch: [0.02] } },
     }),
   hairClip: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -117,8 +117,8 @@ export const wornTopicCaptures: Readonly<
     }),
   accessoryWearable: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      sock: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 120, column: 13 }, kind: "sock", ...Accessory.REFERENCE.sock }, 1),
-      belt: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 121, column: 13 }, kind: "belt", ...Accessory.REFERENCE.belt }, 1),
+      belt: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 120, column: 13 }, kind: "belt", ...Accessory.REFERENCE.belt }, 1),
+      fastenedBelt: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 121, column: 21 }, kind: "fastenedBelt", ...Accessory.REFERENCE.fastenedBelt }, 1),
     }),
   stageJacket: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {

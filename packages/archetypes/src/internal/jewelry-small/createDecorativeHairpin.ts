@@ -1,51 +1,47 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
-/** Two prongs lying flat with an ornament on their back ends. */
+type Dimension = AutoMovieArchetypeJewelrySmall.Dimension;
+
+/** The two prongs, each a quarter of the ornament's width off the middle. */
+const PRONGS = [
+  { id: "leftProng", side: 0.25 },
+  { id: "rightProng", side: -0.25 },
+] as const;
+
+/**
+ * Two prongs that run from inside an ornament at the origin to their tips at
+ * `+Z`, the pin lying on the ornament and the tips.
+ */
 export function createDecorativeHairpin(
   params: AutoMovieArchetypeJewelrySmall.IHairpinParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJewelrySmall.Affordance,
-  AutoMovieArchetypeJewelrySmall.Dimension
+  Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const length = wornSize("length");
-  const wire = wornSize("wire");
-  const ornamentDiameter = wornSize("ornamentDiameter");
-  const tube = wornScale(0.5, wire);
-  const ornament = wornScale(0.5, ornamentDiameter);
-  const lift = ornament;
-  const spread = wornScale(0.25, ornamentDiameter);
-  const prong = (side: "left" | "right", sign: 1 | -1) =>
-    ({
-      id: `${side}Prong`,
-      shape: {
-        type: "strut",
-        radius: tube,
-        round: true,
-        from: { part: null, offset: { x: wornScale(sign, spread), y: lift } },
-        to: { part: null, offset: { x: wornScale(sign, spread), y: lift, z: length } },
-      },
-      color: "#d4af37",
-      surface: "steel",
-    }) as const;
+  const length = quantity("length");
+  const ornamentDiameter = quantity("ornamentDiameter");
+  const tube = scaled(0.5, quantity("wire"));
+  const ornament = scaled(0.5, ornamentDiameter);
   return {
     type: "model",
-    location,
-    id: id ?? "decorativeHairpin",
+    location: params.location,
+    id: params.id ?? "decorativeHairpin",
     name: "decorative hairpin",
     draw: {
       family: "jewelrySmall",
       units: JEWELRY_UNITS,
       seed,
-      fixed,
+      fixed: params,
       choices: {
         kind: { value: "decorativeHairpin", options: JEWELRY_LIMITS },
       },
@@ -55,11 +51,44 @@ export function createDecorativeHairpin(
           minimum: 0,
           reason: "The two prongs lie apart behind the ornament.",
         },
+        {
+          terms: { length: 1, ornamentDiameter: -1 },
+          minimum: 0,
+          reason: "The prongs reach out of the ornament.",
+        },
       ],
     },
     parts: [
-      prong("left", 1),
-      prong("right", -1),
+      ...PRONGS.map(
+        ({
+          id,
+          side,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id,
+          shape: {
+            type: "strut",
+            radius: tube,
+            round: true,
+            from: {
+              part: null,
+              offset: { x: scaled(side, ornamentDiameter), y: ornament },
+            },
+            to: {
+              part: null,
+              offset: {
+                x: scaled(side, ornamentDiameter),
+                y: tube,
+                z: length,
+              },
+            },
+          },
+          color: "#d4af37",
+          surface: "steel",
+        }),
+      ),
       {
         id: "ornament",
         shape: {
@@ -73,17 +102,19 @@ export function createDecorativeHairpin(
       },
     ],
     connections: [
-      { parent: { part: null, offset: { y: lift } }, child: { part: "ornament" } },
+      {
+        parent: { part: null, offset: { y: ornament } },
+        child: { part: "ornament" },
+      },
     ],
-    stands: true,
     sites: [
       {
         id: "wearHair",
         kind: "socket",
         at: {
           part: null,
-          offset: { y: wornSub(lift, tube), z: wornScale(0.5, length) },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          offset: { y: tube, z: length },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
       {
@@ -93,12 +124,16 @@ export function createDecorativeHairpin(
         at: {
           part: "ornament",
           axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: ornamentDiameter,
       },
     ],
-    physics: { mass: wornSize("mass"), material: "steel" },
+    physics: {
+      mass: quantity("mass"),
+      material: "steel",
+      acoustic: "metal",
+    },
   };
 }

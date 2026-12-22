@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
 type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
@@ -13,11 +13,16 @@ type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
 
 const BODY: string = "#b9bec4";
 const DARK: string = "#24272c";
+const BRIGHT: string = "#d8d8da";
+
+/** The slots of the cup grid by their place across it, a share of its width. */
+const SLOTS = [-0.42, -0.3, -0.18, -0.06, 0.06, 0.18, 0.3, 0.42] as const;
 
 /**
  * An espresso machine facing `+Z`: a plinth with its cup tray, a back column, an
- * overhanging head with a group and locking portafilter, a steam wand, a brew
- * button and its tamper resting on top.
+ * overhanging head with a group, its hollow portafilter locked in with the
+ * handle to the front, a steam wand on a ball, a brew button, and its tamper
+ * standing on top.
  */
 export function createEspressoMachine(
   params: AutoMovieArchetypeBarHospitality.IEspressoParams,
@@ -42,14 +47,25 @@ export function createEspressoMachine(
   const travel = quantity<Dimension>("buttonTravel");
   const tamper = scaled(0.5, quantity<Dimension>("tamperDiameter"));
   const tamperHeight = quantity<Dimension>("tamperHeight");
+  const knobHeight = scaled(0.75, tamperHeight);
   const halfDepth = scaled(0.5, depth);
   const back = scaled(-1, halfDepth);
   const under = difference<Dimension>(height, head);
   const groupBottom = difference<Dimension>(under, drop);
   const spout = difference<Dimension>(halfDepth, scaled(2, group));
-  const basketMid = difference<Dimension>(groupBottom, scaled(0.5, basket));
+  const cupWall = scaled(0.9, group);
+  const cupHeight = scaled(0.65, basket);
+  const cupMid = difference<Dimension>(groupBottom, scaled(0.5, cupHeight));
+  const pipe = scaled(0.1, basket);
+  const pipeLevel = difference<Dimension>(groupBottom, scaled(0.75, basket));
+  const gripStart = scaled(1.3, group);
   const trayTop = sum<Dimension>(plinth, trayHeight);
+  const gridWidth = scaled(0.8, width);
+  const gridHeight = scaled(0.3, trayHeight);
+  const halfGrid = scaled(0.4, width);
+  const halfTray = scaled(0.5, trayDepth);
   const wandX = scaled(-0.35, width);
+  const pivot = difference<Dimension>(under, scaled(2, wandRadius));
   const headMid = sum<Dimension>(under, scaled(0.5, head));
   return {
     type: "model",
@@ -107,14 +123,36 @@ export function createEspressoMachine(
           reason: "A cup fits under the portafilter.",
         },
         {
-          terms: { handleLength: 1 },
+          terms: { handleLength: 1, groupDiameter: -0.65 },
           minimum: 0.1,
-          reason: "A whole hand fits along the portafilter handle.",
+          reason: "A whole hand fits on the handle in front of the group.",
         },
         {
           terms: { depth: 1, columnDepth: -1, trayDepth: -1 },
           minimum: 0,
           reason: "The tray lies in front of the column.",
+        },
+        {
+          terms: {
+            height: 1,
+            headHeight: -1,
+            wandLength: -1,
+            wandDiameter: -1.5,
+            plinthHeight: -1,
+            trayHeight: -1,
+          },
+          minimum: 0,
+          reason: "The hanging wand ends above the tray.",
+        },
+        {
+          terms: { width: 0.35, groupDiameter: -0.5, wandDiameter: -1.5 },
+          minimum: 0,
+          reason: "The wand hangs beside the group.",
+        },
+        {
+          terms: { headHeight: 1, buttonDiameter: -1 },
+          minimum: 0,
+          reason: "The button lies on the head's front.",
         },
       ],
     },
@@ -146,11 +184,32 @@ export function createEspressoMachine(
         id: "tray",
         shape: {
           type: "box",
-          width: scaled(0.8, width),
-          height: trayHeight,
+          width: gridWidth,
+          height: difference(trayHeight, gridHeight),
           depth: trayDepth,
         },
         color: DARK,
+        surface: "steel",
+      },
+      {
+        id: "trayGrid",
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: scaled(-1, halfGrid), y: scaled(-1, halfTray) },
+            { x: halfGrid, y: scaled(-1, halfTray) },
+            { x: halfGrid, y: halfTray },
+            { x: scaled(-1, halfGrid), y: halfTray },
+          ],
+          holes: SLOTS.map((share) => [
+            { x: scaled(share - 0.03, gridWidth), y: scaled(-0.8, halfTray) },
+            { x: scaled(share + 0.03, gridWidth), y: scaled(-0.8, halfTray) },
+            { x: scaled(share + 0.03, gridWidth), y: scaled(0.8, halfTray) },
+            { x: scaled(share - 0.03, gridWidth), y: scaled(0.8, halfTray) },
+          ]),
+          depth: gridHeight,
+        },
+        color: BRIGHT,
         surface: "steel",
       },
       {
@@ -161,7 +220,83 @@ export function createEspressoMachine(
       },
       {
         id: "basket",
-        shape: { type: "cylinder", radius: scaled(0.9, group), height: basket },
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: scaled(0.8, group) },
+            { y: scaled(0.12, cupHeight), outer: cupWall },
+          ],
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: "basketWall",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: cupWall, inner: scaled(0.78, group) },
+            {
+              y: scaled(0.88, cupHeight),
+              outer: cupWall,
+              inner: scaled(0.78, group),
+            },
+          ],
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: "spoutBar",
+        shape: {
+          type: "strut",
+          radius: pipe,
+          round: true,
+          from: {
+            part: null,
+            offset: { x: scaled(-0.4, group), y: pipeLevel, z: spout },
+          },
+          to: {
+            part: null,
+            offset: { x: scaled(0.4, group), y: pipeLevel, z: spout },
+          },
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: "spoutLeft",
+        shape: {
+          type: "cylinder",
+          radius: pipe,
+          height: scaled(0.25, basket),
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: "spoutRight",
+        shape: {
+          type: "cylinder",
+          radius: pipe,
+          height: scaled(0.25, basket),
+        },
+        color: "#8a8d91",
+        surface: "steel",
+      },
+      {
+        id: "portafilterNeck",
+        shape: {
+          type: "strut",
+          radius: scaled(0.4, handleRadius),
+          from: {
+            part: null,
+            offset: { y: cupMid, z: sum(spout, scaled(0.85, group)) },
+          },
+          to: { part: null, offset: { y: cupMid, z: sum(spout, gripStart) } },
+        },
         color: "#8a8d91",
         surface: "steel",
       },
@@ -170,14 +305,40 @@ export function createEspressoMachine(
         shape: {
           type: "strut",
           radius: handleRadius,
-          from: { part: null, offset: { y: basketMid, z: spout } },
+          from: { part: null, offset: { y: cupMid, z: sum(spout, gripStart) } },
           to: {
             part: null,
-            offset: { y: basketMid, z: sum(spout, handleLength) },
+            offset: { y: cupMid, z: sum(spout, handleLength) },
           },
         },
         color: DARK,
         surface: "plastic",
+      },
+      {
+        id: "wandMount",
+        shape: {
+          type: "strut",
+          radius: wandRadius,
+          from: { part: null, offset: { x: wandX, y: under, z: spout } },
+          to: { part: null, offset: { x: wandX, y: pivot, z: spout } },
+        },
+        color: DARK,
+        surface: "steel",
+      },
+      {
+        id: "wandBall",
+        shape: {
+          type: "ellipsoid",
+          radii: {
+            x: scaled(1.5, wandRadius),
+            y: scaled(1.5, wandRadius),
+            z: scaled(1.5, wandRadius),
+          },
+          latitudes: 8,
+          longitudes: 16,
+        },
+        color: DARK,
+        surface: "steel",
       },
       {
         id: "wand",
@@ -186,16 +347,16 @@ export function createEspressoMachine(
           radius: wandRadius,
           round: true,
           points: [
-            { x: wandX, y: under, z: spout },
-            { x: wandX, y: difference(under, scaled(0.5, wandLength)), z: spout },
+            { x: wandX, y: pivot, z: spout },
+            { x: wandX, y: difference(pivot, scaled(0.5, wandLength)), z: spout },
             {
               x: wandX,
-              y: difference(under, wandLength),
+              y: difference(pivot, wandLength),
               z: sum(spout, scaled(0.25, wandLength)),
             },
           ],
         },
-        color: "#d8d8da",
+        color: BRIGHT,
         surface: "steel",
       },
       {
@@ -215,15 +376,21 @@ export function createEspressoMachine(
           radius: tamper,
           height: scaled(0.25, tamperHeight),
         },
-        color: "#d8d8da",
+        color: BRIGHT,
         surface: "steel",
       },
       {
         id: "tamperKnob",
         shape: {
-          type: "cylinder",
-          radius: scaled(0.5, tamper),
-          height: scaled(0.75, tamperHeight),
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: 0, outer: scaled(0.4, tamper) },
+            { y: scaled(0.35, knobHeight), outer: scaled(0.35, tamper) },
+            { y: scaled(0.75, knobHeight), outer: scaled(0.6, tamper) },
+            { y: scaled(0.92, knobHeight), outer: scaled(0.55, tamper) },
+            { y: knobHeight, outer: scaled(0.3, tamper) },
+          ],
         },
         color: DARK,
         surface: "wood",
@@ -244,12 +411,45 @@ export function createEspressoMachine(
         child: { part: "tray", align: { y: "min", z: "max" } },
       },
       {
+        parent: {
+          part: null,
+          offset: { y: trayTop, z: difference(halfDepth, halfTray) },
+          turn: { x: -90 },
+        },
+        child: { part: "trayGrid", align: { z: "max" } },
+      },
+      {
         parent: { part: null, offset: { y: under, z: spout } },
         child: { part: "group", align: { y: "max" } },
       },
       {
+        parent: {
+          part: null,
+          offset: { y: difference(groupBottom, cupHeight), z: spout },
+        },
+        child: { part: "basket", align: { y: "min" } },
+      },
+      {
         parent: { part: null, offset: { y: groupBottom, z: spout } },
-        child: { part: "basket", align: { y: "max" } },
+        child: { part: "basketWall", align: { y: "max" } },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(0.4, group), y: pipeLevel, z: spout },
+        },
+        child: { part: "spoutLeft", align: { y: "max" } },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(-0.4, group), y: pipeLevel, z: spout },
+        },
+        child: { part: "spoutRight", align: { y: "max" } },
+      },
+      {
+        parent: { part: null, offset: { x: wandX, y: pivot, z: spout } },
+        child: { part: "wandBall" },
       },
       {
         parent: {
@@ -275,10 +475,18 @@ export function createEspressoMachine(
         at: {
           part: null,
           offset: { y: groupBottom, z: spout },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 45,
-        carries: ["basket", "portafilterHandle"],
+        carries: [
+          "basket",
+          "basketWall",
+          "spoutBar",
+          "spoutLeft",
+          "spoutRight",
+          "portafilterNeck",
+          "portafilterHandle",
+        ],
         rides: null,
       },
       {
@@ -286,10 +494,10 @@ export function createEspressoMachine(
         kind: "hinge",
         at: {
           part: null,
-          offset: { x: wandX, y: under, z: spout },
+          offset: { x: wandX, y: pivot, z: spout },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
-        travel: 90,
+        travel: 60,
         carries: ["wand"],
         rides: null,
       },
@@ -303,6 +511,18 @@ export function createEspressoMachine(
         },
         travel,
         carries: ["brewButton"],
+        rides: null,
+      },
+      {
+        id: "tamperLift",
+        kind: "slider",
+        at: {
+          part: null,
+          offset: { y: height },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: tamperHeight,
+        carries: ["tamperFace", "tamperKnob"],
         rides: null,
       },
     ],
@@ -326,14 +546,14 @@ export function createEspressoMachine(
         at: {
           part: null,
           offset: {
-            y: basketMid,
-            z: sum(spout, scaled(0.5, handleLength)),
+            y: cupMid,
+            z: sum(spout, scaled(0.5, sum<Dimension>(gripStart, handleLength))),
           },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: scaled(2, handleRadius),
-        length: handleLength,
+        length: difference<Dimension>(handleLength, gripStart),
         rides: "portafilter",
       },
       {
@@ -341,12 +561,9 @@ export function createEspressoMachine(
         kind: "surface",
         at: {
           part: null,
-          offset: {
-            y: trayTop,
-            z: difference(halfDepth, scaled(0.5, trayDepth)),
-          },
+          offset: { y: trayTop, z: difference(halfDepth, halfTray) },
         },
-        width: scaled(0.8, width),
+        width: gridWidth,
         depth: trayDepth,
         rides: null,
       },
@@ -355,13 +572,14 @@ export function createEspressoMachine(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "tamperKnob",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: null,
+          offset: { y: sum(height, scaled(0.8, tamperHeight)) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: tamper,
-        length: tamper,
+        aperture: scaled(1.2, tamper),
+        length: scaled(0.4, tamperHeight),
+        rides: "tamperLift",
       },
     ],
     physics: {

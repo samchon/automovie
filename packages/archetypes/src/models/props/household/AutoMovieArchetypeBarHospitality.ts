@@ -44,25 +44,31 @@ export namespace AutoMovieArchetypeBarHospitality {
   /**
    * Places and joints:
    *
-   * - `tinGrip`, `strainerTop`, `pourMouth`, `cap`: the shaker's grip, strainer,
-   *   mouth and removable cap.
-   * - `portafilter`, `portafilterGrip`, `groupHead`: the basket locking about
-   *   the vertical into the group.
-   * - `steamWand`: the wand swinging forward.
-   * - `cupTray`, `brewButton`, `tamper`: the cup rest, the button and the tamper.
+   * - `tinGrip`, `strainerTop`, `pourMouth`: the shaker's grip, the perforated
+   *   plate in its neck and its mouth.
+   * - `cap`, `capGrip`: the cap, which slides up until it clears the neck, and
+   *   the hold on it.
+   * - `portafilter`, `portafilterGrip`, `groupHead`: the basket's handle, which
+   *   is locked into the group while it points to the front and turns 45 degrees
+   *   toward `-X` until it is free.
+   * - `steamWand`: the wand, hanging at rest, swinging up to the front.
+   * - `cupTray`, `brewButton`: the cup rest and the button on the front.
+   * - `tamper`, `tamperLift`: the tamper's hold and its way up off the machine.
    */
   export type Affordance =
     | "tinGrip"
     | "strainerTop"
     | "pourMouth"
     | "cap"
+    | "capGrip"
     | "portafilter"
     | "portafilterGrip"
     | "groupHead"
     | "steamWand"
     | "cupTray"
     | "brewButton"
-    | "tamper";
+    | "tamper"
+    | "tamperLift";
 
   /** The shaker's measurements, metres except `mass` in kilograms. */
   export type ShakerDimension =
@@ -108,7 +114,8 @@ export namespace AutoMovieArchetypeBarHospitality {
    * - `width`, `depth`, `height`, `plinthHeight`, `columnDepth`, `headHeight`:
    *   the machine's body.
    * - `groupDiameter`, `groupDrop`, `basketHeight`, `handleLength`,
-   *   `handleDiameter`: the group and portafilter.
+   *   `handleDiameter`: the group and the portafilter: its basket with the
+   *   spouts, and its handle from the group's axis to its end.
    * - `trayDepth`, `trayHeight`: the cup tray.
    * - `wandDiameter`, `wandLength`: the steam wand.
    * - `buttonDiameter`, `buttonTravel`: the brew button.
