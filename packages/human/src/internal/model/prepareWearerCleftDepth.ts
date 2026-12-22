@@ -1,4 +1,9 @@
-import type { IAutoMovieGarmentWearer } from "@automovie/interface";
+import { AutoMovieGeometryConvexHullOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 interface IPoint2 {
   readonly x: number;
@@ -19,23 +24,36 @@ interface IHullLoop {
   readonly maxZ: number;
 }
 
+interface IWallHull {
+  readonly faces: readonly IAutoMoviePhysicalHullFaces.IFace[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
 /**
  * Measure a posed skin triangle's local concavity depth `d_cleft >= 0` along
- * its outward normal against the 2D taut-membrane convex envelope of the
- * wearer's own torso wall: `max(d_horizontal, d_vertical)`.
+ * its outward normal against the taut-membrane convex envelope of the wearer's
+ * own torso wall:
  *
  * - `d_horizontal`: 2D convex hull of the single connected closed horizontal
- *   (XZ) body contour containing the face (intermammary cleft, gluteal cleft,
- *   inguinal crease; never bridges across arms or inter-thigh gap).
- * - `d_vertical`: 1D upper convex envelope of the same anterior (`[waist,
- *   chest]`) or posterior (`[seat, waist]`) torso wall in the vertical
- *   sagittal slice (XY at fixed Z inside the torso span between shoulders;
- *   captures the inframammary fold underneath the breast overhang and lumbar
- *   lordosis without ever bridging chin, neck, arms, or front-to-back).
+ *   (XZ) body contour containing the face (gluteal cleft, inguinal crease,
+ *   intermammary cleft; never bridges across arms or inter-thigh gap).
+ * - `d_anterior`: 2D single-wall upper convex hull `s_env(y, z)` of the
+ *   bounded anterior torso wall (`[waist, upper-chest] x [-halfTorsoZ,
+ *   +halfTorsoZ]`, strictly `nx > 0.35`, zero anterior/posterior mixing and
+ *   zero arm/neck/chin bridging), capturing both the inframammary overhang and
+ *   the diagonal 3D intermammary-inframammary sternum saddle spanned by a taut
+ *   knit panel.
+ * - `d_posterior`: 1D sagittal upper convex envelope of the posterior lumbar /
+ *   gluteal wall (`[seat, waist]`, strictly `nx < -0.35`).
  *
- * Convex, cylindrical, spherical, flat, and open surfaces identically yield
- * `0`, keeping the declared standoff slab unchanged everywhere outside genuine
- * anatomical concavities.
+ * Convex, cylindrical, spherical, ellipsoidal, flat, and open surfaces
+ * identically yield `0`, keeping the declared standoff slab unchanged
+ * everywhere outside genuine anatomical concavities.
  */
 export function prepareWearerCleftDepth(
   skin: ArrayLike<number>,
@@ -54,7 +72,7 @@ export function prepareWearerCleftDepth(
   const bandMinY: number = hasTorsoBand ? hipY - 0.3 : -Infinity;
   const bandMaxY: number = hasTorsoBand ? shY + 0.05 : Infinity;
   const torsoSpan: number = hasTorsoBand ? shY - hipY : 0;
-  // Same-wall sagittal vertical limits strictly below neck/clavicle and inside shoulders.
+  // Same-wall vertical limits strictly below neck/clavicle and inside shoulders.
   const antMinY: number = hasTorsoBand ? hipY + 0.35 * torsoSpan : -Infinity;
   const antMaxY: number = hasTorsoBand ? hipY + 0.85 * torsoSpan : Infinity;
   const postMinY: number = hasTorsoBand ? hipY - 0.1 : -Infinity;
@@ -105,9 +123,130 @@ export function prepareWearerCleftDepth(
     }
   }
 
-  // Per-call local slice caches (no module state).
+  // Per-call local caches (no module state).
   const slices: Map<number, readonly IHullLoop[]> = new Map();
   const sagittalSlices: Map<string, readonly ISagittalPoint[]> = new Map();
+  let anteriorWallHulls: readonly IWallHull[] | undefined;
+
+  function getAnteriorWallHulls(): readonly IWallHull[] {
+    if (anteriorWallHulls !== undefined) return anteriorWallHulls;
+    // Group anterior-wall triangles into connected mesh components (union-find
+    // on vertex indices) so disjoint parts (e.g. a separate arm cylinder when
+    // joints are omitted) never merge into one convex hull.
+    const parent: Map<number, number> = new Map();
+    function findRoot(v: number): number {
+      let r: number = v;
+      while (parent.get(r) !== r) r = parent.get(r)!;
+      let cur: number = v;
+      while (cur !== r) {
+        const next: number = parent.get(cur)!;
+        parent.set(cur, r);
+        cur = next;
+      }
+      return r;
+    }
+    function unite(a: number, b: number): void {
+      if (!parent.has(a)) parent.set(a, a);
+      if (!parent.has(b)) parent.set(b, b);
+      const ra: number = findRoot(a);
+      const rb: number = findRoot(b);
+      if (ra !== rb) parent.set(ra, rb);
+    }
+    const antVerts: number[] = [];
+    for (let i: number = 0; i < indices.length; i += 3) {
+      const a: number = indices[i]!;
+      const b: number = indices[i + 1]!;
+      const c: number = indices[i + 2]!;
+      const i0: number = 3 * a;
+      const i1: number = 3 * b;
+      const i2: number = 3 * c;
+      const y0: number = skin[i0 + 1]!;
+      const y1: number = skin[i1 + 1]!;
+      const y2: number = skin[i2 + 1]!;
+      if (Math.max(y0, y1, y2) < antMinY || Math.min(y0, y1, y2) > antMaxY) continue;
+      const z0: number = skin[i0 + 2]!;
+      const z1: number = skin[i1 + 2]!;
+      const z2: number = skin[i2 + 2]!;
+      if (Math.max(z0, z1, z2) < midZ - halfTorsoZ || Math.min(z0, z1, z2) > midZ + halfTorsoZ)
+        continue;
+      const x0: number = skin[i0]!;
+      const x1: number = skin[i1]!;
+      const x2: number = skin[i2]!;
+      const ux: number = x1 - x0;
+      const uy: number = y1 - y0;
+      const uz: number = z1 - z0;
+      const vx: number = x2 - x0;
+      const vy: number = y2 - y0;
+      const vz: number = z2 - z0;
+      const tnx: number = uy * vz - uz * vy;
+      const tny: number = uz * vx - ux * vz;
+      const tnz: number = ux * vy - uy * vx;
+      const tLen: number = Math.hypot(tnx, tny, tnz);
+      if (tLen <= 0 || tnx <= 0.35 * tLen) continue;
+      unite(a, b);
+      unite(b, c);
+      antVerts.push(a, b, c);
+    }
+    const compCells: Map<number, Map<string, IAutoMovieVector3>> = new Map();
+    const compBounds: Map<
+      number,
+      { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }
+    > = new Map();
+    for (let k: number = 0; k < antVerts.length; ++k) {
+      const v: number = antVerts[k]!;
+      const vxCoord: number = skin[3 * v]!;
+      const vyCoord: number = skin[3 * v + 1]!;
+      const vzCoord: number = skin[3 * v + 2]!;
+      if (vyCoord < antMinY || vyCoord > antMaxY || Math.abs(vzCoord - midZ) > halfTorsoZ)
+        continue;
+      const root: number = findRoot(v);
+      let cells: Map<string, IAutoMovieVector3> | undefined = compCells.get(root);
+      if (cells === undefined) {
+        cells = new Map();
+        compCells.set(root, cells);
+        compBounds.set(root, {
+          minX: Infinity,
+          maxX: -Infinity,
+          minY: Infinity,
+          maxY: -Infinity,
+          minZ: Infinity,
+          maxZ: -Infinity,
+        });
+      }
+      const bnd = compBounds.get(root)!;
+      if (vxCoord < bnd.minX) bnd.minX = vxCoord;
+      if (vxCoord > bnd.maxX) bnd.maxX = vxCoord;
+      if (vyCoord < bnd.minY) bnd.minY = vyCoord;
+      if (vyCoord > bnd.maxY) bnd.maxY = vyCoord;
+      if (vzCoord < bnd.minZ) bnd.minZ = vzCoord;
+      if (vzCoord > bnd.maxZ) bnd.maxZ = vzCoord;
+      // Keep exact unmodified mesh vertex maximizing +X per 4 mm (y, z) cell so
+      // Conv(S) <= Conv(V) always holds (guaranteeing margin <= 0 on convex shapes).
+      const key: string = `${Math.round(vyCoord * 250)},${Math.round(vzCoord * 250)}`;
+      const prev: IAutoMovieVector3 | undefined = cells.get(key);
+      if (prev === undefined || vxCoord > prev.x)
+        cells.set(key, { x: vxCoord, y: vyCoord, z: vzCoord });
+    }
+    const builtList: IWallHull[] = [];
+    for (const [root, cells] of compCells) {
+      if (cells.size < 4) continue;
+      const bnd = compBounds.get(root)!;
+      const points: IAutoMovieVector3[] = [...cells.values()];
+      // Close the back of the single-wall heightfield with its 2D (y, z) boundary
+      // hull shifted strictly behind minX so flat-backed 2D saddles are never
+      // clipped from behind while upper hull faces stay identical to s_env(y, z).
+      const yzHull: IPoint2[] = convexHull2D(
+        points.map((p: IAutoMovieVector3): IPoint2 => ({ x: p.y, z: p.z })),
+      );
+      const floorX: number = bnd.minX - 0.1;
+      for (const p of yzHull) points.push({ x: floorX, y: p.x, z: p.z });
+      const built: IAutoMoviePhysicalHullFaces.IHull =
+        AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces(points, false);
+      if (built.faces.length >= 4) builtList.push({ faces: built.faces, ...bnd });
+    }
+    anteriorWallHulls = builtList;
+    return anteriorWallHulls;
+  }
 
   function sliceAt(yKey: number): readonly IHullLoop[] {
     const cached: readonly IHullLoop[] | undefined = slices.get(yKey);
@@ -374,7 +513,7 @@ export function prepareWearerCleftDepth(
     return tExit / Math.max(nXZ, 0.5);
   }
 
-  function verticalDepth(
+  function anteriorWallDepth(
     cx: number,
     cy: number,
     cz: number,
@@ -382,39 +521,79 @@ export function prepareWearerCleftDepth(
     uyN: number,
     uzN: number,
   ): number {
-    if (Math.abs(cz - midZ) > halfTorsoZ) return 0;
-    const sign: 1 | -1 | 0 = uxN > 0.35 ? 1 : uxN < -0.35 ? -1 : 0;
-    if (sign === 0) return 0;
-    const minY: number = sign > 0 ? antMinY : postMinY;
-    const maxY: number = sign > 0 ? antMaxY : postMaxY;
-    if (cy <= minY || cy >= maxY) return 0;
+    if (uxN <= 0.35 || cy <= antMinY || cy >= antMaxY || Math.abs(cz - midZ) > halfTorsoZ)
+      return 0;
+    const hulls = getAnteriorWallHulls();
+    if (hulls.length === 0) return 0;
+    // Shoot exact 3D ray c + t*n against the single connected anterior wall
+    // component containing c. Any point on or outside any face has margin <= 0
+    // and immediately yields 0.
+    let best: number = 0;
+    for (let h: number = 0; h < hulls.length; ++h) {
+      const item = hulls[h]!;
+      if (
+        cx < item.minX - 0.01 ||
+        cx > item.maxX + 0.01 ||
+        cy < item.minY - 0.01 ||
+        cy > item.maxY + 0.01 ||
+        cz < item.minZ - 0.01 ||
+        cz > item.maxZ + 0.01
+      )
+        continue;
+      const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = item.faces;
+      let tExit: number = Infinity;
+      let inside: boolean = true;
+      for (let k: number = 0; k < faces.length; ++k) {
+        const f: IAutoMoviePhysicalHullFaces.IFace = faces[k]!;
+        const margin: number =
+          f.offset - (f.normal.x * cx + f.normal.y * cy + f.normal.z * cz);
+        if (margin <= 0) {
+          inside = false;
+          break;
+        }
+        const denom: number =
+          f.normal.x * uxN + f.normal.y * uyN + f.normal.z * uzN;
+        if (denom > 0) {
+          const t: number = margin / denom;
+          if (t < tExit) tExit = t;
+        }
+      }
+      if (inside && tExit > 1e-4 && tExit < Infinity && tExit > best) best = tExit;
+    }
+    return best;
+  }
+
+  function posteriorVerticalDepth(
+    cx: number,
+    cy: number,
+    cz: number,
+    uxN: number,
+    uyN: number,
+    uzN: number,
+  ): number {
+    if (uxN >= -0.35 || Math.abs(cz - midZ) > halfTorsoZ) return 0;
+    if (cy <= postMinY || cy >= postMaxY) return 0;
     const nXY: number = Math.hypot(uxN, uyN);
     if (nXY < 1e-3) return 0;
     const zKey: number = Math.round(cz * 1000);
     const hull: readonly ISagittalPoint[] = sagittalAt(
       zKey,
-      sign,
-      minY,
-      maxY,
+      -1,
+      postMinY,
+      postMaxY,
     );
     if (hull.length < 2) return 0;
     if (cy <= hull[0]!.y || cy >= hull[hull.length - 1]!.y) return 0;
-    // Project the triangle centroid onto the exact slice plane z = zKey / 1000
-    // along its tangent plane. On any convex surface (cylinder, sphere, plane)
-    // the tangent plane lies outside the surface, so margin <= 0 identically.
     const dzSlice: number = zKey / 1000 - cz;
-    const cs: number = sign * (cx - (uzN / uxN) * dzSlice);
-    const ds: number = (sign * uxN) / nXY;
+    const cs: number = -(cx - (uzN / uxN) * dzSlice);
+    const ds: number = -uxN / nXY;
     const dy: number = uyN / nXY;
     if (ds <= 1e-3) return 0;
 
-    // Convex, cylindrical, spherical, and flat walls sit on/outside the upper
-    // envelope (every edge half-space margin <= 0) and immediately return 0.
     let tExit: number = Infinity;
     for (let k: number = 0; k + 1 < hull.length; ++k) {
       const a: ISagittalPoint = hull[k]!;
       const b: ISagittalPoint = hull[k + 1]!;
-      // Upper envelope in (y, s) with increasing y: outward normal is (-(b.s - a.s), b.y - a.y).
       const eny: number = -(b.s - a.s);
       const ens: number = b.y - a.y;
       const margin: number = (a.y - cy) * eny + (a.s - cs) * ens;
@@ -430,9 +609,6 @@ export function prepareWearerCleftDepth(
   }
 
   return function cleftDepth(face: readonly number[]): number {
-    const cx: number = (face[0]! + face[3]! + face[6]!) / 3;
-    const cy: number = (face[1]! + face[4]! + face[7]!) / 3;
-    const cz: number = (face[2]! + face[5]! + face[8]!) / 3;
     const ux: number = face[3]! - face[0]!;
     const uy: number = face[4]! - face[1]!;
     const uz: number = face[5]! - face[2]!;
@@ -447,9 +623,25 @@ export function prepareWearerCleftDepth(
     const uxN: number = nx / nLen;
     const uyN: number = ny / nLen;
     const uzN: number = nz / nLen;
+    // Evaluate over centroid and all 3 vertices of the face: on any convex
+    // polyhedron every vertex lies on the supporting plane (margin <= 0, so
+    // all 4 return 0 identically), while on a steep concave cleft wall the
+    // deepest corner of a finite triangle is not clipped by the shallower
+    // centroid value.
+    const cx: number = (face[0]! + face[3]! + face[6]!) / 3;
+    const cy: number = (face[1]! + face[4]! + face[7]!) / 3;
+    const cz: number = (face[2]! + face[5]! + face[8]!) / 3;
+    const sample = (px: number, py: number, pz: number): number =>
+      Math.max(
+        horizontalDepth(px, py, pz, uxN, uyN, uzN),
+        anteriorWallDepth(px, py, pz, uxN, uyN, uzN),
+        posteriorVerticalDepth(px, py, pz, uxN, uyN, uzN),
+      );
     return Math.max(
-      horizontalDepth(cx, cy, cz, uxN, uyN, uzN),
-      verticalDepth(cx, cy, cz, uxN, uyN, uzN),
+      sample(cx, cy, cz),
+      sample(face[0]!, face[1]!, face[2]!),
+      sample(face[3]!, face[4]!, face[5]!),
+      sample(face[6]!, face[7]!, face[8]!),
     );
   };
 }
