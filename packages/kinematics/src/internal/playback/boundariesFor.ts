@@ -14,6 +14,7 @@ import type {
   IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieSoftBodyResolvedCapsule,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
@@ -24,6 +25,7 @@ export function boundariesFor(
   domain: IReplayInput["domain"], reader: Reader, path: (string | number)[], performers: readonly string[],
   span?: { length: number; last: number; sites: ReadonlyMap<number, string> },
   entry?: ReturnType<Reader["read"]>,
+  grips?: ReadonlyMap<number, readonly boundariesFor.IMaterialGrip[]>,
 ): IAutoMovieResult<Boundary[], Finding, null> {
   const { fixedStepDuration: dt, maxSteps } = domain.solver;
   const end = reader.interval.end;
@@ -34,8 +36,8 @@ export function boundariesFor(
   const moving = domain.anchors.filter((row) => row.binding);
   const colliders = domain.colliders.filter((row) => row.kind === "body-capsule");
   const skin = domain.type === "lattice" ? domain.skin : undefined;
-  const needsPose = skin !== undefined || colliders.length > 0 || moving.some(({ binding }) =>
-    binding && (binding.kind !== "node" || performers.includes(binding.node)));
+  const alwaysNeedsPose = skin !== undefined || colliders.length > 0 || moving.some(({ particle, binding }) =>
+    binding && !grips?.has(particle) && (binding.kind !== "node" || performers.includes(binding.node)));
   const boundaries: Boundary[] = [];
   for (let step = 0; step <= last; ++step) {
     const filmSecond = Math.min(end, step * dt);
@@ -45,7 +47,22 @@ export function boundariesFor(
       boundaries.push({ step, anchors, capsules });
       continue;
     }
-    const result = needsPose ? step === 0 && entry ? entry : reader.read({ filmSecond }) : undefined;
+    let stepNeedsPose = alwaysNeedsPose;
+    if (!stepNeedsPose && grips) {
+      for (let i = 0; i < moving.length; ++i) {
+        const windows = grips.get(moving[i]!.particle);
+        if (!windows) continue;
+        for (let j = 0; j < windows.length; ++j) {
+          const w = windows[j]!;
+          if (filmSecond >= w.start && filmSecond < w.end) {
+            stepNeedsPose = true;
+            break;
+          }
+        }
+        if (stepNeedsPose) break;
+      }
+    }
+    const result = stepNeedsPose ? step === 0 && entry ? entry : reader.read({ filmSecond }) : undefined;
     if (result && !result.success) return result;
     const stepPerformers = result?.value.performers;
     let actorsMap: Map<string, Reader.ISubject> | undefined;
@@ -75,9 +92,32 @@ export function boundariesFor(
       })) };
     }
     let propFrames: Map<string, ReturnType<Reader["prop"]>> | undefined;
+    let released: number[] | undefined;
     for (let i = 0; i < moving.length; ++i) {
       const { particle, binding } = moving[i]!;
       if (!binding) continue;
+      const windows = grips?.get(particle);
+      if (windows) {
+        let active: boundariesFor.IMaterialGrip | undefined;
+        for (let j = 0; j < windows.length; ++j) {
+          const w = windows[j]!;
+          if (filmSecond >= w.start && filmSecond < w.end) {
+            active = w;
+            break;
+          }
+        }
+        if (!active) {
+          (released ??= []).push(particle);
+          continue;
+        }
+        const handFrame = bone(active.actor, active.bone);
+        if (!handFrame) return missing(active.actor);
+        anchors.push({
+          particle,
+          position: Vector.add(handFrame.position, Q.rotateVector(handFrame.rotation, active.offset)),
+        });
+        continue;
+      }
       const owner = binding.kind === "node" ? binding.node : binding.actor;
       const site = span?.sites.get(particle);
       if (site !== undefined) {
@@ -143,8 +183,18 @@ export function boundariesFor(
         const world = place(localFrame);
         bones.push({ ...row, worldPosition: world.position, worldRotation: world.rotation });
       }
-      boundaries.push({ step, anchors, capsules, bones });
-    } else boundaries.push({ step, anchors, capsules });
+      boundaries.push({ step, anchors, capsules, ...(released ? { released } : {}), bones });
+    } else boundaries.push({ step, anchors, capsules, ...(released ? { released } : {}) });
   }
   return { success: true, value: boundaries };
+}
+
+export namespace boundariesFor {
+  export interface IMaterialGrip {
+    readonly start: number;
+    readonly end: number;
+    readonly actor: string;
+    readonly bone: "leftHand" | "rightHand";
+    readonly offset: IAutoMovieVector3;
+  }
 }

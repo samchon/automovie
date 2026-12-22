@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { retainedRigs, type IRig } from "../performance/retainedRigs";
 import { prepareMaterials } from "./prepareMaterials";
 import { resolveMaterial } from "./resolveMaterial";
 
@@ -197,4 +198,81 @@ test("resolveMaterial admits separately named staff and flag models with matchin
   assert.equal(admitted.success, true, JSON.stringify(admitted));
   const refused = resolveMaterial(reader, [mismatchedStaff, flagProp], flagProp, textile, ["props", 1, "soft"], source);
   assert.equal(refused.success, false);
+});
+
+test("timed material grips register moving hand anchors, hold during [start, end), release outside, and report softLoad", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { ...zero, w: 1 };
+  const frame = { position: zero, rotation };
+  const gripOffset = { x: 0, y: 0.05, z: 0 };
+  const reads: number[] = [];
+  const reader: Reader = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], interactions: [], simulations: [],
+    contacts: [{
+      performer: "actor",
+      action: "pull",
+      part: "rightHand",
+      kind: "grip",
+      counterpart: "cord",
+      start: 0.25,
+      end: 0.75,
+      support: { kind: "prop", subject: "cord", materialParticle: 0, carries: false },
+    }],
+  }, { start: 0, end: 1 }, ({ filmSecond }) => {
+    reads.push(filmSecond);
+    const bones: IAutoMovieResolvedBone[] = [];
+    bones[Index.rightHand] = {
+      bone: "rightHand",
+      localRotation: rotation,
+      worldPosition: { x: -(filmSecond - 0.25), y: 0.95, z: 0 },
+      worldRotation: rotation,
+    };
+    return {
+      success: true,
+      value: {
+        filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [],
+        performers: [{
+          id: "actor", root: frame, bones, placement: null, frames: [], polygon: null,
+          motion: null, clinical: null, velocity: null, angularVelocity: null,
+          surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null,
+        }],
+      },
+    };
+  });
+  const rig: IRig = {
+    parents: new Map([["rightHand", null]]),
+    sites: new Map([["gripRight", { bone: "rightHand", frame: { position: gripOffset, rotation } }]]),
+  };
+  Object.defineProperty(reader, retainedRigs, { value: new Map([["actor", rig]]) });
+
+  const cord: IAutoMovieMotionIndexedCloth = {
+    type: "indexed-cloth", version: 1, units: "meter", id: "cord",
+    rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
+    solver: {
+      fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 4,
+      referenceSpeed: 1, maxSteps: 4, stretchCompliance: 0.001,
+    },
+    anchors: [{ id: "far", particle: 1, position: null }],
+    states: [], colliders: [], wind: null, selfCollision: false,
+  };
+  const prop = { id: "cord", points: {}, frame, soft: cord };
+  const result = prepareMaterials(reader, [prop], ["actor"]);
+  assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
+  const solved = result.value;
+
+  // Before grip start (t = 0): particle 0 stays at rest (released), reader not sampled.
+  assert.equal(solved.soft("cord", { filmSecond: 0 }).value?.[0], 0);
+  assert.equal(solved.soft("cord", { filmSecond: 0 }).value?.[1], 1);
+  // During grip [0.25, 0.75): particle 0 follows rightHand + gripOffset (y = 0.95 + 0.05 = 1.0, x = -(filmSecond - 0.25)).
+  assert.equal(solved.soft("cord", { filmSecond: 0.5 }).value?.[0], -0.25);
+  assert.equal(solved.soft("cord", { filmSecond: 0.5 }).value?.[1], 1);
+  // Hand receives non-zero positive-X reaction load while stretching away from the fixed anchor at particle 1.
+  const load = solved.softLoad("cord", "actor", "right", { filmSecond: 0.5 });
+  assert.ok(load.success);
+  assert.ok(load.value.x > 0);
+  // Only active grip steps [0.25, 0.5] required pose reads (0, 0.75, 1.0 were released).
+  assert.deepEqual(reads, [0.25, 0.5]);
+  // After release at t = 0.75: particle 0 is released and recoils toward rest rather than following the hand to -0.5.
+  const atRelease = solved.soft("cord", { filmSecond: 0.75 }).value!;
+  assert.ok(atRelease[0]! > -0.25);
 });
