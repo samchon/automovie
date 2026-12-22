@@ -18,7 +18,8 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
  *
  * A rail runs above the nosing line from one tread before the first nosing to
  * the last, then level past it, with a post under each end. Its gripping top
- * stands `railHeight` above the nosings.
+ * stands `railHeight` above the nosings: the sloped bar's axis lies its radius
+ * square below that line and ends where it meets the level bar's axis.
  */
 export function declareStairs(
   params: AutoMovieArchetypeStairs.IParams & Readonly<{ rail: AutoMovieArchetypeStairs.Rail }>,
@@ -42,21 +43,12 @@ export function declareStairs(
   const width = { dimension: "width" } as const;
   const railHeight = { dimension: "railHeight" } as const;
   const railDiameter = { dimension: "railDiameter" } as const;
-  const slant = { dimension: "slant" } as const;
   const mass = { dimension: "mass" } as const;
 
   const landing: Length = { operator: "min", left: width, right: STAIRS_LANDING };
   const radius: Length = { operator: "*", left: 0.5, right: railDiameter };
-  // Straight down, a leaning bar's axis lies farther below its top than its radius.
-  const axis: Length = {
-    operator: "-",
-    left: railHeight,
-    right: {
-      operator: "*",
-      left: radius,
-      right: { operator: "/", left: slant, right: tread },
-    },
-  };
+  // The level bar's axis lies its radius under its top.
+  const axis: Length = { operator: "-", left: railHeight, right: radius };
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
 
@@ -162,13 +154,38 @@ export function declareStairs(
       part: "landing",
       align: { x: edge, y: "max", z: "min" },
     } as const;
-    const low = { ...foot, offset: { x, y: axis, z: back } };
-    const high = { ...head, offset: { x, y: axis } };
+    // Up the slope, with `+Y` square out of it.
+    const facing = {
+      out: { x: 0, y: tread, z: fall },
+      along: { x: 0, y: riser, z: tread },
+    } as const;
+    const low = {
+      ...foot,
+      axes: "model",
+      offset: { x, y: railHeight, z: back },
+      facing,
+      reach: { y: { operator: "*", left: -1, right: radius } },
+    } as const;
+    const high = {
+      part: null,
+      cast: {
+        from: low,
+        toward: facing.along,
+        stop: { plane: { ...head, offset: { x, y: axis } } },
+      },
+    } as const;
     const end = { ...head, offset: { x, y: axis, z: STAIRS_EXTENSION } };
     for (const [name, from, to] of [
       ["rail", low, high],
       ["rail-top", high, end],
-      ["post-low", { ...foot, offset: { x, z: back } }, low],
+      [
+        "post-low",
+        {
+          part: null,
+          cast: { from: low, toward: { x: 0, y: -1, z: 0 }, stop: { plane: foot } },
+        },
+        low,
+      ],
       ["post-high", { ...head, offset: { x, z: STAIRS_EXTENSION } }, end],
     ] as const)
       parts.push({
@@ -183,28 +200,18 @@ export function declareStairs(
       at: {
         part: `rail-${side}`,
         axes: "model",
-        facing: {
-          out: { x: 0, y: tread, z: fall },
-          along: { x: 0, y: riser, z: tread },
-        },
+        facing,
       },
       grip: "power",
       aperture: railDiameter,
-      length: { operator: "*", left: steps, right: slant },
+      length: { between: [low, high] },
     });
     // The glide line of a hand along the sloped bar, foot to head.
     sites.push({
       id: `${side}Handrail`,
       kind: "bar",
       symmetry: "round",
-      at: {
-        ...low,
-        axes: "model",
-        facing: {
-          out: { x: 0, y: tread, z: fall },
-          along: { x: 0, y: riser, z: tread },
-        },
-      },
+      at: low,
       to: high,
       grip: "power",
       aperture: railDiameter,

@@ -193,16 +193,6 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         least: 1,
       },
-      {
-        name: "nothing of the incline stands above its face",
-        read: {
-          type: "extent",
-          parts: ["incline"],
-          along: { site: "slope", axis: "y" },
-        },
-        // A slab 0.01 m high under every point, measured square to 1 in 12.
-        equals: 0.01 * Math.cos(Math.atan(1 / 12)),
-      },
     ],
   },
   "ladder-leaning": {

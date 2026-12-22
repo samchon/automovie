@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A thin incline, the block under it and a level landing are declared for an authored or drawn slope and rise. The accessibility standard bounds the slope and the clear width.
+A solid incline and a level landing are declared for an authored or drawn slope and rise. The accessibility standard bounds the slope and the clear width.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Run and length are laws: rise over slope, and the distance of run and rise. The slab's corners are stated from them, its toe on the floor itself, and the support's top is a cast onto the incline.
+Run and length are laws: rise over slope, and the distance of run and rise. The incline's three corners are stated from them, its toe on the floor itself.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
