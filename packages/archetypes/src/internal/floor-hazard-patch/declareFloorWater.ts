@@ -20,7 +20,7 @@ export function declareFloorWater(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   AutoMovieArchetypeFloorHazardPatch.Dimension
 > {
-  const { kind, location, id, footprint, ...fixed } = params;
+  const { kind, location, id, footprint, friction, ...fixed } = params;
   const thickness = { dimension: "thickness" } as const;
   return {
     type: "model",
@@ -42,6 +42,7 @@ export function declareFloorWater(
         color: LOOKS[kind].color,
         opacity: 0.6,
         roughness: 0.05,
+        friction,
         shape: {
           type: "extrusion",
           // Turned flat below, so an outline point's `y` is the floor's `-z`.
