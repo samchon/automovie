@@ -56,9 +56,7 @@ export function installModel(
   }, ReturnType<typeof modelProduct>, Finding, "content">({
     name: "model.product", keying: "content",
     execute(context, { input: { target, demand } }) {
-      const result: Relative<IModelRecord> = "record" in target
-        ? { success: true, value: target.record }
-        : binding(context, { type: "content", input: target.lookup });
+      const result: Relative<IModelRecord> = load(context, target);
       if (!result.success) return result;
       return modelAttempt("model.product", () =>
         context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value));
@@ -69,9 +67,7 @@ export function installModel(
   }, IAutoMovieFormCheck, Finding, "content">({
     name: "model.formCheck", keying: "content",
     execute(context, { input: { target, expectation } }) {
-      const result: Relative<IModelRecord> = "record" in target
-        ? { success: true, value: target.record }
-        : binding(context, { type: "content", input: target.lookup });
+      const result: Relative<IModelRecord> = load(context, target);
       if (!result.success) return result;
       return modelAttempt("model.formCheck", () =>
         context.service("model.formCheck", (record: IModelRecord) =>
@@ -113,18 +109,19 @@ export function installModel(
     },
   });
   // Keep the selector small. The fields and referenced members read while binding
-  // determine invalidation, and the assembly stays inside the database for projections.
-  const binding = registry.register<Lookup, IModelRecord, Finding, "content">({
+  // determine invalidation. The answer is the declaration with its references
+  // resolved, so the built meshes are stored once, as the assembly's own answer.
+  const binding = registry.register<Lookup, IModelInput | Asset, Finding, "content">({
     name: "model.bind", keying: "content",
-    execute(context, { input }): Relative<IModelRecord> {
+    execute(context, { input }): Relative<IModelInput | Asset> {
       const { tag, id, scope, fallback, mount, seed } = input;
       const active = new Set<string>();
-      return compileAt(context, tag, id, scope, fallback, mount);
+      return bindAt(context, tag, id, scope, fallback, mount);
 
-      function compileAt(
+      function bindAt(
         context: IAutoMovieCompilerQueryContext, tag: "model" | "supplied-model", id: string,
         scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false, mount?: IModelMount,
-      ): Relative<IModelRecord> {
+      ): Relative<IModelInput | Asset> {
         const key = JSON.stringify([scope.map((item) => [item.type, item.id]), tag, id]);
         if (active.has(key)) return { success: false, value: null, errors: [
           familyFinding("model.assembly", "cycle", [], id, "Cyclic nested assembly.", "Remove the recursive member."),
@@ -135,7 +132,7 @@ export function installModel(
           const selected = draw(context, { type: "content",
             input: { draw: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw,
               ...(mount && { measured: mount.measured }) } });
-          return modelAttempt("model.bind", (issues): IModelRecord => {
+          return modelAttempt("model.bind", (issues): IModelInput => {
             let own: IModelDraw | null = null;
             try {
               own = issues.take(selected, ["draw"]);
@@ -159,7 +156,7 @@ export function installModel(
               }
               active.add(key);
               try {
-                children[ordinal] = issues.take(compileAt(context, target, use.id, chain),
+                children[ordinal] = issues.take(build(context, bindAt(context, target, use.id, chain)),
                   ["parts", ordinal, "shape", "model"]);
               } catch (error) {
                 issues.blocked.add(part.id);
@@ -176,7 +173,7 @@ export function installModel(
               placeModel(data, (shape, physical, index) =>
                 issues.take(form(context, { type: "content", input: { shape, physical } }),
                   ["parts", index, "shape"]), issues);
-            return issues.take(assembly(context, { type: "content", input: data }));
+            return data;
           });
         }
         const asset = (tag === "supplied-model" || fallback) &&
@@ -190,13 +187,21 @@ export function installModel(
           id, name: id, origin: "generated", parts: [], materials: [], skeleton: null, body: null, asset: null,
           entity: { ...input.entity, id },
         };
-        return supplied(context, { type: "content", input: { scene, runningGear, asset: input.type === "asset" } });
+        return { success: true, value: { scene, runningGear, asset: input.type === "asset" } };
       }
     },
   });
+  /** Assemble a bound declaration, or admit the model it supplies. */
+  function build(context: IAutoMovieCompilerQueryContext, bound: Relative<IModelInput | Asset>): Relative<IModelRecord> {
+    return modelAttempt("model.bind", (issues): IModelRecord => {
+      const input: IModelInput | Asset = issues.take(bound);
+      return issues.take("scene" in input ? supplied(context, { type: "content", input })
+        : assembly(context, { type: "content", input }));
+    });
+  }
   function load(context: IAutoMovieCompilerQueryContext, target: Target): Relative<IModelRecord> {
     return "record" in target ? { success: true, value: target.record }
-      : binding(context, { type: "content", input: target.lookup });
+      : build(context, binding(context, { type: "content", input: target.lookup }));
   }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const people = (): ReturnType<typeof human> => human(request);
