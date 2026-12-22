@@ -4,14 +4,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
+import { circleOutline } from "../device-parts/circleOutline";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { roundedOutline } from "../device-parts/roundedOutline";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-/** A digital thermometer lying along `+X` with its metal probe at that end. */
+const CASE = "#e8e9ec";
+
+const UP = {
+  out: { x: 0, y: 1, z: 0 },
+  along: { x: 1, y: 0, z: 0 },
+} as const;
+
+/**
+ * A digital thermometer lying along `+X`, its metal probe at that end beyond a
+ * tapered nose. The display lies in a window of the cover and the key goes down
+ * through a hole of it.
+ */
 export function declareMedicalThermometer(
   params: AutoMovieArchetypeClinicalMedical.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
@@ -19,16 +36,19 @@ export function declareMedicalThermometer(
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const probeLength = { dimension: "probeLength" } as const;
-  const probeDiameter = { dimension: "probeDiameter" } as const;
-  const buttonSize = { dimension: "buttonSize" } as const;
-  const travel = { dimension: "travel" } as const;
-  const mass = { dimension: "mass" } as const;
-  const front = mul(0.5, length);
-  const film = mul(0.1, thickness);
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const thickness = quantity<Dimension>("thickness");
+  const probeDiameter = quantity<Dimension>("probeDiameter");
+  const buttonSize = quantity<Dimension>("buttonSize");
+  const travel = quantity<Dimension>("travel");
+  const front = scaled(0.5, length);
+  const floor = scaled(0.8, thickness);
+  const cover = scaled(0.2, thickness);
+  const axisY = scaled(0.42, thickness);
+  const keyX = scaled(-0.25, length);
+  const windowX = scaled(0.1, length);
+  const turnedAlong = { z: -90 } as const;
   return {
     type: "model",
     location: params.location,
@@ -37,26 +57,76 @@ export function declareMedicalThermometer(
     draw,
     stands: true,
     parts: [
-      boxPart("body", length, thickness, width, "#e8e9ec"),
-      roundPart("probe", mul(0.5, probeDiameter), probeLength, "#b9bcc2"),
-      boxPart("screen", mul(0.3, length), film, mul(0.7, width), "#9fb8a8"),
-      boxPart("key", buttonSize, mul(2, travel), buttonSize, "#2f6fb0"),
+      bevelledBlock(
+        "body",
+        { x: length, y: floor, z: width },
+        scaled(0.15, thickness),
+        CASE,
+      ),
+      extrudedPart(
+        "cover",
+        roundedOutline(
+          scaled(0.97, length),
+          scaled(0.82, width),
+          scaled(0.2, width),
+        ),
+        cover,
+        "#f4f4f2",
+        [
+          roundedOutline(
+            scaled(0.3, length),
+            scaled(0.6, width),
+            scaled(0.05, width),
+            { x: windowX, y: 0 },
+          ),
+          circleOutline(scaled(0.56, buttonSize), { x: keyX, y: 0 }),
+        ],
+      ),
+      {
+        id: "nose",
+        shape: {
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: 0, outer: scaled(0.38, thickness) },
+            { y: scaled(0.08, length), outer: scaled(0.65, probeDiameter) },
+          ],
+        },
+        color: CASE,
+      },
+      roundPart(
+        "probe",
+        scaled(0.5, probeDiameter),
+        quantity<Dimension>("probeLength"),
+        "#b9bcc2",
+      ),
+      boxPart(
+        "screen",
+        scaled(0.29, length),
+        scaled(0.05, thickness),
+        scaled(0.58, width),
+        "#9fb8a8",
+      ),
+      roundPart(
+        "key",
+        scaled(0.5, buttonSize),
+        sum(cover, scaled(0.5, travel)),
+        "#2f6fb0",
+      ),
     ],
     connections: [
       placeAt("body", {}, { y: "min" }),
-      placeAt("probe", { x: front, y: mul(0.5, thickness) }, undefined, { z: -90 }),
-      placeAt("screen", { x: mul(0.1, length), y: thickness }, { y: "min" }),
-      placeAt("key", { x: mul(-0.25, length), y: sub(thickness, travel) }, { y: "min" }),
+      placeAt("cover", { y: thickness }, { z: "min" }, { x: 90 }),
+      placeAt("nose", { x: front, y: axisY }, undefined, turnedAlong),
+      placeAt("probe", { x: front, y: axisY }, undefined, turnedAlong),
+      placeAt("screen", { x: windowX, y: floor }, { y: "min" }),
+      placeAt("key", { x: keyX, y: sum(floor, travel) }),
     ],
     joints: [
       {
         id: "button",
         kind: "button",
-        at: {
-          part: "key",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
+        at: { part: "key", align: { y: "max" }, facing: UP },
         travel,
         carries: ["key"],
         rides: null,
@@ -69,12 +139,12 @@ export function declareMedicalThermometer(
         symmetry: "none",
         at: {
           part: "body",
-          offset: { x: mul(-0.2, length) },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { x: scaled(-0.2, length) },
+          facing: UP,
         },
         grip: "precision",
         aperture: width,
-        length: mul(0.3, length),
+        length: scaled(0.3, length),
       },
       {
         id: "probeTip",
@@ -91,15 +161,11 @@ export function declareMedicalThermometer(
         id: "display",
         kind: "surface",
         direction: "normal",
-        at: {
-          part: "screen",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        width: mul(0.3, length),
-        depth: mul(0.7, width),
+        at: { part: "screen", align: { y: "max" }, facing: UP },
+        width: scaled(0.29, length),
+        depth: scaled(0.58, width),
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

@@ -4,14 +4,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { mul } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-/** A bandage roll lying with its axis along `X` and its tail drawn to `+Z`. */
+const CLOTH = "#efe9da";
+
+/**
+ * A bandage roll with its open core along `X`, lying on its own tail, which
+ * runs out from under it to `+Z`.
+ */
 export function declareBandageRoll(
   params: AutoMovieArchetypeClinicalMedical.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
@@ -19,13 +26,10 @@ export function declareBandageRoll(
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
-  const coreDiameter = { dimension: "coreDiameter" } as const;
-  const width = { dimension: "width" } as const;
-  const tailLength = { dimension: "tailLength" } as const;
-  const tailThickness = { dimension: "tailThickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, diameter);
+  const diameter = quantity<Dimension>("diameter");
+  const width = quantity<Dimension>("width");
+  const tailThickness = quantity<Dimension>("tailThickness");
+  const radius = scaled(0.5, diameter);
   return {
     type: "model",
     location: params.location,
@@ -34,12 +38,29 @@ export function declareBandageRoll(
     draw,
     stands: true,
     parts: [
-      roundPart("roll", radius, width, "#efe9da", mul(0.5, coreDiameter)),
-      boxPart("tail", width, tailThickness, tailLength, "#efe9da"),
+      roundPart(
+        "roll",
+        radius,
+        width,
+        CLOTH,
+        scaled(0.5, quantity<Dimension>("coreDiameter")),
+      ),
+      boxPart(
+        "tail",
+        width,
+        tailThickness,
+        quantity<Dimension>("tailLength"),
+        CLOTH,
+      ),
     ],
     connections: [
-      placeAt("roll", { x: mul(-0.5, width), y: radius }, undefined, { z: -90 }),
-      placeAt("tail", {}, { y: "min", z: "min" }),
+      placeAt(
+        "roll",
+        { x: scaled(-0.5, width), y: sum(tailThickness, radius) },
+        undefined,
+        { z: -90 },
+      ),
+      placeAt("tail", { z: scaled(-0.15, diameter) }, { y: "min", z: "min" }),
     ],
     sites: [
       {
@@ -70,6 +91,6 @@ export function declareBandageRoll(
         length: width,
       },
     ],
-    physics: { mass, material: "fabric" },
+    physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }

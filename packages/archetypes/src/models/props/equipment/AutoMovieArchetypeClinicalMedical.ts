@@ -121,9 +121,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
   };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     stethoscope: {
       chestDiameter: 0.046,
       chestThickness: 0.02,
@@ -140,7 +138,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
       flangeDiameter: 0.03,
       needleLength: 0.025,
       needleDiameter: 0.0008,
-      capLength: 0.032,
+      capLength: 0.036,
       stroke: 0.05,
       mass: 0.012,
     },
@@ -171,5 +169,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
       footHeight: 0.08,
       mass: 7,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }
