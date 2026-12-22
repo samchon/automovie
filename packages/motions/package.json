@@ -38,6 +38,7 @@
     "test:cases": "vitest run --config vitest.cases.config.ts",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
+    "evidence": "evidence check",
     "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
     "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
     "node:props": "ttsx --no-plugins --noCheck src/executable/motionProps.ts",

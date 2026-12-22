@@ -37,12 +37,15 @@ The public SDK foot-plant test verifies the compiled contact pose, option effect
 
 ## Commands
 
-Run individual Evidence commands inside either package with `pnpm exec evidence`.
+`pnpm evidence` at the repository root checks both packages and is what CI runs. After the checker's report it prints the statements that the repository's policy refuses although the checker accepts them, such as one text repeated for two functions. Only its exit code of 0 counts as complete.
+
+Run the other commands inside either package. They apply the checker without that policy.
 
 | Command | Purpose |
 | --- | --- |
+| `pnpm evidence` | The checker's report for the package |
+| `pnpm evidence --only <file or address>` | The checker's report for one file or function |
 | `pnpm exec evidence list` | Every enrolled function with its addresses |
 | `pnpm exec evidence inspect '<address>'` | One function and its statements |
-| `pnpm exec evidence check --only <file or address>` | The checker's report for one file or function |
 
-Until the first document exists, the checker reports `evidence-files-empty` and the analysis is incomplete.
+A claim whose predicate folder holds no document reports `evidence-files-empty`, and the analysis is incomplete with exit code 2. A function without a statement for a clause reports `graph-checklist-missing` with exit code 1.
