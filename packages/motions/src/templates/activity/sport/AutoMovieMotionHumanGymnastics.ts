@@ -22,15 +22,13 @@ export namespace AutoMovieMotionHumanGymnastics {
     invertSeconds: number;
     /** Posture shared by the two changes of support. */
     folded: IAutoMovieMotionHumanExerciseKey.IKey;
+    /** Posture held over the planted hands. */
+    inverted: IAutoMovieMotionHumanExerciseKey.IKey;
   }
 
-  /** Transfer weight onto both palms, hold vertically and reverse the entry. */
+  /** Transfer weight onto both palms, hold inverted and reverse the entry. */
   export function handstand(props: IHandstand): Play {
-    const { hold, manner, foldSeconds, invertSeconds, folded } = props;
-    const inverted: IAutoMovieMotionHumanExerciseKey.IKey = {
-      pitch: 180, roll: 0, yaw: 0, lift: 0,
-      joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
-    };
+    const { hold, manner, foldSeconds, invertSeconds, folded, inverted } = props;
     return {
       name: "handstand",
       law: {

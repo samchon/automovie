@@ -41,6 +41,14 @@ const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
 };
 
+const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 180,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
+};
+
 const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
   tuck: { trunk: { spine: [30, 0, 0], neck: 25 }, both: { hip: 110, knee: 125 } },
   crouch: 0.8,
@@ -896,6 +904,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         foldSeconds: 0.7,
         invertSeconds: 1.0,
         folded: HANDSTAND_FOLDED,
+        inverted: HANDSTAND_INVERTED,
       },
     },
     {
@@ -928,6 +937,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         foldSeconds: 0.7,
         invertSeconds: 1.0,
         folded: HANDSTAND_FOLDED,
+        inverted: HANDSTAND_INVERTED,
       },
     },
     { name: "crawl", params: { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },

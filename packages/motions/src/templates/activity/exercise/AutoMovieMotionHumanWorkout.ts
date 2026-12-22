@@ -334,6 +334,8 @@ export namespace AutoMovieMotionHumanWorkout {
   export interface IWallSit {
     kind: "wallSit";
     on: IAutoMovieMotionTarget;
+    /** Posture held against the surface. */
+    seated: IAutoMovieMotionHumanPose.IBodyShape;
     lower: number;
     hold: number;
     rise: number;
@@ -765,12 +767,6 @@ export namespace AutoMovieMotionHumanWorkout {
   /** Repeat a standing row or hold a wall sit with both soles planted. */
   export function workout(props: IStanding | ILoaded | IWallSit): IPlay {
     if (props.kind !== "wallSit") return repeated("workout", props, props);
-    const seated: IAutoMovieMotionHumanPose.IBodyShape = {
-      pitch: 0, joints: {
-        leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
-        leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 },
-      },
-    };
     return {
       name: "wallSit",
       law: {
@@ -796,8 +792,8 @@ export namespace AutoMovieMotionHumanWorkout {
               { effector: { type: "back" }, target: props.on, start: "seated", end: "release" },
             ],
             keys: [
-              { time: "seated", posture: seated, stop: true },
-              ...(props.hold === 0 ? [] : [{ time: "release", posture: seated, stop: true }]),
+              { time: "seated", posture: props.seated, stop: true },
+              ...(props.hold === 0 ? [] : [{ time: "release", posture: props.seated, stop: true }]),
               { time: "end", posture: "entered" },
             ],
             ends: "standing",

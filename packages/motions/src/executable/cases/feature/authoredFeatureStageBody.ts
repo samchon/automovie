@@ -610,6 +610,13 @@ export function authoredFeatureStageBody(): Pick<
           lift: 0,
           joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
         },
+        inverted: {
+          pitch: 180,
+          roll: 0,
+          yaw: 0,
+          lift: 0,
+          joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
+        },
       },
       tuck,
     },

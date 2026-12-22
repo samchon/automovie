@@ -407,6 +407,16 @@ const PARALLEL_SQUAT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
     rightLowerArm: { flexion: 5 },
   },
 };
+/** Thighs level and shins upright against the wall. */
+const WALL_SIT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  joints: {
+    leftUpperLeg: { flexion: 90 },
+    rightUpperLeg: { flexion: 90 },
+    leftLowerLeg: { flexion: 90 },
+    rightLowerLeg: { flexion: 90 },
+  },
+};
 
 function standingWorkout(
   kind: AutoMovieMotionHumanWorkout.Standing,
@@ -1306,6 +1316,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         splitSquat("right", 2),
         act("workout", {
           kind: "wallSit",
+          seated: WALL_SIT,
           lower: 0.8,
           hold: 1.5,
           rise: 0.8,

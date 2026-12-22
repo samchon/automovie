@@ -82,6 +82,14 @@ const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
 };
 
+const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 180,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
+};
+
 const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
 
 const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
@@ -1498,6 +1506,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           foldSeconds: 0.7,
           invertSeconds: 1.0,
           folded: HANDSTAND_FOLDED,
+          inverted: HANDSTAND_INVERTED,
         }),
         act("stand", { hold: 0.3 }),
         act("forwardRoll", FLOOR_ROLL),

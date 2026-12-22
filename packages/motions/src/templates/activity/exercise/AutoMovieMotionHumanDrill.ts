@@ -57,10 +57,6 @@ export namespace AutoMovieMotionHumanDrill {
       { name: "release", length: props.release },
       { name: "relax", length: 0 },
     ];
-    const target: IAutoMovieMotionHumanPose.IBodyShape = knee ? {
-      ...props.effort,
-      joints: { ...props.effort.joints, [`${side}UpperLeg`]: { flexion: 90 } },
-    } : props.effort;
     const contacts: IAutoMovieMotionHumanBase.ISelfSupportContact<string>[] = [];
     if (kind === "quadStretch")
       contacts.push({
@@ -109,8 +105,8 @@ export namespace AutoMovieMotionHumanDrill {
             ],
             selfContacts: contacts,
             keys: [
-              { time: effort, posture: target, stop: true },
-              ...(props.hold === 0 ? [] : [{ time: returning, posture: target, stop: true }]),
+              { time: effort, posture: props.effort, stop: true },
+              ...(props.hold === 0 ? [] : [{ time: returning, posture: props.effort, stop: true }]),
               { time: rest, posture: "entered", stop: true },
             ],
             ends: "standing",

@@ -310,14 +310,25 @@ export namespace AutoMovieMotionHumanEveryday {
     }], { decisive: "stroke" });
   }
 
+  /**
+   * Degrees either side of the heading that both eyes see.
+   *
+   * @see Strasburger et al. (2011), J Vis 11(5):13
+   */
+  export const BINOCULAR_FIELD: number = 60;
+
   /** The visible field and which segments turn are authored with the target. */
   export type ILook = Omit<IAutoMovieMotionHumanLook.IAt<string>, "phases" | "start" | "end" | "rise" | "fall"> &
     { rise: number; hold: number; fall: number };
 
-  /** Turn to the target and return over the entered support. */
+  /**
+   * Turn to the target and return over the entered support.
+   *
+   * A look without a `cue` or a `field` starts from what the performer already
+   * sees, {@link BINOCULAR_FIELD}.
+   */
   export function look(props: ILook): IPlay {
-    // Binocular field on either side, Strasburger et al. (2011), J Vis 11(5):13.
-    return gaze("look", props.cue === undefined ? { field: 60, ...props } : props);
+    return gaze("look", props.cue === undefined ? { field: BINOCULAR_FIELD, ...props } : props);
   }
 
   /** Include trunk rotation for a target behind the shoulder. */
