@@ -49,11 +49,23 @@ export namespace AutoMovieArchetypeLaptop {
    *   along `X`. The display starts at the supplied opening angle, and a
    *   turn of that angle closes it onto the keys.
    * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
+   * - `lidGrip`: the top centre of the lid's bezel, a precision pinch across the
+   *   lid's thickness that rides `hinge`.
+   * - `palmRestSteady`: the left palm rest on the strip in front of the keys, a
+   *   level surface steadying the palm; present only with `palmRest`.
+   * - `trackpad`: the 2D touch surface centred on the strip in front of the
+   *   keys; present only with `palmRest`.
+   * - `powerButton`: the deck's top right button near the hinge, pressed down
+   *   along `-Y`; it has a travel and no part of its own.
    */
   export type Affordance =
     | "homeRow"
     | "keys"
     | "hinge"
+    | "lidGrip"
+    | "palmRestSteady"
+    | "powerButton"
+    | "trackpad"
     | Display
     | AutoMovieArchetypeKeyboard.Key;
 
@@ -85,5 +97,23 @@ export namespace AutoMovieArchetypeLaptop {
 
     /** The manufacturer model, selected with the seed when omitted. */
     model?: Model;
+
+    /**
+     * The strip in front of the keys, with its trackpad. Absent, the key field
+     * keeps its place and the laptop has no palm rest or trackpad sites.
+     */
+    palmRest?: IPalmRest;
+  }
+
+  /** Authored measures of the palm rest strip in front of the keys, metres. */
+  export interface IPalmRest {
+    /** Depth of the free strip in front of the keys along Z. */
+    depth: number;
+
+    /** Trackpad width along X. */
+    trackpadWidth: number;
+
+    /** Trackpad depth along Z. */
+    trackpadDepth: number;
   }
 }

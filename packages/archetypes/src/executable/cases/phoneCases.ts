@@ -52,7 +52,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "thickness" } },
       },
       {
-        name: "the selfie grip lies on the back",
+        name: "the selfie grip faces the back",
         read: { type: "angle", from: { site: "selfiePinch", axis: "y" }, to: "z" },
         equals: 180,
         within: 1e-6,

@@ -10,9 +10,13 @@ const COLOR: string = "#8a8d91";
 /**
  * A keyboard deck with a lid of the same plan, whose bottom edge meets the
  * deck's rear top edge at the open angle. The lid's face is all screen.
+ *
+ * @param palmRestDepth Depth of a palm rest strip in front of the keys, metres;
+ *   zero or absent leaves the key field where it is.
  */
 export function declareLaptop(
   header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeKeyboard.Dimension>, "type" | "id" | "location" | "draw">,
+  palmRestDepth: number = 0,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKeyboard.Affordance,
   AutoMovieArchetypeKeyboard.Dimension
@@ -22,7 +26,7 @@ export function declareLaptop(
   const lidThickness = { dimension: "lidThickness" } as const;
   const lidMass = { dimension: "lidMass" } as const;
   const opening = { dimension: "opening" } as const;
-  const deck = declareKeyboard(header, "laptop", COLOR);
+  const deck = declareKeyboard(header, "laptop", COLOR, palmRestDepth);
   return {
     ...deck,
     parts: [

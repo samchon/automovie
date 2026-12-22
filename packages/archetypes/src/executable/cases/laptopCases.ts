@@ -1,0 +1,130 @@
+import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { liesOn } from "./internal/liesOn";
+
+/** The palm rest strip of the laptop cases, authored in metres. */
+const PALM_REST = { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 } as const;
+
+/** The lid, palm rest, trackpad and power contacts of a laptop. */
+export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
+  "laptop-sites": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 13, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the lid grip pinches across the lid thickness",
+        read: { type: "size", site: "lidGrip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "lidThickness" } },
+      },
+      {
+        name: "the lid grip rises out of the lid's top edge square to the screen",
+        read: { type: "angle", from: { site: "lidGrip", axis: "y" }, to: { site: "screen", axis: "y" } },
+        equals: 90,
+        within: 1e-6,
+      },
+      {
+        name: "the trackpad lies on the deck's top",
+        read: { type: "distance", from: { parts: ["base"], align: { y: "max" } }, to: { site: "trackpad" }, along: "y" },
+        equals: 0,
+      },
+      {
+        name: "the trackpad is the author's width",
+        read: { type: "size", site: "trackpad", of: "width" },
+        equals: PALM_REST.trackpadWidth,
+      },
+      {
+        name: "the trackpad is the author's depth",
+        read: { type: "size", site: "trackpad", of: "depth" },
+        equals: PALM_REST.trackpadDepth,
+      },
+      {
+        name: "the palm rest lies on the deck's top",
+        read: { type: "distance", from: { parts: ["base"], align: { y: "max" } }, to: { site: "palmRestSteady" }, along: "y" },
+        equals: 0,
+      },
+      {
+        name: "the palm rest lies between the front edge and the key field",
+        read: { type: "distance", from: { site: "palmRestSteady" }, to: { parts: ["base"], align: { z: "max" } }, along: "z" },
+        equals: KEYBOARD_INPUTS.laptop.margin + PALM_REST.depth / 2,
+      },
+      {
+        name: "the palm rest lies in front of the key field",
+        read: { type: "distance", from: { site: "keys" }, to: { site: "palmRestSteady" }, along: "z" },
+        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+      },
+      {
+        name: "the palm rest sits left of the trackpad",
+        read: { type: "distance", from: { site: "palmRestSteady" }, to: { site: "trackpad" }, along: "x" },
+        equals: {
+          read: { type: "dimension", id: "width" },
+          times: 0.25,
+          plus: {
+            read: { type: "size", site: "trackpad", of: "width" },
+            times: 0.25,
+            plus: { read: { type: "dimension", id: "margin" }, times: -0.5 },
+          },
+        },
+      },
+      {
+        name: "the trackpad lies in front of the home row",
+        read: { type: "distance", from: { site: "homeRow" }, to: { site: "trackpad" }, along: "z" },
+        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+      },
+      {
+        name: "the power button faces up out of the deck",
+        read: { type: "angle", from: { site: "powerButton", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the power button travels 20 percent of the base thickness",
+        read: { type: "size", site: "powerButton", of: "travel" },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.2 },
+      },
+    ],
+  },
+  "laptop-closed": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 89, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
+    state: (model) => ({
+      hinge: model.affordances.find(({ id }) => id === "hinge")!.travel!,
+    }),
+    promises: [
+      {
+        name: "the hinge reaches the end of its travel with the lid on the deck",
+        read: { type: "travel", joint: "hinge" },
+        equals: { read: { type: "size", site: "hinge", of: "travel" } },
+      },
+      liesOn("lid", "base"),
+      {
+        name: "the trackpad stays on the deck while the lid closes",
+        read: { type: "distance", from: { parts: ["base"], align: { y: "max" } }, to: { site: "trackpad" }, along: "y" },
+        equals: 0,
+      },
+      {
+        name: "the trackpad stays in front of the home row while the lid closes",
+        read: { type: "distance", from: { site: "homeRow" }, to: { site: "trackpad" }, along: "z" },
+        equals: (5 * 0.01905 + PALM_REST.depth) / 2,
+      },
+    ],
+  },
+  "laptop-without-palm-rest": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 113, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    promises: [
+      {
+        name: "the home row keeps its place before any palm rest",
+        read: { type: "distance", from: { at: {} }, to: { site: "homeRow" }, along: "z" },
+        equals: 0.215 / 2 - KEYBOARD_INPUTS.laptop.margin - (5 * 0.01905) / 2,
+      },
+    ],
+  },
+  "laptop-palm-rest-too-deep": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 123, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
+    refused: true,
+  },
+  "laptop-trackpad-deeper-than-its-strip": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
+    refused: true,
+  },
+};
