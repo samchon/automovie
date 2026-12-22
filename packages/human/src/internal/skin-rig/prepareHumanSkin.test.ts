@@ -230,7 +230,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         .filter((h) => h.bone.toLowerCase().includes("tongue"))
         .map((h) => h.bone),
     );
-    assert.equal(tongueHelpers.size, 11);
+    assert.equal(tongueHelpers.size, 8);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       // Preparation quantizes base attributes to single precision for the

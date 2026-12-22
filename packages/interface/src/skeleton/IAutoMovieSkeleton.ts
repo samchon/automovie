@@ -1,6 +1,7 @@
 import type { IAutoMovieBone } from "./IAutoMovieBone";
 import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
 import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
+import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -38,4 +39,10 @@ export interface IAutoMovieSkeleton {
    * Omitted, none.
    */
   drivers?: IAutoMovieHelperDriver[];
+
+  /**
+   * Planes that helpers rest on and never pass, each naming only helpers in
+   * `helpers`. Omitted, none.
+   */
+  floors?: IAutoMovieHelperFloor[];
 }

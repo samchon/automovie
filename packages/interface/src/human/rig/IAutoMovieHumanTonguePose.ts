@@ -4,7 +4,8 @@
  *
  * The Human moves its tongue helpers by each control's motion at full weight,
  * scaled by the weight and summed, so 0 is the resting tongue and 1 the
- * control's full motion.
+ * control's full motion. The sum stops where the tongue meets the floor of the
+ * mouth.
  */
 export interface IAutoMovieHumanTonguePose {
   /**

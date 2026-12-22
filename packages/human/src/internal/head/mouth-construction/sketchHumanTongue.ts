@@ -1,6 +1,7 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanTongueRest } from "@automovie/interface";
 
+import { HUMAN_TONGUE_ROUND } from "./HUMAN_TONGUE_ROUND";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
 
@@ -8,8 +9,7 @@ import { humanTongueSections } from "./humanTongueSections";
  * Draw the resting tongue as one loft from its root to its tip, in millimetres.
  *
  * The sketches are the sections that carry its helpers (`humanTongueSections`),
- * so the surface and the helpers share one rest. ESTIMATE: the corners of a
- * sketch lie at 0.72 of its half width and rise, slightly fuller than round.
+ * so the surface and the helpers share one rest.
  */
 export function sketchHumanTongue(
   tongue: IAutoMovieHumanTongueRest,
@@ -22,11 +22,7 @@ export function sketchHumanTongue(
     start: place(sections[0]!, 0, 0),
     end: place(sections.at(-1)!, 0, 0),
     rows: sections.slice(1, -1).map((section): AutoMovieVector3Tuple[] =>
-      ROUND.map(([across, up]): AutoMovieVector3Tuple =>
+      HUMAN_TONGUE_ROUND.map(([across, up]): AutoMovieVector3Tuple =>
         place(section, up * (up > 0 ? section.up : section.down), across * section.half))),
   };
 }
-
-const ROUND: readonly (readonly [across: number, up: number])[] = [
-  [1, 0], [0.72, 0.72], [0, 1], [-0.72, 0.72], [-1, 0], [-0.72, -0.72], [0, -1], [0.72, -0.72],
-];

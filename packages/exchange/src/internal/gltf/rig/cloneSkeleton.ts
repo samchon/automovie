@@ -8,6 +8,7 @@ export function cloneSkeleton(
     id: skeleton.id,
     ...(skeleton.helpers === undefined ? {} : { helpers: structuredClone(skeleton.helpers) }),
     ...(skeleton.drivers === undefined ? {} : { drivers: structuredClone(skeleton.drivers) }),
+    ...(skeleton.floors === undefined ? {} : { floors: structuredClone(skeleton.floors) }),
     bones: skeleton.bones.map(
       (bone: IAutoMovieBone): IAutoMovieBone => ({
         ...bone,

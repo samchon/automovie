@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
@@ -13,6 +17,7 @@ import type {
   IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
+  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,7 +43,8 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  * its tip or its dorsum's top at the molars' section, skinned as the tongue
  * is: its weights (`IHumanTongueRig.weigh`), the viseme's slide of the lower
  * mouth parts added before the skinning, the jaw turned by the viseme and
- * the helpers moved by the pose (`humanTonguePosePrepare`).
+ * the helpers moved by the pose (`humanTonguePosePrepare`) and stopped at the
+ * floor of the mouth (`IHumanTongueRig.floor`), as a placed pose is.
  *
  * The pose is the least effort that brings the point onto the place:
  * Levenberg-Marquardt on the point's miss in the midsagittal plane plus a
@@ -69,9 +75,9 @@ export function solveHumanVisemeTongues(input: {
     AutoMovieGeometrySkinning.prepareHelperLocals(rig.helpers);
 
   // Pre-compile helper hierarchy, bounds and tongue motion terms into flat
-  // typed arrays so `reach()` performs zero Map, Set, Object.fromEntries or
-  // tuple allocations across all ~9,300 Levenberg-Marquardt evaluations while
-  // matching `humanTonguePosePrepare` + `prepareHelperLocals` bit-for-bit.
+  // typed arrays so summing the fields allocates no Map, Set or tuple across
+  // all ~9,300 Levenberg-Marquardt evaluations while matching
+  // `humanTonguePosePrepare` bit-for-bit. The floor then stops the sum.
   const helperCount: number = rig.helpers.length;
   const frameCount: number = helperCount + 1;
   const frameIndexOf: Map<AutoMovieSkinJoint, number> = new Map([["jaw", 0]]);
@@ -198,9 +204,16 @@ export function solveHumanVisemeTongues(input: {
   const hTy: Float64Array = new Float64Array(helperCount);
   const hTz: Float64Array = new Float64Array(helperCount);
   const activeHelperPoses: IAutoMovieHelperPose[] = [];
-  const helperPoseBox: { helpers: IAutoMovieHelperPose[] } = {
+  const helperPoseBox: IAutoMoviePose = {
+    skeleton: "tongue",
+    root: null,
+    joints: [],
     helpers: activeHelperPoses,
   };
+  const settle: ReturnType<typeof AutoMovieGeometryRigOperations.prepareResolveHelperFollow> =
+    AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
+      bones: [], helpers: rig.helpers, floors: [rig.floor],
+    });
 
   // Flat world frame arrays indexed by frameIndexOf (0 = jaw, 1..H = helpers).
   const framePx: Float64Array = new Float64Array(frameCount);
@@ -222,7 +235,7 @@ export function solveHumanVisemeTongues(input: {
     jawQz: number,
     jawQw: number,
   ): void {
-    const local: ReturnType<typeof locals> = locals(helperPoseBox);
+    const local: ReturnType<typeof locals> = locals(settle(helperPoseBox));
     framePx[0] = jawPx;
     framePy[0] = jawPy;
     framePz[0] = jawPz;

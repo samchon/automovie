@@ -596,6 +596,7 @@ export function prepareHumanSkin(
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
     helpers: skeletonHelpers,
+    floors: [tongue.floor],
   };
 
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =

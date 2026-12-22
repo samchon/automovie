@@ -20,7 +20,8 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  * share of a humanoid bone's angles where the pose is placed, and the
  * skeleton's `drivers` add their interpolated articulations. Each angle is
  * clamped to `constraint` and each slide axis to `slide`, then a `closure`
- * stops two helpers where their margins meet. A helper with
+ * stops two helpers where their margins meet and the skeleton's `floors` stop
+ * the helpers that rest on them. A helper with
  * `segmentTwist` turns by its share of a limb segment's twist instead.
  */
 export interface IAutoMovieHelperBone {

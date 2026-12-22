@@ -42,6 +42,7 @@ export function prepareGltfRig(
       driver([...path, "joint", helper.bone]);
   }
   if (skeleton.drivers?.length) driver([...path, "drivers"]);
+  if (skeleton.floors?.length) driver([...path, "floors"]);
   // Walk unresolved ancestry only once. Bound the explicit stack by the
   // number of entries, including a child-first cycle in a malformed source.
   const stack: string[] = [];

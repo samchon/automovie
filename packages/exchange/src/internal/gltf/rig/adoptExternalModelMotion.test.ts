@@ -204,7 +204,7 @@ describe("adoptExternalModelMotion", (): void => {
     assert.equal(copy.bones[1]!.constraint!.twistFlexed!.max, 59);
   });
 
-  test("preserves helper bindings and owns every driver example", (): void => {
+  test("preserves helper bindings and owns every driver example and floor", (): void => {
     const { props, rig }: IAdoptionFixture = fixture();
     rig.helpers = [{
       bone: "tongueTip", parent: "chest", rest: structuredClone(rig.bones[0]!.rest),
@@ -219,9 +219,17 @@ describe("adoptExternalModelMotion", (): void => {
           helpers: [{ bone: "tongueTip", flexion: 5, abduction: null, twist: null }] },
       ],
     }];
+    rig.floors = [{
+      normal: { x: 0, y: 1, z: 0 }, offset: 0,
+      chain: [{ bone: "tongueTip", clearance: 0 }],
+      end: { position: { x: 1, y: 0, z: 0 }, clearance: 0 },
+      points: [{ position: { x: 1, y: 0, z: 0 }, joints: ["tongueTip"], weights: [1] }],
+    }];
     const copy: IAutoMovieSkeleton = AutoMovieIngestExternalModel.adoptMotion(props).handoff.sourceRig;
     assert.deepEqual(copy, rig);
     copy.helpers![0]!.rest.translation.x = 1;
+    rig.floors[0]!.points[0]!.position.x = 2;
+    assert.equal(copy.floors![0]!.points[0]!.position.x, 1);
     rig.drivers[0]!.poses[1]!.helpers[0]!.flexion = 10;
     assert.equal(rig.helpers[0]!.rest.translation.x, 0);
     assert.equal(copy.drivers![0]!.poses[1]!.helpers[0]!.flexion, 5);

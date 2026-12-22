@@ -11,6 +11,7 @@ import type {
 import { validateAngleRange } from "./validateAngleRange";
 import { validateHelperClosures } from "./validateHelperClosures";
 import { validateHelperDrivers } from "./validateHelperDrivers";
+import { validateHelperFloors } from "./validateHelperFloors";
 import { validateTransformScalars } from "./validateTransformScalars";
 
 const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
@@ -24,8 +25,8 @@ const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.val
  * one, a follow source among the bones with finite shares, and, where it turns
  * by a segment's twist, a bone for its parent, the segment's parent and end
  * among the bones and a fraction in `[0, 1]`. Closures are admitted by
- * `validateHelperClosures` and the skeleton's drivers by
- * `validateHelperDrivers`.
+ * `validateHelperClosures`, the skeleton's floors by `validateHelperFloors` and
+ * its drivers by `validateHelperDrivers`.
  *
  * @param skeleton The skeleton declaring the helpers.
  * @param path Diagnostic path of `skeleton`.
@@ -145,6 +146,7 @@ export function validateSkeletonHelpers(
     },
   );
   validateHelperClosures(skeleton, path, collector);
+  validateHelperFloors(skeleton, path, collector);
   if (skeleton.drivers !== undefined)
     validateHelperDrivers(skeleton, path, collector);
 }

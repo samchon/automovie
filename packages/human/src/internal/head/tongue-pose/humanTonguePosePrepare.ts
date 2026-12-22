@@ -13,7 +13,8 @@ import type {
  *
  * A field value `v` moves each joint by `|v|` times the motions of its sign;
  * the motions of every field add on each joint, and the sum is clamped to the
- * helper's constraint and slide range.
+ * helper's constraint and slide range. The skeleton's floor
+ * (`IAutoMovieSkeleton.floors`) stops the tongue where the pose is placed.
  *
  * @param prepared The prepared skin: its skeleton and tongue motions.
  * @returns The reader of a tongue pose, listing a new array of the moved
