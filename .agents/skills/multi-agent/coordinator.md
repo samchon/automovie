@@ -25,7 +25,7 @@ Send the supervisor each new agent's complete brief in one message, ready to pas
 Check current orders, ownership and evidence. Write each owner one complete brief.
 
 - Name the recipient, role, supervisor and coordinator.
-- Quote active user orders verbatim, omitting superseded orders.
+- State every active user order that concerns the recipient as an instruction, omitting superseded orders.
 - Give the user's goal, why it matters and how the result will be used.
 - State the constraints, deadline, acceptance criteria, required checks and prerequisites.
 - Distinguish decisions reserved for the user from those the owner must make and report.
@@ -38,15 +38,15 @@ Mark the methods that user orders, instructions or verified constraints require 
 
 ### Evidence
 
-Pass on all context that could change the owner's decisions, including evidence against your preferred approach. A summary may locate the originals but must never replace them.
+Pass on all context that could change the owner's decisions, including evidence against your preferred approach. A summary may locate source material but must never replace it.
 
-- Provide the original requirements, corrections, decisions and their rationale.
+- Provide the requirements, corrections, decisions and their rationale.
 - Give access to the source revisions, local references, symbols, inputs, logs and measurements behind each finding. Include the relevant material directly if the owner cannot open it.
 - Group known failures by cause. Include failed attempts, rejected alternatives and counterexamples. Separate observations from hypotheses and state what remains unknown.
 
 ### Changes
 
-The supervisor relays each user order to the owners it concerns. Record the order, deliver it to any affected owner the supervisor missed and never send it twice. Batch findings and other evidence per owner per [round](../development/workflow.md#rounds).
+The supervisor passes each user order on to the agents it concerns. Record the order from the user's own message. Correct any instruction that lost or changed part of it, and deliver it to any affected owner the supervisor missed. Never send a correct instruction twice. Batch findings and other evidence per owner per [round](../development/workflow.md#rounds).
 
 When orders, goals or ownership change, replace the brief in full. Retain valid evidence and pending work.
 

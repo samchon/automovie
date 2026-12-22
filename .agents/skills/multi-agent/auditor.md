@@ -20,7 +20,7 @@ Check the supervisor from its thread's runs, tool calls and queue:
 - It did nothing itself beyond the limits its role page lists.
 - It made no wait, read no status of a running agent and started agents only in the mode that returns at once.
 - It answered each user message before other work, and no user message waited behind agent notices. For each one that waited, give the times it was sent, opened and answered, and what ran in between. State an unproven cause as unknown.
-- It relayed each user order in the turn that received it, in the user's exact words.
+- It passed on each user order in the turn that received it, as an instruction to only the agents it concerns and the coordinator. Compare the instruction with the user's message, and flag anything lost, added or changed, and any raw conversation forwarded.
 
 Compare each assignment's timeline with the [workflow](../development/workflow.md). Count [regression tests before a fix](../development/repair.md#verification) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
 

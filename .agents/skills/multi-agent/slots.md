@@ -10,7 +10,8 @@ A slot is a place for one owner: an agent that carries a product outcome through
 | Owner that the user lets run its own subagents | Yes, one; its subagents count against the limit the user gave that owner |
 | Supervisor, coordinator, auditor | No |
 | Investigator, adviser or reviewer that only reads and reports | No |
-| One-off agent for a single task beside the outcomes, such as a commit, a record or a document revision | No |
+| Agent that only revises skills or does simple documentation work | No |
+| One-off agent for a single task beside the outcomes, such as a commit or a record | No |
 
 An agent that holds several roles takes a slot if one of them does. An investigator or one-off agent that takes over an outcome takes a slot from then on.
 

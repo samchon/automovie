@@ -21,3 +21,11 @@ The scaffold ships [Continuing](continuing.md) to productions. Never edit its te
 | Reviewer | [Challenge the implementation](critique.md) |
 
 [Slots](slots.md) defines which agents count against the user's cap, when to fill a slot and how to count.
+
+## Passing on user orders
+
+Rewrite each user order as a clear instruction for its recipient. Send it only to the agents whose work it changes, each with only the part that concerns it. Never forward the raw conversation.
+
+- Keep the order's intent, scope, conditions, priorities, prohibitions and exceptions. Add none of your own.
+- Quote the user's words only where rewording could change the meaning, such as a name, a number or a phrase that allows two readings.
+- Mark which parts the user ordered and which come from you or another agent.

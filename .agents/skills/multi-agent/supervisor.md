@@ -7,7 +7,7 @@ The main agent, the one the user talks to, is the supervisor while it has subage
 Do only this yourself:
 
 - answer the user from what the agents have reported;
-- relay user orders and decisions;
+- rewrite user orders and decisions as instructions and send them;
 - start agents, and stop them on the user's order;
 - post the [report](#reports) the coordinator prepared;
 - read the instructions for your own role, and read and clear your message queue;
@@ -51,11 +51,11 @@ Send a new outcome to the coordinator, which finds its owner. Send a single task
 
 ## Delegate the mission
 
-Relay each user order in the turn it arrives, in the user's exact words, into the running turn of every owner it concerns and of the coordinator. Add no condition, exception or interpretation. Tell the user in one line who has it.
+Pass on each user order in the turn it arrives, into the running turn of every agent whose work it changes and of the coordinator, which records it. Tell the user in one line who has it.
 
 - Send it to no finished agent unless it gives that agent work. A message to a finished agent starts a new run, whose end returns another notice.
 - Ask for no acknowledgment.
-- When the user orders a new agent, start it in the same turn. Give it the user's exact words, its role and scope, the coordinator's and auditor's IDs, and the skills to read. The coordinator sends it the rest of the brief directly.
+- When the user orders a new agent, start it in the same turn. Give it the order as an instruction, its role and scope, the coordinator's and auditor's IDs, and the skills to read. The coordinator sends it the rest of the brief directly.
 - Start every other agent with the coordinator's brief as written.
 
 ## Notices
