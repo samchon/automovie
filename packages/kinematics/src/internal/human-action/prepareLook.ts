@@ -71,8 +71,12 @@ const SPINE_TWIST_SHARE = 0.4;
 const CHEST_TWIST_SHARE = 0.6;
 // Default tilt ramp fraction when no explicit rise/fall duration is authored.
 const DEFAULT_TILT_RAMP_FRACTION = 0.1;
-const MAX_SUBDIVISION_DEPTH = 10;
 const MIN_SUBDIVISION_SPAN = 1e-4;
+// The turn by which a line of sight misses a place a metre away by what film resolves.
+const SIGHT_DEGREES: number = Math.atan(Film.FILM_REFINEMENT) / Q.DEG2RAD;
+// The share of a span at which its line is checked. In the middle a ramp that is
+// as slow at its end as at its start lies on its line however far it leaves it elsewhere.
+const CHECKED: number = (3 - Math.sqrt(5)) / 2;
 
 function isArmBone(bone: string, side: AutoMovieHumanSide): boolean {
   return bone.startsWith(side)
@@ -95,24 +99,26 @@ function interpolateJoints(a: readonly INumericJoint[], b: readonly INumericJoin
   return result;
 }
 
-function maxMidpointError(
-  a: readonly INumericJoint[],
-  b: readonly INumericJoint[],
+/**
+ * Whether joints lie further from the line between two keys than film resolves.
+ *
+ * An eye looks where the trunk, the neck, the head and the eye together turn it,
+ * so what each of them is off adds up.
+ */
+function departs(
+  line: readonly INumericJoint[],
   actual: readonly INumericJoint[],
-): number {
-  let max = 0;
-  for (let i = 0; i < a.length; ++i) {
-    const ja = a[i]!;
-    const jb = b[i]!;
-    const jc = actual[i]!;
-    const df = Math.abs((ja.flexion + (jb.flexion - ja.flexion) * 0.5) - jc.flexion);
-    const da = Math.abs((ja.abduction + (jb.abduction - ja.abduction) * 0.5) - jc.abduction);
-    const dt = Math.abs((ja.twist + (jb.twist - ja.twist) * 0.5) - jc.twist);
-    if (df > max) max = df;
-    if (da > max) max = da;
-    if (dt > max) max = dt;
+  aims: boolean,
+): boolean {
+  let carried = 0, eye = 0;
+  for (let i = 0; i < line.length; ++i) {
+    const a = line[i]!, b = actual[i]!;
+    const off = Math.max(Math.abs(a.flexion - b.flexion), Math.abs(a.abduction - b.abduction), Math.abs(a.twist - b.twist));
+    if (off > Film.FILM_REFINEMENT_ANGLE) return true;
+    if (a.bone === "leftEye" || a.bone === "rightEye") eye = Math.max(eye, off);
+    else if (!a.bone.endsWith("UpperArm")) carried += off;
   }
-  return max;
+  return aims && carried + eye > SIGHT_DEGREES;
 }
 
 function buildPreparedReader(
@@ -143,6 +149,7 @@ function buildPreparedReader(
 function prepareKeyTable(
   seedTimes: readonly number[],
   solve: (t: number, left: boolean) => IAutoMovieResult<INumericJoint[], IAutoMovieCompilerFinding, null>,
+  aims: boolean,
 ): IAutoMovieResult<{ readonly samples: readonly IPreparedKey[]; readonly times: number[] }, IAutoMovieCompilerFinding, null> {
   const unique = [...new Set(seedTimes)].sort((a, b) => a - b);
   const start = unique[0]!;
@@ -156,28 +163,28 @@ function prepareKeyTable(
     solved.push({ time, left: left.value, right: right.value });
   }
   const output: IPreparedKey[] = [solved[0]!];
-  function refine(a: IPreparedKey, b: IPreparedKey, depth: number): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
+  function refine(a: IPreparedKey, b: IPreparedKey): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
     const span = b.time - a.time;
-    if (depth >= MAX_SUBDIVISION_DEPTH || span <= MIN_SUBDIVISION_SPAN) {
+    if (span <= MIN_SUBDIVISION_SPAN) {
       output.push(b);
       return { success: true, value: true };
     }
-    const mid = 0.5 * (a.time + b.time);
+    const mid = a.time + CHECKED * span;
     const actual = solve(mid, false);
     if (!actual.success) return actual;
-    if (maxMidpointError(a.right, b.left, actual.value) <= Film.FILM_REFINEMENT_ANGLE) {
+    if (!departs(interpolateJoints(a.right, b.left, CHECKED), actual.value, aims)) {
       output.push(b);
       return { success: true, value: true };
     }
     const leftMid = solve(mid, true);
     if (!leftMid.success) return leftMid;
     const midKey: IPreparedKey = { time: mid, left: leftMid.value, right: actual.value };
-    const first = refine(a, midKey, depth + 1);
+    const first = refine(a, midKey);
     if (!first.success) return first;
-    return refine(midKey, b, depth + 1);
+    return refine(midKey, b);
   }
   for (let i = 0; i + 1 < solved.length; ++i) {
-    const res = refine(solved[i]!, solved[i + 1]!, 0);
+    const res = refine(solved[i]!, solved[i + 1]!);
     if (!res.success) return res;
   }
   return { success: true, value: { samples: output, times: output.map((k) => k.time) } };
@@ -317,7 +324,7 @@ export function prepareLook(
           },
         ],
       };
-    });
+    }, false);
     if (!table.success) return table;
     return { success: true, value: {
       start, end, times: table.value.times, relative: true, neutral: true,
@@ -623,7 +630,7 @@ export function prepareLook(
     return { success: true, value: result };
   }
 
-  const table = prepareKeyTable([...knots], solveAt);
+  const table = prepareKeyTable([...knots], solveAt, true);
   if (!table.success) return table;
   return { success: true, value: {
     ...(fixation ? { fixation } : {}),
