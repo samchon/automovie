@@ -58,10 +58,14 @@ export function prepareHumanSkinTargetShape(
     inReach: Uint8Array | null;
     /** Local vertex id in `[0, ring1Count)` for 1-ring vertices, `[ring1Count, ring2Count)` for 2-ring corners, `-1` outside. */
     localOf: Int32Array | null;
+    /** Strictly ascending global vertex id for each local ring-1 vertex `[0, ring1Count)`, or `null` when `full`. */
+    ring1Global: Int32Array | null;
     ring1Count: number;
     ring2Count: number;
     /** Triangle vertices as global vertex indices, 3 per kept triangle (or `meshIndices` when `full`). */
     triVerts: ArrayLike<number>;
+    /** Triangle vertices as local indices `[0, ring2Count)`, 3 per kept triangle, or `null` when `full`. */
+    triLocalVerts: Int32Array | null;
     fanStarts: Int32Array;
     fans: Int32Array;
     turned: Uint8Array;
@@ -102,9 +106,11 @@ export function prepareHumanSkinTargetShape(
       full: true,
       inReach: null,
       localOf: null,
+      ring1Global: null,
       ring1Count: vertexCount,
       ring2Count: vertexCount,
       triVerts: meshIndices,
+      triLocalVerts: null,
       fanStarts,
       fans,
       turned: new Uint8Array(vertexCount),
@@ -148,6 +154,11 @@ export function prepareHumanSkinTargetShape(
     for (let v: number = 0; v < vertexCount; ++v)
       if (inRing1[v] === 1) localOf[v] = ring1Count++;
     if (ring1Count * 2 >= vertexCount) return buildFull();
+    const ring1Global: Int32Array = new Int32Array(ring1Count);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const l: number = localOf[v]!;
+      if (l >= 0) ring1Global[l] = v;
+    }
 
     // Pass 2: count 2-ring triangles and fan degrees for ring-1 vertices, and
     // assign compact ids `[ring1Count, ring2Count)` to remaining 2-ring corners.
@@ -180,6 +191,7 @@ export function prepareHumanSkinTargetShape(
     const fans: Int32Array = new Int32Array(fanStarts[ring1Count]!);
     const next: Int32Array = fanStarts.slice(0, ring1Count);
     const triVerts: Int32Array = new Int32Array(3 * scopedTriCount);
+    const triLocalVerts: Int32Array = new Int32Array(3 * scopedTriCount);
     let st: number = 0;
     for (let t: number = 0; t < triangleCount; ++t) {
       const base: number = 3 * t;
@@ -197,6 +209,9 @@ export function prepareHumanSkinTargetShape(
       triVerts[sBase] = v0;
       triVerts[sBase + 1] = v1;
       triVerts[sBase + 2] = v2;
+      triLocalVerts[sBase] = l0;
+      triLocalVerts[sBase + 1] = l1;
+      triLocalVerts[sBase + 2] = l2;
       if (r0) {
         const p: number = next[l0]!;
         next[l0] = p + 1;
@@ -219,9 +234,11 @@ export function prepareHumanSkinTargetShape(
       full: false,
       inReach,
       localOf,
+      ring1Global,
       ring1Count,
       ring2Count,
       triVerts,
+      triLocalVerts,
       fanStarts,
       fans,
       turned: new Uint8Array(ring1Count),
@@ -266,9 +283,11 @@ export function prepareHumanSkinTargetShape(
     const {
       full,
       localOf,
+      ring1Global,
       ring1Count,
       ring2Count,
       triVerts,
+      triLocalVerts,
       fanStarts,
       fans,
       turned,
@@ -287,6 +306,8 @@ export function prepareHumanSkinTargetShape(
     }
 
     let turnedCount: number = 0;
+    let minKey: number = vertexCount;
+    let maxKey: number = -1;
     if (full) {
       for (let i: number = 0; i < moved.length; ++i) {
         const mv: number = moved[i]!;
@@ -297,32 +318,53 @@ export function prepareHumanSkinTargetShape(
           if (turned[u0] === 0) {
             turned[u0] = 1;
             turnedBuffer[turnedCount++] = u0;
+            if (u0 < minKey) minKey = u0;
+            if (u0 > maxKey) maxKey = u0;
           }
           const u1: number = triVerts[tBase + 1]!;
           if (turned[u1] === 0) {
             turned[u1] = 1;
             turnedBuffer[turnedCount++] = u1;
+            if (u1 < minKey) minKey = u1;
+            if (u1 > maxKey) maxKey = u1;
           }
           const u2: number = triVerts[tBase + 2]!;
           if (turned[u2] === 0) {
             turned[u2] = 1;
             turnedBuffer[turnedCount++] = u2;
+            if (u2 < minKey) minKey = u2;
+            if (u2 > maxKey) maxKey = u2;
           }
         }
       }
     } else {
       const lMap: Int32Array = localOf!;
+      const tLoc: Int32Array = triLocalVerts!;
       for (let i: number = 0; i < moved.length; ++i) {
         const lv: number = lMap[moved[i]!]!;
         const fEnd: number = fanStarts[lv + 1]!;
         for (let q: number = fanStarts[lv]!; q < fEnd; ++q) {
           const tBase: number = 3 * fans[q]!;
-          for (let k: number = tBase; k < tBase + 3; ++k) {
-            const u: number = triVerts[k]!;
-            const lu: number = lMap[u]!;
-            if (turned[lu] === 1) continue;
-            turned[lu] = 1;
-            turnedBuffer[turnedCount++] = u;
+          const lu0: number = tLoc[tBase]!;
+          if (turned[lu0] === 0) {
+            turned[lu0] = 1;
+            turnedBuffer[turnedCount++] = lu0;
+            if (lu0 < minKey) minKey = lu0;
+            if (lu0 > maxKey) maxKey = lu0;
+          }
+          const lu1: number = tLoc[tBase + 1]!;
+          if (turned[lu1] === 0) {
+            turned[lu1] = 1;
+            turnedBuffer[turnedCount++] = lu1;
+            if (lu1 < minKey) minKey = lu1;
+            if (lu1 > maxKey) maxKey = lu1;
+          }
+          const lu2: number = tLoc[tBase + 2]!;
+          if (turned[lu2] === 0) {
+            turned[lu2] = 1;
+            turnedBuffer[turnedCount++] = lu2;
+            if (lu2 < minKey) minKey = lu2;
+            if (lu2 > maxKey) maxKey = lu2;
           }
         }
       }
@@ -375,10 +417,9 @@ export function prepareHumanSkinTargetShape(
           }
         }
       } else {
-        const lMap: Int32Array = localOf!;
+        const tLoc: Int32Array = triLocalVerts!;
         for (let i: number = 0; i < turnedCount; ++i) {
-          const u: number = turnedBuffer[i]!;
-          const lu: number = lMap[u]!;
+          const lu: number = turnedBuffer[i]!;
           const fEnd: number = fanStarts[lu + 1]!;
           for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
             const t: number = fans[q]!;
@@ -403,22 +444,22 @@ export function prepareHumanSkinTargetShape(
             const nx: number = aby * acz - abz * acy;
             const ny: number = abz * acx - abx * acz;
             const nz: number = abx * acy - aby * acx;
-            const l0: number = lMap[v0]!;
-            if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+            const l0: number = tLoc[tBase]!;
+            if (l0 < ring1Count && turned[l0] === 1) {
               const ao: number = 3 * l0;
               accumulated[ao] = accumulated[ao]! + nx;
               accumulated[ao + 1] = accumulated[ao + 1]! + ny;
               accumulated[ao + 2] = accumulated[ao + 2]! + nz;
             }
-            const l1: number = lMap[v1]!;
-            if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+            const l1: number = tLoc[tBase + 1]!;
+            if (l1 < ring1Count && turned[l1] === 1) {
               const ao: number = 3 * l1;
               accumulated[ao] = accumulated[ao]! + nx;
               accumulated[ao + 1] = accumulated[ao + 1]! + ny;
               accumulated[ao + 2] = accumulated[ao + 2]! + nz;
             }
-            const l2: number = lMap[v2]!;
-            if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+            const l2: number = tLoc[tBase + 2]!;
+            if (l2 < ring1Count && turned[l2] === 1) {
               const ao: number = 3 * l2;
               accumulated[ao] = accumulated[ao]! + nx;
               accumulated[ao + 1] = accumulated[ao + 1]! + ny;
@@ -525,10 +566,10 @@ export function prepareHumanSkinTargetShape(
     } else {
       const pBuf: Float64Array = posed!;
       const pStamps: Int32Array = posedStamps!;
-      const lMap: Int32Array = localOf!;
+      const tLoc: Int32Array = triLocalVerts!;
+      const poseAt = pose.at;
       for (let i: number = 0; i < turnedCount; ++i) {
-        const u: number = turnedBuffer[i]!;
-        const lu: number = lMap[u]!;
+        const lu: number = turnedBuffer[i]!;
         const fEnd: number = fanStarts[lu + 1]!;
         for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
           const t: number = fans[q]!;
@@ -538,16 +579,16 @@ export function prepareHumanSkinTargetShape(
           const v0: number = triVerts[tBase]!;
           const v1: number = triVerts[tBase + 1]!;
           const v2: number = triVerts[tBase + 2]!;
-          const l0: number = lMap[v0]!;
-          const l1: number = lMap[v1]!;
-          const l2: number = lMap[v2]!;
+          const l0: number = tLoc[tBase]!;
+          const l1: number = tLoc[tBase + 1]!;
+          const l2: number = tLoc[tBase + 2]!;
           const lo0: number = 3 * l0;
           let ax: number;
           let ay: number;
           let az: number;
           if (pStamps[l0] !== stamp) {
             pStamps[l0] = stamp;
-            pose.at(v0, a);
+            poseAt(v0, a);
             ax = a[0]!;
             ay = a[1]!;
             az = a[2]!;
@@ -565,7 +606,7 @@ export function prepareHumanSkinTargetShape(
           let bz: number;
           if (pStamps[l1] !== stamp) {
             pStamps[l1] = stamp;
-            pose.at(v1, b);
+            poseAt(v1, b);
             bx = b[0]!;
             by = b[1]!;
             bz = b[2]!;
@@ -583,7 +624,7 @@ export function prepareHumanSkinTargetShape(
           let cz: number;
           if (pStamps[l2] !== stamp) {
             pStamps[l2] = stamp;
-            pose.at(v2, c);
+            poseAt(v2, c);
             cx = c[0]!;
             cy = c[1]!;
             cz = c[2]!;
@@ -604,17 +645,17 @@ export function prepareHumanSkinTargetShape(
           const nx: number = aby * acz - abz * acy;
           const ny: number = abz * acx - abx * acz;
           const nz: number = abx * acy - aby * acx;
-          if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+          if (l0 < ring1Count && turned[l0] === 1) {
             accumulated[lo0] = accumulated[lo0]! + nx;
             accumulated[lo0 + 1] = accumulated[lo0 + 1]! + ny;
             accumulated[lo0 + 2] = accumulated[lo0 + 2]! + nz;
           }
-          if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+          if (l1 < ring1Count && turned[l1] === 1) {
             accumulated[lo1] = accumulated[lo1]! + nx;
             accumulated[lo1 + 1] = accumulated[lo1 + 1]! + ny;
             accumulated[lo1 + 2] = accumulated[lo1 + 2]! + nz;
           }
-          if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+          if (l2 < ring1Count && turned[l2] === 1) {
             accumulated[lo2] = accumulated[lo2]! + nx;
             accumulated[lo2 + 1] = accumulated[lo2 + 1]! + ny;
             accumulated[lo2 + 2] = accumulated[lo2 + 2]! + nz;
@@ -623,7 +664,15 @@ export function prepareHumanSkinTargetShape(
       }
     }
 
-    if (turnedCount > 1) turnedBuffer.subarray(0, turnedCount).sort();
+    if (turnedCount > 1) {
+      if (maxKey - minKey + 1 <= turnedCount * 4) {
+        let out: number = 0;
+        for (let k: number = minKey; k <= maxKey; ++k)
+          if (turned[k] === 1) turnedBuffer[out++] = k;
+      } else {
+        turnedBuffer.subarray(0, turnedCount).sort();
+      }
+    }
     const indices: number[] = new Array<number>(turnedCount);
     const positions: number[] = new Array<number>(3 * turnedCount);
     const normals: number[] = new Array<number>(3 * turnedCount);
@@ -655,11 +704,45 @@ export function prepareHumanSkinTargetShape(
           normals[rOff + 2] = 0;
         }
       }
-    } else {
+    } else if (pose === undefined) {
+      const rGlobal: Int32Array = ring1Global!;
       for (let r: number = 0; r < turnedCount; ++r) {
-        const v: number = turnedBuffer[r]!;
+        const lv: number = turnedBuffer[r]!;
+        const v: number = rGlobal[lv]!;
         indices[r] = v;
-        const lv: number = full ? v : localOf![v]!;
+        const ao: number = 3 * lv;
+        const x: number = accumulated[ao]!;
+        const y: number = accumulated[ao + 1]!;
+        const z: number = accumulated[ao + 2]!;
+        accumulated[ao] = 0;
+        accumulated[ao + 1] = 0;
+        accumulated[ao + 2] = 0;
+        turned[lv] = 0;
+        const length: number = Math.hypot(x, y, z);
+        const rOff: number = 3 * r;
+        const vOff: number = 3 * v;
+        positions[rOff] = shift[vOff]!;
+        positions[rOff + 1] = shift[vOff + 1]!;
+        positions[rOff + 2] = shift[vOff + 2]!;
+        if (length > 1e-12) {
+          const inv: number = 1 / length;
+          normals[rOff] = x * inv - meshNormals[vOff]!;
+          normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+          normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+        } else {
+          normals[rOff] = 0;
+          normals[rOff + 1] = 0;
+          normals[rOff + 2] = 0;
+        }
+      }
+    } else {
+      const rGlobal: Int32Array | null = ring1Global;
+      const poseBack = pose.back;
+      for (let r: number = 0; r < turnedCount; ++r) {
+        const key: number = turnedBuffer[r]!;
+        const lv: number = key;
+        const v: number = full ? key : rGlobal![key]!;
+        indices[r] = v;
         const ao: number = 3 * lv;
         const sx: number = accumulated[ao]!;
         const sy: number = accumulated[ao + 1]!;
@@ -668,18 +751,13 @@ export function prepareHumanSkinTargetShape(
         accumulated[ao + 1] = 0;
         accumulated[ao + 2] = 0;
         turned[lv] = 0;
-        let x: number = sx;
-        let y: number = sy;
-        let z: number = sz;
-        if (pose !== undefined) {
-          sum[0] = sx;
-          sum[1] = sy;
-          sum[2] = sz;
-          pose.back(v, sum, a);
-          x = a[0]!;
-          y = a[1]!;
-          z = a[2]!;
-        }
+        sum[0] = sx;
+        sum[1] = sy;
+        sum[2] = sz;
+        poseBack(v, sum, a);
+        const x: number = a[0]!;
+        const y: number = a[1]!;
+        const z: number = a[2]!;
         const length: number = Math.hypot(x, y, z);
         const rOff: number = 3 * r;
         const vOff: number = 3 * v;

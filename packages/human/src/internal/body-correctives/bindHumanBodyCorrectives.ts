@@ -134,6 +134,7 @@ export function bindHumanBodyCorrectives(
   const preDistances = precomputed?.distances;
   const preLen: number = preTriangles?.length ?? 0;
   const surface = registration.surface;
+  const queryReached = surface.prepareReachedQuery?.(triReached);
   const templatePositions = registration.positions;
   for (let v: number = 0; 3 * v < positions.length; ++v) {
     const cachedTri: number = v < preLen ? preTriangles![v]! : -1;
@@ -146,6 +147,15 @@ export function bindHumanBodyCorrectives(
       nearest.point[0] = prePoints![o]!;
       nearest.point[1] = prePoints![o + 1]!;
       nearest.point[2] = prePoints![o + 2]!;
+    } else if (queryReached !== undefined) {
+      const o: number = 3 * v;
+      distance = queryReached(
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
+        nearest,
+      );
+      if (distance === Infinity) continue;
     } else {
       const o: number = 3 * v;
       distance = surface.queryWithin(

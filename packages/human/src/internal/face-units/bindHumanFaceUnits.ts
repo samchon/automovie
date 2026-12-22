@@ -402,9 +402,11 @@ export function bindHumanFaceUnits(
     }
   }
   const nodeTotal: number = Math.max(0, 2 * leafTotal - 1);
-  const nodeRight: Int32Array = new Int32Array(nodeTotal);
-  const nodeStart: Int32Array = new Int32Array(nodeTotal);
-  const nodeCount: Int32Array = new Int32Array(nodeTotal);
+  // Merge internal `nodeRight` and leaf `nodeStart` into one Int32Array and
+  // pack `nodeCount` (<= leafLimit = 32) into Uint8Array, cutting BVH metadata
+  // by 44% with zero sample array copies.
+  const nodeChildOrStart: Int32Array = new Int32Array(nodeTotal);
+  const nodeCount: Uint8Array = new Uint8Array(nodeTotal);
   const nodeBounds: Float32Array = new Float32Array(6 * nodeTotal);
   const nodeMasks: Uint16Array = new Uint16Array(nodeTotal);
   const nodeMovers: Uint16Array = new Uint16Array(nodeTotal);
@@ -416,7 +418,7 @@ export function bindHumanFaceUnits(
     const id: number = next++;
     if (end - start === 1) {
       const lId: number = order[start]!;
-      nodeStart[id] = leafStart[lId]!;
+      nodeChildOrStart[id] = leafStart[lId]!;
       nodeCount[id] = leafCount[lId]!;
       nodeMasks[id] = leafMasks[lId]!;
       nodeMovers[id] = leafMovers[lId]!;
@@ -463,7 +465,7 @@ export function bindHumanFaceUnits(
     if (split === start || split === end) split = (start + end) >> 1;
     const left: number = build(start, split, depth + 1);
     const right: number = build(split, end, depth + 1);
-    nodeRight[id] = right;
+    nodeChildOrStart[id] = right;
     nodeMasks[id] = nodeMasks[left]! | nodeMasks[right]!;
     nodeMovers[id] = nodeMovers[left]! | nodeMovers[right]!;
     const nOff: number = 6 * id;
@@ -566,7 +568,7 @@ export function bindHumanFaceUnits(
       if ((nodeMasks[id]! & accept) === 0) continue;
       const leafLen: number = nodeCount[id]!;
       if (leafLen > 0) {
-        const start: number = nodeStart[id]!;
+        const start: number = nodeChildOrStart[id]!;
         const end: number = start + leafLen;
         for (let q: number = start; q < end; ++q) {
           const pOff: number = 3 * q;
@@ -608,7 +610,7 @@ export function bindHumanFaceUnits(
         continue;
       }
       const left: number = id + 1;
-      const right: number = nodeRight[id]!;
+      const right: number = nodeChildOrStart[id]!;
       const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
       const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
       if (top + 2 > stackNode.length) {
@@ -664,11 +666,10 @@ export function bindHumanFaceUnits(
         if ((nodeMovers[id]! & accept) === 0) continue;
         const leafLen: number = nodeCount[id]!;
         if (leafLen > 0) {
-          const start: number = nodeStart[id]!;
+          const start: number = nodeChildOrStart[id]!;
           const end: number = start + leafLen;
           for (let q: number = start; q < end; ++q) {
-            const s: number = q;
-            if (movers[s] === 0) continue;
+            if (movers[q] === 0) continue;
             const pOff: number = 3 * q;
             const dx: number = places[pOff]! - cx;
             const dy: number = places[pOff + 1]! - cy;
@@ -686,7 +687,7 @@ export function bindHumanFaceUnits(
           continue;
         }
         const left: number = id + 1;
-        const right: number = nodeRight[id]!;
+        const right: number = nodeChildOrStart[id]!;
         if (top + 2 > stackNode.length) {
           const nextCap: number = stackNode.length * 2;
           const nn: Int32Array = new Int32Array(nextCap);
@@ -748,7 +749,7 @@ export function bindHumanFaceUnits(
           ++gatherCellsVisited;
           gatherSamplesTested += leafLen;
         }
-        const start: number = nodeStart[id]!;
+        const start: number = nodeChildOrStart[id]!;
         const end: number = start + leafLen;
         for (let q: number = start; q < end; ++q) {
           const pOff: number = 3 * q;
@@ -966,7 +967,7 @@ export function bindHumanFaceUnits(
         continue;
       }
       const left: number = id + 1;
-      const right: number = nodeRight[id]!;
+      const right: number = nodeChildOrStart[id]!;
       const leftOk: boolean = (nodeMasks[left]! & accept) !== 0;
       const rightOk: boolean = (nodeMasks[right]! & accept) !== 0;
       if (!leftOk && !rightOk) continue;
@@ -1343,19 +1344,36 @@ export function bindHumanFaceUnits(
         const mx: number = cx - px;
         const my: number = cy - py;
         const mz: number = cz - pz;
-        for (let k: number = 0; k < 2; ++k) {
-          const variance: number = eigenValues[k]!;
-          // QSHEP3D accepts a fit whose scaled triangular diagonal, here
-          // sqrt(variance) / spread along a principal direction, times the
-          // radius reaches DTOL; a direction short of it stays unresolved.
-          if ((Math.sqrt(variance) * radius) / spread < DTOL) continue;
+        const var0: number = eigenValues[0]!;
+        const var1: number = eigenValues[1]!;
+        const use0: boolean = (Math.sqrt(var0) * radius) / spread >= DTOL;
+        const use1: boolean = (Math.sqrt(var1) * radius) / spread >= DTOL;
+        if (use0 && use1) {
+          const ax0: number = eigenVectors[0]!;
+          const ay0: number = eigenVectors[1]!;
+          const az0: number = eigenVectors[2]!;
+          const m0OverVar: number = (ax0 * mx + ay0 * my + az0 * mz) / var0;
+          const ax1: number = eigenVectors[3]!;
+          const ay1: number = eigenVectors[4]!;
+          const az1: number = eigenVectors[5]!;
+          const m1OverVar: number = (ax1 * mx + ay1 * my + az1 * mz) / var1;
+          for (let q: number = 0; q < NEIGHBOURS; ++q) {
+            const dx: number = nearDx[q]!;
+            const dy: number = nearDy[q]!;
+            const dz: number = nearDz[q]!;
+            const rw: number = renka[q]!;
+            const s0: number =
+              share[q]! - rw * m0OverVar * (ax0 * dx + ay0 * dy + az0 * dz);
+            share[q] = s0 - rw * m1OverVar * (ax1 * dx + ay1 * dy + az1 * dz);
+          }
+        } else if (use0 || use1) {
+          const k: number = use0 ? 0 : 1;
+          const variance: number = use0 ? var0 : var1;
           const eOff: number = 3 * k;
           const ax: number = eigenVectors[eOff]!;
           const ay: number = eigenVectors[eOff + 1]!;
           const az: number = eigenVectors[eOff + 2]!;
-          // The Shepard stencil's first moment about the foot along `axis`.
-          const moment: number = ax * mx + ay * my + az * mz;
-          const momentOverVar: number = moment / variance;
+          const momentOverVar: number = (ax * mx + ay * my + az * mz) / variance;
           for (let q: number = 0; q < NEIGHBOURS; ++q) {
             const along: number =
               ax * nearDx[q]! + ay * nearDy[q]! + az * nearDz[q]!;

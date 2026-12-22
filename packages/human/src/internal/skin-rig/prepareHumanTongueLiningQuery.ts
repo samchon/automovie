@@ -102,6 +102,7 @@ function instantiateOpenSheetQuery(
   let stackBound: Float64Array = new Float64Array(128);
   let recentTri: number = -1;
   let safeFiniteRoot: boolean = false;
+  let refitVersion: number = 0;
 
   function ensureStack(need: number): void {
     if (need <= stackNode.length) return;
@@ -125,6 +126,7 @@ function instantiateOpenSheetQuery(
       edgeNormalRaw.fill(0);
     }
     recentTri = -1;
+    ++refitVersion;
 
     for (let t: number = 0; t < triCount; ++t) {
       const base: number = 3 * t;
@@ -948,7 +950,400 @@ function instantiateOpenSheetQuery(
     return distance;
   }
 
-  return { refit, query, isAdmissible, queryWithin };
+  function pointTriangleDist2(
+    t: number,
+    px: number,
+    py: number,
+    pz: number,
+  ): number {
+    const dOff: number = TRI_STRIDE * t;
+    const ax: number = triData[dOff]!;
+    const ay: number = triData[dOff + 1]!;
+    const az: number = triData[dOff + 2]!;
+    const nx: number = triData[dOff + 15]!;
+    const ny: number = triData[dOff + 16]!;
+    const nz: number = triData[dOff + 17]!;
+    const pax: number = px - ax;
+    const pay: number = py - ay;
+    const paz: number = pz - az;
+    const offset: number = pax * nx + pay * ny + paz * nz;
+    const offset2: number = offset * offset;
+    const qx: number = px - offset * nx;
+    const qy: number = py - offset * ny;
+    const qz: number = pz - offset * nz;
+    const vx: number = qx - ax;
+    const vy: number = qy - ay;
+    const vz: number = qz - az;
+    const abx: number = triData[dOff + 9]!;
+    const aby: number = triData[dOff + 10]!;
+    const abz: number = triData[dOff + 11]!;
+    const acx: number = triData[dOff + 12]!;
+    const acy: number = triData[dOff + 13]!;
+    const acz: number = triData[dOff + 14]!;
+    const dab: number = vx * abx + vy * aby + vz * abz;
+    const dac: number = vx * acx + vy * acy + vz * acz;
+    const aa: number = triData[dOff + 18]!;
+    const bb: number = triData[dOff + 19]!;
+    const abac: number = triData[dOff + 20]!;
+    const det: number = triData[dOff + 21]!;
+    const u: number = (dab * bb - dac * abac) / det;
+    const w: number = (dac * aa - dab * abac) / det;
+    if (u > 0 && w > 0 && u + w < 1) return offset2;
+
+    const r0Raw: number = (pax * abx + pay * aby + paz * abz) / aa;
+    const ratio0: number = r0Raw <= 0 ? 0 : r0Raw >= 1 ? 1 : r0Raw;
+    const d0x: number = px - (ax + ratio0 * abx);
+    const d0y: number = py - (ay + ratio0 * aby);
+    const d0z: number = pz - (az + ratio0 * abz);
+    let nearest: number = d0x * d0x + d0y * d0y + d0z * d0z;
+
+    const bx: number = triData[dOff + 3]!;
+    const by: number = triData[dOff + 4]!;
+    const bz: number = triData[dOff + 5]!;
+    const bcx: number = triData[dOff + 22]!;
+    const bcy: number = triData[dOff + 23]!;
+    const bcz: number = triData[dOff + 24]!;
+    const r1Raw: number =
+      ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
+      triData[dOff + 25]!;
+    const ratio1: number = r1Raw <= 0 ? 0 : r1Raw >= 1 ? 1 : r1Raw;
+    const d1x: number = px - (bx + ratio1 * bcx);
+    const d1y: number = py - (by + ratio1 * bcy);
+    const d1z: number = pz - (bz + ratio1 * bcz);
+    const d1: number = d1x * d1x + d1y * d1y + d1z * d1z;
+    if (d1 < nearest) nearest = d1;
+
+    const cx: number = triData[dOff + 6]!;
+    const cy: number = triData[dOff + 7]!;
+    const cz: number = triData[dOff + 8]!;
+    const cax: number = -acx;
+    const cay: number = -acy;
+    const caz: number = -acz;
+    const r2Raw: number =
+      ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) / bb;
+    const ratio2: number = r2Raw <= 0 ? 0 : r2Raw >= 1 ? 1 : r2Raw;
+    const d2x: number = px - (cx + ratio2 * cax);
+    const d2y: number = py - (cy + ratio2 * cay);
+    const d2z: number = pz - (cz + ratio2 * caz);
+    const d2: number = d2x * d2x + d2y * d2y + d2z * d2z;
+    return d2 < nearest ? d2 : nearest;
+  }
+
+  function prepareReachedQuery(
+    triReached: Uint8Array,
+  ): (
+    px: number,
+    py: number,
+    pz: number,
+    outNearest: IHumanTongueLiningQuery.INearest,
+  ) => number {
+    const nodeHasReached: Uint8Array = new Uint8Array(totalNodes);
+    const reachedNodeBoundsF32: Float32Array = new Float32Array(6 * totalNodes);
+    let builtVersion: number = -1;
+    let lastUnreachedTri: number = -1;
+
+    function rebuildReachedBounds(): void {
+      builtVersion = refitVersion;
+      lastUnreachedTri = -1;
+      for (let id: number = totalNodes - 1; id >= 0; --id) {
+        const bo: number = 6 * id;
+        const c: number = nodeCount[id]!;
+        if (c > 0) {
+          const s: number = nodeStart[id]!;
+          let any: number = 0;
+          let minX: number = Infinity;
+          let minY: number = Infinity;
+          let minZ: number = Infinity;
+          let maxX: number = -Infinity;
+          let maxY: number = -Infinity;
+          let maxZ: number = -Infinity;
+          for (let k: number = s; k < s + c; ++k) {
+            if (triReached[order[k]!] === 0) continue;
+            any = 1;
+            const lo: number = 6 * k;
+            const x0: number = leafTriBoundsF32[lo]!;
+            const y0: number = leafTriBoundsF32[lo + 1]!;
+            const z0: number = leafTriBoundsF32[lo + 2]!;
+            const x1: number = leafTriBoundsF32[lo + 3]!;
+            const y1: number = leafTriBoundsF32[lo + 4]!;
+            const z1: number = leafTriBoundsF32[lo + 5]!;
+            if (x0 < minX) minX = x0;
+            if (y0 < minY) minY = y0;
+            if (z0 < minZ) minZ = z0;
+            if (x1 > maxX) maxX = x1;
+            if (y1 > maxY) maxY = y1;
+            if (z1 > maxZ) maxZ = z1;
+          }
+          nodeHasReached[id] = any;
+          if (any === 1) {
+            reachedNodeBoundsF32[bo] = minX;
+            reachedNodeBoundsF32[bo + 1] = minY;
+            reachedNodeBoundsF32[bo + 2] = minZ;
+            reachedNodeBoundsF32[bo + 3] = maxX;
+            reachedNodeBoundsF32[bo + 4] = maxY;
+            reachedNodeBoundsF32[bo + 5] = maxZ;
+          }
+        } else {
+          const left: number = id + 1;
+          const right: number = nodeRight[id]!;
+          const lh: number = nodeHasReached[left]!;
+          const rh: number = nodeHasReached[right]!;
+          if (lh === 1 && rh === 1) {
+            nodeHasReached[id] = 1;
+            const lb: number = 6 * left;
+            const rb: number = 6 * right;
+            const l0: number = reachedNodeBoundsF32[lb]!;
+            const r0: number = reachedNodeBoundsF32[rb]!;
+            reachedNodeBoundsF32[bo] = l0 < r0 ? l0 : r0;
+            const l1: number = reachedNodeBoundsF32[lb + 1]!;
+            const r1: number = reachedNodeBoundsF32[rb + 1]!;
+            reachedNodeBoundsF32[bo + 1] = l1 < r1 ? l1 : r1;
+            const l2: number = reachedNodeBoundsF32[lb + 2]!;
+            const r2: number = reachedNodeBoundsF32[rb + 2]!;
+            reachedNodeBoundsF32[bo + 2] = l2 < r2 ? l2 : r2;
+            const l3: number = reachedNodeBoundsF32[lb + 3]!;
+            const r3: number = reachedNodeBoundsF32[rb + 3]!;
+            reachedNodeBoundsF32[bo + 3] = l3 > r3 ? l3 : r3;
+            const l4: number = reachedNodeBoundsF32[lb + 4]!;
+            const r4: number = reachedNodeBoundsF32[rb + 4]!;
+            reachedNodeBoundsF32[bo + 4] = l4 > r4 ? l4 : r4;
+            const l5: number = reachedNodeBoundsF32[lb + 5]!;
+            const r5: number = reachedNodeBoundsF32[rb + 5]!;
+            reachedNodeBoundsF32[bo + 5] = l5 > r5 ? l5 : r5;
+          } else if (lh === 1) {
+            nodeHasReached[id] = 1;
+            const lb: number = 6 * left;
+            reachedNodeBoundsF32[bo] = reachedNodeBoundsF32[lb]!;
+            reachedNodeBoundsF32[bo + 1] = reachedNodeBoundsF32[lb + 1]!;
+            reachedNodeBoundsF32[bo + 2] = reachedNodeBoundsF32[lb + 2]!;
+            reachedNodeBoundsF32[bo + 3] = reachedNodeBoundsF32[lb + 3]!;
+            reachedNodeBoundsF32[bo + 4] = reachedNodeBoundsF32[lb + 4]!;
+            reachedNodeBoundsF32[bo + 5] = reachedNodeBoundsF32[lb + 5]!;
+          } else if (rh === 1) {
+            nodeHasReached[id] = 1;
+            const rb: number = 6 * right;
+            reachedNodeBoundsF32[bo] = reachedNodeBoundsF32[rb]!;
+            reachedNodeBoundsF32[bo + 1] = reachedNodeBoundsF32[rb + 1]!;
+            reachedNodeBoundsF32[bo + 2] = reachedNodeBoundsF32[rb + 2]!;
+            reachedNodeBoundsF32[bo + 3] = reachedNodeBoundsF32[rb + 3]!;
+            reachedNodeBoundsF32[bo + 4] = reachedNodeBoundsF32[rb + 4]!;
+            reachedNodeBoundsF32[bo + 5] = reachedNodeBoundsF32[rb + 5]!;
+          } else {
+            nodeHasReached[id] = 0;
+          }
+        }
+      }
+    }
+
+    rebuildReachedBounds();
+
+    return (
+      px: number,
+      py: number,
+      pz: number,
+      outNearest: IHumanTongueLiningQuery.INearest,
+    ): number => {
+      if (builtVersion !== refitVersion) rebuildReachedBounds();
+      if (
+        safeFiniteRoot &&
+        px > -1e140 &&
+        px < 1e140 &&
+        py > -1e140 &&
+        py < 1e140 &&
+        pz > -1e140 &&
+        pz < 1e140
+      ) {
+        if (totalNodes === 0 || nodeHasReached[0] === 0) return Infinity;
+        if (lastUnreachedTri >= 0) {
+          const d2Witness: number = pointTriangleDist2(
+            lastUnreachedTri,
+            px,
+            py,
+            pz,
+          );
+          const limit2: number = d2Witness * (1 + 1e-12) + 1e-24;
+          const rlx: number = reachedNodeBoundsF32[0]!;
+          const rhx: number = reachedNodeBoundsF32[3]!;
+          const rdx: number = px < rlx ? rlx - px : px > rhx ? px - rhx : 0;
+          let rootD2: number = rdx * rdx;
+          if (rootD2 > limit2) return Infinity;
+          const rly: number = reachedNodeBoundsF32[1]!;
+          const rhy: number = reachedNodeBoundsF32[4]!;
+          const rdy: number = py < rly ? rly - py : py > rhy ? py - rhy : 0;
+          rootD2 += rdy * rdy;
+          if (rootD2 > limit2) return Infinity;
+          const rlz: number = reachedNodeBoundsF32[2]!;
+          const rhz: number = reachedNodeBoundsF32[5]!;
+          const rdz: number = pz < rlz ? rlz - pz : pz > rhz ? pz - rhz : 0;
+          rootD2 += rdz * rdz;
+          if (rootD2 > limit2) return Infinity;
+
+          // Reached-only BVH existence check: if no reached triangle lies within
+          // `limit2` of `(px, py, pz)`, no reached triangle can beat or tie
+          // `lastUnreachedTri`, so the true global nearest triangle is unreached.
+          let reachedClose: boolean = false;
+          let top: number = 1;
+          stackNode[0] = 0;
+          stackBound[0] = rootD2;
+          while (top > 0) {
+            --top;
+            if (stackBound[top]! > limit2) continue;
+            const id: number = stackNode[top]!;
+            const c: number = nodeCount[id]!;
+            if (c > 0) {
+              const start: number = nodeStart[id]!;
+              const end: number = start + c;
+              for (
+                let k: number = start, bo: number = 6 * start;
+                k < end;
+                ++k, bo += 6
+              ) {
+                const t: number = order[k]!;
+                if (triReached[t] === 0) continue;
+                const lx: number = leafTriBoundsF32[bo]!;
+                const hx: number = leafTriBoundsF32[bo + 3]!;
+                const dx: number = px < lx ? lx - px : px > hx ? px - hx : 0;
+                let d2: number = dx * dx;
+                if (d2 > limit2) continue;
+                const ly: number = leafTriBoundsF32[bo + 1]!;
+                const hy: number = leafTriBoundsF32[bo + 4]!;
+                const dy: number = py < ly ? ly - py : py > hy ? py - hy : 0;
+                d2 += dy * dy;
+                if (d2 > limit2) continue;
+                const lz: number = leafTriBoundsF32[bo + 2]!;
+                const hz: number = leafTriBoundsF32[bo + 5]!;
+                const dz: number = pz < lz ? lz - pz : pz > hz ? pz - hz : 0;
+                if (
+                  d2 + dz * dz <= limit2 &&
+                  pointTriangleDist2(t, px, py, pz) <= limit2
+                ) {
+                  reachedClose = true;
+                  break;
+                }
+              }
+              if (reachedClose) break;
+              continue;
+            }
+            const left: number = id + 1;
+            const right: number = nodeRight[id]!;
+            const hasLeft: boolean = nodeHasReached[left] === 1;
+            const hasRight: boolean = nodeHasReached[right] === 1;
+            if (top + 2 > stackNode.length) ensureStack(top + 2);
+            if (hasLeft && hasRight) {
+              const lb: number = 6 * left;
+              const llx: number = reachedNodeBoundsF32[lb]!;
+              const lhx: number = reachedNodeBoundsF32[lb + 3]!;
+              const ldx: number =
+                px < llx ? llx - px : px > lhx ? px - lhx : 0;
+              let dl: number = ldx * ldx;
+              if (dl <= limit2) {
+                const lly: number = reachedNodeBoundsF32[lb + 1]!;
+                const lhy: number = reachedNodeBoundsF32[lb + 4]!;
+                const ldy: number =
+                  py < lly ? lly - py : py > lhy ? py - lhy : 0;
+                dl += ldy * ldy;
+                if (dl <= limit2) {
+                  const llz: number = reachedNodeBoundsF32[lb + 2]!;
+                  const lhz: number = reachedNodeBoundsF32[lb + 5]!;
+                  const ldz: number =
+                    pz < llz ? llz - pz : pz > lhz ? pz - lhz : 0;
+                  dl += ldz * ldz;
+                }
+              }
+              const rb: number = 6 * right;
+              const rlx2: number = reachedNodeBoundsF32[rb]!;
+              const rhx2: number = reachedNodeBoundsF32[rb + 3]!;
+              const rdx2: number =
+                px < rlx2 ? rlx2 - px : px > rhx2 ? px - rhx2 : 0;
+              let dr: number = rdx2 * rdx2;
+              if (dr <= limit2) {
+                const rly2: number = reachedNodeBoundsF32[rb + 1]!;
+                const rhy2: number = reachedNodeBoundsF32[rb + 4]!;
+                const rdy2: number =
+                  py < rly2 ? rly2 - py : py > rhy2 ? py - rhy2 : 0;
+                dr += rdy2 * rdy2;
+                if (dr <= limit2) {
+                  const rlz2: number = reachedNodeBoundsF32[rb + 2]!;
+                  const rhz2: number = reachedNodeBoundsF32[rb + 5]!;
+                  const rdz2: number =
+                    pz < rlz2 ? rlz2 - pz : pz > rhz2 ? pz - rhz2 : 0;
+                  dr += rdz2 * rdz2;
+                }
+              }
+              if (dl <= dr) {
+                if (dr <= limit2) {
+                  stackNode[top] = right;
+                  stackBound[top] = dr;
+                  ++top;
+                }
+                if (dl <= limit2) {
+                  stackNode[top] = left;
+                  stackBound[top] = dl;
+                  ++top;
+                }
+              } else {
+                if (dl <= limit2) {
+                  stackNode[top] = left;
+                  stackBound[top] = dl;
+                  ++top;
+                }
+                if (dr <= limit2) {
+                  stackNode[top] = right;
+                  stackBound[top] = dr;
+                  ++top;
+                }
+              }
+            } else if (hasLeft || hasRight) {
+              const child: number = hasLeft ? left : right;
+              const cb: number = 6 * child;
+              const clx: number = reachedNodeBoundsF32[cb]!;
+              const chx: number = reachedNodeBoundsF32[cb + 3]!;
+              const cdx: number =
+                px < clx ? clx - px : px > chx ? px - chx : 0;
+              let dc: number = cdx * cdx;
+              if (dc <= limit2) {
+                const cly: number = reachedNodeBoundsF32[cb + 1]!;
+                const chy: number = reachedNodeBoundsF32[cb + 4]!;
+                const cdy: number =
+                  py < cly ? cly - py : py > chy ? py - chy : 0;
+                dc += cdy * cdy;
+                if (dc <= limit2) {
+                  const clz: number = reachedNodeBoundsF32[cb + 2]!;
+                  const chz: number = reachedNodeBoundsF32[cb + 5]!;
+                  const cdz: number =
+                    pz < clz ? clz - pz : pz > chz ? pz - chz : 0;
+                  dc += cdz * cdz;
+                  if (dc <= limit2) {
+                    stackNode[top] = child;
+                    stackBound[top] = dc;
+                    ++top;
+                  }
+                }
+              }
+            }
+          }
+          if (!reachedClose) return Infinity;
+        }
+      }
+      const dist: number = queryWithin(
+        px,
+        py,
+        pz,
+        Infinity,
+        undefined,
+        outNearest,
+      );
+      if (dist === Infinity) return Infinity;
+      if (triReached[outNearest.triangle] === 0) {
+        lastUnreachedTri = outNearest.triangle;
+        return Infinity;
+      }
+      lastUnreachedTri = -1;
+      return dist;
+    };
+  }
+
+  return { refit, query, isAdmissible, queryWithin, prepareReachedQuery };
 }
 
 /**
