@@ -103,6 +103,9 @@ import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArch
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
@@ -464,6 +467,19 @@ export function archetypeCaptureCatalog(): Readonly<
               1,
             ),
         ),
+      }),
+    "open-hulls": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler, {
+        dinghy: AutoMovieArchetypeDinghy.create({
+          location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 469, column: 17 },
+          ...WATERCRAFT_INPUTS.dinghy,
+        }),
+        kayak: AutoMovieArchetypeKayak.create({
+          location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 16 },
+        }),
+        "double-scull": AutoMovieArchetypeDoubleScull.create({
+          location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 476, column: 25 },
+        }),
       }),
     deck: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler, {
