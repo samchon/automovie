@@ -1,0 +1,44 @@
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/**
+ * A place of one hand, stated for the hand that acts and mirrored for the other.
+ *
+ * Directions and distances are on the performer's heading: `x` and `out` point
+ * to the acting hand's own side, `y` up and `z` ahead.
+ */
+export interface IHandPlace {
+  /**
+   * What the distances are measured from: a body region or the origin of a frame,
+   * such as a hat's brim; the chest when absent. A `side` region is the acting
+   * hand's own, such as `cheek` for `cheekLeft`.
+   */
+  readonly from?:
+    | { readonly frame: IAutoMovieMotionFrameTarget }
+    | { readonly region: AutoMovieHumanoidRegion }
+    | { readonly side: "cheek" | "temple" | "ear" | "shoulder" | "chest" | "hip" | "pocketFront" };
+
+  /** Shoulder half-widths out to the acting hand's side; negative across the body. */
+  readonly out?: number;
+
+  /** Metres added to `out`, for a size shown true to scale. */
+  readonly outMetres?: number;
+
+  /** Forearm lengths up; negative below. */
+  readonly up?: number;
+
+  /** Metres added to `up`, for a height shown true to scale. */
+  readonly upMetres?: number;
+
+  /** Forearm lengths ahead. */
+  readonly ahead?: number;
+
+  /** The direction the fingers point, which is kept exactly. */
+  readonly fingers: IAutoMovieVector3;
+
+  /** The direction the palm faces, as near as the fingers allow. */
+  readonly palm: IAutoMovieVector3;
+}
