@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Garments at rest on a neutral skin, which follow that skin in any pose. */
 export interface IAutoMovieGarmentStretchFit {
@@ -43,6 +44,30 @@ export namespace IAutoMovieGarmentStretchFit {
     readonly findings?: readonly string[];
 
     readonly regions: readonly IRegion[];
+
+    /**
+     * How each garment lies on what is beneath it, inner pairs first. Absent when
+     * it was not measured.
+     */
+    readonly contacts?: readonly IContact[];
+  }
+
+  /** How near one garment comes to the skin or to a garment beneath it. */
+  export interface IContact {
+    /** Id of the garment beneath, or `null` for the skin. */
+    readonly inner: string | null;
+
+    /** Id of the garment over it. */
+    readonly outer: string;
+
+    /**
+     * Least distance between the two surfaces, half of each cloth's thickness
+     * taken off, metres. Zero where they touch, negative as deep as they cross.
+     */
+    readonly gap: number;
+
+    /** Where it is, on the garment over it, metres in the posed skin's frame. */
+    readonly at: IAutoMovieVector3;
   }
 
   /** How far one region is covered, in square metres of its skin. */
