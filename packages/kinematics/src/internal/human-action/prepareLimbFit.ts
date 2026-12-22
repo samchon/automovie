@@ -31,6 +31,12 @@ import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 
+/** Degrees a composed rotation can leave on a locked elbow axis by rounding alone. */
+const ROUNDING = 1e-9;
+
+/** Degrees of swivel that clear a joint of the tolerance at the end of its arc. */
+const CLEARANCE = 1;
+
 interface IFit {
   readonly pose: IAutoMoviePose;
   readonly bones: Bones;
@@ -96,8 +102,9 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   const joint = (item: IAutoMovieBone, reader: ReturnType<typeof decoder>) => ({
     bone: item.bone, axes: reader.axes, frame: AutoMovieHumanoidRestFrame[item.bone],
     constraint: reader.constraint, rest: item.rest.rotation });
-  const swivels = Fit.prepareArmSwivelArcs({ upper: joint(first, a), lower: joint(second, b), hand: joint(tip, c),
-    carry: transfer ? sense : null });
+  const chain = { upper: joint(first, a), lower: joint(second, b), hand: joint(tip, c) };
+  const plain = Fit.prepareArmSwivelArcs({ ...chain, carry: null });
+  const swivels = transfer ? Fit.prepareArmSwivelArcs({ ...chain, carry: sense }) : plain;
   return Object.assign(function fit(
     root: Frame, pose0: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
@@ -160,7 +167,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       const prior = joints.get(lower);
       // The elbow bend is already signed about its clinical axis. Preserve
       // the two locked coordinates exactly, even at 90 degrees of flexion.
-      const flexion = solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0
+      const flexion = solution.hingeDegrees !== undefined && Math.abs(prior?.abduction ?? 0) <= ROUNDING
         ? MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees) : undefined;
       function pose(proximal: Rotation, distal: Rotation): void {
         limits = [];
@@ -180,11 +187,12 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       pose(proximal, distal);
       // The pole chooses one point on the circle of the elbow or knee. Where a
       // joint leaves its range there, take the nearest swivel that keeps every
-      // joint within its range, and the one of the least excess where none does.
+      // joint within its range. Where none does, the refusal measures the bend
+      // that the goal asked for.
       const ray = V.normalize(solution.end);
       key = { parent, upper: proximal, lower: distal, axis: ray, hand: target ?? null };
       if (limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-        const nearest = nearestSwivel(swivels(key));
+        const nearest = nearestSwivel((flexion === undefined ? plain : swivels)(key));
         if (nearest !== 0) {
           const turn = Q.prepareAxisAngle(ray)(nearest);
           pose(Q.multiply(turn, proximal), Q.multiply(turn, distal));
@@ -255,14 +263,14 @@ function sameTurn(a: Rotation, b: Rotation): boolean {
     (a.w === -b.w && a.x === -b.x && a.y === -b.y && a.z === -b.z);
 }
 
-/** The least swivel that keeps every joint in range, or the one of the least excess where none does. */
+/** The least swivel that keeps every joint in range, or none where no swivel does. */
 function nearestSwivel(arcs: Fit.ArmSwivelArcs): number {
-  if (arcs.type === "empty") return MathOps.shortestDegrees(arcs.witness.swivel);
   const common = Fit.intersectArmSwivelArcs([arcs]);
   if (common.type !== "feasible" && common.type !== "undecided") return 0;
-  // An end is where the excess equals its tolerance, so step inside it.
+  // An end is where the excess equals its tolerance, so step inside it to where
+  // the joint is within its own range.
   return common.arcs.map(({ from, to, middle, nearest }): number => {
-    const inside: number = Math.min(Rom.ROM_TOLERANCE, (to - from) / 2);
+    const inside: number = Math.min(CLEARANCE, (to - from) / 2);
     const low: number = MathOps.shortestDegrees(from + inside), high: number = MathOps.shortestDegrees(to - inside);
     return nearest === 0 ? 0 : inside === (to - from) / 2 ? MathOps.shortestDegrees(middle) : Math.abs(low) <= Math.abs(high) ? low : high;
   }).reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x);

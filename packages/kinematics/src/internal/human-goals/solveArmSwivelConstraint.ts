@@ -27,6 +27,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 import type { IArmSwivelConstraintProps } from "./IArmSwivelConstraintProps";
 import type { IArmSwivelConstraintResult } from "./IArmSwivelConstraintResult";
+import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
 import { rotateSwivelPole } from "./rotateSwivelPole";
 
 /** Descartes' redundancy sampling of a free turn, degrees. */
@@ -37,6 +38,8 @@ interface IKeyEval {
   readonly positionMiss: number;
   readonly rotationMissRad: number;
   readonly romExcessDeg: number;
+  /** Every joint axis against its ends, which a descent keeps. */
+  readonly romSignedAxes: readonly number[];
   /** The turn the fit took from the common pole to keep this key's joints in range. */
   readonly ownSwivel: number;
   readonly key: Fit.IArmSwivelKey | null;
@@ -88,10 +91,11 @@ function makeArmBones(side: "left" | "right"): Set<string> {
  * proves that no swivel fits. Collisions have no closed arc, so the common
  * arcs are sampled outward from the pole.
  *
- * Extra coordinates move the shoulder or the wrist. The swivel is eliminated
- * at each value of them (variable projection, Golub and Pereyra 1973, SIAM J
- * Numer Anal 10:413), so they alone descend, and the result then draws back
- * toward its seed as far as every key allows.
+ * Extra coordinates move the shoulder or the wrist. They descend together with
+ * the swivel, whose exact arcs settle it wherever a descent ends, and the result
+ * draws back toward its seed as far as every key allows. Where the seed's own
+ * descent ends outside, the ends of each coordinate's travel start others, and
+ * the least departure from the seed wins.
  */
 export function solveArmSwivelConstraint(
   props: IArmSwivelConstraintProps,
@@ -168,6 +172,8 @@ export function solveArmSwivelConstraint(
       break;
     }
   }
+
+  const romInequalities = extra ? prepareArmRomInequalities(rig.skeleton, side, lever) : undefined;
 
   // Validate wrists and poles once when extra is absent; re-evaluate wrists when extra moves them.
   const fixedWrists: { readonly position: Frame["position"]; readonly rotation?: Frame["rotation"] }[] = [];
@@ -264,6 +270,7 @@ export function solveArmSwivelConstraint(
       let rotationMissRad = 0;
       let romExcessDeg = 0;
       let poleDriftDeg = 0;
+      const romSignedAxes: number[] = [];
       let ownSwivel = 0;
       let worstRomJoint = `${side}Arm`;
       let selfDepth = 0;
@@ -291,6 +298,7 @@ export function solveArmSwivelConstraint(
             worstRomJoint = `${lim.joint}.${lim.axis}`;
           }
         }
+        romInequalities?.append(payload.pose, payload.bones, romSignedAxes);
         let frames: Map<string, Frame> | undefined;
         if (selfPairs || counterpartPairs[k]) {
           frames = new Map<string, Frame>();
@@ -326,6 +334,7 @@ export function solveArmSwivelConstraint(
           && counterpartDepth <= clearanceLimit;
       } else {
         positionMiss = lever;
+        romInequalities?.appendPenalty(romSignedAxes);
       }
 
       const posViol = Math.max(0, positionMiss - Film.FILM_REFINEMENT);
@@ -364,6 +373,7 @@ export function solveArmSwivelConstraint(
         positionMiss,
         rotationMissRad,
         romExcessDeg,
+        romSignedAxes,
         ownSwivel,
         key: payload?.key ?? null,
         worstRomJoint,
@@ -517,22 +527,29 @@ export function solveArmSwivelConstraint(
         best = solved;
       return solved;
     };
-    const descend = K.prepareDescendDigitTasks(seedExtra.length, extra.project);
+    const scale = extra.scale ?? lever * Q.DEG2RAD;
+    const turns = explicitPole ? 0 : 1;
+    const descend = K.prepareDescendDigitTasks(seedExtra.length + turns, (at) =>
+      [...at.slice(0, turns), ...extra.project(at.slice(turns))]);
+    const candidates: ISolved[] = [];
+    const departure = (solved: ISolved): number => Math.abs(solved.swivel) * Q.DEG2RAD * lever +
+      solved.extra.reduce((sum, value, i) => sum + Math.abs(value - seedExtra[i]!) * scale, 0);
     const descendFrom = (start: readonly number[]): void => {
       let admitted = false;
       const run = descend({
-        start: [...start],
+        start: [...[readAt(start).swivel].slice(0, turns), ...start],
         maxIterations: 32,
         secondaryAfterPrimary: true,
-        relativeStepSize: 1e-3,
+        relativeStepSize: 1e-5,
         stopAtTolerance: true,
         skipFinalJacobian: true,
         admitted: () => admitted,
         tolerance: () => 1e-6,
         read(at) {
-          const { summary } = readAt(at);
+          const read = evaluateAll(turns ? at[0]! : 0, at.slice(turns));
+          if ("success" in read) fatal ??= read;
+          const summary = "success" in read ? initial.summary : read;
           admitted = summary.allAdmitted;
-          const scale = extra.scale ?? lever * Q.DEG2RAD;
           return {
             primary: summary.keys.flatMap((item) => [
               Math.max(0, item.positionMiss - Film.FILM_REFINEMENT * 0.5),
@@ -541,14 +558,20 @@ export function solveArmSwivelConstraint(
               Math.max(0, item.selfDepth - clearanceLimit * 0.95),
               Math.max(0, item.counterpartDepth - clearanceLimit * 0.95),
             ]),
-            secondary: at.map((value, i) => (value - seedExtra[i]!) * scale),
-            inequalities: [],
+            secondary: at.map((value, i) => i < turns ? value * Q.DEG2RAD * lever : (value - seedExtra[i - turns]!) * scale),
+            inequalities: summary.keys.flatMap((item, k) => [
+              ...item.romSignedAxes,
+              ...(selfPairs ? [item.selfDepth - clearanceLimit] : []),
+              ...(counterpartPairs[k] ? [item.counterpartDepth - clearanceLimit] : []),
+            ]),
           };
         },
       });
       totalIterations += run.metrics.iterations;
       lastTermination = mapTermination(run.termination);
       lastGainRatio = run.metrics.finalGainRatio;
+      const ended = readAt(run.values.slice(turns));
+      if (ended.summary.allAdmitted) candidates.push(ended);
     };
     descendFrom(seedExtra);
     if (fatal) return fatal;
@@ -557,7 +580,7 @@ export function solveArmSwivelConstraint(
       // then descend from the two best of those places.
       const low = extra.project(seedExtra.map(() => -1e6)), high = extra.project(seedExtra.map(() => 1e6));
       const places: { readonly at: number[]; readonly violation: number }[] = [];
-      for (let i = 0; i < seedExtra.length && !best.summary.allAdmitted; ++i)
+      for (let i = 0; i < seedExtra.length; ++i)
         for (const end of [low[i]!, high[i]!]) {
           if (end === seedExtra[i]) continue;
           const count = Math.min(4, Math.max(2, Math.ceil(Math.abs(end - seedExtra[i]!) / 45)));
@@ -568,11 +591,12 @@ export function solveArmSwivelConstraint(
         }
       if (fatal) return fatal;
       for (const { at } of places.sort((x, y) => x.violation - y.violation).slice(0, 2)) {
-        if (best.summary.allAdmitted) break;
         descendFrom(at);
         if (fatal) return fatal;
       }
+      for (const { solved } of known) if (solved.summary.allAdmitted) candidates.push(solved);
     }
+    if (candidates.length) best = candidates.reduce((x, y) => departure(y) < departure(x) ? y : x);
     // The least departure from the seed on the way back to it.
     if (best.summary.allAdmitted) {
       let low = 0, high = 1;
