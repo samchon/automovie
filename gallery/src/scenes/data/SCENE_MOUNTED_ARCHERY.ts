@@ -6,7 +6,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
-const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
@@ -26,9 +26,9 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   },
 };
 
-/** Horse canter route starting once the rider is seated in the saddle. */
+/** Horse canter route starting once the seated rider holds the bow. */
 const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
-  at: [{ of: "ma-mount", event: "end" }],
+  at: [{ of: "ma-bow", event: "end" }],
   cruise: 1.8,
   acceleration: 1.2,
   deceleration: 1.2,
@@ -36,7 +36,7 @@ const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = 
 };
 
 /**
- * Mounted archery: a rider takes up a horse bow, mounts into the saddle and
+ * Mounted archery: a rider in the saddle takes the horse bow from the hip and
  * canters past a target while drawing an arrow from a hip quiver, nocking,
  * drawing the bow and loosing on the move.
  */
@@ -55,18 +55,31 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
   },
   "mounted-archery",
   [
-    person("archer", "f1", 0.6, -0.2, 0, [
-      act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.4 }),
-      act(
-        "sitCarried",
-        { seat: seat("horse"), descent: 0.6, forward: 0.4, settle: 0.4, hold: 0.5 },
-        { anchor: "ma-mount" },
-      ),
+    person("archer", "f1", 0, 0, 0, [
       act(
         "rideSeated",
-        { on: "horse", duration: 10.5, posture: "astride", share: 0 },
+        {
+          on: "horse",
+          seat: "seat",
+          feet: { left: "leftStirrup", right: "rightStirrup" },
+          duration: 10.5,
+          posture: "astride",
+          share: 0,
+        },
         {
           over: [
+            act(
+              "quiverDraw",
+              {
+                arrow: "bow",
+                hand: "left",
+                site: "grip",
+                lift: 0,
+                reach: 0.4,
+                gripClosed: 0.12,
+              },
+              { anchor: "ma-bow" },
+            ),
             act("quiverDraw", {
               arrow: "arrow",
               quiver: "quiver",
@@ -117,12 +130,23 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
       gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,
     },
-    object("bow", "createBow", "horseBow", 0.82, 0.14, 0, 0.86, {
-      model: "warrior",
-      depth: 0.025,
-      nockHeight: 0.012,
-      riserLength: 0.25,
-    }),
+    {
+      ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, {
+        model: "warrior",
+        depth: 0.025,
+        nockHeight: 0.012,
+        riserLength: 0.25,
+      }),
+      worn: {
+        subject: "archer",
+        bone: "hips",
+        offset: {
+          // Upright behind the left thigh, clear of the horse's barrel.
+          position: { x: 0.38, y: 0.1, z: -0.05 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    },
     {
       ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
         length: 0.5,
@@ -134,7 +158,8 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         subject: "archer",
         bone: "hips",
         offset: {
-          position: { x: -0.22, y: -0.35, z: 0.08 },
+          // Behind the right thigh, clear of the horse's barrel.
+          position: { x: -0.38, y: -0.35, z: -0.05 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
@@ -149,8 +174,10 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         subject: "archer",
         bone: "hips",
         offset: {
-          position: { x: -0.22, y: -0.08, z: 0.08 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          // Point down on the quiver's floor: the nock stands the arrow's
+          // 0.78 m above it.
+          position: { x: -0.38, y: 0.43, z: -0.05 },
+          rotation: { x: 1, y: 0, z: 0, w: 0 },
         },
       },
     },

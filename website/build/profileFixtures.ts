@@ -484,9 +484,13 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55, {
     length: 0.5, diameter: 0.09, slots: 12, mass: 0.65,
   });
-  const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, {
-    model: "westminster", length: 0.78, pinch: 0.03,
-  });
+  // Point down on the quiver's floor at 0.55 m, the nock 0.78 m above it.
+  const arrowObj = {
+    ...object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 1.33, {
+      model: "westminster", length: 0.78, pinch: 0.03,
+    }),
+    rotation: { x: 1, y: 0, z: 0, w: 0 },
+  };
   const pickBow = act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") });
   const drawArrow = act("quiverDraw", {
     arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right",

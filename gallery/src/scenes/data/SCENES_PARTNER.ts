@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPose,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -56,16 +57,26 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
     ),
 );
 
-/** Seconds the troopers take to mount before the squadron moves off. */
-const CHARGE_MOUNT: number = 5;
+/** Seconds the troopers draw and settle in the saddle before the squadron moves off. */
+const CHARGE_START: number = 2;
 
 /** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
-const CHARGE_RIDE: number = 34;
+const CHARGE_RIDE: number = 31;
 
 /**
- * Cue the display during the final gallop, before the route ends.
+ * Cue the display as the final gallop reaches its speed: the legs' lengths,
+ * speeds and accelerations bring the horses there 21 s after they start.
  */
-const CHARGE_CUE: number = 28;
+const CHARGE_CUE: number = 23;
+
+/**
+ * Where a practice sword hangs on a mounted trooper: point down behind the left
+ * thigh and clear of the horse's barrel, for a cross draw by the right hand.
+ */
+const CHARGE_SWORD: IAutoMovieRigidTransform = {
+  position: { x: 0.34, y: 0.2, z: -0.12 },
+  rotation: { x: 1, y: 0, z: 0, w: 0 },
+};
 
 /** The partner dance's tempo, beats a minute: the dance law's default `BPM`. */
 const DANCE_BPM: number = 120;
@@ -1206,17 +1217,37 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person(
         `r${k}`,
         k % 2 === 0 ? "m1" : "f1",
-        // On the near side, the horse's left, where a horse is mounted from.
-        trooper.x + 0.6,
-        trooper.z - 0.2,
+        // In the saddle from the start.
+        trooper.x,
+        trooper.z,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-          act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
-            { on: `h${k}`, duration: CHARGE_RIDE, posture: "astride", share: 0, hands: { left: "leftRein" }, approach: 0.4 },
-            { over: [act("propCue", {
+            {
+              on: `h${k}`,
+              seat: "seat",
+              feet: { left: "leftStirrup", right: "rightStirrup" },
+              duration: CHARGE_RIDE,
+              posture: "astride",
+              share: 0,
+              hands: { left: "leftRein" },
+              approach: 0.4,
+            },
+            { over: [act("quiverDraw", {
+              arrow: `s${k}`,
+              site: "grip",
+              hand: "right",
+              lift: 0.15,
+              reach: 0.5,
+              gripClosed: 0.12,
+              liftOff: 0.9,
+              // Drawn to an upright carry before the right shoulder.
+              carry: {
+                ...SceneBuild.carryTarget("right"),
+                facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+              },
+            }), act("propCue", {
               performer: `r${k}`,
               prop: `s${k}`,
               hand: "right",
@@ -1233,24 +1264,28 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ),
     ),
     [
-      ...SQUADRON.map((trooper: ITrooper, k: number) =>
-        // Within a clear reach ahead of the standing trooper's right hand.
-        object(
+      ...SQUADRON.map((_: ITrooper, k: number) => ({
+        ...object(
           `s${k}`,
           "createStagePracticeSwordProp",
           undefined,
-          trooper.x + 0.35,
-          trooper.z + 0.1,
           0,
-          0.9,
+          0,
+          0,
+          0,
           { length: 1.15, mass: 0.55 },
         ),
-      ),
+        worn: { subject: `r${k}`, bone: "hips" as const, offset: CHARGE_SWORD },
+      })),
+      // The ride-out's saddle and leathers, chosen for a rider 1.70 m tall.
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
-        ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0),
+        ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0, {
+          seatSize: 0.4572,
+          stirrupDrop: 0.675,
+        }),
         gait: GALLERY_GAITS.equine,
         trajectory: {
-          at: CHARGE_MOUNT,
+          at: CHARGE_START,
           legs: [
             { kind: "straight" as const, length: 12, gait: "walk" },
             { kind: "straight" as const, length: 16, gait: "trot" },

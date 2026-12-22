@@ -200,8 +200,10 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
             subject: "archer",
             bone: "hips",
             offset: {
-              position: { x: -0.22, y: -0.08, z: 0.08 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              // Point down on the quiver's floor: the nock stands the arrow's
+              // 0.78 m above it.
+              position: { x: -0.22, y: 0.43, z: 0.08 },
+              rotation: { x: 1, y: 0, z: 0, w: 0 },
             },
           },
         },
