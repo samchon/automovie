@@ -15,5 +15,7 @@ export const ROLLATOR_UNITS: Readonly<
   seatHeight: "m",
   seatDepth: "m",
   gripLength: "m",
+  brakeTravel: "degrees",
+  seatFoldTravel: "degrees",
   mass: "kg",
 };

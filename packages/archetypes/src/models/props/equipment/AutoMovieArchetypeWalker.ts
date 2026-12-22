@@ -84,7 +84,12 @@ export namespace AutoMovieArchetypeWalker {
     | "frontRightWheelSpin"
     | "rearRightWheelSpin";
 
-  /** The rollator's sizes in metres and its mass in kilograms. */
+  /**
+   * The rollator's sizes in metres, its mass in kilograms and its travels in
+   * degrees. `height` is the grips' top, `width` the outer faces of the wheels
+   * and `depth` the wheelbase over the tyres; the handles run back past it.
+   * `brakeTravel` is a lever's squeeze and `seatFoldTravel` the seat's lift.
+   */
   export type RollatorDimension =
     | "height"
     | "width"
@@ -95,6 +100,8 @@ export namespace AutoMovieArchetypeWalker {
     | "seatHeight"
     | "seatDepth"
     | "gripLength"
+    | "brakeTravel"
+    | "seatFoldTravel"
     | "mass";
 
   /** The admitted settings and optional model ID. */
@@ -117,7 +124,7 @@ export namespace AutoMovieArchetypeWalker {
   }
 
   /** One authored rollator, in metres and kilograms; not measured. */
-  export const ROLLATOR_REFERENCE: Readonly<Record<RollatorDimension, number>> = {
+  export const ROLLATOR_REFERENCE = {
     height: 0.9,
     width: 0.6,
     depth: 0.68,
@@ -127,6 +134,8 @@ export namespace AutoMovieArchetypeWalker {
     seatHeight: 0.56,
     seatDepth: 0.22,
     gripLength: 0.13,
+    brakeTravel: 10,
+    seatFoldTravel: 80,
     mass: 7,
-  };
+  } as const satisfies Readonly<Record<RollatorDimension, number>>;
 }

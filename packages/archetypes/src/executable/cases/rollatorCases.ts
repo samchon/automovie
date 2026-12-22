@@ -1,32 +1,139 @@
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { siteOnTop } from "./internal/siteOnTop";
+import { siteSpans } from "./internal/siteSpans";
+import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const create = AutoMovieArchetypeWalker.create;
-const layout = AutoMovieArchetypeWalker.ROLLATOR_REFERENCE;
-const file = "src/executable/cases/rollatorCases.ts";
+const REFERENCE = AutoMovieArchetypeWalker.ROLLATOR_REFERENCE;
 
-/** What hands and a sitter need of the rollator. */
+const rollator = (
+  change: Partial<Record<AutoMovieArchetypeWalker.RollatorDimension, number>> = {},
+) =>
+  AutoMovieArchetypeWalker.create({
+    location: { file: "src/executable/cases/rollatorCases.ts", line: 22, column: 3 },
+    variant: "rollator",
+    ...REFERENCE,
+    ...change,
+  });
+
+const WHEELS = ["frontLeft", "rearLeft", "frontRight", "rearRight"].map(
+  (corner) => `${corner}Wheel`,
+);
+
+/** Every tyre touches the floor. */
+const TYRES_DOWN: readonly IArchetypePromise[] = WHEELS.map((wheel) =>
+  partReaches(wheel, "y", "min", 0),
+);
+
+const gap = (
+  name: string,
+  from: string,
+  to: string,
+  least: number,
+): IArchetypePromise => ({
+  name,
+  read: { type: "gap", from: [from], to: [to] },
+  least,
+});
+
+const GRIP_Y = REFERENCE.height - 0.65 * REFERENCE.diameter;
+
+/** What the hands, the brakes and a sitter need of the rollator. */
 export const rollatorCases: Readonly<Record<string, IArchetypeCase>> = {
   "walker-rollator": {
-    create: () => create({ location: { file, line: 15, column: 19 }, variant: "rollator", ...layout }, 1),
-    promises: [RESTING_PROMISE, facingPromise("seat", "y", 0), facingPromise("leftGrip", "y", 0)],
+    create: () => rollator(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...TYRES_DOWN,
+      spanPromise("x", "width"),
+      spanPromise("z", "depth", WHEELS),
+      facingPromise("leftGrip", "y", 0),
+      facingPromise("rightGrip", "y", 0),
+      facingPromise("tip", "y", 180),
+      ...placedAt("leftGrip", { y: GRIP_Y }),
+      ...placedAt("rightGrip", { y: GRIP_Y }),
+      partReaches("leftGrip", "y", "max", REFERENCE.height),
+      facingPromise("seat", "y", 0),
+      siteOnTop("seat", "seat"),
+      ...siteSpans("seat", "seat"),
+      liesOn("seat", "railLeft"),
+      liesOn("seat", "railRight"),
+      liesOn("seat", "frontBar"),
+      gap("fingers fit between the left grip and its lever", "leftGrip", "leverLeft", 0.02),
+      gap("fingers fit between the right grip and its lever", "rightGrip", "leverRight", 0.02),
+      gap("the front wheel turns clear of its fork", "frontLeftWheel", "forkLeft", 0.002),
+      gap("the rear wheel turns clear of its post", "rearRightWheel", "postRight", 0.002),
+    ],
   },
   "walker-rollator-braked": {
-    create: () => create({ location: { file, line: 19, column: 19 }, variant: "rollator", ...layout }, 1),
-    state: travelEndState("leftBrakeLever"),
-    promises: [travelPromise("leftBrakeLever")],
+    create: () => rollator(),
+    state: travelEndState({ leftBrakeLever: "travel", rightBrakeLever: "travel" }),
+    promises: [
+      travelPromise("leftBrakeLever"),
+      travelPromise("rightBrakeLever"),
+      ...(
+        [
+          ["left", "leftGrip", "leverLeft"],
+          ["right", "rightGrip", "leverRight"],
+        ] as const
+      ).flatMap(([side, grip, lever]): IArchetypePromise[] => [
+        gap(`the squeezed ${side} lever stops short of its grip`, grip, lever, 0.001),
+        {
+          name: `the ${side} lever's end comes within a centimetre of its grip`,
+          read: { type: "gap", from: [grip], to: [lever] },
+          most: 0.01,
+        },
+      ]),
+      ...TYRES_DOWN,
+    ],
   },
   "walker-rollator-seat-folded": {
-    create: () => create({ location: { file, line: 24, column: 19 }, variant: "rollator", ...layout }, 1),
+    create: () => rollator(),
     state: travelEndState("seatFold"),
-    promises: [travelPromise("seatFold")],
+    promises: [
+      travelPromise("seatFold"),
+      facingPromise("seat", "y", REFERENCE.seatFoldTravel),
+      gap("the folded seat stands clear of the rear bar", "seat", "rearBar", 0.002),
+      gap("the folded seat stands clear of the left post", "seat", "postLeft", 0.002),
+      gap("the folded seat stands clear of the right post", "seat", "postRight", 0.002),
+    ],
   },
-  "walker-rollator-low-grips": {
-    create: () => create({ location: { file, line: 29, column: 19 }, variant: "rollator", ...layout, height: 0.57 }, 1),
-    refused: true,
+  "walker-rollator-wheels-turned": {
+    create: () => rollator(),
+    state: Object.fromEntries(WHEELS.map((wheel) => [`${wheel}Spin`, 90])),
+    promises: [
+      ...TYRES_DOWN,
+      spanPromise("x", "width"),
+      spanPromise("z", "depth", WHEELS),
+    ],
   },
+  ...refusalCases(rollator, {
+    "walker-rollator-low-grips": [
+      { height: 0.64 },
+      "The grips stand above the seat and the brake levers.",
+    ],
+    "walker-rollator-seat-in-the-wheels": [
+      { seatHeight: 0.19 },
+      "The wheels turn under the seat.",
+    ],
+    "walker-rollator-seat-past-the-axles": [
+      { seatDepth: 0.46 },
+      "The seat fits between the axles.",
+    ],
+    "walker-rollator-frames-meet": [
+      { width: 0.12 },
+      "The two side frames do not meet.",
+    ],
+  }),
 };
