@@ -139,10 +139,10 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hurdle-underweight": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
-    refused: true,
+    refused: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
-    refused: true,
+    refused: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

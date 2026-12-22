@@ -82,7 +82,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 84, column: 7 },  ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
-    refused: true,
+    refused: "Value outside the vaulting table of the FIG apparatus norms",
   },
   "vaulting-table-women": {
     create: () => AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 88, column: 19 },  ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),

@@ -142,7 +142,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
         4,
       ),
     state: { press: 0.004 },
-    refused: true,
+    refused: "Coordinate outside travel on press",
   },
   "switch-rocker-out-of-reach": {
     create: () =>
@@ -158,6 +158,6 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         4,
       ),
-    refused: true,
+    refused: "operable parts within a forward reach range",
   },
 };

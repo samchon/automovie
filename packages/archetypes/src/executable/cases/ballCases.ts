@@ -59,7 +59,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       grip: "two-hand",
       mass: 0,
     }, 1),
-    refused: true,
+    refused: ": 580 to 620 g",
   },
   "ball-dispatch-basketball": {
     create: () => AutoMovieArchetypeBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 65, column: 51 }, grip: "two-hand", kind: "basketball" }, 1),

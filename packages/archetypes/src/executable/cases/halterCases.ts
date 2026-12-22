@@ -53,6 +53,6 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "halter-refuses-a-head-without-size": {
     create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { location: { file: "src/executable/cases/halterCases.ts", line: 55, column: 19 } }),
-    refused: true,
+    refused: "Value outside The cheek has positive length between both loops.",
   },
 };

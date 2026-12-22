@@ -53,6 +53,6 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside Positive proportion of the specified airframe dimension.",
   },
 };

@@ -49,6 +49,6 @@ export const helicopterCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside Positive airframe measurement in metres.",
   },
 };

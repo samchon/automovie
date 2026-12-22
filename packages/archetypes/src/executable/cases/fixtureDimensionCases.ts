@@ -39,7 +39,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
     "roundabout-deck-over-its-band-refused": {
       // The installation permits a deck up to 0.2 m.
       create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 41, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, height: 0.3 }),
-      refused: true,
+      refused: "Value outside Platform installation clearance",
     },
     "bollard-reliance-stands-36-in": {
       create: () => AutoMovieArchetypeBollard.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 44, column: 21 },  model: "R-1007-04" }),

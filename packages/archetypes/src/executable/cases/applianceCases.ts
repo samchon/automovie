@@ -16,7 +16,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-microwave-door-shut": {
     create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
     state: { door: 30 },
-    refused: true,
+    refused: "Coordinate outside travel on door",
   },
   "appliance-refrigerator-door": {
     create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),

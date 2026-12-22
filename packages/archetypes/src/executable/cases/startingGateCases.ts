@@ -76,11 +76,11 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "starting-gate-stalls-not-a-count": {
     create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
-    refused: true,
+    refused: "up to twenty stalls for racing gates",
   },
   "starting-gate-too-many-stalls": {
     create: () =>
       AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1, }, 1),
-    refused: true,
+    refused: "up to twenty stalls for racing gates",
   },
 };

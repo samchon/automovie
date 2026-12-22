@@ -139,7 +139,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-tap-reach-past-grohe": {
     create: () => AutoMovieArchetypeTap.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 141, column: 19 },  ...PLUMBING_INPUTS.tap, reach: 0.2 }, 2),
-    refused: true,
+    refused: "a projection of 106 to 109 mm",
   },
   "plumbing-bathtub-alcove": {
     create: () => AutoMovieArchetypeBathtub.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 137, column: 19 },  ...SANITARY_INPUTS.bathtub }, 3),
@@ -225,7 +225,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   "plumbing-shower-valve-past-hot": {
     create: () => AutoMovieArchetypeShower.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 218, column: 19 },  ...SANITARY_INPUTS.shower }, 6),
     state: { control: 151 },
-    refused: true,
+    refused: "Coordinate outside travel on control",
   },
   "plumbing-valve-4in": {
     create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 231, column: 19 },  ...PLUMBING_INPUTS.valve, model: "4in" }, 2),
@@ -276,6 +276,6 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-valve-mass-past-band": {
     create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 278, column: 19 },  ...PLUMBING_INPUTS.valve, model: "4in", mass: 100 }),
-    refused: true,
+    refused: "Value outside Installed support rating",
   },
 };

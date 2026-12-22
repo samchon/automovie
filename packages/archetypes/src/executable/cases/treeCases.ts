@@ -59,6 +59,6 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
         seatOut: 0.45,
         rupture: 57e6,
       }, 0),
-    refused: true,
+    refused: "supported lower branch and seat pairs",
   },
 };

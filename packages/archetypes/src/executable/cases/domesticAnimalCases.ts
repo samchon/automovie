@@ -51,7 +51,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dog-nonpositive-mass-refused": {
     create: () => AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 52, column: 19 },  mass: 0 }, 43),
-    refused: true,
+    refused: "Value outside Positive whole-body mass including tack",
   },
   "dog-nonpositive-collar-refused": {
     create: () =>
@@ -61,7 +61,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         43,
       ),
-    refused: true,
+    refused: "Value outside A physical collar and lead require positive lengths",
   },
   "pony-default-builds": {
     create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),
@@ -124,7 +124,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ox-nonpositive-mass-refused": {
     create: () => AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 125, column: 19 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0, mass: 0 }),
-    refused: true,
+    refused: "Value outside Positive complete animal mass including tack",
   },
   "deer-buck-antlers": {
     create: () =>
@@ -149,7 +149,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         cohort: "boso-adult-female",
         antlers: true,
       }),
-    refused: true,
+    refused: "Unknown option on antlers",
   },
   "camel-hump-behind-the-back-centre": {
     create: () =>

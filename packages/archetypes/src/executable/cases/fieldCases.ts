@@ -23,7 +23,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    refused: true,
+    refused: "Value outside Measure the goal pipe diameter.",
   },
   "field-basketball-hoop": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 29, column: 93 } }, 1),

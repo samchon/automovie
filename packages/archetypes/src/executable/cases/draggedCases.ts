@@ -121,6 +121,6 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   "dragged-harrow-of-no-width": {
     create: () =>
       AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },  kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),
-    refused: true,
+    refused: "Value outside Measured implement dimension.",
   },
 };

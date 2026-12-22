@@ -82,7 +82,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plyo-box-side-over-30-in": {
     create: () => AutoMovieArchetypePlyoBox.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 84, column: 19 },  ...GYM_INPUTS.plyo, height: 0.9 }, 1),
-    refused: true,
+    refused: "inch training box design envelope.",
   },
   "boxing-glove-8-oz": boxingGloveOf("8oz", 8),
   "boxing-glove-10-oz": boxingGloveOf("10oz", 10),

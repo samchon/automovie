@@ -176,6 +176,6 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handheld-shovel-negative-shaft-refused": {
     create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
-    refused: true,
+    refused: "Value outside Measure this implement in metres.",
   },
 };

@@ -111,7 +111,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-spoon-overlong-refused": {
     create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 112, column: 19 },  ...TOOL_INPUTS.spoon, length: 1 }, 1),
-    refused: true,
+    refused: "Value outside This table setting accepts spoons through IKEA DRAGON 17 cm.",
   },
   "tableware-fork": {
     create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 116, column: 19 },  ...TOOL_INPUTS.fork }, 1),
@@ -133,7 +133,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-fork-negative-grip-refused": {
     create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 134, column: 19 },  ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
-    refused: true,
+    refused: "Value outside Measure the selected tool in metres.",
   },
   "tableware-ladle": {
     create: () => AutoMovieArchetypeLadle.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 138, column: 19 },  ...TOOL_INPUTS.ladle }, 1),
@@ -212,6 +212,6 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         ...CONTAINER_INPUTS.vessel.stockpot,
         diameter: -1,
       }),
-    refused: true,
+    refused: "Value outside IKEA 365+ pot 5 qt, 9 in across",
   },
 };

@@ -136,7 +136,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         ...CONTAINER_INPUTS.bag.suitcase,
         load: 27.8,
       }),
-    refused: true,
+    refused: "Value outside IATA's 32 kg piece limit",
   },
   "household-tote-overloaded-refused": {
     create: () =>
@@ -149,7 +149,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         ...CONTAINER_INPUTS.bag.tote,
         load: 16.1,
       }),
-    refused: true,
+    refused: "Value outside HSE INDG143 Figure 1",
   },
   "household-ashtray": {
     create: () =>
@@ -273,7 +273,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-book-overopened-refused": {
     create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
-    refused: true,
+    refused: "Coordinate outside travel on hinge",
   },
   "household-table-lamp": {
     create: () =>

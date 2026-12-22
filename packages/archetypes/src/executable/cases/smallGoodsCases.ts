@@ -100,7 +100,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-folded-map-overopened-refused": {
     create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 99, column: 19 },  format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
     state: { fold: 181 },
-    refused: true,
+    refused: "Coordinate outside travel on fold",
   },
   "goods-easel": {
     create: () => AutoMovieArchetypeEasel.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 105, column: 19 }, ...TABLETOP_INPUTS.easel }),
