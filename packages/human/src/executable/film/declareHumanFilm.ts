@@ -40,7 +40,7 @@ export function declareHumanFilm(
   stage.speech(speak(human.id, "near", WAIT + MOVE + SMILE, 12));
   const staged: IAutoMovieMotionPerformance = stage.build();
   const performance: IAutoMovieMotionPerformance = { ...staged, props: [garment] };
-  return { performance, sequence: shoot(performance) };
+  return { performance, sequence: shoot(performance.id) };
 }
 
 export namespace declareHumanFilm {
@@ -118,7 +118,7 @@ function speak(performer: string, line: string, start: number, volume: number): 
 }
 
 /** One camera on a straight way to the person, level and with its lens unchanged. */
-function shoot(performance: IAutoMovieMotionPerformance): IAutoMovieSequence {
+function shoot(performance: string): IAutoMovieSequence {
   const way: number = FAR.z - NEAR.z;
   return {
     type: "sequence", id: "approach", name: null, location: LOCATION,
@@ -127,7 +127,10 @@ function shoot(performance: IAutoMovieMotionPerformance): IAutoMovieSequence {
       type: "play", id: "approach", location: LOCATION, playbackRate: 1, trim: null, transition: null,
       shot: {
         type: "shot", id: "approach", location: LOCATION, name: null,
-        scene: { type: "scene", id: "floor", name: null, location: LOCATION, performance },
+        scene: {
+          type: "scene", id: "floor", name: null, location: LOCATION,
+          performance: { type: "reference", target: "performance", id: performance, location: LOCATION },
+        },
         source: {
           start: { type: "second", seconds: 0, location: LOCATION },
           end: { type: "second", seconds: SECONDS, location: LOCATION },

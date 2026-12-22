@@ -44,16 +44,21 @@ export function prepareHumanFilm(
     HUMAN_FILM_GARMENT,
   );
   const declaration: IHumanFilmDeclaration = declareHumanFilm(human, trousers);
+  // The session solves the motion and its cloth once for the reader, the edit and the levels.
+  admitted(compiler.edit({ add: [declaration.performance, declaration.sequence] }));
+  const source = { target: "performance", id: declaration.performance.id, scope: [] } as const;
   phase("motion");
   const performance: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(
-    declaration.performance,
+    source,
     { polygon: [HUMAN_FILM_WEARER] },
   ));
   phase("film");
-  const production: IAutoMovieProductionReader = admitted(compiler.film.prepare(declaration.sequence));
+  const production: IAutoMovieProductionReader = admitted(compiler.film.prepare({
+    type: "sequence-key", sequenceId: declaration.sequence.id,
+  }));
   phase("levels");
   const levels: readonly IAutoMovieGarmentLevel[] = admitted(compiler.motion.physics.prepareGarmentLevels({
-    performance: declaration.performance, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
+    performance: source, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
   }));
   phase("bind");
   const bones: readonly IAutoMovieHumanBindBone[] = admitted(compiler.model.product(human, { type: "polygonBind" }));
