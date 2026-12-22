@@ -1,0 +1,91 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { CABLE_CAR_REFERENCE } from "../../../internal/cable-car/CABLE_CAR_REFERENCE";
+import { CABLE_CAR_UNITS } from "../../../internal/cable-car/CABLE_CAR_UNITS";
+import { createCableCarArchetype } from "../../../internal/cable-car/createCableCarArchetype";
+
+/** Declares a cable car cabin hung from its cable. */
+export namespace AutoMovieArchetypeCableCar {
+  /**
+   * Declare a gondola of a cableway: a cabin with two facing benches and a
+   * sliding double door, hung from a grip on the cable.
+   *
+   * The origin is the cable's centre in the grip and `+Z` runs along the
+   * cable, so the identity mounts it. The cabin hangs below and swings along
+   * the cable to stay level on a slope. It has no floor of its own at height
+   * zero.
+   *
+   * @param params Source location, optional scene ID and the measurements.
+   * @param seed Compiler seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeCableCar.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCableCar.Affordance,
+    AutoMovieArchetypeCableCar.Dimension
+  > {
+    return createCableCarArchetype(params, seed);
+  }
+
+  /**
+   * Places and controls:
+   *
+   * - `hanger`: the swing about `X` at the cable, 45 degrees either way.
+   * - `frontDoor`: slides toward `+Z` to open; the rear leaf follows.
+   * - `rearDoor`: slides toward `-Z` as `frontDoor` opens.
+   * - `floor`: where passengers stand.
+   * - `frontSeat` and `rearSeat`: the benches, each facing the other.
+   */
+  export type Affordance = "hanger" | "frontDoor" | "rearDoor" | "floor" | "frontSeat" | "rearSeat";
+
+  /**
+   * The measurements, metres except where stated:
+   *
+   * - `hangerLength`: from the cable down to the cabin's roof.
+   * - `hangerDiameter`: the hanger.
+   * - `cabinLength`: the cabin along the cable.
+   * - `cabinWidth`: the cabin across.
+   * - `cabinHeight`: from the floor's underside to the roof's top.
+   * - `wall`: the floor, roof, walls and posts.
+   * - `sill`: the solid wall under the windows.
+   * - `doorWidth`: the clear doorway on the `+X` side.
+   * - `seatHeight`: the benches above the floor.
+   * - `seatDepth`: a bench from its front edge to its back.
+   * - `mass`: the empty carriage, kilograms.
+   */
+  export type Dimension =
+    | "hangerLength"
+    | "hangerDiameter"
+    | "cabinLength"
+    | "cabinWidth"
+    | "cabinHeight"
+    | "wall"
+    | "sill"
+    | "doorWidth"
+    | "seatHeight"
+    | "seatDepth"
+    | "mass";
+
+  /** Source location, optional scene ID and the measurements. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `cableCar`. */
+    id?: string;
+  }
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CABLE_CAR_UNITS;
+
+  /** One authored layout to pass to {@link create}; it was not measured. */
+  export const REFERENCE: Readonly<Record<Dimension, number>> =
+    CABLE_CAR_REFERENCE;
+}

@@ -10,3 +10,4 @@ export * from "./AutoMovieArchetypeMakeupItem";
 export * from "./AutoMovieArchetypePetBowl";
 export * from "./AutoMovieArchetypeTissueBox";
 export * from "./AutoMovieArchetypeVacuumCleaner";
+export * from "./AutoMovieArchetypeWallClock";

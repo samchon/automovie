@@ -90,6 +90,7 @@ import { buildingTopicCases } from "./topics/buildingTopicCases";
 import { devicesTopicCases } from "./topics/devicesTopicCases";
 import { furnishingTopicCases } from "./topics/furnishingTopicCases";
 import { hobbyTopicCases } from "./topics/hobbyTopicCases";
+import { mechanismTopicCases } from "./topics/mechanismTopicCases";
 import { householdTopicCases } from "./topics/householdTopicCases";
 import { wornTopicCases } from "./topics/wornTopicCases";
 
@@ -106,6 +107,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...devicesTopicCases,
     ...furnishingTopicCases,
     ...hobbyTopicCases,
+    ...mechanismTopicCases,
     ...householdTopicCases,
     ...wornTopicCases,
     aircraftCases,
