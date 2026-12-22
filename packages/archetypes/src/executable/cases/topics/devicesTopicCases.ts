@@ -12,7 +12,10 @@ import { selfieStickCases } from "../selfieStickCases";
 import { gamepadCases } from "../gamepadCases";
 import { laptopCases } from "../laptopCases";
 import { microphoneCases } from "../microphoneCases";
+import { paymentHardwareCases } from "../paymentHardwareCases";
 import { phoneCases } from "../phoneCases";
+import { presentationToolsCases } from "../presentationToolsCases";
+import { productionGearCases } from "../productionGearCases";
 import { stylusCases } from "../stylusCases";
 
 /** Handheld devices, instruments and machines with controls. */
@@ -30,6 +33,9 @@ export const devicesTopicCases: Readonly<Record<string, IArchetypeCase>> = {
   ...gamepadCases,
   ...laptopCases,
   ...microphoneCases,
+  ...paymentHardwareCases,
   ...phoneCases,
+  ...presentationToolsCases,
+  ...productionGearCases,
   ...stylusCases,
 };

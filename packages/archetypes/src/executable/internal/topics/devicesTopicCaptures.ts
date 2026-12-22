@@ -18,6 +18,9 @@ import { deskBoomMicCases } from "../../cases/deskBoomMicCases";
 import { selfieStickCases } from "../../cases/selfieStickCases";
 import { deskMonitorCases } from "../../cases/deskMonitorCases";
 import { gamepadCases } from "../../cases/gamepadCases";
+import { paymentHardwareCases } from "../../cases/paymentHardwareCases";
+import { presentationToolsCases } from "../../cases/presentationToolsCases";
+import { productionGearCases } from "../../cases/productionGearCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
 import { atTravelEnd } from "../capture-subjects/atTravelEnd";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
@@ -152,6 +155,38 @@ export const devicesTopicCaptures: Readonly<
       pad,
       stickPushed: atTravelEnd(pad, "leftStickPitch"),
       triggerPulled: atTravelEnd(pad, "rightTrigger"),
+    });
+  },
+  "presentation-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const marker = presentationToolsCases["presentationTools-marker"]!.create();
+    const pointer = presentationToolsCases["presentationTools-pointer"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      marker,
+      uncapped: atTravelEnd(marker, "cap"),
+      eraser: presentationToolsCases["presentationTools-eraser"]!.create(),
+      pointer,
+      pointerPressed: atTravelEnd(pointer, "thumbButton"),
+    });
+  },
+  "payment-hardware": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const terminal = paymentHardwareCases["paymentHardware-terminal"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      card: paymentHardwareCases["paymentHardware-card"]!.create(),
+      terminal,
+      keyPressed: atTravelEnd(terminal, "pinEnter"),
+    });
+  },
+  "production-gear": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const clapper = productionGearCases["productionGear-clapperboard"]!.create();
+    const boom = productionGearCases["productionGear-boom-pole"]!.create();
+    const rig = productionGearCases["productionGear-rig"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      clapper,
+      clapperOpen: atTravelEnd(clapper, "hinge"),
+      boom,
+      boomExtended: atTravelEnd(boom, "extension"),
+      rig,
+      rigTilted: atTravelEnd(rig, "tilt"),
     });
   },
   phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
