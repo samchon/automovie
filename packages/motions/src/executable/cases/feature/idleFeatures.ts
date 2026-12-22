@@ -380,7 +380,7 @@ function lounging(): readonly IMotionFeatureCase[] {
       ...sat("office"),
       play: Idle.officeChairSwivelLean({
         settle: 0.4, release: 0.4, hold: 3, chair: "chair",
-        turns: [{ name: "visitor", after: { minimum: 0.1, maximum: 0.2 }, rise: 0.8, hold: 0.5, fall: 0.2, degrees: 35, then: 35 }],
+        turns: [{ name: "visitor", after: { minimum: 0.1, maximum: 0.2 }, rise: 0.8, hold: 0.5, fall: 0.2, degrees: 35, settled: 35 }],
       }),
       promises: [
         chairBackGoes("visitor", "visitorHeld", { x: -1, y: 0, z: 0 }),

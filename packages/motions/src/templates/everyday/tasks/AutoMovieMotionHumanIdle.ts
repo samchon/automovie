@@ -612,7 +612,7 @@ export namespace AutoMovieMotionHumanIdle {
     readonly degrees: number;
 
     /** Degrees from the entered heading that it is at from `<name>End` on. */
-    readonly then: number;
+    readonly settled: number;
   }
 
   /**
@@ -625,14 +625,14 @@ export namespace AutoMovieMotionHumanIdle {
     const { chair, recline, turns, feet, ...idle } = props;
     const swivel: IAutoMovieMotionHumanDriveKey<string>[] = [{ time: "start", travel: 0 }];
     let heading: number = 0;
-    for (const { name, degrees, then } of turns) {
+    for (const { name, degrees, settled } of turns) {
       swivel.push(
         { time: name, travel: heading, stop: true },
         { time: `${name}Held`, travel: degrees, stop: true },
         { time: `${name}Leave`, travel: degrees, stop: true },
-        { time: `${name}End`, travel: then, stop: true },
+        { time: `${name}End`, travel: settled, stop: true },
       );
-      heading = then;
+      heading = settled;
     }
     return idlePlay({
       name: "officeChairSwivelLean",
@@ -662,8 +662,8 @@ export namespace AutoMovieMotionHumanIdle {
       settle: 0.8, release: 0.8, recline: 15, hands: HANDS.behindHead, face: GESTURE_FACES.thoughtful,
       angles: { spine: [-9, 0, 0], chest: [-6, 0, 0] },
       turns: [
-        { name: "left", after: { minimum: 0.1, maximum: 0.3 }, rise: 0.8, hold: 0.1, fall: 0.8, degrees: 25, then: 0 },
-        { name: "right", after: { minimum: 0.05, maximum: 0.1 }, rise: 0.8, hold: 0.1, fall: 0.8, degrees: -25, then: 0 },
+        { name: "left", after: { minimum: 0.1, maximum: 0.3 }, rise: 0.8, hold: 0.1, fall: 0.8, degrees: 25, settled: 0 },
+        { name: "right", after: { minimum: 0.05, maximum: 0.1 }, rise: 0.8, hold: 0.1, fall: 0.8, degrees: -25, settled: 0 },
       ],
     },
   } as const satisfies Record<string, Omit<ISwivel, "hold" | "chair">>;
