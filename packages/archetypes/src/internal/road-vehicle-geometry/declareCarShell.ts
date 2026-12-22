@@ -135,7 +135,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
     sites: [
       {
         // A sitter perches on the lid's leading edge, facing ahead.
-        id: "bonnetPerch",
+        id: "perchEdge",
         kind: "seat",
         at: shiftCarAnchor(nose, { y: lidFoot }),
         rides: "bonnet",

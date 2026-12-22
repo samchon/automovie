@@ -67,7 +67,7 @@
  * Each grip's `aperture` is its leaf's thickness and its `length` a door
  * handle's.
  *
- * `leftSteeringGrip` is the rim's left side and `bonnetPerch` the front edge
+ * `leftSteeringGrip` is the rim's left side and `perchEdge` the front edge
  * of the bonnet to perch on, both on every car. A car with a `cockpit` adds
  * the pedals `brakePedal` and, with a manual gearbox, `clutchPedal`; the
  * `hornPad` button, the `ignition` knob and the `turnSignalStalk` hinge; the
@@ -79,7 +79,7 @@
  */
 export type CarAffordance =
   | "leftSteeringGrip"
-  | "bonnetPerch"
+  | "perchEdge"
   | "brakePedal"
   | "clutchPedal"
   | "hornPad"
