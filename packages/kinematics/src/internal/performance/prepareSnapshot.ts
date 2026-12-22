@@ -117,6 +117,7 @@ export function prepareSnapshot(
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
+  const clothed = new Set<string>();
   if (releaseOnly && (props.some((prop) => prop.soft || (prop.held && !ids.includes(prop.held.subject)) ||
       (prop.worn && !ids.includes(prop.worn.subject)) || (prop.mate && prop.mate.type !== "socket" && !ids.includes(prop.mate.wearer))) ||
       coupledRelease(root, dependencies, propIds)))
@@ -149,6 +150,7 @@ export function prepareSnapshot(
   for (const { soft } of props) {
     if (!soft) continue;
     if (soft.type === "clothFollow") domainActors.add(soft.wearer);
+    if (soft.type === "clothFollow" && soft.cloth.type === "layer") clothed.add(soft.wearer);
     const domain = soft.type === "clothFollow" ? soft.cloth : soft;
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
     for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
@@ -221,6 +223,7 @@ export function prepareSnapshot(
       skins: undefined,
       ...(faces.some((face) => face.performer === id) && { shown: true as const }),
       ...(watched.has(id) && { watched: true as const }),
+      ...(clothed.has(id) && { clothed: true as const }),
     });
   }
   return { success: true, value: {

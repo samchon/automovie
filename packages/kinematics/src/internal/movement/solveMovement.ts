@@ -77,7 +77,8 @@ export function solveMovement(
     }) : undefined, readPerformance);
   }
   if (movement.type === "clothFollow")
-    return bindCloth(request, occurrence, movement, readPerformance?.());
+    return bindCloth(request, occurrence, movement,
+      readPerformance?.(movement.cloth.type === "layer" ? { shapes: [movement.wearer] } : undefined));
   if (movement.type === "line" || movement.type === "hitch")
     return bindLine(request, occurrence, movement, readPerformance?.());
   if (movement.type === "recurring")

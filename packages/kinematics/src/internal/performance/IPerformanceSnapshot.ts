@@ -25,7 +25,9 @@ export interface IPerformanceSnapshot {
       /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
       readonly shown?: true;
       /** Whether somebody's eyes go over this performer's face, which then needs its mouth. */
-      readonly watched?: true })[];
+      readonly watched?: true;
+      /** Whether a layer of a dressing lies on this performer, who then needs solids even while standing still. */
+      readonly clothed?: true })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly round?: readonly string[];
   readonly domainActors?: readonly string[];

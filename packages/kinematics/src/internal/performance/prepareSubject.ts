@@ -443,7 +443,7 @@ export function prepareSubject(
     (part.type === "lookAt" && !!part.props.hanging?.length)));
   // Closing each digit or avoiding trunk collisions during animated actions
   // requires segment capsules even when the caller requests no collision output.
-  if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
+  if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin || row.clothed) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -454,7 +454,7 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker || hip || floor || ladder || goals.skin) {
+    } else if (!marker || hip || floor || ladder || goals.skin || row.clothed) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);
