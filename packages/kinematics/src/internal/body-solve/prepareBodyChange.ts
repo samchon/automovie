@@ -21,12 +21,14 @@ import { solveBodyKeys } from "./solveBodyKeys";
 /**
  * The Newton steps that a key may take part in, over all its solves.
  *
- * Ten seconds of two bodies may take two seconds to solve. A key every time
- * constant of the bodies makes 68 of two blocks each, and one step on such a key
- * takes 0.3 ms. The bound is a count and no clock, which keeps the result the
- * same on every machine.
+ * A solve ends by itself where it has converged or where its violation is
+ * stationary. This only stops one that does neither. No time stands behind the
+ * number, and a count gives the same result on every machine.
+ *
+ * @reference google-deepmind/mujoco@3.3.2 (Apache-2.0), `src/engine/engine_io.c`, `opt->iterations`: the limit for one
+ *   solve of its Newton solver. Here all solves of a key share it.
  */
-const BUDGET: number = 2 / (68 * 0.3e-3);
+const BUDGET: number = 100;
 /** The bytes that ten seconds of two bodies may take, which one solve must not pass alone. */
 const LARGEST: number = 200e6;
 /** Seconds between two instants below which film shows nothing more. */
@@ -287,7 +289,7 @@ export function prepareBodyChange(props: {
     let held: ReadonlyMap<IBodySource, Solve.IConstrainedHeld> = group.length > 1 ? new Map() : adopt(group[0]!);
     for (;;) {
       const problem: IBodyPlan = plan();
-      const steps: number = Math.floor(group.reduce((least, { spent }) => Math.min(least, BUDGET - spent), Infinity));
+      const steps: number = group.reduce((least, { spent }) => Math.min(least, BUDGET - spent), BUDGET);
       const result = solveBodyKeys({ actors, freedoms, plan: problem, pace, steps: Math.max(0, steps), largest: LARGEST,
         held: (source) => held.get(source) ?? null });
       effort.bytes = Math.max(effort.bytes, result.bytes);

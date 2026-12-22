@@ -584,9 +584,11 @@ describe("prepareBodyFit", () => {
     assert.equal(refusals.length, 1);
     const { termination } = refusals[0]!;
     assert.ok(termination === "infeasible" || termination === "exhausted");
-    // 68 keys of 98 steps, each 0.3 ms, are the two seconds of a scene.
-    const { eliminated, solves, bytes } = solution!.effort;
-    assert.ok(eliminated <= 68 * 98, `${eliminated} in ${solves}`);
+    const { times, effort: { eliminated, solves, bytes } } = solution!;
+    // No key takes part in more than a hundred steps.
+    assert.ok(eliminated <= 100 * times.length, `${eliminated} in ${solves}`);
+    // A ceiling of the work, which stands for no time: far from every one of the 97 instants may use up its steps.
+    assert.ok(eliminated <= 6664, `${eliminated} in ${solves}`);
     assert.ok(bytes < 200e6, `${bytes}`);
   });
 
