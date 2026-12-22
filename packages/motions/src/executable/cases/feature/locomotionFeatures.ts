@@ -159,7 +159,10 @@ export function locomotionFeatures(cane?: {
             kind: "cane", hand: "right", clearance, reach,
             ...(footLift === undefined ? {} : { footLift }),
             prop: "cane",
-            stations: [{ plantAt, stepAt, trailAt, x: 0, z: 1.5, duration: 4 }],
+            stations: [
+              { plantAt, stepAt, trailAt, x: 0, z: AIDED_STEP, duration: 4 },
+              { plantAt, stepAt, trailAt, x: 0, z: 2 * AIDED_STEP, duration: 4 },
+            ],
           }),
         });
       },
@@ -244,6 +247,12 @@ const HALFWAY: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
 const BEHIND: IAutoMovieVector3 = { x: 0, y: 0, z: -2 };
 const ACROSS: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const SIDE: IAutoMovieVector3 = { x: 0.6, y: 0, z: 0 };
+
+/**
+ * Metres one cane station advances: the aid and both feet cover it once, so it
+ * is a step and not the length of the walk.
+ */
+const AIDED_STEP: number = 0.3;
 
 /** The cane stands on its tip within the right hand's reach. */
 const CANE: IAutoMovieVector3 = { x: -0.25, y: 0, z: 0.2 };
