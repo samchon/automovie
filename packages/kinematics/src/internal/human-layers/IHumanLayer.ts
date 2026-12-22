@@ -36,6 +36,18 @@ export namespace IHumanLayer {
      * at every second of a layer that has no preference.
      */
     readonly load?: number;
+
+    /** How the pelvis lists on that stand. Absent at every second of a layer without a `load`. */
+    readonly list?: IList;
+  }
+
+  /** A turn of the pelvis to the side about a point between the hips. */
+  export interface IList {
+    /** Degrees, positive with the left hip higher than the right one. */
+    readonly degrees: number;
+
+    /** Where the point lies on the way from the right hip, 0, to the left one, 1. */
+    readonly pivot: number;
   }
 
   /** Clinical degrees added to one bone. */

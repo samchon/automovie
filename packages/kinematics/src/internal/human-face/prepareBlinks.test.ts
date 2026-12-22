@@ -12,7 +12,8 @@ import { scheduleBlinks } from "./scheduleBlinks";
 const seed = "0123456789abcdef";
 
 function draw(props: Partial<scheduleBlinks.IProps>): IBlink[] {
-  return scheduleBlinks({ start: 0, end: 10, shifts: [], phrases: [], waiting: () => 0, seed, closed: () => false, ...props });
+  return scheduleBlinks({ start: 0, end: 10, coupled: true, doubled: 0, held: 0, shifts: [], phrases: [], waiting: () => 0,
+    seed, closed: () => false, ...props });
 }
 
 function onsets(blinks: readonly IBlink[]): number[] {
@@ -82,6 +83,36 @@ describe("prepareBlinks", () => {
     assert.ok(inside(most) > 0 && inside(most) / most.length < inside(free) / free.length / 2);
   });
 
+  test("the second blink of a double falls as the first has reopened the lids, and the pair keeps the rate", () => {
+    const pairs: readonly IBlink[] = draw({ end: 36000, rate: 15, doubled: 1 });
+    assert.equal(pairs.length % 2, 0);
+    for (let i = 0; i < pairs.length; i += 2) assert.equal(pairs[i + 1]!.start, pairs[i]!.end);
+    assert.ok(Math.abs(pairs.length / 1200 - 15) < 0.5, `${pairs.length / 1200} pairs a minute`);
+    function share(doubled: number): number {
+      const blinks: readonly IBlink[] = draw({ end: 36000, rate: 15, doubled });
+      const seconds: number = blinks.filter(({ start }, i) => i > 0 && start === blinks[i - 1]!.end).length;
+      return seconds / (blinks.length - seconds);
+    }
+    assert.equal(share(0), 0);
+    assert.ok(Math.abs(share(0.3) - 0.3) < 0.02, `${share(0.3)}`);
+  });
+
+  test("a full mind blinks only as the gaze shifts, and a shift that brings no blink of its own releases one", () => {
+    // The shifts are too small to bring a blink themselves.
+    const shifts: readonly IGazeShift[] = Array.from({ length: 100 }, (_, i) => ({ onset: 10 * i + 5, degrees: 4 }));
+    function released(blinks: readonly IBlink[]): number {
+      return blinks.filter(({ start }) => start % 10 >= 5.01 - 1e-9 && start % 10 <= 5.03 + 1e-9).length;
+    }
+    for (const coupled of [true, false]) {
+      const full: readonly IBlink[] = draw({ end: 1000, rate: 15, held: 1, shifts, coupled });
+      assert.ok(full.length > 80 && released(full) === full.length, `${released(full)} of ${full.length}`);
+    }
+    // Nothing brings the held blinks once the gaze has come to rest for good.
+    assert.deepEqual(draw({ end: 1000, rate: 15, held: 1 }), []);
+    const some: readonly IBlink[] = draw({ end: 1000, rate: 15, held: 0.5, shifts });
+    assert.ok(released(some) < some.length && released(some) > released(draw({ end: 1000, rate: 15, shifts })));
+  });
+
   test("leaves out the blinks of closed eyes and keeps every blink whole in its window", () => {
     const shut: readonly IBlink[] = draw({ end: 100, rate: 30, closed: (blink) => blink.start < 50 });
     assert.ok(shut.length > 0 && shut.every((blink) => blink.start >= 50));
@@ -90,7 +121,7 @@ describe("prepareBlinks", () => {
   });
 
   test("refuses a missing seed, two sources at once and a rate that never opens the eyes", () => {
-    const eyes: IFaceSource.IEyes = { index: 0, start: 0, end: 10, rate: 15, coupled: false };
+    const eyes: IFaceSource.IEyes = { index: 0, start: 0, end: 10, rate: 15, coupled: false, doubled: 0, held: 0 };
     function kind(source: Partial<IFaceSource>): string | null {
       const result = prepareBlinks({ performer: "a", seed: 1, eyes: [eyes], speech: [], cadences: [], ...source }, [], () => 0);
       return result.success ? null : result.errors[0]!.kind;
@@ -98,13 +129,16 @@ describe("prepareBlinks", () => {
     assert.equal(kind({}), null);
     assert.equal(kind({ seed: undefined }), "reference");
     assert.equal(kind({ eyes: [{ ...eyes, rate: 300 }] }), "parameter");
+    // Doubles of a rate that alone is possible leave no open eyes either.
+    assert.equal(kind({ eyes: [{ ...eyes, rate: 150 }] }), null);
+    assert.equal(kind({ eyes: [{ ...eyes, rate: 150, doubled: 1 }] }), "parameter");
     assert.equal(kind({ eyes: [eyes, { ...eyes, index: 1, start: 5 }] }), "conflict");
     assert.equal(kind({ eyes: [{ ...eyes, end: 5 }, { ...eyes, index: 1, start: 5 }] }), null);
     assert.equal(kind({ seed: undefined, eyes: [] }), null);
   });
 
   test("reads any second in any order", () => {
-    const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 60, rate: 20, coupled: false }];
+    const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 60, rate: 20, coupled: false, doubled: 0, held: 0 }];
     const closure = prepareBlinks({ performer: "a", seed: "film", eyes, speech: [], cadences: [] }, [], () => 0);
     assert.ok(closure.success);
     const seconds: readonly number[] = Array.from({ length: 6000 }, (_, i) => i / 100);

@@ -1,11 +1,14 @@
 /**
  * How a character carries their body, as a lean added to whatever they do.
  *
- * Each value is in clinical degrees, added to the pose an action asks for. Every
+ * Each angle is in clinical degrees, added to the pose an action asks for. Every
  * contact, grip and target of the action still holds, and the body stays inside
  * its joint ranges and its balance, so a reach or a load may leave less of the
  * lean than is asked. A group left out adds nothing. A name such as dejected or
  * confident is a choice of these values.
+ *
+ * `facialTension` is no angle. It fills what an action leaves open, and a value
+ * that the action states itself wins.
  */
 export interface IAutoMovieMotionHumanPosturalMood {
   /** Forward tilt of the pelvis; negative tucks it under. */
@@ -31,6 +34,17 @@ export interface IAutoMovieMotionHumanPosturalMood {
 
   /** Bend of both elbows at rest; negative straightens them. */
   readonly elbow?: number;
+
+  /**
+   * How tense the resting face is: the least activation of the muscles that
+   * tighten the lids and press the lips together, action units 7 and 24 of the
+   * Facial Action Coding System. An expression that moves the same muscles
+   * replaces it, and speech frees the lips. Absent: 0.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly facialTension?: number;
 
   /**
    * Seconds over which the carriage comes in from the start of the time it is

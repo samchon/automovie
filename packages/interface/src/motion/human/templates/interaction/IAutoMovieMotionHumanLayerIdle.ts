@@ -20,7 +20,8 @@ export interface IAutoMovieMotionHumanLayerIdle {
   /**
    * Changes of weight from foot to foot: the amplitude is the share of the
    * weight, between 0 and 0.5, by which the loaded foot carries more than its
-   * half. Only a person standing on both feet makes them. Absent: none.
+   * half. The pelvis drops on the unloaded side, that knee bends and the back
+   * stays upright. Only a person standing on both feet makes them. Absent: none.
    */
   readonly weightShift?: IAutoMovieMotionHumanIdleMovement;
 

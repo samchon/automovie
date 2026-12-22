@@ -23,10 +23,14 @@ interface IActing {
   readonly walked?: (second: number) => number;
 }
 
-/** The left foot stands 0.3 m to the left of the right one and 0.1 m ahead of it. */
+/**
+ * The left foot stands 0.3 m to the left of the right one and 0.1 m ahead of it,
+ * under hips 0.18 m apart that lie level with the origin of the pelvis.
+ */
 const placed: IAutoMovieResolvedBone[] = [];
-for (const [bone, x, z] of [["leftFoot", 0.15, 0.1], ["rightFoot", -0.15, 0]] as const)
-  placed[Index[bone]] = { bone, worldPosition: { x, y: 0.08, z },
+for (const [bone, x, y, z] of [["leftFoot", 0.15, 0.08, 0.1], ["rightFoot", -0.15, 0.08, 0],
+  ["hips", 0, 0.9, 0.05], ["leftUpperLeg", 0.09, 0.9, 0.05], ["rightUpperLeg", -0.09, 0.9, 0.05]] as const)
+  placed[Index[bone]] = { bone, worldPosition: { x, y, z },
     localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 function subject({ joints, walked }: IActing, second: number): Reader.ISubject {
@@ -154,10 +158,42 @@ describe("prepareAdditions", () => {
     assert.equal(reach(across, 20, 30), 0);
     assert.equal(reach(across, 45, 60), 0);
     // A fifth of the weight more than half stands a fifth of the way between the feet from its middle.
-    assert.ok(reach(across, 0, 19) > 0.09 * 0.3 && reach(across, 0, 45) <= 0.2 * 0.3 + 1e-12);
+    // Turning by three degrees about a hip 0.09 m aside moves it by less than a millimetre more.
+    assert.ok(reach(across, 0, 19) > 0.09 * 0.3 && reach(across, 0, 45) <= 0.2 * 0.3 + 0.001);
     for (const second of [3, 9, 14, 40]) {
-      const { x, y, z } = shift.at(second).pelvis;
-      assert.ok(nclose(z, x / 3, 1e-12) && y === 0);
+      const { x, z } = shift.at(second).pelvis;
+      assert.ok(nclose(z, x / 3, 0.001));
     }
+  });
+
+  test("a loaded hip keeps its height, the other one drops and the back stays upright", () => {
+    const shift = add([{ type: "idle", weightShift: { rate: 6, amplitude: 0.2 } }], {}, { contacts: feet });
+    let steepest: number = 0;
+    let height: number = shift.at(0).pelvis.y;
+    let speed: number = 0;
+    for (let i = 1; i <= 60_000; ++i) {
+      const { joints, pelvis } = shift.at(i / 1000);
+      const degrees: number = joints.get("hips")!.abduction;
+      const rise: number = 0.09 * Math.sin(degrees * Math.PI / 180);
+      assert.equal(joints.get("spine")!.abduction + degrees, 0);
+      // The left hip rises by a positive turn of the pelvis and goes down with it.
+      const [left, right] = [pelvis.y + rise, pelvis.y - rise];
+      if (Math.abs(degrees) >= 1.5) {
+        assert.ok(nclose(Math.max(left, right), 0, 1e-12));
+        assert.ok(pelvis.x * degrees > 0, "the pelvis stands over the hip that stays up");
+      }
+      steepest = Math.max(steepest, Math.abs(degrees));
+      const next: number = (pelvis.y - height) * 1000;
+      assert.ok(Math.abs(next - speed) < 0.001, `${i}: ${next} after ${speed}`);
+      height = pelvis.y;
+      speed = next;
+    }
+    assert.ok(steepest > 1.5 && steepest <= 3 + 1e-12);
+  });
+
+  test("a movement that comes back every quarter of a second is found", () => {
+    const shaken: IActing = { joints: (second) => ({ head: second > 20 && second < 26 ? 5 * Math.sin(4 * Math.PI * second) ** 2 : 0 }) };
+    const sum = add([unrest], shaken, { contacts: feet, events: [20, 26] });
+    assert.equal(reach((second) => sum.at(second).joints.get("head")!.twist, 20.1, 25.9), 0);
   });
 });

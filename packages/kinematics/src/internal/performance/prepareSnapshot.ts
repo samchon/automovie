@@ -181,15 +181,15 @@ export function prepareSnapshot(
     if (!layers.success) return layers;
     const seed: number | string | undefined = row.child("seed")?.value;
     const led: readonly ILedGaze[] = findLedGaze(id, timing.value.performers, timing.value.humans ?? [], gazes.value);
-    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value, led });
+    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
+    cast.push({ id, seed, mix: row.child("face")?.value, mood, layers: layers.value, led });
     if (layers.value.some(({ layer }) => layer.type === "eyes" && layer.fixationScan === "faceTriangle"))
       for (const { watched: other } of led) if (other !== undefined) watched.add(other);
-    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
     if (mood || layers.value.length) additions.set(id, { seed, mood, layers: layers.value,
       lines: timing.value.speech?.filter((line) => line.performer === id), led });
   }
   const { bodies, faces } = separateFaces(
-    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.speech);
+    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.interval, timing.value.speech);
   const humans = timing.value.humans && bodies;
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
@@ -211,7 +211,7 @@ export function prepareSnapshot(
     const source = row.child("source")!.value;
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,
-      pose: row.child("pose")?.value,
+      pose: row.child("pose")?.value, seed: row.child("seed")?.value,
       profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: undefined,

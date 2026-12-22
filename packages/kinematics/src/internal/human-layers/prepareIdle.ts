@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import { AutoMovieGeometryMotionSampling as Sampling, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerQueryContext as Context,
@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieRandom,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -29,6 +30,15 @@ const FINGER_SECONDS: readonly [number, number] = [0.3, 0.7];
 
 /** The seconds a gaze that nothing leads stays on one point. Authored. */
 const GAZE_PAUSE: readonly [number, number] = [0.8, 3];
+
+/**
+ * How far the pelvis drops on the unloaded side at the greatest shift, degrees.
+ * Authored: no study found gives the list of a relaxed stand. A shift goes at
+ * least half as far, so the pelvis of a person at rest lists by 1.5 to 3 degrees.
+ */
+const LIST: number = 3;
+
+const { share: eased } = Sampling.prepareMinimumJerk();
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
 
@@ -148,11 +158,13 @@ export function prepareIdle(
       const joints: { bone: Bone; flexion: number; abduction: number; twist: number }[] =
         bones.map((bone) => ({ bone, flexion: 0, abduction: 0, twist: 0 }));
       if (shown > 0) for (const { slot, axis, share, read } of readers) joints[slot]![axis] += shown * share * read(second);
-      return {
-        joints,
-        pelvis: { x: shown * across(second), y: 0, z: shown * ahead(second) },
-        ...(weightShift && { load: 0.5 + shown * weight(second) }),
-      };
+      const pelvis: IAutoMovieVector3 = { x: shown * across(second), y: 0, z: shown * ahead(second) };
+      if (!weightShift) return { joints, pelvis };
+      const moved: number = weight(second);
+      const part: number = moved / weightShift.amplitude;
+      // Every shift ends at least half way out, where the loaded hip alone carries the pelvis.
+      // The point it turns about passes from hip to hip in between, so its height has no kink.
+      return { joints, pelvis, load: 0.5 + shown * moved, list: { degrees: shown * LIST * part, pivot: eased(part + 0.5) } };
     },
   } };
 }

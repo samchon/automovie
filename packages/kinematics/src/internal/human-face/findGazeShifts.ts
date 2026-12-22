@@ -33,7 +33,7 @@ export function findGazeShifts(
   interval: IAutoMovieMotionInterval,
   read: (instant: Reader.IInstant) => Pick<Reader.ISubject, "bones"> | null,
 ): readonly IGazeShift[] {
-  if (!eyes.some(({ coupled }) => coupled)) return [];
+  if (!eyes.some(({ coupled, held }) => coupled || held > 0)) return [];
 
   /** The line of sight against the body, so that a turn of the whole body is no shift. */
   function sight(second: number, side: "left" | "right"): IAutoMovieVector3 | null {

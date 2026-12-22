@@ -20,7 +20,7 @@ export interface IPerformanceSnapshot {
   readonly faces?: readonly IFaceSource[];
   /** What the carriage and the layers of each performer add to the body, by performer. */
   readonly additions?: ReadonlyMap<string, IPerformanceSnapshot.IAdditions>;
-  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
+  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile" | "seed">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[];
       /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
       readonly shown?: true;

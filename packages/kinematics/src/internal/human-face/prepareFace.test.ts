@@ -56,8 +56,9 @@ function visit(
 function bind(
   expressions: readonly IFaceSource.IExpression[],
   mix?: IFaceSource["mix"],
+  tensions: readonly IFaceSource.ITension[] = [],
 ): (second: number, channel: AutoMovieFacialControlChannel) => number {
-  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech: [], cadences: [], led: [] }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech: [], cadences: [], tensions, led: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
   return (second, channel) => weigh(face.value(second), channel);
 }
@@ -85,8 +86,9 @@ function speak(
   expressions: readonly IFaceSource.IExpression[] = [],
   mix?: IFaceSource["mix"],
   cadences: readonly IFaceSource.ICadence[] = [],
+  tensions: readonly IFaceSource.ITension[] = [],
 ): (second: number) => Omit<IAutoMovieMotionSample, "pose"> {
-  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech, cadences, led: [] }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech, cadences, tensions, led: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
   return face.value;
 }
@@ -95,7 +97,7 @@ function refused(
   expressions: readonly IFaceSource.IExpression[],
   speech: readonly ISpokenLine[] = [],
 ): { producer: string; kind: string } {
-  const face = prepareFace({ performer: "a", expressions, eyes: [], speech, cadences: [], led: [] }, interval);
+  const face = prepareFace({ performer: "a", expressions, eyes: [], speech, cadences: [], tensions: [], led: [] }, interval);
   if (face.success) assert.fail("The face was admitted.");
   const { producer, kind } = face.errors[0]!;
   return { producer, kind };
@@ -190,8 +192,8 @@ describe("prepareFace", () => {
   });
 
   test("blinks over the expression and not while the actions close the eyes", () => {
-    const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 10, rate: 60, coupled: false }];
-    const face = prepareFace({ performer: "a", seed: 3, eyes, speech: [], cadences: [], led: [], expressions: [
+    const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 10, rate: 60, coupled: false, doubled: 0, held: 0 }];
+    const face = prepareFace({ performer: "a", seed: 3, eyes, speech: [], cadences: [], tensions: [], led: [], expressions: [
       visit("wide", 0, { eyeWideLeft: 1 }), visit("sleep", 5, { eyeBlinkLeft: 1, eyeBlinkRight: 0.75 }),
     ] }, interval);
     assert.ok(face.success);
@@ -286,6 +288,23 @@ describe("prepareFace", () => {
     const late = speak([line], [], undefined, [{ ...cadence, start: 2.4 }]);
     assert.equal(weigh(late(2.5), "browInnerUp"), 0);
     assert.ok(nclose(weigh(late(3.5), "browInnerUp"), 0.15));
+  });
+
+  test("keeps a tense face beneath every expression, and lets an expression or speech take the muscles over", () => {
+    const style: IFaceSource.ITension = { ...interval, fade: 0, activation: 0.3, blend: 2 };
+    const layer: IFaceSource.ITension = { start: 6, end: 10, fade: 1, activation: 0.4 };
+    const read = bind([visit("soften", 2, { eyeSquintLeft: 0 })], undefined, [style, layer]);
+    for (const channel of ["eyeSquintLeft", "eyeSquintRight", "mouthPressLeft", "mouthPressRight"] as const) {
+      assert.equal(read(0, channel), 0);
+      assert.ok(nclose(read(1, channel), 0.15) && nclose(read(2, channel), 0.3));
+      assert.ok(nclose(read(8, channel), 0.7), "two carriages add up");
+    }
+    // The expression states its own channel for the lids of the left eye alone.
+    assert.equal(read(4, "eyeSquintLeft"), 0);
+    assert.ok(nclose(read(4, "eyeSquintRight"), 0.3));
+    const speaking = speak([spoken(["aa"], 3, 4)], [], undefined, [], [{ ...style, blend: undefined }]);
+    assert.ok(nclose(weigh(speaking(1), "mouthPressLeft"), 0.3) && weigh(speaking(5), "mouthPressLeft") < 0.01);
+    assert.ok(nclose(weigh(speaking(5), "eyeSquintLeft"), 0.3));
   });
 
   test("refuses a step inside the film, a missing instant and instants out of order", () => {

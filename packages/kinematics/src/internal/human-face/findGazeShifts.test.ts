@@ -26,8 +26,9 @@ function find(
   led: readonly ILedGaze[],
   yaw: (second: number, left: boolean) => number,
   coupled: boolean = true,
+  held: number = 0,
 ): readonly IGazeShift[] {
-  const window: IFaceSource.IEyes = { index: 0, start: 0, end: 10, coupled };
+  const window: IFaceSource.IEyes = { index: 0, start: 0, end: 10, coupled, doubled: 0, held };
   return findGazeShifts({ eyes: [window], led }, { start: 0, end: 10 },
     ({ filmSecond, side }) => eyes(yaw(filmSecond, side === "left")));
 }
@@ -59,5 +60,6 @@ describe("findGazeShifts", () => {
 
   test("a performer whose blinks follow no shift is not read", () => {
     assert.deepEqual(find([{ start: 2, end: 6 }], () => assert.fail("The performer was read."), false), []);
+    assert.equal(find([{ start: 2, end: 6 }], look, false, 0.2).length, 2);
   });
 });
