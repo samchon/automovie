@@ -250,13 +250,74 @@ test("global holds need published names and repeated windows must close within t
       { effector: { type: "back" }, start: "drive", end: "pedalled" },
       { effector: { type: "back" }, start: "drive" },
     ] } },
-    { type: "slot", slot: "base" },
   ], crank);
   assert.ok(!result.success && result.value === null);
-  assert.deepEqual(result.errors.map((error) => error.kind), ["reference", "reference", "reference", "service"]);
+  assert.deepEqual(result.errors.map((error) => error.kind), ["reference", "reference", "reference"]);
   assert.deepEqual(result.errors.map((error) => error.segments.slice(3)), [
-    ["start"], ["contacts", 0, "end"], ["contacts", 1, "end"], [],
+    ["start"], ["contacts", 0, "end"], ["contacts", 1, "end"],
   ]);
+});
+
+const goal: Extract<
+  Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["stages"][number], { type: "goal" }
+> = {
+  type: "goal", start: "ready",
+  goal: { target: { type: "site", site: "hip" }, effector: { type: "hand", side: "right" } },
+};
+
+test("an arm that spans the passes repeats the goals inside one and keeps the goals around them", () => {
+  const result: ReturnType<typeof expandCycle> = expandCycle({
+    phases: [
+      { name: "ready", length: 1 }, { name: "high", length: 1 },
+      { name: "low", length: 1 }, { name: "after", length: 1 },
+    ],
+  }, [{ type: "reachArm", props: {
+    side: "right", back: "end",
+    stages: [
+      goal,
+      { ...goal, start: "high", end: "low" },
+      { ...goal, start: "low", end: "next" },
+      { ...goal, start: "after" },
+    ],
+  } }], { ...crank, first: "high", last: "low" });
+  assert.ok(result.success);
+  assert.equal(result.value.parts.length, 1);
+  const arm: IHumanAction.Part = result.value.parts[0]!;
+  assert.ok(arm.type === "reachArm");
+  assert.equal(arm.props.back, "end");
+  assert.deepEqual(arm.props.stages.map((stage) => ["start" in stage && stage.start, "end" in stage && stage.end]), [
+    ["ready", false], ["high1", "low1"], ["low1", "high2"], ["high2", "low2"], ["low2", "after"], ["after", false],
+  ]);
+});
+
+test("an operation inside the pass happens in every pass and cannot reach outside it", () => {
+  const sequence: IPhaseRequest["sequence"] = { phases: [
+    { name: "ready", length: 1 }, { name: "left", length: 1 }, { name: "right", length: 1 },
+  ] };
+  const cycle: IAutoMovieMotionHumanBinding.ICycle = { ...crank, first: "left", last: "right" };
+  function arm(start: string, back: string): IHumanAction.Part {
+    return { type: "reachArm", props: { side: "left", back, stages: [{ ...goal, start }] } };
+  }
+  function shake(start: string, end: string): Extract<IHumanAction.Part, { type: "of" }> {
+    return { type: "of", props: {
+      start, end, count: 2,
+      stroke: { type: "joint", angles: { head: [5, 0, 0] } },
+    } };
+  }
+  const result: ReturnType<typeof expandCycle> = expandCycle(sequence, [shake("left", "next")], cycle);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.parts.map((part) => part.type === "of" && [part.props.start, part.props.end]),
+    [["left1", "left2"], ["left2", "end"]]);
+
+  // A side is no instant, even when a phase has the same name.
+  const sided: ReturnType<typeof expandCycle> = expandCycle(sequence, [arm("left", "end")], cycle);
+  assert.ok(sided.success);
+  assert.ok(sided.value.parts.every((part) => part.type === "reachArm" && part.props.side === "left"));
+
+  const outside: ReturnType<typeof expandCycle> = expandCycle(sequence, [shake("ready", "next")], cycle);
+  assert.ok(!outside.success);
+  assert.deepEqual(outside.errors.map((error) => [error.kind, error.segments]),
+    [["reference", ["parts", 0, "props", "start"]]]);
 });
 
 test("drive instructions reject split blocks, unbound stops and overflow without shortening the cycle", () => {
