@@ -28,15 +28,17 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   // Pass 1: count exact initial direct adjacency degrees (deduplicating A).
   const adjLen: Int32Array = new Int32Array(size);
   const joined: Int32Array = m > 0 ? new Int32Array(m).fill(-1) : new Int32Array(0);
-  for (let column: number = 0; column < n; column++) {
-    const end: number = columns[column + 1]!;
-    for (let at: number = columns[column]!; at < end; at++) {
-      const r: number = rows[at]!;
-      if (joined[r] === column) continue;
-      joined[r] = column;
-      adjLen[column] = adjLen[column]! + 1;
-      const row: number = n + r;
-      adjLen[row] = adjLen[row]! + 1;
+  if (m > 0 && rows.length > 0) {
+    for (let column: number = 0; column < n; column++) {
+      const end: number = columns[column + 1]!;
+      for (let at: number = columns[column]!; at < end; at++) {
+        const r: number = rows[at]!;
+        if (joined[r] === column) continue;
+        joined[r] = column;
+        adjLen[column] = adjLen[column]! + 1;
+        const row: number = n + r;
+        adjLen[row] = adjLen[row]! + 1;
+      }
     }
   }
   for (let i: number = 0; i < edgeCount; i++) {
@@ -98,8 +100,14 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     }
   }
 
-  const elems: number[][] = new Array<number[]>(size);
-  for (let i: number = 0; i < size; i++) elems[i] = [];
+  // Store up to 4 live element IDs inline per vertex in one flat Int32Array;
+  // allocate a JS overflow array only for rare vertices exceeding 4 elements.
+  const elemInline: Int32Array = new Int32Array(4 * size);
+  const elemLen: Int32Array = new Int32Array(size);
+  const elemOverflow: Array<number[] | undefined> = new Array<
+    number[] | undefined
+  >(size);
+  const pElemsBuf: Int32Array = new Int32Array(size);
 
   // Flat growable Int32Array arena storing all live element member lists
   // without per-step Int32Array allocations.
@@ -259,13 +267,23 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     const pAdjCount: number = pWrite - pStart;
     adjLen[id] = 0;
 
-    const pElems: number[] = elems[id]!;
+    const pOrigLen: number = elemLen[id]!;
+    const pOver: number[] | undefined = elemOverflow[id];
     let pElemCount: number = 0;
-    for (let i: number = 0; i < pElems.length; i++) {
-      const e: number = pElems[i]!;
-      if (elDead[e] === 0) pElems[pElemCount++] = e;
+    if (pOver === undefined) {
+      const pBase: number = id << 2;
+      for (let i: number = 0; i < pOrigLen; i++) {
+        const e: number = elemInline[pBase + i]!;
+        if (elDead[e] === 0) pElemsBuf[pElemCount++] = e;
+      }
+    } else {
+      for (let i: number = 0; i < pOrigLen; i++) {
+        const e: number = pOver[i]!;
+        if (elDead[e] === 0) pElemsBuf[pElemCount++] = e;
+      }
+      elemOverflow[id] = undefined;
     }
-    pElems.length = pElemCount;
+    elemLen[id] = 0;
 
     if (pAdjCount === 0 && pElemCount === 0) continue;
 
@@ -273,8 +291,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     // element `e` and has no extra direct edges, so eliminating it adds zero
     // fill edges.
     if (pAdjCount === 0 && pElemCount === 1) {
-      const e: number = pElems[0]!;
-      pElems.length = 0;
+      const e: number = pElemsBuf[0]!;
       const minDeg: number = degrees[id]!;
       const listOff: number = elOff[e]!;
       const listEnd: number = listOff + elLen[e]!;
@@ -286,7 +303,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         if (degrees[u] === minDeg) {
           eliminated[u] = 1;
           adjLen[u] = 0;
-          elems[u]!.length = 0;
+          elemLen[u] = 0;
+          elemOverflow[u] = undefined;
           removeFromHeap(u);
           batch.push(u);
         } else {
@@ -328,7 +346,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       }
     }
     for (let i: number = 0; i < pElemCount; i++) {
-      const e: number = pElems[i]!;
+      const e: number = pElemsBuf[i]!;
       elDead[e] = 1;
       const mOff: number = elOff[e]!;
       const mEnd: number = mOff + elLen[e]!;
@@ -341,7 +359,6 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         }
       }
     }
-    pElems.length = 0;
 
     if (lpCount === 0) continue;
     const baseDegree: number = lpCount - 1;
@@ -362,21 +379,54 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       adjLen[u] = uAdjCount;
 
       // Prune absorbed elements and attach the new element `id`.
-      const uElems: number[] = elems[u]!;
+      const uBase: number = u << 2;
+      const uOrigLen: number = elemLen[u]!;
+      let uOver: number[] | undefined = elemOverflow[u];
       let uElemCount: number = 0;
-      for (let j: number = 0; j < uElems.length; j++) {
-        const e: number = uElems[j]!;
-        if (elDead[e] === 0) uElems[uElemCount++] = e;
+      if (uOver === undefined) {
+        for (let j: number = 0; j < uOrigLen; j++) {
+          const e: number = elemInline[uBase + j]!;
+          if (elDead[e] === 0) elemInline[uBase + uElemCount++] = e;
+        }
+        if (uElemCount < 4) {
+          elemInline[uBase + uElemCount] = id;
+          uElemCount++;
+        } else {
+          uOver = [
+            elemInline[uBase]!,
+            elemInline[uBase + 1]!,
+            elemInline[uBase + 2]!,
+            elemInline[uBase + 3]!,
+            id,
+          ];
+          elemOverflow[u] = uOver;
+          uElemCount = 5;
+        }
+      } else {
+        for (let j: number = 0; j < uOrigLen; j++) {
+          const e: number = uOver[j]!;
+          if (elDead[e] === 0) uOver[uElemCount++] = e;
+        }
+        if (uElemCount < 4) {
+          for (let j: number = 0; j < uElemCount; j++)
+            elemInline[uBase + j] = uOver[j]!;
+          elemInline[uBase + uElemCount] = id;
+          uElemCount++;
+          elemOverflow[u] = undefined;
+          uOver = undefined;
+        } else {
+          uOver.length = uElemCount;
+          uOver.push(id);
+          uElemCount++;
+        }
       }
-      uElems.length = uElemCount;
-      uElems.push(id);
-      uElemCount++;
+      elemLen[u] = uElemCount;
 
       let deg: number;
       if (!mayHaveDuplicateEdges && uElemCount === 1) {
         deg = baseDegree + uAdjCount;
       } else if (!mayHaveDuplicateEdges && uElemCount === 2) {
-        const e2: number = uElems[0]!;
+        const e2: number = elemInline[uBase]!;
         if (elExtStamp[e2] !== lpMark) {
           const mOff: number = elOff[e2]!;
           const mEnd: number = mOff + elLen[e2]!;
@@ -395,8 +445,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         }
         deg = baseDegree + uAdjCount + elExtCount[e2]!;
       } else if (!mayHaveDuplicateEdges && uElemCount === 3) {
-        const e0: number = uElems[0]!;
-        const e1: number = uElems[1]!;
+        const e0: number = elemInline[uBase]!;
+        const e1: number = elemInline[uBase + 1]!;
         const slot: number = ((e0 * 31) ^ e1) & SET_CACHE_MASK;
         if (
           pairStamp[slot] === lpMark &&
@@ -435,8 +485,14 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         // General exact element-set hash cache for `otherElems >= 3`.
         const otherElems: number = uElemCount - 1;
         let h: number = 2166136261 | 0;
-        for (let j: number = 0; j < otherElems; j++) {
-          h = Math.imul(h ^ uElems[j]!, 16777619);
+        if (uOver === undefined) {
+          for (let j: number = 0; j < otherElems; j++) {
+            h = Math.imul(h ^ elemInline[uBase + j]!, 16777619);
+          }
+        } else {
+          for (let j: number = 0; j < otherElems; j++) {
+            h = Math.imul(h ^ uOver[j]!, 16777619);
+          }
         }
         const slot: number = (h ^ (h >>> 16)) & SET_CACHE_MASK;
         let hit: boolean = false;
@@ -445,13 +501,26 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           setLen[slot] === otherElems &&
           setHash[slot] === h
         ) {
-          const refElems: number[] = elems[setRef[slot]!]!;
+          const ref: number = setRef[slot]!;
+          const refOver: number[] | undefined = elemOverflow[ref];
           hit = true;
-          for (let j: number = 0; j < otherElems; j++) {
-            if (refElems[j] !== uElems[j]) {
-              hit = false;
-              break;
+          if (uOver === undefined && refOver === undefined) {
+            const rBase: number = ref << 2;
+            for (let j: number = 0; j < otherElems; j++) {
+              if (elemInline[rBase + j] !== elemInline[uBase + j]) {
+                hit = false;
+                break;
+              }
             }
+          } else if (uOver !== undefined && refOver !== undefined) {
+            for (let j: number = 0; j < otherElems; j++) {
+              if (refOver[j] !== uOver[j]) {
+                hit = false;
+                break;
+              }
+            }
+          } else {
+            hit = false;
           }
         }
         if (hit) {
@@ -461,7 +530,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           extWalk++;
           const mark: number = extWalk;
           for (let j: number = 0; j < otherElems; j++) {
-            const e: number = uElems[j]!;
+            const e: number =
+              uOver === undefined ? elemInline[uBase + j]! : uOver[j]!;
             const mOff: number = elOff[e]!;
             const mEnd: number = mOff + elLen[e]!;
             let mWrite: number = mOff;
@@ -499,7 +569,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         }
         const otherElems: number = uElemCount - 1;
         for (let j: number = 0; j < otherElems; j++) {
-          const e: number = uElems[j]!;
+          const e: number =
+            uOver === undefined ? elemInline[uBase + j]! : uOver[j]!;
           const mOff: number = elOff[e]!;
           const mEnd: number = mOff + elLen[e]!;
           let mWrite: number = mOff;
@@ -534,7 +605,8 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
       if (batchCount > 1) batch.sort((a: number, b: number): number => a - b);
       for (let i: number = 0; i < batchCount; i++) {
         const u: number = batch[i]!;
-        elems[u]!.length = 0;
+        elemLen[u] = 0;
+        elemOverflow[u] = undefined;
         order[++step] = u;
       }
     }

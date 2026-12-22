@@ -42,24 +42,30 @@ export function prepareKktFactor(
   const inverse: Int32Array = new Int32Array(size);
   for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
 
-  const tempInt: Int32Array = new Int32Array(5 * size);
+  const tempInt: Int32Array = new Int32Array(6 * size);
   const ap: Int32Array = new Int32Array(size + 1);
   const ai: Int32Array = new Int32Array(size + rows.length + edgeCount);
   const sources: Int32Array = new Int32Array(ai.length);
   const diagonal: Int32Array = new Int32Array(size);
+  const hasConstraintRows: boolean = rows.length > 0;
 
   // Postorder the elimination tree (Liu 1990, SIAM J. Matrix Anal. Appl.
-  // 11(1):134-172) before binding slots: preserves exact fill `nnz(L)` while
-  // grouping single-child chains into contiguous fundamental supernodes and
-  // improving subtree cache locality during factorization and triangular solves.
+  // 11(1):134-172) while computing exact symbolic column counts in one pass:
+  // postordering preserves exact fill `nnz(L)` and maps `parent` and `symbolic`
+  // directly in O(size), avoiding a second symbolic elimination-tree walk.
+  let maxColumnEntries: number = 0;
+  let needFinalScatter: boolean = true;
+  let hasSymbolicTree: boolean = false;
   if (size > 2) {
     const preCounts: Int32Array = tempInt.subarray(0, size);
-    for (let column: number = 0; column < n; column++) {
-      const a: number = inverse[column]!;
-      const end: number = columns[column + 1]!;
-      for (let at: number = columns[column]!; at < end; at++) {
-        const b: number = inverse[n + rows[at]!]!;
-        preCounts[a > b ? a : b]++;
+    if (hasConstraintRows) {
+      for (let column: number = 0; column < n; column++) {
+        const a: number = inverse[column]!;
+        const end: number = columns[column + 1]!;
+        for (let at: number = columns[column]!; at < end; at++) {
+          const b: number = inverse[n + rows[at]!]!;
+          preCounts[a > b ? a : b]++;
+        }
       }
     }
     for (let at: number = 0; at < edgeCount; at++) {
@@ -72,19 +78,26 @@ export function prepareKktFactor(
     for (let column: number = 0; column < size; column++) {
       ap[column] = preOffset;
       preCursor[column] = preOffset;
-      preOffset += preCounts[column]!;
+      const count: number = preCounts[column]!;
+      if (count > maxColumnEntries) maxColumnEntries = count;
+      preOffset += count;
+      diagonal[column] = preOffset;
       ai[preOffset] = column;
       preOffset++;
     }
     ap[size] = preOffset;
-    for (let column: number = 0; column < n; column++) {
-      const a: number = inverse[column]!;
-      const end: number = columns[column + 1]!;
-      for (let at: number = columns[column]!; at < end; at++) {
-        const b: number = inverse[n + rows[at]!]!;
-        const targetColumn: number = a > b ? a : b;
-        const targetRow: number = a > b ? b : a;
-        ai[preCursor[targetColumn]++] = targetRow;
+    if (hasConstraintRows) {
+      for (let column: number = 0; column < n; column++) {
+        const a: number = inverse[column]!;
+        const end: number = columns[column + 1]!;
+        for (let at: number = columns[column]!; at < end; at++) {
+          const b: number = inverse[n + rows[at]!]!;
+          const targetColumn: number = a > b ? a : b;
+          const targetRow: number = a > b ? b : a;
+          const slot: number = preCursor[targetColumn]++;
+          ai[slot] = targetRow;
+          sources[slot] = at;
+        }
       }
     }
     for (let at: number = 0; at < edgeCount; at++) {
@@ -92,10 +105,13 @@ export function prepareKktFactor(
       const b: number = inverse[edgeRows[at]!]!;
       const targetColumn: number = a > b ? a : b;
       const targetRow: number = a > b ? b : a;
-      ai[preCursor[targetColumn]++] = targetRow;
+      const slot: number = preCursor[targetColumn]++;
+      ai[slot] = targetRow;
+      sources[slot] = ~at;
     }
     const preParent: Int32Array = tempInt.subarray(0, size).fill(-1);
     const preMarks: Int32Array = tempInt.subarray(size, 2 * size).fill(-1);
+    const preSymbolic: Int32Array = tempInt.subarray(2 * size, 3 * size);
     for (let column: number = 0; column < size; column++) {
       preMarks[column] = column;
       const end: number = ap[column + 1]!;
@@ -103,82 +119,104 @@ export function prepareKktFactor(
         let row: number = ai[at]!;
         while (preMarks[row] !== column) {
           if (preParent[row] === -1) preParent[row] = column;
+          preSymbolic[row]++;
           preMarks[row] = column;
           row = preParent[row]!;
         }
       }
     }
-    const post: Int32Array = tempInt.subarray(2 * size, 3 * size);
+    const post: Int32Array = tempInt.subarray(3 * size, 4 * size);
     const changed: boolean = postorderEliminationTree(
       size,
       preParent,
       post,
       tempInt.subarray(size, 2 * size),
-      tempInt.subarray(3 * size, 4 * size),
       tempInt.subarray(4 * size, 5 * size),
+      tempInt.subarray(5 * size, 6 * size),
     );
+    hasSymbolicTree = true;
     if (changed) {
+      const invPost: Int32Array = tempInt.subarray(size, 2 * size);
       const reordered: Int32Array = new Int32Array(size);
       for (let at: number = 0; at < size; at++) {
-        const orig: number = order[post[at]!]!;
+        const oldIdx: number = post[at]!;
+        invPost[oldIdx] = at;
+        const orig: number = order[oldIdx]!;
         reordered[at] = orig;
         inverse[orig] = at;
       }
+      const mappedParent: Int32Array = tempInt.subarray(4 * size, 5 * size);
+      const mappedSymbolic: Int32Array = tempInt.subarray(5 * size, 6 * size);
+      for (let at: number = 0; at < size; at++) {
+        const oldIdx: number = post[at]!;
+        const p: number = preParent[oldIdx]!;
+        mappedParent[at] = p === -1 ? -1 : invPost[p]!;
+        mappedSymbolic[at] = preSymbolic[oldIdx]!;
+      }
+      preParent.set(mappedParent);
+      preSymbolic.set(mappedSymbolic);
       order = reordered;
+    } else {
+      needFinalScatter = false;
     }
-    tempInt.fill(0);
   }
 
-  const counts: Int32Array = tempInt.subarray(0, size);
-  for (let column: number = 0; column < n; column++) {
-    const a: number = inverse[column]!;
-    const end: number = columns[column + 1]!;
-    for (let at: number = columns[column]!; at < end; at++) {
-      const b: number = inverse[n + rows[at]!]!;
+  if (needFinalScatter) {
+    const counts: Int32Array = tempInt.subarray(size, 2 * size).fill(0);
+    if (hasConstraintRows) {
+      for (let column: number = 0; column < n; column++) {
+        const a: number = inverse[column]!;
+        const end: number = columns[column + 1]!;
+        for (let at: number = columns[column]!; at < end; at++) {
+          const b: number = inverse[n + rows[at]!]!;
+          counts[a > b ? a : b]++;
+        }
+      }
+    }
+    for (let at: number = 0; at < edgeCount; at++) {
+      const a: number = inverse[edgeColumns[at]!]!;
+      const b: number = inverse[edgeRows[at]!]!;
       counts[a > b ? a : b]++;
     }
-  }
-  for (let at: number = 0; at < edgeCount; at++) {
-    const a: number = inverse[edgeColumns[at]!]!;
-    const b: number = inverse[edgeRows[at]!]!;
-    counts[a > b ? a : b]++;
-  }
 
-  const cursor: Int32Array = tempInt.subarray(size, 2 * size);
-  let offset: number = 0;
-  let maxColumnEntries: number = 0;
-  for (let column: number = 0; column < size; column++) {
-    ap[column] = offset;
-    cursor[column] = offset;
-    const count: number = counts[column]!;
-    if (count > maxColumnEntries) maxColumnEntries = count;
-    offset += count;
-    diagonal[column] = offset;
-    ai[offset] = column;
-    offset++;
-  }
-  ap[size] = offset;
+    const cursor: Int32Array = tempInt.subarray(3 * size, 4 * size);
+    let offset: number = 0;
+    maxColumnEntries = 0;
+    for (let column: number = 0; column < size; column++) {
+      ap[column] = offset;
+      cursor[column] = offset;
+      const count: number = counts[column]!;
+      if (count > maxColumnEntries) maxColumnEntries = count;
+      offset += count;
+      diagonal[column] = offset;
+      ai[offset] = column;
+      offset++;
+    }
+    ap[size] = offset;
 
-  for (let column: number = 0; column < n; column++) {
-    const a: number = inverse[column]!;
-    const end: number = columns[column + 1]!;
-    for (let at: number = columns[column]!; at < end; at++) {
-      const b: number = inverse[n + rows[at]!]!;
+    if (hasConstraintRows) {
+      for (let column: number = 0; column < n; column++) {
+        const a: number = inverse[column]!;
+        const end: number = columns[column + 1]!;
+        for (let at: number = columns[column]!; at < end; at++) {
+          const b: number = inverse[n + rows[at]!]!;
+          const targetColumn: number = a > b ? a : b;
+          const targetRow: number = a > b ? b : a;
+          const slot: number = cursor[targetColumn]++;
+          ai[slot] = targetRow;
+          sources[slot] = at;
+        }
+      }
+    }
+    for (let at: number = 0; at < edgeCount; at++) {
+      const a: number = inverse[edgeColumns[at]!]!;
+      const b: number = inverse[edgeRows[at]!]!;
       const targetColumn: number = a > b ? a : b;
       const targetRow: number = a > b ? b : a;
       const slot: number = cursor[targetColumn]++;
       ai[slot] = targetRow;
-      sources[slot] = at;
+      sources[slot] = ~at;
     }
-  }
-  for (let at: number = 0; at < edgeCount; at++) {
-    const a: number = inverse[edgeColumns[at]!]!;
-    const b: number = inverse[edgeRows[at]!]!;
-    const targetColumn: number = a > b ? a : b;
-    const targetRow: number = a > b ? b : a;
-    const slot: number = cursor[targetColumn]++;
-    ai[slot] = targetRow;
-    sources[slot] = ~at;
   }
 
   const scratchRows: Int32Array =
@@ -210,18 +248,25 @@ export function prepareKktFactor(
     coneDiagonal[row] = diagonal[inverse[n + row]!]!;
 
   // Symbolic elimination determines exact storage before numeric iterations.
-  const parent: Int32Array = tempInt.subarray(0, size).fill(-1);
-  const marks: Int32Array = tempInt.subarray(size, 2 * size).fill(-1);
+  // When `size > 2`, `parent` and `symbolic` are already exact from the fused
+  // postorder pass above; only tiny `size <= 2` systems compute them here.
+  const parent: Int32Array = tempInt.subarray(0, size);
+  const marks: Int32Array = tempInt.subarray(size, 2 * size);
   const symbolic: Int32Array = tempInt.subarray(2 * size, 3 * size);
-  for (let column: number = 0; column < size; column++) {
-    marks[column] = column;
-    for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
-      let row: number = ai[at]!;
-      while (marks[row] !== column) {
-        if (parent[row] === -1) parent[row] = column;
-        symbolic[row]++;
-        marks[row] = column;
-        row = parent[row]!;
+  if (!hasSymbolicTree) {
+    parent.fill(-1);
+    marks.fill(-1);
+    symbolic.fill(0);
+    for (let column: number = 0; column < size; column++) {
+      marks[column] = column;
+      for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
+        let row: number = ai[at]!;
+        while (marks[row] !== column) {
+          if (parent[row] === -1) parent[row] = column;
+          symbolic[row]++;
+          marks[row] = column;
+          row = parent[row]!;
+        }
       }
     }
   }
@@ -812,9 +857,10 @@ function refactorNumeric(
   }
   factor.avSmall = authoredSmall && maxDiagonal <= SAFE_OPERAND_BOUND;
   const shift: number = 1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
+  const hasNegative: boolean = m > 0;
   if (!strictUpper) y.fill(0);
   for (let column: number = 0; column < size; column++) {
-    const sign: number = order[column]! < n ? 1 : -1;
+    const sign: number = hasNegative && order[column]! >= n ? -1 : 1;
     const diag: number = diagonal[column]!;
     let pivot: number = av[diag]! + sign * shift;
     const aStart: number = ap[column]!;
@@ -1029,6 +1075,56 @@ function refactorNumeric(
           }
         }
         entry += runLen;
+        continue;
+      }
+      if (maxRun >= 2 && updateRows[entry + 1] === row + 1) {
+        const c0: number = row;
+        const c1: number = row + 1;
+        const lp0: number = lp[c0]!;
+        const lp1: number = lp[c1]!;
+        const end0: number = updateSlots[entry]!;
+        const end1: number = updateSlots[entry + 1]!;
+        const v0: number = y[c0]!;
+        y[c0] = 0;
+        if (v0 !== 0) {
+          y[c1] = y[c1]! - lx[lp0]! * v0;
+          const f0: number = v0 / pivots[c0]!;
+          pivot -= v0 * f0;
+          lx[end0] = f0;
+        } else {
+          lx[end0] = v0 / pivots[c0]!;
+        }
+        const v1: number = y[c1]!;
+        y[c1] = 0;
+        if (v1 !== 0) {
+          const f1: number = v1 / pivots[c1]!;
+          pivot -= v1 * f1;
+          lx[end1] = f1;
+        } else {
+          lx[end1] = v1 / pivots[c1]!;
+        }
+        const extLen: number = end1 - lp1;
+        if (extLen > 0) {
+          const e0: number = lp0 + 1;
+          if (v0 !== 0 && v1 !== 0) {
+            for (let k: number = 0; k < extLen; k++) {
+              const targetRow: number = li[lp1 + k]!;
+              y[targetRow] =
+                y[targetRow]! - lx[e0 + k]! * v0 - lx[lp1 + k]! * v1;
+            }
+          } else if (v0 !== 0) {
+            for (let k: number = 0; k < extLen; k++) {
+              const targetRow: number = li[lp1 + k]!;
+              y[targetRow] = y[targetRow]! - lx[e0 + k]! * v0;
+            }
+          } else if (v1 !== 0) {
+            for (let k: number = 0; k < extLen; k++) {
+              const targetRow: number = li[lp1 + k]!;
+              y[targetRow] = y[targetRow]! - lx[lp1 + k]! * v1;
+            }
+          }
+        }
+        entry += 2;
         continue;
       }
       const value: number = y[row]!;
