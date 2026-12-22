@@ -56,14 +56,15 @@ import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { bindToolAxis } from "../human-held-reach/bindToolAxis";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
+import { reflectDeclaration } from "../human-mirror/reflectDeclaration";
 import { unplayedField } from "../human-action/unplayedField";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
-import { repeatSeconds } from "../phase-clock/repeatSeconds";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
 import { resolveProportionalFactors } from "./resolveProportionalFactors";
+import { strokeAnchors } from "./strokeAnchors";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { measureAimedSites } from "./measureAimedSites";
 import type { registerPhaseClock } from "./registerPhaseClock";
@@ -92,15 +93,20 @@ export function prepareComposition(
   readonly stanceDefaults?: IStanceClock["defaults"];
   readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
-  const { timing, base, policy } = command.law;
   if (selection && input.binding) {
     const chosen = selectHumanBinding(input.binding, selection);
     if (!chosen.success) return chosen;
     if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
   }
+  // The roles of an agreement compare their declarations as stated.
+  const stated = { command, input };
+  if (input.binding?.mirror) {
+    const image = reflectDeclaration(command.law, input.binding, input.performer);
+    command = { ...command, law: image.law };
+    input = { ...input, binding: image.binding };
+  }
+  const { timing, base, policy } = command.law;
   const { binding } = input;
-  if (binding?.mirror) return motionFailure("motion.action", "service", "mirror", "a field the engine plays",
-    `The binding has an unsupported "mirror".`, ["binding", "mirror"]);
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
     : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
@@ -340,7 +346,7 @@ export function prepareComposition(
     if (placed && shared && timing.type === "agreed" && !steps && activeRoute.props.pace === undefined) {
       // All roles use the same boundaries. Resolve them before creating
       // footfalls so the closing foot lands on the agreed release.
-      agreedTravel = shared.agree(shared.call, command, input, request);
+      agreedTravel = shared.agree(shared.call, stated.command, stated.input, request);
       if (agreedTravel.success) {
         const { instants } = agreedTravel.value;
         const from = instants.find((a) => a.name === start)?.filmSecond;
@@ -629,7 +635,7 @@ export function prepareComposition(
   const entered = predecessor && enteredEvents.size
     ? { family: predecessor.family ?? predecessor.row.program, events: Object.fromEntries(enteredEvents) } : undefined;
   let phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
-    ? shared ? agreedTravel ?? shared.agree(shared.call, command, input, request)
+    ? shared ? agreedTravel ?? shared.agree(shared.call, stated.command, stated.input, request)
       : motionFailure("motion.phase", "reference", input.performer,
         "a placed role group", "The agreement has no partner context.")
     : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared),
@@ -806,10 +812,20 @@ export function prepareComposition(
     if (!phases.success) return phases;
   }
   let closure = false;
+  for (const part of resolved) {
+    const strokes = strokeAnchors(part, phases.value.instants);
+    if (!strokes.success) return strokes;
+    if (!strokes.value) continue;
+    phases = mergeOperationClock(phases.value, {
+      seconds: phases.value.seconds, anchors: strokes.value,
+      events: Object.entries(strokes.value).map(([name, filmSecond]) => ({ name, filmSecond })),
+    }, !operation && !shuffle && !closure && !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+    closure = true;
+  }
   for (const part of resolved) if ((part.type === "handClose" && part.events !== "none") ||
       (part.type === "lookAt" && part.props.quiet && part.props.arrival !== undefined) ||
-      part.type === "handSequence" || part.type === "handFasten" || part.type === "gripDrive" ||
-      (part.type === "of" && part.props.firstEvent !== undefined)) {
+      part.type === "handSequence" || part.type === "handFasten" || part.type === "gripDrive") {
     const anchors: Record<string, number> = {};
     if (part.type === "lookAt") {
       const { opens, decisive } = part.props.quiet!;
@@ -826,14 +842,6 @@ export function prepareComposition(
         return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
           "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
       anchors[part.props.arrival!] = open - lead;
-    } else if (part.type === "of") {
-      const { start, end, count, firstEvent, stroke } = part.props;
-      const from = phases.value.instants.find((item) => item.name === start)?.filmSecond;
-      const to = phases.value.instants.find((item) => item.name === end)?.filmSecond;
-      if (from === undefined || to === undefined || from >= to || !Number.isSafeInteger(count) || count <= 0)
-        return motionFailure("motion.phase", "timing", count, "an ordered repeat window and positive count",
-          "The first stroke has no measured cycle.", ["timing"]);
-      anchors[firstEvent!] = from + (to - from) / count * repeatSeconds.point(stroke.type, 1);
     } else if (part.type === "handSequence") {
       let previous: number = -Infinity;
       for (const [index, key] of part.props.keys.entries()) {

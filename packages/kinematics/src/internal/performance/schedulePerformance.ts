@@ -420,7 +420,8 @@ export function schedulePerformance(
     const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
       : starts.get(call) ?? opens(action.at, call);
     if (start === null) return refuse("reference", "The start cue is unresolved.", "at");
-    if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
+    if (start < opening) return refuse("timing",
+      `The action overlaps its predecessor: it starts ${(opening - start).toFixed(3)} s too early.`, "at");
     starts.set(call, start);
     if (parent?.action.interruptedBy && action.overlay === undefined && start !== opening)
       return refuse("timing", "The interrupting action must begin at the exact cut.", "at");
@@ -476,7 +477,8 @@ export function schedulePerformance(
             nextEntry = aligned;
             break;
           }
-          return refuse("timing", "The pinned approach would overlap its predecessor.", "pins", undefined, {
+          return refuse("timing",
+            `The pinned approach would overlap its predecessor by ${(opening - aligned).toFixed(3)} s.`, "pins", undefined, {
             termination: "infeasible",
             witness: { task: "schedule.pinAlignment", filmSecond: target, measured: aligned, bound: opening, unit: "s" },
           });

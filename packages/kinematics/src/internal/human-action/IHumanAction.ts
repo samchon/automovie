@@ -16,7 +16,7 @@ import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
-import type { ITumbleClock } from "../human-tumble/ITumbleClock";
+import type { ITumbleClock } from "../floor-descent/ITumbleClock";
 
 export interface IHumanAction {
   readonly family?: IAutoMovieMotionHumanPrepared["family"];

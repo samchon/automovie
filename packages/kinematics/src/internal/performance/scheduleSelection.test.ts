@@ -915,24 +915,8 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
   assert.ok(names.has("lastFootfall") && names.has("arrive"));
 });
 
-test("registerPhaseClock resolves bound default phase keys and refuses unbound grip.open or unknown keys", () => {
-  const resolved = clock(context, {
-    type: "content",
-    input: {
-      start: 0, cues: [], prior: [], parameters: {},
-      sequence: {
-        phases: [
-          { name: "load", length: { type: "default", key: "grip.load" } },
-          { name: "close", length: { type: "default", key: "grip.closure" } },
-          { name: "overlap", length: { type: "default", key: "handover.overlap" } },
-        ],
-      },
-    },
-  });
-  assert.ok(resolved.success, JSON.stringify(resolved));
-  assert.deepEqual(resolved.value.spans, [0.15, 0.15, 0.1]);
-
-  for (const key of ["grip.open", "unknown.key" as "grip.open"] as const) {
+test("registerPhaseClock refuses a phase that states no length of its own", () => {
+  for (const key of ["grip.load", "grip.closure", "handover.overlap", "grip.open"] as const) {
     const refused = clock(context, {
       type: "content",
       input: {
