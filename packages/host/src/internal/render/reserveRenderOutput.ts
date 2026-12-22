@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { isProcessAlive } from "../file/isProcessAlive";
 import { readErrorCode } from "../file/readErrorCode";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 
@@ -36,7 +37,7 @@ export async function reserveRenderOutput(
         entries.length !== 0 &&
         (!Number.isSafeInteger(pid) ||
           pid < 1 ||
-          processAlive(pid))
+          isProcessAlive(pid))
       )
         throw Object.assign(new Error("Another render has reserved " + out, { cause }), {
           code: "AUTOMOVIE_RESERVED",
@@ -49,18 +50,4 @@ export async function reserveRenderOutput(
       out +
       " while another render changed its reservation",
   );
-}
-
-/** Trust the operating system when it confirms a process has exited. */
-function processAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (cause) {
-    return !(
-      cause instanceof Error &&
-      "code" in cause &&
-      cause.code === "ESRCH"
-    );
-  }
 }
