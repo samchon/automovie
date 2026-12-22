@@ -36,7 +36,7 @@ export function sketchHumanMouthSac(
 
   // A sketch across the mouth is one half, from the middle of the roof round the
   // wall to the middle of the floor.
-  const across = (top: IStation, bottom: IStation, roof: number, floor: number): AutoMovieVector2Tuple[] => drawHalf(
+  const across = (top: Omit<IStation, "edge">, bottom: Omit<IStation, "edge">, roof: number, floor: number): AutoMovieVector2Tuple[] => drawHalf(
     [[0, roof], [top.inner / 2, roof], [top.middle, top.gum], [top.wall, top.fornix]],
     [[bottom.wall, bottom.fornix], [bottom.middle, bottom.gum], [bottom.inner, floor], [0, floor]],
   );
@@ -60,9 +60,13 @@ export function sketchHumanMouthSac(
     rows.push(ring(across(readArch(upper, x), readArch(lower, x), y + up, floor), () => x));
 
   // From the lingual side of the incisors forward the sketches follow the wall.
+  // The upper crowns hang in front of the lower ones, so the wall follows them to
+  // their edges before it turns to the lower arch.
   const wall = (side: number, height: number): number => {
-    const share: number = Math.max(0, Math.min(1, (height - below.neck) / (incisor.neck - below.neck)));
-    return (1 - share) * readWall(lower, side) + share * readWall(upper, side);
+    const crown: number = Math.max(0, Math.min(1, (incisor.neck - height) / (incisor.neck - incisor.edge.height)));
+    const share: number = Math.max(0, Math.min(1, (height - below.neck) / (incisor.edge.height - below.neck)));
+    const outer: number = (1 - crown) * readWall(upper, side, (at) => at.x) + crown * readWall(upper, side, (at) => at.edge.x);
+    return (1 - share) * readWall(lower, side, (at) => at.x) + share * outer;
   };
   // The arch turns back at the sides, so there a sketch keeps to the wall and only
   // its middle steps back from it.
@@ -113,9 +117,11 @@ interface IStation {
   readonly fornix: number;
   /** Thickness of the gum from the lips to the tongue. */
   readonly depth: number;
+  /** Wall outside the crown's edge or cusps. */
+  readonly edge: { readonly x: number; readonly height: number };
 }
 
-function readStation({ jaw, neck, out, crown }: IAutoMovieHumanToothPlacement): IStation {
+function readStation({ jaw, neck, axis, out, crown }: IAutoMovieHumanToothPlacement): IStation {
   const half: number = (crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
   const reach: number = half + HUMAN_MOUTH_PRIOR_MUCOSA;
   const [away, turn]: [number, number] = jaw === "upper"
@@ -125,29 +131,30 @@ function readStation({ jaw, neck, out, crown }: IAutoMovieHumanToothPlacement): 
     wall: neck[2] + reach * out[2], middle: neck[2], inner: neck[2] - half * out[2],
     gum: neck[1] + away * HUMAN_MOUTH_PRIOR_GINGIVA, fornix: neck[1] + away * (HUMAN_MOUTH_PRIOR_GINGIVA + turn),
     depth: 2 * half,
+    edge: { x: neck[0] + reach * out[0] + crown.height * axis[0], height: neck[1] + crown.height * axis[1] },
   };
 }
 
 /** The lining beside an arch at a place forward. Past its last tooth the arch runs on straight. */
-function readArch(arch: readonly IStation[], x: number): IStation {
+function readArch(arch: readonly IStation[], x: number): Omit<IStation, "edge"> {
   let k: number = 0;
   while (k + 2 < arch.length && arch[k + 1]!.x > x) ++k;
   const [a, b]: [IStation, IStation] = [arch[k]!, arch[k + 1]!];
   const share: number = Math.max(0, Math.min(1, (a.x - x) / (a.x - b.x)));
-  const mix = (name: keyof IStation): number => (1 - share) * a[name] + share * b[name];
+  const mix = (name: Exclude<keyof IStation, "edge">): number => (1 - share) * a[name] + share * b[name];
   return {
     x, neck: mix("neck"), wall: mix("wall"), middle: mix("middle"), inner: mix("inner"),
     gum: mix("gum"), fornix: mix("fornix"), depth: mix("depth"),
   };
 }
 
-/** Place forward of the wall at a distance from the midline. Between the central incisors it runs straight across. */
-function readWall(arch: readonly IStation[], side: number): number {
-  if (side <= arch[0]!.wall) return arch[0]!.x;
+/** A place forward along the wall at a distance from the midline. Between the central incisors it runs straight across. */
+function readWall(arch: readonly IStation[], side: number, forward: (station: IStation) => number): number {
+  if (side <= arch[0]!.wall) return forward(arch[0]!);
   let k: number = 0;
   while (k + 2 < arch.length && arch[k + 1]!.wall < side) ++k;
   const [a, b]: [IStation, IStation] = [arch[k]!, arch[k + 1]!];
-  return a.x + (b.x - a.x) * (side - a.wall) / (b.wall - a.wall);
+  return forward(a) + (forward(b) - forward(a)) * (side - a.wall) / (b.wall - a.wall);
 }
 
 /**
