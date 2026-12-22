@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 import { CAT_NECK } from "./CAT_NECK";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse adult domestic cat assembled from separate male reference samples.
@@ -13,8 +14,8 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * sample. Section 2.4 defines the snout-to-S3 measure as head plus body: its
  * 55.77 cm and the Cd1–Cd15 tail's 27.38 cm sum to the reported 83.15 cm total.
  * The torso control subtracts the snout-to-C1 head length and an authored neck
- * allowance from snout-to-S3. Circular head width comes from tape circumference
- * and is a shape proxy. Distal bars, stance, pinna plates, soft-tissue radii
+ * allowance from snout-to-S3. The compiler takes the head's radius from its tape
+ * circumference, as if it were round. Distal bars, stance, pinna plates, soft-tissue radii
  * and the tail carriage are authored.
  * @returns A fresh independent profile for the common body builder.
  */
@@ -30,7 +31,7 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
         neck,
         neckRadius: 0.035,
         head,
-        headDiameter: 0.2304 / Math.PI,
+        headRadius: quantity("headRadius"),
         tail: 0.2738,
       },
       fore: [0.1039, 0.1007, 0.032, 0.018],
@@ -45,6 +46,8 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
         tailRadius: 0.04,
         tailDock: 0.55,
         inset: 0.32,
+        // Authored whole degrees that stand the shoulder joints inside the
+        // trunk's barrel, near its back.
         forePitch: [-31, 19, -10, 8],
         hindPitch: [38, -38, 13, 8],
         barRadii: [0.072, 0.05, 0.036, 0.047],

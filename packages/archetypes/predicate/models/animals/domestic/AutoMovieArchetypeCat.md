@@ -6,7 +6,7 @@ One adult cohort row, two ear plates and the shared quadruped's bars, joints and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The row's measures are written as shares of the withers height and scaled back by it, the head's radius comes from its taped circumference, and the trunk is the snout-to-sacrum length less the head and an authored neck. No joint position, mass distribution or contact is worked out here. The bare reference mass is used only when neither a mass, a lead nor equipment is stated.
+The row's measures are written as shares of the withers height and scaled back by it, the compiler's ellipse law gives the head's radius for its taped circumference, and the trunk is the snout-to-sacrum length less the head and an authored neck. The fore stance is a set of authored whole degrees that keeps the shoulders inside the barrel. No joint position, mass distribution or contact is worked out here. The bare reference mass is used only when neither a mass, a lead nor equipment is stated.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

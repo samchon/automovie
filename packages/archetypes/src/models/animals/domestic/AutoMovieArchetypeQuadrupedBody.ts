@@ -10,6 +10,7 @@ import type { IQuadrupedProportionsSection } from "../../../internal/quadruped-a
 import type { IQuadrupedProportionsStance } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsTail";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
+import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 
 /**
  * A four-legged animal's body as one bar per bone: the bone vocabulary every
@@ -150,16 +151,16 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {
     /** Radius of the upper limb bar (humerus or femur), / withers height. */
-    readonly upperLimb: number;
+    readonly upperLimb: QuadrupedProportion;
 
     /** Radius of the lower limb bar (radius or tibia), / withers height. */
-    readonly lowerLimb: number;
+    readonly lowerLimb: QuadrupedProportion;
 
     /** Radius of the cannon bar, / withers height. */
-    readonly cannon: number;
+    readonly cannon: QuadrupedProportion;
 
     /** Radius of the pastern bar, / withers height. */
-    readonly pastern: number;
+    readonly pastern: QuadrupedProportion;
   }
 
   /** A species' body: the proportions the rig and the bars are built from. */

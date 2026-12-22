@@ -24,7 +24,7 @@ export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBo
       neck: rig.neck,
       neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,
       head: OX_BODY_MEASURES.head,
-      headDiameter: OX_BODY_MEASURES.headWidth,
+      headRadius: 0.5 * OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,
     },
     fore: [

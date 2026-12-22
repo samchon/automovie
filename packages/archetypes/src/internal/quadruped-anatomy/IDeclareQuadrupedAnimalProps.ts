@@ -27,6 +27,12 @@ export namespace IDeclareQuadrupedAnimalProps {
     key: string;
     girth: number;
     bareMass?: number;
+
+    /**
+     * Measured girths in metres of the neck and the head. The body then states
+     * that radius as the draw's `neckRadius` or `headRadius`.
+     */
+    girths?: { neck?: number; head?: number };
     neckLength: number;
     neckPitch: number;
     hump?: string;

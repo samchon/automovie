@@ -4,6 +4,8 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
+import { scaled } from "../authored-measures/scaled";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 
 /**
  * The places on an equid's own body that a handler touches and another equid
@@ -69,7 +71,7 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
               },
             },
             grip: "power",
-            aperture: 2 * d.body.bones.pastern * d.withersHeight,
+            aperture: scaled(2, measureQuadruped(d.body.bones.pastern, d.withersHeight)),
           }) as const,
       ),
       ...(d.udder ? [{

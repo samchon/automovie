@@ -18,6 +18,7 @@ import { declareQuadrupedHead } from "./declareQuadrupedHead";
 import { declareQuadrupedJoints } from "./declareQuadrupedJoints";
 import { declareQuadrupedLimb } from "./declareQuadrupedLimb";
 import { declareQuadrupedSkin } from "./declareQuadrupedSkin";
+import { measureQuadruped } from "./measureQuadruped";
 
 type Value = IAutoMovieModelDeclaration.IBind<number, string>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
@@ -52,7 +53,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   /** From the middle of the trunk to either end of its axis. */
   const middle: Value = scaled(0.5, trunk);
   const behind: Value = scaled(-0.5, trunk);
-  const headRadius: number = ofHeight(body.head.radius);
+  const headRadius = measureQuadruped(body.head.radius, withers);
   const humpRadius: number = ofHeight(body.withers);
   const { coat, tail } = body.colors;
   const mass: Readonly<IQuadrupedProportionsBodyMass> | undefined = body.mass;
@@ -180,7 +181,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       opacity: 0,
       shape: {
         type: "strut",
-        radius: ofHeight(body.neck.radius),
+        radius: measureQuadruped(body.neck.radius, withers),
         from: neck,
         // A poll stated by its place rises from the back, not from the root.
         to:
@@ -224,7 +225,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
           color: tail,
           shape: {
             type: "strut",
-            radius: ofHeight(body.tail.radius),
+            radius: measureQuadruped(body.tail.radius, withers),
             round: true,
             from: root,
             to: reach(
@@ -302,7 +303,7 @@ function reach(
         ...from,
         axes: "model",
         turn: { x: 90 - bar.pitch },
-        reach: { y: bar.length * scale },
+        reach: { y: measureQuadruped(bar.length, scale) },
       }
     : {
         ...from,

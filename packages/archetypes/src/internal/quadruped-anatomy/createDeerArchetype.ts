@@ -11,6 +11,7 @@ import type { DeerCohortsName } from "./DeerCohortsName";
 import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
+import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
 
 /** Only the male row has measured antlers. A lead requires complete mass. */
 export function createDeerArchetype(
@@ -40,7 +41,7 @@ export function createDeerArchetype(
             options,
           },
         },
-        fragments: male && params.antlers !== false ? [declareDeerAntlers(body.head.radius * withers)] : [],
+        fragments: male && params.antlers !== false ? [declareDeerAntlers(0.5 * DEER_COHORTS_SKELETONS[key].headWidth)] : [],
       };
     }),
   });

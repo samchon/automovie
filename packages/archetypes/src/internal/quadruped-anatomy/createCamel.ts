@@ -21,10 +21,10 @@ export function createCamel(
   return declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
     ...params, seed, family: "camel", name: "Mauritanian dromedary",
     rows: cohorts.map((key) => {
-      const { withers, girth, neck } = CAMEL_COHORTS_MEASURES[key];
+      const { withers, girth, neck, neckGirth } = CAMEL_COHORTS_MEASURES[key];
       const body = buildCamelBody(key);
       return {
-        key, body, withers, girth, foot: "paw", neckLength: neck,
+        key, body, withers, girth, girths: { neck: neckGirth }, foot: "paw", neckLength: neck,
         neckPitch: CAMEL_BODY_CONSTRUCTION.neckPitch, hump: "hump",
         fragments: [{
           parts: [{

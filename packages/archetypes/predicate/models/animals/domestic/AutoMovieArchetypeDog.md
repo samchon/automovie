@@ -6,7 +6,7 @@ Pet, show and sled Huskies are three options of one `cohort` choice, each with i
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Cohort measures are divided by the withers height and the limb segments are handed on as offsets of a source rig with a floor condition, so the scale that stands the dog is found by the compiler. The barrel's radii, the loin's drop and the neck's length are laws over the resolved dimensions. Mass has no default and is required.
+Cohort measures are divided by the withers height and the limb segments are handed on as offsets of a source rig with a floor condition, so the scale that stands the dog is found by the compiler. The radii of the barrel, the neck and the limbs, the loin's drop and the neck's length are laws over the resolved dimensions. Mass has no default and is required.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

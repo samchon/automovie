@@ -12,6 +12,7 @@ import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
+import { measureQuadruped } from "./measureQuadruped";
 
 /**
  * The coat over the torso, the neck and the limbs, whose bars it hides.
@@ -31,13 +32,13 @@ export function declareQuadrupedSkin({
   const rump =
     body.croup?.depth ??
     difference(difference(ofHeight(body.buttock), trunk), torso.along);
-  const neck: number = ofHeight(body.neck.radius);
-  const nape: number = ofHeight(body.neck.blend ?? body.neck.radius);
+  const neck = measureQuadruped(body.neck.radius, withers);
+  const nape = measureQuadruped(body.neck.blend ?? body.neck.radius, withers);
   const radii = [
-    ofHeight(body.bones.upperLimb),
-    ofHeight(body.bones.lowerLimb),
-    ofHeight(body.bones.cannon),
-    ofHeight(body.bones.pastern),
+    measureQuadruped(body.bones.upperLimb, withers),
+    measureQuadruped(body.bones.lowerLimb, withers),
+    measureQuadruped(body.bones.cannon, withers),
+    measureQuadruped(body.bones.pastern, withers),
   ] as const;
   return {
     id: "skin",
@@ -84,7 +85,7 @@ export function declareQuadrupedSkin({
                 (
                   part: AutoMovieArchetypeQuadrupedBody.LimbBone,
                   k: number,
-                ): IAutoMovieModelShapeSkin.IBar => ({
+                ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeSkin.IBar, string> => ({
                   part,
                   across: radii[k]!,
                   along: radii[k]!,

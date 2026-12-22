@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
  * Express a species' reference measures, in metres, as proportions of its height
@@ -18,6 +21,8 @@ export function buildQuadrupedBodyProfile({
 }: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IBody {
   const h: number = m.withers;
   const over = (value: number): number => value / h;
+  const radius = (value: QuadrupedProportion): QuadrupedProportion =>
+    typeof value === "number" ? over(value) : value;
   const share = (
     lengths: QuadrupedProportionsLimbValues,
   ): QuadrupedProportionsLimbValues => [
@@ -38,14 +43,17 @@ export function buildQuadrupedBodyProfile({
     back: 1 - c.withersRadius,
     buttock: over(m.body),
     withers: c.withersRadius,
-    neck: { root: c.neckRootDrop, radius: over(m.neckRadius) },
+    neck: { root: c.neckRootDrop, radius: radius(m.neckRadius) },
     head: {
       poll: { length: over(m.neck), pitch: c.neckPitch },
       nose: {
-        length: over(m.head - m.headDiameter),
+        length:
+          typeof m.headRadius === "number"
+            ? over(m.head - 2 * m.headRadius)
+            : difference(m.head, scaled(2, m.headRadius)),
         pitch: -c.headPitch,
       },
-      radius: (0.5 * m.headDiameter) / h,
+      radius: radius(m.headRadius),
       mouth: 0,
     },
     tail: {

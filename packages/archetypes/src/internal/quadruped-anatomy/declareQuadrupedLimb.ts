@@ -13,6 +13,7 @@ import { QUADRUPED_SCAPULA_CENTRE } from "./QUADRUPED_SCAPULA_CENTRE";
 import { QUADRUPED_SCAPULA_LENGTH } from "./QUADRUPED_SCAPULA_LENGTH";
 import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+import { measureQuadruped } from "./measureQuadruped";
 
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
@@ -46,12 +47,12 @@ export function declareQuadrupedLimb(
   const angles: QuadrupedProportionsLimbValues | undefined = body.stance[side];
   const shares: QuadrupedProportionsLimbValues | undefined = body.mass?.[side];
   const bones = AutoMovieArchetypeQuadrupedBody.BONES[limb];
-  const radii: QuadrupedProportionsLimbValues = [
+  const radii = [
     body.bones.upperLimb,
     body.bones.lowerLimb,
     body.bones.cannon,
     body.bones.pastern,
-  ];
+  ] as const;
   const look = { color: body.colors.coat, opacity: 0 } as const;
   const ofHeight = (share: number): number => share * withers;
   const bars: Part[] = bones.map(
@@ -77,7 +78,7 @@ export function declareQuadrupedLimb(
         id: bone,
         shape: {
           type: "strut",
-          radius: ofHeight(radii[k]!),
+          radius: measureQuadruped(radii[k]!, withers),
           round: k < 3,
           from: joint,
           to:
@@ -126,7 +127,7 @@ export function declareQuadrupedLimb(
       id: QUADRUPED_SCAPULA_BONES[limb],
       shape: {
         type: "strut",
-        radius: ofHeight(body.bones.upperLimb),
+        radius: measureQuadruped(body.bones.upperLimb, withers),
         from: { ...blade, reach: { y: reach } },
         to: { ...blade, reach: { y: 0.5 * reach } },
       },

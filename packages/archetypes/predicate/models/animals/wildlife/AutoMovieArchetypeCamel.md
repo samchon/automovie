@@ -6,7 +6,7 @@ Each surveyed dromedary morphotype is one option with its own body and hump. The
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The neck's radius is its surveyed girth over a full turn, and the hump's radius, its place and the tail's length are authored shares. The hump's place reads the trunk's length that the compiler resolves. Mass is required.
+The compiler's ellipse law gives the neck's radius for its surveyed girth, and the hump's radius, its place and the tail's length are authored shares. The hump's place reads the trunk's length that the compiler resolves. Mass is required.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

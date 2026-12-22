@@ -42,7 +42,7 @@ export function buildDeerBody(
       neck: ofHeight(DEER_BODY_CONSTRUCTION.neckLength),
       neckRadius: ofHeight(DEER_BODY_CONSTRUCTION.neckRadius),
       head: bone.head,
-      headDiameter: bone.headWidth,
+      headRadius: 0.5 * bone.headWidth,
       tail: ofHeight(DEER_BODY_CONSTRUCTION.tailLength),
     },
     fore: [bone.fore[0], bone.fore[1], bone.fore[2], distal],

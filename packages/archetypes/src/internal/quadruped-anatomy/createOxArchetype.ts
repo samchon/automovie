@@ -25,7 +25,7 @@ export function createOxArchetype(
       key: "kathani-working-bullock",
       body, withers, girth, foot: "hoof", ears: true,
       neckLength: params.rig.neck, neckPitch: OX_BODY_CONSTRUCTION.neckPitch,
-      fragments: [declareOxHead(body.head.radius * withers, quantity("limbTrack"))],
+      fragments: [declareOxHead(0.5 * OX_BODY_MEASURES.headWidth, quantity("limbTrack"))],
     }],
   });
 }

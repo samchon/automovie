@@ -10,12 +10,28 @@ import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /** The barrel's radii, which the compiler solves from each row's girth. */
 const BARREL = {
   across: { dimension: "barrelWidthRadius" },
   along: { dimension: "barrelDepthRadius" },
 } as const;
+
+/** The radius of a round bar with a measured girth. */
+const rounded = (girth: string) =>
+  ({ type: "ellipse-radius", girth, across: "round", along: "round", axis: "across" }) as const;
+
+/** The figure a bar's radius rests on: its girth where one is measured. */
+function radiusOf(
+  bar: "neck" | "head",
+  radius: QuadrupedProportion,
+  withers: number,
+  girth: number | undefined,
+): Record<string, number> {
+  if (girth !== undefined) return { [`${bar}Girth`]: girth };
+  return typeof radius === "number" ? { [`${bar}Radius`]: radius * withers } : {};
+}
 
 /** Each selected row supplies its own geometry, masses and equipment limits. */
 export function declareQuadrupedAnimal<Id extends string>(
@@ -28,8 +44,7 @@ export function declareQuadrupedAnimal<Id extends string>(
   const variants = rows.map((row) => {
     const { key, withers, girth, body, hump } = row;
     const { ears } = body.head;
-    const neckRadius = body.neck.radius * withers;
-    const leadFragments = lead ? [declareQuadrupedLead(lead, neckRadius)] : [];
+    const leadFragments = lead ? [declareQuadrupedLead(lead)] : [];
     const equipmentFragments = equipment
       ? [declareQuadrupedEquipment({ params: equipment, hump })]
       : [];
@@ -48,7 +63,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       choices: row.choices,
       figures: {
         withersHeight: withers, girth, neckLength: row.neckLength, neckPitch: row.neckPitch,
-        neckRadius, backHeight: body.back * withers, headRadius: body.head.radius * withers,
+        backHeight: body.back * withers, round: 1,
+        ...radiusOf("neck", body.neck.radius, withers, row.girths?.neck),
+        ...radiusOf("head", body.head.radius, withers, row.girths?.head),
         torsoAcross: body.section.across, torsoAlong: body.section.along,
         ...(bare ? { mass: row.bareMass! } : {}),
         ...(ears ? { earWidth: ears.width * withers, earThickness: ears.plateThickness * withers } : {}),
@@ -56,6 +73,8 @@ export function declareQuadrupedAnimal<Id extends string>(
       laws: {
         barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
         barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        ...(row.girths?.neck === undefined ? {} : { neckRadius: rounded("neckGirth") }),
+        ...(row.girths?.head === undefined ? {} : { headRadius: rounded("headGirth") }),
         trunkLength: scaled(1, trunk), limbTrack: scaled(1, track),
         ...(ears ? { earDiagonal: { type: "distance", offsets: ["earWidth", "earThickness"] } } as const : {}),
       },
@@ -80,7 +99,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       family: props.family, seed: props.seed,
       units: {
         ...QUADRUPED_UNITS, ...tack.units, neckLength: "m", neckPitch: "degrees",
-        neckRadius: "m", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
+        neckRadius: "m", neckGirth: "m", headGirth: "m", round: "", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
         torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
         earWidth: "m", earThickness: "m", earDiagonal: "m",
       },

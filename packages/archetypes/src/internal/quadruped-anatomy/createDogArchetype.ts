@@ -15,6 +15,8 @@ import { DOG_TORSO } from "./DOG_TORSO";
 import { declareDogEars } from "./declareDogEars";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 
 const LENGTH: IAutoMovieModelLimit = {
   minimum: 0, maximum: null, open: "minimum", unit: "m",
@@ -29,14 +31,18 @@ export function createDogArchetype(
   const { collar } = params;
   const s = DOG_SKELETON_SITES;
   const option = (name: DogCohort): IAutoMovieModelOption => ({
-    figures: DOG_RECIPE_MODELS[name],
+    figures: {
+      ...DOG_RECIPE_MODELS[name],
+      neckGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[name].neck,
+      foreGirth: AutoMovieArchetypeUnits.CENTIMETRE * DOG_BODY_MEASURES[name].foreCircumference,
+    },
   });
   const variants = (["pet", "show", "sled"] as const).map((cohort) => {
     const body = buildDogBody(cohort);
     const { withersHeight } = DOG_RECIPE_MODELS[cohort];
-    const ears = declareDogEars(cohort, body.head.radius * withersHeight!);
+    const ears = declareDogEars(cohort, s.headRadius * withersHeight!);
     const lead = collar === undefined ? undefined : declareQuadrupedLead(
-      collar, body.neck.radius * withersHeight!, collar.handHeight,
+      collar, collar.handHeight,
     );
     const skeleton = declareQuadrupedBody({
       body,
@@ -74,12 +80,14 @@ export function createDogArchetype(
         torsoAcross: "m", torsoAlong: "m", barrelWidthRadius: "m", barrelDepthRadius: "m",
         loinDrop: "m", buttockRun: "m", rumpSpan: "m", headRadius: "m",
         neckRise: "m", neckRun: "m", neckLength: "m",
+        neckGirth: "m", foreGirth: "m", neckRadius: "m", boneRadius: "m", round: "",
       },
       fixed: {
         mass: params.mass, tempo: params.tempo,
         collarWidth: collar?.width, collarThickness: collar?.thickness,
         leadLength: collar?.leadLength, leadRadius: collar?.leadRadius,
         torsoAcross: DOG_TORSO.across, torsoAlong: DOG_TORSO.along,
+        round: 1,
       },
       limits: {
         mass: { required: true, unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive whole-body mass including tack" },
@@ -96,6 +104,8 @@ export function createDogArchetype(
       laws: {
         barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
         barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        neckRadius: { type: "ellipse-radius", girth: "neckGirth", across: "round", along: "round", axis: "across" },
+        boneRadius: { type: "ellipse-radius", girth: "foreGirth", across: "round", along: "round", axis: "across" },
         loinDrop: {
           operator: "-",
           left: { operator: "*", left: s.hipDrop, right: { dimension: "withersHeight" } },

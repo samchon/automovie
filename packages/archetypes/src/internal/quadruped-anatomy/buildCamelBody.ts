@@ -5,6 +5,7 @@ import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -32,9 +33,9 @@ export function buildCamelBody(
       withers: m.withers,
       body: m.body,
       neck: m.neck,
-      neckRadius: m.neckGirth / (2 * Math.PI),
+      neckRadius: quantity("neckRadius"),
       head: m.head,
-      headDiameter: m.headBreadth,
+      headRadius: 0.5 * m.headBreadth,
       tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
     },
     fore: CAMEL_LIMB_SEGMENTS.fore,
