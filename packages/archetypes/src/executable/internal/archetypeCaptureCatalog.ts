@@ -126,6 +126,7 @@ import { buildingTopicCaptures } from "./topics/buildingTopicCaptures";
 import { devicesTopicCaptures } from "./topics/devicesTopicCaptures";
 import { furnishingTopicCaptures } from "./topics/furnishingTopicCaptures";
 import { hobbyTopicCaptures } from "./topics/hobbyTopicCaptures";
+import { creatureTopicCaptures } from "./topics/creatureTopicCaptures";
 import { mechanismTopicCaptures } from "./topics/mechanismTopicCaptures";
 import { householdTopicCaptures } from "./topics/householdTopicCaptures";
 import { wornTopicCaptures } from "./topics/wornTopicCaptures";
@@ -151,6 +152,7 @@ export function archetypeCaptureCatalog(): Readonly<
     ...devicesTopicCaptures,
     ...furnishingTopicCaptures,
     ...hobbyTopicCaptures,
+    ...creatureTopicCaptures,
     ...mechanismTopicCaptures,
     ...householdTopicCaptures,
     ...wornTopicCaptures,
