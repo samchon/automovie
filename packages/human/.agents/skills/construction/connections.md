@@ -1,35 +1,31 @@
 # Anatomical connections
 
-Apply [lofting connections](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#connections) and select the Human operator by anatomy and topology.
+Apply [joins and cuts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts) and choose the operation by anatomy.
 
-| Connection | Human operator |
+| Connection | Operation |
 | --- | --- |
-| A child leaves a surface along a drawn line | Landmark port (nose, eyelid) |
-| Children leave a parent's end (digits, arm) | Root merge |
-| Two children divide one parent end | Saddle split (crotch) |
-| Two compatible open ends continue one field | Continuation |
-| A part rises round a closed root and folds back (auricle) | Ear rings |
-| One defined volume enters another | Seeded merge |
-| A recess or opening removes a defined volume | Difference or trim |
+| A limb or the neck leaves the trunk, or a foot leaves the leg | Union with a wide blend |
+| Digits leave the palm or the foot | Union with the carrier, keeping the web and the gap between digits |
+| A feature stands out from the face or head, such as the nose, a lip, a lid or an ear | Union of its own part with a narrow blend |
+| The surface opens at the eye, mouth or nostril | Difference with a cutter shaped to the rim, continued into the lining |
+| A piece moves or stays rigid on its own, such as an eyeball or a tooth | Separate solid with a measured clearance |
 
-The parent owns its shared loop and publishes the original curve and available transverse derivatives. The child starts at those values under the declared frame and parameter maps. Correct gaps, folds and unsupported turns at the owning source curve.
+Correct a gap, dent, fold or unsupported turn in the profiles of the part that owns it, or in the blend.
 
 ## Change a connection
 
-Verify any required regional parameter before changing the connection. Isolate the change to the source curves it needs. Hold unrelated neighbouring surfaces fixed and verify them in matched views.
+Verify any required regional parameter before changing the connection. Isolate the change to the profiles or blend it needs. Hold unrelated neighbouring surfaces fixed and verify them in matched views.
 
-## Check the interface
+## Check a connection
 
-For a port, cut the parent in the port bone's frame. Check the loop against its landmarks.
+Cut sections through the root and check that the carrier encloses the end of the joined part all the way round.
 
-For a root merge, close the parent with a dome. Loft each child back into it and verify that the surfaces cross around the entire root.
+Follow each web and fold, such as those of the crotch, the armpit and the fingers, and compare its line and depth with the anatomical landmarks.
 
-For a split, stop at the last regular common section. Follow the measured web from the fork to its saddle.
+At an opening, check that the rim is one closed loop on its landmarks and that the lining continues it without a step.
 
-For an ear, loft one family of closed rings. Join the first ring to the head through a port.
+## Mesh around an opening
 
-## Sample the boundary
+Measure how far each mesh edge deviates from the surface and its clearance from neighbouring surfaces. Refine around the opening when an edge cuts across a narrow fold. Extra rows along the fold cannot recover that clearance.
 
-Preserve the original section knots and evaluate the intersection on both surfaces. Measure the deviation of each boundary chord from the source curve and its clearance from neighbouring surfaces. Refine around the opening when a chord cuts across a narrow fold. Extra rows along the fold cannot recover that clearance.
-
-Distribute samples along an intersection by arc length when its parameter speed varies, because equal parameter steps then cluster samples. Keep the original phase correspondence where facing surfaces share a gap. Verify the clearance after both joins, including the closing chord.
+Where facing surfaces share a gap, as lids and lips do, verify the clearance along the whole rim after every join and cut.

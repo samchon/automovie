@@ -1,6 +1,6 @@
 # Hands and feet
 
-Give the forearm and hand one wrist section and the lower leg and foot one ankle section. Match landmarks and transverse derivatives across each join through flexion and twist.
+Keep the surface smooth from the forearm through the wrist into the hand and from the lower leg through the ankle into the foot. Check the landmarks on both sides of each through flexion and twist.
 
 Locate each digit root in its carrier's frame. Derive the phalanx lengths independently of the root position. Bind the nail plate to its skin bed and check its clearance from the surrounding folds during flexion.
 

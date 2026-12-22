@@ -12,8 +12,6 @@ Precompute each section's or segment's coefficients and derivatives when prepari
 
 Place spline-net controls at their Greville abscissae, the averages of their knots.
 
-Require each arc's phase derivative numerator to stay positive over the arc, from a lower bound under [check an interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), such as its outward-rounded Bernstein enclosure.
-
 Bound a fitted value's extrema between stations from the endpoints, stationary points and breaks, or enclose its range over each span under [check an interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval).
 
 ## Operators
@@ -21,6 +19,8 @@ Bound a fitted value's extrema between stations from the endpoints, stationary p
 Apply operators in authored order. Before a join, capture the state it can change, try the join, and restore that state if the join fails while keeping its diagnostics. A rejected branch must leave no vertex, seam or extreme behind, even after its indices are reused.
 
 Treat a join as dependent on every face it can intersect, including faces published after the last time it ran. A list of faces it visited before can miss a new intersection.
+
+Where joined surfaces can run tangent or coincide, combine the solids by signed distance, because no intersection curve exists there to trace. Leave each operand's surface unchanged beyond the blend radius. Place the vertices of the contoured mesh on the combined surface and take their normals from it.
 
 Near a closed end, carry a traced intersection in the root parameter, the square root of the distance from that end. The station chart is polar there, and a linear or quadratic predictor fails in it.
 

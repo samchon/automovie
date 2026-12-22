@@ -6,7 +6,7 @@ Build one person from measurements. Rigging, binding and contact projection neve
 
 | Task | Skill |
 | --- | --- |
-| Parameterize formulas, resolve measurements, loft sections, build anatomy or appearance, or prepare and reuse skin | [Construction](.agents/skills/construction/SKILL.md) |
+| Parameterize formulas, resolve measurements, loft, join or cut body parts, build anatomy or appearance, or prepare and reuse skin | [Construction](.agents/skills/construction/SKILL.md) |
 | Place joint frames, bind skin, correct deformation, project contacts or bind garment wearers | [Human rig](.agents/skills/construction/rig.md) |
 | Record the basis and derivation of a formula, or classify its provenance | [Research](.agents/skills/research/SKILL.md) |
 | Write universal unit tests, inspect skin or polygon captures or measure preparation cost | [Verification](.agents/skills/verification/SKILL.md) |

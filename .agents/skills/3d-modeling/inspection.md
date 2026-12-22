@@ -49,7 +49,7 @@ A part whose 2D definitions are accepted goes to the 3D passes with its neighbor
 
 Inspect the definitions that generate the surface:
 
-- a curve network's sections, guides and cage;
+- a loft's paths and sketch profiles, and each part before it is joined or cut;
 - code CAD's sketches, axes and boolean operands;
 - a procedural rule's skeleton;
 - an implicit surface's primitives;

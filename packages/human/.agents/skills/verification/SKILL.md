@@ -19,7 +19,7 @@ For body, skeleton, placement or contact changes, also run the affected motion c
 
 ## Compare construction stages
 
-Measure the same anatomical sections on the original curves, assembled surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
+Measure the same anatomical sections on the sketch profiles, lofted parts, combined surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
 
 ## Verify independence
 
@@ -29,7 +29,7 @@ Generate and edit an independent person with the reference presets unavailable. 
 
 With the package's `inspect` and `capture` scripts, open clay, curve overlays and close views of the part, its neighbours and the assembled figure for realistic skin. Verify the polygon man separately with `inspect:polygon` and `capture:polygon`.
 
-Locate defects using anatomical readings and capture diagnostics, and correct them in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md). Group coupled boundary and neighbouring-surface defects by a shared fault in curve order, tangent plane, sidedness or orientation. When a round returns a cause to research, reopen the anatomy, parameterization and geometry ownership across the full failure set.
+Locate defects using anatomical readings and capture diagnostics, and correct them in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md). Group coupled defects at a join and on its neighbouring surfaces by a shared fault in a profile, path, blend or orientation. When a round returns a cause to research, reopen the anatomy, parameterization and geometry ownership across the full failure set.
 
 Compare before and after captures in [matched cells](../../../../../.agents/skills/visual-debugging/comparison.md#matched-cells). Capture neutral separately when a change affects a joint or placement.
 
@@ -41,7 +41,7 @@ Keep inspection logic in tracked package tools under `src/executable/`.
 
 ## Shared connections
 
-Before full-figure captures, inspect curves, transverse derivatives, clearances and compiler findings on both sides of the [connection](../construction/connections.md).
+Before full-figure captures, inspect profiles, blends, clearances and compiler findings on both sides of the [connection](../construction/connections.md).
 
 Compare matched views at nominal inputs and at perturbations near each boundary of the supported range.
 
@@ -55,6 +55,6 @@ Measure construction, realization, binding, posing, archive size and cold-versus
 
 ## Choose a replacement
 
-Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and shared boundaries. Treat exemplar differences as diagnostic evidence.
+Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat exemplar differences as diagnostic evidence.
 
-Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer control curves and conic lofts on star-shaped sections.
+Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.
