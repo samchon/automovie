@@ -21,6 +21,7 @@ import type {
 
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
+import { prepareBrace } from "../human-bracing/prepareBrace";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
 import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
@@ -259,7 +260,7 @@ export function prepareHumanTracks(
       const foot = part.type === "reachLeg" || part.type === "footBounce" || part.type === "footPlant" ||
         part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
-      const ground = part.type === "crawlDown" || part.type === "crawl" ||
+      const ground = part.type === "brace" || part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
         part.type === "answerForce" || reaction;
       if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || part.type === "immersed" || foot || ground ||
@@ -283,6 +284,7 @@ export function prepareHumanTracks(
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
           : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times)
           : part.type === "immersed" ? prepareImmersedTrack(action, part, rig, placement, times)
+          : part.type === "brace" ? prepareBrace(action, part, rig, placement, entered, fixed)
           : part.type === "crawl" || part.type === "crawlDown" ? prepareCrawl(action, part, rig, placement, entered, times)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)

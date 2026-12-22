@@ -22,6 +22,7 @@ import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { braceVariations } from "../human-bracing/braceVariations";
 import { crawlGait } from "../human-floor/crawlGait";
 import { crawlInstants } from "../human-floor/crawlInstants";
 import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
@@ -112,7 +113,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.ladder || !!item.aerial || item.parts.some((part) =>
-      part.type === "crawl" || part.type === "crawlDown" ||
+      part.type === "brace" || part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
@@ -396,6 +397,17 @@ export function placeAction(
           "Enter the water before starting an independent surface stroke.");
       exit = "immersed";
     }
+    let variations: Reader.IAction["variations"] = row.variations;
+    if (primary?.type === "brace") {
+      if (row.overlay !== null || base !== "standing")
+        return motionFailure("motion.brace", "base", row.action, "a standing entry",
+          "Bracing must start from a standing base.");
+      exit = "standing";
+      const actorMeta = selection?.performers.find((entry) => entry.id === performer);
+      variations = braceVariations(
+        context.digest, performer, row.action, row.occurrence, actorMeta?.seed, actorMeta?.profile,
+      );
+    }
     if (primary?.type === "crawlDown" || primary?.type === "crawl") {
       if (row.overlay !== null || (base !== "standing" && base !== "kneeling" && base !== "crouched"))
         return motionFailure("motion.crawl", "base", row.action, "a standing, kneeling or crouched entry",
@@ -495,10 +507,10 @@ export function placeAction(
         defaults.push(use);
       }
     }
-    rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
+    rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
     humans.push({ family: human.family, eventSides: human.eventSides,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
+      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)
