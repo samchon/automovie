@@ -6,13 +6,15 @@ import type { ICollisionGeometryReadings } from "../collision-inspection/ICollis
 import type { IPersistentCollisionWorld } from "../collision-inspection/IPersistentCollisionWorld";
 import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
+import type { IHeldMotionStart } from "../inspection-identity/IHeldMotionStart";
 
 /**
  * Collision state that one film mount owns and passes to each inspection. It
  * holds version-validated rigid geometry readings, the persistent layered
  * broadphase world (`FIXED_SET` / `DYNAMIC_SET` + `OverlappingPairCache`),
- * fallback rigid-pair resolutions and the last settled snapshotted instant for
- * sequential motion reuse.
+ * fallback rigid-pair resolutions, the last settled snapshotted instant for
+ * sequential motion reuse and the film frame that the viewer's latest motion
+ * check began at.
  */
 export interface IFilmProductionCollisionCache {
   readonly readings: ICollisionGeometryReadings;
@@ -30,4 +32,5 @@ export interface IFilmProductionCollisionCache {
     >;
     readonly instant: ICollisionMotionInstant;
   };
+  start?: { readonly root: THREE.Object3D; readonly held: IHeldMotionStart };
 }

@@ -13,9 +13,11 @@ import { readCollisionInstances } from "../collision-inspection/readCollisionIns
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
+import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
 import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
+import { admitHeldMotionStart } from "./admitHeldMotionStart";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
 import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
@@ -37,6 +39,11 @@ import { witnessAt } from "./witnessAt";
  * covers broad pair visits as well as their contact and witness queries.
  * No interval crossing a cut or a declared break is examined. The drawn
  * instant is placed again before returning, so every host keeps drawing it.
+ *
+ * With a comparison limit, a start that `reuse` holds from an earlier drawn
+ * second replaces the first placement, at the same charge to the limits. The
+ * start is placed after all when a pair has to be examined. The result is
+ * that of a check without the held start.
  *
  * @param props The span, its continuity, the placement and layer readers, the
  *   contact query and the work limits.
@@ -142,6 +149,9 @@ function readPlacedSceneCollisionMotion(
   ): ICollisionMotionInstant | "budget" {
     if (budget.placements === 0) return "budget";
     --budget.placements;
+    return visit(seconds, readMotion);
+  }
+  function visit(seconds: number, readMotion: boolean): ICollisionMotionInstant {
     placedDirty = true;
     props.place(seconds);
     collectActiveIds = readMotion ? activeMidpointIds : undefined;
@@ -179,6 +189,34 @@ function readPlacedSceneCollisionMotion(
     instants.set(seconds, instant);
     return instant;
   }
+  const unboundedBudget: boolean = budget.comparisons > 1e12;
+  /** The start whose placement the check has not needed yet. */
+  let held: IHeldMotionStart | undefined;
+  function begin(end: ICollisionMotionInstant): ICollisionMotionInstant | "budget" {
+    if (unboundedBudget) return at(from);
+    if (reuse?.heldStart !== undefined && admitHeldMotionStart(reuse.heldStart, from, end, budget)) {
+      held = reuse.heldStart;
+      Object.assign(budget, held.after);
+      reuse.onStart?.({ ...held, to });
+      return held.instant;
+    }
+    const before: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...budget };
+    const instant: ICollisionMotionInstant | "budget" = at(from);
+    if (instant !== "budget")
+      reuse?.onStart?.({
+        instant, to, before, after: { ...budget },
+        parts: new Map(Array.from(end.layers, ([id, { collected }]) => [id, collected.parts.map((part) => part.id)])),
+      });
+    return instant;
+  }
+  /** Place the held start with the work that was left when it was first read. */
+  function release({ before }: IHeldMotionStart): void {
+    const left: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...budget };
+    Object.assign(budget, before);
+    instants.set(from, visit(from, true));
+    Object.assign(budget, left);
+    held = undefined;
+  }
   const limited: Map<string, string> = new Map();
   try {
     const end: ICollisionMotionInstant = (placed = readInstant(
@@ -201,7 +239,7 @@ function readPlacedSceneCollisionMotion(
             instants.set(from, reuse.previousInstant!);
             return reuse.previousInstant!;
           })()
-        : at(from);
+        : begin(end);
     if (start === "budget") {
       layerRow("deferred", "motion-placement-limit");
       return { findings, coverage };
@@ -215,7 +253,6 @@ function readPlacedSceneCollisionMotion(
       }
       if (first.collected.boundsDeferred || last.collected.boundsDeferred)
         limited.set(id, "motion-posed-vertex-limit");
-      const unboundedBudget: boolean = budget.comparisons > 1e12;
       const useSurfaceCheck: boolean =
         budget.posedVertices > 1e12 && budget.surfaceTriangles > 1e12;
       const prunedIndices: Set<number> = new Set();
@@ -330,16 +367,18 @@ function readPlacedSceneCollisionMotion(
           limited.set(id, "motion-comparison-limit");
           break;
         }
+        if (held !== undefined) release(held);
+        const opening: ILayerState = instants.get(from)!.layers.get(id)!;
         const [a, b] = candidate;
         const paths: readonly string[] = [a, b];
         const key: string = JSON.stringify([id, "motion", ...paths]);
-        const begin: IAtOutcome = witnessAt(first, a, b, budget, exact, inspection);
-        if (begin.kind === "witness") continue;
+        const beginning: IAtOutcome = witnessAt(opening, a, b, budget, exact, inspection);
+        if (beginning.kind === "witness") continue;
         const finish: IAtOutcome = witnessAt(last, a, b, budget, exact, inspection);
         if (finish.kind === "witness") continue;
         const outcome: IOutcome =
-          begin.kind === "limit"
-            ? begin
+          beginning.kind === "limit"
+            ? beginning
             : finish.kind === "limit"
               ? finish
               : prunedIndices.has(currentIndex)

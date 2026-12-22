@@ -1,5 +1,6 @@
 import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
+import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 
 /**
@@ -18,4 +19,10 @@ export interface ICollisionMotionReuse {
 
   /** Callback receiving the constructed `end` instant at `to`. */
   readonly onEndInstant?: (instant: ICollisionMotionInstant) => void;
+
+  /** The start of an earlier check with a comparison limit, which may begin at `fromSeconds` too. */
+  readonly heldStart?: IHeldMotionStart;
+
+  /** Receives the start that the next check can hold. */
+  readonly onStart?: (start: IHeldMotionStart) => void;
 }

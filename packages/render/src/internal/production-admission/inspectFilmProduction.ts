@@ -13,6 +13,7 @@ import { collectCollisionParts } from "../collision-inspection/collectCollisionP
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
+import type { IHeldMotionStart } from "../inspection-identity/IHeldMotionStart";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { observePlacedScene } from "../inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
@@ -209,7 +210,12 @@ export function inspectFilmProduction(
                   endInstant = instant;
                 },
               }
-            : {}),
+            : {
+                ...(cache.start?.root === sample.scene ? { heldStart: cache.start.held } : {}),
+                onStart: (held: IHeldMotionStart): void => {
+                  cache.start = { root: sample.scene, held };
+                },
+              }),
         });
   // A separately placed transition shot cannot seed the main timeline.
   if (

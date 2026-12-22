@@ -479,6 +479,70 @@ describe("inspectFilmProduction collision reuse", (): void => {
     }
   });
 
+  test("a viewer that draws faster than the film places each film frame once and reports as a fresh mount does", async (): Promise<void> => {
+    const geometry: IInspectFilmProductionProps["geometry"] = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const [still, mover, extra] = ["still", "mover", "extra"].map((name): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(box, material);
+      mesh.name = name;
+      scene.add(mesh);
+      return mesh;
+    }) as [THREE.Mesh, THREE.Mesh, THREE.Mesh];
+    still.rotation.y = 0.3;
+    extra.position.y = 9;
+    let speed: number = 0;
+    let seeks: number[] = [];
+    function place(at: number): void {
+      seeks.push(at);
+      mover.position.x = 1 - speed * at;
+      scene.updateMatrixWorld(true);
+    }
+    const production: IInspectFilmProductionProps["production"] = { scene, camera, seek: place, dispose: (): void => {} };
+    function read(collisions: IFilmProductionCollisionCache, filmTime: number): IAutoMovieInspectionDiagnostics {
+      place(filmTime);
+      seeks = [];
+      return inspectFilmProduction({
+        name: "film", production, fps: 24, geometry, collisions,
+        sample: { scene, camera, width: 320, height: 320, mode: "viewer", time: { filmTime }, place },
+      });
+    }
+    try {
+      // Nothing comes near, the mover jumps through the other box, and it leaves again.
+      const found: number[] = [];
+      for (speed of [0.5, 60]) {
+        const kept: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+        const starts: number[] = [];
+        for (let i: number = 1; i <= 10; ++i) {
+          const warm: IAutoMovieInspectionDiagnostics = read(kept, i / 120);
+          if (seeks.length > 0) starts.push(i);
+          assert.deepEqual(warm, read(createFilmProductionCollisionCache(), i / 120));
+          found.push(warm.findings.length);
+        }
+        // Film frames 0 and 1 begin the checks of the draws 1 to 5 and 6 to 10.
+        if (speed === 0.5) assert.deepEqual(starts, [1, 6]);
+      }
+      assert.ok(found.slice(0, 10).every((count) => count === 0) && found.slice(10).some((count) => count > 0));
+
+      // A repeated second and a changed set of parts read the scene again.
+      speed = 0.5;
+      const edited: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+      read(edited, 1 / 120);
+      read(edited, 1 / 120);
+      assert.deepEqual(seeks, [0, 1 / 120]);
+      extra.visible = false;
+      read(edited, 2 / 120);
+      assert.deepEqual(seeks, [0, 2 / 120]);
+      read(edited, 3 / 120);
+      assert.deepEqual(seeks, []);
+    } finally {
+      box.dispose();
+      material.dispose();
+    }
+  });
+
   test("does not reuse previous instant across a live skinned mesh", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
