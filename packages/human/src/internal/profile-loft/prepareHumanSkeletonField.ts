@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
@@ -72,7 +72,8 @@ export function prepareHumanSkeletonField(
       const { middle, first, second, radius } = bone.tube;
       const across: AutoMovieVector3Tuple = V.sub(off, middle);
       const beyond: number = Math.max(0, -ahead, ahead - bone.long) / radius;
-      const weight: number = (1 + (Math.hypot(V.dot(across, first), V.dot(across, second)) - 1) ** 2 + beyond ** 2) ** -FALL;
+      const aside: number = Math.hypot(V.dot(across, first), V.dot(across, second)) - 1;
+      const weight: number = AutoMovieGeometryMath.pow(1 + aside * aside + beyond * beyond, -FALL);
       const side: AutoMovieVector3Tuple = turn(V.combine([[1, off], [-ahead, bone.from]]), bone.from, bone.to);
       const place: AutoMovieVector3Tuple = V.combine([[1, bone.start], [1, side], [bone.stretch * ahead, bone.to]]);
       x += weight * place[0];

@@ -2,8 +2,8 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMoviePhysicalProfile,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -73,7 +73,10 @@ export namespace humanPolygonContacts {
   }
 
   /** A mass, material or unrelated inertial edit cannot change the filter. */
-  export function input(profile: IAutoMoviePhysicalProfile, partIds: readonly string[]): IInput {
+  export function input(
+    profile: Pick<IAutoMovieModelProducts.IHumanSegments, "segments" | "collisionExclusions" | "joints">,
+    partIds: readonly string[],
+  ): IInput {
     return {
       partIds,
       segments: profile.segments.map(({ bone, shapes }) => ({ bone, shapes: shapes.map(({ id }) => id) })),
