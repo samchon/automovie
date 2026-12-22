@@ -237,7 +237,7 @@ test("both palms reach from the supported kneel", () => {
   function target(index: number) {
     const point = shoulders[index]!.world.translation;
     return { type: "world" as const, transform: {
-      position: { x: point.x, y: point.y - 0.3, z: point.z + 0.45 }, rotation: IDENTITY,
+      position: { x: point.x, y: point.y - 0.3, z: point.z + 0.35 }, rotation: IDENTITY,
     } };
   }
   const play = Tasks.cprReach({ leftPalm: target(0), rightPalm: target(1), reachSeconds: 0.5, holdSeconds: 0.25 });

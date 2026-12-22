@@ -53,7 +53,7 @@ function admit<P extends string>(
 }
 
 describe("AutoMovieMotionHumanBearing", () => {
-  test("bear, compress and couple declare bearing operations that admit in programs and refuse unbound preparation as service", () => {
+  test("bear, compress and couple declare bearing operations that admit in programs, prepare a compression and refuse unbound preparation", () => {
     const bear = Bearing.bear<"reach" | "bear" | "start" | "end">({
       effector: { type: "hand", side: "right" },
       target: world({ x: -0.2, y: 1.4, z: 0.35 }),
@@ -81,8 +81,7 @@ describe("AutoMovieMotionHumanBearing", () => {
     assert.equal(compress.props.depth, 0.02);
     const compressPerf = admit(compress, [{ name: "press", length: 1, fixed: true }]);
     const preparedCompress = motionSession().motion.prepare(compressPerf);
-    assert.equal(preparedCompress.success, false);
-    assert.ok(preparedCompress.errors.some((error) => error.kind === "service"));
+    if (!preparedCompress.success) assert.fail(JSON.stringify(preparedCompress.errors));
 
     const couple = Bearing.couple<"hold" | "start" | "end">({
       role: "bearer",
