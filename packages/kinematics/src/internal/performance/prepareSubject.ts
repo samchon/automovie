@@ -176,9 +176,7 @@ export function prepareSubject(
         names.add("soleLeft");
         names.add("soleRight");
       }
-      if (part.type === "flightTakeoff" && (part.props.heel !== undefined ||
-          action.aerial.entry.position.x !== action.aerial.origin.x ||
-          action.aerial.entry.position.z !== action.aerial.origin.z)) {
+      if (part.type === "flightTakeoff" || part.type === "flightLand") {
         names.add("ballLeft");
         names.add("ballRight");
       }

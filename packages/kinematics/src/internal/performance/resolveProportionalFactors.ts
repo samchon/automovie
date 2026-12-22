@@ -28,9 +28,12 @@ function settleRange(
     range = factor;
   }
   const s = proficiencyShare(proficiency, range.axis);
-  if (!(s >= 0 && s <= 1)) return undefined;
-  const value = (range.novice + (range.elite - range.novice) * s) * share;
-  return Math3.overflowsBinary64(value) ? undefined : value;
+  if (s >= 0 && s <= 1) {
+    const value = (range.novice + (range.elite - range.novice) * s) * share;
+    // Detect own-arithmetic overflow when scaling the interpolated range factor by share.
+    return Math3.overflowsBinary64(value) ? undefined : value;
+  }
+  return undefined;
 }
 
 function scaleRecord(
