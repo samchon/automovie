@@ -134,7 +134,8 @@ export namespace AutoMovieMotionHumanWeather {
     switch (props.stage) {
       case "carry": return underUmbrella(props);
       case "shakeDry": return shaken(props);
-      default: return slid(props);
+      case "open":
+      case "close": return slid(props);
     }
   }
 
