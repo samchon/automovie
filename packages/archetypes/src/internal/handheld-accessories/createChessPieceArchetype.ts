@@ -20,7 +20,7 @@ export function createChessPieceArchetype(
   AutoMovieArchetypeChessPiece.Affordance,
   AutoMovieArchetypeChessPiece.Dimension
 > {
-  const { kind, side = "white", location, mass } = params;
+  const { kind, side, location, mass } = params;
   const option = (piece: AutoMovieArchetypeChessPiece.Kind): IAutoMovieModelOption<AutoMovieArchetypeChessPiece.Dimension> => {
     const height = CHESS_PIECE_HEIGHTS[piece];
     return { figures: { height, base: CHESS_PIECE_BASE * height } };

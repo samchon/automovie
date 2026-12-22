@@ -42,7 +42,7 @@ export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state = "folded", sideLength, ...fixed } = params;
+  const { location, id, state, sideLength, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");

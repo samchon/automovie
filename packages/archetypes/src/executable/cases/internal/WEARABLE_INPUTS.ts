@@ -9,7 +9,7 @@ export const WEARABLE_INPUTS = {
     thickness: 0.003, mass: 0.14,
   },
   watch: { kind: "watch", depth: 0.22, thickness: 0.002, strapWidth: 0.018 },
-  spectacles: { kind: "spectacles", width: 0.14, mass: 0.03, thickness: 0.003 },
+  spectacles: { kind: "spectacles", style: "eyeglasses", width: 0.14, mass: 0.03, thickness: 0.003 },
   diveMask: { width: 0.155, height: 0.08, mass: 0.2 },
   scubaSet: { length: 0.65, diameter: 0.18, mass: 17.5 },
   swimFin: { length: 0.375, width: 0.2, mass: 0.8 },

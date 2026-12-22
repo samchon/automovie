@@ -472,7 +472,7 @@ function paperwork(): readonly IMotionFeatureCase[] {
           location: LOCATION, id: "stapler", kind: "stapler", ...tools.stapler,
         }), at(-0.2, TOP, 0.5, 90)),
         inHand("sheet", AutoMovieArchetypePaper.create({
-          location: LOCATION, id: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.00499,
+          location: LOCATION, id: "sheet", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.00499,
         }), "left", "grip"),
       ],
       play: Office.deskPaperworkAndStamp({

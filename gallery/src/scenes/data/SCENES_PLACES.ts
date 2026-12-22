@@ -505,6 +505,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             riser: STAIRS.riser,
             tread: STAIRS.tread,
             mass: 40,
+            rail: "both",
           },
         ),
         fixed: true,

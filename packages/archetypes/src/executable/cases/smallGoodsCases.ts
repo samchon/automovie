@@ -78,7 +78,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet": {
-    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 79, column: 19 },  ...STATIONERY_INPUTS.paper }),
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 79, column: 19 },  format: "sheet", ...STATIONERY_INPUTS.paper }),
     promises: [
       RESTING,
       measures("x", "width"),

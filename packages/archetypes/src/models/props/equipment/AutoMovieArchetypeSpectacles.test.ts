@@ -8,7 +8,7 @@ const FILE = "src/models/props/equipment/AutoMovieArchetypeSpectacles.test.ts";
 
 describe("AutoMovieArchetypeSpectacles", (): void => {
   test("names every missing authored measure at once", (): void => {
-    for (const field of Object.keys(AutoMovieArchetypeSpectacles.REFERENCE)) {
+    for (const field of ["width", "thickness", "mass"] as const) {
       const built = compiler.model.compile(
         AutoMovieArchetypeSpectacles.create(
           { location: { file: FILE, line: 13, column: 9 }, ...AutoMovieArchetypeSpectacles.REFERENCE, [field]: undefined },

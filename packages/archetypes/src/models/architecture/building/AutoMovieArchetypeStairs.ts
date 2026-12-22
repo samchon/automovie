@@ -144,8 +144,8 @@ export namespace AutoMovieArchetypeStairs {
      */
     steps: number;
 
-    /** Rail sides while facing uphill. Defaults to `both`. */
-    rail?: Rail;
+    /** Rail sides while facing uphill. */
+    rail: Rail;
 
     /** Scene-unique model ID. Defaults to `stairs`. */
     id?: string;

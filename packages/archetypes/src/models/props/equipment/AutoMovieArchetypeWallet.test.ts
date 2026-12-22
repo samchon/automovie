@@ -24,7 +24,7 @@ const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
 
 describe("AutoMovieArchetypeWallet", (): void => {
   test("builds closed, half open and fully open", (): void => {
-    for (const openAngle of [undefined, 90, 175])
+    for (const openAngle of [0, 90, 175])
       assert.ok(compiles(wallet({ ...reference, openAngle })));
   });
 

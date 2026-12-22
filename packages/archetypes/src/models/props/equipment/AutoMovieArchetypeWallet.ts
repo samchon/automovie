@@ -59,12 +59,11 @@ export namespace AutoMovieArchetypeWallet {
     location: IAutoMovieCompilerLocation;
     id?: string;
     /**
-     * How far the wallet lies open, degrees, at most `foldTravel`.
+     * How far the wallet lies open, degrees, at most `foldTravel`; 0 is closed.
      *
-     * @default 0
      * @minimum 0
      */
-    openAngle?: number;
+    openAngle: number;
   }
 
   /** Units of every dimension. */
@@ -83,5 +82,6 @@ export namespace AutoMovieArchetypeWallet {
     thickness: 0.018,
     foldTravel: 175,
     mass: 0.08,
-  } as const satisfies Readonly<Record<Dimension, number>>;
+    openAngle: 0,
+  } as const satisfies Omit<IParams, "location" | "id">;
 }

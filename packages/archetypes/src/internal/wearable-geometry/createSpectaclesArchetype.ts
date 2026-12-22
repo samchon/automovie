@@ -103,7 +103,7 @@ export function createSpectaclesArchetype(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const bridge = quantity("bridge");
-  const style = params.style ?? "eyeglasses";
+  const style = params.style;
   const halfHeight = scaled(0.5, height);
   const half = scaled(0.5, thickness);
   const halfBridge = scaled(0.5, bridge);
@@ -127,7 +127,7 @@ export function createSpectaclesArchetype(
     id: params.id ?? "wearable",
     location: params.location,
     name: "spectacles",
-    draw: drawSpectacles(params, style, seed),
+    draw: drawSpectacles(params, seed),
     parts: [
       ...SIDES.flatMap(
         ({ sign, back, rim, lens, pad, end, temple }) =>

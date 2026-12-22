@@ -52,11 +52,8 @@ export namespace AutoMovieArchetypeChessPiece {
     /** Selects one of six fixed piece heights. */
     kind: Kind;
 
-    /**
-     * Tints the same piece geometry for `white` or `black`. Defaults to
-     * `white`.
-     */
-    side?: Side;
+    /** Tints the same piece geometry for `white` or `black`. */
+    side: Side;
 
     /** Scene object ID, defaulting to `chessPiece`. */
     id?: string;

@@ -28,7 +28,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-draped": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 31,column: 19 }, state: "draped", ...R }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ location: { file: "src/executable/cases/handkerchiefCases.ts", line: 31,column: 19 }, ...R, state: "draped" }, 1),
     promises: [
       RESTING_PROMISE, CLOTH_MASS, facingPromise("grip", "y", 0), facingPromise("cornerPinch", "x", 45),
       spanPromise("x", "width", ["panel"]), spanPromise("z", "length", ["panel"]), spanPromise("y", "thickness", ["panel"]),

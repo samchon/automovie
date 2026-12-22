@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeSpectacles {
     | "rightHinge";
 
   /**
-   * Lens shape and tint of the spectacles. Absent: the plain eyeglass lens.
+   * Lens shape and tint of the spectacles.
    *
    * - `eyeglasses`: full-height lenses and the plain tint.
    * - `sunglasses`: full-height lenses with a nearly opaque tint.
@@ -91,7 +91,8 @@ export namespace AutoMovieArchetypeSpectacles {
    * spectacles. No product was weighed or measured for it. Pass it, or your
    * own, to {@link create}.
    */
-  export const REFERENCE: Readonly<Record<Authored, number>> = {
+  export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> = {
+    style: "eyeglasses",
     width: 0.14,
     thickness: 0.003,
     mass: 0.03,
@@ -110,8 +111,8 @@ export namespace AutoMovieArchetypeSpectacles {
   export interface IParams extends Record<Authored, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    /** Lens shape and tint; absent keeps the plain eyeglass lens. */
-    style?: Style;
+    /** Lens shape and tint. */
+    style: Style;
     /**
      * Clear height of the lens in metres. Required for `reading`; absent for
      * the other styles, whose lens height is the front height less two rim

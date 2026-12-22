@@ -21,8 +21,7 @@ const FULL = {
  * height that follows from the style.
  */
 export function drawSpectacles(
-  params: AutoMovieArchetypeSpectacles.IParams,
-  style: AutoMovieArchetypeSpectacles.Style,
+  { style, ...params }: AutoMovieArchetypeSpectacles.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<WornPropDrawDimension> {
   const shared = drawWearable("spectacles", params, seed);

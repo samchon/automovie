@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypePaper {
   export interface ISheetParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    format?: "sheet";
+    format: "sheet";
   }
 
   /** The folded map retains the maker's footprint and a measured closed stack. */

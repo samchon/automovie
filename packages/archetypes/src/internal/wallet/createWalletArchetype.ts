@@ -46,7 +46,7 @@ export function createWalletArchetype(
   const height = quantity<Dimension>("height");
   const thickness = quantity<Dimension>("thickness");
   const foldTravel = quantity<Dimension>("foldTravel");
-  const openAngle = params.openAngle ?? 0;
+  const openAngle = params.openAngle;
 
   const hide = scaled(HIDE, thickness);
   const leafWidth = difference(width, hide);

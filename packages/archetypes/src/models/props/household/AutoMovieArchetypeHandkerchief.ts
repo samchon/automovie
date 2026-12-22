@@ -84,7 +84,8 @@ export namespace AutoMovieArchetypeHandkerchief {
    * One authored cotton square for display and for callers without a measured
    * one. Pass it, or your own, to {@link create}.
    */
-  export const REFERENCE: Readonly<ICloth> = {
+  export const REFERENCE: Readonly<ICloth & Pick<IParams, "state">> = {
+    state: "folded",
     sideLength: 0.34,
     thickness: 0.0004,
     arealMass: 0.11,
@@ -98,10 +99,7 @@ export namespace AutoMovieArchetypeHandkerchief {
     /** Scene object ID, defaulting to `handkerchief`. */
     id?: string;
 
-    /**
-     * Folded in eighths, or opened flat for the engine to drape; `folded` when
-     * absent.
-     */
-    state?: "folded" | "draped";
+    /** Folded in eighths, or opened flat for the engine to drape. */
+    state: "folded" | "draped";
   }
 }

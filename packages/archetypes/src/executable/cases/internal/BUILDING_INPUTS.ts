@@ -1,5 +1,5 @@
 export const BUILDING_INPUTS = {
-  stairs: { tread: 0.3, mass: 40 },
+  stairs: { tread: 0.3, mass: 40, rail: "both" },
   ramp: { width: 1, mass: 300 },
   ladder: { kind: "leaning", width: 0.35, rungDiameter: 0.03, mass: 1 },
   fixedLadder: { kind: "fixed", width: 0.41, rungDiameter: 0.03, mass: 1.5 },

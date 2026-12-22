@@ -18,7 +18,7 @@ export function createStairsArchetype(
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const { steps, riser, tread, railHeight, railDiameter, mass, rail = "both" } = params;
+  const { steps, riser, tread, railHeight, railDiameter, mass, rail } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension> = {
     family: "stairs",
     units: STAIRS_UNITS,

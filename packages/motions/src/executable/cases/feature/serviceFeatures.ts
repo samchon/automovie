@@ -144,7 +144,7 @@ function payment(): readonly IMotionFeatureCase[] {
         {
           // The strip stands in the slot, its grip at the top.
           ...loose("receipt", AutoMovieArchetypePaper.create({
-            location: LOCATION, id: "receipt", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005,
+            location: LOCATION, id: "receipt", format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005,
           }), at(0, 0, 0)),
           mounted: { prop: "terminal", point: "receiptSlot", offset: at(0, 0.06, 0, 90, X) },
         },

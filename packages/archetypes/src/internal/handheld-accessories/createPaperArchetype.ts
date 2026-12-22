@@ -27,7 +27,7 @@ export function createPaperArchetype(
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const { location, id, format = "sheet", ...fixed } = params;
+  const { location, id, format, ...fixed } = params;
   const kind = KINDS[format];
   const draw = drawStationery(kind, fixed, seed);
   const folded = format === "foldedMap";
