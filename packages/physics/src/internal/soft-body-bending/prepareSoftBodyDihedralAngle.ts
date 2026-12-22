@@ -1,8 +1,7 @@
 /**
  * Prepare the signed angle between the normals of the two triangles of one
  * dihedral bend, radians in `[-pi, pi]`: zero for a flat pair, the sign
- * telling which way the pair folds. Zero when either triangle or the shared
- * edge is degenerate.
+ * telling which way the pair folds. Zero when either triangle has no normal.
  *
  * Jolt Physics (MIT),
  * `SoftBodySharedSettings::CalculateBendConstraintConstants` and
@@ -10,8 +9,10 @@
  * x0, n1 = e x (x2 - x0) and n2 = (x3 - x0) x e, the angle is sign((n2 x n1) .
  * e) acos(n1 . n2 / (|n1| |n2|)). This takes it as atan2((n2 x n1) . e / |e|,
  * n1 . n2), the same angle without acos's loss of precision near a flat or a
- * fully folded pair. Jolt's degeneracy thresholds are kept: an edge shorter
- * than 1e-6 m, or normals whose squared lengths multiply to under 1e-24 m^8.
+ * fully folded pair. Jolt also skips an edge shorter than 1e-6 m, and normals whose
+ * squared lengths multiply to under 1e-24 m^8, which its 32-bit numbers no longer
+ * resolve. Two faces of a millimetre's size already lie there, and the angle would
+ * jump to zero as a cloth presses them, so binary64 keeps every pair that has normals.
  * The rest angle and every sweep use this one function, so an unforced rest
  * has zero residual exactly.
  */
@@ -33,7 +34,6 @@ export function prepareSoftBodyDihedralAngle(
     const ey: number = values[p1 + 1] - oy;
     const ez: number = values[p1 + 2] - oz;
     const length: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
-    if (length < 1e-6) return 0;
     const ax: number = values[p2] - ox;
     const ay: number = values[p2 + 1] - oy;
     const az: number = values[p2 + 2] - oz;
@@ -49,8 +49,8 @@ export function prepareSoftBodyDihedralAngle(
     const n2z: number = bx * ey - by * ex;
     if (
       (n1x * n1x + n1y * n1y + n1z * n1z) *
-        (n2x * n2x + n2y * n2y + n2z * n2z) <
-      1e-24
+        (n2x * n2x + n2y * n2y + n2z * n2z) ===
+      0
     )
       return 0;
     const cx: number = n2y * n1z - n2z * n1y;

@@ -4,7 +4,9 @@ import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import type { IFabricStrainLimit } from "./IFabricStrainLimit";
+import { measurePackedAreas } from "./measurePackedAreas";
 import { measureStrainCurvature } from "./measureStrainCurvature";
+import { packingPenalty } from "./packingPenalty";
 import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
@@ -40,6 +42,7 @@ export function prepareFabricTangent(
   block: (row: number, column: number, values: Float64Array) => void,
 ) => void {
   const stress: Float64Array = new Float64Array(7);
+  const packed: Float64Array = measurePackedAreas(fabric.thickness, elements);
   /** Entries 11, 12, 13, 22, 23 and 33 of a face's moduli. */
   const moduli: Float64Array = new Float64Array(6);
   const emitted: Float64Array = new Float64Array(9);
@@ -113,6 +116,25 @@ export function prepareFabricTangent(
         t += stress[1]!;
         g += stress[2]!;
         measureStrainCurvature(limit, stress, moduli);
+      }
+      const nx: number = u1 * v2 - u2 * v1;
+      const ny: number = u2 * v0 - u0 * v2;
+      const nz: number = u0 * v1 - u1 * v0;
+      const square: number = nx * nx + ny * ny + nz * nz;
+      if (square < packed[index]! * packed[index]! && square > 0) {
+        packingPenalty(packed[index]!, Math.max(fabric.warp, fabric.weft), square, stress);
+        const push: number = -stress[0]!;
+        const rise: number = stress[1]!;
+        s -= push * vv;
+        t -= push * uu;
+        g += push * uv;
+        // Of the part that follows the push, a shrinking warp beside a growing weft stays.
+        moduli[0]! += rise * vv * vv + push;
+        moduli[1]! += rise * uu * vv - push;
+        moduli[2]! -= rise * vv * uv;
+        moduli[3]! += rise * uu * uu + push;
+        moduli[4]! -= rise * uu * uv;
+        moduli[5]! += rise * uv * uv + push;
       }
       // Keep the tensile part of the stress.
       if (s < 0 || t < 0 || s * t < g * g) {

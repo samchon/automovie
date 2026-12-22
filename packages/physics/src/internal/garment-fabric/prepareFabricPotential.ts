@@ -12,6 +12,8 @@ import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/Auto
 import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
+import { measurePackedAreas } from "./measurePackedAreas";
+import { packingPenalty } from "./packingPenalty";
 import { prepareFabricTangent } from "./prepareFabricTangent";
 import type { IFabricStrainLimit } from "./IFabricStrainLimit";
 import { holdFabricStrain } from "./holdFabricStrain";
@@ -27,7 +29,8 @@ const READ: number = 0.01;
 /**
  * St Venant-Kirchhoff energy with independent warp, weft and shear moduli.
  * Differentiate through C = FᵀF, as in Mueller et al., Strain Based
- * Dynamics (2014), to recover the external force holding each vertex.
+ * Dynamics (2014), to recover the external force holding each vertex. That energy is
+ * finite for a face without area, so a face resists below its packed area.
  */
 export function prepareFabricPotential(
   fabric: IAutoMovieGarmentFabric,
@@ -40,6 +43,7 @@ export function prepareFabricPotential(
   limit?: IFabricStrainLimit,
 ): Fabric.IPotential {
   const stress = new Float64Array(7);
+  const packed: Float64Array = measurePackedAreas(fabric.thickness, elements);
   const angles: Float64Array = new Float64Array(bends.length);
   const moments: Float64Array = new Float64Array(bends.length);
   const scratch: Float64Array = new Float64Array(12);
@@ -176,6 +180,12 @@ export function prepareFabricPotential(
       let t: number = yarnStress(fabric.weft, vv);
       let g: number = fabric.shear * shear;
       membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
+      if (square < packed[i]! * packed[i]!) {
+        membrane += area * packingPenalty(packed[i]!, Math.max(fabric.warp, fabric.weft), square, stress);
+        s += stress[0]! * vv;
+        t += stress[0]! * uu;
+        g -= stress[0]! * shear;
+      }
       if (limit) {
         const extra = strainPenalty(limit,
           uu + loads[3 * i]!, vv + loads[3 * i + 1]!, shear + loads[3 * i + 2]!, stress);
