@@ -71,7 +71,8 @@ export namespace IAutoMovieMotionHumanGesture {
     | IPalmsTogether
     | ITwoHands
     | ITwoHandsRepeated
-    | IHeadSwing
+    | INod
+    | IShakeHead
     | IChinLift
     | IBow
     | ITrunk;
@@ -115,7 +116,7 @@ export namespace IAutoMovieMotionHumanGesture {
     shape?: IAutoMovieMotionHumanHandShape.Emblem;
   }
 
-  /** What every gesture of the head and the trunk states. */
+  /** What a gesture states whose head or trunk reaches one attitude and leaves it. */
   export interface IBody extends IGesture {
     /**
      * Seconds from the entered posture to the stroke.
@@ -218,29 +219,70 @@ export namespace IAutoMovieMotionHumanGesture {
     kind: "clap" | "rubHands" | "cheer";
   }
 
-  /** Nod or shake the head. */
-  export interface IHeadSwing extends IBody, IRepeated {
-    kind: "nod" | "shakeHead";
-
+  /** The repetitions of a head movement that swings about the entered attitude. */
+  export interface IHeadSwing extends IGesture, IRepeated {
     /**
-     * Degrees of the first swing away from the entered attitude: down for a nod,
-     * to each side for a shake.
+     * The share of a repetition's size that the next one keeps, so the movement
+     * dies away. Every repetition is as large as the first when absent.
      *
      * @exclusiveMinimum 0
+     * @maximum 1
      */
-    swing: number;
+    keep?: number;
+  }
+
+  /** Nod. The head starts and ends each repetition at the entered attitude. */
+  export interface INod extends IHeadSwing {
+    kind: "nod";
+
+    /** How far each joint bends forward at the bottom of a nod. */
+    swing: IHeadShare;
+  }
+
+  /**
+   * Shake the head. Each repetition turns to one side, across to the other and
+   * back.
+   */
+  export interface IShakeHead extends IHeadSwing {
+    kind: "shakeHead";
+
+    /** The side the head turns to first. */
+    side: AutoMovieHumanSide;
+
+    /** How far each joint turns to either side. */
+    swing: IHeadShare;
   }
 
   /** Lift the chin once. */
   export interface IChinLift extends IBody {
     kind: "chinLift";
 
+    /** How far each joint bends back. */
+    lift: IHeadShare;
+  }
+
+  /** What each joint gives to a movement of the head, degrees. */
+  export interface IHeadShare {
     /**
-     * Degrees the head tips back.
+     * The head's own joint.
      *
      * @exclusiveMinimum 0
      */
-    lift: number;
+    head: number;
+
+    /**
+     * The neck. Still when absent.
+     *
+     * @minimum 0
+     */
+    neck?: number;
+
+    /**
+     * The upper trunk, which joins only an emphatic movement. Still when absent.
+     *
+     * @minimum 0
+     */
+    chest?: number;
   }
 
   /** Bow from the hips and the trunk. */

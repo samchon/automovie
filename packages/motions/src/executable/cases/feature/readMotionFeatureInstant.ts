@@ -10,6 +10,12 @@ export function readMotionFeatureInstant(
 ): number | string {
   if (typeof instant !== "string" && instant.type === "film")
     return film.interval[instant.bound];
+  if (typeof instant !== "string" && instant.type === "share") {
+    const from: number | string = readMotionFeatureInstant(film, instant.from, first);
+    if (typeof from === "string") return from;
+    const to: number | string = readMotionFeatureInstant(film, instant.to, first);
+    return typeof to === "string" ? to : from + (to - from) * instant.share;
+  }
   if (typeof instant === "string" && first === undefined) {
     const opening = film.read({ filmSecond: film.interval.start });
     if (!opening.success) return JSON.stringify(opening.errors);

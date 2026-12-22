@@ -100,12 +100,7 @@ function listNamed(
   function add(instant: IMotionFeatureCase.Instant): void {
     const time: number | string = readMotionFeatureInstant(film, instant, first);
     if (typeof time === "string") return;
-    const label: string =
-      typeof instant === "string"
-        ? instant
-        : instant.type === "film"
-          ? `film ${instant.bound}`
-          : instant.event;
+    const label: string = nameOf(instant);
     const known: string | undefined = named.get(time);
     if (known === undefined) named.set(time, label);
     else if (!known.split(", ").includes(label))
@@ -120,6 +115,14 @@ function listNamed(
     else [promise.during.from, promise.during.to].forEach(add);
   }
   return [...named];
+}
+
+/** An instant's name on a drawn frame. */
+function nameOf(instant: IMotionFeatureCase.Instant): string {
+  if (typeof instant === "string") return instant;
+  if (instant.type === "film") return `film ${instant.bound}`;
+  if (instant.type === "event") return instant.event;
+  return `${instant.share} from ${nameOf(instant.from)} to ${nameOf(instant.to)}`;
 }
 
 /** The colour props are drawn in. */

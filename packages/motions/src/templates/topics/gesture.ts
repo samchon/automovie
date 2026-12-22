@@ -1,1 +1,1 @@
-export {};
+export * from "../expression/expressive/AutoMovieMotionHumanGestureTemplates";

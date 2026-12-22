@@ -15,6 +15,7 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanGesture,
+  AutoMovieMotionHumanGestureTemplates,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanReach,
@@ -159,44 +160,17 @@ export function galleryGestureStroke(params: IGalleryGesture): Stroke {
       };
     }
     case "nod":
-      return {
-        clock: clock(0.2, 0.35 * count, hold, 0.2),
-        operations: [
-          AutoMovieMotionHumanPose.add<Instant>({
-            angles: { head: [14, 0, 0] },
-            start: "start",
-            end: "end",
-            rise: { start: "start", end: "strokeStart" },
-            fall: { start: "retract", end: "end" },
-          }),
-        ],
-      };
+      return AutoMovieMotionHumanGesture.prepareStroke({
+        ...AutoMovieMotionHumanGestureTemplates.NODS.affirmative, kind: "nod", count, hold,
+      });
     case "shakeHead":
-      return {
-        clock: clock(0.2, 0.35 * count, hold, 0.2),
-        operations: [
-          AutoMovieMotionHumanPose.add<Instant>({
-            angles: { head: [0, 0, 16] },
-            start: "start",
-            end: "end",
-            rise: { start: "start", end: "strokeStart" },
-            fall: { start: "retract", end: "end" },
-          }),
-        ],
-      };
+      return AutoMovieMotionHumanGesture.prepareStroke({
+        ...AutoMovieMotionHumanGestureTemplates.HEAD_SHAKES.plain, kind: "shakeHead", side, count, hold,
+      });
     case "chinLift":
-      return {
-        clock: clock(0.2, 0.35, hold, 0.25),
-        operations: [
-          AutoMovieMotionHumanPose.add<Instant>({
-            angles: { head: [-15, 0, 0] },
-            start: "start",
-            end: "end",
-            rise: { start: "start", end: "strokeStart" },
-            fall: { start: "retract", end: "end" },
-          }),
-        ],
-      };
+      return AutoMovieMotionHumanGesture.prepareStroke({
+        ...AutoMovieMotionHumanGestureTemplates.CHIN_LIFTS.greeting, kind: "chinLift", hold,
+      });
     case "bow": {
       const depth = params.depth ?? 30;
       return {

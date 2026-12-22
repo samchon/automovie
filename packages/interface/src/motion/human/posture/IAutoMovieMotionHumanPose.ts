@@ -209,6 +209,39 @@ export namespace IAutoMovieMotionHumanPose {
      * read at the performer's skill with their style and the instance's scatter.
      */
     angles: IAutoMovieMotionHumanPose.Angles;
+
+    /**
+     * Swing to the angles and back over and over, evenly through the window, as
+     * a nodding head does. A swing never rests at the angles, so `rise` and `fall`
+     * are not stated with it. Reached once and held between the ramps when absent.
+     */
+    repeat?: IAutoMovieMotionHumanPose.IRepeat;
+  }
+
+  /** The repeated swing of added angles. */
+  export interface IRepeat {
+    /**
+     * How many times the joints swing away and come back.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
+    /**
+     * Swing past the start to the opposite angles before coming back, as a shaken
+     * head does. Only to the stated angles when absent.
+     */
+    opposite?: boolean;
+
+    /**
+     * The share of a swing's size that the next one keeps, so the movement dies
+     * away. Every swing is as large as the first when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    keep?: number;
   }
 
   /**

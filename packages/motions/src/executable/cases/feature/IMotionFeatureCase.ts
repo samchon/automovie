@@ -79,9 +79,10 @@ export namespace IMotionFeatureCase {
 
   /**
    * An instant of the played film: an event of the first performer by name, an
-   * event of a named performer, or a bound of the film.
+   * event of a named performer, a bound of the film, or a share of the way
+   * between two of them.
    */
-  export type Instant = string | IEvent | IFilm;
+  export type Instant = string | IEvent | IFilm | IShare;
 
   /** An event an action publishes. */
   export interface IEvent {
@@ -105,6 +106,29 @@ export namespace IMotionFeatureCase {
 
     /** Which bound. */
     bound: "start" | "end";
+  }
+
+  /**
+   * A second between two instants, such as the turn of a repeated stroke: two
+   * nods turn a quarter and three quarters of the way through.
+   */
+  export interface IShare {
+    /** A share of the way. */
+    type: "share";
+
+    /** The instant at share 0. */
+    from: Instant;
+
+    /** The instant at share 1. */
+    to: Instant;
+
+    /**
+     * The share of the way from `from` to `to`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    share: number;
   }
 
   /** When a promise is judged. */

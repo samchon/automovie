@@ -3,11 +3,13 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesTransport,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
 import { reachLength } from "../../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
 
 /** A gesture's preparation, stroke, hold and retraction on one clock. */
@@ -16,13 +18,103 @@ export namespace AutoMovieMotionHumanGesture {
   export type Props =
     | IAutoMovieMotionHumanGesture.IPalmsTogether
     | IAutoMovieMotionHumanGesture.IFistPump
+    | IAutoMovieMotionHumanGesture.INod
+    | IAutoMovieMotionHumanGesture.IShakeHead
+    | IAutoMovieMotionHumanGesture.IChinLift
     | IAutoMovieMotionHumanGesture.IStroke;
 
-  /** Accept a fully authored stroke or build a semantic paired-palm or fist-pump stroke. */
+  /** Accept a fully authored stroke or build the stroke of a named gesture. */
   export function prepareStroke(props: Props): IAutoMovieMotionHumanGesture.IStroke {
     if ("operations" in props) return props;
-    if (props.kind === "fistPump") return prepareFistPump(props);
-    return preparePalmsTogether(props);
+    switch (props.kind) {
+      case "palmsTogether":
+        return preparePalmsTogether(props);
+      case "fistPump":
+        return prepareFistPump(props);
+      case "nod":
+        return prepareHeadSwing(props, headAngles(props.swing, bent), false);
+      case "shakeHead":
+        return prepareHeadSwing(props, headAngles(props.swing, turned[props.side]), true);
+      case "chinLift":
+        return prepareChinLift(props);
+    }
+  }
+
+  /** Swing the head from the entered attitude and back to it, once a repetition. */
+  function prepareHeadSwing(
+    props: IAutoMovieMotionHumanGesture.IHeadSwing,
+    angles: IAutoMovieMotionHumanPose.Angles,
+    opposite: boolean,
+  ): IAutoMovieMotionHumanGesture.IStroke {
+    const { count, cycle, keep, hold, manner } = props;
+    return {
+      clock: {
+        phases: [
+          { name: "prepare", length: 0, event: false },
+          { name: "strokeStart", length: cycle * count },
+          { name: "strokeEnd", length: hold, still: true },
+          { name: "retract", length: 0 },
+        ],
+        ...(manner === undefined ? {} : { manner }),
+      },
+      operations: [AutoMovieMotionHumanPose.add<IAutoMovieMotionHumanGesture.Instant>({
+        angles,
+        start: "strokeStart",
+        end: "strokeEnd",
+        repeat: { count, opposite, ...(keep === undefined ? {} : { keep }) },
+      })],
+    };
+  }
+
+  /** Bend the head back once, hold it there and let it return. */
+  function prepareChinLift(props: IAutoMovieMotionHumanGesture.IChinLift): IAutoMovieMotionHumanGesture.IStroke {
+    const { lift, approach, retract = approach, hold, manner } = props;
+    return {
+      clock: {
+        phases: [
+          { name: "prepare", length: approach, event: false },
+          { name: "strokeStart", length: 0, still: true },
+          { name: "strokeEnd", length: hold, still: true },
+          { name: "retract", length: retract },
+        ],
+        ...(manner === undefined ? {} : { manner }),
+      },
+      operations: [AutoMovieMotionHumanPose.add<IAutoMovieMotionHumanGesture.Instant>({
+        angles: headAngles(lift, raised),
+        start: "start",
+        end: "end",
+        rise: { start: "start", end: "strokeStart" },
+        fall: { start: "retract", end: "end" },
+      })],
+    };
+  }
+
+  type Clinical = readonly [flexion: number, abduction: number, twist: number];
+
+  function bent(degrees: number): Clinical {
+    return [degrees, 0, 0];
+  }
+
+  function raised(degrees: number): Clinical {
+    return [-degrees, 0, 0];
+  }
+
+  /** A positive twist of the head, the neck and the trunk turns left. */
+  const turned = {
+    left: (degrees: number): Clinical => [0, 0, degrees],
+    right: (degrees: number): Clinical => [0, 0, -degrees],
+  } as const;
+
+  /** What each joint gives to a movement of the head, on that movement's axis. */
+  function headAngles(
+    { head, neck, chest }: IAutoMovieMotionHumanGesture.IHeadShare,
+    on: (degrees: number) => Clinical,
+  ): IAutoMovieMotionHumanPose.Angles {
+    return {
+      head: on(head),
+      ...(neck === undefined ? {} : { neck: on(neck) }),
+      ...(chest === undefined ? {} : { chest: on(chest) }),
+    };
   }
 
   function preparePalmsTogether(
