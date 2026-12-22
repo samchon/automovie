@@ -10,7 +10,10 @@
 export function keepHumanOpeningPatches(indices: ArrayLike<number>, labels: Int32Array): void {
   const parents: Uint32Array = new Uint32Array(labels.length);
   const find = (v: number): number => {
-    while (parents[v] !== v) v = parents[v] = parents[parents[v]!]!;
+    while (parents[v] !== v) {
+      parents[v] = parents[parents[v]!]!;
+      v = parents[v]!;
+    }
     return v;
   };
   /** Join equal neighbours and find the root of the largest patch of each label. */
@@ -45,7 +48,10 @@ export function keepHumanOpeningPatches(indices: ArrayLike<number>, labels: Int3
       }
     }
   if (enclosing.size)
-    for (let v = 0; v < labels.length; ++v) labels[v] = enclosing.get(find(v)) ?? labels[v]!;
+    for (let v = 0; v < labels.length; ++v) {
+      const around: number | undefined = enclosing.get(find(v));
+      if (around !== undefined) labels[v] = around;
+    }
 
   const kept: Map<number, number> = measure();
   for (let v = 0; v < labels.length; ++v)

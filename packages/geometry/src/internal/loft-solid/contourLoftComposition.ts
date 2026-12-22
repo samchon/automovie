@@ -88,8 +88,6 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
         if (!reading) break;
         if (reading.distance < 0 === start < 0) [low, below] = [at, reading.distance];
         else [high, above] = [at, reading.distance];
-        // The plane moves the rest of so short a way without a second reading.
-        if (Math.abs(reading.distance) < 0.05 * size * unit) break;
       }
       if (reading) {
         const n: number[] = slope(reading);
@@ -188,9 +186,8 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
         positions[3 * id + a]! -= reading.distance * n[a]!;
         normals[3 * id + a] = n[a]!;
       }
-      // A blend is no exact distance, so one long step may fall short. What a
-      // step within a hundredth of the vertex's reach leaves is far smaller.
-      if (step === 3 || Math.abs(reading.distance) < 0.01 * reaches[id]!) return reading;
+      // A blend is no exact distance, so one step may fall short.
+      if (step === 3 || Math.abs(reading.distance) < 0.01 * unit) return reading;
     }
   };
 
