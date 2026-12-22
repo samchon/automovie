@@ -9,12 +9,9 @@ import type {
 
 import { prepareToClinicalAngle } from "../../joint-rom/prepareToClinicalAngle";
 import { prepareToRigAngle } from "../../joint-rom/prepareToRigAngle";
-import { rotateVector } from "../../rotation/quaternion";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { prepareNearestAngleAlias } from "../../rotation/rotationOperations";
 import { clamp } from "../../scalar-arithmetic/scalarArithmetic/clamp";
-import { cross, dot, length } from "../../vectors/vector3";
-import { flat } from "./flat";
 import { prepareAdmits } from "./prepareAdmits";
 
 /**
@@ -46,43 +43,69 @@ export function prepareReached(
     prepareToRigAngle(frame?.abduction);
   const flexionAlias: (angle: number) => number =
     prepareNearestAngleAlias(flexion);
+  const ax: number = basis.a.x;
+  const ay: number = basis.a.y;
+  const az: number = basis.a.z;
+  const ux: number = basis.u.x;
+  const uy: number = basis.u.y;
+  const uz: number = basis.u.z;
+  const fMin: number = flexion.min;
+  const fMax: number = flexion.max;
+  const aMinRig: number = rigAbduction(abduction.min)!;
+  const aMaxRig: number = rigAbduction(abduction.max)!;
+  const aMidRig: number = rigAbduction((abduction.min + abduction.max) / 2)!;
+  const poleLen2: number = 1e-18;
+
   return (direction: IAutoMovieVector3): boolean => {
-    const first: number =
-      Math.asin(
-        clamp(
-          dot(direction, basis.a) / across,
-          -1,
-          1,
-        ),
-      ) * RAD2DEG;
-    const projected: IAutoMovieVector3 = flat(direction, basis.a);
-    for (const f of [first, 180 - first]) {
+    const dx: number = direction.x;
+    const dy: number = direction.y;
+    const dz: number = direction.z;
+    const da: number = dx * ax + dy * ay + dz * az;
+    const first: number = Math.asin(clamp(da / across, -1, 1)) * RAD2DEG;
+    const toX: number = dx - ax * da;
+    const toY: number = dy - ay * da;
+    const toZ: number = dz - az * da;
+    const toLen2: number = toX * toX + toY * toY + toZ * toZ;
+    const toNearPole: boolean = toLen2 < poleLen2;
+
+    for (let branch: number = 0; branch < 2; ++branch) {
+      const f: number = branch === 0 ? first : 180 - first;
       // A branch outside the flexion interval is unreachable for every abduction.
       const clinical: number = flexionAlias(clinicalFlexion(f)!);
-      if (clinical < flexion.min || clinical > flexion.max) continue;
-      const swung: IAutoMovieVector3 = rotateVector(flexed(f), basis.u);
-      const from: IAutoMovieVector3 = flat(swung, basis.a);
-      const to: IAutoMovieVector3 = projected;
-      if (
-        length(from) < 1e-9 ||
-        length(to) < 1e-9
-      ) {
+      if (clinical < fMin || clinical > fMax) continue;
+      const q: IAutoMovieQuaternion = flexed(f);
+      const qx: number = q.x;
+      const qy: number = q.y;
+      const qz: number = q.z;
+      const qw: number = q.w;
+      const tx: number = 2 * (qy * uz - qz * uy);
+      const ty: number = 2 * (qz * ux - qx * uz);
+      const tz: number = 2 * (qx * uy - qy * ux);
+      const swX: number = ux + qw * tx + (qy * tz - qz * ty);
+      const swY: number = uy + qw * ty + (qz * tx - qx * tz);
+      const swZ: number = uz + qw * tz + (qx * ty - qy * tx);
+      const swA: number = swX * ax + swY * ay + swZ * az;
+      const fromX: number = swX - ax * swA;
+      const fromY: number = swY - ay * swA;
+      const fromZ: number = swZ - az * swA;
+      const fromLen2: number = fromX * fromX + fromY * fromY + fromZ * fromZ;
+      if (fromLen2 < poleLen2 || toNearPole) {
         // On the abduction axis any abduction keeps the direction.
-        for (const a of [
-          abduction.min,
-          abduction.max,
-          (abduction.min + abduction.max) / 2,
-        ])
-          if (admits(clinical, rigAbduction(a)!)) return true;
+        if (
+          admits(clinical, aMinRig) ||
+          admits(clinical, aMaxRig) ||
+          admits(clinical, aMidRig)
+        )
+          return true;
         continue;
       }
+      const cx: number = fromY * toZ - fromZ * toY;
+      const cy: number = fromZ * toX - fromX * toZ;
+      const cz: number = fromX * toY - fromY * toX;
       const a: number =
         Math.atan2(
-          dot(
-            basis.a,
-            cross(from, to),
-          ),
-          dot(from, to),
+          ax * cx + ay * cy + az * cz,
+          fromX * toX + fromY * toY + fromZ * toZ,
         ) * RAD2DEG;
       if (admits(clinical, a)) return true;
     }

@@ -91,6 +91,7 @@ export function reach(
     flexed,
     free,
   );
+  const bisectionScale: number = powBinary64(2, 0.5 - HALVINGS);
   for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) {
     const azimuth: number = (360 * ray) / SWING_TWIST_RAYS;
     const direction: (swing: number) => IAutoMovieVector3 = circle(azimuth);
@@ -129,7 +130,7 @@ export function reach(
             inside,
             lo,
             hi,
-            (hi - lo) * powBinary64(2, 0.5 - HALVINGS),
+            (hi - lo) * bisectionScale,
             "lower",
           )
         : 0;
