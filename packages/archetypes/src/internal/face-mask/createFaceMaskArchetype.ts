@@ -3,26 +3,30 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
 type Affordance = AutoMovieArchetypeFaceMask.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Amount = WornAmount<Dimension>;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
 const BLUE: string = "#8fc4d8";
 const CLOTH: string = "#4b5563";
 const CUP: string = "#eef0ee";
 const LOOP: string = "#f4f4f2";
+
+/** Cosine of 30 degrees: the unit circle's height above its half radius. */
+const COS_30: number = Math.sqrt(3) / 2;
 
 /** A mask whose inner face is the plane Z zero and whose chin edge is at Y zero. */
 export function createFaceMaskArchetype(
@@ -30,123 +34,141 @@ export function createFaceMaskArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind, location, id, ...fixed } = params;
-  const width = wornSize("width");
-  const height = wornSize("height");
-  const depth = wornSize("depth");
-  const thickness = wornSize("thickness");
-  const loopReach = wornSize("loopReach");
-  const halfWidth = wornScale(0.5, width);
-  const west = wornScale(-1, halfWidth);
-  const halfHeight = wornScale(0.5, height);
-  const lowerThird = wornScale(0.25, height);
-  const upperThird = wornScale(0.75, height);
-  const middle = wornScale(0.5, wornAdd(depth, thickness));
-  const wire = wornScale(0.25, thickness);
+  const width = quantity("width");
+  const height = quantity("height");
+  const depth = quantity("depth");
+  const thickness = quantity("thickness");
+  const loopReach = quantity("loopReach");
+  const halfWidth = scaled(0.5, width);
+  const west = scaled(-1, halfWidth);
+  const halfHeight = scaled(0.5, height);
+  const lowerQuarter = scaled(0.25, height);
+  const upperQuarter = scaled(0.75, height);
+  const middle = scaled(0.5, sum(depth, thickness));
+  const wire = scaled(0.25, thickness);
+  const cup: boolean = kind === "respirator";
+  // A cup's rim is an oval, narrower where the loops leave it.
+  const root: number = cup ? COS_30 : 1;
   const loop = (side: Amount): Node<IAutoMovieModelElement>["shape"] => ({
     type: "path",
     radius: wire,
     points: [
-      { x: side, y: upperThird, z: 0 },
-      { x: side, y: upperThird, z: wornScale(-1, loopReach) },
-      { x: side, y: lowerThird, z: wornScale(-1, loopReach) },
-      { x: side, y: lowerThird, z: 0 },
+      { x: scaled(root, side), y: upperQuarter, z: 0 },
+      { x: side, y: upperQuarter, z: scaled(-1, loopReach) },
+      { x: side, y: lowerQuarter, z: scaled(-1, loopReach) },
+      { x: scaled(root, side), y: lowerQuarter, z: 0 },
     ],
   });
-  const section = (y: Amount, front: Amount) =>
-    kind === "cloth"
-      ? [
-          { x: west, y, z: 0 },
-          { x: halfWidth, y, z: 0 },
-          { x: halfWidth, y, z: thickness },
-          { x: 0, y, z: front },
-          { x: west, y, z: thickness },
-        ]
+  // The front of the sheet at one height, from cheek to cheek. A cloth mask has
+  // a seam down its middle, a surgical one a flat front.
+  const front = (y: Amount, z: Amount, cheek: Amount): readonly Point[] => [
+    { x: west, y, z: cheek },
+    ...(kind === "cloth"
+      ? [{ x: 0, y, z }]
       : [
-          { x: west, y, z: 0 },
-          { x: halfWidth, y, z: 0 },
-          { x: halfWidth, y, z: front },
-          { x: west, y, z: front },
-        ];
-  const pleat = (id: string, y: Amount, z: Amount): Node<IAutoMovieModelElement> => ({
+          { x: scaled(-0.25, width), y, z },
+          { x: scaled(0.25, width), y, z },
+        ]),
+    { x: halfWidth, y, z: cheek },
+  ];
+  const levels: readonly (readonly [Amount, Amount])[] = [
+    [0, kind === "cloth" ? middle : thickness],
+    [halfHeight, depth],
+    [height, kind === "cloth" ? middle : thickness],
+  ];
+  const pleat = (
+    id: string,
+    y: Amount,
+    z: Amount,
+  ): Node<IAutoMovieModelElement> => ({
     id,
     shape: {
-      type: "strut",
-      radius: wornScale(0.5, thickness),
-      from: { part: null, offset: { x: west, y, z } },
-      to: { part: null, offset: { x: halfWidth, y, z } },
+      type: "path",
+      radius: scaled(0.5, thickness),
+      points: front(y, z, thickness),
     },
     color: "#6ea9c2",
   });
-  const edge = kind === "cloth" ? middle : thickness;
-  const shell: Node<IAutoMovieModelElement>[] =
-    kind === "respirator"
-      ? [
-          {
-            id: "shell",
-            shape: {
-              type: "dome",
-              radii: { x: halfWidth, y: depth, z: halfHeight },
-              wall: thickness,
-              latitude: { from: 0, to: 90 },
-              latitudes: 6,
-              longitudes: 24,
-            },
-            color: CUP,
-            surface: "fabric",
+  const shell: Node<IAutoMovieModelElement>[] = cup
+    ? [
+        {
+          id: "shell",
+          shape: {
+            type: "dome",
+            radii: { x: halfWidth, y: depth, z: halfHeight },
+            wall: thickness,
+            latitude: { from: 0, to: 90 },
+            latitudes: 6,
+            longitudes: 24,
           },
-        ]
-      : [
-          {
-            id: "shell",
-            shape: {
-              type: "loft",
-              outer: [
-                section(0, edge),
-                section(halfHeight, depth),
-                section(height, edge),
-              ],
-            },
-            color: kind === "cloth" ? CLOTH : BLUE,
-            surface: "fabric",
+          color: CUP,
+          surface: "fabric",
+        },
+      ]
+    : [
+        {
+          id: "shell",
+          shape: {
+            type: "loft",
+            outer: levels.map(([y, z]) => front(y, z, thickness)),
+            inner: levels.map(([y, z]) => front(y, difference(z, thickness), 0)),
           },
-          ...(kind === "pleatedSurgical"
-            ? [
-                pleat("pleatLower", lowerThird, middle),
-                pleat("pleatMiddle", halfHeight, depth),
-                pleat("pleatUpper", upperThird, middle),
-              ]
-            : []),
-        ];
+          color: kind === "cloth" ? CLOTH : BLUE,
+          surface: "fabric",
+        },
+        ...(kind === "pleatedSurgical"
+          ? [
+              pleat("pleatLower", lowerQuarter, middle),
+              pleat("pleatMiddle", halfHeight, depth),
+              pleat("pleatUpper", upperQuarter, middle),
+            ]
+          : []),
+      ];
+  // The wire follows the top edge. On a cup it lies 30 degrees up from the rim,
+  // from 30 degrees on one side of the middle to 30 on the other.
+  const bridge: { y: Amount; z: Amount } = cup
+    ? {
+        y: sum(halfHeight, scaled(COS_30, halfHeight)),
+        z: scaled(0.5, depth),
+      }
+    : { y: height, z: kind === "cloth" ? middle : thickness };
+  const wing = (sign: 1 | -1): Point =>
+    cup
+      ? {
+          x: scaled(sign * 0.5 * COS_30, halfWidth),
+          y: sum(halfHeight, scaled(COS_30 * COS_30, halfHeight)),
+          z: bridge.z,
+        }
+      : {
+          x: scaled(sign * 0.25, width),
+          y: height,
+          z:
+            kind === "cloth"
+              ? scaled(0.5, sum(middle, thickness))
+              : thickness,
+        };
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
     {
       id: "noseWire",
       shape: {
-        type: "strut",
-        radius: wornScale(0.5, thickness),
-        from: {
-          part: null,
-          offset: { x: wornScale(-0.25, width), y: wornSub(height, thickness), z: thickness },
-        },
-        to: {
-          part: null,
-          offset: { x: wornScale(0.25, width), y: wornSub(height, thickness), z: thickness },
-        },
+        type: "path",
+        radius: scaled(0.5, thickness),
+        points: [wing(-1), { x: 0, ...bridge }, wing(1)],
       },
       color: "#cfd3d6",
     },
     { id: "loopLeft", shape: loop(halfWidth), color: LOOP, density: 0.3 },
     { id: "loopRight", shape: loop(west), color: LOOP, density: 0.3 },
   ];
-  const connections: Node<IAutoMovieModelConnection>[] =
-    kind === "respirator"
-      ? [
-          {
-            parent: { part: null, offset: { y: halfHeight }, turn: { x: 90 } },
-            child: { part: "shell" },
-          },
-        ]
-      : [];
+  const connections: Node<IAutoMovieModelConnection>[] = cup
+    ? [
+        {
+          parent: { part: null, offset: { y: halfHeight }, turn: { x: 90 } },
+          child: { part: "shell" },
+        },
+      ]
+    : [];
   const handle = (
     id: "earLoopLeft" | "earLoopRight",
     x: Amount,
@@ -157,11 +179,12 @@ export function createFaceMaskArchetype(
     symmetry: "none",
     at: {
       part: null,
-      offset: { x, y: halfHeight, z: wornScale(-1, loopReach) },
+      offset: { x, y: halfHeight, z: scaled(-1, loopReach) },
       facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
     grip: "precision",
-    aperture: wornScale(2, wire),
+    aperture: scaled(2, wire),
+    length: halfHeight,
   });
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
@@ -190,11 +213,12 @@ export function createFaceMaskArchetype(
       symmetry: "half",
       at: {
         part: null,
-        offset: { y: wornSub(height, thickness), z: wornScale(1.5, thickness) },
+        offset: { y: bridge.y, z: sum(bridge.z, scaled(0.5, thickness)) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
-      aperture: thickness,
+      aperture: scaled(2, thickness),
+      length: scaled(0.25, width),
     },
     {
       id: "chinEdge",
@@ -202,11 +226,16 @@ export function createFaceMaskArchetype(
       symmetry: "half",
       at: {
         part: null,
-        offset: { z: wornScale(0.5, thickness) },
+        offset: {
+          z: kind === "cloth"
+            ? difference(middle, scaled(0.5, thickness))
+            : scaled(0.5, thickness),
+        },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
       aperture: thickness,
+      length: scaled(0.25, width),
     },
   ];
   return {
@@ -219,30 +248,25 @@ export function createFaceMaskArchetype(
       units: FACE_MASK_UNITS,
       seed,
       fixed,
-      limits: {
-        width: wornLimit("m", "A mask has a width."),
-        height: wornLimit("m", "A mask has a height."),
-        depth: wornLimit("m", "A mask stands off the face."),
-        thickness: wornLimit("m", "The cloth has a thickness."),
-        loopReach: wornLimit("m", "An ear loop reaches back from the mask."),
-        mass: wornLimit("kg", "A weighed mask."),
-      },
+      limits: authoredLimits(FACE_MASK_UNITS, {
+        width: "A mask has a width.",
+        height: "A mask has a height.",
+        depth: "A mask stands off the face.",
+        thickness: "The cloth has a thickness.",
+        loopReach: "An ear loop reaches back from the mask.",
+        mass: "A weighed mask.",
+      }),
       constraints: [
         {
           terms: { depth: 1, thickness: -1 },
           minimum: 0,
           reason: "The front stands farther than the cloth is thick.",
         },
-        {
-          terms: { height: 1, thickness: -4 },
-          minimum: 0,
-          reason: "The nose wire lies inside the mask's height.",
-        },
       ],
     },
     parts,
     connections,
     sites,
-    physics: { mass: wornSize("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }
