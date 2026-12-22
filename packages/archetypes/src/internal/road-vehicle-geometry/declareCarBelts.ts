@@ -35,6 +35,9 @@ const GUIDE_HEIGHT: number = 0.9;
 /** The stowed tongue below the guide, metres. */
 const REST: number = 0.2;
 
+/** The reel, narrow enough to stay 20 mm off the door leaf beside it, metres. */
+const REEL = [0.044, 0.08, 0.06] as const;
+
 /** The lower anchor plate on the reel's front, metres. */
 const LOWER = [0.04, 0.05, 0.008] as const;
 
@@ -92,7 +95,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
     rows.flatMap(({ name, sign, floor, pillar }) => [
       {
         id: `belt-reel-${name}`,
-        size: [0.05, 0.08, 0.06] as const,
+        size: REEL,
         on: floor,
         by: { y: "min" as const },
         ...CAR_LOOKS.dark,

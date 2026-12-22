@@ -67,7 +67,7 @@ const belts = (
         from: held,
         to: [`backrest-${seat}`, `cushion-${seat}`],
       },
-      least: 0.002,
+      least: 0.02,
     },
     {
       name: `the ${belt} belt hangs clear of its door`,
@@ -76,7 +76,7 @@ const belts = (
         from: held,
         to: [`door-${belt}`],
       },
-      least: 0.002,
+      least: 0.02,
     },
     {
       name: `the stowed ${belt} webbing has a free way past the seat and door`,
