@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRequest,
   IAutoMovieMotionHumanBinding as Binding,
   IAutoMovieMotionHumanPartTravel,
 } from "@automovie/interface";
@@ -9,9 +10,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { measureAimedSites } from "./measureAimedSites";
 import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
+import { preparePropSites } from "./preparePropSites";
+import { prepareSubject } from "./prepareSubject";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
@@ -942,4 +946,208 @@ test("timed stepLocomote converts to a travel clock and scales duration for wate
   const sand = scheduleMedium([{ type: "sand", depth: 0.05 }]);
   const water = scheduleMedium([{ type: "water", depth: 0.2 }]);
   assert.ok(firm > 0 && firm < sand && sand < water, `${firm} < ${sand} < ${water}`);
+});
+
+test("placeAction admits spawn-seated astride rides on one carrier while rejecting mismatched footrests", () => {
+  function rideCall(
+    posture: "seat" | "astride",
+    rightEntity: string,
+    id: string,
+    at: number,
+  ): IPerformanceCall {
+    const base = call("a", {
+      timing: { phases: [{ name: "riding", length: 2, fixed: true }] },
+      operands: {
+        seat: {
+          type: "ride",
+          props: {
+            site: { type: "site", entity: "horse", site: "seat" },
+            posture,
+            share: 0,
+            feet: {
+              left: { type: "site", entity: "horse", site: "leftStirrup" },
+              right: { type: "site", entity: rightEntity, site: "rightStirrup" },
+            },
+          },
+        },
+      },
+    }, at);
+    return {
+      ...base,
+      action: { ...base.action, id },
+      program: {
+        ...base.program,
+        commands: [{
+          type: "compose", id: "play", input: "actor",
+          law: {
+            type: "human",
+            timing: { type: "input" },
+            base: { type: "input", operation: "ride", name: "seat" },
+            parts: [],
+            policy: {},
+          },
+        }],
+      },
+    };
+  }
+  const astride = schedulePerformance(context, clock, ["a"], [rideCall("astride", "horse", "ride0", 0)], []);
+  assert.ok(astride.success, JSON.stringify(astride));
+  assert.equal(astride.value.humans?.[0]?.row.entryBase, "seated");
+
+  const mismatched = schedulePerformance(context, clock, ["a"], [rideCall("astride", "other", "ride1", 0)], []);
+  assert.ok(mismatched.success, JSON.stringify(mismatched));
+  assert.equal(mismatched.value.humans?.[0]?.row.entryBase, "standing");
+});
+
+test("preparePropSites registers footrests and handholds for stationary seat props and prepareSubject registers them on spawn-seated mount performers", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const frame = { position: zero, rotation };
+  const horseAffordances = [
+    {
+      id: "seat",
+      kind: "seat" as const,
+      depth: 0.45,
+      extent: null,
+      footrests: { left: "leftStirrup", right: "rightStirrup" },
+      handholds: { left: "leftRein" },
+      frame: Transform.of({ x: 0, y: 1.4, z: 0 }, rotation),
+    },
+    { id: "leftStirrup", kind: "surface" as const, extent: null, frame: Transform.of({ x: 0.25, y: 0.72, z: 0 }, rotation) },
+    { id: "rightStirrup", kind: "surface" as const, extent: null, frame: Transform.of({ x: -0.25, y: 0.72, z: 0 }, rotation) },
+    { id: "leftRein", kind: "handle" as const, symmetry: "round" as const, extent: null, frame: Transform.of({ x: 0.12, y: 1.5, z: 0.3 }, rotation) },
+  ];
+  const boxAffordances = [
+    { id: "handle", kind: "handle" as const, extent: null, frame: Transform.of({ x: 0, y: 0.2, z: 0 }, rotation) },
+  ];
+  const request = {
+    model: {
+      product(source: { id: string }, req: { type: string }) {
+        if (req.type === "affordances") {
+          return {
+            success: true,
+            value: source.id === "box-model" ? boxAffordances : horseAffordances,
+          };
+        }
+        return { success: false, value: null, errors: [] };
+      },
+      prepare(_source: unknown, _req: { sites?: readonly string[] }) {
+        const siteMap = new Map(horseAffordances.map((a) => [a.id, a.frame]));
+        return {
+          success: true,
+          value: {
+            joints: [],
+            read(query: { type: string; id: string }) {
+              const found = siteMap.get(query.id);
+              return found ? { success: true, value: { frame: found } } : { success: false, value: null, errors: [] };
+            },
+          },
+        };
+      },
+    },
+  } as unknown as IAutoMovieCompilerRequest;
+
+  const horseProp = {
+    id: "horse",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "horse-model" },
+  };
+  const takenHorseProp = {
+    id: "taken-horse",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "horse-model" },
+  };
+  const boxProp = {
+    id: "box",
+    points: {},
+    frame,
+    subject: { type: "reference" as const, target: "model" as const, id: "box-model" },
+  };
+  const rideAction: IHumanAction = {
+    row: {
+      performer: "rid",
+      action: "ride",
+      program: "rideSeated",
+      occurrence: { root: "ride", path: ["ride"], iterations: [] },
+      entry: 0,
+      interval: { start: 0, end: 2 },
+      overlay: null,
+      entryBase: "seated",
+      exitBase: "seated",
+      role: null,
+      decisive: null,
+      requested: undefined,
+      defaults: [],
+      variations: [],
+      instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 2 }],
+      events: [],
+    },
+    parts: [
+      {
+        type: "ride",
+        props: {
+          site: { type: "site", entity: "mount", site: "seat" },
+          posture: "astride",
+          share: 0,
+        },
+      },
+      {
+        type: "gripOn",
+        props: {
+          side: "left",
+          take: true,
+          time: "start",
+          target: { type: "site", entity: "taken-horse", site: "leftRein" },
+        },
+      },
+    ],
+  };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "ride-test" },
+    timing: {
+      interval: { start: 0, end: 2 },
+      calls: [],
+      performers: ["mount", "rid"],
+      actions: [rideAction.row],
+      cues: [],
+      interactions: [],
+      events: [],
+      tracks: [],
+      humans: [rideAction],
+    },
+    performers: [{
+      id: "mount",
+      source: {
+        type: "spawn",
+        subject: { type: "reference", target: "model", id: "horse-model" },
+        frame,
+      },
+    }],
+    props: [horseProp, takenHorseProp, boxProp],
+    environment: undefined,
+    simulations: [],
+    groupContacts: [],
+    forces: [],
+  };
+
+  const propSites = preparePropSites(request, snapshot);
+  assert.ok(propSites.success, JSON.stringify(propSites));
+  const horseStations = propSites.value.seatStations?.get("horse");
+  assert.ok(horseStations?.has("seat"));
+  assert.ok(horseStations?.has("leftStirrup"));
+  assert.ok(horseStations?.has("rightStirrup"));
+  assert.ok(horseStations?.has("leftRein"));
+  assert.equal(propSites.value.seatStations?.has("taken-horse"), false);
+  assert.equal(propSites.value.seatStations?.has("box"), false);
+
+  const subject = prepareSubject(request, snapshot, snapshot.performers[0]!, {}, [], false);
+  assert.ok(subject.success, JSON.stringify(subject));
+  const registered = new Set(subject.value.subject.frames.map((f) => f.path[0]));
+  assert.ok(registered.has("seat"));
+  assert.ok(registered.has("leftStirrup"));
+  assert.ok(registered.has("rightStirrup"));
+  assert.ok(registered.has("leftRein"));
+  assert.equal(subject.value.rig?.saddleDepths?.get("seat"), 0.45);
 });

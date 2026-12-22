@@ -352,7 +352,7 @@ export function placeAction(
     // the entered support. The ride still admits the measured contacts.
     const ride = parts[0];
     if (!entry && index === 0 && row.overlay === null && ride?.type === "ride" && !ride.props.transfer &&
-        ride.props.posture === "seat" && ride.props.site.type === "site" &&
+        (ride.props.posture === "seat" || ride.props.posture === "astride") && ride.props.site.type === "site" &&
         ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
         ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
     if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || ladder || aerial))

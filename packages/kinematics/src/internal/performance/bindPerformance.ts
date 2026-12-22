@@ -201,8 +201,15 @@ export namespace bindPerformance {
   for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
     return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
       "Self-driven tracks and placed drives cannot be resolved independently.");
-  const fixed = new Map(props.value.declarations.filter((p) =>
-    p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
+  const fixed = new Map<string, IAutoMovieRigidTransform>();
+  const seatStations = props.value.seatStations;
+  const seatFrames = seatStations ? new Map<string, IAutoMovieRigidTransform>() : undefined;
+  for (let i = 0; i < props.value.declarations.length; ++i) {
+    const p = props.value.declarations[i]!;
+    if (drives.has(p.id) || p.tracks?.length || p.soft || p.softSpan) continue;
+    if (p.fixed) fixed.set(p.id, p.frame);
+    else if (seatFrames && seatStations?.has(p.id)) seatFrames.set(p.id, p.frame);
+  }
   const sites = props.value.sites;
   const sources = new Map(performers.map((actor) => [actor.id, actor]));
   function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number,
@@ -240,7 +247,8 @@ export namespace bindPerformance {
     }
     if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
       return drives.at(id, site, { filmSecond: start });
-    const frame = fixed.get(id);
+    const frame = fixed.get(id) ?? (site !== undefined && seatStations?.get(id)?.has(site)
+      ? seatFrames?.get(id) : undefined);
     if (!frame || site === undefined) return frame;
     const local = sites.get(id)?.get(site);
     return local && Rigid.prepareCompose(frame)(local);

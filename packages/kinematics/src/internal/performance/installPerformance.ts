@@ -391,10 +391,12 @@ export function installPerformance(
 
       // Build lazy cross-performer accessors so independent performers record zero edges to siblings.
       const fixed = new Map<string, IAutoMovieRigidTransform>();
+      const seatFrames = propData.seatStations ? new Map<string, IAutoMovieRigidTransform>() : undefined;
       for (let i = 0; i < propData.declarations.length; ++i) {
         const p = propData.declarations[i]!;
-        if (p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan)
-          fixed.set(p.id, p.frame);
+        if (drives.has(p.id) || p.tracks?.length || p.soft || p.softSpan) continue;
+        if (p.fixed) fixed.set(p.id, p.frame);
+        else if (seatFrames && propData.seatStations?.has(p.id)) seatFrames.set(p.id, p.frame);
       }
       const sites = propData.sites;
       const loadedSubjects = new Map<string, bindPerformance.IPrecomputedSubject>([[performerId, ownSubject.value.value]]);
@@ -487,7 +489,8 @@ export function installPerformance(
         }
         if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
           return drives.at(id, site, { filmSecond: start });
-        const frame = fixed.get(id);
+        const frame = fixed.get(id) ?? (site !== undefined && propData.seatStations?.get(id)?.has(site)
+          ? seatFrames?.get(id) : undefined);
         if (!frame || site === undefined) return frame;
         const local = sites.get(id)?.get(site);
         return local && composeTransform(frame, local);

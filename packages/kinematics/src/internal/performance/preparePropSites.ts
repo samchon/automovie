@@ -42,6 +42,7 @@ export namespace preparePropSites {
     const declarations = [...props];
     const participants = new Map<string, Prop>();
     const physical = new Set<string>(slice.physical);
+    const taken = new Set<string>(slice.taken);
     const pickups = new Map<string, Set<string>>();
     for (const { entity, site } of slice.pickups) {
       let handles = pickups.get(entity);
@@ -50,6 +51,7 @@ export namespace preparePropSites {
     }
     const sites = new Map<string, Map<string, Frame>>();
     const apertures = new Map<string, { width: number; height: number }>();
+    const seatStations = new Map<string, Set<string>>();
     for (let index = 0; index < props.length; ++index) {
       const prop = props[index]!;
       const { id, subject, mounted, held, worn, mate } = prop;
@@ -89,11 +91,27 @@ export namespace preparePropSites {
         ...(shapes && { shapes }),
         affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
       const frames = new Map<string, Frame>();
+      const stationarySeatProp = !prop.fixed && !prop.held && !prop.worn && !prop.mounted && !prop.mate
+        && !prop.tracks?.length && !prop.soft && !prop.softSpan && !taken.has(id);
+      let seatNames: Set<string> | undefined;
       for (const item of available.value) {
         frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
         if (prop.fixed && item.id === "mouth" && item.kind === "aperture" && item.width && item.height)
           apertures.set(id, { width: item.width, height: item.height });
+        if (stationarySeatProp && item.kind === "seat") {
+          seatNames ??= new Set();
+          seatNames.add(item.id);
+          if (item.footrests) {
+            for (const name of Object.values(item.footrests))
+              if (name) seatNames.add(name);
+          }
+          if (item.handholds) {
+            for (const name of Object.values(item.handholds))
+              if (name) seatNames.add(name);
+          }
+        }
       }
+      if (seatNames?.size) seatStations.set(id, seatNames);
       sites.set(id, frames);
       if (worn?.anchor !== undefined) {
         const anchor = frames.get(worn.anchor);
@@ -123,6 +141,12 @@ export namespace preparePropSites {
         if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
     }
     const bearingCourses = slice.hasHeldSupport ? new Map() : undefined;
-    return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants, bearingCourses } };
+    return {
+      success: true,
+      value: {
+        declarations, sites, bodies, spheres, sheaths, apertures, participants, bearingCourses,
+        ...(seatStations.size ? { seatStations } : {}),
+      },
+    };
   }
 }

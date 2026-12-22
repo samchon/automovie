@@ -9,13 +9,15 @@ export function projectPropsInput(
   snapshot: IPerformanceSnapshot,
 ): projectPropsInput.ISlice {
   const pickups: { readonly entity: string; readonly site: string }[] = [];
+  const taken: string[] = [];
   const physical: string[] = [];
   let hasHeldSupport = false;
   for (const { parts } of snapshot.timing.humans ?? []) {
     for (const part of parts) {
-      if (part.type === "gripOn" && part.props.take && !part.props.use && !part.props.freedom
-          && part.props.target.type === "site" && part.props.target.entity) {
-        pickups.push({ entity: part.props.target.entity, site: part.props.target.site });
+      if (part.type === "gripOn" && part.props.take && part.props.target.type === "site" && part.props.target.entity) {
+        taken.push(part.props.target.entity);
+        if (!part.props.use && !part.props.freedom)
+          pickups.push({ entity: part.props.target.entity, site: part.props.target.site });
       }
       const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
       if (entity) physical.push(entity);
@@ -34,6 +36,7 @@ export function projectPropsInput(
     props: snapshot.props,
     ...(snapshot.round?.length ? { round: snapshot.round } : {}),
     pickups,
+    ...(taken.length ? { taken: [...new Set(taken)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) } : {}),
     physical: [...new Set(physical)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
     hasHeldSupport,
   };
@@ -45,6 +48,7 @@ export namespace projectPropsInput {
     readonly props: IPerformanceSnapshot["props"];
     readonly round?: readonly string[];
     readonly pickups: readonly { readonly entity: string; readonly site: string }[];
+    readonly taken?: readonly string[];
     readonly physical: readonly string[];
     readonly hasHeldSupport: boolean;
   }

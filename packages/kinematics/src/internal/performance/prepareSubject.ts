@@ -332,10 +332,17 @@ export function prepareSubject(
     part.type === "ride" && part.props.transfer && (human ? row.performer === id : part.props.site.entity === id)));
   const seatPoints = new Set<string | undefined>();
   if (!human) for (const action of actions) for (const part of action.parts) {
-    if (part.type !== "support") continue;
-    for (const { target } of part.props.contacts ?? [])
-      if (target && "type" in target && target.type === "seat" && target.seat.carrier === id)
-        seatPoints.add(target.seat.point);
+    if (part.type === "support") {
+      for (const { target } of part.props.contacts ?? [])
+        if (target && "type" in target && target.type === "seat" && target.seat.carrier === id)
+          seatPoints.add(target.seat.point);
+      for (const stance of part.props.stances ?? [])
+        for (const { target } of stance.contacts)
+          if (target && "type" in target && target.type === "seat" && target.seat.carrier === id)
+            seatPoints.add(target.seat.point);
+    } else if (part.type === "ride" && part.props.site.entity === id) {
+      seatPoints.add(part.props.site.type === "site" ? part.props.site.site : undefined);
+    }
   }
   if (!human && (seatPoints.size || transfer)) {
     const stations = request.model.product(model, { type: "affordances" });
