@@ -1,0 +1,13 @@
+# src/models/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The donkey is an equid declaration under its own family name. Its body proportions, height, girth, weighed mass and tack all come from the caller, so nothing about a donkey is assumed in place of a measurement.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The function passes its parameters and seed on unchanged. No stature, mass or tack size is derived from the species.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`equidBones.test.ts` compares the compiled humerus, radius, metacarpal, femur and tibia with published donkey withers indices and keeps the distal and trunk measures independent of them. A domestic animal case stands the donkey on the ground.

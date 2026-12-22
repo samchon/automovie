@@ -1,0 +1,13 @@
+# src/models/animals/domestic/AutoMovieArchetypeCat.ts#AutoMovieArchetypeCat.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+One adult cohort row, two ear plates and the shared quadruped's bars, joints and skin are declared. Joints between bars, the coat and the barrel's radii for the stated girth are worked out by the compiler.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The row's measures are written as shares of the withers height and scaled back by it, the head's radius comes from its taped circumference, and the trunk is the snout-to-sacrum length less the head and an authored neck. No joint position, mass distribution or contact is worked out here. The bare reference mass is used only when neither a mass, a lead nor equipment is stated.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`quadrupedModels.test.ts` refuses a cat of no mass on its own field, and `quadrupedKinds.test.ts` compiles the cat through the general entry. No test compares its limbs or head with the reference measures.
