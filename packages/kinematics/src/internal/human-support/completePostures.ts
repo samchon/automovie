@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -9,6 +10,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -23,6 +26,7 @@ import type { IPostureKey } from "./IPostureKey";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportWindows } from "./ISupportWindows";
 import { leanOver } from "./leanOver";
+import { levelEntry } from "./levelEntry";
 import { massCentre } from "./massCentre";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -117,10 +121,13 @@ export function completePostures(
     const world: (point: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.preparePoint(input.root);
     const enteredSeat: IAutoMovieRigidTransform | undefined = rigSite(rig, input.bones, "seat");
     const place: IAutoMovieVector3 | undefined = seat.frame?.position ?? (enteredSeat && world(enteredSeat.position));
-    const upper = massCentre(rig, bones, (bone: Bone): boolean => !SIDES.some((side) => legs(side).includes(bone)));
     const all = massCentre(rig, bones);
-    if (!socket || !place || !upper || !all) return;
-    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.prepareLocalPoint({ position: place, rotation: input.root.rotation });
+    if (!socket || !place || !all) return;
+    // Up and ahead are the world's, for the body as the key turns it.
+    const rotation: IAutoMovieQuaternion = Q.multiply(Q.multiply(levelEntry(input).frame.rotation,
+      Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(key.yaw)), Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(key.pitch));
+    const level: (offset: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.prepareLocalPoint({ position: { x: 0, y: 0, z: 0 },
+      rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(soleHeading({ position: place, rotation })) });
     const soles: number[] = [];
     for (const side of SIDES) {
       const item: IBearing | undefined = bearings.find((one: IBearing): boolean =>
@@ -133,22 +140,44 @@ export function completePostures(
         if (!at || !bearing || !input.bones[Index[`${side}Foot`]]) continue;
         const moved: IAutoMovieVector3 = item.frame && item.start > start
           ? V.subtract(item.frame.position, world(bearing.position)) : { x: 0, y: 0, z: 0 };
-        soles.push(local(V.add(world(at.position), moved)).z);
+        soles.push(level(V.subtract(V.add(world(at.position), moved), place)).z);
       }
     }
     if (!soles.length) return;
-    const ahead: number = all.centre.z - socket.position.z;
-    const share: number = upper.mass / all.mass;
+    const ahead: number = level(Q.rotateVector(rotation, V.subtract(all.centre, socket.position))).z;
     const wanted: number = Math.max(Math.min(...soles), Math.min(Math.max(...soles), ahead));
     if (wanted === ahead) return;
-    const lean: number = leanOver({
-      up: upper.centre.y - socket.position.y, ahead: upper.centre.z - socket.position.z, share,
-      rest: ahead - share * (upper.centre.z - socket.position.z), wanted });
-    add("spine", lumbopelvicRhythm.lumbarShare * lean);
-    add("chest", lumbopelvicRhythm.thoracicShare * lean);
-    key.pitch += lumbopelvicRhythm.pelvisShare * lean;
-    for (const side of SIDES) add(`${side}UpperLeg`, lumbopelvicRhythm.pelvisShare * lean);
+    // The pelvis turns about the seat and carries the spine. A joint that the body lacks leaves its share to the one below.
+    const hinges: { bone: Bone; at: IAutoMovieVector3; turn: number }[] = [
+      { bone: "hips", at: socket.position, turn: lumbopelvicRhythm.pelvisShare }];
+    for (const [bone, turn] of [["spine", lumbopelvicRhythm.lumbarShare], ["chest", lumbopelvicRhythm.thoracicShare]] as const) {
+      const joint: IAutoMovieResolvedBone | null | undefined = bones[Index[bone]];
+      if (joint) hinges.push({ bone, at: joint.worldPosition, turn });
+      else hinges.at(-1)!.turn += turn;
+    }
+    const moments: readonly IAutoMovieVector3[] = hinges.map(({ bone, at }): IAutoMovieVector3 => {
+      const carried = massCentre(rig, bones, (own: Bone): boolean => hangsOn(own, bone));
+      return carried ? V.scale(V.subtract(carried.centre, at), carried.mass / all.mass) : { x: 0, y: 0, z: 0 };
+    });
+    const parts: leanOver.IPart[] = hinges.flatMap((_, k): leanOver.IPart[] => {
+      // What the next joint turns about itself is not turned here.
+      const own: IAutoMovieVector3 = level(Q.rotateVector(rotation, k + 1 < hinges.length ? V.subtract(moments[k]!, moments[k + 1]!) : moments[k]!));
+      const share: number = hinges.slice(0, k + 1).reduce((sum, { turn }) => sum + turn, 0);
+      return own.y !== 0 || own.z !== 0 ? [{ share, up: own.y, ahead: own.z }] : [];
+    });
+    if (!parts.length) return;
+    const lean: number = leanOver(parts, wanted - ahead + parts.reduce((sum, part) => sum + part.ahead, 0));
+    for (const { bone, turn } of hinges.slice(1)) add(bone, turn * lean);
+    key.pitch += hinges[0]!.turn * lean;
+    for (const side of SIDES) add(`${side}UpperLeg`, hinges[0]!.turn * lean);
 
+    /** Whether a joint of the trunk carries a bone. The legs stay on the ground. */
+    function hangsOn(own: Bone, joint: Bone): boolean {
+      if (SIDES.some((side) => legs(side).includes(own))) return false;
+      let bone: Bone | null | undefined = own;
+      while (bone && bone !== joint) bone = rig.parents.get(bone);
+      return bone === joint;
+    }
     function add(bone: Bone, degrees: number): void {
       if (!rig.parents.has(bone)) return;
       const joint: IAutoMovieJointPose | undefined = joints.get(bone);
