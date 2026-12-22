@@ -426,15 +426,16 @@ export function prepareImplicitRegions(
         meeting[0] = against.length;
         against.forEach((r: number, row: number): void => {
           meetRow[r] = row;
-          meets[row] = certified[r] = 1;
+          meets[row] = 1;
+          certified[r] = 1;
         });
         return;
       }
       meeting.fill(0);
       meets.fill(0);
       for (let o: number = 0; o < 6 * count; o += 6) {
-        boxes[o] = boxes[o + 1] = boxes[o + 2] = Infinity;
-        boxes[o + 3] = boxes[o + 4] = boxes[o + 5] = -Infinity;
+        boxes.fill(Infinity, o, o + 3);
+        boxes.fill(-Infinity, o + 3, o + 6);
       }
       for (let i: number = 0; i < list.length; ++i) {
         const at: number = 3 * list[i]!;
