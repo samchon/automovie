@@ -147,6 +147,8 @@ export namespace AutoMovieMotionHumanBase {
   > {
     readonly posture?: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
     readonly cross?: {
+      /** The leg that crosses over the other. */
+      readonly side: AutoMovieHumanSide;
       readonly at: Instant;
       readonly target: NonNullable<IAutoMovieMotionHumanBase.ISupportContact<Instant>["target"]>;
     };
@@ -167,16 +169,12 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPartSupport<Instant> {
     const { seat, times, cross, posture, footrests } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
-      {
-        effector: { type: "foot", side: "right" },
-        ...(footrests === undefined ? {} : { end: footrests.right.leave }),
-      },
-      {
-        effector: { type: "foot", side: "left" },
+      ...(["right", "left"] as const).map((side): IAutoMovieMotionHumanBase.ISupportContact<Instant> => ({
+        effector: { type: "foot", side },
         ...(footrests !== undefined
-          ? { end: footrests.left.leave }
-          : cross === undefined ? {} : { end: times.seated }),
-      },
+          ? { end: footrests[side].leave }
+          : cross?.side === side ? { end: times.seated } : {}),
+      })),
       {
         effector: { type: "pelvis" },
         target: "type" in seat
@@ -196,7 +194,7 @@ export namespace AutoMovieMotionHumanBase {
     ];
     if (cross !== undefined)
       contacts.push({
-        effector: { type: "foot", side: "left" },
+        effector: { type: "foot", side: cross.side },
         target: cross.target,
         start: cross.at,
       });
@@ -231,6 +229,7 @@ export namespace AutoMovieMotionHumanBase {
       posture?: ISeating<string>["posture"];
       manner?: IAutoMovieMotionHumanSit.IParams["manner"];
       cross?: {
+        side: AutoMovieHumanSide;
         duration: number;
         target: NonNullable<ISeating<"forward" | "seatContact" | "seated" | "crossed">["cross"]>["target"];
       };
@@ -256,7 +255,7 @@ export namespace AutoMovieMotionHumanBase {
         times: { forward: "forward", contact: "seatContact", seated: "seated" },
         seat: props.seat,
         ...(posture === undefined ? {} : { posture }),
-        ...(cross === undefined ? {} : { cross: { at: "crossed", target: cross.target } }),
+        ...(cross === undefined ? {} : { cross: { side: cross.side, at: "crossed", target: cross.target } }),
         ...(footrests ? {
           footrests: {
             left: { leave: "seatContact", land: "seated" },
@@ -364,8 +363,11 @@ export namespace AutoMovieMotionHumanBase {
   /** Kneeling transition inputs, with second-knee instants required when both knees descend. */
   export type IKneelDownProps<Instant extends string> =
     Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases" | "hands" | "knees" | "times"> &
-    ({ hands?: undefined } | { hands: "thigh"; heldUntil: Instant }) &
-    { posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"] } &
+    {
+      /** Rest the hands on the kneeling thighs, a share of the way from hip to knee; free when absent. */
+      hands?: { share: number; until: Instant };
+      posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+    } &
     (
       | { knees: "one"; times: IAutoMovieMotionHumanBase.IKneelDownAt<Instant> }
       | { knees: "both" | "sitBack"; times: IKneelBothAt<Instant> }
@@ -418,14 +420,14 @@ export namespace AutoMovieMotionHumanBase {
         start: palm.arrival,
       });
     const selfContacts: IAutoMovieMotionHumanBase.ISelfSupportContact<Instant>[] = [];
-    if (props.hands === "thigh")
+    if (props.hands !== undefined)
       for (const side of props.knees === "one" ? [trail] : [lead, trail])
         selfContacts.push({
           effector: { type: "hand", side },
           on: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
-            inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
+            inset: props.hands.share, outward: { x: 0, y: 0, z: 1 } },
           start: times.settled,
-          end: props.heldUntil,
+          end: props.hands.until,
         });
     const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [
       { time: times.settled, posture },
@@ -450,13 +452,16 @@ export namespace AutoMovieMotionHumanBase {
         lower: number;
         settle: number;
         posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
+        /** How far from hip to knee the hands rest on the thighs, or `"free"`; halfway when absent. */
+        hands?: number | "free";
       },
   ): IAutoMovieMotionHumanTimedOperation<
     KneelingInstant,
     IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">
   > {
     const both: boolean = props.kind !== "one";
-    const { step, lower, settle, manner } = props;
+    const { step, lower, settle, manner, hands = 0.5 } = props;
+    const until: KneelingInstant | "start" | "end" = props.rise ? "kneeOff" : "end";
     const phases: IAutoMovieMotionHumanPhases.IPhase<KneelingInstant>[] = [
       { name: "stepBack", length: step },
       { name: "lowering", length: lower, event: false },
@@ -471,8 +476,7 @@ export namespace AutoMovieMotionHumanBase {
     }
     const common = {
       lead: props.knee,
-      hands: "thigh" as const,
-      heldUntil: (props.rise ? "kneeOff" : "end") as KneelingInstant | "start" | "end",
+      ...(hands === "free" ? {} : { hands: { share: hands, until } }),
       posture: props.posture,
       ...(props.at === undefined ? {} : { on: props.at }),
     };

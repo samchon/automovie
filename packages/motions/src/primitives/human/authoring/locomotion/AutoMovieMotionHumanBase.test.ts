@@ -177,6 +177,17 @@ describe("AutoMovieMotionHumanBase", () => {
     assert.equal(kneel.operation.type, "support");
     assert.equal(kneel.operation.props.ends, "standing");
     admit(kneel.operation, kneel.clock.phases);
+    const kneeling = { kind: "one", knee: "left", hold: 0.5, rise: false, step: 0.3, lower: 0.4, settle: 0.2, posture: {} } as const;
+    assert.deepEqual(Base.prepareKneelTransition({ ...kneeling, hands: 0.8 }).operation.props.selfContacts!
+      .map(({ on }) => "inset" in on ? on.inset : undefined), [0.8]);
+    assert.deepEqual(Base.prepareKneelTransition({ ...kneeling, hands: "free" }).operation.props.selfContacts, []);
+    const stool = { type: "site", entity: "stool", site: "top" } as const;
+    const crossed = Base.prepareSeating({ seat, descent: 0.5, forward: 0.4, settle: 0.3, hold: 0.5,
+      cross: { side: "right", duration: 0.6, target: stool } });
+    assert.deepEqual(crossed.operation.props.contacts!.filter(({ effector }) => effector.type === "foot"), [
+      { effector: { type: "foot", side: "right" }, end: "seated" }, { effector: { type: "foot", side: "left" } },
+      { effector: { type: "foot", side: "right" }, target: stool, start: "crossed" },
+    ]);
 
     const getUp = Base.getUp<"start" | "kneel" | "stood">({
       lead: "left",
