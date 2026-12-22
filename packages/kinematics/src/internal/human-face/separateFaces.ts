@@ -1,21 +1,24 @@
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ILayerSpan } from "../human-layers/ILayerSpan";
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
 import type { IFaceSource } from "./IFaceSource";
 
 /**
  * Part the actions into what moves the body and what shows on the face, so that
- * no body law meets a part that moves no bone. A performer whose layers blink
- * has a face without any action that shows one.
+ * no body law meets a part that moves no bone. A performer who speaks, or whose
+ * layers blink, has a face without any action that shows one.
  */
 export function separateFaces(
   actions: readonly IHumanAction[],
   performers: readonly separateFaces.IPerformer[],
+  lines: readonly ISpokenLine[] = [],
 ): separateFaces.IOutput {
   const shown: Map<string, IFaceSource.IExpression[]> = new Map();
   const bodies: IHumanAction[] = actions.map((action): IHumanAction => {
     const { row, parts } = action;
     const body: IHumanAction.Part[] = [];
     for (const [index, part] of parts.entries()) {
+      if (part.type === "speak") continue;
       if (part.type !== "expression") {
         body.push(part);
         continue;
@@ -35,7 +38,9 @@ export function separateFaces(
       if (rate !== undefined || coupled) eyes.push({ index, start, end, rate, coupled });
     }
     const expressions: readonly IFaceSource.IExpression[] = shown.get(id) ?? [];
-    if (expressions.length || eyes.length) faces.push({ ...own, performer: id, expressions, eyes });
+    const speech: readonly ISpokenLine[] = lines.filter((line) => line.performer === id);
+    if (expressions.length || eyes.length || speech.length)
+      faces.push({ ...own, performer: id, expressions, eyes, speech });
   }
   return { bodies, faces };
 }

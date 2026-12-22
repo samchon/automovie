@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
 import type { IEntityClock } from "../movement/IEntityClock";
 import type { IPlacedTrack } from "./IPlacedTrack";
 
@@ -15,6 +16,9 @@ export interface IPerformanceTiming {
   readonly cues: readonly Reader.ICue[];
   readonly events: readonly Reader.IEvent[];
   readonly interactions: readonly Reader.IInteraction[];
+
+  /** The spoken lines in time order. Absent: nobody speaks. */
+  readonly speech?:readonly ISpokenLine[];
 }
 
 export namespace IPerformanceTiming {

@@ -20,4 +20,10 @@ export interface ICoarticulation {
    * Dominance magnitude of a viseme `magnitude` does not list.
    */
   defaultMagnitude: number;
+
+  /**
+   * How many of its time constants after a sound begins, and before it ends, the
+   * mouth holds its viseme in full. A shorter sound peaks at its centre alone.
+   */
+  settlingTimeConstants: number;
 }

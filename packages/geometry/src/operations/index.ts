@@ -75,6 +75,7 @@ export * from "./AutoMovieGeometrySkeletonBonesOperations";
 export * from "./AutoMovieGeometrySolidChartMeshOperations";
 export * from "./AutoMovieGeometrySortedSearchOperations";
 export * from "./AutoMovieGeometrySpatialSearchOperations";
+export * from "./AutoMovieGeometrySpeechOperations";
 export * from "./AutoMovieGeometrySpectralFieldOperations";
 export * from "./AutoMovieGeometrySubdivisionFittingOperations";
 export * from "./AutoMovieGeometrySubdivisionLimitOperations";

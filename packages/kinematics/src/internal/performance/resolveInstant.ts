@@ -3,9 +3,12 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import { resolveSpeech } from "../human-speech/resolveSpeech";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+
 /** Select the outer iteration before interpreting an inner first or last. */
 export function resolveInstant(
-  data: Pick<Reader, "actions" | "cues" | "interactions">,
+  data: Pick<IPerformanceTiming, "actions" | "cues" | "interactions" | "speech">,
   cue: IAutoMovieMotionPerformance.ICue,
   capture?: (row: Reader.IAction) => void,
 ): number | null {
@@ -99,9 +102,11 @@ export function resolveInstant(
       capture?.(row);
       break;
     }
-    // A performance with spoken lines is refused before its instants are read.
-    case "speech":
-      return null;
+    case "speech": {
+      const spoken = data.speech?.find(({ performer, speech }) => performer === cue.performer && speech.line === cue.line);
+      at = spoken && (resolveSpeech(spoken, cue) ?? undefined);
+      break;
+    }
   }
   if (at === undefined) return null;
   const value: number = at + (cue.offset ?? 0);

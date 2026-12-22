@@ -2,11 +2,15 @@ import { AutoMovieGeometryExpressionChannelsOperations as Channels } from "@auto
 import type {
   AutoMovieFacialControlChannel as Channel,
   IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieExpression,
+  IAutoMovieHumanVisemeWeights,
   IAutoMovieMotionInterval,
+  IAutoMovieMotionSample,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
+import type { IVoice } from "../human-speech/IVoice";
+import { prepareVoice } from "../human-speech/prepareVoice";
 import { motionFailure } from "../motion/motionFailure";
 import type { IFaceSource } from "./IFaceSource";
 import type { IFaceWriter } from "./IFaceWriter";
@@ -14,18 +18,26 @@ import type { IGazeShift } from "./IGazeShift";
 import { prepareBlinks } from "./prepareBlinks";
 import { prepareFaceWriter } from "./prepareFaceWriter";
 
-/** The order the tiers are laid over each other. */
+/** The order the tiers are laid over each other. Speech lies beneath the last. */
 const TIERS: readonly IFaceWriter["tier"][] = ["base", "beat", "micro", "override"];
+
+/** Whether speech moves what a channel moves: the lips, the jaw or the tongue. */
+function voiced(channel: Channel): boolean {
+  const { region } = Channels.FACIAL_CHANNEL_LAYOUT[channel];
+  return region === "jaw" || region === "tongue" || (region === "lowerFace" && !channel.startsWith("neck"));
+}
 
 /**
  * Prepare one performer's face: a reader of the weight of every channel its
- * actions name, at any film second.
+ * actions name, and of the mouth of its lines, at any film second.
  *
  * Each expression takes its channels from what lies beneath it as far as it
- * shows. A passing trace joins it by the performer's policy instead. The blinks
- * of the living eyes close the lids over all of them.
+ * shows. A passing trace joins it by the performer's policy instead. While a
+ * sound is spoken the lower face keeps what the policy lets an expression carry,
+ * and lips that close or meet the teeth are held apart by no expression. The
+ * blinks of the living eyes close the lids over all of them.
  *
- * @param source The performer's expressions and living eyes.
+ * @param source The performer's expressions, living eyes and lines.
  * @param interval The film's interval.
  * @param shifts The performer's shifts of gaze, in time order.
  */
@@ -33,7 +45,11 @@ export function prepareFace(
   source: IFaceSource,
   interval: IAutoMovieMotionInterval,
   shifts: readonly IGazeShift[] = [],
-): IAutoMovieResult<(second: number) => IAutoMovieExpression, Registry.IRelative<string>, null> {
+): IAutoMovieResult<
+  (second: number) => Omit<IAutoMovieMotionSample, "pose">,
+  Registry.IRelative<string>,
+  null
+> {
   const { performer, mix } = source;
   const writers: IFaceWriter[] = [];
   for (const expression of source.expressions) {
@@ -42,16 +58,24 @@ export function prepareFace(
     if (writer.value) writers.push(writer.value);
   }
   writers.sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || a.start - b.start);
-  for (const [i, a] of writers.entries()) for (const b of writers.slice(i + 1)) {
-    const shared: Channel | undefined = a.channels.find((channel) => b.channels.includes(channel));
-    if (shared === undefined) continue;
-    if (a.tier === b.tier && a.start < b.stop && b.start < a.stop)
-      return motionFailure("motion.face", "conflict", shared, "one expression per channel at one priority",
-        `Actions ${a.action} and ${b.action} of ${performer} both write "${shared}" over the same seconds.`, b.path);
-    if (!mix && b.tier === "micro" && a.tier !== "micro" && a.start < b.end && b.start < a.end)
-      return motionFailure("motion.face", "parameter", shared, "a facial mix policy on the performer",
-        `The trace of ${b.action} meets the expression of ${a.action} on "${shared}" of ${performer}.`,
-        ["performers", performer, "face"]);
+  for (const [i, a] of writers.entries()) {
+    for (const b of writers.slice(i + 1)) {
+      const shared: Channel | undefined = a.channels.find((channel) => b.channels.includes(channel));
+      if (shared === undefined) continue;
+      if (a.tier === b.tier && a.start < b.stop && b.start < a.stop)
+        return motionFailure("motion.face", "conflict", shared, "one expression per channel at one priority",
+          `Actions ${a.action} and ${b.action} of ${performer} both write "${shared}" over the same seconds.`, b.path);
+      if (!mix && b.tier === "micro" && a.tier !== "micro" && a.start < b.end && b.start < a.end)
+        return motionFailure("motion.face", "parameter", shared, "a facial mix policy on the performer",
+          `The trace of ${b.action} meets the expression of ${a.action} on "${shared}" of ${performer}.`,
+          ["performers", performer, "face"]);
+    }
+    if (mix || a.tier === "override") continue;
+    const channel: Channel | undefined = a.channels.find(voiced);
+    const line: ISpokenLine | undefined = channel && source.speech.find(({ start, end }) => a.start < end && start < a.end);
+    if (line) return motionFailure("motion.face", "parameter", channel!, "a facial mix policy on the performer",
+      `The line "${line.speech.line}" meets the expression of ${a.action} on "${channel}" of ${performer}.`,
+      ["performers", performer, "face"]);
   }
 
   const named: ReadonlySet<Channel> = new Set([
@@ -62,34 +86,59 @@ export function prepareFace(
     .filter((channel) => named.has(channel));
   const slots: readonly (readonly number[])[] =
     writers.map((writer) => writer.channels.map((channel) => channels.indexOf(channel)));
+  const over: number = writers.filter((writer) => writer.tier !== "override").length;
+  const spoken: readonly {
+    readonly slot: number;
+    /** The visemes that let this channel hold no lip apart. */
+    readonly closers: readonly ("PP" | "FF")[];
+  }[] = channels.flatMap((channel, slot) => voiced(channel) ? [{ slot,
+    closers: channel === "jawOpen" || channel.startsWith("mouthLowerDown") ? ["PP", "FF"]
+      : channel.startsWith("mouthUpperUp") ? ["PP"] : [] }] : []);
+  const { speechMouthAuthority: authority, emotionCarryThrough: carried } =
+    mix ?? { speechMouthAuthority: 1, emotionCarryThrough: 0 };
 
   function join(tier: IFaceWriter["tier"], beneath: number, presence: number, weight: number): number {
     if (tier === "micro" && mix?.blendMode === "additive") return 1 - (1 - beneath) * (1 - weight);
     if (tier === "micro" && mix?.blendMode === "max") return Math.max(beneath, weight);
     return beneath * (1 - presence) + weight;
   }
-  function show(second: number): number[] {
-    const weights: number[] = channels.map((): number => 0);
-    for (const [w, writer] of writers.entries()) {
+  function lay(from: number, to: number, weights: number[], second: number): number {
+    let mouth: number = 0;
+    for (let w: number = from; w < to; ++w) {
+      const writer: IFaceWriter = writers[w]!;
       const sample: IFaceWriter.ISample | null = writer.at(second);
       if (!sample) continue;
       for (const [i, slot] of slots[w]!.entries())
         weights[slot] = Math.min(1, join(writer.tier, weights[slot]!, sample.presence, sample.weights[i]!));
+      if (writer.channels.some(voiced)) mouth = Math.max(mouth, sample.presence);
     }
-    return weights;
+    return mouth;
   }
-
+  function rest(): number[] {
+    return channels.map((): number => 0);
+  }
   const lids: readonly { readonly closed: number; readonly wide: number }[] =
     (["Left", "Right"] as const).map((side) =>
       ({ closed: channels.indexOf(`eyeBlink${side}`), wide: channels.indexOf(`eyeWide${side}`) }));
   // The more closed lid decides: a person who winks does not blink the other eye.
   const blink: ReturnType<typeof prepareBlinks> = prepareBlinks(source, shifts, (second) => {
-    const weights: readonly number[] = show(second);
+    const weights: number[] = rest();
+    lay(0, writers.length, weights, second);
     return Math.max(...lids.map(({ closed }) => weights[closed]!));
   });
   if (!blink.success) return blink;
-  function read(second: number): IAutoMovieExpression {
-    const weights: number[] = show(second);
+  const voice: ((second: number) => IVoice) | null = source.speech.length ? prepareVoice(source.speech) : null;
+
+  function read(second: number): Omit<IAutoMovieMotionSample, "pose"> {
+    const weights: number[] = rest();
+    lay(0, over, weights, second);
+    const { visemes, share, effort }: IVoice = voice?.(second) ?? { visemes: new Map(), share: 0, effort: 1 };
+    for (const { slot, closers } of spoken) {
+      const closed: number = closers.reduce((sum, viseme) => sum + (visemes.get(viseme) ?? 0), 0);
+      weights[slot] = weights[slot]! * (1 - share * authority * (1 - carried)) * (1 - closed * authority);
+    }
+    // An expression that takes the mouth from every other tier takes it from speech.
+    const taken: number = lay(over, writers.length, weights, second);
     // The lids close over the whole face. One held wide gives way to its closure.
     const falling: number = blink.value!(second);
     for (const { closed, wide } of lids) {
@@ -97,10 +146,20 @@ export function prepareFace(
       weights[closed] = 1 - (1 - weights[closed]!) * (1 - falling);
       if (wide >= 0) weights[wide] = weights[wide]! * (1 - weights[closed]!);
     }
+    const mouth: IAutoMovieHumanVisemeWeights = {};
+    let silence: number = 1;
+    for (const [viseme, weight] of visemes) {
+      const shown: number = weight * authority * (1 - taken);
+      mouth[viseme] = shown;
+      silence -= shown;
+    }
     return {
-      preset: "neutral",
-      intensity: 0,
-      blendshapes: channels.map((channel, i) => ({ channel, weight: weights[i]! })),
+      expression: {
+        preset: "neutral",
+        intensity: 0,
+        blendshapes: channels.map((channel, i) => ({ channel, weight: weights[i]! })),
+      },
+      ...(voice && { visemes: { ...mouth, sil: Math.max(0, silence) }, voiceEffort: effort }),
     };
   }
   return { success: true, value: read };

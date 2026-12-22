@@ -1,12 +1,11 @@
 import type { ICoarticulation } from "./ICoarticulation";
 
 /**
- * Dominance parameters of the coarticulation sampler,
- * `sampleDialogueVisemeWeights` (Cohen and Massaro, "Modeling
- * coarticulation in synthetic visual speech", 1993).
+ * Dominance parameters of the coarticulation sampler, `prepareVisemes` (Cohen
+ * and Massaro, "Modeling coarticulation in synthetic visual speech", 1993).
  *
- * A phoneme's dominance is `magnitude × exp(−|t − centre| / τ)`, rising toward
- * its centre and decaying after it at the same rate, with `τ` the viseme's own
+ * A short phoneme's dominance is `magnitude × exp(−|t − centre| / τ)`, rising
+ * toward its centre and decaying after it at the same rate, with `τ` the viseme's own
  * `timeConstantSeconds` entry or `defaultTimeConstantSeconds`. Between two
  * neighbouring targets of time constants `τ₁` and `τ₂`, the log ratio of their
  * dominances moves by `Δ (1/τ₁ + 1/τ₂)` per frame of length `Δ`, so a weight
@@ -32,6 +31,13 @@ import type { ICoarticulation } from "./ICoarticulation";
  * three-frame vowel between two bilabials keeps `1 / (1 + 10 exp(−3Δ / 40 ms))`
  * ≈ 0.69 at its centre, against 0.55 with the bilabials at 50 ms.
  *
+ * A sound longer than twice 2.5 time constants, 250 ms for a vowel, holds its
+ * whole dominance from 2.5 time constants after it begins until as long before it
+ * ends, where a neighbour of its own magnitude is down to `exp(−2.5)`. Measured
+ * from its centre alone, a vowel drawn out over a second would close to the
+ * silence around the line everywhere but in its middle. A pause holds silence
+ * over its whole length.
+ *
  * These are the sampler's chosen defaults, derived from the one-half rule, not
  * values fitted to recorded speech.
  */
@@ -40,4 +46,5 @@ export const COARTICULATION: Readonly<ICoarticulation> = {
   timeConstantSeconds: { PP: 0.04, FF: 0.04 },
   magnitude: { PP: 5, FF: 5 },
   defaultMagnitude: 1,
+  settlingTimeConstants: 2.5,
 };

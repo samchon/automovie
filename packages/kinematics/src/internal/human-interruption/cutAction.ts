@@ -6,8 +6,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { spokenBy } from "../human-speech/spokenBy";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
+import type { IPerformanceTiming } from "../performance/IPerformanceTiming";
 import { resolveInstant } from "../performance/resolveInstant";
 import type { IInterruptionRows } from "./IInterruptionRows";
 import { admitInterruption } from "./admitInterruption";
@@ -16,10 +19,10 @@ export function cutAction(
   context: Context,
   call: IPerformanceCall,
   rows: Reader.IAction[],
-  prior: Pick<Reader, "actions" | "cues" | "interactions">,
+  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions" | "speech">,
   start: number,
   end: number,
-  placed: ReadonlyMap<IAutoMovieMotionOccurrence, Pick<IInterruptionRows, "policy">>,
+  placed: ReadonlyMap<IAutoMovieMotionOccurrence, Pick<IInterruptionRows, "policy"> & Pick<IHumanAction, "row" | "parts">>,
   successor: IPerformanceCall | undefined,
 ): IAutoMovieResult<true, Registry.IRelative<string>, null> {
   const { until, interruptedBy } = call.action;
@@ -38,7 +41,8 @@ export function cutAction(
       until.anchor === call.action.id;
     const time: number | null = self
       ? resolveInstant({ ...prior, actions: rows }, until, (row) => { selected = row; })
-      : resolveInstant(prior, until);
+      : resolveInstant(until.type === "speech"
+        ? { ...prior, speech: [...[...placed.values()].flatMap(spokenBy), ...prior.speech ?? []] } : prior, until);
     if (time === null)
       return motionFailure("motion.schedule", "reference", until.type === "instant" ? until.name : until.type,
         "one resolved occurrence and instant", "The cut cue is missing or ambiguous.", ["until"]);

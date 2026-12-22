@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanLimb,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
-  IAutoMovieExpression,
+  IAutoMovieMotionSample,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -91,7 +91,7 @@ export function bindKinematicReader(
   const custody = initialCustody(props, rigs, timing.interval);
   if (!custody.success) return custody;
   // The face moves no bone. It joins the published sample alone.
-  const faces = new Map<string, (second: number) => IAutoMovieExpression>();
+  const faces = new Map<string, (second: number) => Omit<IAutoMovieMotionSample, "pose">>();
   for (const source of snapshot.faces ?? []) {
     const face = prepareFace(source, timing.interval);
     if (!face.success) return face;
@@ -214,7 +214,7 @@ export function bindKinematicReader(
           polygon,
           frames,
           bones: keepBones ? bones : null,
-          expression: faces.get(id)?.(filmSecond),
+          face: faces.get(id)?.(filmSecond),
         });
       }
       // The rigid custody law binds a constant prop-to-grip frame. Only

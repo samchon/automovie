@@ -18,14 +18,18 @@ export function prepareExpression({
 }: Pick<Motion.IRig, "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels">): (
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
+  effort?: number,
 ) => IExpressionChannels {
   function unit(value: number): number {
     return Math.min(1, Math.max(0, value));
   }
   const owned = new Set(visemeJoints.map((row) => row.joint));
   const shared = expressionJoints.map((row) => owned.has(row.joint));
+  const voiced: ReadonlySet<string> = new Set([
+    "jawOpen", ...expressionJoints.filter((_, i) => shared[i]).map((row) => row.channel),
+  ]);
   const shaped: ReadonlySet<AutoMovieFacialControlChannel> = new Set(facialChannels);
-  return (expression, visemes): IExpressionChannels => {
+  return (expression, visemes, effort = 1): IExpressionChannels => {
     // The face's own extra shapes return to rest when nothing states them.
     const weights = new Map<string, number>(facialChannels.map((channel) => [channel, 0]));
     let unmapped: IExpressionChannels["unmapped"] = [];
@@ -58,14 +62,22 @@ export function prepareExpression({
     const joints: number[] = [];
     for (const [i, row] of expressionJoints.entries())
       joints.push((weights.get(row.channel) ?? 0) * (shared[i] ? 1 - share : 1));
-    for (const row of visemeJoints) joints.push(unit(visemes?.[row.viseme] ?? 0));
-    if (visemeTargets) {
-      for (const key of VISEMES)
-        if (key !== "sil") weights.set("viseme_" + key, unit(visemes?.[key] ?? 0));
-      if (share > 0) for (const [i, row] of expressionJoints.entries())
-        if (shared[i]) weights.set(row.channel, joints[i]!);
-    } else if (visemes) {
-      for (const [channel, total] of visemeChannels(visemes)) weights.set(channel, unit(total));
+    for (const row of visemeJoints)
+      joints.push(unit(visemes?.[row.viseme] ?? 0) * (row.joint === "jaw" ? effort : 1));
+    if (visemeTargets) for (const key of VISEMES)
+      if (key !== "sil") weights.set("viseme_" + key, unit(visemes?.[key] ?? 0));
+    // As far as a sound is spoken the voice holds the jaw and the tongue, so lips
+    // that must close do close. The shapes of the lips add to the face's own.
+    if (visemes && share > 0) {
+      for (const channel of voiced) {
+        const own = weights.get(channel);
+        if (own !== undefined) weights.set(channel, own * (1 - share));
+      }
+      const spoken = visemeChannels(visemes);
+      const open = spoken.get("jawOpen");
+      if (!visemeTargets) for (const [channel, total] of spoken)
+        add(channel, channel === "jawOpen" ? total * effort : total);
+      else if (open !== undefined && effort !== 1 && !owned.has("jaw")) add("jawOpen", open * (effort - 1));
     }
     return { weights, joints, unmapped };
   };

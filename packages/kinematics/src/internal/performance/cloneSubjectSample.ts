@@ -86,6 +86,8 @@ function cloneMotion(motion: IAutoMovieMotionSample): IAutoMovieMotionSample {
   return {
     pose: clonePose(motion.pose),
     expression: motion.expression ? cloneExpression(motion.expression) : null,
+    ...(motion.visemes && { visemes: { ...motion.visemes } }),
+    ...(motion.voiceEffort !== undefined && { voiceEffort: motion.voiceEffort }),
   };
 }
 
@@ -194,7 +196,7 @@ export function cloneSubjectSample(
     readonly bones?: Reader.ISubject["bones"];
     readonly polygon?: Reader.ISubject["polygon"];
     /** What the face shows, already owned by this sample. */
-    readonly expression?: IAutoMovieExpression;
+    readonly face?: Omit<IAutoMovieMotionSample, "pose">;
   },
 ): Reader.ISubject {
   const frames = overrides?.frames ?? subject.frames;
@@ -204,8 +206,8 @@ export function cloneSubjectSample(
     ...subject,
     root: cloneRigid(subject.root),
     frames: frames.length ? cloneFrames(frames) : [],
-    motion: !subject.motion ? null : overrides?.expression
-      ? { pose: clonePose(subject.motion.pose), expression: overrides.expression }
+    motion: !subject.motion ? null : overrides?.face
+      ? { pose: clonePose(subject.motion.pose), ...overrides.face }
       : cloneMotion(subject.motion),
     bones: bones ? cloneBones(bones) : null,
     polygon: polygon ? clonePolygon(polygon) : null,

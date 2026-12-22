@@ -1,14 +1,16 @@
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieFacialControlChannel,
-  IAutoMovieExpression,
+  AutoMovieViseme,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionHumanPartExpression,
+  IAutoMovieMotionSample,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
 import type { IFaceSource } from "./IFaceSource";
 import { prepareFace } from "./prepareFace";
 
@@ -55,16 +57,44 @@ function bind(
   expressions: readonly IFaceSource.IExpression[],
   mix?: IFaceSource["mix"],
 ): (second: number, channel: AutoMovieFacialControlChannel) => number {
-  const face = prepareFace({ performer: "a", mix, expressions, eyes: [] }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
-  return (second, channel) => {
-    const { blendshapes }: IAutoMovieExpression = face.value(second);
-    return blendshapes!.find((item) => item.channel === channel)!.weight;
-  };
+  return (second, channel) => weigh(face.value(second), channel);
 }
 
-function refused(expressions: readonly IFaceSource.IExpression[]): { producer: string; kind: string } {
-  const face = prepareFace({ performer: "a", expressions, eyes: [] }, interval);
+function weigh({ expression }: Pick<IAutoMovieMotionSample, "expression">, channel: AutoMovieFacialControlChannel): number {
+  return expression!.blendshapes!.find((item) => item.channel === channel)!.weight;
+}
+
+/** A line of equal visemes, `seconds` each, from a film second. */
+function spoken(
+  visemes: readonly AutoMovieViseme[],
+  start: number,
+  seconds: number,
+  own: Partial<ISpokenLine["speech"]> = {},
+): ISpokenLine {
+  return { performer: "a", start, end: start + visemes.length * seconds, path: ["speech", 0], speech: {
+    line: "line", fps: 100, words: [], phrases: [], ...own,
+    ranges: visemes.map((viseme, i) =>
+      ({ viseme, startFrame: 7 + i * seconds * 100, endFrame: 7 + (i + 1) * seconds * 100 })),
+  } };
+}
+
+function speak(
+  speech: readonly ISpokenLine[],
+  expressions: readonly IFaceSource.IExpression[] = [],
+  mix?: IFaceSource["mix"],
+): (second: number) => Omit<IAutoMovieMotionSample, "pose"> {
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [], speech }, interval);
+  if (!face.success) assert.fail(JSON.stringify(face.errors));
+  return face.value;
+}
+
+function refused(
+  expressions: readonly IFaceSource.IExpression[],
+  speech: readonly ISpokenLine[] = [],
+): { producer: string; kind: string } {
+  const face = prepareFace({ performer: "a", expressions, eyes: [], speech }, interval);
   if (face.success) assert.fail("The face was admitted.");
   const { producer, kind } = face.errors[0]!;
   return { producer, kind };
@@ -160,20 +190,77 @@ describe("prepareFace", () => {
 
   test("blinks over the expression and not while the actions close the eyes", () => {
     const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 10, rate: 60, coupled: false }];
-    const face = prepareFace({ performer: "a", seed: 3, eyes, expressions: [
+    const face = prepareFace({ performer: "a", seed: 3, eyes, speech: [], expressions: [
       visit("wide", 0, { eyeWideLeft: 1 }), visit("sleep", 5, { eyeBlinkLeft: 1, eyeBlinkRight: 0.75 }),
     ] }, interval);
     assert.ok(face.success);
     let closed: number = 0;
     for (let i = 0; i <= 1000; ++i) {
       const weights: ReadonlyMap<AutoMovieFacialControlChannel, number> =
-        new Map(face.value(i / 100).blendshapes!.map(({ channel, weight }) => [channel, weight]));
+        new Map(face.value(i / 100).expression!.blendshapes!.map(({ channel, weight }) => [channel, weight]));
       closed = Math.max(closed, i < 500 ? weights.get("eyeBlinkRight")! : 0);
       assert.ok(weights.get("eyeWideLeft")! <= 1 - weights.get("eyeBlinkLeft")!);
       // The more open eye of the sleeper stays where the action holds it.
       if (i >= 600 && i <= 800) assert.equal(weights.get("eyeBlinkRight"), 0.75);
     }
     assert.ok(closed > 0.9);
+  });
+
+  test("lets a line take the lower face from an expression as the policy says, and lips close", () => {
+    const smile = visit("smile", 0, { mouthSmileLeft: 1, mouthUpperUpLeft: 0.8, browInnerUp: 0.6 });
+    const line = spoken(["aa", "PP", "aa"], 1.5, 0.3);
+    const read = speak([line], [smile], { speechMouthAuthority: 1, emotionCarryThrough: 0.4, blendMode: "max" });
+    const vowel = read(1.65);
+    assert.ok(vowel.visemes!.aa! > 0.8);
+    assert.ok(nclose(Object.values(vowel.visemes!).reduce((sum, weight) => sum + weight, 0), 1));
+    // The smile keeps the two fifths it may carry, and the brows keep everything.
+    assert.ok(nclose(weigh(vowel, "mouthSmileLeft"), 1 - (1 - vowel.visemes!.sil!) * 0.6));
+    assert.equal(weigh(vowel, "browInnerUp"), 0.6);
+    const closed = read(1.95);
+    assert.ok(closed.visemes!.PP! > 0.95 && weigh(closed, "mouthUpperUpLeft") < 0.02 && weigh(closed, "mouthSmileLeft") > 0.35);
+    // A line begins and ends without a step on the lips.
+    let before = read(1);
+    for (let i = 1; i <= 2000; ++i) {
+      const now = read(1 + i / 1000);
+      assert.ok(Math.abs(weigh(now, "mouthSmileLeft") - weigh(before, "mouthSmileLeft")) < 0.02);
+      assert.ok(Math.abs(now.visemes!.aa! - before.visemes!.aa!) < 0.04);
+      before = now;
+    }
+    assert.ok(read(3).visemes!.sil! > 0.999);
+    assert.deepEqual(refused([smile], [line]), { producer: "motion.face", kind: "parameter" });
+    // Brows alone meet no line, and neither does a smile that has gone.
+    speak([line], [visit("brows", 0, { browInnerUp: 1 }), visit("late", 5, { mouthSmileLeft: 1 })]);
+  });
+
+  test("gives the mouth to an expression over every tier as far as it shows", () => {
+    const read = speak([spoken(["aa"], 1, 4)], [visit("scream", 1, { jawOpen: 0.9 }, { priority: "override" })]);
+    // A drawn-out vowel holds the mouth open, and half of it is still speech half way into the scream.
+    assert.ok(read(1.5).visemes!.aa! > 0.4 && read(1.5).visemes!.aa! < 0.6);
+    assert.equal(read(3).visemes!.aa, 0);
+    assert.equal(weigh(read(3), "jawOpen"), 0.9);
+  });
+
+  test("keeps closed lips closed in a mumble and opens the jaw for a louder voice", () => {
+    const full = speak([spoken(["aa", "PP", "aa"], 1, 0.3)]);
+    const mumble = speak([spoken(["aa", "PP", "aa"], 1, 0.3, { articulation: 0.4 })]);
+    assert.ok(nclose(mumble(1.15).visemes!.aa!, 0.4 * full(1.15).visemes!.aa!));
+    assert.equal(mumble(1.45).visemes!.PP, full(1.45).visemes!.PP);
+    assert.equal(full(1.15).voiceEffort, 1);
+    assert.ok(nclose(speak([spoken(["aa"], 1, 1, { volume: 10 })])(1.5).voiceEffort!, 6.06 / 4.86, 1e-12));
+    assert.ok(speak([spoken(["aa"], 1, 1, { volume: -10 })])(1.5).voiceEffort! < 1);
+  });
+
+  test("closes the mouth through a pause, at a cut and between two lines", () => {
+    const paused = speak([spoken(["aa", "sil", "aa"], 1, 1)]);
+    // Silence holds the whole pause, not its middle alone.
+    assert.ok(paused(2.2).visemes!.sil! > 0.95 && paused(2.8).visemes!.sil! > 0.95);
+    const cut = speak([{ ...spoken(["aa", "O"], 1, 1), end: 1.5 }]);
+    assert.ok(cut(1.25).visemes!.aa! > 0.8 && cut(1.8).visemes!.sil! > 0.95 && cut(1.8).visemes!.O === undefined);
+    const pair = speak([spoken(["aa"], 1, 0.2), { ...spoken(["O"], 1.2, 0.2), path: ["speech", 1] }]);
+    for (let i = 0; i <= 600; ++i) {
+      const { visemes } = pair(1 + i / 1000);
+      assert.ok(nclose(Object.values(visemes!).reduce((sum, weight) => sum + weight, 0), 1));
+    }
   });
 
   test("refuses a step inside the film, a missing instant and instants out of order", () => {

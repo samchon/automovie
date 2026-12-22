@@ -118,9 +118,6 @@ export function prepareSnapshot(
       coupledRelease(root, dependencies, propIds)))
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
-  if (!releaseOnly && root.field("speech")?.value?.length)
-    return motionFailure("motion.speech", "service", "speech", "a performance whose speech the engine plays",
-      `Performance ${selection.id} has unsupported "speech".`, ["speech"]);
   const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
   let forces: IPerformanceSnapshot["forces"] = [];
   if (!releaseOnly) {
@@ -190,7 +187,7 @@ export function prepareSnapshot(
       led: findLedGaze(id, timing.value.humans ?? [], gazes.value) });
   }
   const { bodies, faces } = separateFaces(
-    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast);
+    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.speech);
   const humans = timing.value.humans && bodies;
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {

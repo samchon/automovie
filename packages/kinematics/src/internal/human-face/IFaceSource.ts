@@ -4,10 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
 
 /**
- * What one performer's actions and layers show on the face. No body law reads
- * it.
+ * What one performer's actions, layers and lines show on the face. No body law
+ * reads it.
  */
 export interface IFaceSource {
   readonly performer: string;
@@ -15,6 +16,9 @@ export interface IFaceSource {
   readonly mix?: IAutoMovieMotionFacialMixPolicy;
   readonly expressions: readonly IFaceSource.IExpression[];
   readonly eyes: readonly IFaceSource.IEyes[];
+
+  /** The performer's lines in time order. */
+  readonly speech: readonly ISpokenLine[];
 }
 
 export namespace IFaceSource {

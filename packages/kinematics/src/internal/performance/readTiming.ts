@@ -128,5 +128,5 @@ export function readTiming(
       props = held;
       return props;
     },
-  }, diagnose);
+  }, diagnose, list.speech);
 }

@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieExpression } from "@automovie/interface";
+import type { IAutoMovieExpression, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -39,6 +39,28 @@ test("audio reads the sum before the display clamp and dedicated targets reset a
   const direct = prepareExpression({ visemeTargets: true });
   assert.equal(direct(null, voice).weights.get("viseme_aa"), 1);
   assert.equal(direct(null).weights.get("viseme_aa"), 0);
+});
+
+test("a sound takes the jaw by its share from the first instant and closes it for closed lips", () => {
+  const read = prepareExpression({});
+  const face: IAutoMovieExpression = { preset: "surprised", intensity: 1, blendshapes: null };
+  const jaw = (visemes: IAutoMovieHumanVisemeWeights): number => read(face, visemes).weights.get("jawOpen")!;
+  assert.equal(jaw({ sil: 1 }), 0.75);
+  assert.ok(nclose(jaw({ aa: 1e-6, sil: 1 - 1e-6 }), 0.75, 1e-6));
+  assert.equal(jaw({ PP: 1 }), 0);
+  assert.equal(jaw({ aa: 1 }), 1);
+  // A smile stays under the shape of the vowel.
+  const smile = read({ preset: "happy", intensity: 0.2, blendshapes: null }, { E: 1 }).weights;
+  assert.ok(nclose(smile.get("mouthSmileLeft")!, 0.2 + 0.75, 1e-15));
+});
+
+test("a louder voice opens the jaw further, wherever the face carries it", () => {
+  const jaws = [{ viseme: "O", joint: "jaw", flexion: 10, abduction: 0, twist: 0 }] as const;
+  const voice = { O: 0.5, sil: 0.5 };
+  assert.ok(nclose(prepareExpression({ visemeJoints: jaws, visemeTargets: true })(null, voice, 1.5).joints[0]!, 0.75, 1e-15));
+  assert.ok(nclose(prepareExpression({})(null, voice, 1.5).weights.get("jawOpen")!, 0.45, 1e-15));
+  // A face whose own targets open the mouth takes only what the voice adds.
+  assert.ok(nclose(prepareExpression({ visemeTargets: true })(null, voice, 1.5).weights.get("jawOpen")!, 0.15, 1e-15));
 });
 
 test("adds the channels of a preset and the one it takes over from, under the stated ones", () => {
