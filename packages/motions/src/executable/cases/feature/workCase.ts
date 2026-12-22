@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
@@ -97,6 +98,16 @@ export function gripOf(side: AutoMovieHumanSide): IMotionFeaturePoint {
 
 export function point(x: number, y: number, z: number): IMotionFeaturePoint {
   return { type: "world", point: { x, y, z } };
+}
+
+/** A place in the world whose +Y and +Z look these ways. */
+export function facing(
+  x: number, y: number, z: number, out: IAutoMovieVector3, front: IAutoMovieVector3,
+): IAutoMovieMotionFrameTargetProportional {
+  return {
+    type: "proportional", of: socialActCase.world(0, 0, 0), x: { metres: x }, y: { metres: y }, z: { metres: z },
+    facing: { y: out, z: front },
+  };
 }
 
 /** A site of a prop goes at least these metres between two instants, along a direction where one is given. */

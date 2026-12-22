@@ -23,6 +23,7 @@ export const workTopicInventory = {
       phoneCallToEar: "phoneCallToEar",
       earbudsAndHeadphones: "earbudsAndHeadphones",
     },
+    AutoMovieMotionHumanLogistics: { unboxAndPackBox: "unboxAndPackBox" },
     AutoMovieMotionHumanService: {
       scanAndBagCheckout: "scanAndBagCheckout",
       paymentAndReceiptExchange: "paymentAndReceiptExchange",

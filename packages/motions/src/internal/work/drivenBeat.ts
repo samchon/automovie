@@ -40,7 +40,9 @@ export function drivenBeat(props: drivenBeat.IDriven, from: string, after: strin
   }
   phases.push({ name: left, length: withdraw });
   return {
-    phases, operations: heldDrive({ prop, articulation, handle, side: hand, keys, start: from, time: held, release: left, end: after }),
+    phases, operations: [{ articulation, handle, hand }, ...props.also === undefined ? [] : [props.also]].flatMap((work) => heldDrive({
+      prop, articulation: work.articulation, handle: work.handle, side: work.hand, keys, start: from, time: held, release: left, end: after,
+    })),
   };
 }
 
@@ -60,6 +62,9 @@ export namespace drivenBeat {
     readonly handle: string;
 
     readonly hand: AutoMovieHumanSide;
+
+    /** A joint that the other hand moves the same way at the same time; none when absent. */
+    readonly also?: Pick<IDriven, "articulation" | "handle" | "hand">;
 
     /**
      * Seconds to the handle; the performer's `style.transport` when absent.
