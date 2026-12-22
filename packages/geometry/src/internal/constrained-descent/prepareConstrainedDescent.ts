@@ -111,9 +111,10 @@ interface IBundle {
  * 18.1). Along the rows that hold nothing else opposes the cost of the change,
  * which is of the same size, so without it every step there falls short by a
  * share of the way and the descent only creeps. Before a first step no force is
- * known, and that step follows the slopes alone. So does a step from a point
- * where the curvature leaves the model without a least, as it does far from what
- * the rows ask for, where their forces are large.
+ * known, and that step follows the slopes alone. Far from what the rows ask for
+ * their forces are large, and the curvature can leave the model without a least.
+ * It still bends the step the right way there, so the step is damped until it has
+ * one, and the curvature stays.
  *
  * A long step along curved rows leaves them by its square, which the penalty
  * punishes more than the step gains (the Maratos effect). Such a step is
@@ -218,8 +219,8 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
   /** The damping that keeps a step within the region, and what rounding takes on top to factor the system. */
   let damped: number = 0;
   let floor: number = 0;
-  /** Whether the model at the point knows the curvature of the rows. */
-  let curved: boolean = true;
+  /** The damping that gave the last model without a least one. */
+  let needed: number = 0;
   /** The model at the point, for a step that is taken back. */
   const kept = { values: new Float64Array(system.values.length), gradient: new Float64Array(count),
     pressing: groups.map(({ kinds }) => new Uint8Array(kinds.length)) };
@@ -345,7 +346,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       }
       if (bend) {
         bend.fill(0);
-        for (const g of members) if (curved && pushes[g]!.some((push) => push !== 0)) {
+        for (const g of members) if (pushes[g]!.some((push) => push !== 0)) {
           groups[g]!.bend?.(pushes[g]!, bend);
           any = true;
         }
@@ -491,38 +492,51 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
    * rows press nearly alike. Where the steps run out first, the last step is
    * shortened to the region.
    *
+   * Far from what the rows ask for, their curvature can leave the model without a
+   * least. A greater damping gives it one, and a step under the first that does
+   * may be shorter than the region.
+   *
    * @reference SciPy v1.15.3, `scipy/optimize/_lsq/common.py`,
    *   `solve_lsq_trust_region`, for the bounds and the start between them, and
    *   `scipy/optimize/_trustregion_exact.py`, `IterativeSubproblem`, for the
-   *   Newton step from a Cholesky factor and its tolerance.
+   *   Newton step from a Cholesky factor, its tolerance, and the damping that a
+   *   failed factorization raises.
    * @returns The length of the step, or zero where the steps ran out before one
    *   was found.
    */
   function planWithin(point: Float64Array, value: number): number {
     let slope: number = 0;
     for (let i: number = 0; i < count; ++i) slope += gradient[i]! * gradient[i]!;
-    /** Dampings that leave the step too long, none below zero, and too short. */
+    /** Dampings that leave the step too long or without a least, none below zero, and too short. */
     let low: number = -1, high: number = Math.sqrt(slope) / region;
-    if (damped >= high) damped = 1e-3 * high;
+    /** The first damping that gave the model a least, none while it had one. */
+    let raised: number = -1;
+    /** Try a damping, which nothing bounds once it passes what a model with a least would need. */
+    function damp(next: number): void {
+      damped = next;
+      if (damped >= high) high = Infinity;
+    }
+    if (damped >= high) damp(Math.max(1e-3 * high, needed / 10));
     for (;;) {
       damping.fill(damped + floor);
       factored = false;
       if (!plan(point, value)) {
         if (steps >= budget) return 0;
-        if (curved) {
-          // The curvature leaves the model without a least. The slopes alone have one.
-          curved = false;
-          assemble(point);
-        } else {
-          floor = Math.max(10 * floor, Number.EPSILON * system.values.reduce((most, entry) => Math.max(most, Math.abs(entry)), 0));
-          restore(point);
+        restore(point);
+        if (floor === 0) {
+          // Rounding alone may have taken the least away.
+          floor = Number.EPSILON * system.values.reduce((most, entry) => Math.max(most, Math.abs(entry)), 0);
+          continue;
         }
+        low = damped;
+        damp(Math.max(10 * damped, 1e-3 * Math.sqrt(slope) / region));
+        raised = needed = damped;
         continue;
       }
       let square: number = 0;
       for (let i: number = 0; i < count; ++i) square += step[i]! * step[i]!;
       const length: number = Math.sqrt(square);
-      if (Math.abs(length - region) <= SLACK * region || (damped === 0 && length < region)) return length;
+      if (Math.abs(length - region) <= SLACK * region || (length < region && (damped === 0 || damped === raised))) return length;
       if (steps >= budget) {
         if (length > region) shorten(point, region / length);
         return Math.min(length, region);
@@ -534,7 +548,8 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       for (let i: number = 0; i < count; ++i) fall += step[i]! * way[i]!;
       damped += square / fall * (length - region) / region;
       if (damped <= 0 && low < 0) damped = 0;
-      else if (damped <= low || damped >= high) damped = Math.max(1e-3 * high, Math.sqrt(Math.max(0, low) * high));
+      else if (damped <= low || damped >= high)
+        damped = high === Infinity ? 10 * low : Math.max(1e-3 * high, Math.sqrt(Math.max(0, low) * high));
       descendFrom(trial, there);
     }
   }
@@ -590,7 +605,6 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
    *   system once and factors it at most once, so they bound the time.
    */
   return function descend(start: IConstrainedStart, limit: number): IConstrainedOutcome {
-    floor = 0;
     steps = 0;
     budget = limit;
     let point: Float64Array = Float64Array.from(start.point);
@@ -599,6 +613,8 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     for (let g: number = 0; g < groups.length; ++g) penalties[g] = start.held?.[g]?.penalty ?? FIRST_PENALTY;
     /** How well each group must hold for its multipliers to move. */
     const near: Float64Array = penalties.map(entry);
+    /** What each group was missed by when its penalty was last raised. */
+    const left: Float64Array = new Float64Array(groups.length).fill(Infinity);
     let trials: number = 0;
     problem.read(point);
     weighForces(read, (g) => !!start.held?.[g]);
@@ -610,7 +626,6 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     function settle(): void {
       for (const [g, rows] of read.entries()) here[g]!.set(rows);
       problem.slope();
-      curved = true;
       assemble(point);
     }
     /**
@@ -644,7 +659,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       let value: number = merit(point, read);
       settle();
       region = farthest;
-      damped = 0;
+      damped = needed = floor = 0;
       while (gradient.some((value, i) => Math.abs(value) > STATIONARY * costs[i]!)) {
         const length: number = steps < budget ? planWithin(point, value) : 0;
         if (length === 0) {
@@ -685,9 +700,11 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       }
       if (!failed.length) continue;
       problem.slope();
-      if (stuck()) return end("infeasible");
+      // What a penalty leaves falls with it. Where a tenfold one took next to nothing, all further ones take less.
+      if (stuck() || failed.every((g) => Math.abs(left[g]! - missed(g)) <= FEASIBLE)) return end("infeasible");
       if (failed.every((g) => penalties[g]! >= GREATEST_PENALTY)) return end("undecided");
       for (const g of failed) {
+        left[g] = missed(g);
         penalties[g] = Math.min(GREATEST_PENALTY, 10 * penalties[g]!);
         near[g] = entry(penalties[g]!);
       }

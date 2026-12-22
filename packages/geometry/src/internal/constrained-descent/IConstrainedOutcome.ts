@@ -4,8 +4,9 @@ import type { IConstrainedStart } from "./IConstrainedStart";
 export interface IConstrainedOutcome {
   /**
    * `solved`: every row holds within the tolerance. `infeasible`: the violation
-   * itself is stationary under the rows that hold, so no small change removes
-   * it. `undecided`: the steps or the penalty ran out first.
+   * itself is stationary under the rows that hold, or a tenfold penalty no longer
+   * lowers it, so no small change removes it. `undecided`: the steps or the
+   * penalty ran out first.
    */
   readonly termination: "solved" | "infeasible" | "undecided";
   readonly point: Float64Array;
