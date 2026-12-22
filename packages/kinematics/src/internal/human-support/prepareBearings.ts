@@ -382,7 +382,7 @@ export function prepareBearings(
         if (preceding && transfer) {
           const lift = rest ? item.lift : preceding.lift ?? item.lift;
           if (lift === undefined) return fail("contacts", "A transfer needs an explicit lift or intermediate key.", limb);
-          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift, rest);
+          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift, rest, undefined, leg);
           if (!swing) return fail("contacts", "The swing cannot be represented.", limb, "range");
           knots.add(preceding.end + (item.start - preceding.end) / 2);
           chain.push({ start: preceding.end, end: item.start, at(t, base) {

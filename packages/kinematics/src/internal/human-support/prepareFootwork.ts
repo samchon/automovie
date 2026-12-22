@@ -219,7 +219,7 @@ export function prepareFootwork(
       }
     }
     const swing = supportSwing(foot.frame, next, leave, touch, lift, undefined, pass,
-      !!rig.human && !operation && !platform && !course && !slide);
+      !!rig.human && !slide);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
     let toe: Vector | undefined;
     if (step.forefoot) {
