@@ -72,6 +72,7 @@ export function supportSwing(
   const back = pass && [V.subtract(pass.after, pass.apex), V.subtract(to.position, pass.after)] as const;
   if (out && back) {
     const passClear: number = Math.min(1 - waitStart, 1 - waitEnd);
+    if (passClear <= 0) return undefined;
     const maxPassLen: number = Math.max(
       lift,
       V.length(out[0]),
@@ -79,22 +80,23 @@ export function supportSwing(
       V.length(back[0]),
       V.length(back[1]),
     );
-    if (passClear > 0 && 6 * maxPassLen / (passClear * span) < Infinity) {
-      // Valid passing swing speed.
-    } else return undefined;
+    const passPeakSpeed: number = (6 * maxPassLen) / (passClear * span);
+    // Detect own-arithmetic overflow of the passing swing peak speed.
+    if (passPeakSpeed === Infinity) return undefined;
   }
   if (
-    start < start + span / 2 &&
-    start + span / 2 < end &&
-    span < Infinity &&
-    lift >= 0 &&
-    apex < Infinity &&
-    transfer > 0 &&
-    (!rest || apex > higher) &&
-    Math.hypot(delta.x, delta.z, rise, drop) * peak / (span * transfer) < Infinity
-  ) {
-    // Valid swing parameters.
-  } else return undefined;
+    start >= start + span / 2 ||
+    start + span / 2 >= end ||
+    lift < 0 ||
+    transfer <= 0 ||
+    (rest !== undefined && apex <= higher)
+  )
+    return undefined;
+  const swingPeakSpeed: number =
+    (Math.hypot(delta.x, delta.z, rise, drop) * peak) / (span * transfer);
+  // Detect own-arithmetic overflow of the computed apex or swing peak speed.
+  if (Math.abs(apex) === Infinity || swingPeakSpeed === Infinity)
+    return undefined;
   return function at(second: number): {
     frame: Frame;
     velocity: Vector;
