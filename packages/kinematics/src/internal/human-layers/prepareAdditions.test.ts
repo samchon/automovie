@@ -1,0 +1,130 @@
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanLayer,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { ILayerSpan } from "./ILayerSpan";
+import { prepareAdditions } from "./prepareAdditions";
+import { prepareHumanLayers } from "./prepareHumanLayers";
+
+const interval = { start: 0, end: 60 };
+
+/** What the actions do: a pose of the listed angles, and a root that may walk. */
+interface IActing {
+  readonly joints?: (second: number) => Partial<Record<Bone, number>>;
+  readonly walked?: (second: number) => number;
+}
+
+function subject({ joints, walked }: IActing, second: number): Reader.ISubject {
+  const still = { x: 0, y: 0, z: 0 };
+  const poses: IAutoMovieJointPose[] = Object.entries(joints?.(second) ?? {}).map(([bone, flexion]) =>
+    ({ bone: bone as Bone, flexion, abduction: null, twist: null }));
+  return {
+    id: "a", placement: null, frames: [], bones: null, polygon: null,
+    root: { position: { x: 0, y: 0, z: walked?.(second) ?? 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: { pose: { skeleton: "human", root: null, joints: poses }, expression: null },
+    clinical: null, velocity: still, angularVelocity: still, surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null,
+  };
+}
+
+function add(
+  layers: readonly IAutoMovieMotionHumanLayer[],
+  acting: IActing = {},
+  rest: Partial<Pick<prepareAdditions.IProps, "contacts" | "led" | "events">> = {},
+): prepareAdditions.IOutput {
+  const spans: readonly ILayerSpan[] = layers.map((layer, index) => ({ index, layer, ...interval, fade: 0, onsets: [] }));
+  const built = prepareHumanLayers({ performer: "a", seed: 11, layers: spans, interval });
+  if (!built.success) assert.fail(JSON.stringify(built.errors));
+  return prepareAdditions({ layers: built.value, contacts: [], led: [], events: [], ...rest,
+    read: ({ filmSecond }) => subject(acting, filmSecond) })!;
+}
+
+const unrest: IAutoMovieMotionHumanLayer = {
+  type: "idle",
+  sway: { rate: 8, forward: 0.02, sideways: 0.01 }, weightShift: { rate: 6, amplitude: 0.2 },
+  headDrift: { rate: 12, amplitude: 4 }, fingers: { rate: 60, amplitude: 8 }, allowGazeDrift: 10,
+};
+const feet = [{ part: "leftFoot", ...interval }, { part: "rightFoot", ...interval }] as const;
+
+/** The largest size a reading reaches over a span. */
+function reach(read: (second: number) => number, start: number, end: number): number {
+  let most: number = 0;
+  for (let i = 0; i <= 200; ++i) most = Math.max(most, Math.abs(read(start + (end - start) * i / 200)));
+  return most;
+}
+
+describe("prepareAdditions", () => {
+  test("sums the layers bone by bone and lists every turn once", () => {
+    const breath: IAutoMovieMotionHumanLayer = { type: "breath", rate: 15 };
+    const mood: IAutoMovieMotionHumanLayer = { type: "posturalMood", mood: { thorax: 10, head: 6 } };
+    const both = add([breath, mood]);
+    const alone = add([breath]);
+    for (const second of [0, 1.3, 20.2]) {
+      const sum = both.at(second).joints, own = alone.at(second).joints;
+      assert.ok(nclose(sum.get("chest")!.flexion, own.get("chest")!.flexion + 5, 1e-12));
+      assert.deepEqual(sum.get("spine"), own.get("spine"));
+      assert.equal(sum.get("head")!.flexion, 6);
+    }
+    assert.equal(both.at(3).load, undefined);
+    assert.ok(both.times.every((second, i) => i === 0 || second > both.times[i - 1]!));
+    assert.equal(prepareAdditions({ layers: [], contacts: [], led: [], events: [], read: () => null }), null);
+  });
+
+  test("unrest dies down before an action moves its part, and returns after it", () => {
+    const nod: IActing = { joints: (second) => ({ head: second > 20 && second < 26 ? 20 * Math.sin(second - 20) ** 2 : 0, spine: second }) };
+    const free = add([unrest], {}, { contacts: feet });
+    const sum = add([unrest], nod, { contacts: feet, events: [20, 26] });
+    function head(from: prepareAdditions.IOutput): (second: number) => number {
+      return (second) => { const { flexion, abduction, twist } = from.at(second).joints.get("head")!; return Math.hypot(flexion, abduction, twist); };
+    }
+    assert.ok(reach(head(free), 20, 26) > 0.5);
+    assert.equal(reach(head(sum), 20, 26), 0);
+    // The parts the action leaves alone are as they were.
+    for (const second of [5, 19, 27, 40]) assert.deepEqual(sum.at(second), free.at(second));
+    for (const second of [21, 24]) {
+      assert.deepEqual(sum.at(second).joints.get("neck"), free.at(second).joints.get("neck"));
+      assert.deepEqual(sum.at(second).pelvis, free.at(second).pelvis);
+    }
+    // The way down and back has no jump in value or speed.
+    const turn = (second: number): number => sum.at(second).joints.get("head")!.twist;
+    let last: number = turn(19), speed: number = 0;
+    for (let i = 1; i <= 8000; ++i) {
+      const value: number = turn(19 + i / 1000);
+      const next: number = (value - last) * 1000;
+      assert.ok(Math.abs(next) < 25 && (i === 1 || Math.abs(next - speed) < 0.3), `${i}: ${next} after ${speed}`);
+      last = value;
+      speed = next;
+    }
+  });
+
+  test("a held gaze keeps the head and the eyes, and a touching hand its fingers", () => {
+    const sum = add([unrest], {}, {
+      contacts: [...feet, { part: "leftHand", start: 10, end: 40 }], led: [{ start: 15, end: 30 }],
+    });
+    for (const bone of ["neck", "head", "leftEye", "rightEye"] as const)
+      assert.equal(reach((second) => sum.at(second).joints.get(bone)!.twist, 15, 30), 0);
+    assert.ok(reach((second) => sum.at(second).joints.get("leftEye")!.twist, 31, 60) > 3);
+    function bend(hand: "left" | "right"): number {
+      return Math.max(...(["Index", "Middle", "Ring", "Little"] as const).map((finger) =>
+        reach((second) => sum.at(second).joints.get(`${hand}${finger}Proximal`)!.flexion, 10, 40)));
+    }
+    assert.equal(bend("left"), 0);
+    assert.ok(bend("right") > 2);
+  });
+
+  test("a walk keeps the pelvis and the weight, and the weight shifts on both feet only", () => {
+    const sum = add([unrest], { walked: (second) => Math.min(10, Math.max(0, second - 20)) }, {
+      contacts: [{ part: "leftFoot", ...interval }, { part: "rightFoot", start: 0, end: 45 }], events: [20, 30],
+    });
+    assert.equal(reach((second) => sum.at(second).pelvis.z, 20, 30), 0);
+    assert.equal(reach((second) => sum.at(second).load! - 0.5, 20, 30), 0);
+    assert.equal(reach((second) => sum.at(second).load! - 0.5, 45, 60), 0);
+    assert.ok(reach((second) => sum.at(second).pelvis.z, 45, 60) > 0.005);
+    assert.ok(reach((second) => sum.at(second).load! - 0.5, 0, 19) > 0.09);
+  });
+});

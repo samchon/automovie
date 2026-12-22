@@ -11,6 +11,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
 import { separateFaces } from "../human-face/separateFaces";
+import { findLedGaze } from "../human-layers/findLedGaze";
 import { prepareLayerSpans } from "../human-layers/prepareLayerSpans";
 import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
@@ -174,6 +175,7 @@ export function prepareSnapshot(
       measures.set(subject, names);
     }
   const cast: separateFaces.IPerformer[] = [];
+  const additions: Map<string, IPerformanceSnapshot.IAdditions> = new Map();
   if (!releaseOnly) for (const id of dependencies) {
     const row = rows.named(id);
     if (!row) continue;
@@ -181,7 +183,11 @@ export function prepareSnapshot(
     if (unplayed) return unplayed;
     const layers = prepareLayerSpans(id, row.child("layers")?.value ?? [], timing.value);
     if (!layers.success) return layers;
-    cast.push({ id, seed: row.child("seed")?.value, mix: row.child("face")?.value, layers: layers.value });
+    const seed: number | string | undefined = row.child("seed")?.value;
+    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value });
+    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
+    if (mood || layers.value.length) additions.set(id, { seed, mood, layers: layers.value,
+      led: findLedGaze(id, timing.value.humans ?? [], gazes.value) });
   }
   const { bodies, faces } = separateFaces(
     timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast);
@@ -217,6 +223,7 @@ export function prepareSnapshot(
     selection, releaseOnly, timing: { ...timing.value, humans }, performers,
     ...(gazes.value.length && { gazes: gazes.value }),
     ...(faces.length && { faces }),
+    ...(additions.size && { additions }),
     environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],

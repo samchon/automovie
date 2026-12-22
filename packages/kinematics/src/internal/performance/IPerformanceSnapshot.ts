@@ -2,10 +2,12 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerSelection,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IFaceSource } from "../human-face/IFaceSource";
+import type { prepareHumanLayers } from "../human-layers/prepareHumanLayers";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { scheduleGazes } from "./scheduleGazes";
 
@@ -17,6 +19,8 @@ export interface IPerformanceSnapshot {
   readonly gazes?: NonNullable<ReturnType<typeof scheduleGazes>["value"]>;
   /** What the performers show on their faces. The actions of `timing` hold their bodies alone. */
   readonly faces?: readonly IFaceSource[];
+  /** What the carriage and the layers of each performer add to the body, by performer. */
+  readonly additions?: ReadonlyMap<string, IPerformanceSnapshot.IAdditions>;
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[];
       /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
@@ -28,4 +32,11 @@ export interface IPerformanceSnapshot {
   readonly props: Context.IData<NonNullable<Performance["props"]>>;
   readonly groupContacts: Context.IData<NonNullable<Performance["groupContacts"]>>;
   readonly forces: Context.IData<NonNullable<Performance["forces"]>>;
+}
+
+export namespace IPerformanceSnapshot {
+  /** What `prepareHumanLayers` reads of a performer, and the spans over which their gaze is led. */
+  export interface IAdditions extends Pick<prepareHumanLayers.IProps, "seed" | "mood" | "layers"> {
+    readonly led: readonly IAutoMovieMotionInterval[];
+  }
 }
