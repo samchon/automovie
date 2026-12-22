@@ -15,6 +15,7 @@ import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_
 import { CREATE_DOOR_MEASURES_PULL as PULL } from "./CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
 import { DOOR_BAR as BAR } from "./DOOR_BAR";
+import type { DoorDrawDimension } from "./DoorDrawDimension";
 
 /**
  * A leaf in a frame of two jambs and a head. A sliding frame has no jamb on the
@@ -25,16 +26,17 @@ import { DOOR_BAR as BAR } from "./DOOR_BAR";
  */
 export function declareDoor(
   params: AutoMovieArchetypeDoor.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeDoor.Dimension>,
+  draw: IAutoMovieModelDraw<DoorDrawDimension>,
   joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
-  AutoMovieArchetypeDoor.Dimension
+  DoorDrawDimension
 > {
-  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeDoor.Dimension>;
-  type Length = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeDoor.Dimension>;
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
+  type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
   const { kind = "hinged", hinge = "right", id = "door", location } = params;
   const hardware = kind === "sliding" ? undefined : params.hardware ?? "lever";
+  const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -43,6 +45,11 @@ export function declareDoor(
   const sliding = kind === "sliding";
   const turns = hardware === "lever" || hardware === "knob";
   const grasp: Length = hardware === "plate" ? CREATE_DOOR_MEASURES_PULL_HEIGHT : { dimension: "hardwareHeight" };
+  const above: Length = {
+    operator: "+",
+    left: grasp,
+    right: { dimension: "deadboltRise" },
+  };
   // The hinges' side, toward which a sliding leaf runs.
   const side = hinge === "right"
     ? ({ sign: 1, hinge: "max", latch: "min", pin: "min" } as const)
@@ -129,6 +136,7 @@ export function declareDoor(
   ];
   const fixed: string[] = ["leaf"];
   const latched: string[] = [];
+  const deadbolted: string[] = [];
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
@@ -251,6 +259,82 @@ export function declareDoor(
     }
   }
 
+  if (deadbolt !== undefined) {
+    fixed.push("deadbolt-cylinder", "deadbolt-rose");
+    deadbolted.push("deadbolt-thumbturn");
+    parts.push({
+      id: "deadbolt-cylinder",
+      color: BRASS,
+      shape: {
+        type: "strut",
+        radius: {
+          operator: "*",
+          left: 0.5,
+          right: { dimension: "deadboltCylinderDiameter" },
+        },
+        from: at("max", { y: above }),
+        to: at("max", {
+          y: above,
+          z: { dimension: "deadboltCylinderProjection" },
+        }),
+      },
+    });
+    parts.push({
+      id: "deadbolt-rose",
+      color: BRASS,
+      shape: {
+        type: "strut",
+        radius: {
+          operator: "*",
+          left: 0.5,
+          right: { dimension: "deadboltCylinderDiameter" },
+        },
+        from: at("min", { y: above }),
+        to: at("min", { y: above, z: -ROSE_DEPTH }),
+      },
+    });
+    parts.push({
+      id: "deadbolt-thumbturn",
+      color: BRASS,
+      shape: {
+        type: "box",
+        width: { dimension: "deadboltThumbturnLength" },
+        height: THUMBTURN_HEIGHT,
+        depth: THUMBTURN_DEPTH,
+      },
+    });
+    connections.push({
+      parent: at("min", {
+        y: above,
+        z: -(ROSE_DEPTH + THUMBTURN_DEPTH / 2),
+      }),
+      child: { part: "deadbolt-thumbturn" },
+    });
+    sites.push({
+      id: "keyhole",
+      kind: "socket",
+      at: {
+        ...at("max", {
+          y: above,
+          z: { dimension: "deadboltCylinderProjection" },
+        }),
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      },
+    });
+  }
+  sites.push({
+    id: "knockPanel",
+    kind: "surface",
+    at: {
+      part: "leaf",
+      align: { x: "center", y: "min", z: "max" },
+      offset: { y: KNOCK_HEIGHT },
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+    },
+    width,
+    depth: KNOCK_SPAN,
+  });
+
   return {
     type: "model",
     location,
@@ -307,10 +391,31 @@ export function declareDoor(
             },
           ]
         : []),
+      ...(deadbolt === undefined
+        ? []
+        : [
+            {
+              id: "deadboltThumbturn" as const,
+              kind: "knob" as const,
+              at: {
+                ...at("min", {
+                  y: above,
+                  z: -(ROSE_DEPTH + THUMBTURN_DEPTH / 2),
+                }),
+                facing: { out: { x: 0, y: 0, z: -1 }, along: inward },
+              },
+              travel: { dimension: "deadboltTurn" } as const,
+              carries: deadbolted,
+            },
+          ]),
     ],
     ...(sliding
       ? {}
-      : { fragments: [{ id: "leaf", parts: [...fixed, ...latched] }] }),
+      : {
+          fragments: [
+            { id: "leaf", parts: [...fixed, ...latched, ...deadbolted] },
+          ],
+        }),
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
@@ -325,8 +430,25 @@ export function declareDoor(
 /** Width of a jamb's and height of a head's face, metres. */
 const JAMB: number = 0.05;
 
+/** Height of the knock panel's centre on the exterior face, metres: an authored chest-to-eye height. */
+const KNOCK_HEIGHT: number = 1.4;
+
+/** Vertical span of the knock panel, metres: an authored chest-to-eye span. */
+const KNOCK_SPAN: number = 0.5;
+
+/** Height of the thumbturn's bar across the leaf, metres: an authored shape. */
+const THUMBTURN_HEIGHT: number = 0.012;
+
+/** Depth of the thumbturn's bar off the interior face, metres: an authored shape. */
+const THUMBTURN_DEPTH: number = 0.012;
+
+/** Depth of the deadbolt's round rose off the interior face, metres: an authored shape. */
+const ROSE_DEPTH: number = 0.008;
+
 const FRAME: string = "#d8d2c4";
 
 const METAL: string = "#8a8d91";
+
+const BRASS: string = "#b08d57";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
