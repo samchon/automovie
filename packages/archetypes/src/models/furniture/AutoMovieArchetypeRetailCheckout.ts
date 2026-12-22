@@ -1,0 +1,181 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
+import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
+import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
+import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
+
+/** Declares a handheld barcode scanner or a retail checkout counter. */
+export namespace AutoMovieArchetypeRetailCheckout {
+  /**
+   * Declare a barcode scanner or a checkout counter in its rest pose.
+   *
+   * A barcode scanner stands on the bottom of its pistol grip with the scan
+   * window facing `+Z` and the trigger squeezed along `-Z`. A checkout counter
+   * stands on the floor with the belt along `X`, the scanner bed beside it, the
+   * customer ledge along `+Z` and the bagging hook beyond the `+X` end.
+   *
+   * @param params Source location, required `kind`, optional scene ID and the
+   *   authored measurements of that kind.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeRetailCheckout.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeRetailCheckout.Affordance,
+    AutoMovieArchetypeRetailCheckout.Dimension
+  > {
+    return createRetailCheckoutArchetype(params, seed);
+  }
+
+  /**
+   * Contact places and articulations of the retail checkout kinds:
+   *
+   * - `grip`: a scanner's pistol grip, held in a power grip round the handle.
+   * - `trigger`: the scanner's trigger lever, pressed along `-Z` by up to the
+   *   authored travel.
+   * - `scanWindow`: the scanner's front glass face, facing `+Z`.
+   * - `dock`: the scanner's bottom face where it rests in a dock, facing `-Y`.
+   * - `belt`: the counter's conveyor belt top, facing `+Y`.
+   * - `scannerBed`: the counter's scanner glass top, facing `+Y`.
+   * - `baggingHook`: the inside top of the bagging wire hook beyond the `+X`
+   *   end, where a carrier bag's handles hang, facing `+Y`.
+   * - `customerLedge`: the narrow customer shelf along the `+Z` side, facing
+   *   `+Y`.
+   */
+  export type Affordance =
+    | "grip"
+    | "trigger"
+    | "scanWindow"
+    | "dock"
+    | "belt"
+    | "scannerBed"
+    | "baggingHook"
+    | "customerLedge";
+
+  /** Measurements of a barcode scanner, in metres. */
+  export type BarcodeScannerDimension =
+    | "headWidth"
+    | "headBackWidth"
+    | "headHeight"
+    | "headDepth"
+    | "headChamfer"
+    | "handleLength"
+    | "handleWidth"
+    | "handleDepth"
+    | "handleLean"
+    | "footHeight"
+    | "footDiameter"
+    | "triggerWidth"
+    | "triggerHeight"
+    | "triggerDepth"
+    | "triggerTravel"
+    | "windowWidth"
+    | "windowHeight"
+    | "windowThickness";
+
+  /**
+   * Measurements of a checkout counter, in metres: overall `length`, body
+   * `depth` and `height`, the top plate and inlay thicknesses, the recessed
+   * toe kick, the belt, the scanner glass, the packing area,
+   * the customer ledge and the bagging wire hook.
+   */
+  export type CheckoutCounterDimension =
+    | "length"
+    | "depth"
+    | "height"
+    | "topThickness"
+    | "inlayProud"
+    | "toeKick"
+    | "toeRecess"
+    | "beltLength"
+    | "beltWidth"
+    | "beltThickness"
+    | "scannerLength"
+    | "scannerWidth"
+    | "packingLength"
+    | "ledgeDepth"
+    | "ledgeThickness"
+    | "baggingReach"
+    | "baggingRadius"
+    | "wireDiameter";
+
+  /** Every measurement of both kinds, plus empty `mass` in kilograms. */
+  export type Dimension =
+    | BarcodeScannerDimension
+    | CheckoutCounterDimension
+    | "mass";
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    RETAIL_CHECKOUT_UNITS;
+
+  /** Authored layout of a barcode scanner. */
+  export interface IBarcodeScannerParams
+    extends Record<BarcodeScannerDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Selects the handheld barcode scanner. */
+    kind: "barcodeScanner";
+
+    /** Empty mass in kilograms. */
+    mass: number;
+
+    /** Scene object ID, defaulting to `retailCheckout`. */
+    id?: string;
+  }
+
+  /** Authored layout of a checkout counter. */
+  export interface ICheckoutCounterParams
+    extends Record<CheckoutCounterDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Selects the retail checkout counter. */
+    kind: "checkoutCounter";
+
+    /** Empty mass in kilograms. */
+    mass: number;
+
+    /** Scene object ID, defaulting to `retailCheckout`. */
+    id?: string;
+  }
+
+  /** Source location, required kind and the authored layout of that kind. */
+  export type IParams = IBarcodeScannerParams | ICheckoutCounterParams;
+
+  /**
+   * The kinds of retail checkout:
+   *
+   * - `barcodeScanner`: a handheld pistol-grip barcode scanner.
+   * - `checkoutCounter`: a staffed retail checkout counter.
+   */
+  export type Kind = "barcodeScanner" | "checkoutCounter";
+
+  /** Lists the kind values accepted by `create`. */
+  export const KINDS: readonly Kind[] = ["barcodeScanner", "checkoutCounter"];
+
+  /** No kind has a sourced sampling range. */
+  export const BANDS: Readonly<{
+    barcodeScanner: Readonly<Partial<Record<BarcodeScannerDimension, IAutoMovieModelBand>>>;
+    checkoutCounter: Readonly<Partial<Record<CheckoutCounterDimension, IAutoMovieModelBand>>>;
+  }> = RETAIL_CHECKOUT_BANDS;
+
+  /**
+   * One authored layout for each kind for display and for callers without a
+   * measured product. No product was measured for it. Pass it, or your own, to
+   * {@link create}.
+   */
+  export const REFERENCE: Readonly<{
+    barcodeScanner: Readonly<Record<BarcodeScannerDimension | "mass", number>>;
+    checkoutCounter: Readonly<Record<CheckoutCounterDimension | "mass", number>>;
+  }> = RETAIL_CHECKOUT_REFERENCE;
+}
