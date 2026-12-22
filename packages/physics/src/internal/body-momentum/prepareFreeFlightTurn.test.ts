@@ -42,6 +42,7 @@ test("one constant momentum turns a tucking body through whole somersaults", () 
     shape: (second) => body(shape(second)),
     turn: { type: "count", axis: "transverse", somersaults: 2, twists: 0 },
   });
+  assert(records !== null);
   assert.isBelow(Q.angle(records.at(-1)!.q, Q.identity()), 1e-3);
   const held: Vector = momentum(shape, records[0]!);
   assert.closeTo(held.x, (4 * Math.PI) / (0.4 / 12 + 0.4 / 4), 1);
@@ -56,6 +57,7 @@ test("a twist joins the somersault by a tilt that comes back to nothing", () => 
     shape: () => body(inertia),
     turn: { type: "count", axis: "transverse", somersaults: 1, twists: 1 },
   });
+  assert(records !== null);
   assert.isBelow(Q.angle(records.at(-1)!.q, Q.identity()), 1e-3);
   assert.isAbove(Math.max(...records.map(({ q }) =>
     Math.abs(Q.rotateVector(q, { x: 0, y: 1, z: 0 }).x))), 0.05);
@@ -70,9 +72,10 @@ test("limbs that swing without momentum turn the trunk against them and back", (
     shape: (second) => body({ x: 10, y: 1.5, z: 10 }, relative(second)),
     turn: { type: "attitude", rotation: Q.identity() },
   });
+  assert(records !== null);
   const middle = records[Math.floor(records.length / 2)]!;
-  // The integral of 0.8 sin over half the flight.
-  assert.closeTo(Q.angle(middle.q, Q.identity()) * Q.DEG2RAD, (0.8 * 0.6) / Math.PI, 1e-3);
+  // The integral of 0.8 sin over half the flight, in radians.
+  assert.closeTo(Q.angle(middle.q, Q.identity()), (0.8 * 0.6) / Math.PI, 1e-3);
   assert.isBelow(Q.angle(records.at(-1)!.q, Q.identity()), 1e-3);
 });
 
@@ -87,10 +90,34 @@ test("every attitude is reached, the near side turn of a half turn included", ()
     const records = prepareFreeFlightTurn({
       knots: [1, 1.5], shape: () => body({ x: 12, y: 2.5, z: 13 }), turn,
     });
+    assert(records !== null);
     assert.isBelow(Q.angle(records.at(-1)!.q, turn.rotation), 1e-3);
     // No instant turns faster than a body that has to correct itself would.
     const speed: number = Math.max(...records.map(({ spin }) => V.length(spin)));
     assert.isBelow(speed * 0.5, 4 * Math.PI);
-    assert.isAbove(speed * 0.5, 80 * Q.DEG2RAD - degrees);
+    assert.isAbove(speed * 0.5, 80 * Q.DEG2RAD);
   }
+});
+
+test("the attitudes between the records lie on the curve drawn through them", () => {
+  // The free turn of an unequal body has no closed form, so a far finer flight judges it.
+  const props = (knots: readonly number[]): IFreeFlightTurnProps => ({
+    knots, shape: () => body({ x: 12, y: 1.5, z: 12.5 }),
+    turn: { type: "count", axis: "transverse", somersaults: 1, twists: 2 },
+  });
+  const records = prepareFreeFlightTurn(props([0, 0.9]));
+  const finer = prepareFreeFlightTurn(props(Array.from({ length: 65 }, (_, i) => (0.9 * i) / 64)));
+  assert(records !== null && finer !== null);
+  for (const { time, q } of records) {
+    const same = finer.find((record) => Math.abs(record.time - time) < 1e-9);
+    if (same) assert.isBelow(Q.angle(q, same.q), degrees * Q.DEG2RAD);
+  }
+});
+
+test("a turn is refused where the body has no inertia to take it", () => {
+  assert.isNull(prepareFreeFlightTurn({
+    knots: [0, 0.5],
+    shape: () => ({ ...body({ x: 1, y: 1, z: 1 }), solve: () => zero }),
+    turn: { type: "count", axis: "transverse", somersaults: 1, twists: 0 },
+  }));
 });

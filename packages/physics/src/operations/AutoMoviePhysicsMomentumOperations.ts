@@ -27,7 +27,7 @@ export namespace AutoMoviePhysicsMomentumOperations {
   export type IPrincipalMassFrame = internalIPrincipalMassFrame;
   /** Integrate free-flight rigid-body rotation and angular-momentum tangents (MuJoCo `da8449a1`). */
   export const integrateFreeFlightRotation = internalIntegrateFreeFlightRotation;
-  /** Turn a body in free flight by the one angular momentum that meets its declared turn. */
+  /** Turn a body in free flight by the one angular momentum that meets its declared turn, or return null when none was found. */
   export const prepareFreeFlightTurn = internalPrepareFreeFlightTurn;
   export const prepareApplyMomentumTensor = internalPrepareApplyMomentumTensor;
   export const prepareResolveMomentum = internalPrepareResolveMomentum;
