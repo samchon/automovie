@@ -106,9 +106,12 @@ function thighTrap(stage: ISportStage): IMotionFeatureCase {
           ball: "ball",
           side: "right",
           share: 0.55,
-          gather: { seconds: 0.025, posture: upright },
-          lift: { seconds: 0.04, posture: raised },
-          receive: { seconds: 0.015, posture: raised },
+          // With the chest trap's 0.035 s these end sqrt(2 * 0.3 / 9.81) s
+          // after its contact: the raised thigh takes the ball about 0.3 m
+          // below the chest mark, an estimate from this body's leg.
+          gather: { seconds: 0.066, posture: upright },
+          lift: { seconds: 0.106, posture: raised },
+          receive: { seconds: 0.04, posture: raised },
           lower: { seconds: 0.24, posture: upright },
           settle: { seconds: 0.24, posture: upright },
         }),
