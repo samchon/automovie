@@ -1,5 +1,4 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
-import { weighHumanSkinTexel } from "../skin-charts/weighHumanSkinTexel";
 
 /**
  * Bake a height over the rest surface into a tangent-space normal image.
@@ -37,7 +36,7 @@ export function bakeHumanSkinRelief(
     weights: readonly [number, number, number],
   ) => number,
 ): Uint8Array {
-  const { size, sources, indices, charts, density }: IHumanSkinUnwrap = unwrap;
+  const { size, sources, indices, uvs, charts, density }: IHumanSkinUnwrap = unwrap;
   const chartOf: Int32Array = charts.chart;
   const frames: Float64Array = charts.frames;
   const heights: Float32Array = new Float32Array(owners.length);
@@ -46,42 +45,119 @@ export function bakeHumanSkinRelief(
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];
 
+  // Cache the active scanline triangle's UV basis, corner geometry, and chart
+  // frame so consecutive texels on the same triangle skip repeated lookups.
+  let lastT: number = -1;
+  let u0: number = 0;
+  let v0: number = 0;
+  let ux: number = 0;
+  let uy: number = 0;
+  let vx: number = 0;
+  let vy: number = 0;
+  let area: number = 1;
+  let p0x: number = 0;
+  let p0y: number = 0;
+  let p0z: number = 0;
+  let p1x: number = 0;
+  let p1y: number = 0;
+  let p1z: number = 0;
+  let p2x: number = 0;
+  let p2y: number = 0;
+  let p2z: number = 0;
+  let n0x: number = 0;
+  let n0y: number = 0;
+  let n0z: number = 0;
+  let n1x: number = 0;
+  let n1y: number = 0;
+  let n1z: number = 0;
+  let n2x: number = 0;
+  let n2y: number = 0;
+  let n2z: number = 0;
+  let f0x: number = 0;
+  let f0y: number = 0;
+  let f0z: number = 0;
+  let f1x: number = 0;
+  let f1y: number = 0;
+  let f1z: number = 0;
+
   for (let y: number = 0, i: number = 0; y < size; ++y) {
+    const vTex: number = (y + 0.5) / size;
     for (let x: number = 0; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0 || active[t] === 0) continue;
-      weighHumanSkinTexel(unwrap, t, x, y, weights);
-      const tri: number = 3 * t;
-      const v0: number = 3 * sources[indices[tri]!]!;
-      const v1: number = 3 * sources[indices[tri + 1]!]!;
-      const v2: number = 3 * sources[indices[tri + 2]!]!;
-      const w0: number = weights[0]!;
-      const w1: number = weights[1]!;
-      const w2: number = weights[2]!;
-      point[0] = w0 * positions[v0]! + w1 * positions[v1]! + w2 * positions[v2]!;
-      point[1] = w0 * positions[v0 + 1]! + w1 * positions[v1 + 1]! + w2 * positions[v2 + 1]!;
-      point[2] = w0 * positions[v0 + 2]! + w1 * positions[v1 + 2]! + w2 * positions[v2 + 2]!;
+      if (t !== lastT) {
+        lastT = t;
+        const tri: number = 3 * t;
+        const c0: number = indices[tri]!;
+        const c1: number = indices[tri + 1]!;
+        const c2: number = indices[tri + 2]!;
+        const a: number = 2 * c0;
+        const b: number = 2 * c1;
+        const c: number = 2 * c2;
+        u0 = uvs[a]!;
+        v0 = uvs[a + 1]!;
+        ux = uvs[b]! - u0;
+        uy = uvs[b + 1]! - v0;
+        vx = uvs[c]! - u0;
+        vy = uvs[c + 1]! - v0;
+        area = ux * vy - uy * vx;
+        const s0: number = 3 * sources[c0]!;
+        const s1: number = 3 * sources[c1]!;
+        const s2: number = 3 * sources[c2]!;
+        p0x = positions[s0]!;
+        p0y = positions[s0 + 1]!;
+        p0z = positions[s0 + 2]!;
+        p1x = positions[s1]!;
+        p1y = positions[s1 + 1]!;
+        p1z = positions[s1 + 2]!;
+        p2x = positions[s2]!;
+        p2y = positions[s2 + 1]!;
+        p2z = positions[s2 + 2]!;
+        n0x = normals[s0]!;
+        n0y = normals[s0 + 1]!;
+        n0z = normals[s0 + 2]!;
+        n1x = normals[s1]!;
+        n1y = normals[s1 + 1]!;
+        n1z = normals[s1 + 2]!;
+        n2x = normals[s2]!;
+        n2y = normals[s2 + 1]!;
+        n2z = normals[s2 + 2]!;
+        const chartBase: number = 9 * chartOf[t]!;
+        f0x = frames[chartBase]!;
+        f0y = frames[chartBase + 1]!;
+        f0z = frames[chartBase + 2]!;
+        f1x = frames[chartBase + 3]!;
+        f1y = frames[chartBase + 4]!;
+        f1z = frames[chartBase + 5]!;
+      }
+      const px: number = (x + 0.5) / size - u0;
+      const py: number = vTex - v0;
+      const w1: number = (px * vy - py * vx) / area;
+      const w2: number = (ux * py - uy * px) / area;
+      const w0: number = 1 - w1 - w2;
+      weights[0] = w0;
+      weights[1] = w1;
+      weights[2] = w2;
+      point[0] = w0 * p0x + w1 * p1x + w2 * p2x;
+      point[1] = w0 * p0y + w1 * p1y + w2 * p2y;
+      point[2] = w0 * p0z + w1 * p1z + w2 * p2z;
       // Interpolate the texel's normal without gutter extrapolation.
-      const n0: number = w0 > 0 ? w0 : 0;
-      const n1: number = w1 > 0 ? w1 : 0;
-      const n2: number = w2 > 0 ? w2 : 0;
-      const nxRaw: number = n0 * normals[v0]! + n1 * normals[v1]! + n2 * normals[v2]!;
-      const nyRaw: number = n0 * normals[v0 + 1]! + n1 * normals[v1 + 1]! + n2 * normals[v2 + 1]!;
-      const nzRaw: number = n0 * normals[v0 + 2]! + n1 * normals[v1 + 2]! + n2 * normals[v2 + 2]!;
+      const m0: number = w0 > 0 ? w0 : 0;
+      const m1: number = w1 > 0 ? w1 : 0;
+      const m2: number = w2 > 0 ? w2 : 0;
+      const nxRaw: number = m0 * n0x + m1 * n1x + m2 * n2x;
+      const nyRaw: number = m0 * n0y + m1 * n1y + m2 * n2y;
+      const nzRaw: number = m0 * n0z + m1 * n1z + m2 * n2z;
       const nLen: number = Math.hypot(nxRaw, nyRaw, nzRaw);
-      normal[0] = nxRaw / nLen;
-      normal[1] = nyRaw / nLen;
-      normal[2] = nzRaw / nLen;
+      const nx: number = nxRaw / nLen;
+      const ny: number = nyRaw / nLen;
+      const nz: number = nzRaw / nLen;
+      normal[0] = nx;
+      normal[1] = ny;
+      normal[2] = nz;
       heights[i] = height(point, normal, t, weights);
-      const chartBase: number = 9 * chartOf[t]!;
-      const dot0: number =
-        normal[0] * frames[chartBase]! +
-        normal[1] * frames[chartBase + 1]! +
-        normal[2] * frames[chartBase + 2]!;
-      const dot1: number =
-        normal[0] * frames[chartBase + 3]! +
-        normal[1] * frames[chartBase + 4]! +
-        normal[2] * frames[chartBase + 5]!;
+      const dot0: number = nx * f0x + ny * f0y + nz * f0z;
+      const dot1: number = nx * f1x + ny * f1y + nz * f1z;
       const tilt: number = Math.min(1, dot0 * dot0, dot1 * dot1);
       gradients[i] = Math.sqrt(1 - tilt);
     }

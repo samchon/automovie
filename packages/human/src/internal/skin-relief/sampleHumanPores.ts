@@ -33,26 +33,38 @@ export function sampleHumanPores(
   const px: number = x * CELLS_PER_METRE;
   const py: number = y * CELLS_PER_METRE;
   const pz: number = z * CELLS_PER_METRE;
+  const x0: number = Math.floor(px - RADIUS);
   const x1: number = Math.floor(px + RADIUS);
+  const y0: number = Math.floor(py - RADIUS);
   const y1: number = Math.floor(py + RADIUS);
+  const z0: number = Math.floor(pz - RADIUS);
   const z1: number = Math.floor(pz + RADIUS);
-  let best: number = RADIUS * RADIUS;
+  const seedX: number = Math.imul(seed, 69069) | 0;
+  const seedY: number = Math.imul(seed + 17, 69069) | 0;
+  const seedZ: number = Math.imul(seed + 31, 69069) | 0;
+  const seedD: number = Math.imul(seed + 67, 69069) | 0;
+  let best: number = RADIUS_SQ;
   let depth: number = 0;
-  for (let cz: number = Math.floor(pz - RADIUS); cz <= z1; ++cz)
-    for (let cy: number = Math.floor(py - RADIUS); cy <= y1; ++cy)
-      for (let cx: number = Math.floor(px - RADIUS); cx <= x1; ++cx) {
-        const dx: number = cx + hash(cx, cy, cz, seed) - px;
+  for (let cz: number = z0; cz <= z1; ++cz) {
+    const hz: number = Math.imul(cz, 1442695041) | 0;
+    for (let cy: number = y0; cy <= y1; ++cy) {
+      const hyz: number = (hz + Math.imul(cy, 668265263)) | 0;
+      for (let cx: number = x0; cx <= x1; ++cx) {
+        const hxyz: number = (hyz + Math.imul(cx, 374761393)) | 0;
+        const dx: number = cx + mixHash(hxyz + seedX) - px;
         const dx2: number = dx * dx;
         if (dx2 >= best) continue;
-        const dy: number = cy + hash(cx, cy, cz, seed + 17) - py;
+        const dy: number = cy + mixHash(hxyz + seedY) - py;
         const dxy2: number = dx2 + dy * dy;
         if (dxy2 >= best) continue;
-        const dz: number = cz + hash(cx, cy, cz, seed + 31) - pz;
+        const dz: number = cz + mixHash(hxyz + seedZ) - pz;
         const squared: number = dxy2 + dz * dz;
         if (squared >= best) continue;
         best = squared;
-        depth = smoothHumanRelief(0, 1, hash(cx, cy, cz, seed + 67));
+        depth = smoothHumanRelief(0, 1, mixHash(hxyz + seedD));
       }
+    }
+  }
   return depth === 0
     ? 0
     : -DEPTH * depth * (1 - smoothHumanRelief(FLOOR, RADIUS, Math.sqrt(best)));
@@ -67,15 +79,17 @@ const CELLS_PER_METRE: number = 1000 * Math.cbrt(0.1099 / (2 * PORE_RADIUS));
 /** Pore radius in lattice cells. */
 const RADIUS: number = (PORE_RADIUS * CELLS_PER_METRE) / 1000;
 
+/** Squared pore radius in lattice cells. */
+const RADIUS_SQ: number = RADIUS * RADIUS;
+
 /** UMA's radius of the flat pore floor, lattice cells. */
 const FLOOR: number = 0.02;
 
 /** Greatest measured pore depth, millimetres. */
 const DEPTH: number = 0.0249;
 
-function hash(x: number, y: number, z: number, seed: number): number {
-  let h: number = (Math.imul(x, 374761393) + Math.imul(y, 668265263) +
-    Math.imul(z, 1442695041) + Math.imul(seed, 69069)) >>> 0;
+function mixHash(seed: number): number {
+  let h: number = seed >>> 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) & 0xffffff) / 16777215;
 }
