@@ -87,7 +87,9 @@ test("the grip and tip are separate endpoints, and invalid or ambiguous lines re
   }
   for (const share of [-1, 2, NaN])
     assert.ok(!prepareAgainst(ctx, { ...target, share }, owner.id, [locator]).success);
-  for (const list of [[], [locator, locator], [{ row }],
+  // Several blows of one occurrence share its row. Another occurrence has a row of its own.
+  assert.ok(prepareAgainst(ctx, target, owner.id, [locator, { ...locator }]).success);
+  for (const list of [[], [locator, { ...locator, row: { ...row } }], [{ row }],
     [{ row, tool: { ...locator.tool!, tip: "guard" } }], [{ row, tool: { ...locator.tool!, from: "absent" } }]])
     assert.ok(!prepareAgainst(ctx, target, owner.id, list).success);
   assert.ok(!prepareAgainst(ctx, target, "a", [locator]).success);

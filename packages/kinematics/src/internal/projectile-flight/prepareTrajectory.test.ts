@@ -32,14 +32,15 @@ const release: Reader.IInteraction = {
   reaction: null, occurrence: null, actionIndex: 0, mass: 1,
 };
 
-function court(inside: boolean = true, slopeX: number = 0) {
+/** @param startX Where the ball's centre starts, which the first search must cover. */
+function court(inside: boolean = true, slopeX: number = 0, startX: number = centre.x) {
   let reads: number = 0;
   const rule: IAutoMovieHeightRule = slopeX === 0 ? { kind: "constant", value: floorY }
     : { kind: "plane", originHeight: floorY, slopeX, slopeZ: 0 };
   const floor: IFloor = {
     within(bound) {
       reads++;
-      if (reads === 1) assert.ok(bound.min.x <= centre.x - radius && bound.max.x >= centre.x + radius);
+      if (reads === 1) assert.ok(bound.min.x <= startX - radius && bound.max.x >= startX + radius);
       assert.ok(bound.max.x - bound.min.x >= 2 * radius);
       return { success: true, value: [{
         id: "court", entryId: "court", partId: null, anchored: true, material: "concrete",
@@ -202,7 +203,8 @@ test("a solid ball rolls down a slope with five sevenths of the pull along it", 
   // The slope falls 3 in 4, so its normal is (0.6, 0.8) and its pull 0.6 g.
   const middle = { x: centre.x + 0.6 * radius, y: floorY - 0.75 * centre.x + 0.8 * radius, z: 0 };
   const point = V.subtract(middle, centre);
-  const result = prepareTrajectory({ ...launch, point }, rolling(0), { ...release, point }, 5, court(true, -0.75).floor);
+  const result = prepareTrajectory({ ...launch, point }, rolling(0), { ...release, point }, 5,
+    court(true, -0.75, middle.x).floor);
   assert.ok(result.success);
   const speed = 5 / 7 * 0.6 * Gravity.STANDARD;
   const end = result.value.read({ filmSecond: 5 });
