@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieWind,
 } from "@automovie/interface";
@@ -64,6 +65,17 @@ export interface IAutoMovieRenderModelInstance {
       vertices: number,
     ) => void,
   ): AutoMovieHumanoidBone[];
+
+  /**
+   * Apply the pose, expression and visemes of one sample together.
+   *
+   * The expression and the visemes move the joints the model binds to them, such
+   * as the jaw, the tongue and the lids, and a gaze moves the eyes. `applyPose`
+   * moves only what the pose names. Contact projection reads the finished face.
+   *
+   * @param sample A performer's sample, as a performance or a clip gives it.
+   */
+  applySample(sample: IAutoMovieMotionSample): void;
 
   /**
    * Rewrite this instance's rest shape in place without rebuilding geometry,

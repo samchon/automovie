@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
-  AutoMovieRenderSceneMotion,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
@@ -51,8 +50,7 @@ export async function drawHumanFilmSkin(
       body.position.copy(moved?.translation ?? ORIGIN);
       const { x, y, z, w } = moved?.rotation ?? UNTURNED;
       body.quaternion.set(x, y, z, w);
-      AutoMovieRenderSceneMotion.applyExpression(instance.model, motion.expression, motion.visemes, motion.voiceEffort);
-      instance.applyPose({ skeleton: prepared.skeleton.id, root: null, joints });
+      instance.applySample({ ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints } });
     },
     dispose: (): void => {
       instance.dispose();

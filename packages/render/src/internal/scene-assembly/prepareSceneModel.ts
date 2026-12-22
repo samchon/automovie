@@ -12,6 +12,7 @@ import type {
   IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -594,6 +595,13 @@ export function prepareSceneModel(
               model.skeleton,
               jointAxes,
               restFrames,
+              {
+                ...(built.expressionJoints && { expressionJoints: built.expressionJoints }),
+                ...(built.visemeJoints && { visemeJoints: built.visemeJoints }),
+                ...(built.lookAt && { lookAt: built.lookAt }),
+                ...(built.facialChannels && { facialChannels: built.facialChannels }),
+                visemeTargets: built.visemeTargets === true,
+              },
             );
       const shapeRig: IPreparedShapeRig | null =
         model.skeleton === null
@@ -660,6 +668,15 @@ export function prepareSceneModel(
               `model "${model.id}" has no skeleton to apply a pose to`,
             );
           return poseWriter.apply(pose, onContact);
+        },
+        applySample(sample: IAutoMovieMotionSample): void {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          if (poseWriter === null)
+            throw new Error(
+              `model "${model.id}" has no skeleton to apply a sample to`,
+            );
+          poseWriter.play(sample);
         },
         applyShape(shape: IAutoMovieRenderShapeUpdate): void {
           if (instanceDisposed)
