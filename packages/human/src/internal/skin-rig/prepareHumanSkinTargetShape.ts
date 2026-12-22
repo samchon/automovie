@@ -664,8 +664,76 @@ export function prepareHumanSkinTargetShape(
       }
     }
 
+    const denseScan: boolean =
+      turnedCount > 1 && maxKey - minKey + 1 <= turnedCount * 4;
+    const indices: number[] = new Array<number>(turnedCount);
+    const positions: number[] = new Array<number>(3 * turnedCount);
+    const normals: number[] = new Array<number>(3 * turnedCount);
+    if (pose === undefined && full) {
+      if (denseScan) {
+        let r: number = 0;
+        for (let v: number = minKey; v <= maxKey; ++v) {
+          if (turned[v] === 0) continue;
+          turned[v] = 0;
+          indices[r] = v;
+          const vOff: number = 3 * v;
+          const x: number = accumulated[vOff]!;
+          const y: number = accumulated[vOff + 1]!;
+          const z: number = accumulated[vOff + 2]!;
+          accumulated[vOff] = 0;
+          accumulated[vOff + 1] = 0;
+          accumulated[vOff + 2] = 0;
+          const length: number = Math.hypot(x, y, z);
+          const rOff: number = 3 * r;
+          positions[rOff] = shift[vOff]!;
+          positions[rOff + 1] = shift[vOff + 1]!;
+          positions[rOff + 2] = shift[vOff + 2]!;
+          if (length > 1e-12) {
+            const inv: number = 1 / length;
+            normals[rOff] = x * inv - meshNormals[vOff]!;
+            normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+            normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+          } else {
+            normals[rOff] = 0;
+            normals[rOff + 1] = 0;
+            normals[rOff + 2] = 0;
+          }
+          ++r;
+        }
+      } else {
+        if (turnedCount > 1) turnedBuffer.subarray(0, turnedCount).sort();
+        for (let r: number = 0; r < turnedCount; ++r) {
+          const v: number = turnedBuffer[r]!;
+          indices[r] = v;
+          const vOff: number = 3 * v;
+          const x: number = accumulated[vOff]!;
+          const y: number = accumulated[vOff + 1]!;
+          const z: number = accumulated[vOff + 2]!;
+          accumulated[vOff] = 0;
+          accumulated[vOff + 1] = 0;
+          accumulated[vOff + 2] = 0;
+          turned[v] = 0;
+          const length: number = Math.hypot(x, y, z);
+          const rOff: number = 3 * r;
+          positions[rOff] = shift[vOff]!;
+          positions[rOff + 1] = shift[vOff + 1]!;
+          positions[rOff + 2] = shift[vOff + 2]!;
+          if (length > 1e-12) {
+            const inv: number = 1 / length;
+            normals[rOff] = x * inv - meshNormals[vOff]!;
+            normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+            normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+          } else {
+            normals[rOff] = 0;
+            normals[rOff + 1] = 0;
+            normals[rOff + 2] = 0;
+          }
+        }
+      }
+      return { indices, positions, normals };
+    }
     if (turnedCount > 1) {
-      if (maxKey - minKey + 1 <= turnedCount * 4) {
+      if (denseScan) {
         let out: number = 0;
         for (let k: number = minKey; k <= maxKey; ++k)
           if (turned[k] === 1) turnedBuffer[out++] = k;
@@ -673,38 +741,7 @@ export function prepareHumanSkinTargetShape(
         turnedBuffer.subarray(0, turnedCount).sort();
       }
     }
-    const indices: number[] = new Array<number>(turnedCount);
-    const positions: number[] = new Array<number>(3 * turnedCount);
-    const normals: number[] = new Array<number>(3 * turnedCount);
-    if (pose === undefined && full) {
-      for (let r: number = 0; r < turnedCount; ++r) {
-        const v: number = turnedBuffer[r]!;
-        indices[r] = v;
-        const vOff: number = 3 * v;
-        const x: number = accumulated[vOff]!;
-        const y: number = accumulated[vOff + 1]!;
-        const z: number = accumulated[vOff + 2]!;
-        accumulated[vOff] = 0;
-        accumulated[vOff + 1] = 0;
-        accumulated[vOff + 2] = 0;
-        turned[v] = 0;
-        const length: number = Math.hypot(x, y, z);
-        const rOff: number = 3 * r;
-        positions[rOff] = shift[vOff]!;
-        positions[rOff + 1] = shift[vOff + 1]!;
-        positions[rOff + 2] = shift[vOff + 2]!;
-        if (length > 1e-12) {
-          const inv: number = 1 / length;
-          normals[rOff] = x * inv - meshNormals[vOff]!;
-          normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
-          normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
-        } else {
-          normals[rOff] = 0;
-          normals[rOff + 1] = 0;
-          normals[rOff + 2] = 0;
-        }
-      }
-    } else if (pose === undefined) {
+    if (pose === undefined) {
       const rGlobal: Int32Array = ring1Global!;
       for (let r: number = 0; r < turnedCount; ++r) {
         const lv: number = turnedBuffer[r]!;
