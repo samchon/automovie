@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareBlockCholesky } from "../block-cholesky/prepareBlockCholesky";
 import { ConstrainedRow } from "./ConstrainedRow";
 import type { IConstrainedOutcome } from "./IConstrainedOutcome";
@@ -11,6 +12,10 @@ const STATIONARY: number = 1e-3;
 const GREATEST_PENALTY: number = 1e6;
 /** Share of the violation that a unit change must remove to count as a slope. */
 const FLAT: number = 0.01;
+/** Share of the merit whose loss in one step ends a round. */
+const SETTLED: number = Math.sqrt(Number.EPSILON);
+/** Share of the merit below which a predicted loss is lost in rounding. */
+const UNMEASURABLE: number = powBinary64(Number.EPSILON, 0.75);
 
 /**
  * Prepare a proximal augmented-Lagrangian descent with Gauss-Newton steps.
@@ -55,6 +60,9 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     return { variable, block, within, offsets, width: variable.length,
       ids: blocks, rows: kinds.length, used: new Int32Array(variable.length) };
   });
+  const costs: Float64Array = new Float64Array(count).fill(1);
+  if (problem.weights) for (const [block, weight] of problem.weights.entries())
+    costs.fill(weight, starts[block]!, starts[block]! + sizes[block]!);
   const gradient: Float64Array = new Float64Array(count);
   const damping: Float64Array = new Float64Array(count);
   const step: Float64Array = new Float64Array(count);
@@ -68,7 +76,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
   }
   function merit(point: Float64Array, forces: readonly Float64Array[], penalty: number): number {
     let sum: number = 0;
-    for (let i: number = 0; i < count; ++i) sum += point[i]! * point[i]!;
+    for (let i: number = 0; i < count; ++i) sum += costs[i]! * point[i]! * point[i]!;
     for (const [g, { kinds, values }] of groups.entries())
       for (let r: number = 0; r < values.length; ++r) {
         const value: number = pressed(kinds[r]!, values[r]!, forces[g]![r]!, penalty);
@@ -89,10 +97,10 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
   /** Fill the merit's gradient and Gauss-Newton matrix. */
   function assemble(point: Float64Array, forces: readonly Float64Array[], penalty: number): void {
     system.values.fill(0);
-    gradient.set(point);
+    for (let i: number = 0; i < count; ++i) gradient[i] = costs[i]! * point[i]!;
     for (const [block, from] of diagonal.entries()) {
       const size: number = sizes[block]!;
-      for (let i: number = 0; i < size; ++i) system.values[from + i * size + i] = 1;
+      for (let i: number = 0; i < size; ++i) system.values[from + i * size + i] = costs[starts[block]!]!;
     }
     for (const [g, { kinds, values, slopes }] of groups.entries()) {
       const { variable, block, within, offsets, width, ids, rows, used } = layouts[g]!;
@@ -191,16 +199,16 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
           gain = (value - next) / predicted;
           if (gain > 1e-3) {
             point = Float64Array.from(trial);
-            const settled: boolean = value - next <= Number.EPSILON ** 0.5 * value;
+            const settled: boolean = value - next <= SETTLED * value;
             value = next;
-            radius /= Math.max(1 / 3, 1 - (2 * gain - 1) ** 3);
+            radius /= Math.max(1 / 3, 1 - powBinary64(2 * gain - 1, 3));
             shrink = 2;
             problem.slope();
             assemble(point, forces, penalty);
             if (settled) break;
             continue;
           }
-          if (predicted <= Number.EPSILON ** 0.75 * value) {
+          if (predicted <= UNMEASURABLE * value) {
             problem.read(point);
             break;
           }
@@ -216,14 +224,14 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
           if (kinds[r] !== ConstrainedRow.preferred && miss <= near)
             forces[g]![r] = penalty * pressed(kinds[r]!, values[r]!, forces[g]![r]!, penalty);
       if (miss <= near) {
-        near = Math.max(FEASIBLE, near * penalty ** -0.9);
+        near = Math.max(FEASIBLE, near * powBinary64(penalty, -0.9));
         continue;
       }
       problem.slope();
       if (stuck()) return end("infeasible");
       if (penalty >= GREATEST_PENALTY) return end("undecided");
       penalty *= 10;
-      near = Math.max(FEASIBLE, penalty ** -0.1);
+      near = Math.max(FEASIBLE, powBinary64(penalty, -0.1));
     }
   };
 }

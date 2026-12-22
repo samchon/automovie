@@ -74,6 +74,15 @@ describe("prepareConstrainedDescent", () => {
     assert.ok(Math.abs(point[0]! - 1) < 1e-3);
   });
 
+  it("moves the block whose change costs less", () => {
+    // Least x² + 3y² on x + y = 4 is (3, 1).
+    const least = prepareConstrainedDescent({ weights: [1, 3], ...problem([1, 1], [{ blocks: [0, 1], rows: [
+      { kind: equal, at: ([x = 0, y = 0]) => [x + y - 4, [1, 1]] }] }]) });
+    const { termination, point } = least(new Float64Array(2), 50);
+    assert.equal(termination, "solved");
+    [3, 1].forEach((value, i) => assert.ok(Math.abs(point[i]! - value) < 0.02, `${point}`));
+  });
+
   it("reaches a place with a curved chain inside its joint bounds", () => {
     const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: [...reach(300, 300),
       { kind: atMost, at: ([, b = 0]) => [-b * 100, [0, -100]] }] }]));

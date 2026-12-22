@@ -44,6 +44,8 @@ interface IJoint {
   readonly ball: boolean;
   readonly active: readonly AutoMovieClinicalAxis[];
   readonly constraint: IAutoMovieJointConstraint | null;
+  /** Greatest swing in degrees, or null when the joint limits only its angles. */
+  readonly swing: number | null;
   readonly order: Order;
   /** Unit direction of a growing clinical angle, by axis. */
   readonly directions: Readonly<Record<AutoMovieClinicalAxis, Vector>>;
@@ -146,7 +148,8 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       scales.push(half(axis) / root);
       ranges.push({ bone, axis, side: "least" }, { bone, axis, side: "most" });
     }
-    if (!ball && active.length && constraint!.swingDeg != null)
+    const swing: number | null = constraint?.swingDeg ?? null;
+    if (!ball && active.length && swing !== null)
       ranges.push({ bone, axis: "swing", side: "most" });
     const direct = (axis: AutoMovieClinicalAxis): Vector => {
       const sign: number = frame?.[axis]?.sign ?? 1;
@@ -154,7 +157,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       return { x: x / sign, y: y / sign, z: z / sign };
     };
     return {
-      bone, index, parent: parentOf(index), rest, from, ball, active, constraint, limit, gate,
+      bone, index, parent: parentOf(index), rest, from, ball, active, constraint, swing, limit, gate,
       order: basis.rotationOrder === "flexion-abduction-twist" ? ["flexion", "abduction", "twist"]
         : basis.twistPlacement === "distal" ? ["abduction", "flexion", "twist"] : ["twist", "abduction", "flexion"],
       directions: { flexion: direct("flexion"), abduction: direct("abduction"), twist: direct("twist") },
@@ -340,7 +343,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
     }
     function range(scale: number, values: Float64Array, at: number): void {
       for (const joint of movable) {
-        const { index, active, constraint, gate } = joint;
+        const { index, active, constraint, swing, gate } = joint;
         let place: number = at + joint.limit;
         if (gate) {
           const { twist } = constraint!.swingTwist!;
@@ -357,8 +360,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
           values[place++] = scale * (constraint![axis]!.min - angle);
           values[place++] = scale * (angle - ceiling(constraint!, axis, flexion));
         }
-        if (constraint!.swingDeg != null)
-          values[place] = scale * (cone(flexion, abduction) - constraint!.swingDeg);
+        if (swing !== null) values[place] = scale * (cone(flexion, abduction) - swing);
       }
     }
     function rangeSlope(scale: number, rows: Float64Array, at: number, stride: number): void {
@@ -403,7 +405,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
             rows[row + from] = -scale * scales[from]! * ceilingRate(constraint!, axis, flexion);
           row += stride;
         }
-        if (constraint!.swingDeg != null) {
+        if (joint.swing !== null) {
           const f: number = flexion * RADIAN / 2, e: number = abduction * RADIAN / 2;
           const inner: number = Math.cos(f) * Math.cos(e);
           const outer: number = Math.sqrt(1 - inner * inner);
