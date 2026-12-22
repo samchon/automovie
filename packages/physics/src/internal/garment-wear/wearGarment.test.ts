@@ -72,3 +72,19 @@ test("a piece that starts inside the body is refused by its own name and place",
   assert.deepEqual(result.errors.map(({ axis }) => axis), ["pieces[buried].placement"]);
   assert.match(result.errors[0]!.reason, /inside the body with 3 of its vertices/u);
 });
+
+test("a wrapped piece asks its wearer for the joints of the part it goes round", () => {
+  const sleeve: IAutoMovieGarmentCut = {
+    ...cut, closures: [], density: 2,
+    placements: { sleeve: { pivot: point, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 }, around: "leftArm" } },
+  };
+  const lower = { x: 0.5, y: 0, z: 0 };
+  const result = wearGarment(sleeve, {
+    wearer: { positions: [], indices: [], joints: { leftUpperArm: { x: 0.2, y: 0, z: 0 }, leftLowerArm: lower } },
+    at: { x: 0, y: 0, z: 0 }, clearance: 1, stretch: 0,
+    fabric: { id: "sheet", density: 2, thickness: 0.001, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 },
+  }, { x: 1, y: 0, z: 0 });
+  assert.ok(!result.success);
+  assert.deepEqual([...new Set(result.errors.map(({ axis }) => axis))], ["pieces[sleeve].placement.around"]);
+  assert.ok(result.errors.some(({ reason }) => reason.endsWith("no joint leftHand")), JSON.stringify(result.errors));
+});

@@ -8,11 +8,11 @@ const planarCross = AutoMovieGeometryPlanarIntersectionOperations.planarCross;
 /**
  * Take the seams of a garment apart.
  *
- * Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/DISCRETE_SHELL.h`,
- * `Add_Garment_3D`: a staged garment has separate pieces and a list of stitches
- * between their vertices.
+ * An open garment has separate pieces and a list of stitches between their vertices.
  *
  * @param density Areal density in kg/m².
+ * @reference Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/DISCRETE_SHELL.h`,
+ *   `Add_Garment_3D`.
  */
 export function openGarmentSeams(
   topology: IAutoMovieGarmentTopology,

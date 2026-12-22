@@ -9,7 +9,7 @@ import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { projectGarmentSeams } from "./projectGarmentSeams";
 import { tieGarmentParticles } from "./tieGarmentParticles";
 
-/** Seconds per step, the `dt` of Codim-IPC's garment project. */
+/** Seconds per step, the `dt` of the source's garment project. */
 const INTERVAL: number = 0.04;
 /** Steps in GarmentCode's ten weightless frames at 60 per second, its `zero_gravity_steps`. */
 const WEIGHTLESS: number = Math.ceil(10 / 60 / INTERVAL);
@@ -17,6 +17,13 @@ const WEIGHTLESS: number = Math.ceil(10 / 60 / INTERVAL);
 const STATIC: number = 3e-4;
 /** Share of the particles that may travel further, its `non_static_percent`. */
 const RESTLESS: number = 0.015;
+/** Steps of the longest settling of a wrapped cloth, the source's two seconds. */
+const LIMIT: number = Math.ceil(2 / INTERVAL);
+/** Steps between two looks at its travel, the 100 ms of its `STRIDE`. */
+const STRIDE: number = Math.ceil(0.1 / INTERVAL);
+/** Share of the particles that must travel less than so many metres between two looks. */
+const SHARE: number = 0.95;
+const QUIET: number = 3e-3;
 
 /**
  * Let a cloth come to rest under its weight, fabric, supports and contacts by
@@ -36,6 +43,11 @@ const RESTLESS: number = 0.015;
  * A step that uses up its Newton steps ends the fitting, as GarmentCode's
  * `simulation.py`, `run_sim`, fails a garment whose frame takes too long.
  *
+ * A `wrapped` cloth ends once the cloth has
+ * lain still for three looks in a row, but not before half a second, and after two
+ * seconds it takes the stillest pose of the later half. Its solver goes on from a
+ * step that did not converge.
+ *
  * With `stitches`, springs draw the copies of each sewn vertex together. The
  * source ties a vertex to a point of an edge, ours to the vertex at the same
  * station of the other cut line. The source leaves its seams on these springs.
@@ -45,6 +57,11 @@ const RESTLESS: number = 0.015;
  * common centre of mass store half their reduced mass times the squared gap.
  *
  * Positions start in `contacts.positions` and end there.
+ *
+ * @reference Humanoit 0.2, `scripts/cloth-bake/garment.py`, `settle_still`: when a
+ *   wrapped cloth is still, its method alone.
+ * @reference libuipc 60ff5bae (Apache-2.0), `src/backends/cuda/engine/advance_ipc.cu`,
+ *   `check_newton_iter`: a step that did not converge.
  */
 export function minimizeGarment(props: {
   potential: Fabric.IPotential;
@@ -60,6 +77,8 @@ export function minimizeGarment(props: {
   steps: number;
   /** Planes of a garment just sewn, or none for a cloth at its place. */
   levels?: readonly IGarmentLevel[];
+  /** The cloth starts wrapped around its wearer, so it only has to settle. */
+  wrapped?: boolean;
   /** Pairs of particles that open seams draw together, none of them held. */
   stitches?: readonly (readonly [number, number])[];
   /** Pairs that stay two particles, held together by springs against their contact. */
@@ -105,6 +124,7 @@ export function minimizeGarment(props: {
   const end = (step: number, settled: boolean, closed: boolean): ReturnType<typeof minimizeGarment> =>
     ({ steps: step, ...progress(), acceleration: peak, linear: linear(), settled, closed });
 
+  if (props.wrapped) return settle();
   for (let step: number = 0; step < steps; ++step) {
     const weightless: boolean = levels !== undefined && step < WEIGHTLESS;
     begin.set(x);
@@ -141,6 +161,34 @@ export function minimizeGarment(props: {
   }
   return end(steps, false, false);
 
+  /** Let the cloth settle for a bounded time, and leave it in its stillest pose. */
+  function settle(): ReturnType<typeof minimizeGarment> {
+    const sampled: Float64Array = x.slice();
+    let stillest: { travel: number; pose: Float64Array } | undefined;
+    let quiet: number = 0;
+    for (let step: number = 1; step <= LIMIT; ++step) {
+      free.set(x);
+      for (let i: number = 0; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
+      // A step that uses up its Newton steps leaves a clear pose, and the next goes on from it.
+      descend({ terms, relaxing: true });
+      if (step % STRIDE) continue;
+      const travels: number[] = [];
+      for (let i: number = 0; i < masses.length; ++i)
+        if (!held.has(i)) travels.push(Math.hypot(
+          x[3 * i]! - sampled[3 * i]!, x[3 * i + 1]! - sampled[3 * i + 1]!, x[3 * i + 2]! - sampled[3 * i + 2]!));
+      const travel: number = travels.sort((a, b) => a - b)[Math.floor(SHARE * (travels.length - 1))]!;
+      sampled.set(x);
+      quiet = travel < QUIET ? quiet + 1 : 0;
+      if (step >= LIMIT / 4 && quiet >= 3) {
+        if (!props.refine?.(x)) return end(step, true, true);
+        quiet = 0;
+        stillest = undefined;
+      } else if (step >= LIMIT / 2 && travel < (stillest?.travel ?? Infinity)) stillest = { travel, pose: x.slice() };
+    }
+    if (stillest) x.set(stillest.pose);
+    refresh();
+    return end(LIMIT, true, true);
+  }
   /** Join the copies at once, unless a contact lies in their way. */
   function meet(): boolean {
     const target: Float64Array = props.close!(x);

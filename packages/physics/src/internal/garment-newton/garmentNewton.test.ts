@@ -93,7 +93,7 @@ function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeo
 }
 
 /** Let the strip fall from level onto an optional ledge and return its load on the hand. */
-function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
+function hang(ledge: boolean, wrapped: boolean = false): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
   const { topology, potential } = sheet();
   const { flat, indices, masses } = topology;
   const held: ReadonlySet<number> = new Set(Array.from({ length: HELD }, (_, i) => i));
@@ -107,7 +107,7 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
   contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
   const result = minimizeGarment({
     potential, contacts, masses, held, weight: GRAVITY, activation: 1e-3, offset: 0.002,
-    acceleration: 0.01, steps: 900,
+    acceleration: 0.01, steps: 900, wrapped,
   });
   const gradient: Float64Array = new Float64Array(3 * flat.length);
   assert.ok(potential.evaluate(contacts.positions.slice(0, 3 * flat.length), gradient).success);
@@ -117,6 +117,16 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
 }
 
 describe("garmentNewton", () => {
+  it("lets a wrapped cloth settle no longer than two seconds, where it lies nearly at rest", () => {
+    const [still, settled] = [hang(true), hang(true, true)];
+    assert.ok(settled.result.settled && settled.result.closed);
+    // From half a second to two seconds in steps of 40 ms.
+    assert.ok(settled.result.steps >= 13 && settled.result.steps <= 50, `${settled.result.steps}`);
+    const [a, b] = [still, settled].map(({ contacts }) => contacts.positions);
+    const apart: number = a!.reduce((most, v, i) => Math.max(most, Math.abs(v - b![i]!)), 0);
+    assert.ok(apart < 0.003, `${apart}`);
+  });
+
   it("assembles force and restores trial positions only for the cloth", () => {
     const { topology: { flat, indices, masses }, potential } = sheet();
     const held = new Set<number>();

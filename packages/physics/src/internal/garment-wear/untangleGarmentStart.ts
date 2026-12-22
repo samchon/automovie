@@ -1,0 +1,206 @@
+import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import { differentiateGarmentPair } from "../garment-barrier/differentiateGarmentPair";
+import { garmentPairBasis } from "../garment-barrier/garmentPairBasis";
+import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { readGarmentPair } from "../garment-barrier/readGarmentPair";
+import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
+import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
+
+/** Metres that a crossing edge and face move apart in one round, twice the source's contact thickness of 6 mm. */
+const TRAVEL: number = 0.012;
+/** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
+const BORDER: number = 1e-2;
+/** Most rounds over the cloth. */
+const ROUNDS: number = 200;
+
+interface IEdge {
+  readonly ends: readonly [number, number];
+  /** The third corner of each face on the edge. */
+  readonly wings: number[];
+}
+
+/**
+ * Take a cloth out of itself before it is solved.
+ *
+ * This is the intersection contour minimization of Volino and Magnenat-Thalmann
+ * 2006: where an edge passes through a face, both move so that the
+ * line in which the two sheets cross becomes shorter. Features
+ * that come too close also move apart in each round. Each vertex moves by the mean of
+ * what its contacts ask for.
+ *
+ * @param points `XYZ` triples per particle, moved in place.
+ * @param faces Particle triples.
+ * @param rest Flat length of an edge by its two particles.
+ * @param thickness Metres that the cloth keeps from itself.
+ * @param obstacles The body and the garments below, which the cloth already lies outside of.
+ * @param clear Move the particles that a round moved back out of the body.
+ * @reference Newton (Apache-2.0), `newton/_src/solvers/style3d/collision/kernels.py`,
+ *   `solve_untangling_kernel`. The source adds it as a force to its solver, which
+ *   starts from any pose. Ours needs a clear start, so it moves the cloth alone.
+ * @reference Newton (Apache-2.0), `newton/_src/solvers/style3d/collision/collision.py`,
+ *   `accumulate_contact_force`: what comes too close.
+ */
+export function untangleGarmentStart(props: {
+  points: Float64Array;
+  faces: readonly number[];
+  rest: (a: number, b: number) => number;
+  thickness: number;
+  obstacles: readonly IGarmentObstacle[];
+  clear: (moved: ReadonlySet<number>) => void;
+}): void {
+  const { points, faces, rest, thickness, obstacles, clear } = props;
+  const count: number = points.length / 3;
+  const triangles: (readonly number[])[] = [];
+  /** The edges of each face, by their place in `edges`. */
+  const sides: string[][] = [];
+  const edges: Map<string, IEdge> = new Map();
+  for (let f: number = 0; f < faces.length; f += 3) {
+    const face: readonly number[] = faces.slice(f, f + 3);
+    triangles.push(face);
+    const own: string[] = [];
+    sides.push(own);
+    for (const [k, a] of face.entries()) {
+      const b: number = face[(k + 1) % 3]!;
+      const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+      if (!edges.has(key)) edges.set(key, { ends: [a, b], wings: [] });
+      edges.get(key)!.wings.push(face[(k + 2) % 3]!);
+      own.push(key);
+    }
+  }
+  const contacts = prepareGarmentContacts({
+    count, held: new Set(), indices: faces, rest, obstacles, thickness, activation: GARMENT_ACTIVATION,
+  });
+  const refit = prepareIndexedClothSweptTree(triangles, 0)();
+  const moment = { position: points, predicted: points, inverseMass: new Float64Array(0) };
+  const moves: Float64Array = new Float64Array(points.length);
+  const shares: Float64Array = new Float64Array(count);
+  /** Where the last round read the particles. A pair of which none has moved since crosses as it did. */
+  const seen: Float64Array = new Float64Array(points.length).fill(NaN);
+  const move = (i: number, weight: number, way: ArrayLike<number>): void => {
+    for (let k: number = 0; k < 3; ++k) moves[3 * i + k]! += weight * way[k]!;
+    ++shares[i]!;
+  };
+
+  for (let round: number = 0; round < ROUNDS; ++round) {
+    moves.fill(0);
+    shares.fill(0);
+    const close: boolean = separate();
+    const crossed: boolean = shorten();
+    if (!close && !crossed) return;
+    const moved: Set<number> = new Set();
+    for (const [i, share] of shares.entries()) {
+      if (!share) continue;
+      moved.add(i);
+      for (let k: number = 0; k < 3; ++k) points[3 * i + k]! += moves[3 * i + k]! / share;
+    }
+    clear(moved);
+  }
+
+  /** Move an edge and a face that cross toward the end of their crossing. */
+  function shorten(): boolean {
+    let found: boolean = false;
+    const near = refit(moment);
+    const fresh: boolean[] = Array.from({ length: count }, (_, i) =>
+      [0, 1, 2].some((k) => points[3 * i + k] !== seen[3 * i + k]));
+    seen.set(points);
+    for (const edge of edges.values())
+      if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
+        near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
+    // What stood still meets only the faces that moved.
+    for (const face of triangles)
+      if (face.some((i) => fresh[i])) {
+        const met: Set<string> = new Set();
+        near(face, 0, (slot): void => {
+          for (const key of sides[slot]!) met.add(key);
+        });
+        for (const key of met) {
+          const edge: IEdge = edges.get(key)!;
+          if (!fresh[edge.ends[0]] && !fresh[edge.ends[1]]) part(edge, face);
+        }
+      }
+    return found;
+
+    function part({ ends: [a, b], wings }: IEdge, face: readonly number[]): void {
+      if (face.includes(a) || face.includes(b)) return;
+      const [p, q] = [read(a), read(b)];
+      const [x, y, z] = face.map(read) as [number[], number[], number[]];
+      const normal: number[] | null = unit(cross(minus(y, x), minus(z, x)));
+      if (!normal) return;
+      const [d, e] = [dot(normal, minus(p, x)), dot(normal, minus(q, x))];
+      if (d * e >= 0) return;
+      const t: number = d / (d - e);
+      const hit: number[] = p.map((v, k) => v + t * (q[k]! - v));
+      const weights: number[] = spread(x, y, z, hit);
+      if (weights.some((w) => w < BORDER)) return;
+      const along: number[] = unit(minus(p, q))!;
+      const slope: number = dot(along, normal);
+      const way: number[] = [0, 0, 0];
+      for (const wing of wings) {
+        const off: number[] = minus(read(wing), hit);
+        const own: number[] | null = unit(cross(minus(q, p), minus(read(wing), p)));
+        let line: number[] | null = own && unit(cross(normal, own));
+        if (!line) continue;
+        // The crossing runs from the edge into the face that hangs on it.
+        if (dot(cross(along, line), cross(along, off)) < 0) line = line.map((v) => -v);
+        const turn: number = 2 * dot(along, line) / slope;
+        for (let k: number = 0; k < 3; ++k) way[k]! += line[k]! - turn * normal[k]!;
+      }
+      const out: number[] | null = unit(way);
+      if (!out) return;
+      found = true;
+      const all: number[] = [1 - t, t, ...weights.map((w) => -w)];
+      const square: number = all.reduce((sum, w) => sum + w * w, 0);
+      for (const [k, i] of [a, b, ...face].entries()) move(i, all[k]! * TRAVEL / square, out);
+    }
+  }
+  /** Move the features of a pair apart that come closer than the cloth is thick. */
+  function separate(): boolean {
+    contacts.positions.set(points);
+    const y: Float64Array = new Float64Array(9);
+    const gradient: Float64Array = new Float64Array(9);
+    let found: boolean = false;
+    for (const { vertices, edges, type, offset } of contacts.collect()) {
+      readGarmentPair(edges, vertices, contacts.positions, y);
+      const squared: number = differentiateGarmentPair(edges, type, y, gradient, null);
+      const gap: number = Math.sqrt(squared);
+      if (!gap) continue;
+      // Half of the reach is left over, so that the solver starts with a weak contact.
+      if (gap < offset + GARMENT_ACTIVATION / 2) found = true;
+      const basis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
+      // The surfaces below stand still.
+      const ways: number[][] = vertices.map((i, corner) => [0, 1, 2].map((k) => i >= count ? 0
+        : basis.reduce((sum, row, r) => sum + row[corner]! * gradient[3 * r + k]!, 0) / (2 * gap)));
+      const square: number = ways.reduce((sum, way) => sum + dot(way, way), 0);
+      if (!square) continue;
+      for (const [corner, i] of vertices.entries())
+        if (dot(ways[corner]!, ways[corner]!)) move(i, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
+    }
+    return found;
+  }
+  function read(i: number): number[] {
+    return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];
+  }
+}
+
+/** Shares of a triangle's corners at a point of its plane. */
+function spread(a: readonly number[], b: readonly number[], c: readonly number[], p: readonly number[]): number[] {
+  const [u, v, w] = [minus(b, a), minus(c, a), minus(p, a)];
+  const [uu, uv, vv, wu, wv] = [dot(u, u), dot(u, v), dot(v, v), dot(w, u), dot(w, v)];
+  const area: number = uu * vv - uv * uv;
+  const [second, third] = [(vv * wu - uv * wv) / area, (uu * wv - uv * wu) / area];
+  return [1 - second - third, second, third];
+}
+function minus(a: readonly number[], b: readonly number[]): number[] {
+  return a.map((v, k) => v - b[k]!);
+}
+function dot(a: readonly number[], b: readonly number[]): number {
+  return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+}
+function cross(a: readonly number[], b: readonly number[]): number[] {
+  return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+}
+/** The direction of a vector, or null for one too short to have any. */
+function unit(a: readonly number[]): number[] | null {
+  const length: number = Math.hypot(a[0]!, a[1]!, a[2]!);
+  return length < 1e-12 ? null : a.map((v) => v / length);
+}

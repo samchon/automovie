@@ -1,0 +1,46 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+
+import type { GarmentPoint } from "./IGarmentTube";
+
+/** The nearest place of a surface to a point. */
+export interface IGarmentNearest {
+  /** Metres to it, negative from inside. */
+  readonly gap: number;
+  readonly at: GarmentPoint;
+  /** Unit normal of the surface there. */
+  readonly normal: GarmentPoint;
+  /** Unit way that leads out from the surface through the point. */
+  readonly out: GarmentPoint;
+}
+
+/**
+ * Prepare one surface for repeated queries of its nearest place.
+ *
+ * The normal at the nearest place tells a point's side. A fold of a cloth, or skin
+ * that overlaps itself as in the groin, can turn that normal inward, so a point
+ * counts as inside only where the surface goes round it as well.
+ *
+ * @param open Whether the surface has edges, as a cloth does and the body does not.
+ */
+export function prepareGarmentDistance(
+  { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
+  open: boolean,
+): (point: GarmentPoint) => IGarmentNearest {
+  const mesh = {
+    positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
+  };
+  const { createMeshWindingQuery, createSignedMeshQuery } = AutoMovieGeometryMeshInspectionOperations;
+  const nearest = createSignedMeshQuery(mesh, { boundary: open ? "open" : "closed" });
+  const winding = createMeshWindingQuery(mesh);
+  return (point) => {
+    const { point: at, normal, distance, signedDistance } = nearest(point);
+    const inside: boolean = signedDistance < 0 && winding(point).inside;
+    const gap: number = inside ? -distance : distance;
+    return {
+      gap,
+      at: at as unknown as GarmentPoint,
+      normal: normal as unknown as GarmentPoint,
+      out: (distance > 1e-6 ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
+    };
+  };
+}
