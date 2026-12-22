@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { materialGrip } from "../../../internal/play/materialGrip";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { linkedWalk } from "../../../internal/social-act/linkedWalk";
@@ -22,6 +23,7 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanTextile as Textile } from "../../everyday/tasks/AutoMovieMotionHumanTextile";
 import { AutoMovieMotionHumanExchange as Exchange } from "../handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanHandling as Handling } from "../handling/AutoMovieMotionHumanHandling";
 
@@ -255,21 +257,26 @@ export namespace AutoMovieMotionHumanCollaboration {
 
   /** One person pulling a rope. */
   export interface IPuller extends Actor {
-    /** The rope site and place along it, in shares, under each hand. */
-    grips: Sides<{ site: string; along?: number }>;
-    /** Where the soles dig in after each heave, in heave order. */
-    steps: readonly Sides<IAutoMovieMotionFrameTarget>[];
+    /** The rope particle each hand closes on, and where it lies then. */
+    grasp: Sides<Textile.IPinch>;
+    /** Where the hands hold the rope taut before the first heave. */
+    taut: Sides<IAutoMovieMotionFrameTarget>;
+    /** What each heave does to this puller, in heave order. */
+    heaves: readonly {
+      /** Where the heave brings the hands. */
+      hands: Sides<IAutoMovieMotionFrameTarget>;
+      /** Where the soles dig in after it. */
+      soles: Sides<IAutoMovieMotionFrameTarget>;
+    }[];
     /** The leading foot of each step back. */
     lead: AutoMovieHumanSide;
   }
 
-  /** One heave on a rope and where it brings it. */
+  /** The clock of one heave, shared by everyone on the rope. */
   export interface IHeave {
     /** Seconds of the pull before the feet dig in again, and of the two steps. */
     pullSeconds: number;
     stepSeconds: number;
-    /** The rope at its end; the last one is the outcome. */
-    pose: IAutoMovieMotionHumanCustody.IKey["pose"];
   }
 
   /** The body of someone who pulls backward. */
@@ -292,12 +299,12 @@ export namespace AutoMovieMotionHumanCollaboration {
   export interface ITugOfWar extends IAutoMovieMotionHumanTemplateParams {
     mode: "tugOfWar";
     pullers: readonly [IPuller, IPuller, ...IPuller[]];
+    /** The soft cord. */
     rope: string;
-    frame: IAutoMovieMotionFrameTarget;
-    /** The rope as it is taken up. */
-    rest: IAutoMovieMotionHumanCustody.IKey["pose"];
+    /** Each heave; every puller states its own part of all of them. */
     heaves: readonly [IHeave, ...IHeave[]];
     stance: IPullingStance;
+    /** Seconds to the rope, to draw it taut and to let go of it. */
     seconds: Record<"approach" | "taut" | "relax", number>;
   }
 
@@ -356,38 +363,31 @@ export namespace AutoMovieMotionHumanCollaboration {
   }
 
   function tugOfWar(props: ITugOfWar): readonly IAutoMovieMotionHumanPlay[] {
-    const { heaves, pullers, seconds } = props;
+    const { pullers, rope, seconds } = props;
     const participants = pullers.map(({ performer, action }, i) => ({
       performer, action, role: `puller${i + 1}`,
     }));
-    const names = heaves.map((_, i) => ({
+    const names = props.heaves.map((_, i) => ({
       pull: `pull${i + 1}`, step: `step${i + 1}`,
-      next: i + 1 === heaves.length ? "won" : `pull${i + 2}`,
+      next: i + 1 === props.heaves.length ? "won" : `pull${i + 2}`,
     }));
     const phases: Phase[] = [
       { name: "approach", length: seconds.approach, fixed: true, event: false },
       { name: "taken", length: seconds.taut, fixed: true },
-      ...heaves.flatMap((heave, i): Phase[] => [
+      ...props.heaves.flatMap((heave, i): Phase[] => [
         { name: names[i]!.pull, length: heave.pullSeconds, fixed: true },
         { name: names[i]!.step, length: heave.stepSeconds, fixed: true },
       ]),
       { name: "won", length: seconds.relax, fixed: true },
     ];
-    const holders = pullers.flatMap(({ performer, grips }) => SIDES.map((side) => ({
-      subject: performer, side, ...grips[side], start: "taken", end: "won",
-    })));
-    const path = [
-      { time: "taken", pose: props.rest }, { time: "pull1", pose: props.rest },
-      ...heaves.map(({ pose }, i) => ({ time: names[i]!.next, pose })),
-    ];
-    return pullers.map(({ steps, lead }, i) => supportedPlay({
+    return pullers.map(({ grasp, heaves, lead, taut }, i) => supportedPlay({
       name: "tugOfWar", phases, decisive: "pull1",
       cast: { role: participants[i]!.role, participants },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
       base: AutoMovieMotionHumanBase.footwork({
         start: "start", end: "end",
-        steps: steps.flatMap((soles, n) => {
-          const { pull, step, next } = names[n]!;
+        steps: names.flatMap(({ pull, step, next }, n) => {
+          const { soles } = heaves[n]!;
           return [
             { side: lead, leave: pull, time: step, target: soles[lead] },
             { side: other(lead), leave: step, time: next, target: soles[other(lead)] },
@@ -397,12 +397,16 @@ export namespace AutoMovieMotionHumanCollaboration {
       work: [
         ...pulling(props.stance, "taken", "won", "end"),
         { type: "add", props: {
-          angles: { spine: [-props.stance.heaveDegrees, 0, 0] }, repeat: { count: heaves.length },
+          angles: { spine: [-props.stance.heaveDegrees, 0, 0] }, repeat: { count: names.length },
           start: "pull1", end: "won",
         } },
-        Custody.share({
-          prop: props.rope, holders, approach: "together", path, frame: props.frame,
-        }),
+        ...SIDES.map((side) => materialGrip({
+          side, prop: rope, particle: grasp[side].particle, release: "won", back: "end",
+          stages: [
+            { time: "taken", to: grasp[side].at }, { time: "pull1", to: taut[side] },
+            ...names.map(({ next }, n) => ({ time: next, to: heaves[n]!.hands[side] })),
+          ],
+        })),
       ],
     }));
   }

@@ -57,6 +57,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("cry", {
     approach: 0.3,
     recover: 0.4,
+    hands: { action: "coverCheek", side: "right" },
     pulses: [{ duration: 0.4, peak: 0.16, angles: heave }],
   }));
   solo(act("painClutch", {

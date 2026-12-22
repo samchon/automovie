@@ -67,13 +67,13 @@ export function talkFeatures(): readonly IMotionFeatureCase[] {
       actingShows("eyeDroopLeft", "talk", 0.4),
     ]),
     actingCase("talk-ponder-chin", Talk.ponderingThink({
-      duration: 2.5, ease: 0.4, side: "left", lift: 8, hand: { side: "right", region: "chin" },
+      ...PONDER, side: "left", hand: { side: "right", region: "chin" },
     }), [
       actingShows("eyeLookUpLeft", "think", 0.5),
       actingShows("browOuterUpLeft", "rest", 0.4),
     ]),
     actingCase("talk-ponder-temple", Talk.ponderingThink({
-      duration: 2.5, ease: 0.4, side: "right", lift: 8, hand: { side: "right", region: "templeRight" },
+      ...PONDER, side: "right", hand: { side: "right", region: "templeRight" },
     }), [
       actingShows("eyeLookOutRight", "think", 0.5),
     ]),
@@ -90,12 +90,17 @@ export function talkFeatures(): readonly IMotionFeatureCase[] {
       actingShows("eyeDroopLeft", "talk", 0.4),
     ]),
     answeringCase("talk-answer-ponder", "end", Talk.ponderingThink({
-      duration: 2.5, ease: 0.4, side: "left", lift: 8,
+      ...PONDER, side: "left",
     }), [
       actingShows("eyeLookUpLeft", "think", 0.5),
     ]),
   ];
 }
+
+/** Authored pace, chin lift and face of a thought. */
+const PONDER = {
+  duration: 2.5, seekSeconds: 0.4, ahaSeconds: 0.4, restSeconds: 0.4, lift: 8, face: Talk.PONDER_FACE,
+} as const;
 
 /**
  * The partner says a line, and the performer's act starts on a bound of it, so

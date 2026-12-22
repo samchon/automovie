@@ -123,7 +123,7 @@ export function social(cases: HumanCases): void {
   }), () => []);
   stage(cases, act("perchAndPropOnSurface", {
     style: "edgePerch", seat: siteOf("ledge", "perchEdge"), handPose: "armsCrossed",
-    sitSeconds: 0.8, holdSeconds: 2, dismountSeconds: 1,
+    lowerSeconds: 0.5, settleSeconds: 0.3, holdSeconds: 2, dismountSeconds: 1,
   }), () => [{
     ...stock("ledge", "createWall", pose(0, 0, -0.3), PROFILE_SPECIMENS.lowWall), fixed: true,
   }]);

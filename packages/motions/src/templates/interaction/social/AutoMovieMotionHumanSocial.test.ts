@@ -79,7 +79,10 @@ test("a hug reaches both back sites while a clasp leaves one arm free", () => {
     assert.ok(clock.type === "agreed");
     const phases = clock.roles.first?.props.phases;
     assert.deepEqual(phases?.map(({ name, length }) => [name, length]), [
-      ["approach", 0.5], ["clasp", 0.75], ["shakeEnd", 0.25], ["release", 0.3],
+      ["approach", 0.5],
+      ["clasp", { type: "split", of: 1, lead: 0.75, exact: true, take: "lead" }],
+      ["shakeEnd", { type: "split", of: 1, lead: 0.75, exact: true, take: "rest" }],
+      ["release", 0.3],
     ]);
   }
   assert.equal(hugs[0].binding?.groups?.contact?.length, 2);

@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
-  IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { materialGrip } from "../../../internal/play/materialGrip";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
 export namespace AutoMovieMotionHumanTextile {
@@ -151,21 +150,12 @@ export namespace AutoMovieMotionHumanTextile {
     );
     function grip(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       const { at, particle } = p.grasp[side];
-      function point(start: string, target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanReach.IStage<string> {
-        return {
-          type: "goal", start,
-          goal: { effector: { type: "hand", side, surface: "grip" }, target, align: "frame" },
-        };
-      }
-      return AutoMovieMotionHumanGrip.on<string>({
-        side, time: "grasped", release: "released", back: "end",
-        target: {
-          type: "material", entity: p.prop, particle,
-          ...(anchored === undefined ? {} : { anchored }),
-        },
+      return materialGrip({
+        side, prop: p.prop, particle, release: "released", back: "end",
+        ...(anchored === undefined ? {} : { anchored }),
         stages: [
-          point("grasped", at),
-          ...keys.map((key) => point(key.name, key.to[side])),
+          { time: "grasped", to: at },
+          ...keys.map((key) => ({ time: key.name, to: key.to[side] })),
         ],
       });
     }

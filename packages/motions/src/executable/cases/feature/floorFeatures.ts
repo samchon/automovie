@@ -1,22 +1,13 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-
+import type { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { captureBody } from "../captureBody";
-import { requireValue } from "../requireValue";
+import { stageBedside } from "../internal/stageBedside";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -398,30 +389,8 @@ function lying(chain: AutoMovieMotionHumanChainCore, transfer: Transfer | undefi
 function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
   function prepare() {
     const { model, seed, sit, lower, rise } = need(input, "Bed transfer needs measured bed, seat timing and both transfer times.");
-    const subject = AutoMovieArchetypeBed.create({ ...model, kind: "single" }, seed);
-    const bed = AutoMovieMotionHumanObject.prop({
-      id: "bed", location: model.location, subject,
-      frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-      fixed: true,
-    });
-    const compiler = new AutoMovieCompiler();
-    try {
-      const reader = requireValue(compiler.model.prepare(subject, { tables: ["site"], sites: ["rightSide"] }));
-      const edge = requireValue(reader.read({
-        type: "site", id: "rightSide", state: {},
-        placement: AutoMovieGeometryTransform.of(bed.frame.position, bed.frame.rotation),
-      })).frame;
-      const body = captureBody(BODY, model.location);
-      const ankle = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "ankleHeight" }));
-      const outward = AutoMovieGeometryQuaternion.rotateVector(edge.rotation, { x: 0, y: 0, z: 1 });
-      const entry = AutoMovieGeometryTransform.compose(edge, AutoMovieGeometryTransform.of(
-        { x: 0, y: 0, z: ankle }, AutoMovieGeometryQuaternion.identity(),
-      )).translation;
-      const performer = { ...PERFORMER, at: { ...entry, y: 0 }, yaw: AutoMovieGeometryVector3.heading(outward) };
-      return { performer, bed, sit, lower, rise };
-    } finally {
-      compiler.close();
-    }
+    const staged = stageBedside({ model, performer: PERFORMER, ...(seed === undefined ? {} : { seed }) });
+    return { ...staged, sit, lower, rise };
   }
   let prepared: ReturnType<typeof prepare> | undefined;
   function resolve() {

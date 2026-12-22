@@ -1,20 +1,26 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { faceShown } from "../../../internal/social-act/faceShown";
 import { handGoal } from "../../../internal/social-act/handGoal";
+import { place } from "../../../internal/social-act/place";
+import { sided } from "../../../internal/social-act/sided";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { strokeStages } from "../../../internal/play/strokeStages";
+import { supportedPlay } from "../../../internal/play/supportedPlay";
+import { visits } from "../../../internal/play/visits";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
-type Operand = IAutoMovieMotionHumanOperand<string>;
-type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
+type Operand = contactPlay.Operand;
+
+const { other } = AutoMovieMotionHumanSide;
 
 /** Examinations, care and collapse, each showing only what is stated. */
 export namespace AutoMovieMotionHumanMedical {
@@ -25,58 +31,53 @@ export namespace AutoMovieMotionHumanMedical {
     withdraw: number;
   }
 
-  /** Where each pulse or temperature check touches and with which surface. */
+  /** Where each check by hand touches and with which surface. */
   export const VITAL_SITES = {
     radialPulse: { region: "wristLeft", surface: "middlePad" },
     carotidPulse: { region: "neckLeft", surface: "middlePad" },
     foreheadHand: { region: "forehead", surface: "handBack" },
-    thermometer: { region: "forehead", surface: "indexPad" },
   } as const satisfies Record<
     string, { region: string; surface: IAutoMovieMotionHumanHand.Surface }
   >;
 
-  /** Feel a pulse or a brow, or hold a thermometer to it. */
-  export function checkVitals(props: ITiming & {
-    mode: keyof typeof VITAL_SITES;
+  /** What the check is made with. */
+  export type VitalCheck =
+    /** The bare hand. */
+    | { mode: keyof typeof VITAL_SITES }
+    /** A held thermometer, its sensing site laid on the patient's region. */
+    | { mode: "thermometer"; thermometer: { prop: string; site: string }; region: string };
+
+  /** Feel a pulse or a brow, or hold a thermometer to the skin. */
+  export function checkVitals(props: ITiming & VitalCheck & {
     patient: string;
     hand: AutoMovieHumanSide;
     holdSeconds: number;
     /** Watch the other wrist while counting. */
     checkWatch: boolean;
-    /** The thermometer and its sensing site, for `thermometer`. */
-    thermometer?: { prop: string; site: string };
   }): IAutoMovieMotionHumanPlay {
-    const { mode, patient, hand, thermometer } = props;
-    const site = VITAL_SITES[mode];
-    const target: IAutoMovieMotionFrameTarget = {
-      type: "site", entity: patient, site: site.region,
-    };
+    const { patient, hand } = props;
+    const window = { start: "contact", end: "relax" };
     const parts: Operand[] = [];
-    if (mode === "thermometer" && thermometer !== undefined)
+    let target: IAutoMovieMotionFrameTarget;
+    if (props.mode === "thermometer") {
+      const { prop, site } = props.thermometer;
+      target = place(props.region, patient);
       parts.push(
-        { type: "custodyCarry", props: {
-          prop: thermometer.prop, sides: [hand], start: "start", end: "end",
-        } },
-        { type: "reachArm", props: {
-          side: hand, back: "end", stages: [{
-            type: "goal", start: "contact", end: "relax",
-            goal: {
-              effector: { type: "held", prop: thermometer.prop, site: thermometer.site },
-              target, align: "contact",
-            },
-          }],
-        } },
+        carried(prop, hand),
+        arm(hand, [{ type: "goal", ...window, goal: {
+          effector: { type: "held", prop, site }, target, align: "contact",
+        } }]),
       );
-    else
+    } else {
+      const { region, surface } = VITAL_SITES[props.mode];
+      target = place(region, patient);
       parts.push(handGoal({
-        side: hand, surface: site.surface, align: "contact", touch: true, target,
-        start: "contact", end: "relax",
+        side: hand, surface, align: "contact", touch: true, target, ...window,
       }));
+    }
     parts.push({ type: "lookAt", props: {
-      target: props.checkWatch
-        ? { type: "site", site: hand === "left" ? "wristRight" : "wristLeft" }
-        : target,
-      recruit: "head", start: "contact", end: "relax",
+      target: props.checkWatch ? place(sided("wrist", other(hand))) : target,
+      recruit: "head", ...window,
     } });
     return contactPlay("checkVitals", {
       approach: props.approach, hold: props.holdSeconds, withdraw: props.withdraw,
@@ -98,54 +99,47 @@ export namespace AutoMovieMotionHumanMedical {
     /** The chest piece's face site. */
     chestPiece: string;
     patient: string;
-    sites: readonly (keyof typeof AUSCULTATION_SITES)[];
+    sites: readonly [keyof typeof AUSCULTATION_SITES, ...(keyof typeof AUSCULTATION_SITES)[]];
     hand: AutoMovieHumanSide;
     dwellPerSiteSeconds: number;
-    /** Lift the earpieces to the ears before and lower them after. */
-    donAndDoff?: { left: string; right: string; seconds: number };
+    /** Seconds from one place to the next. */
+    travelSeconds: number;
+    /** Bring both hands to the ears before the first site and after the last; stays off them when absent. */
+    donAndDoff?: { donSeconds: number; doffSeconds: number };
   }): IAutoMovieMotionHumanPlay {
     const { stethoscope, patient, hand, sites, donAndDoff } = props;
-    const effector = { type: "held" as const, prop: stethoscope, site: props.chestPiece };
-    const phases: Phase[] = [
-      { name: "approach", length: props.approach, fixed: true, event: false },
-    ];
-    const parts: Operand[] = [{ type: "custodyCarry", props: {
-      prop: stethoscope, sides: [hand], start: "start", end: "end",
-    } }];
-    if (donAndDoff !== undefined)
-      phases.push({ name: "donned", length: donAndDoff.seconds, fixed: true });
-    sites.forEach((_, i) => {
-      phases.push({ name: `site${i}`, length: props.dwellPerSiteSeconds, fixed: true });
-    });
-    if (donAndDoff !== undefined)
-      phases.push({ name: "doffing", length: donAndDoff.seconds, fixed: true });
-    phases.push({ name: "relax", length: props.withdraw, fixed: true });
-    const after = donAndDoff === undefined ? "relax" : "doffing";
-    parts.push({ type: "reachArm", props: {
-      side: hand, back: "end", stages: sites.map((site, i) => ({
-        type: "goal" as const, start: `site${i}`,
-        end: sites[i + 1] === undefined ? after : `site${i + 1}`,
-        goal: {
-          effector,
-          target: { type: "site" as const, entity: patient, site: AUSCULTATION_SITES[site] },
-          align: "contact" as const,
-        },
-      })),
-    } });
-    if (donAndDoff !== undefined) {
-      const ear = (start: string, end: string): Operand[] => [
-        handGoal({
-          side: "left", surface: "indexPad", align: "contact", start, end,
-          target: { type: "site", site: "earLeft" },
-        }),
-        handGoal({
-          side: "right", surface: "indexPad", align: "contact", start, end,
-          target: { type: "site", site: "earRight" },
-        }),
-      ];
-      parts.push(...ear("donned", "site0"), ...ear("doffing", "relax"));
+    const { phases, spans } = visits([
+      ...(donAndDoff === undefined ? [] : [{ name: "donned", seconds: donAndDoff.donSeconds }]),
+      ...sites.map((_, i) => ({ name: `site${i}`, seconds: props.dwellPerSiteSeconds })),
+      ...(donAndDoff === undefined ? [] : [{ name: "doffing", seconds: donAndDoff.doffSeconds }]),
+    ], props.travelSeconds, "relax");
+    const ears = spans.filter(({ start }) => start === "donned" || start === "doffing");
+    const heard = spans.filter((span) => !ears.includes(span));
+    const [donned, ...doffing] = ears;
+    function atEar(side: AutoMovieHumanSide, span: visits.ISpan): strokeStages.Stage {
+      return { type: "goal", ...span, goal: {
+        effector: { type: "hand", side, surface: "indexPad" },
+        target: place(sided("ear", side)), align: "contact",
+      } };
     }
-    return contactPlay.sequence("auscultateStethoscope", { phases }, parts, "site0");
+    return contactPlay.sequence("auscultateStethoscope", { phases: [
+      { name: "approach", length: props.approach, fixed: true, event: false },
+      ...phases,
+      { name: "relax", length: props.withdraw, fixed: true },
+    ] }, [
+      carried(stethoscope, hand),
+      arm(hand, [
+        ...(donned === undefined ? [] : [atEar(hand, donned)]),
+        ...heard.map((span, i): strokeStages.Stage => ({ type: "goal", ...span, goal: {
+          effector: { type: "held", prop: stethoscope, site: props.chestPiece },
+          target: place(AUSCULTATION_SITES[sites[i]!], patient), align: "contact",
+        } })),
+        ...doffing.map((span) => atEar(hand, span)),
+      ]),
+      ...(donned === undefined ? [] : [
+        arm(other(hand), ears.map((span) => atEar(other(hand), span))),
+      ]),
+    ], "site0");
   }
 
   /** The limb region of each injection. */
@@ -166,49 +160,41 @@ export namespace AutoMovieMotionHumanMedical {
     hand: AutoMovieHumanSide;
     injectSeconds: number;
     /** Wipe the site with the other hand first; no swab when absent. */
-    swab?: { seconds: number; strokes: number; strokeMetres: number };
-  }): IAutoMovieMotionHumanPlay {
-    const { syringe, patient, hand, swab } = props;
-    const target: IAutoMovieMotionFrameTarget = {
-      type: "site", entity: patient, site: INJECTION_REGIONS[props.region],
+    swab?: {
+      /** Wipes there and back, and the seconds all of them take. */
+      strokes: number;
+      seconds: number;
+      /** Metres of each wipe across the limb. */
+      strokeMetres: number;
+      /** Seconds the swabbing hand takes to clear the site, as the needle comes. */
+      clearSeconds: number;
     };
-    const free: AutoMovieHumanSide = hand === "left" ? "right" : "left";
-    const parts: Operand[] = [{ type: "custodyCarry", props: {
-      prop: syringe, sides: [hand], start: "start", end: "end",
-    } }];
+  }): IAutoMovieMotionHumanPlay {
+    const { syringe, hand, swab } = props;
+    const target = place(INJECTION_REGIONS[props.region], props.patient);
+    const parts: Operand[] = [
+      carried(syringe, hand),
+      arm(hand, [{ type: "goal", start: "inject", end: "relax", touch: true, goal: {
+        effector: { type: "held", prop: syringe, site: props.tip }, target, align: "contact",
+      } }], swab === undefined ? {} : { start: "swabbed" }),
+    ];
     if (swab !== undefined) {
-      const effector = { type: "hand" as const, side: free, surface: "indexPad" as const };
-      const wipe: IAutoMovieRigidTransform = {
-        position: { x: swab.strokeMetres, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      const from: IAutoMovieMotionHumanEffectorGoal = {
+        effector: { type: "hand", side: other(hand), surface: "indexPad" },
+        target, align: "contact",
       };
-      parts.push(
-        handGoal({
-          side: free, surface: "indexPad", align: "contact", touch: true, target,
-          start: "swab", end: "swabbed",
-        }),
-        { type: "of", props: {
-          stroke: {
-            type: "between", from: { effector, target }, to: { effector, target, offset: wipe },
-          },
-          effector, count: swab.strokes, cycleSeconds: swab.seconds / swab.strokes,
-          start: "swab", end: "swabbed",
+      parts.push(arm(other(hand), strokeStages({
+        start: "swab", end: "swabbed", count: swab.strokes, touch: true, from,
+        to: { ...from, offset: {
+          position: { x: swab.strokeMetres, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
         } },
-      );
+      }), { back: "inject" }));
     }
-    parts.push({ type: "reachArm", props: {
-      side: hand, back: "end", stages: [{
-        type: "goal", start: "inject", end: "relax", touch: true,
-        goal: {
-          effector: { type: "held", prop: syringe, site: props.tip }, target, align: "contact",
-        },
-      }],
-    } });
     return contactPlay.sequence("administerInjection", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
       ...(swab === undefined ? [] : [
         { name: "swab", length: swab.seconds, fixed: true },
-        { name: "swabbed", length: props.approach, fixed: true },
+        { name: "swabbed", length: swab.clearSeconds, fixed: true },
       ]),
       { name: "inject", length: props.injectSeconds, fixed: true },
       { name: "relax", length: props.withdraw, fixed: true },
@@ -218,41 +204,67 @@ export namespace AutoMovieMotionHumanMedical {
   /** Authored sway before a collapse, seconds. */
   export const PRE_SWAY_SECONDS = 0.5;
 
+  /** The face of someone losing or gaining consciousness, and how the head hangs. */
+  export interface ILook {
+    face: IAutoMovieExpressionRecipe["channels"];
+    /** Degrees the head drops to one side. */
+    rollDegrees: number;
+  }
+
+  /** Authored looks of a collapse and of coming round. */
+  export const LOOKS = {
+    faint: { face: { eyeBlinkLeft: 1, eyeBlinkRight: 1, jawOpen: 0.15 }, rollDegrees: 10 },
+    slump: { face: { eyeBlinkLeft: 1, eyeBlinkRight: 1, jawOpen: 0.2 }, rollDegrees: 8 },
+    comingRound: {
+      face: { eyeSquintLeft: 0.5, eyeSquintRight: 0.5, browInnerUp: 0.3 }, rollDegrees: 0,
+    },
+  } as const satisfies Record<string, ILook>;
+
+  /** How far a faint goes down. */
+  export type Faint =
+    /** To the seat and on to the back, and lie there. */
+    | { kind: "faintDrop"; holdSeconds: number }
+    /** To the seat against a wall. */
+    | { kind: "wallSlump" };
+
   /** A faint: the head swims, then the body goes down. */
-  export function faintAndCollapse(props: {
-    kind: "faintDrop" | "wallSlump";
+  export function faintAndCollapse(props: Faint & {
     preSwaySeconds: number;
-    /** Seconds to reach the seat and then to come to rest. */
+    /** Seconds down to the seat. */
     dropSeconds: number;
+    /** Seconds on the seat, or from it on to the back. */
     restSeconds: number;
-    holdSeconds: number;
+    look: ILook;
     /** The surface the body comes to rest on; the floor when absent. */
     supportSurface?: IAutoMovieMotionFrameTarget;
   }): IAutoMovieMotionHumanPlay {
-    const wall = props.kind === "wallSlump";
-    const fall = AutoMovieMotionHumanBase.lieDown<string>({
-      start: "drop",
-      route: wall
-        ? [{ posture: "sit", time: "seated", balance: "free" }]
-        : [
-            { posture: "sit", time: "seated", balance: "free" },
-            { posture: "supine", time: "down" },
-          ],
-      ...(props.supportSurface === undefined ? {} : { on: props.supportSurface }),
-    });
-    return supported("faintAndCollapse", fall, [
-      { name: "sway", length: props.preSwaySeconds, fixed: true },
-      { name: "drop", length: props.dropSeconds, fixed: true },
-      { name: "seated", length: props.restSeconds, fixed: true },
-      ...(wall ? [] : [{ name: "down", length: props.holdSeconds, fixed: true }]),
-    ], [
-      { type: "add", props: {
-        angles: { head: [0, 0, 10] }, start: "sway", end: "drop",
-      } },
-      faceShown("fainting", { eyeBlinkLeft: 1, eyeBlinkRight: 1, jawOpen: 0.15 }, {
-        onset: "sway", hold: "drop", offset: "end", end: "end",
+    const { look } = props;
+    const lies = props.kind === "faintDrop";
+    return supportedPlay({
+      name: "faintAndCollapse", decisive: "seated",
+      base: AutoMovieMotionHumanBase.lieDown<string>({
+        start: "drop",
+        route: [
+          { posture: "sit", time: "seated", balance: "free" },
+          ...(lies ? [{ posture: "supine" as const, time: "down" }] : []),
+        ],
+        ...(props.supportSurface === undefined ? {} : { on: props.supportSurface }),
       }),
-    ], "seated");
+      phases: [
+        { name: "sway", length: props.preSwaySeconds, fixed: true },
+        { name: "drop", length: props.dropSeconds, fixed: true },
+        { name: "seated", length: props.restSeconds, fixed: true },
+        ...(lies ? [{ name: "down", length: props.holdSeconds, fixed: true }] : []),
+      ],
+      work: [
+        { type: "add", props: {
+          angles: { head: [0, 0, look.rollDegrees] }, start: "sway", end: "drop",
+        } },
+        faceShown("fainting", look.face, {
+          onset: "sway", hold: "drop", offset: "end", end: "end",
+        }),
+      ],
+    });
   }
 
   /** Slump in the chair as consciousness goes. */
@@ -263,7 +275,9 @@ export namespace AutoMovieMotionHumanMedical {
     /** Degrees the trunk and head fall forward. */
     slumpDegrees: number;
     headDegrees: number;
+    look: ILook;
   }): IAutoMovieMotionHumanPlay {
+    const { look } = props;
     return contactPlay.sequence("chairSlump", { phases: [
       { name: "sway", length: props.preSwaySeconds, fixed: true },
       { name: "slump", length: props.slumpSeconds, fixed: true },
@@ -274,9 +288,9 @@ export namespace AutoMovieMotionHumanMedical {
         start: "slump", end: "end", rise: { start: "slump", end: "out" }, fall: 0,
       } },
       { type: "add", props: {
-        angles: { head: [props.headDegrees, 0, 8] }, start: "slump", end: "end",
+        angles: { head: [props.headDegrees, 0, look.rollDegrees] }, start: "slump", end: "end",
       } },
-      faceShown("slumped", { eyeBlinkLeft: 1, eyeBlinkRight: 1, jawOpen: 0.2 }, {
+      faceShown("slumped", look.face, {
         onset: "sway", hold: "slump", offset: "end", end: "end",
       }),
     ], "out");
@@ -289,36 +303,34 @@ export namespace AutoMovieMotionHumanMedical {
     riseSeconds: number;
     lead: AutoMovieHumanSide;
     route: Parameters<typeof AutoMovieMotionHumanBase.getUp<string>>[0]["route"];
+    /** The face while the eyes open. */
+    face: ILook["face"];
   }): IAutoMovieMotionHumanPlay {
-    return supported("regainConsciousness",
-      AutoMovieMotionHumanBase.getUp<string>({
+    return supportedPlay({
+      name: "regainConsciousness", decisive: "rise",
+      base: AutoMovieMotionHumanBase.getUp<string>({
         start: "rise", lead: props.lead, route: props.route,
-      }), [
+      }),
+      phases: [
         { name: "wake", length: props.wakeSeconds, fixed: true },
         { name: "rise", length: props.riseSeconds, fixed: true },
-      ], [
-        faceShown("comingRound", { eyeSquintLeft: 0.5, eyeSquintRight: 0.5, browInnerUp: 0.3 }, {
-          onset: "wake", hold: "rise", offset: "end", end: "end",
-        }),
-      ], "rise");
+      ],
+      work: [faceShown("comingRound", props.face, {
+        onset: "wake", hold: "rise", offset: "end", end: "end",
+      })],
+    });
   }
 
-  function supported(
-    name: string,
-    base: Operand,
-    phases: Phase[],
-    parts: Operand[],
-    decisive: string,
-  ): IAutoMovieMotionHumanPlay {
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", operation: base.type, name: "support" },
-        parts: [{ type: "inputs", name: "work", over: ["base"] }],
-        policy: { decisive },
-      },
-      binding: { timing: { phases }, operands: { support: base }, groups: { work: parts } },
-    };
+  function arm(
+    side: AutoMovieHumanSide,
+    stages: readonly strokeStages.Stage[],
+    /** When the arm leaves and is back; the act's own ends when absent. */
+    window: { start?: string; back?: string } = {},
+  ): Operand {
+    return { type: "reachArm", props: { side, back: "end", ...window, stages } };
+  }
+
+  function carried(prop: string, side: AutoMovieHumanSide): Operand {
+    return { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } };
   }
 }

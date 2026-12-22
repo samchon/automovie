@@ -113,7 +113,8 @@ export function profileActingFixtures(): Map<string, IPlaygroundComposition> {
   add(act("empatheticListen", { ...listen.empathetic, ...talk }));
   add(act("boredListen", { ...listen.bored, ...talk }));
   add(act("ponderingThink", {
-    duration: 2.5, ease: 0.4, side: "left", lift: 8, hand: { side: "right", region: "chin" },
+    duration: 2.5, seekSeconds: 0.4, ahaSeconds: 0.4, restSeconds: 0.4,
+    side: "left", lift: 8, face: Talk.PONDER_FACE, hand: { side: "right", region: "chin" },
   }));
   return fixtures;
 }

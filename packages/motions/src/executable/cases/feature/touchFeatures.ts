@@ -43,7 +43,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
             location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
             ...AutoMovieMotionHumanTouch.touch({
               ...timing,
-              hands: [{ side: "right", surface: "indexTip", target: { type: "site", site: region } }],
+              hands: [{ side: "right", surface: "indexTip", shape: "point", target: { type: "site", site: region } }],
               hold: 0.15,
             }),
           });

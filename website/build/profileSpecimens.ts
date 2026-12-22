@@ -44,7 +44,7 @@ export const PROFILE_SPECIMENS = {
     leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
   },
   shower: { wallHeight: 2, wall: 0.05, seatThickness: 0.03, mass: 85, valveRadius: 0.03, valveProjection: 0.04 },
-  bathTowel: { model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 },
+  handTowel: { model: "towel", width: 0.5, length: 0.7, thickness: 0.0045, arealMass: 0.55 },
   /** 24 by 36 inches, its glass starting 40 inches above the floor. */
   wallMirror: { kind: "wall", size: "24x36", bottom: 1.016, mass: 9 },
   plyoBox: { kind: "wood", height: 0.6, width: 0.7, depth: 0.55, mass: 19 },
@@ -52,4 +52,16 @@ export const PROFILE_SPECIMENS = {
   partition: { kind: "full", height: 2.4, length: 1.2, thickness: 0.12, mass: 160 },
   /** A blanket for the lap, as wide as two hands take it. */
   lapBlanket: { kind: "throw", width: 0.7, length: 1, thickness: 0.02, arealMass: 0.4 },
+} as const;
+
+/** Authored cloth solver of the profiled towel and blanket, with steps for 16 seconds of film. */
+export const PROFILE_CLOTH_SOLVER = {
+  fixedStepDuration: 1 / 480,
+  referenceSpeed: 0.6,
+  maxSteps: 8000,
+  gravity: { x: 0, y: -9.80665, z: 0 },
+  drag: 0.3,
+  iterations: 4,
+  stiffness: { structural: 1, shear: 0.8, bend: 0.2 },
+  compliance: { structural: 0.000001, shear: 0.00002, bend: 0.0005 },
 } as const;

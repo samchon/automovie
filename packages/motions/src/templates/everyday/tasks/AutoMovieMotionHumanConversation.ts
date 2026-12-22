@@ -155,8 +155,17 @@ export namespace AutoMovieMotionHumanConversation {
     /** Seconds the thought lasts before it resolves. */
     readonly duration: number;
 
-    /** Seconds in which it begins and in which it ends. */
-    readonly ease: number;
+    /** Seconds in which the eyes drift off and the hand comes up. */
+    readonly seekSeconds: number;
+
+    /** Seconds in which the answer comes to the face and the chin. */
+    readonly ahaSeconds: number;
+
+    /** Seconds in which both let go. */
+    readonly restSeconds: number;
+
+    /** The faces of the thought and of its answer, such as `PONDER_FACE`. */
+    readonly face: IPonderFace;
 
     /** The side the eyes drift up to. */
     readonly side: AutoMovieHumanSide;
@@ -171,23 +180,43 @@ export namespace AutoMovieMotionHumanConversation {
     readonly lift: number;
   }
 
+  /** Channel weights from 0 to 1 of a thought and of the answer that ends it. */
+  export interface IPonderFace {
+    /** How far the eyes drift to the side. */
+    readonly aside: number;
+
+    /** How far they drift up. */
+    readonly up: number;
+
+    /** How far the brows are drawn down over the thought. */
+    readonly frown: number;
+
+    /** How far they rise with the answer. */
+    readonly raise: number;
+  }
+
+  /** Authored face of a thought that finds its answer. */
+  export const PONDER_FACE = {
+    aside: 0.55, up: 0.55, frown: 0.25, raise: 0.5,
+  } as const satisfies IPonderFace;
+
   /** Think it over with the eyes up and aside, then lift the chin with the answer. */
   export function ponderingThink(props: IPonder): IAutoMovieMotionHumanPlay {
-    const { duration, ease, side, hand, lift, manner } = props;
+    const { duration, face: { aside, up, frown, raise }, side, hand, lift, manner } = props;
     const gaze = side === "left"
-      ? { eyeLookOutLeft: 0.55, eyeLookInRight: 0.55 }
-      : { eyeLookOutRight: 0.55, eyeLookInLeft: 0.55 };
+      ? { eyeLookOutLeft: aside, eyeLookInRight: aside }
+      : { eyeLookOutRight: aside, eyeLookInLeft: aside };
     return stagedPlay("ponderingThink", [
-      { name: "seek", length: ease },
+      { name: "seek", length: props.seekSeconds },
       { name: "think", length: duration },
-      { name: "aha", length: ease },
-      { name: "rest", length: ease },
+      { name: "aha", length: props.ahaSeconds },
+      { name: "rest", length: props.restSeconds },
     ], [
       faceEnvelope(facialRecipe("ponder", {
-        ...gaze, eyeLookUpLeft: 0.55, eyeLookUpRight: 0.55, browDownLeft: 0.25, browDownRight: 0.25,
+        ...gaze, eyeLookUpLeft: up, eyeLookUpRight: up, browDownLeft: frown, browDownRight: frown,
       }), 1, "start", "think", "aha", "rest"),
       faceEnvelope(facialRecipe("aha", {
-        browInnerUp: 0.5, browOuterUpLeft: 0.5, browOuterUpRight: 0.5,
+        browInnerUp: raise, browOuterUpLeft: raise, browOuterUpRight: raise,
       }), 1, "aha", "rest", "rest", "end", "micro"),
       AutoMovieMotionHumanPose.add<string>({
         angles: { head: [-lift, 0, 0] }, start: "aha", end: "end",

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieRigidTransform,
@@ -27,6 +28,7 @@ export namespace AutoMovieMotionHumanTouch {
     miss?: IAutoMovieRigidTransform;
     /** Authored live approach reaction delay in seconds when tracking a moving partner. */
     delay?: number;
+    /** The hand's shape, such as `point` for a fingertip; the fingers as entered when absent. */
     shape?: IAutoMovieMotionHumanHand.Shape;
     repeat?: Pick<IAutoMovieMotionHumanRepeat.IOf, "stroke" | "count" | "cycleSeconds">;
   }
@@ -41,11 +43,7 @@ export namespace AutoMovieMotionHumanTouch {
     for (const hand of props.hands) {
       const { side, surface, target, miss, delay, shape, repeat } = hand;
       const effector = { type: "hand" as const, side, surface };
-      const reachShape = shape === "point" || shape === "flat"
-        ? shape
-        : surface === "indexTip" && shape === undefined
-          ? "point"
-          : undefined;
+      const reachShape = shape === "point" || shape === "flat" ? shape : undefined;
       parts.push({
         type: "reachArm",
         props: {
@@ -117,16 +115,13 @@ export namespace AutoMovieMotionHumanTouch {
     at?: IAutoMovieMotionFrameTarget;
   }
 
-  const FIVE_PLACEMENT: Readonly<Record<IFive["kind"], {
-    readonly height: "eye" | "hip" | "chest";
-    readonly facing: "partner" | "up";
-    readonly roll?: "down" | "medial";
-  }>> = {
+  /** Where and how the two hands of each greeting meet. Authored choices. */
+  export const FIVE_PLACEMENTS = {
     highFive: { height: "eye", facing: "partner" },
     lowFive: { height: "hip", facing: "up" },
     fistBump: { height: "chest", facing: "up", roll: "down" },
     toast: { height: "chest", facing: "up", roll: "medial" },
-  };
+  } as const satisfies Record<IFive["kind"], IAutoMovieMotionHumanMeeting.ISharePlacement>;
 
   /** Bind the hand or glass rim to this role's frame in the shared meeting. */
   export function highFive(props: IFive): IAutoMovieMotionHumanPlay {
@@ -134,7 +129,7 @@ export namespace AutoMovieMotionHumanTouch {
     const actor = participants[role === "initiator" ? 0 : 1];
     const { side, glass } = actor;
     const fist = kind === "fistBump" || kind === "toast";
-    const placement = FIVE_PLACEMENT[kind];
+    const placement = FIVE_PLACEMENTS[kind];
     const meeting = AutoMovieMotionHumanMeeting.share({
       kind, width, dwell: hold, ...(at ? { at } : {}), placement,
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: row.side })),

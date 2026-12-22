@@ -88,6 +88,7 @@ test("indexTip touch integrates reachArm pointing shape, authored delay and stro
     ...timing,
     hands: [{
       ...effector,
+      shape: "point",
       target,
       delay: 0.15,
       repeat: {

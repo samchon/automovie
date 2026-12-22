@@ -105,6 +105,7 @@ describe("AutoMovieMotionHumanExpression", () => {
     const play = Expression.cry({
       approach: 0.625,
       recover: 0.5,
+      hands: { action: "coverCheek", side: "right" },
       pulses: [sob, sob, sob, sob, sob, sob, sob, sob],
     });
     assert.equal(play.law.policy?.decisive, "cover");

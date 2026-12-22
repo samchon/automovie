@@ -53,22 +53,27 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     sideLean: { leanDegrees: 10 },
   } as const;
 
+  /** Where the hands rest on a perch. */
+  export type PerchHands =
+    /** Each palm on the edge beside its hip. */
+    | { handPose: "braceEdge"; edges: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget> }
+    | { handPose: "elbowsOnKnees" | "armsCrossed" | "pockets" };
+
   /** Sit on an edge or a step, the hands resting as stated, then dismount. */
-  export function perchAndPropOnSurface(props: {
+  export function perchAndPropOnSurface(props: PerchHands & {
     style: keyof typeof PERCHES;
     /** The edge the pelvis takes. */
     seat: IAutoMovieMotionFrameTarget;
-    handPose: "braceEdge" | "elbowsOnKnees" | "armsCrossed" | "pockets";
-    /** The edge beside each hip, for `braceEdge`. */
-    edges?: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>;
     /** Cross the ankles, the right over the left, to this frame. */
     crossedAnkles?: IAutoMovieMotionFrameTarget;
-    sitSeconds: number;
+    /** Seconds down to the edge, and from the first touch until the weight is on it. */
+    lowerSeconds: number;
+    settleSeconds: number;
     holdSeconds: number;
     /** Seconds to stand again; stays seated when absent. */
     dismountSeconds?: number;
   }): IAutoMovieMotionHumanPlay {
-    const { handPose, edges } = props;
+    const { handPose } = props;
     const stays = props.dismountSeconds === undefined;
     const release = stays ? "end" : "rise";
     const parts: Operand[] = [{ type: "trunkLean", props: {
@@ -78,9 +83,9 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     for (const side of SIDES) {
       const far = side === "left" ? "Right" : "Left";
       const near = side === "left" ? "Left" : "Right";
-      if (handPose === "braceEdge" && edges !== undefined)
+      if (props.handPose === "braceEdge")
         parts.push(handGoal({
-          side, surface: "palm", align: "contact", touch: true, target: edges[side],
+          side, surface: "palm", align: "contact", touch: true, target: props.edges[side],
           start: "seated", end: release,
         }));
       if (handPose === "elbowsOnKnees")
@@ -117,8 +122,8 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     return supported("perchAndPropOnSurface", AutoMovieMotionHumanBase.sitDown<string>({
       times: { contact: "contact", seated: "seated" }, seat: props.seat,
     }), [
-      { name: "approach", length: props.sitSeconds, fixed: true, event: false },
-      { name: "contact", length: props.sitSeconds, fixed: true },
+      { name: "approach", length: props.lowerSeconds, fixed: true, event: false },
+      { name: "contact", length: props.settleSeconds, fixed: true },
       { name: "seated", length: props.holdSeconds, fixed: true },
       ...(stays ? [] : [{ name: "rise", length: props.dismountSeconds!, fixed: true }]),
     ], parts, "seated");

@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { strokeStages } from "../../../internal/play/strokeStages";
 import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -79,72 +80,71 @@ export namespace AutoMovieMotionHumanTasks {
     });
   }
 
-  /** Authored compression choice: 30 compressions of 5.5 cm at 110 a minute. */
-  export const CPR = { count: 30, secondsPerCompression: 0.545, depthMetres: 0.055 } as const;
+  /**
+   * Authored compression choice: 30 compressions of 5.5 cm in 16.4 seconds, 110 a
+   * minute, the upper palm a hand's thickness above the lower one.
+   */
+  export const CPR = {
+    compressions: { count: 30, seconds: 16.4 }, depthMetres: 0.055, stackMetres: 0.03,
+  } as const;
 
   /** Stacked compressions on the sternum, with the check before and airway after. */
   export function cprCompressionsAndRescue(p: ICprCompressions): IAutoMovieMotionHumanPlay {
-    const sternum: IAutoMovieMotionFrameTarget = {
-      type: "site", entity: p.casualty, site: "sternum",
-    };
-    const down: IAutoMovieRigidTransform = {
-      position: { x: 0, y: -p.depthMetres, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-    const palm = (side: AutoMovieHumanSide, start: string, end: string, site: string) =>
-      AutoMovieMotionHumanReach.arm({
-        side, back: "end",
-        stages: [{
-          type: "goal", start, end, touch: true,
-          goal: {
-            effector: { type: "hand", side, surface: "palm" },
-            target: { type: "site", entity: p.casualty, site }, align: "contact",
-          },
-        }],
-      });
-    const parts: IAutoMovieMotionHumanOperand[] = [];
-    if (p.checkResponsiveness !== undefined)
-      parts.push(
-        palm("left", "tap", "tapped", "shoulderLeft"),
-        { type: "lookAt", props: {
-          target: { type: "site", entity: p.casualty, site: "face" },
-          recruit: "head", start: "tap", end: "tapped",
-        } },
-      );
-    for (const side of ["left", "right"] as const) {
+    const { checkResponsiveness: check, airwayTiltAfter: airway } = p;
+    const site = (name: string): IAutoMovieMotionFrameTarget => ({
+      type: "site", entity: p.casualty, site: name,
+    });
+    const along = (y: number): IAutoMovieRigidTransform => ({
+      position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
+    function arm(
+      side: AutoMovieHumanSide, chest: IAutoMovieMotionFrameTarget, head: string, tapped?: string,
+    ): IAutoMovieMotionHumanOperand {
       const effector = { type: "hand" as const, side, surface: "palm" as const };
-      parts.push(
-        palm(side, "pressing", "pressed", "sternum"),
-        { type: "of", props: {
-          stroke: {
-            type: "between", from: { effector, target: sternum },
-            to: { effector, target: sternum, offset: down },
-          },
-          effector, count: p.count, cycleSeconds: p.secondsPerCompression,
-          start: "pressing", end: "pressed",
-        } },
-      );
+      const press = { effector, target: chest, align: "contact" as const };
+      return AutoMovieMotionHumanReach.arm<string>({
+        side, back: "end",
+        stages: [
+          ...(check === undefined || tapped === undefined ? [] : [{
+            type: "goal" as const, start: "tap", end: "tapped", touch: true as const,
+            goal: { effector, target: site(tapped), align: "contact" as const },
+          }]),
+          ...strokeStages({
+            start: "pressing", end: "pressed", count: p.compressions.count, touch: true,
+            from: press, to: { ...press, offset: along(-p.depthMetres) },
+          }),
+          ...(airway === undefined ? [] : [{
+            type: "goal" as const, start: "tilt", end: "tilted", touch: true as const,
+            goal: { effector, target: site(head), align: "contact" as const },
+          }]),
+        ],
+      });
     }
-    if (p.airwayTiltAfter !== undefined)
-      parts.push(
-        palm("left", "tilt", "tilted", "forehead"),
-        palm("right", "tilt", "tilted", "chin"),
-      );
     return action("cprCompressionsAndRescue", {
       phases: [
-        ...(p.checkResponsiveness === undefined ? [] : [
-          { name: "tap", length: p.checkResponsiveness.seconds, fixed: true },
-          { name: "tapped", length: p.approachSeconds, fixed: true },
+        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+        ...(check === undefined ? [] : [
+          { name: "tap", length: check.seconds, fixed: true },
+          { name: "tapped", length: check.travelSeconds, fixed: true },
         ]),
-        { name: "reach", length: p.approachSeconds, fixed: true, event: false },
-        { name: "pressing", length: p.count * p.secondsPerCompression, fixed: true },
-        { name: "pressed", length: p.approachSeconds, fixed: true },
-        ...(p.airwayTiltAfter === undefined ? [] : [
-          { name: "tilt", length: p.airwayTiltAfter.seconds, fixed: true },
-          { name: "tilted", length: p.approachSeconds, fixed: true },
+        { name: "pressing", length: p.compressions.seconds, fixed: true },
+        ...(airway === undefined ? [
+          { name: "pressed", length: p.withdrawSeconds, fixed: true },
+        ] : [
+          { name: "pressed", length: airway.travelSeconds, fixed: true },
+          { name: "tilt", length: airway.seconds, fixed: true },
+          { name: "tilted", length: p.withdrawSeconds, fixed: true },
         ]),
       ],
-    }, parts, { decisive: "pressing" },
+    }, [
+      arm("left", site("sternum"), "forehead", "shoulderLeft"),
+      arm("right", {
+        type: "offset", of: site("sternum"), transform: along(p.stackMetres),
+      }, "chin"),
+      ...(check === undefined ? [] : [{ type: "lookAt" as const, props: {
+        target: site("face"), recruit: "head" as const, start: "tap", end: "tapped",
+      } }]),
+    ], { decisive: "pressing" },
     { type: "entered", props: { require: { base: "kneeling" } } });
   }
 
@@ -410,15 +410,18 @@ export namespace AutoMovieMotionHumanTasks {
   /** Compressions on a lying casualty from a kneel. */
   export interface ICprCompressions {
     casualty: string;
-    count: number;
-    /** Seconds of one compression, 60 over the rate a minute. */
-    secondsPerCompression: number;
+    /** The presses, down and up, and the seconds all of them take. */
+    compressions: { count: number; seconds: number };
     depthMetres: number;
+    /** Metres of the right palm above the left one, which lies on the chest. */
+    stackMetres: number;
+    /** Seconds to the first contact, and from the last one back to the entered posture. */
     approachSeconds: number;
-    /** Tap the shoulder and look at the face first; none when absent. */
-    checkResponsiveness?: { seconds: number };
-    /** Hand on the forehead and chin after the compressions; none when absent. */
-    airwayTiltAfter?: { seconds: number };
+    withdrawSeconds: number;
+    /** Tap the shoulder and look at the face first, then move to the chest; none when absent. */
+    checkResponsiveness?: { seconds: number; travelSeconds: number };
+    /** Move to the forehead and chin after the compressions; none when absent. */
+    airwayTiltAfter?: { seconds: number; travelSeconds: number };
   }
 
   /** One performer's part of a two-person furniture move. */

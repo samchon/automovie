@@ -177,6 +177,7 @@ const DEFAULT_LAUGH: NonNullable<IMannerStage["laugh"]> = {
 };
 
 const DEFAULT_CRY: NonNullable<IMannerStage["cry"]> = {
+  hands: { action: "coverCheek", side: "right" },
   approach: 0.3,
   recover: 0.35,
   pulses: [

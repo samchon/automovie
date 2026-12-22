@@ -263,6 +263,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,

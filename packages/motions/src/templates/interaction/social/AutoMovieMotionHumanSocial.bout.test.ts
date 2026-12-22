@@ -38,9 +38,11 @@ test("the table supports each elbow through its own hand's finish", () => {
     assert.equal(brace.end, "relax");
     const clock = play.law.timing;
     assert.ok(clock.type === "agreed");
+    // Each stretch of the struggle runs from the reversal before it, both counted from go.
+    const since = (of: number, lead: number) => ({ type: "split", of, lead, take: "rest", exact: true });
     assert.deepEqual(clock.roles.first?.props.phases.map(({ name, length }) => [name, length]), [
-      ["approach", 1.25], ["set", 0.3], ["go", 0.5], ["sway1", 1.5],
-      ["sway2", 1], ["turn", 0.6], ["pin", 0.5], ["relax", 1],
+      ["approach", 1.25], ["set", 0.3], ["go", since(0.5, 0)], ["sway1", since(2, 0.5)],
+      ["sway2", since(3, 2)], ["turn", 0.6], ["pin", 0.5], ["relax", 1],
     ]);
     const pin = reach.props.stages.find((stage) => stage.start === "pin");
     assert.ok(pin?.type === "goal" && pin.goal.target.type === "turn");

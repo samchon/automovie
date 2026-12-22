@@ -10,6 +10,7 @@ import {
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanSeatedTransitions,
+  AutoMovieMotionHumanSocial,
 } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
@@ -246,6 +247,9 @@ const FAREWELL_PINKY = [
   { performer: "tia", action: "farewell-pinky-tia", role: "initiator", side: "right" },
   { performer: "val", action: "farewell-pinky-val", role: "responder", side: "right" },
 ] as const;
+const FAREWELL_SEAL = {
+  ...AutoMovieMotionHumanSocial.PINKY_PROMISE.seal, bounces: 1, stampSeconds: 0.3, pressSeconds: 0.3,
+} as const;
 
 /** The everyday scenes composed from shipped templates and placed objects. */
 export const SCENES_DAILY: readonly IScene[] = [
@@ -338,6 +342,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "right",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "cheekRight" },
               repeat: {
                 count: 2,
@@ -400,6 +405,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "cheekLeft" },
               repeat: {
                 count: 2,
@@ -764,6 +770,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,
@@ -1205,7 +1212,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "initiator",
-            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
+            seal: FAREWELL_SEAL,
           },
           { anchor: "farewell-pinky-tia" },
         ),
@@ -1273,7 +1280,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "responder",
-            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
+            seal: FAREWELL_SEAL,
           },
           { anchor: "farewell-pinky-val" },
         ),
