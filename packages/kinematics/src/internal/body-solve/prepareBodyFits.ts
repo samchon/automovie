@@ -17,6 +17,7 @@ import type { IBodyFreedom } from "./IBodyFreedom";
 import type { IBodyMaterial } from "./IBodyMaterial";
 import type { IBodyMember } from "./IBodyMember";
 import type { IBodyMover } from "./IBodyMover";
+import type { IBodyRefusal } from "./IBodyRefusal";
 import type { IBodySupports } from "./IBodySupports";
 import { prepareBodyFit } from "./prepareBodyFit";
 
@@ -37,7 +38,8 @@ const NONE: IBodySupports = { terms: [], pins: [], unbalanced: [], loads: [] };
  * @param props.ties What ties two parts together, of one performer or of two.
  * @param props.read A performer's reference at an instant, null where it has none.
  * @returns The final poses. `turned` tells how a hold that may give was turned
- *   from its own frame, null for one that no body was asked for.
+ *   from its own frame, null for one that no body was asked for. `refusals` name
+ *   the limits that no change of the bodies keeps, with the bodies of each.
  */
 export function prepareBodyFits(props: {
   readonly fits: ReadonlyMap<string, ApplyGoals>;
@@ -51,7 +53,11 @@ export function prepareBodyFits(props: {
   readonly interval: IAutoMovieMotionInterval;
   material(id: string): IBodyMaterial | null;
   read(id: string, instant: Reader.IInstant): Reader.ISubject | null;
-}): { readonly fits: ReadonlyMap<string, ApplyGoals>; turned(freedom: IBodyFreedom): Frame | null } {
+}): {
+  readonly fits: ReadonlyMap<string, ApplyGoals>;
+  readonly refusals: readonly { readonly performers: readonly string[]; readonly refusal: IBodyRefusal }[];
+  turned(freedom: IBodyFreedom): Frame | null;
+} {
   const { fits, layers, rigs, actions, interval, material, ties } = props;
   const members = new Map<string, ReturnType<typeof bind>>();
   function bind(id: string) {
@@ -74,6 +80,7 @@ export function prepareBodyFits(props: {
   for (const id of new Set([...props.performers, ...layers.keys(), ...fits.keys(), ...props.supports.keys()])) members.set(id, bind(id));
 
   const movers = new Map<string, IBodyMover>();
+  const refused: { readonly performers: readonly string[]; readonly refusal: IBodyRefusal }[] = [];
   const turns: ReturnType<typeof prepareBodyFit>["turned"][] = [];
   for (const ids of groupBodies([...members.values()], interval, ties)) {
     const joined = ids.flatMap((id) => {
@@ -86,6 +93,7 @@ export function prepareBodyFits(props: {
     const solved = prepareBodyFit({ members: joined, interval, events: joined.flatMap(({ events }) => events),
       ties: ties.filter(({ from }) => ids.includes(from.performer)) });
     turns.push(solved.turned);
+    refused.push(...solved.refusals.map((refusal) => ({ performers: joined.map(({ id }) => id), refusal })));
     for (const [i, mover] of solved.movers.entries()) if (mover) movers.set(joined[i]!.id, mover);
   }
 
@@ -93,6 +101,10 @@ export function prepareBodyFits(props: {
   for (const [id, { fit, added }] of members) {
     const move: IBodyMover | undefined = movers.get(id);
     if (!move && !fit && !added) continue;
+    const own: readonly IBodyRefusal[] = refused.flatMap(({ performers, refusal }) => performers.includes(id) ? [refusal] : []);
+    /** Why a limit is missed at a time, null where the solve kept them all. */
+    const refusalAt = (time: number): IBodyRefusal | null => own.find(({ witness: { interval: span } }) =>
+      span && span.start <= time && time <= span.end) ?? null;
     const apply = (instant: Reader.IInstant, owner: Reader.ISubject):
       IAutoMovieResult<Reader.ISubject, IAutoMovieCompilerFinding, Reader.ISubject> => {
       const stated = fit?.(instant, owner);
@@ -107,7 +119,7 @@ export function prepareBodyFits(props: {
         ...fit?.check?.(instant, subject) ?? [],
       ];
       return errors.length ? { success: false, value: subject, errors: errors.map((error) =>
-        ({ ...error, ...move?.refusal ?? {}, location: { subject: id, filmTime: instant.filmSecond } })) }
+        ({ ...error, ...refusalAt(instant.filmSecond) ?? {}, location: { subject: id, filmTime: instant.filmSecond } })) }
         : { success: true, value: subject };
     };
     // Rates of the goals alone no longer bound a pose that the body moves.
@@ -115,7 +127,7 @@ export function prepareBodyFits(props: {
     result.set(id, Object.assign(apply, { times, loose: fit?.loose, terms: fit?.terms, check: fit?.check },
       move ? {} : fit ? { windows: fit.windows, spans: fit.spans } : { windows: [], spans: [] }));
   }
-  return { fits: result, turned(freedom): Frame | null {
+  return { fits: result, refusals: refused, turned(freedom): Frame | null {
     for (const read of turns) {
       const found: Frame | null = read(freedom);
       if (found) return found;

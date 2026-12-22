@@ -13,6 +13,8 @@ export interface IBodyMoment {
    */
   readonly jumps: readonly (Float64Array | null)[];
   readonly sources: readonly IBodySource[];
+  /** The freedoms that its holds read, by name. */
+  readonly free: readonly string[];
   /** Show the reference changed, one change and one rate for each actor. */
   move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void;
   /**

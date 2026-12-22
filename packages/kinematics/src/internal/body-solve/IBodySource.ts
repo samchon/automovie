@@ -24,10 +24,10 @@ export interface IBodySource {
 /** Companion types of {@link IBodySource}. */
 export namespace IBodySource {
   export type IRows = Pick<Solve.IConstrainedGroup, "kinds" | "values" | "slopes">;
-  /** The change of an actor, its rate, or what the holds of all leave free. */
+  /** The change of an actor, its rate, or the block of one freedom of the holds. */
   export type IColumn =
     | { readonly type: "change" | "rate"; readonly actor: number }
-    | { readonly type: "free" };
+    | { readonly type: "free"; readonly id: string };
   export interface IUnit {
     readonly amount: number;
     readonly unit: "m" | "deg";

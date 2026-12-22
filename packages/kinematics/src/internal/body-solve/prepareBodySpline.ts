@@ -1,15 +1,6 @@
-import { AutoMovieGeometryCurveInterpolationOperations as Curve } from "@automovie/geometry";
-
+import type { IBodyPiece } from "./IBodyPiece";
 import type { IBodyShare } from "./IBodyShare";
-
-/** A time span over which one smooth spline runs. */
-interface IPiece {
-  readonly from: number;
-  readonly to: number;
-  readonly knots: readonly number[];
-  /** The first of its controls among those of all pieces. */
-  readonly first: number;
-}
+import { readBodyShares } from "./readBodyShares";
 
 /**
  * Lay a quadratic spline over the windows in which bodies change.
@@ -29,7 +20,7 @@ export function prepareBodySpline(props: {
   readonly interval: { readonly from: number; readonly to: number };
 }) {
   const { knots, windows, jumps, interval } = props;
-  const pieces: IPiece[] = [];
+  const pieces: IBodyPiece[] = [];
   let count: number = 0;
   for (const { from, to } of windows) {
     // A window that merely ends at a jump leaves the reference as it is beyond.
@@ -52,21 +43,9 @@ export function prepareBodySpline(props: {
   return {
     /** The number of controls of all pieces. */
     count,
-    /** Whether a time lies in a window. */
-    holds: (time: number): boolean => windows.some(({ from, to }) => from <= time && time <= to),
+    pieces: pieces as readonly IBodyPiece[],
     /** What a time takes of the controls. Nothing outside the windows. */
-    read(time: number, left: boolean): IBodyShare[] {
-      let found: IPiece | null = null;
-      for (const piece of pieces)
-        if (piece.from <= time && time <= piece.to && (!found || !left)) found = piece;
-      if (!found) return [];
-      const { knots: list, first } = found;
-      const { first: before, value, rate } = Curve.readSplineWeights(list, time, left);
-      return value.flatMap((share, k) => {
-        const own: number = before + k;
-        return own < 0 || own >= list.length - 3 ? [] : [{ control: first + own, value: share, rate: rate[k]! }];
-      });
-    },
+    read: (time: number, left: boolean): IBodyShare[] => readBodyShares(pieces, time, left),
     /**
      * The two knots whose blossom each control is. The curve between them is one
      * polynomial. Two equal ones stand where a piece begins or, `left`, ends.
@@ -100,7 +79,7 @@ export function prepareBodySpline(props: {
     },
     /** The controls before and after each jump inside a window. */
     seams: pieces.slice(1).flatMap((piece, i) => {
-      const before: IPiece = pieces[i]!;
+      const before: IBodyPiece = pieces[i]!;
       return before.to === piece.from && jumps.has(piece.from)
         ? [{ time: piece.from, before: piece.first - 1, after: piece.first }] : [];
     }),

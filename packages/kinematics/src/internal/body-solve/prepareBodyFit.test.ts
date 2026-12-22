@@ -446,14 +446,69 @@ describe("prepareBodyFit", () => {
 
   it("keeps every other limit where one place is out of reach, and says which oppose it", () => {
     const beyond = asked({ x: 0.2, y: 1.2, z: 2.5 });
-    const { movers: [mover] } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members: [{ id: "a", rig: RIG,
-      contacts: CONTACTS, supports: { terms: [], pins: [], unbalanced: [], loads: [] }, added: null, material: () => MATERIAL,
-      loose: () => false, terms: () => null, read: () => beyond }] });
-    const witness = mover?.refusal?.witness;
+    const { movers: [mover], refusals } = alone(() => beyond);
+    const witness = refusals[0]?.witness;
     assert.match(witness?.task ?? "", /leftHand/);
     assert.ok((witness?.measured ?? 0) > 0.5, `${witness?.measured}`);
     for (const { excessDegrees } of mover!(beyond, { filmSecond: 2 }).subject.limbs.flatMap(({ limits }) => limits))
       assert.ok(excessDegrees <= Rom.ROM_TOLERANCE, `${excessDegrees}`);
+  });
+
+  /** One body on both feet through a longer motion. */
+  function alone(read: (instant: Reader.IInstant) => Reader.ISubject, end: number = 4) {
+    return prepareBodyFit({ interval: { start: 0, end }, events: [], members: [{ id: "a", rig: RIG,
+      contacts: CONTACTS.map((contact) => ({ ...contact, end })), added: null, material: () => MATERIAL,
+      supports: { terms: [], pins: [], unbalanced: [], loads: [] }, loose: () => false, terms: () => null, read }] });
+  }
+  /** A reach that comes and goes within half a second about a time. */
+  const bump = (goal: Vector, middle: number, second: number): Vector =>
+    V.prepareLerp(near, goal)(Math.max(0, 1 - 4 * Math.abs(second - middle)));
+
+  it("refuses one window that has no solution, once and without a read, and solves the others", () => {
+    const beyond: Vector = { x: 0.2, y: 1.2, z: 2.5 };
+    const at = (second: number): Vector => second < 6 ? bump(beyond, 2.5, second) : bump(far, 9.5, second);
+    const { movers: [mover], solution, refusals } = alone(({ filmSecond }) => asked(at(filmSecond)), 12);
+    // Between the two reaches lie more than the four seconds in which two changes die away.
+    assert.ok(solution!.pieces.length >= 2);
+    assert.equal(refusals.length, 1);
+    const { witness: { interval, conflicts } } = refusals[0]!;
+    assert.ok(interval!.start < 2.5 && 2.5 < interval!.end && interval!.end < 9, `${interval!.end}`);
+    assert.ok(conflicts?.length);
+    const read = (filmSecond: number) => mover!(asked(at(filmSecond)), { filmSecond }).subject.limbs.flatMap(limbFindings);
+    assert.ok(read(2.5).length);
+    assert.deepEqual(read(9.5), []);
+  });
+
+  it("finds the same change in a window whether or not another one is solved beside it", () => {
+    const run = (first: Vector) => {
+      const at = (second: number): Vector => second < 6 ? bump(first, 2.5, second) : bump(far, 9.5, second);
+      const { movers: [mover] } = alone(({ filmSecond }) => asked(at(filmSecond)), 12);
+      return world(mover!(asked(at(9.5)), { filmSecond: 9.5 }).subject, "chest").position;
+    };
+    assert.deepEqual(run(near), run(far));
+  });
+
+  it("keeps plain data that weighs what its controls weigh", () => {
+    const { solution } = alone(({ filmSecond }) => asked(bump(far, 2.5, filmSecond)), 12);
+    const { pieces, controls } = solution!;
+    assert.deepEqual(structuredClone(solution), solution);
+    const count: number = pieces.reduce((sum, { knots }) => sum + knots.length - 3, 0);
+    assert.equal(controls.length % count, 0);
+    // The quiet rest of the motion adds nothing.
+    assert.ok(pieces.every(({ from, to }) => from >= 0 && to <= 6), `${pieces.map(({ to }) => to)}`);
+    // At most one control in every film frame of the window.
+    assert.ok(count <= 6 * 24, `${count}`);
+  });
+
+  it("ends an impossible reach within its steps", () => {
+    const { refusals, solution } = alone(() => asked({ x: 0.2, y: 1.2, z: 2.5 }));
+    assert.equal(refusals.length, 1);
+    const { termination } = refusals[0]!;
+    assert.ok(termination === "infeasible" || termination === "exhausted");
+    // One window over the whole motion takes at most 200 steps over all its solves.
+    const { steps, solves, bytes } = solution!.effort;
+    assert.ok(steps <= 200, `${steps} in ${solves}`);
+    assert.ok(bytes < 200e6, `${bytes}`);
   });
 
   it("gives the same bits for the same reference", () => {

@@ -1,13 +1,7 @@
 import type { AutoMovieHumanoidBone, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
-import type { IBodyRefusal } from "./IBodyRefusal";
-
 /** Shows a performer's reference with what its body was found to change. */
-export interface IBodyMover {
-  (subject: Reader.ISubject, instant: Reader.IInstant): IBodyMover.IShown;
-  /** Which limits oppose each other where no pose keeps them all, else null. */
-  readonly refusal: IBodyRefusal | null;
-}
+export type IBodyMover = (subject: Reader.ISubject, instant: Reader.IInstant) => IBodyMover.IShown;
 
 /** Companion types of {@link IBodyMover}. */
 export namespace IBodyMover {

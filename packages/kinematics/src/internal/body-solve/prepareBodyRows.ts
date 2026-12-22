@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { BODY_LIMBS } from "./BODY_LIMBS";
+import type { BodyChoices } from "./BodyChoices";
 import { BodyRow } from "./BodyRow";
 import type { IBodyCarrier } from "./IBodyCarrier";
 import type { IBodyClearance } from "./IBodyClearance";
@@ -23,7 +24,6 @@ import type { IBodySource } from "./IBodySource";
 import { placeBodyHold } from "./placeBodyHold";
 import type { prepareBody } from "./prepareBody";
 import { prepareBodyCapture } from "./prepareBodyCapture";
-import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { prepareFlightTurn } from "./prepareFlightTurn";
 import { RANGE_INSET } from "./RANGE_INSET";
 import { turnRateRows } from "./turnRateRows";
@@ -49,7 +49,7 @@ const COMPONENT: number = Math.sqrt(1 / 3);
  * @param props.actor Whose change the rows read.
  * @param props.pose The pose of the actor, which the rows show.
  * @param props.carriers What carries each hold, null for the world.
- * @param props.freedoms What the holds of the performance leave free.
+ * @param props.choices What the solve chose last for what the holds leave free.
  * @param props.drift The reference near the instant, null where it is not known.
  * @param props.first Whether the motion begins at the instant.
  * @param props.loads The bodies that this one bears, with the kilograms that rest
@@ -61,19 +61,21 @@ export function prepareBodyRows(props: {
   readonly pose: Solve.IArticulatedPose;
   readonly demand: IBodyDemand;
   readonly carriers: readonly (IBodyCarrier | null)[];
-  readonly freedoms: ReturnType<typeof prepareBodyFreedoms>;
+  readonly choices: BodyChoices;
   readonly drift: IBodyDrift | null;
   readonly first: boolean;
-  readonly loads:readonly (IBodyClearance.IActor & { readonly mass: number; readonly centre: Vector })[];
+  readonly loads: readonly (IBodyClearance.IActor & { readonly mass: number; readonly centre: Vector })[];
 }) {
-  const { actor, tools, tools: { body, clearance }, pose, demand, carriers, freedoms, drift, first, loads } = props;
+  const { actor, tools, tools: { body, clearance }, pose, demand, carriers, choices, drift, first, loads } = props;
   // A part whose place is given meets the ground where that place says.
   const placed: ReadonlySet<string> = new Set(demand.holds.flatMap(({ bone, exact, target }) => exact && target ? [bone] : []));
   const apart: readonly IBodyClearance[] = [clearance.self(actor, pose),
     ...demand.ground ? [clearance.ground(actor, pose, demand.ground, placed)] : []];
   const { count, ranges } = body;
   const change: IBodySource.IColumn = { type: "change", actor };
-  const gives: boolean = demand.holds.some(({ attitude, terms }, i) => (attitude && terms.free.length) || carriers[i]?.grip.length);
+  // Only what these holds leave free. The other freedoms of the performance are not read here.
+  const free: readonly string[] = [...new Set(demand.holds.flatMap(({ attitude, terms }, i) =>
+    [...attitude ? terms.free : [], ...carriers[i]?.grip ?? []].map(({ id }) => id)))];
   pose.refer(demand.stated.root, demand.stated.joints);
   const { equal, atMost, preferred } = Solve.ConstrainedRow;
   const { metre, degree } = BodyRow;
@@ -117,8 +119,8 @@ export function prepareBodyRows(props: {
     const local: Vector = Rigid.prepareLocalPoint(goal.requested)(requested);
     return [{ bone, local, hold, target: terms.free.length || carriers[hold] ? null : requested, bound: boundMetres }];
   }) : []);
-  /** Where each hold belongs at the freedoms taken last, and how they move it. */
-  const places = () => demand.holds.map((hold, i) => placeBodyHold(hold, carriers[i]!, freedoms));
+  /** Where each hold belongs at the choices taken last, and how they move it. */
+  const places = () => demand.holds.map((hold, i) => placeBodyHold(hold, carriers[i]!, choices));
   const joint = (bone: Bone): Vector => pose.frame(bone).position;
   const metres = { amount: 1 / metre, unit: "m" } as const, degrees = { amount: 1 / degree, unit: "deg" } as const;
 
@@ -153,10 +155,14 @@ export function prepareBodyRows(props: {
     starts.set(carrier.actor, width);
     width += carrier.count;
   }
-  const loose: number = width;
-  if (gives) width += freedoms.count;
+  /** First column of each freedom. */
+  const loose = new Map<string, number>();
+  for (const id of free) {
+    loose.set(id, width);
+    width += choices.get(id)!.length;
+  }
   const grips = prepare([...[...starts.keys()].map((who): IBodySource.IColumn => ({ type: "change", actor: who })),
-    ...gives ? [{ type: "free" } as const] : []], width, kinds, {
+    ...free.map((id): IBodySource.IColumn => ({ type: "free", id }))], width, kinds, {
     name: (row) => names[row]!,
     unit: (row) => names[row]!.endsWith(".attitude") ? degrees : metres,
     read(values): void {
@@ -185,7 +191,7 @@ export function prepareBodyRows(props: {
             pose.pointSlope(bone, point, axis, metre, slopes, row);
             // The place is fixed to its carrier, so it moves as a point of it.
             carrier?.pose.pointSlope(carrier.bone, position, axis, -metre, slopes, row + other);
-            for (const { variable, travel } of screws) slopes[row + loose + variable]! -= metre * dot(axis, travel);
+            for (const { id, motion, travel } of screws) slopes[row + loose.get(id)! + motion]! -= metre * dot(axis, travel);
             row += width;
           }
         }
@@ -197,7 +203,7 @@ export function prepareBodyRows(props: {
           // A turn of the place is seen through what the part is still off by.
           const seen: Vector = Q.rotateVector(back, about);
           carrier?.pose.turnSlope(carrier.bone, seen, -degree, slopes, row + other);
-          for (const { variable, turn } of screws) slopes[row + loose + variable]! -= degree / Q.DEG2RAD * dot(seen, turn);
+          for (const { id, motion, turn } of screws) slopes[row + loose.get(id)! + motion]! -= degree / Q.DEG2RAD * dot(seen, turn);
           row += width;
         }
       }
@@ -314,7 +320,7 @@ export function prepareBodyRows(props: {
     return list;
   }
   return {
-    sources, shares, apart,
+    sources, shares, apart, free,
     /** Show the reference changed. */
     move(moved: Float64Array, rate: Float64Array): void {
       pose.move(moved, 0);
