@@ -32,7 +32,7 @@ export function declareJumpRope(
   const inner = swing === undefined ? { operator: "*" as const, left: 0.5, right: length } : halfSpan;
   const thick = { operator: "*", left: 0.5, right: gripDiameter } as const;
   const level = swing === undefined ? thick : 0;
-  const leg = { operator: "-", left: reach, right: halfSpan } as const;
+  const leg = { dimension: "leg" } as const;
   const sides = ([
     { grip: "leftGrip", part: "leftHandle", sign: 1 },
     { grip: "rightGrip", part: "rightHandle", sign: -1 },

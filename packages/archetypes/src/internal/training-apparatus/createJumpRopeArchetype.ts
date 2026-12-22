@@ -43,10 +43,12 @@ export function createJumpRopeArchetype(
     } : {
       halfSpan: { operator: "*", left: 0.5, right: { dimension: "separation" } },
       ...(swing.reach === undefined ? { reach: { operator: "*" as const, left: 1, right: half } } : {}),
+      leg: { operator: "-", left: reach, right: half },
+      // Down one leg, round the half circle and up the other.
       length: {
-        operator: "+",
-        left: { operator: "*", left: 2, right: reach },
-        right: { operator: "*", left: Math.PI - 2, right: half },
+        type: "run-length",
+        straights: ["leg", "leg"],
+        arcs: [{ radius: "halfSpan", sweep: 180 }],
       },
     },
     choices: {

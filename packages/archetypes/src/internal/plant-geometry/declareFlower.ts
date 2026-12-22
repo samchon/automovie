@@ -20,8 +20,8 @@ const scale = (factor: number, right: Expr): Expr => ({
 });
 
 /**
- * An upright stem to a bloom of rays under a disc, tilted 45 degrees toward
- * `+Z` with its top edge at `height`, and kite-shaped leaves round the stem's
+ * An upright stem to a bloom of rays under a disc, tilted toward `+Z` with the
+ * back of its rays reaching `height`, and kite-shaped leaves round the stem's
  * foot.
  */
 export function declareFlower(
@@ -46,12 +46,12 @@ export function declareFlower(
   const half: Expr = scale(0.5 * leafWidth, leaf);
   const mirrored: Expr = scale(-0.5 * leafWidth, leaf);
   const widest: Expr = scale(leafWidest, leaf);
-  const radius: Expr = scale(0.5, bloom);
+  const radius: Expr = { dimension: "radius" };
   const centre: Expr = scale(0.5 * disc, bloom);
   const stem: Expr = {
     operator: "-",
     left: height,
-    right: scale(0.5 * Math.SQRT1_2, bloom),
+    right: { dimension: "rise" },
   };
   return {
     type: "model",
@@ -105,7 +105,7 @@ export function declareFlower(
         parent: {
           part: "stem",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 1 } },
+          turn: { x: { dimension: "tilt" } },
         },
         child: { part: "rays", align: { y: "min" } },
       },

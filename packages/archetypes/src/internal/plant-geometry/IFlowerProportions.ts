@@ -1,5 +1,8 @@
 /** A daisy's counts, shares and thicknesses. */
 export interface IFlowerProportions {
+  /** How far the bloom leans from level toward the front, degrees. */
+  tilt: number;
+
   /** Basal leaves round the stem. */
   leaves: number;
 

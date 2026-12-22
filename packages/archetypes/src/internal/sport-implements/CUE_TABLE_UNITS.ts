@@ -12,5 +12,7 @@ export const CUE_TABLE_UNITS: Readonly<
   nose: "",
   ballDiameter: "m",
   rail: "m",
+  mouth: "m",
+  cut: "m",
   mass: "kg",
 };

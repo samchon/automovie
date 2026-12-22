@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeArmour {
   export type Affordance = "wear";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The piece's dimensions, metres unless stated.
    *
    * - `height`, `width`, `depth`: the read piece's, as its record measures it; a
    *   mail shirt's height is its length.
@@ -56,6 +56,11 @@ export namespace AutoMovieArchetypeArmour {
    *   walls.
    * - `pad`: a helmet's padding inside its plate.
    * - `mass`: kilograms.
+   *
+   * The names of `measure` hold what was read of the wearer. The rest follow
+   * from these: a helmet's `shellRadius` and `crownRadius`, the angle and depth
+   * of its rim below its middle (`rimAngle` in degrees, `rimDrop`), and the
+   * width of a mail shirt laid flat (`sheetWidth`).
    */
   export type Dimension =
     | "height"
@@ -66,6 +71,9 @@ export namespace AutoMovieArchetypeArmour {
     | "mass"
     | "headRadius"
     | "shellRadius"
+    | "crownRadius"
+    | "rimAngle"
+    | "rimDrop"
     | "chestBreadth"
     | "chestDepth"
     | "shoulderHeight"

@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeAppliance {
    * - `door`: a washing machine's door diameter.
    * - `mass`: kilograms.
    */
-  export type Dimension =
+  export type FreeDimension =
     | "height"
     | "width"
     | "depth"
@@ -102,6 +102,27 @@ export namespace AutoMovieArchetypeAppliance {
     | "door"
     | "mass";
 
+  /**
+   * Every dimension: the free ones and those of a washing machine's drum and
+   * rubber lip, which no author states.
+   *
+   * Drum and lip are regular polygons: `Radius` reaches a corner, `Flat` a side,
+   * and `HalfSide` is half the angle one side covers, degrees. The drum's
+   * `drumVolume` in cubic metres over its `drumArea` in square metres gives
+   * `drumDepth`.
+   */
+  export type Dimension =
+    | FreeDimension
+    | "drumRadius"
+    | "drumVolume"
+    | "drumHalfSide"
+    | "drumArea"
+    | "drumDepth"
+    | "drumFlat"
+    | "lipRadius"
+    | "lipHalfSide"
+    | "lipFlat";
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     APPLIANCE_UNITS;
@@ -110,7 +131,7 @@ export namespace AutoMovieArchetypeAppliance {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<FreeDimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** Which appliance. */
     kind: Kind;

@@ -9,15 +9,8 @@ import { LECTERN_UNITS } from "./LECTERN_UNITS";
 
 type Dimension = AutoMovieArchetypeLectern.Dimension;
 
-/** The reading surface's thickness: an estimate, metres. */
+/** The reading surface's authored thickness, metres. */
 const SLAB: number = 0.02;
-
-/**
- * How far the 15.75 inch reading surface rises and runs at its 15 degree slope,
- * metres. Both figures are fixed, so the two are data.
- */
-const RISE: number = 0.1035405589932634;
-const RUN: number = 0.3864186268069418;
 
 const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
   minimum: 0,
@@ -42,7 +35,7 @@ export function createLecternArchetype(
   const cabinet: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
     operator: "-",
     left: { dimension: "height" },
-    right: RISE,
+    right: { dimension: "rise" },
   };
   return {
     type: "model",
@@ -56,6 +49,11 @@ export function createLecternArchetype(
       fixed: params,
       bands: LECTERN_BANDS,
       limits: { mass: MASS_LIMIT },
+      laws: {
+        run: { type: "projection", length: "depth", angle: "slope" },
+        pitch: { operator: "-", left: 90, right: slope },
+        rise: { type: "projection", length: "depth", angle: "pitch" },
+      },
     },
     parts: [
       {
@@ -64,7 +62,7 @@ export function createLecternArchetype(
           type: "box",
           width,
           height: cabinet,
-          depth: RUN,
+          depth: { dimension: "run" },
         },
         color: "#6b4a2f",
       },

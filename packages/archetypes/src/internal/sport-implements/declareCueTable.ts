@@ -26,8 +26,8 @@ export function declareCueTable(
   const mass = { dimension: "mass" } as const;
   const cloth: string = "#3b6e3b";
   const wood: string = "#5a3a22";
-  // The mouth lies at 45 degrees across the square corner.
-  const corner: number = CUE_TABLE_MOUTH.corner * Math.SQRT1_2;
+  // The mouth lies at 45 degrees across the square corner it cuts.
+  const corner = { dimension: "cut" } as const;
   const side: number = CUE_TABLE_MOUTH.side;
   // The bed lies 9 cm deep in the cabinet, an authored depth no rule states.
   const drop: number = 0.09;
@@ -38,14 +38,14 @@ export function declareCueTable(
     right: drop,
   } as const;
   // One stretch of side cushion, from the corner pocket to the side pocket.
-  const run = ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: 0.5 }, right: -(corner + side / 2) } as const);
-  const across = ({ operator: "+", left: { dimension: "width" }, right: -2 * corner } as const);
+  const run = ({ operator: "-", left: { operator: "*", left: { dimension: "length" }, right: 0.5 }, right: { operator: "+", left: corner, right: side / 2 } } as const);
+  const across = ({ operator: "-", left: { dimension: "width" }, right: { operator: "*", left: 2, right: corner } } as const);
   const outerWidth = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "rail" }, right: 2 } } as const);
   const outerLength = ({ operator: "+", left: { dimension: "length" }, right: { operator: "*", left: { dimension: "rail" }, right: 2 } } as const);
   // Each pocket's place to one side or end of the bed's middle.
   const sideX = (toward: number) => ({ operator: "*", left: { dimension: "width" }, right: toward * 0.5 } as const);
-  const cornerX = (toward: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: toward * 0.5 }, right: toward * (-corner / 2) } as const);
-  const cornerZ = (toward: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: toward * 0.5 }, right: toward * (-corner / 2) } as const);
+  const cornerX = (toward: number) => ({ operator: "*", left: toward * 0.5, right: { operator: "-", left: width, right: corner } } as const);
+  const cornerZ = (toward: number) => ({ operator: "*", left: toward * 0.5, right: { operator: "-", left: length, right: corner } } as const);
   // Each stretch begins at its side pocket's mouth and ends at the corner
   // pocket's.
   const quarters = [

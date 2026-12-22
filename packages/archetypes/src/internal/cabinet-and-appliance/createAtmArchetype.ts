@@ -12,7 +12,7 @@ type Dimension = AutoMovieArchetypeMachine.Dimension;
 
 /**
  * The shelf, metres: its top 763 mm up, protruding 174 mm from the fascia (NCR
- * SS32 p. 9). Its thickness is an estimate.
+ * SS32 p. 9). Its thickness is an authored shape.
  */
 const SHELF = { top: 0.763, out: 0.174, thickness: 0.03 } as const;
 
@@ -24,14 +24,14 @@ const KEY = { y: 0.786, depth: 0.089 } as const;
 
 /**
  * The slots: heights from the base and depths from the shelf's front (NCR SS32
- * pp. 14-15), and how far each stands beside the No. 5 key, metres. NCR gives
- * straight distances from the key of 388, 152 and 472 mm at 2, 9 and 1 o'clock
- * on the front elevation (pp. 17-18).
+ * pp. 14-15), and straight distances from the No. 5 key on the front elevation
+ * (pp. 17-18), metres. `side` is the way along X that NCR's 2, 9 and 1 o'clock
+ * lie from the key.
  */
 const SLOTS = [
-  { id: "cardReader", x: 0.294168, y: 1.039, depth: 0.152 },
-  { id: "cash", x: -0.147675, y: 0.822, depth: 0.152 },
-  { id: "receipt", x: 0.295567, y: 1.154, depth: 0.17 },
+  { id: "cardReader", side: 1, fromKey: 0.388, y: 1.039, depth: 0.152 },
+  { id: "cash", side: -1, fromKey: 0.152, y: 0.822, depth: 0.152 },
+  { id: "receipt", side: 1, fromKey: 0.472, y: 1.154, depth: 0.17 },
 ] as const;
 
 /**
@@ -106,7 +106,8 @@ export function createAtmArchetype(
       ...SLOTS.map(
         ({
           id,
-          x,
+          side,
+          fromKey,
           y,
           depth,
         }): IAutoMovieModelDeclaration.INode<
@@ -117,7 +118,15 @@ export function createAtmArchetype(
           kind: "socket",
           at: {
             part: null,
-            offset: { x, y, z: fromEdge(depth) },
+            cast: {
+              from: { part: null, offset: { y, z: fromEdge(depth) } },
+              toward: { x: side, y: 0, z: 0 },
+              // The key, moved to the slot's depth, as the elevation shows it.
+              stop: {
+                distance: fromKey,
+                from: { part: null, offset: { y: KEY.y, z: fromEdge(depth) } },
+              },
+            },
             facing: { out: { x: 0, y: 0, z: 1 } },
           },
         }),

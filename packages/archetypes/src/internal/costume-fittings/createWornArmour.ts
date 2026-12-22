@@ -10,6 +10,7 @@ import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
 import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
+import { HELMET_RIM } from "./HELMET_RIM";
 import type { IArmourShell } from "./IArmourShell";
 import { boneArmourArchetype } from "./boneArmourArchetype";
 import { declareBrimmedHelmet } from "./declareBrimmedHelmet";
@@ -78,6 +79,7 @@ export function createWornArmour(
         width: params.width, height: params.height, depth: params.depth,
         mass: params.mass, thickness: params.thickness, pad: params.pad,
         ...(measure === undefined ? {} : Object.fromEntries(names.map((key) => [key, measure[key]]))),
+        ...(domed(kind) ? { rimAngle: HELMET_RIM } : {}),
       },
       ...(wearer === undefined ? {} : {
         wearer: Object.fromEntries(names.map((key) => [key, key])),
@@ -113,6 +115,11 @@ export function createWornArmour(
   };
 }
 
+/** Whether the piece is a dome closed down past its middle. */
+function domed(kind: Kind): boolean {
+  return kind === "openHelmet" || kind === "closedHelmet";
+}
+
 function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
   const wall = { dimension: "thickness" } as const;
   const twice = { operator: "*", left: 2, right: wall } as const;
@@ -146,7 +153,10 @@ function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
       },
     };
   }
-  if (!fitted) return {};
+  if (!fitted)
+    return domed(kind)
+      ? { crownRadius: { type: "dome-radius", height: "height", from: HELMET_RIM - 90, to: 90 } }
+      : {};
   if (kind === "cuirass")
     return {
       ...torso,
@@ -178,7 +188,8 @@ function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
       height: { operator: "+" as const, left: radius, right: wall },
       width: { operator: "*" as const, left: 1, right: { dimension: "depth" as const } },
     } : {
-      height: { operator: "*" as const, left: 1 + Math.SQRT1_2, right: radius },
+      rimDrop: { type: "projection" as const, length: "shellRadius" as const, angle: "rimAngle" as const },
+      height: { operator: "+" as const, left: radius, right: { dimension: "rimDrop" as const } },
       width: diameter, depth: diameter,
     }),
   };

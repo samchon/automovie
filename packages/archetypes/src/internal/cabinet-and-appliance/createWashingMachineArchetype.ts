@@ -6,9 +6,10 @@ import type {
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
+import { WASHER_OPENINGS } from "./WASHER_OPENINGS";
 import { drawAppliance } from "./drawAppliance";
 
-/** The control panel above the door, an estimate, metres. */
+/** Height of the control panel above the door, metres: an authored shape. */
 const PANEL: number = 0.15;
 
 /**
@@ -18,20 +19,8 @@ const PANEL: number = 0.15;
  */
 const SWING: number = 160;
 
-/**
- * The drum: an octagon standing on a flat, which gives a folded bundle a
- * support. Its corner radius, and its floor below its axis, are coarse
- * estimates in metres; its depth holds the 65 litres of the same sheet.
- */
-const DRUM = { radius: 0.22, floor: 0.20325, depth: 0.4748 } as const;
-
-/**
- * The rubber lip's twelve-sided opening, near the 300 mm porthole of the related
- * WAN282X0GB
- * (https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN282X0GB.pdf): its
- * corner radius, its clear width between flats and its depth, metres.
- */
-const LIP = { radius: 0.15, clear: 0.28978, depth: 0.03 } as const;
+/** Depth of the rubber lip round the opening, metres: an authored shape. */
+const LIP: number = 0.03;
 
 /** The door handle's length, radius and place from the door's edge, metres. */
 const HANDLE = { length: 0.1, radius: 0.01, inset: 0.04 } as const;
@@ -57,9 +46,17 @@ export function createWashingMachineArchetype(
     ({ operator: "*", left: 0.5 * side, right: { dimension } } as const);
   const radius = { operator: "/", left: diameter, right: 2 } as const;
   const free = { operator: "-", left: radius, right: HANDLE.inset } as const;
-  const back = { operator: "-", left: depth, right: door + LIP.depth + DRUM.depth } as const;
+  const drumRadius = { dimension: "drumRadius" } as const;
+  const drumDepth = { dimension: "drumDepth" } as const;
+  const lipRadius = { dimension: "lipRadius" } as const;
+  const clear = { operator: "*", left: 2, right: { dimension: "lipFlat" } } as const;
+  const back = {
+    operator: "-",
+    left: { operator: "-", left: depth, right: door + LIP },
+    right: drumDepth,
+  } as const;
   const hole = { operator: "-", left: { operator: "-", left: half("height", 1), right: radius }, right: PANEL } as const;
-  const seat = { operator: "-", left: hole, right: DRUM.floor } as const;
+  const seat = { operator: "-", left: hole, right: { dimension: "drumFlat" } } as const;
   const grip = HANDLE.length / 2;
   const dial = PANEL / 2;
   // The lip's opening, round the hole's centre, at its front and back faces.
@@ -98,14 +95,15 @@ export function createWashingMachineArchetype(
             [
               {
                 center: { x: 0, y: hole },
-                radii: { x: DRUM.radius, y: DRUM.radius },
-                from: 22.5,
-                to: 382.5,
-                segments: 8,
+                radii: { x: drumRadius, y: drumRadius },
+                // A flat lies underneath, which carries a folded bundle.
+                from: 180 / WASHER_OPENINGS.drum.sides,
+                to: 360 + 180 / WASHER_OPENINGS.drum.sides,
+                segments: WASHER_OPENINGS.drum.sides,
               },
             ],
           ],
-          depth: DRUM.depth,
+          depth: drumDepth,
         },
         color: metal,
       },
@@ -118,14 +116,14 @@ export function createWashingMachineArchetype(
             [
               {
                 center: { x: 0, y: hole },
-                radii: { x: LIP.radius, y: LIP.radius },
-                from: 15,
-                to: 375,
-                segments: 12,
+                radii: { x: lipRadius, y: lipRadius },
+                from: 180 / WASHER_OPENINGS.lip.sides,
+                to: 360 + 180 / WASHER_OPENINGS.lip.sides,
+                segments: WASHER_OPENINGS.lip.sides,
               },
             ],
           ],
-          depth: LIP.depth,
+          depth: LIP,
         },
         color: white,
       },
@@ -222,8 +220,8 @@ export function createWashingMachineArchetype(
         id: "drumAperture",
         kind: "aperture",
         at: { ...mouth, facing: { out: { x: 0, y: 0, z: 1 } } },
-        width: LIP.clear,
-        height: LIP.clear,
+        width: clear,
+        height: clear,
       },
       {
         id: "loadOpening",

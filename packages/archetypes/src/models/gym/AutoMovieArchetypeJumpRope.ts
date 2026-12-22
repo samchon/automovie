@@ -12,22 +12,17 @@ import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_H
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
 
-/** Constructs the jump rope archetype from its recipe. */
+/** A skipping rope, laid straight or opened into a loop that turns. */
 export namespace AutoMovieArchetypeJumpRope {
   /**
-   * A skipping rope: two handles joined by a cord, laid straight on the floor.
+   * Declares a rope of two handles and a cord along `X`, centred on the origin.
    *
-   * It lies along `X` centred over the origin, a handle at each end and the
-   * cord between them. `leftGrip` (at `+X`) and `rightGrip` (at `-X`) are the
-   * handles, taken from above, each along `X`; the cord is rigid and straight
-   * here, its swing the act's. A `swing` profile cuts a loop of the chosen
-   * cord to the specified radial reach and keeps both handle axes fixed as
-   * the loop revolves around them.
+   * Without `swing` the rigid cord lies straight on the floor. With it the cord
+   * is a rigid loop cut from the chosen cable, which revolves about the axis the
+   * two handles share.
    *
-   * @param params The cable, the handle and any dimension the author fixes.
-   * @param seed Selects any omitted cable or handle model.
-   * @returns A declaration retaining both stock and cut lengths.
-
+   * @param params The rope's mass, with the products to choose.
+   * @param seed Chooses a cable or handle that is left out.
    */
   export function create(
     params: AutoMovieArchetypeJumpRope.IParams,
@@ -53,13 +48,25 @@ export namespace AutoMovieArchetypeJumpRope {
   export type Affordance = "leftGrip" | "rightGrip" | "ropeTurn" | "cordTop";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The rope's dimensions, metres unless stated.
    *
-   * - `length`: the cable's, between the handles.
+   * - `length`: the cable cut between the handles.
+   * - `stock`: the cable it is cut from.
    * - `handleLength`, `gripDiameter`: each handle's.
+   * - `separation`, `reach`: a swung loop's, as `ISwing` states them.
+   * - `halfSpan`, `leg`: half that separation, and each straight side of the loop.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "handleLength" | "gripDiameter" | "mass" | "stock" | "separation" | "reach" | "halfSpan";
+  export type Dimension =
+    | "length"
+    | "handleLength"
+    | "gripDiameter"
+    | "mass"
+    | "stock"
+    | "separation"
+    | "reach"
+    | "halfSpan"
+    | "leg";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

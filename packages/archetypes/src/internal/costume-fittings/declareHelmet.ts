@@ -2,14 +2,18 @@ import type { IAutoMovieModelShapeTube } from "@automovie/interface";
 
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { HELMET_COVER } from "./HELMET_COVER";
+import { HELMET_RIM } from "./HELMET_RIM";
 import type { IArmourShell } from "./IArmourShell";
+
+/** Latitude at which the eye opening ends and the jaw opening begins, degrees. */
+const BROW: number = -22.5;
 
 /** A full crown and the selected record's eye and jaw openings. */
 export function declareHelmet(fitted: boolean, closed: boolean): IArmourShell {
   const ball = { dimension: "shellRadius" } as const;
   const radii = fitted ? { x: ball, y: ball, z: ball } : {
     x: { operator: "*", left: 0.5, right: { dimension: "width" } },
-    y: { operator: "/", left: { dimension: "height" }, right: 1 + Math.SQRT1_2 },
+    y: { dimension: "crownRadius" },
     z: { operator: "*", left: 0.5, right: { dimension: "depth" } },
   } as const;
   const course = (
@@ -39,8 +43,8 @@ export function declareHelmet(fitted: boolean, closed: boolean): IArmourShell {
         const cover = HELMET_COVER[option];
         const when = { axis: "model", option };
         return [
-          { ...course("upper", -22.5, 0, cover.upper), when },
-          { ...course("lower", -45, -22.5, cover.lower), when },
+          { ...course("upper", BROW, 0, cover.upper), when },
+          { ...course("lower", HELMET_RIM - 90, BROW, cover.lower), when },
         ];
       }),
     ],
