@@ -200,6 +200,24 @@ test("a cloth hung from a prop's sites follows each site and refuses an unknown 
   assert.equal(stopped.success, false);
 });
 
+test("a prop that asks its parts to give way is refused at that field and leaves the others playing", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const frame = { position: zero, rotation: { ...zero, w: 1 } };
+  const base = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 0.5 }, ({ filmSecond }) => ({
+    success: true,
+    value: { filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [], performers: [] },
+  }));
+  const chair = { id: "chair", points: {}, frame };
+  const result = prepareMaterials(base, [chair, { id: "bag", points: {}, frame, yields: true }], []);
+  assert.ok(!result.success);
+  assert.equal(result.errors.length, 1);
+  assert.deepEqual(result.errors[0]!.segments, ["props", 1, "yields"]);
+  assert.ok(result.value?.read({ filmSecond: 0.25 }).success);
+  assert.ok(prepareMaterials(base, [chair], []).success);
+});
+
 test("resolveMaterial admits separately named staff and flag models with matching flag geometry and refuses mismatches", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const rotation = { ...zero, w: 1 };

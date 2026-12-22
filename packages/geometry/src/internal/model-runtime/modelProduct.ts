@@ -45,6 +45,9 @@ export function modelProduct(
     case "beams": return model.stems;
     case "runningGear": return modelGear(record);
     case "friction": {
+      const own = demand.part !== null && Object.hasOwn(model.frictions, demand.part)
+        ? model.frictions[demand.part]!.find((pair) => pair.against === demand.against) : undefined;
+      if (own) return { static: own.static, kinetic: own.kinetic, source: own.source };
       const surface = demand.part === null ? record.rests
         : Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
       if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
@@ -55,6 +58,7 @@ export function modelProduct(
     case "surface":
       if (Object.hasOwn(model.surfaces, demand.part)) return model.surfaces[demand.part]!;
       throw new RangeError(`No measured surface for ${demand.part}`);
+    case "yields": return model.yields;
     case "moment": return moment(Object.keys(record.moments), demand.point, demand.direction);
     case "jointMoment":
     case "jointResistance": {

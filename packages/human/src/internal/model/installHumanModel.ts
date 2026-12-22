@@ -274,8 +274,8 @@ export function installHumanModel(
   const placement: IQuery<IPlacement, "layers"> = registry.register<IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content">({
     name: "human.layers", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPlacement>): IProjection<"layers"> => {
-      const { neutral, supports, cuts, centers, vertices }: IPlacement = key.input;
-      return placeDressingLayers(neutral, supports, cuts, centers, vertices, solver);
+      const { neutral, supports, cuts, centers, vertices, stance }: IPlacement = key.input;
+      return placeDressingLayers(neutral, supports, cuts, centers, vertices, solver, stance);
     },
   });
   const pose: IQuery<IPose, "kinematics"> = registry.register<IPose, IAutoMovieModelProducts["kinematics"], IAutoMovieModelReader.Finding, "content">({
@@ -483,7 +483,7 @@ export function installHumanModel(
                 if ("type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name))
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
               return placement(context, { type: "content", input: {
-                neutral: neutral.value, cuts: cuts.value, centers, vertices,
+                neutral: neutral.value, cuts: cuts.value, centers, vertices, stance: member.field("stance")?.value ?? [],
                 supports: layers.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>): IPlacement["supports"][number] =>
                   ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch })),
               } });
@@ -829,6 +829,7 @@ interface IPlacement {
   readonly supports: Parameters<typeof placeDressingLayers>[1];
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
+  readonly stance: IAutoMovieModelProducts.ILayer["stance"];
 }
 
 interface IModules extends IAutoMovieCompilerModel.IPolygonModules {

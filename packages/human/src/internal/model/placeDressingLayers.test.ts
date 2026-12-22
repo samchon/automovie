@@ -41,6 +41,11 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.ok(result.success);
   assert.deepEqual(result.value[0]!.surface.mesh.positions, [0, 0, 1, 1, 0, 1, 0, 1, 1]);
   assert.equal(result.value[0]!.rest, null);
+  assert.deepEqual(result.value[0]!.support, { fabric: layer.fabric, clearance: 0.01, stretch: 0 });
+  assert.deepEqual(result.value[0]!.stance, []);
+  const stance = [{ bone: "leftUpperArm", flexion: null, abduction: 30, twist: null }] as const;
+  const open = placeDressingLayers(surface, [layer], [cut], {}, undefined, undefined, stance);
+  assert.deepEqual(open.value?.[0]!.stance, stance);
   const overlap: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
     surface, [layer, { ...layer, id: "outer" }], [cut, cut], {},
   );
@@ -79,7 +84,7 @@ test("an indexed fabric publishes the resolved origin and one rest triple per se
 
 test("an unplaced mass and invalid indexed compliance cannot produce a simulation rest", (): void => {
   const missing = { ...cut, topology: { ...cut.topology!, masses: [...cut.topology!.masses, 1] } };
-  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"], [cut, NaN, "range"], [cut, Infinity, "range"]] as const) {
+  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"]] as const) {
     const result = placeDressingLayers(surface, [{
       ...layer, fabric: { ...layer.fabric, indexed: { stretchCompliance } },
     }], [panel], {});

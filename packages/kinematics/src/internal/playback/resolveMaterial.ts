@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel as Model,
+  IAutoMovieCompilerScope,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -27,6 +28,8 @@ export function resolveMaterial(
 ): IAutoMovieResult<{
   domain: IReplayInput["domain"];
   span?: { length: number; last: number; sites: ReadonlyMap<number, string> };
+  /** Where the garment of a dressing layer is looked up. */
+  scope?: IAutoMovieCompilerScope["scope"];
 }, Finding, null> {
   function missing(reason: string) {
     return motionFailure("motion.soft", "reference", prop.id, "a resolved material and its attachments", reason, path);
@@ -40,9 +43,9 @@ export function resolveMaterial(
   const scope = [...(selection.scope ?? []), { type: "performance" as const, id: selection.id }];
   if (soft.type === "clothFollow") {
     if (soft.cloth.type !== "layer") return missing("Unknown garment layer.");
-    const fit = prepareGarmentDomain(model, reader, prop.id, soft.wearer, soft.cloth,
-      [...path, "cloth"], [...scope, { type: "prop", id: prop.id }]);
-    return fit.success ? { success: true, value: { domain: fit.value } } : fit;
+    const own: NonNullable<IAutoMovieCompilerScope["scope"]> = [...scope, { type: "prop", id: prop.id }];
+    const fit = prepareGarmentDomain(model, reader, prop.id, soft.wearer, soft.cloth, [...path, "cloth"], own);
+    return fit.success ? { success: true, value: { domain: fit.value, scope: own } } : fit;
   }
   const owner = soft.type === "cord" ? props.find((row) => row.id === soft.owner) : prop;
   const subject = owner?.subject;

@@ -1,7 +1,7 @@
 import type {
   AutoMovieModelMaterial, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieCompiledModel,
-  IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelLine, IAutoMovieModelPart, IAutoMovieModelProducts,
-  IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelFriction, IAutoMovieModelLine,
+  IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelYield, IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -18,6 +18,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
@@ -53,7 +54,10 @@ export function assembleModel(
   const cells: Map<string, IAutoMovieCompiledModel.ICell> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const surfaces: Map<string, AutoMovieModelMaterial> = new Map();
+  const frictions: Map<string, readonly IAutoMovieModelFriction[]> = new Map();
+  const yields: Map<string, IAutoMovieModelYield> = new Map();
   const physics = input.physics;
+  checkPartContacts(input, issues);
   if (physics?.outcome?.fracture !== undefined) {
     if (physics.outcome.fracture <= 0)
       issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
@@ -68,7 +72,7 @@ export function assembleModel(
     const forms = bend?.forms ?? placement.forms;
     if (nested) {
       mounts.push(placeAssembly(placement, nested,
-        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
+        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, frictions, yields, physical: !!physics }));
       continue;
     }
     const material: string = modelMaterial(element, materials, assets.materialIds);
@@ -91,6 +95,8 @@ export function assembleModel(
           transform: { position: transform.translation, rotation: transform.rotation } }]);
       }
       if (surface !== undefined) surfaces.set(id, surface);
+      if (element.friction) frictions.set(id, element.friction);
+      if (element.yields) yields.set(id, element.yields);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id, frame: transform, cells: cells.has(id) ? [index] : [],
         source: forms.length > 1 || bend || element.shape.type === "strap" || element.shape.type === "drape"
@@ -210,6 +216,7 @@ export function assembleModel(
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
+    frictions: Object.fromEntries(frictions), yields: Object.fromEntries(yields),
     entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
     friction: pair?.static ?? null, kineticFriction: pair?.kinetic ?? null, restitution,
     ...(acoustic ? { acoustic } : {}),

@@ -38,6 +38,7 @@ export function placeDressingLayers(
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
   solver?: IAutoMovieGarmentSolver,
+  stance: IAutoMovieModelProducts.ILayer["stance"] = [],
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
@@ -223,7 +224,8 @@ export function placeDressingLayers(
       };
     }
     placed.push({
-      id: layer.id, origin: { ...origin }, cut, rest,
+      id: layer.id, origin: { ...origin }, cut, rest, stance,
+      support: { fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch },
       surface: {
         domain: layer.id, step: 0, bounds: box,
         mesh: {

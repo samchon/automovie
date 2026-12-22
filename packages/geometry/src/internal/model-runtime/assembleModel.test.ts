@@ -416,6 +416,55 @@ test("an assembly moves its joints, collision and measured mass without parsing 
   assert.ok(Math.abs(posed.value.affordances.find((a) => a.id === "edge")!.frame.translation.z + 2) < 1e-12);
 });
 
+test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
+  const against = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
+  const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
+    fabric: { warp: 100, weft: 100, shear: 10, bending: 1e-5, damping: 0 } } as const;
+  const limp: IModelInput = { ...panel, parts: [{ ...panel.parts[0]!, surface: "concrete", friction: [against], yields: sheet }] };
+  const child = compile(limp);
+  assert.deepEqual(modelProduct(child, { type: "friction", part: "leaf", against: "rubber" }),
+    { static: 0.7, kinetic: 0.5, source: "wet" });
+  const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [],
+    physics: { material: "wood" }, parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    sites: [{ id: "pull", kind: "handle", at: { part: "unit" } }] });
+  const id = model.features.find((f) => f.source.path.length === 2)!.partId;
+  assert.deepEqual(modelProduct(model, { type: "friction", part: id, against: "rubber" }),
+    { static: 0.7, kinetic: 0.5, source: "wet" });
+  const give = model.model.yields[id]!;
+  assert.ok(give.type === "sheet");
+  assert.notEqual(give.held[0], "pull");
+  assert.ok(model.model.affordances.some((site) => site.id === give.held[0]));
+  assert.deepEqual(modelProduct(compile(panel), { type: "yields" }), {});
+});
+
+test("a friction pair or a give that no test could measure is refused at its own field", (): void => {
+  const leaf = panel.parts[0]!;
+  const pair = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
+  const seat = { type: "squeeze", area: 0.03, greatest: 0.1, source: "test",
+    readings: [{ load: 100, depth: 0.02 }, { load: 300, depth: 0.05 }] } as const;
+  assert.deepEqual(compile({ ...panel, parts: [{ ...leaf, yields: seat }] }).model.yields, { leaf: seat });
+  const cases: readonly (readonly [Partial<IModelInput["parts"][number]>, readonly (string | number)[]])[] = [
+    [{ friction: [pair, pair] }, ["friction", 1, "against"]],
+    [{ friction: [{ ...pair, kinetic: 0.8 }] }, ["friction", 0, "kinetic"]],
+    [{ drawn: true, friction: [pair] }, ["friction"]],
+    [{ yields: { ...seat, area: 0 } }, ["yields", "area"]],
+    [{ yields: { ...seat, readings: [] } }, ["yields", "readings"]],
+    [{ yields: { ...seat, readings: [seat.readings[1], seat.readings[0]] } }, ["yields", "readings", 1, "load"]],
+    [{ yields: { ...seat, readings: [seat.readings[0], { load: 100, depth: 0.02 }] } }, ["yields", "readings", 1, "depth"]],
+    [{ yields: { ...seat, greatest: 0.04 } }, ["yields", "greatest"]],
+    [{ yields: { type: "sheet", along: "x", held: ["nowhere"], source: "test",
+      fabric: { warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 } } }, ["yields", "held", 0]],
+  ];
+  for (const [change, path] of cases) {
+    const result = modelAttempt("model.assembly", (issues) =>
+      assembleModel({ ...panel, parts: [{ ...leaf, ...change }] }, (shape, physical, index) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["parts", 0, ...path]);
+  }
+});
+
 test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
   const invalid: IModelInput = {
     ...panel,

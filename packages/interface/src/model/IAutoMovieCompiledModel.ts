@@ -14,6 +14,8 @@ import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
+import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
+import type { IAutoMovieModelYield } from "./declaration/IAutoMovieModelYield";
 
 /**
  * A declared model at rest, as the model compiler computes it.
@@ -77,6 +79,12 @@ export interface IAutoMovieCompiledModel<
 
   /** What each part's surface is made of, for the parts that state it. */
   surfaces: Readonly<Record<string, AutoMovieModelMaterial>>;
+
+  /** Each part's own measured friction pairs, for the parts that state them. */
+  frictions: Readonly<Record<string, readonly IAutoMovieModelFriction[]>>;
+
+  /** How each part gives way, for the parts that do. */
+  yields: Readonly<Record<string, IAutoMovieModelYield>>;
 
   /** The material the model is made of; `null` for a drawn-only model. */
   material: AutoMovieModelMaterial | null;

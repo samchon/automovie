@@ -126,6 +126,12 @@ export namespace IAutoMovieMotionPerformance {
       | IAutoMovieMotionHumanSoftCord
       | IAutoMovieMotionLattice
       | IAutoMovieMotionIndexedCloth;
+    /**
+     * Let the parts of `subject` that declare how they yield give way. The rigid
+     * rest keeps every grip, seat and contact, and the yielding parts follow it
+     * without moving the body. Omit to keep every part rigid.
+     */
+    readonly yields?: true;
     /** The named output supplies travel in the articulation's own units. */
     readonly tracks?: readonly IAutoMovieMotionPerformance.ITrack[];
   }

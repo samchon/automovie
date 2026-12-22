@@ -1,5 +1,7 @@
 import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
+import type { IAutoMovieModelFriction } from "./IAutoMovieModelFriction";
 import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
+import type { IAutoMovieModelYield } from "./IAutoMovieModelYield";
 
 /**
  * One declared part: its shape in its own frame, its look and its weight beside
@@ -89,6 +91,16 @@ export interface IAutoMovieModelElement {
 
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;
+
+  /**
+   * Measured friction of this part in its own condition, each material once.
+   * Absent, or against a material not listed, the pair of `surface` has its
+   * tabulated dry coefficients.
+   */
+  friction?: readonly IAutoMovieModelFriction[];
+
+  /** How the part gives way under load. Rigid when absent. */
+  yields?: IAutoMovieModelYield;
 
   /**
    * An image its faces sample over their texture coordinates, multiplied by

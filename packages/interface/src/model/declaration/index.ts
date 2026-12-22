@@ -81,3 +81,6 @@ export type * from "./IAutoMovieModelShapeTube";
 export type * from "./IAutoMovieModelSite";
 export type * from "./IAutoMovieModelSpaceOctave";
 export type * from "./IAutoMovieModelVehicle";
+export type * from "./IAutoMovieModelYield";
+export type * from "./IAutoMovieModelYieldSheet";
+export type * from "./IAutoMovieModelYieldSqueeze";

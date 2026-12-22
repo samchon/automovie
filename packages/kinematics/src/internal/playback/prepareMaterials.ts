@@ -16,6 +16,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import type { IReplayInput } from "./IReplayInput";
 import { boundariesFor } from "./boundariesFor";
 import { integrateReplay } from "./integrateReplay";
+import { prepareWornGarment } from "./prepareWornGarment";
 import { resolveMaterial } from "./resolveMaterial";
 import { softBindingOwner } from "./softBindingOwner";
 
@@ -56,6 +57,12 @@ export function prepareMaterials(
   const rigs = rigsOf(base);
   for (let i = 0; i < props.length; ++i) {
     const prop = props[i]!;
+    // No law plays the give of a declared part yet. Left out in silence it would read as played.
+    if (prop.yields) {
+      errors.push(...motionFailure("motion.soft", "service", prop.id, "a prop whose parts stay rigid",
+        "The yielding parts of this prop have no playback law.", ["props", i, "yields"]).errors);
+      continue;
+    }
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
     const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
@@ -163,6 +170,15 @@ export function prepareMaterials(
       continue;
     }
     const input: IReplayInput = { domain, boundaries: boundaries.value };
+    if (soft.type === "clothFollow" && soft.cloth.type === "layer" && source && domain.type === "indexed-cloth") {
+      const worn = prepareWornGarment({ model: source.model, reader: base, wearer: soft.wearer, fit: soft.cloth,
+        domain, boundaries: boundaries.value, path: [...path, "cloth"], scope: resolved.value.scope });
+      if (!worn.success) {
+        errors.push(...worn.errors);
+        continue;
+      }
+      input.worn = worn.value;
+    }
     const result = query ? query(input, path) : { success: true as const, value: integrateReplay(input) };
     if (!result.success) {
       errors.push(...result.errors);

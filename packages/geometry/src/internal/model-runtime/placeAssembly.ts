@@ -1,6 +1,6 @@
 import type {
   AutoMovieModelMaterial, IAutoMovieCompiledModel, IAutoMovieImage, IAutoMovieMaterial,
-  IAutoMovieModelProducts, IAutoMoviePhysicalShape,
+  IAutoMovieModelFriction, IAutoMovieModelProducts, IAutoMovieModelYield, IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
@@ -23,7 +23,8 @@ export function placeAssembly(
     used: Set<string>; names: Set<string>; images: IAutoMovieImage[]; materials: IAutoMovieMaterial[];
     pieces: IModelPiece[]; features: IAutoMovieModelProducts.IFeature[];
     cells: Map<string, IAutoMovieCompiledModel.ICell>; solids: Map<string, IAutoMoviePhysicalShape[]>;
-    surfaces: Map<string, AutoMovieModelMaterial>; physical: boolean;
+    surfaces: Map<string, AutoMovieModelMaterial>; frictions: Map<string, readonly IAutoMovieModelFriction[]>;
+    yields: Map<string, IAutoMovieModelYield>; physical: boolean;
   },
 ): (rig: ReturnType<typeof modelJoints>, contacts: IAutoMovieModelProducts.IContact[]) => void {
   const parent = element.id;
@@ -54,6 +55,9 @@ export function placeAssembly(
       })));
     }
     if (Object.hasOwn(child.model.surfaces, source.id)) output.surfaces.set(id, child.model.surfaces[source.id]!);
+    if (Object.hasOwn(child.model.frictions, source.id)) output.frictions.set(id, child.model.frictions[source.id]!);
+    const give = Object.hasOwn(child.model.yields, source.id) ? child.model.yields[source.id] : undefined;
+    if (give) output.yields.set(id, give.type === "sheet" ? { ...give, held: give.held.map(contactId) } : give);
     output.features.push({ source: { path: [parent], feature: index }, partId: id, frame: transform,
       cells: output.cells.has(id) ? [index] : [] });
   }

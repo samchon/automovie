@@ -86,7 +86,7 @@ export function suppliedModel(
   const model: IAutoMovieCompiledModel = {
     id, name: scene.name ?? id, archetype: "supplied-model", parts, materials,
     images: scene.images ?? [], affordances, entity: entity ?? null, properties: null, masses: {},
-    cells: new Map(), surfaces: {}, material: null, contact: body?.contact ?? null,
+    cells: new Map(), surfaces: {}, frictions: {}, yields: {}, material: null, contact: body?.contact ?? null,
     restitution: body?.restitution ?? null, friction: body?.friction ?? null,
     kineticFriction: body?.kineticFriction ?? null, drag: body?.drag ?? null,
     ...(scene.acoustic ? { acoustic: scene.acoustic } : {}),

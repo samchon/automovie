@@ -107,6 +107,8 @@ export function splitModel(
       spans: [], stems: {}, dimensions: { ...model.dimensions, mass },
       masses: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.masses, id)).map((id) => [id, model.masses[id]!])),
       surfaces: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.surfaces, id)).map((id) => [id, model.surfaces[id]!])),
+      frictions: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.frictions, id)).map((id) => [id, model.frictions[id]!])),
+      yields: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.yields, id)).map((id) => [id, model.yields[id]!])),
       cells: new Map(ids.filter((id) => model.cells.has(id)).map((id) => [id, model.cells.get(id)!])),
     };
   }

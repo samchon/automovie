@@ -6,6 +6,7 @@ import type {
   IAutoMovieGarmentMeasurements,
   IAutoMovieGarmentSection,
   IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentSupport,
 } from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
 import type { IAutoMovieMeshSectionCut } from "../geometry/mesh/IAutoMovieMeshSectionCut";
@@ -28,6 +29,7 @@ import type {
 import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
+import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -160,7 +162,13 @@ export interface IAutoMovieModelProducts {
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
 
-  /** Measured dimensionless coefficients for the requested material pair. */
+  /** How each yielding part gives way, by qualified part id. Empty for a rigid model. */
+  readonly yields: IAutoMovieCompiledModel["yields"];
+
+  /**
+   * Measured dimensionless coefficients for the requested material pair. The
+   * part's own measured pair comes before the tabulated dry one.
+   */
   readonly friction: IAutoMovieModelProducts.IFriction;
 
   /** Inertia in kg m² about the requested line. */
@@ -348,6 +356,10 @@ export namespace IAutoMovieModelProducts {
     readonly id: string;
     /** Layer origin in neutral wearer metres after resolving its landmark and offset. */
     readonly origin: IAutoMovieVector3;
+    /** The material and the fit the layer was authored with. */
+    readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch">;
+    /** The dressing's stance, the pose `rest` was fitted in. Empty at bind rest. */
+    readonly stance: readonly IAutoMovieJointPose[];
     readonly cut: IAutoMovieGarmentCut;
     /**
      * Sewn particles in neutral wearer metres, with physical indices and masses.
