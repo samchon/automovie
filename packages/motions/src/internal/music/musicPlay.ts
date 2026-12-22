@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanOperand,
@@ -38,11 +37,6 @@ export function musicPlay(props: musicPlay.IProps): IAutoMovieMotionHumanPlay {
 
 /** Companion types of {@link musicPlay}. */
 export namespace musicPlay {
-  /** The other hand or foot. */
-  export function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
-  }
-
   /** The music and how much the body goes with it. */
   export interface IMusic extends IAutoMovieMotionHumanTemplateParams {
     /**

@@ -565,6 +565,16 @@ export namespace MotionInventory {
       cymbalStrike: "cymbalStrike",
       sideDrumStrike: "sideDrumStrike",
     },
+    AutoMovieMotionHumanDance: {
+      partyGroove: "partyGroove",
+      musicHeadBob: "musicHeadBob",
+      clubGroove: "clubGroove",
+      hipHopGroove: "hipHopGroove",
+      popChoreo: "popChoreo",
+      celebratoryDance: "celebratoryDance",
+      jazzCharleston: "jazzCharleston",
+      balletFundamentals: "balletFundamentals",
+    },
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
     },

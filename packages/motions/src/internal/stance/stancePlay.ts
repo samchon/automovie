@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
@@ -12,8 +11,8 @@ import { repeated } from "../carriage/repeated";
 import type { IHandPhrase } from "../gesture/IHandPhrase";
 import { besides } from "../gesture/besides";
 import { handPhrase } from "../gesture/handPhrase";
+import { besideSole } from "../play/besideSole";
 import { supportedPlay } from "../play/supportedPlay";
-import { sided } from "../social-act/sided";
 import type { IStance } from "./IStance";
 
 /**
@@ -93,9 +92,9 @@ function standing({ step, weight }: IStance.IFeet, stays: boolean): IAutoMovieMo
     start: "start",
     end: "end",
     steps: step === undefined ? [] : [
-      { side: step.side, leave: "loaded", time: "stroke", point: "sole", kept: true, target: beside(step.side, step.out, step.ahead) },
+      { side: step.side, leave: "loaded", time: "stroke", point: "sole", kept: true, target: besideSole(step.side, step.out, step.ahead) },
       ...(stays ? [] : [{
-        side: step.side, leave: "released", time: "end", point: "sole", kept: true, target: beside(step.side, 0),
+        side: step.side, leave: "released", time: "end", point: "sole", kept: true, target: besideSole(step.side, 0),
       } as const]),
     ],
     ...(step === undefined ? {} : { lift: step.lift }),
@@ -110,15 +109,4 @@ function standing({ step, weight }: IStance.IFeet, stays: boolean): IAutoMovieMo
       ]),
     ],
   });
-}
-
-/** A place beside the sole as entered, outward on its own side and ahead. */
-function beside(side: AutoMovieHumanSide, out: number, ahead: number = 0): IAutoMovieMotionFrameTarget {
-  return {
-    type: "proportional",
-    of: { type: "site", site: sided("sole", side) },
-    axes: "heading",
-    x: { shares: { shoulderHalfWidth: side === "left" ? out : -out } },
-    z: { shares: { shoulderHalfWidth: ahead } },
-  };
 }

@@ -1,0 +1,482 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanTemplateParams,
+} from "@automovie/interface";
+
+import {
+  CLUB_GROOVES,
+  HEAD_BOB,
+  HIP_HOP_GROOVES,
+  PARTY_GROOVES,
+  POP_ROUTINES,
+} from "../../../internal/dance/DANCE_ROUTINES";
+import type { IDanceRoutine } from "../../../internal/dance/IDanceRoutine";
+import {
+  BALLET_POSITIONS,
+  BALLET_SHAPES,
+  CELEBRATION_SHAPES,
+  CHARLESTON_SHAPES,
+} from "../../../internal/dance/STAGE_FIGURES";
+import type { IBalletPosition } from "../../../internal/dance/STAGE_FIGURES";
+import { dancePlay } from "../../../internal/dance/dancePlay";
+import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
+import { handDigits } from "../../../internal/hand/handDigits";
+import { supportedPlay } from "../../../internal/play/supportedPlay";
+import { AutoMovieMotionHumanGroove as Groove } from "../../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
+import { AutoMovieMotionHumanFaceAct as FaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
+import { AutoMovieMotionHumanFoot as Foot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanLook as Look } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanSide as Side } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+
+type Shape = IAutoMovieMotionHumanExerciseKey.IShape;
+type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
+type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
+
+/**
+ * Dances of one person: social, club, street and pop dances, a Charleston and the
+ * basic figures of ballet.
+ *
+ * A dance to music without `opening` and `release` starts half a beat ahead of its first beat
+ * and ends half a beat after its last one with every part where it was, so it can be
+ * played over and over.
+ */
+export namespace AutoMovieMotionHumanDance {
+  /** The music, and a routine by name or by the author. */
+  export interface IDance<Variant extends string> extends dancePlay.IMusic {
+    /** The routine; the first named one of the dance when absent. */
+    variant?: Variant | IDanceRoutine;
+  }
+
+  /** The routines of `partyGroove`. */
+  export const PARTY = PARTY_GROOVES;
+
+  /**
+   * Dance casually at a party, stepping from side to side or swaying in place.
+   *
+   * @param p The tempo, the bars and the routine: `stepTouch` with the arms in the air
+   *   in turn, or `swaySnap` with the fingers snapping on two and four.
+   * @returns The dance.
+   */
+  export function partyGroove(p: IDance<keyof typeof PARTY_GROOVES>): IAutoMovieMotionHumanPlay {
+    const { variant = "stepTouch" }: typeof p = p;
+    return dancePlay({
+      name: "partyGroove", music: p, routine: typeof variant === "string" ? PARTY_GROOVES[variant] : variant,
+    });
+  }
+
+  /** What `musicHeadBob` adds to the nod. */
+  export interface IHeadBob extends dancePlay.IMusic {
+    /** The nod and the shoulders; `BOB` when absent. */
+    routine?: IDanceRoutine;
+
+    /** One foot taps the beat with its heel down; the feet stay when absent. */
+    foot?: { side: AutoMovieHumanSide; /** Degrees the toes come up. */ degrees: number };
+
+    /** The index finger of one hand taps the beat where the hand lies; it rests when absent. */
+    finger?: { side: AutoMovieHumanSide; /** Degrees it goes down. */ degrees: number };
+  }
+
+  /** The routine of `musicHeadBob`. */
+  export const BOB = HEAD_BOB;
+
+  /**
+   * Nod to music, standing or seated, with a tapping foot or finger if asked.
+   *
+   * @param p The tempo, the bars and what taps.
+   * @returns The nod.
+   */
+  export function musicHeadBob(p: IHeadBob): IAutoMovieMotionHumanPlay {
+    const { foot, finger, routine = HEAD_BOB }: typeof p = p;
+    return dancePlay({
+      name: "musicHeadBob", music: p,
+      routine: finger === undefined ? routine : {
+        ...routine,
+        moves: [...routine.moves, {
+          type: "joints",
+          angles: finger.side === "left"
+            ? { leftIndexProximal: [finger.degrees, 0, 0] }
+            : { rightIndexProximal: [finger.degrees, 0, 0] },
+        }],
+      },
+      ...(foot === undefined ? {} : {
+        more: ({ windows, last }) => [Foot.plant<string>({
+          side: foot.side, point: "heel", start: "start", end: "end", fall: 0,
+          // The toes are down on the beat and up between two.
+          turns: windows.flatMap(({ leave, time }) => [
+            { time: leave, rise: foot.degrees }, { time },
+          ]).concat({ time: last }),
+        })],
+      }),
+    });
+  }
+
+  /** The routines of `clubGroove`. */
+  export const CLUB = CLUB_GROOVES;
+
+  /**
+   * Dance loosely in a club, the bent arms and the shoulders marking the beat.
+   *
+   * @param p The tempo, the bars and the routine: `stepTap` or `weightShift` over
+   *   planted feet.
+   * @returns The dance.
+   */
+  export function clubGroove(p: IDance<keyof typeof CLUB_GROOVES>): IAutoMovieMotionHumanPlay {
+    const { variant = "stepTap" }: typeof p = p;
+    return dancePlay({
+      name: "clubGroove", music: p, routine: typeof variant === "string" ? CLUB_GROOVES[variant] : variant,
+    });
+  }
+
+  /** The routines of `hipHopGroove`. */
+  export const HIP_HOP = HIP_HOP_GROOVES;
+
+  /**
+   * Dance hip-hop, low in the knees, with hits that stop on the beat.
+   *
+   * @param p The tempo, the bars and the routine: `crossWave` with a cross step and a
+   *   wave from the shoulder to the fingers, or `isolation` over planted feet.
+   * @returns The dance.
+   */
+  export function hipHopGroove(p: IDance<keyof typeof HIP_HOP_GROOVES>): IAutoMovieMotionHumanPlay {
+    const { variant = "crossWave" }: typeof p = p;
+    return dancePlay({
+      name: "hipHopGroove", music: p, routine: typeof variant === "string" ? HIP_HOP_GROOVES[variant] : variant,
+    });
+  }
+
+  /** The routines of `popChoreo`. */
+  export const POP = POP_ROUTINES;
+
+  /**
+   * Dance a short pop routine.
+   *
+   * @param p The tempo, the bars and the routine: `robot`, `disco` or `popChorus` with
+   *   finger hearts and a victory sign.
+   * @returns The dance.
+   */
+  export function popChoreo(p: IDance<keyof typeof POP_ROUTINES>): IAutoMovieMotionHumanPlay {
+    const { variant = "popChorus" }: typeof p = p;
+    return dancePlay({
+      name: "popChoreo", music: p, routine: typeof variant === "string" ? POP_ROUTINES[variant] : variant,
+    });
+  }
+
+  /** The shapes of `celebratoryDance`. */
+  export const CELEBRATION: Readonly<Record<"loaded" | "air" | "turning", Shape>> = CELEBRATION_SHAPES;
+
+  /** Inputs of `celebratoryDance`. */
+  export interface ICelebration extends Omit<dancePlay.IMusic, "energy" | "meter"> {
+    /** The foot the spin turns on. */
+    pivot: AutoMovieHumanSide;
+
+    /** Fists or open hands in the air. */
+    hands: "fist" | "eased";
+
+    /** The shapes passed through; `CELEBRATION` when absent. */
+    shapes?: Readonly<Record<"loaded" | "air" | "turning", Shape>>;
+  }
+
+  /**
+   * Celebrate: in every bar two hops that leave the floor on one and two with the
+   * arms up, and a whole turn on one foot over three and four.
+   *
+   * A hop lasts half a beat, and its height follows from that: the faster the music,
+   * the lower the hop.
+   *
+   * @param p The tempo, the bars, the pivot foot and the hands.
+   * @returns The dance.
+   */
+  export function celebratoryDance(p: ICelebration): IAutoMovieMotionHumanPlay {
+    const { pivot, hands, shapes = CELEBRATION_SHAPES }: typeof p = p;
+    const clock = Groove.clock({ ...p, count: p.bars * 4, parts: 4 });
+    const { at } = clock;
+    const bars: readonly { from: number; yaw: number }[] =
+      Array.from({ length: p.bars }, (_, n) => ({ from: n * 16, yaw: n * 360 }));
+    const key = (part: number, shape: Shape, yaw: number): Key => ({
+      time: at(part), posture: { ...shape, trunk: { ...shape.trunk, yaw } },
+      // The turning shape is authored on the left foot.
+      ...(pivot === "right" ? { mirrored: true } : {}),
+    });
+    const foot = (side: AutoMovieHumanSide): readonly Contact[] => [
+      ...bars.flatMap(({ from }): readonly Contact[] => [
+        { effector: { type: "foot", side }, start: from === 0 ? "start" : at(from - 3), end: at(from) },
+        { effector: { type: "foot", side }, start: at(from + 2), end: at(from + 4) },
+        { effector: { type: "foot", side }, start: at(from + 6), end: at(from + 8) },
+        ...(side === pivot
+          ? [{
+            effector: { type: "foot" as const, side, point: "ball" as const }, kind: "pivot" as const,
+            start: at(from + 8), end: at(from + 13),
+          }]
+          : []),
+      ]),
+      { effector: { type: "foot", side }, start: at(p.bars * 16 - 3), end: "end" },
+    ];
+    return supportedPlay({
+      name: "celebratoryDance", phases: clock.phases, decisive: "beat.1",
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      base: Base.support<string>({
+        contacts: [...foot("left"), ...foot("right")],
+        keys: [
+          { time: "start", posture: "entered", stop: true },
+          ...bars.flatMap(({ from, yaw }): readonly Key[] => [
+            key(from - 1, shapes.loaded, yaw), key(from + 1, shapes.air, yaw),
+            key(from + 3, shapes.loaded, yaw), key(from + 5, shapes.air, yaw),
+            key(from + 7, shapes.loaded, yaw), key(from + 10, shapes.turning, yaw + 180),
+            // The turn is over as the other foot comes down.
+            key(from + 13, shapes.loaded, yaw + 360),
+          ]),
+          { time: "end", posture: { trunk: { yaw: p.bars * 360 } }, stop: true },
+        ],
+        flights: bars.flatMap(({ from }) => [
+          { start: at(from), end: at(from + 2) }, { start: at(from + 4), end: at(from + 6) },
+        ]),
+        balance: "free", ends: "standing",
+      }),
+      work: [
+        ...(["left", "right"] as const).map((side) => Hand.sequence<string>({
+          side, start: "start", back: "end",
+          keys: ["beat.1", at(p.bars * 16 - 3)].map((time) => ({ time, digits: handDigits(side, hands), stop: true })),
+        })),
+        FaceAct.express<string>({
+          target: GESTURE_FACES.grin, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
+        }),
+      ],
+    });
+  }
+
+  /** The shapes of `jazzCharleston`. */
+  export const CHARLESTON: Readonly<Record<"home" | "ahead" | "behind", Shape>> = CHARLESTON_SHAPES;
+
+  /** Inputs of `jazzCharleston`. */
+  export interface ICharleston extends Omit<dancePlay.IMusic, "meter"> {
+    /** The shapes passed through; `CHARLESTON` when absent. */
+    shapes?: Readonly<Record<"home" | "ahead" | "behind", Shape>>;
+  }
+
+  /**
+   * Dance a Charleston: the right leg kicks ahead on one and is home on two, the left
+   * one kicks behind on three and is home on four.
+   *
+   * The bent arms swing against the legs, and the feet on the floor swivel on their
+   * balls between turned in and turned out.
+   *
+   * @param p The tempo, the bars and how large the nod and the shoulders are.
+   * @returns The dance.
+   */
+  export function jazzCharleston(p: ICharleston): IAutoMovieMotionHumanPlay {
+    const { shapes = CHARLESTON_SHAPES }: typeof p = p;
+    const clock = Groove.clock({ ...p, count: p.bars * 4, parts: 4 });
+    const { at } = clock;
+    const bars: readonly number[] = Array.from({ length: p.bars }, (_, n) => n * 16);
+    // Each foot is down but for its own kick, from half a beat ahead to the next beat.
+    const foot = (side: AutoMovieHumanSide, kick: number): readonly Contact[] =>
+      [...bars, p.bars * 16].map((from, n): Contact => ({
+        effector: { type: "foot", side, point: "ball" }, kind: "pivot",
+        start: n === 0 ? "start" : at(from - 16 + kick + 4),
+        end: n === p.bars ? "end" : at(from + kick - 1),
+      }));
+    const key = (part: number, posture: Shape): Key => ({ time: at(part), posture });
+    return supportedPlay({
+      name: "jazzCharleston", phases: clock.phases, decisive: "beat.1",
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      base: Base.support<string>({
+        contacts: [...foot("right", 0), ...foot("left", 8)],
+        keys: [
+          { time: "start", posture: "entered", stop: true },
+          ...bars.flatMap((from): readonly Key[] => [
+            key(from, shapes.ahead), key(from + 4, shapes.home), key(from + 8, shapes.behind), key(from + 12, shapes.home),
+          ]),
+          { time: "end", posture: "entered", stop: true },
+        ],
+        balance: "free", ends: "standing",
+      }),
+      work: [
+        ...Groove.over({
+          beats: clock.windows, moves: [Groove.nod({ degrees: 6 }), Groove.shoulders({ degrees: 5 })],
+          ...(p.energy === undefined ? {} : { energy: p.energy }),
+        }),
+        FaceAct.express<string>({
+          target: GESTURE_FACES.grin, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
+        }),
+      ],
+    });
+  }
+
+  /** The feet of `balletFundamentals`. */
+  export const POSITIONS = BALLET_POSITIONS;
+
+  /** The shapes of `balletFundamentals`. */
+  export const BALLET = BALLET_SHAPES;
+
+  /** Inputs of `balletFundamentals`. */
+  export interface IBallet extends IAutoMovieMotionHumanTemplateParams {
+    /** The figure; `phrase` goes from plie through releve and pirouette to an arabesque. */
+    figure: "plie" | "releve" | "pirouette" | "arabesque" | "phrase";
+
+    /** The working leg; the right when absent. */
+    side?: AutoMovieHumanSide;
+
+    /** The feet at the start; the fourth for figures that turn and the first otherwise when absent. */
+    position?: keyof typeof BALLET_POSITIONS | IBalletPosition;
+
+    /** How deep a plie goes; `demi` when absent. */
+    depth?: "demi" | "grand";
+
+    /** Whole turns of a pirouette; 1 when absent. */
+    turns?: number;
+
+    /** Degrees the working leg goes up behind in an arabesque; 75 when absent. */
+    extensionDegrees?: number;
+
+    /** What the eyes stay on through a turn; a point five metres ahead at eye height when absent. */
+    spotTarget?: IAutoMovieMotionFrameTarget;
+
+    /** Seconds to take the position. */
+    prepare: number;
+
+    /** Seconds of the figure. */
+    duration: number;
+  }
+
+  /** One stretch of a ballet figure, which ends in a shape. */
+  interface IBalletBeat {
+    name: string;
+    share: number;
+    shape: Shape;
+
+    /** On both feet, on one, or turning on one. */
+    stance: "both" | "one" | "turn";
+  }
+
+  /**
+   * Do a basic figure of ballet with the legs turned out from the hips.
+   *
+   * A pirouette turns toward the working leg. In each turn the head stays on its spot
+   * for the first quarter, comes round faster than the body through the half behind it
+   * and is on the spot again for the last quarter.
+   *
+   * @param p The figure, the working leg, the depth, the turns and the seconds.
+   * @returns The figure, ending in the position it started from or in the arabesque.
+   */
+  export function balletFundamentals(p: IBallet): IAutoMovieMotionHumanPlay {
+    const working: AutoMovieHumanSide = p.side ?? "right";
+    const support: AutoMovieHumanSide = Side.other(working);
+    const turns: number = p.turns ?? 1;
+    const { stand, demi, releve, passe, arabesque } = BALLET_SHAPES;
+    const turned = (shape: Shape, yaw: number): Shape => ({ ...shape, trunk: { ...shape.trunk, yaw } });
+    // Toward the right for a right working leg; the mirrored postures turn the other way.
+    const round: number = turns * -360;
+    const figures: Readonly<Record<Exclude<IBallet["figure"], "phrase">, readonly IBalletBeat[]>> = {
+      plie: [
+        { name: "sink", share: 1, shape: BALLET_SHAPES[p.depth ?? "demi"], stance: "both" },
+        { name: "straighten", share: 1, shape: stand, stance: "both" },
+      ],
+      releve: [
+        { name: "rise", share: 1, shape: releve, stance: "both" },
+        { name: "balance", share: 1, shape: releve, stance: "both" },
+        { name: "lower", share: 1, shape: stand, stance: "both" },
+      ],
+      pirouette: [
+        { name: "load", share: 1, shape: demi, stance: "both" },
+        ...Array.from({ length: turns }, (_, n): readonly IBalletBeat[] => [
+          { name: `leave${n + 1}`, share: 0.25, shape: turned(passe, (n + 0.25) * -360), stance: "turn" },
+          { name: `whip${n + 1}`, share: 0.5, shape: turned(passe, (n + 0.75) * -360), stance: "turn" },
+          { name: `home${n + 1}`, share: 0.25, shape: turned(passe, (n + 1) * -360), stance: "turn" },
+        ]).flat(),
+        { name: "land", share: 1, shape: turned(demi, round), stance: "both" },
+        { name: "finish", share: 0.7, shape: turned(stand, round), stance: "both" },
+      ],
+      arabesque: [
+        {
+          name: "extend", share: 1.2, stance: "one",
+          shape: { ...arabesque, right: { ...arabesque.right, hip: -(p.extensionDegrees ?? 75) } },
+        },
+        {
+          name: "poise", share: 1, stance: "one",
+          shape: { ...arabesque, right: { ...arabesque.right, hip: -(p.extensionDegrees ?? 75) } },
+        },
+      ],
+    };
+    const beats: readonly IBalletBeat[] = p.figure === "phrase"
+      ? [
+        ...figures.plie, ...figures.releve, ...figures.pirouette,
+        // The arabesque keeps the heading the turns ended on.
+        ...figures.arabesque.map((beat) => ({ ...beat, shape: turned(beat.shape, round) })),
+      ]
+      : figures[p.figure];
+    const whole: number = beats.reduce((sum, { share }) => sum + share, 0);
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      ...(["shift", "supportSet", "workingSet"] as const).map((name) =>
+        ({ name, length: { type: "part" as const, of: p.prepare, share: 1 / 3 }, event: false })),
+      ...beats.map(({ name, share }) => ({ name, length: { type: "part" as const, of: p.duration, share: share / whole } })),
+    ];
+    const ends = (index: number): string => beats[index + 1]?.name ?? "end";
+    const position: IBalletPosition = typeof p.position === "object"
+      ? p.position
+      : BALLET_POSITIONS[p.position ?? (p.figure === "pirouette" || p.figure === "phrase" ? "fourth" : "first")];
+    const foot = (side: AutoMovieHumanSide): readonly Contact[] => {
+      const { out, ahead, turnout } = side === working ? position.working : position.support;
+      const sign: number = side === "left" ? 1 : -1;
+      const contacts: Contact[] = [{
+        effector: { type: "foot", side }, start: "start", end: side === working ? "supportSet" : "shift",
+      }];
+      const placed = side === working ? "workingSet" : "supportSet";
+      for (const [index, { name, stance }] of beats.entries()) {
+        if (stance !== "both" && side === working) continue;
+        const kind: "bear" | "pivot" = stance === "turn" ? "pivot" : "bear";
+        const last: Contact | undefined = contacts[contacts.length - 1];
+        // A foot that stays down in the same way keeps one contact.
+        if (index > 0 && last?.end === name && last.kind === kind) last.end = ends(index);
+        else contacts.push({
+          effector: { type: "foot", side, point: "ball" }, kind, start: index === 0 ? placed : name, end: ends(index),
+          ...(contacts.length > 1 && side === support ? {} : {
+            target: {
+              type: "proportional", of: { type: "root" }, axes: "heading",
+              x: { shares: { footLength: out * sign } }, z: { shares: { footLength: ahead } }, yaw: turnout * sign,
+            },
+          }),
+        });
+      }
+      return contacts;
+    };
+    const mirrored = working === "left" ? { mirrored: true } : {};
+    return supportedPlay({
+      name: "balletFundamentals", phases, decisive: beats[0]!.name,
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      base: Base.support<string>({
+        contacts: [...foot(support), ...foot(working)],
+        keys: [
+          { time: "start", posture: "entered", stop: true },
+          { time: beats[0]!.name, posture: stand, ...mirrored, stop: true },
+          ...beats.map(({ shape }, index): Key => ({
+            time: ends(index), posture: shape, ...mirrored, ...(index === beats.length - 1 ? { stop: true } : {}),
+          })),
+        ],
+        ends: "standing",
+      }),
+      work: beats.flatMap(({ name }, index) => {
+        const home: boolean = name.startsWith("home");
+        if (!home && !name.startsWith("leave")) return [];
+        return [Look.at<string>({
+          target: p.spotTarget ?? {
+            type: "proportional",
+            // The body has a quarter still to turn as the head is home.
+            of: {
+              type: "proportional", of: { type: "root" }, axes: "heading",
+              ...(home ? { yaw: working === "right" ? -90 : 90 } : {}),
+            },
+            y: { shares: { eyeHeight: 1, hipHeight: -1 } }, z: { metres: 5 },
+          },
+          start: name, end: ends(index), recruit: "head", track: "frozen",
+        })];
+      }),
+    });
+  }
+}

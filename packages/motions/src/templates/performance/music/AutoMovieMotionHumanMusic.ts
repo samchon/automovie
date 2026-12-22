@@ -38,6 +38,7 @@ import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/auth
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose as Pose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide as Side } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Point = IAutoMovieMotionHumanInstrumentStroke.IIctus;
 
@@ -268,7 +269,7 @@ export namespace AutoMovieMotionHumanMusic {
             support: { kind: "prop", subject: p.guitar, point: "lap" }, start: "start", end: "end",
           })]
           : []),
-        Hand.pressSites<string>({ side: musicPlay.other(hand), start: "start", end: "end", contacts }),
+        Hand.pressSites<string>({ side: Side.other(hand), start: "start", end: "end", contacts }),
         p.style === "fingerpick"
           ? Hand.pressSites<string>({
             side: hand, start: "start", end: "end",
@@ -451,7 +452,7 @@ export namespace AutoMovieMotionHumanMusic {
     const count: number = p.phraseBars.reduce((sum, bars) => sum + bars * meter, 0);
     const clock = Groove.clock({ ...p, count, parts: 4 });
     const { at } = clock;
-    const player: AutoMovieHumanSide = musicPlay.other(holder);
+    const player: AutoMovieHumanSide = Side.other(holder);
     const beats = clock.windows.map((beat, index) => ({
       ...beat, fingers: p.fingering[index % p.fingering.length]!,
     }));
@@ -682,7 +683,7 @@ export namespace AutoMovieMotionHumanMusic {
       { name: "release", length: p.release },
     ];
     const hand: AutoMovieHumanSide = p.mode === "handheld" ? p.hand ?? "right" : "right";
-    const free: AutoMovieHumanSide = musicPlay.other(hand);
+    const free: AutoMovieHumanSide = Side.other(hand);
     const stand: IAutoMovieMotionFrameTarget = { type: "root", entity: p.microphone };
     return supportedPlay({
       name: "singWithMicrophone", phases, decisive: "phrase.1",
