@@ -101,7 +101,7 @@ export function prepareGripGoals(
         const origin: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
         const isClear = (abduction: number, flexion: number): boolean => {
           const candidate = abduction !== 0 || flexion !== 0 ? { abduction, flexion } : undefined;
-          const path = prepareArmPath(side, rig.resolve!, carry.start, carry.end,
+          const path = prepareArmPath(side, rig, carry.start, carry.end,
             carry.opening, carry.closure, grip.frame.position, false, !!carry.collar, false, undefined, candidate);
           for (let k = 1; k < 16; ++k) {
             const t = carry.start + (carry.end - carry.start) * (k / 16);
@@ -155,7 +155,7 @@ export function prepareGripGoals(
       }
       if (start < carry.start) goals.push({ ...goal, end: carry.start });
       goals.push({ ...goal, start: carry.start, end: carry.end, keepPickupEnd: true,
-        pickup: prepareArmPath(side, rig.resolve, carry.start, carry.end,
+        pickup: prepareArmPath(side, rig, carry.start, carry.end,
           carry.opening, carry.closure, grip.frame.position, false, !!carry.collar, false, undefined, carryBow) });
       if (carry.end < end) {
         const carryBones = rig.resolve(carry.closure);

@@ -146,7 +146,7 @@ export function prepareFreeReach(
     openingPose: IAutoMoviePose | undefined,
     closurePose: IAutoMoviePose | undefined,
   ) {
-    const plain = prepareArmPath(side, resolvePose, spanStart, spanEnd, openingPose, closurePose,
+    const plain = prepareArmPath(side, rig, spanStart, spanEnd, openingPose, closurePose,
       undefined, unwind, activeFree.collar, activeFree.thumb, activeFree.digits);
     if (unwind || spanEnd <= spanStart) return plain;
     const sampleTimes: number[] = [spanStart];
@@ -300,7 +300,7 @@ export function prepareFreeReach(
     let bestSpan = plain;
     let bestReversal = plainReversal;
     for (const midpoint of candidates) {
-      const candidate = prepareArmPath(side, resolvePose, spanStart, spanEnd, openingPose, closurePose,
+      const candidate = prepareArmPath(side, rig, spanStart, spanEnd, openingPose, closurePose,
         undefined, unwind, activeFree.collar, activeFree.thumb, activeFree.digits, undefined, midpoint);
       if (!isAdmitted(candidate)) continue;
       const rev = peakReversal(candidate);

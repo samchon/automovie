@@ -430,7 +430,7 @@ export function strikeTrack(
         }
         if (!handoffPose || handoffTime >= back) return undefined;
         const armPath = prepareArmPath(
-          side, strikeRig.resolve!, handoffTime, back, handoffPose, restOwner.motion?.pose,
+          side, strikeRig, handoffTime, back, handoffPose, restOwner.motion?.pose,
         );
         let recoveryClear = true;
         if (selfPairs) {
@@ -623,7 +623,7 @@ export function strikeTrack(
                 let lift: ReturnType<typeof prepareArmPath> | undefined;
                 for (const bow of bows) {
                   const candidate = prepareArmPath(
-                    side, strikeRig.resolve!, delivery, midTime, entryPose, chamberPose.pose,
+                    side, strikeRig, delivery, midTime, entryPose, chamberPose.pose,
                     undefined, false, false, false, undefined, bow,
                   );
                   if (liftMonotone(candidate, maxSelf)) { lift = candidate; break; }

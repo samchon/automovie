@@ -611,7 +611,7 @@ export function prepareLinkedWalk(
           return Math.max(cross, self) + midline;
         };
         // Check if direct path already clears.
-        const direct = prepareArmPath(arm, helperResolve, 0, 1, entryPose, targetPose, undefined, false, false, false, thumbBones);
+        const direct = prepareArmPath(arm, helperRig, 0, 1, entryPose, targetPose, undefined, false, false, false, thumbBones);
         let directWorst = 0;
         for (let k = 1; k < 8; ++k)
           directWorst = Math.max(directWorst, evalBones(direct(k / 8, entryPose, contactOwner.root).bones));
@@ -681,8 +681,8 @@ export function prepareLinkedWalk(
         let bestPathScore = directWorst;
         for (const cand of candidates) {
           const midPose: IAutoMoviePose = { skeleton: skelId, root: null, joints: [...baseJoints, ...cand.joints] };
-          const p1 = prepareArmPath(arm, helperResolve, 0, 1, entryPose, midPose, undefined, false, false, false, thumbBones);
-          const p2 = prepareArmPath(arm, helperResolve, 0, 1, midPose, targetPose, undefined, false, false, false, thumbBones);
+          const p1 = prepareArmPath(arm, helperRig, 0, 1, entryPose, midPose, undefined, false, false, false, thumbBones);
+          const p2 = prepareArmPath(arm, helperRig, 0, 1, midPose, targetPose, undefined, false, false, false, thumbBones);
           let worst = cand.score;
           for (let k = 1; k < 8 && worst < bestPathScore; ++k) {
             worst = Math.max(

@@ -79,7 +79,7 @@ export function preparePickup(
     const steps = hasClearProp ? 32 : 8;
     const isClear = (abduction: number, flexion: number): boolean => {
       const candidate = abduction !== 0 || flexion !== 0 ? { abduction, flexion } : undefined;
-      const path = prepareArmPath(side, resolve, start, end, opening.motion?.pose, closurePose,
+      const path = prepareArmPath(side, rig, start, end, opening.motion?.pose, closurePose,
         grip.position, false, false, false, undefined, candidate);
       for (let k = 1; k < steps; ++k) {
         const t = start + (end - start) * (k / steps);
@@ -155,6 +155,6 @@ export function preparePickup(
       }
     }
   }
-  return prepareArmPath(side, resolve, start, end, opening.motion?.pose, closurePose,
+  return prepareArmPath(side, rig, start, end, opening.motion?.pose, closurePose,
     grip.position, false, false, false, undefined, bow);
 }

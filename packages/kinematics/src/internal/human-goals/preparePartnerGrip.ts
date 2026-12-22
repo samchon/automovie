@@ -1470,7 +1470,7 @@ export function preparePartnerGrip(
         const fDigits = new Set<Bone>([...digits.bones, ...(uTrunk ? (["spine", "chest"] as const) : [])]);
         const path = prepareArmPath(
           side,
-          resolve,
+          rig,
           fromTime,
           toTime,
           isApproach ? restPose : fitted.value.pose,

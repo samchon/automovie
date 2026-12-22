@@ -500,7 +500,7 @@ export function prepareScore(
     function clearSegment(
       from: number, to: number, a: IAutoMoviePose | undefined, b: IAutoMoviePose | undefined, root: Frame, depth = 0,
     ): ReturnType<typeof prepareArmPath>[] {
-      const direct = prepareArmPath(side, rig!.resolve!, from, to, a, b, undefined, false, false, false, digits);
+      const direct = prepareArmPath(side, rig!, from, to, a, b, undefined, false, false, false, digits);
       if (!compare) return [direct];
       const peersAt = (segStart: number, segEnd: number) => {
         const samples: { t: number; peer: IAutoMoviePose }[] = CLEAR_FRACS.map((frac) => {
@@ -572,8 +572,8 @@ export function prepareScore(
         if (midDepth > CLEAR_LIMIT) return;
         const detour = V.distance(resolved[wristIndex]!.worldPosition, baseMidHand);
         if (detour >= bestClearDetour) return;
-        const s1 = prepareArmPath(side, rig!.resolve!, from, mid, a, lifted, undefined, false, false, false, digits);
-        const s2 = prepareArmPath(side, rig!.resolve!, mid, to, lifted, b, undefined, false, false, false, digits);
+        const s1 = prepareArmPath(side, rig!, from, mid, a, lifted, undefined, false, false, false, digits);
+        const s2 = prepareArmPath(side, rig!, mid, to, lifted, b, undefined, false, false, false, digits);
         bestLimit = CLEAR_LIMIT;
         const worst = Math.max(midDepth, probe(s1, s1Samples), probe(s2, s2Samples));
         if (worst <= CLEAR_LIMIT) {
@@ -671,8 +671,8 @@ export function prepareScore(
             const lifted: IAutoMoviePose = { ...baseMid, joints: [...restJoints, uJoint, lJoint] };
             const midDepth = measureSelfDepth(compare, rig!.resolve!(lifted), frameScratch);
             if (midDepth >= bestWorst) continue;
-            const s1 = prepareArmPath(side, rig!.resolve!, from, mid, a, lifted, undefined, false, false, false, digits);
-            const s2 = prepareArmPath(side, rig!.resolve!, mid, to, lifted, b, undefined, false, false, false, digits);
+            const s1 = prepareArmPath(side, rig!, from, mid, a, lifted, undefined, false, false, false, digits);
+            const s2 = prepareArmPath(side, rig!, mid, to, lifted, b, undefined, false, false, false, digits);
             bestLimit = bestWorst;
             const worst = Math.max(midDepth, probe(s1, s1Samples), probe(s2, s2Samples));
             if (worst < bestWorst) {
@@ -686,8 +686,8 @@ export function prepareScore(
       }
       if (!bestPair) {
         if (depth >= 2) return [direct];
-        const s1 = prepareArmPath(side, rig!.resolve!, from, mid, a, baseMid, undefined, false, false, false, digits);
-        const s2 = prepareArmPath(side, rig!.resolve!, mid, to, baseMid, b, undefined, false, false, false, digits);
+        const s1 = prepareArmPath(side, rig!, from, mid, a, baseMid, undefined, false, false, false, digits);
+        const s2 = prepareArmPath(side, rig!, mid, to, baseMid, b, undefined, false, false, false, digits);
         bestLimit = Infinity;
         return [
           ...(probe(s1, s1Samples) <= CLEAR_LIMIT ? [s1] : clearSegment(from, mid, a, baseMid, root, depth + 1)),
@@ -809,13 +809,13 @@ export function prepareScore(
         }
         if (!bestMid || bestDepth > CLEAR_LIMIT) return false;
         if (anchorTime > seg.start) {
-          const s0 = prepareArmPath("left", resolve, seg.start, anchorTime, aPose, anchorPose, undefined, false, false, false, leftDigits);
-          const s1 = prepareArmPath("left", resolve, anchorTime, second, anchorPose, bestMid, undefined, false, false, false, leftDigits);
-          const s2 = prepareArmPath("left", resolve, second, seg.end, bestMid, bPose, undefined, false, false, false, leftDigits);
+          const s0 = prepareArmPath("left", rig, seg.start, anchorTime, aPose, anchorPose, undefined, false, false, false, leftDigits);
+          const s1 = prepareArmPath("left", rig, anchorTime, second, anchorPose, bestMid, undefined, false, false, false, leftDigits);
+          const s2 = prepareArmPath("left", rig, second, seg.end, bestMid, bPose, undefined, false, false, false, leftDigits);
           paths.splice(segIdx, 1, s0, s1, s2);
         } else {
-          const s1 = prepareArmPath("left", resolve, seg.start, second, aPose, bestMid, undefined, false, false, false, leftDigits);
-          const s2 = prepareArmPath("left", resolve, second, seg.end, bestMid, bPose, undefined, false, false, false, leftDigits);
+          const s1 = prepareArmPath("left", rig, seg.start, second, aPose, bestMid, undefined, false, false, false, leftDigits);
+          const s2 = prepareArmPath("left", rig, second, seg.end, bestMid, bPose, undefined, false, false, false, leftDigits);
           paths.splice(segIdx, 1, s1, s2);
         }
         return true;
