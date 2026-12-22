@@ -4,8 +4,9 @@ import type { IConstrainedGroup } from "./IConstrainedGroup";
  * A least change under equalities and inequalities.
  *
  * Variables are scaled so that half their squared length, times the weight of
- * their block, is the cost of the change, and rows so that one is the size of
- * an error that matters.
+ * their block, is the cost of the change, and so that one is about half of the
+ * range that a variable has. That bounds the length of a step. Rows are scaled
+ * so that one is the size of an error that matters.
  */
 export interface IConstrainedProblem {
   /** Variables of each block. */

@@ -17,15 +17,16 @@ const problem = (sizes: readonly number[], lists: readonly {
   blocks?: readonly number[]; parts?: readonly IConstrainedPart[]; rows: readonly IRow[];
 }[]) => {
   const starts: number[] = sizes.map((_, i) => sizes.slice(0, i).reduce((a, b) => a + b, 0));
-  const groups: IConstrainedGroup[] = lists.map(({ blocks = [], rows, parts = blocks.map((block) => [{ block, weight: 1 }]) }) => ({
+  const groups: IConstrainedGroup[] = lists.map(({ blocks = [], rows,
+    parts = blocks.map((block) => ({ size: sizes[block]!, terms: [{ block, weight: 1 }] })) }) => ({
     parts, kinds: Uint8Array.from(rows, ({ kind }) => kind), values: new Float64Array(rows.length),
-    slopes: new Float64Array(rows.length * parts.reduce((sum, part) => sum + sizes[part[0]!.block]!, 0)),
+    slopes: new Float64Array(rows.length * parts.reduce((sum, { size }) => sum + size, 0)),
   }));
   let last: Float64Array = new Float64Array(0);
   const each = (use: (group: IConstrainedGroup, row: number, value: number, slope: readonly number[]) => void): void =>
     lists.forEach(({ rows }, g) => {
-      const x: number[] = groups[g]!.parts.flatMap((part) => Array.from({ length: sizes[part[0]!.block]! },
-        (_, i) => part.reduce((sum, { block, weight }) => sum + weight * last[starts[block]! + i]!, 0)));
+      const x: number[] = groups[g]!.parts.flatMap(({ size, terms }) => Array.from({ length: size },
+        (_, i) => terms.reduce((sum, { block, weight }) => sum + weight * last[starts[block]! + i]!, 0)));
       rows.forEach(({ at }, r) => use(groups[g]!, r, ...at(x)));
     });
   return {
@@ -91,8 +92,8 @@ describe("prepareConstrainedDescent", () => {
   it("reaches a place with a curved chain inside its joint bounds", () => {
     const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: [...reach(300, 300),
       { kind: atMost, at: ([, b = 0]) => [-b * 100, [0, -100]] }] }]));
-    const { termination, point, trials } = descend({ point: Float64Array.of(0.2, 0.4) }, 100);
-    assert.equal(termination, "solved");
+    const { termination, point, trials, violation } = descend({ point: Float64Array.of(0.2, 0.4) }, 100);
+    assert.equal(termination, "solved", `${violation} at ${point} after ${trials}`);
     assert.ok(Math.abs(point[0]!) < 1e-3 && Math.abs(point[1]! - Math.PI / 2) < 1e-3, `${point}`);
     assert.ok(trials < 40, `${trials}`);
   });
@@ -173,20 +174,34 @@ describe("prepareConstrainedDescent", () => {
 
   it("asks a weighted sum of blocks of every block that it reads", () => {
     // The least change with x/4 + 3y/4 = 5 is 8 (1/4, 3/4), and with x = y it is (5, 5).
-    const mean: IConstrainedPart = [{ block: 0, weight: 0.25 }, { block: 1, weight: 0.75 }];
+    const mean: IConstrainedPart = { size: 1, terms: [{ block: 0, weight: 0.25 }, { block: 1, weight: 0.75 }] };
     const asked: IRow = { kind: equal, at: ([m = 0]) => [100 * (m - 5), [100]] };
     const alone = prepareConstrainedDescent(problem([1, 1], [{ parts: [mean], rows: [asked] }]))(
       { point: new Float64Array(2) }, 50);
     assert.equal(alone.termination, "solved");
     [2, 6].forEach((value, i) => assert.ok(Math.abs(alone.point[i]! - value) < 0.02, `${alone.point}`));
     // Two parts of one group read the same blocks, so their product fills both sides of a diagonal block.
-    const apart: IConstrainedPart = [{ block: 0, weight: 1 }, { block: 1, weight: -1 }];
+    const apart: IConstrainedPart = { size: 1, terms: [{ block: 0, weight: 1 }, { block: 1, weight: -1 }] };
     const both = prepareConstrainedDescent(problem([1, 1], [{ parts: [mean, apart], rows: [
       { kind: equal, at: ([m = 0]) => [100 * (m - 5), [100, 0]] },
       { kind: equal, at: ([, d = 0]) => [100 * d, [0, 100]] },
       { kind: equal, at: ([m = 0, d = 0]) => [100 * (m + d - 5), [100, 100]] }] }]))({ point: new Float64Array(2) }, 50);
     assert.equal(both.termination, "solved");
     for (const value of both.point) assert.ok(Math.abs(value - 5) < 0.02, `${both.point}`);
+  });
+
+  it("leaves columns that no block feeds as they are given", () => {
+    // The least change with x + 2y = 5 is (1, 2). The third column is held, and its steep slope and curvature move nothing.
+    const { groups: [group], ...rest } = problem([2], [{ rows: [
+      { kind: equal, at: ([x = 0, y = 0]) => [x + 2 * y - 5, [1, 2, 1000]] }],
+    parts: [{ size: 2, terms: [{ block: 0, weight: 1 }] }, { size: 1, terms: [] }] }]);
+    const bend = (forces: Float64Array, matrix: Float64Array): void => {
+      for (const at of [2, 5, 6, 7, 8]) matrix[at]! += 1000 * forces[0]!;
+    };
+    const { termination, point } = prepareConstrainedDescent({ ...rest, groups: [{ ...group!, bend }] })(
+      { point: new Float64Array(2) }, 50);
+    assert.equal(termination, "solved");
+    [1, 2].forEach((value, i) => assert.ok(Math.abs(point[i]! - value) < 0.01, `${point}`));
   });
 
   it("leaves the other groups met where one cannot hold", () => {

@@ -7,7 +7,12 @@ import type { IConstrainedPart } from "./IConstrainedPart";
 import type { IConstrainedProblem } from "./IConstrainedProblem";
 import type { IConstrainedStart } from "./IConstrainedStart";
 
-/** The largest gradient that counts as stationary, in variable scales. */
+/**
+ * The change that is too small to go on for, a thousandth of half a variable's
+ * range. A round ends after a step as short as this. It takes no step where the
+ * gradient over what each variable costs is as small, which bounds the change
+ * that is still to come.
+ */
 const STATIONARY: number = 1e-3;
 /** The penalty of a group that no earlier descent held. */
 const FIRST_PENALTY: number = 10;
@@ -17,8 +22,21 @@ const GREATEST_PENALTY: number = 1e6;
 const SETTLED: number = Math.sqrt(Number.EPSILON);
 /** Share of the merit below which a predicted loss is lost in rounding. */
 const UNMEASURABLE: number = powBinary64(Number.EPSILON, 0.75);
-/** Share of the foretold loss that a step must bring, as `min_relative_decrease` of Ceres Solver. */
+/** Share of the foretold loss that a step must bring to be taken. */
 const ACCEPTED: number = 1e-3;
+/**
+ * The longest change of a block in one step, half of a variable's range. Slopes
+ * tell nothing of a joint that turns further, and such a step can end behind the
+ * joint's bound, where the violation has a least of its own.
+ */
+const LONGEST: number = 1;
+/**
+ * Share by which a step may miss the length that it is to have.
+ *
+ * @reference SciPy v1.15.3, `scipy/optimize/_trustregion_exact.py`,
+ *   `IterativeSubproblem`, `k_easy`.
+ */
+const SLACK: number = 0.1;
 /** The corrections of one step, as `max_soc` of Ipopt. */
 const CORRECTIONS: number = 4;
 
@@ -74,16 +92,18 @@ interface IBundle {
  * Numerical Optimization, 2006, equation 17.65), so a met row costs nothing and
  * still counts when it is about to fail.
  *
- * The inner loop is Levenberg-Marquardt with the damping update of Ceres Solver
- * (`ceres-solver`, `internal/ceres/levenberg_marquardt_strategy.cc`,
- * StepAccepted and StepRejected, BSD-3-Clause). Its model follows every row by
- * its slope and keeps an inequality one-sided, so a step sees a met row that it
- * is about to break. A model that drops met rows walks into them at every
- * other step and is damped to a crawl. The damping is a multiple of what the
- * change costs, whose variables are scaled already. Ceres takes a multiple of
- * the squared slopes instead. Of rows that ask for a thousandth of what a
- * variable moves that is a million times the cost, and it holds the change back
- * along the very ways that the rows leave free.
+ * The inner loop is the trust-region least squares of SciPy. A step is the least
+ * of a model within a length. The length falls to a quarter of the step where
+ * the merit loses less than a quarter of what the model foretold, and doubles
+ * where it loses more than three quarters and the step was as long as it might
+ * be. The damping that keeps the length is a multiple of the identity, since the
+ * variables are scaled already. A multiple of the squared slopes would hold the
+ * change back along the very ways that the rows leave free. A round ends where
+ * the gradient, the step or the loss is too small to go on for.
+ *
+ * The model follows every row by its slope and keeps an inequality one-sided, so
+ * a step sees a met row that it is about to break. A model that drops met rows
+ * walks into them at every other step.
  *
  * To the squares of the slopes the model adds the curvature of the rows, each
  * under the force that the last model step found for it: the Hessian of the
@@ -91,7 +111,9 @@ interface IBundle {
  * 18.1). Along the rows that hold nothing else opposes the cost of the change,
  * which is of the same size, so without it every step there falls short by a
  * share of the way and the descent only creeps. Before a first step no force is
- * known, and that step follows the slopes alone.
+ * known, and that step follows the slopes alone. So does a step from a point
+ * where the curvature leaves the model without a least, as it does far from what
+ * the rows ask for, where their forces are large.
  *
  * A long step along curved rows leaves them by its square, which the penalty
  * punishes more than the step gains (the Maratos effect). Such a step is
@@ -105,9 +127,11 @@ interface IBundle {
  * line search of ProxQP (`Simple-Robotics/proxsuite@4502e732b9`, BSD-2-Clause,
  * `include/proxsuite/proxqp/dense/linesearch.hpp:313-540`). It reads no
  * geometry. Each Newton step factors one symmetric matrix whose blocks follow
- * the rows, and changes only the rows that turned. Where the curvature leaves
- * the matrix or the way without a least, the step is damped more.
+ * the rows, and changes only the rows that turned.
  *
+ * @reference SciPy v1.15.3, BSD-3-Clause, `scipy/optimize/_lsq/trf.py`,
+ *   `trf_no_bounds`, and `scipy/optimize/_lsq/common.py`, `update_tr_radius` and
+ *   `check_termination`.
  * @param problem The problem, its groups' arrays reused on every call.
  */
 export function prepareConstrainedDescent(problem: IConstrainedProblem) {
@@ -126,7 +150,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
   }
   const pairs: [number, number][] = [];
   for (const parts of alike.keys()) {
-    const blocks: number[] = [...new Set(parts.flatMap((part) => part.map(({ block }) => block)))];
+    const blocks: number[] = [...new Set(parts.flatMap(({ terms }) => terms.map(({ block }) => block)))];
     for (const [i, a] of blocks.entries())
       for (const b of blocks.slice(0, i)) pairs.push([a, b]);
   }
@@ -136,15 +160,14 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     const sums: { readonly from: number; readonly size: number; readonly start: number; readonly weight: number }[] = [];
     const placed: { readonly from: number; readonly size: number }[] = [];
     let width: number = 0;
-    for (const part of parts) {
-      const size: number = sizes[part[0]!.block]!;
+    for (const { size, terms } of parts) {
       placed.push({ from: width, size });
-      for (const { block, weight } of part) sums.push({ from: width, size, start: starts[block]!, weight });
+      for (const { block, weight } of terms) sums.push({ from: width, size, start: starts[block]!, weight });
       width += size;
     }
     const carries: ICarry[] = [];
-    for (const [p, part] of parts.entries())
-      for (const [q, other] of parts.slice(0, p + 1).entries())
+    for (const [p, { terms: part }] of parts.entries())
+      for (const [q, { terms: other }] of parts.slice(0, p + 1).entries())
         for (const [i, a] of part.entries())
           for (const b of p === q ? other.slice(0, i + 1) : other) {
             const { from: row, size: height } = placed[p]!;
@@ -189,6 +212,14 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
   const penalties: Float64Array = new Float64Array(groups.length);
   /** Whether the system is factored as it stands, with its damping. */
   let factored: boolean = false;
+  /** The length that a step may have, and the most that it may ever have. */
+  const farthest: number = LONGEST * Math.sqrt(sizes.length);
+  let region: number = farthest;
+  /** The damping that keeps a step within the region, and what rounding takes on top to factor the system. */
+  let damped: number = 0;
+  let floor: number = 0;
+  /** Whether the model at the point knows the curvature of the rows. */
+  let curved: boolean = true;
   /** The model at the point, for a step that is taken back. */
   const kept = { values: new Float64Array(system.values.length), gradient: new Float64Array(count),
     pressing: groups.map(({ kinds }) => new Uint8Array(kinds.length)) };
@@ -314,7 +345,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       }
       if (bend) {
         bend.fill(0);
-        for (const g of members) if (pushes[g]!.some((push) => push !== 0)) {
+        for (const g of members) if (curved && pushes[g]!.some((push) => push !== 0)) {
           groups[g]!.bend?.(pushes[g]!, bend);
           any = true;
         }
@@ -413,6 +444,8 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
           }
         }
       }
+      // The trial is at the least already, as far as rounding tells.
+      if (slope >= 0 && bend >= 0) return true;
       // The slope along the way is straight between two turns. The first zero ends the way.
       turns.sort((a, b) => a.at - b.at);
       const entered: number = slope;
@@ -447,6 +480,75 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       for (const bundle of bundles)
         flip(bundle, bundle.members.flatMap((g) => (flipped.get(g) ?? []).map((r) => [g, r] as const)));
       descendFrom(trial, there);
+    }
+  }
+  /**
+   * Plan a step no longer than the region, with as little damping as that takes.
+   *
+   * The damping is a root of `1 / region - 1 / length`, which is nearly straight
+   * in it. Newton steps find it between a damping that leaves the step too long
+   * and one that leaves it too short. Each goes on from the step before, whose
+   * rows press nearly alike. Where the steps run out first, the last step is
+   * shortened to the region.
+   *
+   * @reference SciPy v1.15.3, `scipy/optimize/_lsq/common.py`,
+   *   `solve_lsq_trust_region`, for the bounds and the start between them, and
+   *   `scipy/optimize/_trustregion_exact.py`, `IterativeSubproblem`, for the
+   *   Newton step from a Cholesky factor and its tolerance.
+   * @returns The length of the step, or zero where the steps ran out before one
+   *   was found.
+   */
+  function planWithin(point: Float64Array, value: number): number {
+    let slope: number = 0;
+    for (let i: number = 0; i < count; ++i) slope += gradient[i]! * gradient[i]!;
+    /** Dampings that leave the step too long, none below zero, and too short. */
+    let low: number = -1, high: number = Math.sqrt(slope) / region;
+    if (damped >= high) damped = 1e-3 * high;
+    for (;;) {
+      damping.fill(damped + floor);
+      factored = false;
+      if (!plan(point, value)) {
+        if (steps >= budget) return 0;
+        if (curved) {
+          // The curvature leaves the model without a least. The slopes alone have one.
+          curved = false;
+          assemble(point);
+        } else {
+          floor = Math.max(10 * floor, Number.EPSILON * system.values.reduce((most, entry) => Math.max(most, Math.abs(entry)), 0));
+          restore(point);
+        }
+        continue;
+      }
+      let square: number = 0;
+      for (let i: number = 0; i < count; ++i) square += step[i]! * step[i]!;
+      const length: number = Math.sqrt(square);
+      if (Math.abs(length - region) <= SLACK * region || (damped === 0 && length < region)) return length;
+      if (steps >= budget) {
+        if (length > region) shorten(point, region / length);
+        return Math.min(length, region);
+      }
+      if (length > region) low = damped;
+      else high = damped;
+      system.solve(step, way);
+      let fall: number = 0;
+      for (let i: number = 0; i < count; ++i) fall += step[i]! * way[i]!;
+      damped += square / fall * (length - region) / region;
+      if (damped <= 0 && low < 0) damped = 0;
+      else if (damped <= low || damped >= high) damped = Math.max(1e-3 * high, Math.sqrt(Math.max(0, low) * high));
+      descendFrom(trial, there);
+    }
+  }
+  /** Take back all but a share of the step. */
+  function shorten(point: Float64Array, share: number): void {
+    for (let i: number = 0; i < count; ++i) {
+      step[i]! *= share;
+      trial[i] = point[i]! + step[i]!;
+    }
+    for (const [g, rows] of here.entries())
+      for (let r: number = 0; r < rows.length; ++r) there[g]![r] = rows[r]! + share * (there[g]![r]! - rows[r]!);
+    for (const { bend, moved, turned, width } of bundles) if (bend) for (let i: number = 0; i < width; ++i) {
+      moved[i]! *= share;
+      turned[i]! *= share;
     }
   }
   /**
@@ -488,6 +590,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
    *   system once and factors it at most once, so they bound the time.
    */
   return function descend(start: IConstrainedStart, limit: number): IConstrainedOutcome {
+    floor = 0;
     steps = 0;
     budget = limit;
     let point: Float64Array = Float64Array.from(start.point);
@@ -507,6 +610,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     function settle(): void {
       for (const [g, rows] of read.entries()) here[g]!.set(rows);
       problem.slope();
+      curved = true;
       assemble(point);
     }
     /**
@@ -519,6 +623,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     function attempt(value: number, foretold: number, best: Float64Array): number {
       let least: number = Infinity;
       for (let corrections: number = 0; ; ++corrections) {
+        ++trials;
         problem.read(trial);
         const reached: number = merit(trial, read);
         if (reached >= least) break;
@@ -528,7 +633,6 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
           weighForces(there, () => true);
         }
         if (value - least >= foretold / 2 || corrections === CORRECTIONS || steps >= budget) return least;
-        ++trials;
         correct();
         if (!plan(point, value)) return least;
       }
@@ -538,37 +642,31 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     }
     for (;;) {
       let value: number = merit(point, read);
-      let radius: number = 1e4;
-      let shrink: number = 2;
       settle();
-      while (largest(gradient) > STATIONARY) {
-        if (steps >= budget) {
+      region = farthest;
+      damped = 0;
+      while (gradient.some((value, i) => Math.abs(value) > STATIONARY * costs[i]!)) {
+        const length: number = steps < budget ? planWithin(point, value) : 0;
+        if (length === 0) {
           problem.read(point);
           return end(violation() <= FEASIBLE ? "solved" : "undecided");
         }
-        ++trials;
-        for (let i: number = 0; i < count; ++i) damping[i] = costs[i]! / radius;
-        factored = false;
-        if (plan(point, value)) {
-          const foretold: number = value - foretell();
-          if (foretold <= UNMEASURABLE * value) break;
-          const best: Float64Array = new Float64Array(count);
-          const next: number = attempt(value, foretold, best);
-          const gain: number = (value - next) / foretold;
-          if (gain > ACCEPTED) {
-            point = best;
-            const settled: boolean = value - next <= SETTLED * value;
-            value = next;
-            radius /= Math.max(1 / 3, 1 - (2 * gain - 1) ** 3);
-            shrink = 2;
-            settle();
-            if (settled) break;
-            continue;
-          }
-        }
-        restore(point);
-        radius /= shrink;
-        shrink *= 2;
+        const foretold: number = value - foretell();
+        if (foretold <= UNMEASURABLE * value) break;
+        const best: Float64Array = new Float64Array(count);
+        const next: number = attempt(value, foretold, best);
+        const gain: number = (value - next) / foretold;
+        const former: number = region;
+        if (gain < 1 / 4) region = length / 4;
+        else if (gain > 3 / 4 && length > 0.95 * region) region = Math.min(farthest, 2 * region);
+        damped *= former / region;
+        const settled: boolean = length <= STATIONARY || (gain > 1 / 4 && value - next <= SETTLED * value);
+        if (gain > ACCEPTED) {
+          point = best;
+          value = next;
+          if (!settled) settle();
+        } else restore(point);
+        if (settled) break;
       }
       problem.read(point);
       if (violation() <= FEASIBLE) return end("solved");
@@ -600,10 +698,4 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
 /** How well a group must hold at first under a penalty, as in algorithm 17.4 of Nocedal and Wright. */
 function entry(penalty: number): number {
   return Math.max(FEASIBLE, 0.1 * powBinary64(penalty, -0.1));
-}
-
-function largest(values: Float64Array): number {
-  let most: number = 0;
-  for (let i: number = 0; i < values.length; ++i) most = Math.max(most, Math.abs(values[i]!));
-  return most;
 }
