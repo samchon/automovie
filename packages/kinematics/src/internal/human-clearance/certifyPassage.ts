@@ -58,23 +58,44 @@ export function certifyPassage(
           return null;
         }
         const left: ReturnType<IClearanceBody["read"]> = actor.read(instant, sample.value);
-        const right: ReturnType<IClearanceBody["read"]> = obstacle.read(instant, sample.value);
-        if (!left?.length || !right?.length) {
-          missing = "Missing posed collision geometry for " + (!left?.length ? actor.id : obstacle.id) + ".";
+        if (!left?.length) {
+          missing = "Missing posed collision geometry for " + actor.id + ".";
           return null;
         }
         let minimum: number = Infinity;
-        for (const x of left) for (const y of right) {
-          // FCL ae86ecde gjk-inl.h:144-147, test_gjk_libccd-inl_signed_distance.cpp:152-229.
-          // Only an upper bound witnesses contact. A lower bound equal to a
-          // positive gap suffices at rest, but gives no strict time radius.
-          const { lower, upper } = query(x, y);
-          if (upper <= 0 || upper < gap) {
-            witness = instant;
-            // At rest the certificate tests the sign after the gap check.
-            return stationary ? upper - gap : upper;
+        if (obstacle.distance) {
+          for (const x of left) {
+            const pair = obstacle.distance(x, instant, sample.value);
+            if (!pair) {
+              missing = "Missing posed obstacle geometry for " + obstacle.id + ".";
+              return null;
+            }
+            const { lower, upper } = pair;
+            if (upper <= 0 || upper < gap) {
+              witness = instant;
+              // At rest the certificate tests the sign after the gap check.
+              return stationary ? upper - gap : upper;
+            }
+            minimum = Math.min(minimum, lower);
           }
-          minimum = Math.min(minimum, lower);
+        } else {
+          const right: ReturnType<IClearanceBody["read"]> = obstacle.read(instant, sample.value);
+          if (!right?.length) {
+            missing = "Missing posed collision geometry for " + obstacle.id + ".";
+            return null;
+          }
+          for (const x of left) for (const y of right) {
+            // FCL ae86ecde gjk-inl.h:144-147, test_gjk_libccd-inl_signed_distance.cpp:152-229.
+            // Only an upper bound witnesses contact. A lower bound equal to a
+            // positive gap suffices at rest, but gives no strict time radius.
+            const { lower, upper } = query(x, y);
+            if (upper <= 0 || upper < gap) {
+              witness = instant;
+              // At rest the certificate tests the sign after the gap check.
+              return stationary ? upper - gap : upper;
+            }
+            minimum = Math.min(minimum, lower);
+          }
         }
         return minimum > gap || (stationary && minimum === gap && gap > 0) ? minimum : null;
       });

@@ -159,3 +159,87 @@ test("reject invalid gaps, missing endpoints, clipped windows, absent sites and 
   assert.ok(!prepareKeepClear({ row: { ...row, interval: { start: 0, end: 5 } },
     parts: [{ type: "keepClear", props: passage }] }, reader).success);
 });
+
+test("surface obstacles certify strict half-space separation and reject penetration or insufficient gap", () => {
+  const reader: Reader = playback(frame(2, 0));
+  // Wall at z = 0.25 with +Y normal rotated onto -Z (facing the body at z = 0, sphere radius 0.125).
+  const surface = (z: number): Passage["obstacle"] => ({
+    type: "surface",
+    frame: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 0, z },
+        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    },
+  });
+  // Clearance from sphere (center z=0, radius 0.125) to z=0.25 is 0.125 m.
+  assert.ok(check(reader, { ...passage, obstacle: surface(0.25), gap: 0.12 }).success);
+  const close = check(reader, { ...passage, obstacle: surface(0.25), gap: 0.15 });
+  assert.ok(!close.success && close.errors[0]!.verdict?.type === "violation");
+  const penetrating = check(reader, { ...passage, obstacle: surface(0.05), gap: 0.02 });
+  assert.ok(!penetrating.success && penetrating.errors[0]!.verdict?.type === "violation");
+});
+
+test("aperture obstacles certify passage through the opening and witness lintel or jamb violations", () => {
+  const origin: Frame = frame(0, 0);
+  const rig: IRig = {
+    human: true, parents: new Map(bones.map((bone) => [bone, null])),
+    sites: new Map(),
+    geometry: { joints: [], segments: bones.map((bone) => ({
+      bone, shapes: [{ id: "cell", kind: "sphere", radius, material: "skin", transform: origin }],
+    })) },
+  };
+  const makeReader = (x: number, y: number): Reader => {
+    const actor = prepareRootTracks(subject("a", frame(x, y)),
+      bones.map((bone) => cell("a", bone, frame(x, y))), [], row.interval);
+    const reader = preparePerformanceReader({
+      actions: [row], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+    }, row.interval, (instant) => {
+      const a = actor.sample(instant);
+      return { success: true, value: { filmSecond: instant.filmSecond, performers: [a.subject],
+        shapes: a.shapes, effects: [], groupContacts: [], inHand: [], flights: [] } };
+    }, undefined, undefined, undefined, new Map([["a", rig]]));
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope([actor]) });
+    return reader;
+  };
+  const context = {
+    snapshot: {
+      selection: { target: "performance" as const, id: "doorway" },
+      props: [{
+        id: "frame",
+        frame: origin,
+        fixed: true,
+        subject: { type: "reference" as const, target: "model" as const, id: "door" },
+      }],
+      timing: { humans: [] },
+    },
+    request: {
+      model: {
+        product: () => ({
+          success: true as const,
+          value: [{
+            id: "opening",
+            kind: "aperture" as const,
+            width: 1.0,
+            height: 2.0,
+            extent: null,
+            frame: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+          }],
+        }),
+      },
+    },
+  } as unknown as Parameters<typeof prepareKeepClear>[2];
+  const opening: Passage = { ...passage, obstacle: { type: "aperture", entity: "frame", id: "opening" }, gap: 0.05 };
+  // Centered inside 1.0 x 2.0 opening at z = 0: nearest edge is 0.5 - 0.125 = 0.375 m > 0.05 m.
+  assert.ok(prepareKeepClear({ row, parts: [{ type: "keepClear", props: opening }] }, makeReader(0, 1.0), context).success);
+  // Touching lintel (y = 1.9, radius 0.125 -> top at 2.025 > 2.0).
+  const lintel = prepareKeepClear({ row, parts: [{ type: "keepClear", props: opening }] }, makeReader(0, 1.9), context);
+  assert.ok(!lintel.success && lintel.errors[0]!.verdict?.type === "violation");
+  // Too close to right jamb (x = 0.35, radius 0.125 -> clearance 0.025 < 0.05).
+  const jamb = prepareKeepClear({ row, parts: [{ type: "keepClear", props: opening }] }, makeReader(0.35, 1.0), context);
+  assert.ok(!jamb.success && jamb.errors[0]!.verdict?.type === "violation");
+  // Missing aperture id is refused cleanly.
+  const missing = prepareKeepClear({ row, parts: [{ type: "keepClear", props: { ...opening, obstacle: { type: "aperture", entity: "frame", id: "other" } } }] }, makeReader(0, 1.0), context);
+  assert.ok(!missing.success);
+});

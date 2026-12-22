@@ -10,6 +10,7 @@ import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceContext } from "./IClearanceContext";
 import { certifyPassage } from "./certifyPassage";
 import { prepareClearanceBody } from "./prepareClearanceBody";
+import { prepareClearanceObstacle } from "./prepareClearanceObstacle";
 import { prepareClearanceProp } from "./prepareClearanceProp";
 
 /** Bind each passage once on the final film clock, including windows across repeats. */
@@ -32,14 +33,19 @@ export function prepareKeepClear(
     const ends: Reader.IAnchor[] = row.instants.filter((anchor) => anchor.name === part.props.end);
     const start: number | undefined = starts[0]?.filmSecond;
     const end: number | undefined = ends[0]?.filmSecond;
-    if (starts.length !== 1 || ends.length !== 1 || start === undefined || end === undefined ||
-        !Number.isFinite(start) || !Number.isFinite(end) || !(start <= end && row.interval.start <= start &&
-          end <= row.interval.end && reader.interval.start <= start && end <= reader.interval.end))
+    const orderedTimes: boolean = starts.length === 1 && ends.length === 1
+      && start !== undefined && end !== undefined
+      && start <= end && row.interval.start <= start && end <= row.interval.end
+      && reader.interval.start <= start && end <= reader.interval.end;
+    if (!orderedTimes)
       reject("timing", "start", "two ordered instants covered by this action and reader",
         "The complete passage could not be placed on the film clock.");
     if (!regions.length) reject("parameter", "regions", "at least one surface region", "No region was selected.");
-    if (obstacle.type !== "entity" || obstacle.entity === row.performer)
-      reject("service", "obstacle", "a distinct entity with collision solids",
+    const supportedObstacle: boolean =
+      obstacle.type === "surface"
+      || ((obstacle.type === "entity" || obstacle.type === "aperture") && obstacle.entity !== row.performer);
+    if (!supportedObstacle)
+      reject("service", "obstacle", "a distinct entity, surface or aperture obstacle",
         "This passage needs a different obstacle representation.");
     let gap: number = part.props.gap ?? 0;
     if (part.props.gap === undefined) {
@@ -54,9 +60,10 @@ export function prepareKeepClear(
         else gap = value;
       }
     }
-    if (!(gap >= 0 && Number.isFinite(gap)))
+    const validGap: boolean = gap >= 0 && gap < Infinity;
+    if (!validGap)
       reject("parameter", "gap", "a finite nonnegative gap in metres", "Invalid clearance gap.");
-    if (before !== errors.length || start === undefined || end === undefined || obstacle.type !== "entity") continue;
+    if (before !== errors.length || start === undefined || end === undefined || obstacle.type === "opening") continue;
     const whole: boolean = parts.some((item) => item.type === "flight" && item.props.landing === "body" &&
       item.props.start === part.props.start && item.props.end === part.props.end);
     const actor: IClearanceBody | null = prepareClearanceBody(reader, row.performer, { start, end }, regions, whole);
@@ -65,16 +72,25 @@ export function prepareKeepClear(
         "The body has incomplete physical coverage.");
       continue;
     }
-    const prop = context?.snapshot.props.find((candidate) => candidate.id === obstacle.entity);
     let other: IClearanceBody | null;
-    if (prop && context) {
-      const result: ReturnType<typeof prepareClearanceProp> = prepareClearanceProp(reader, prop, context);
+    if (obstacle.type === "entity") {
+      const prop = context?.snapshot.props.find((candidate) => candidate.id === obstacle.entity);
+      if (prop && context) {
+        const result: ReturnType<typeof prepareClearanceProp> = prepareClearanceProp(reader, prop, context);
+        if (!result.success) {
+          errors.push(...result.errors);
+          continue;
+        }
+        other = result.value;
+      } else other = prepareClearanceBody(reader, obstacle.entity, { start, end });
+    } else {
+      const result = prepareClearanceObstacle(reader, obstacle, context);
       if (!result.success) {
         errors.push(...result.errors);
         continue;
       }
       other = result.value;
-    } else other = prepareClearanceBody(reader, obstacle.entity, { start, end });
+    }
     if (!other) {
       reject("reference", "obstacle", "a retained obstacle", "The selected obstacle has no collision geometry.");
       continue;
