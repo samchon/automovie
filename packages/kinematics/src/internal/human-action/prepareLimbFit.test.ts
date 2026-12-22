@@ -460,6 +460,45 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
   assert.deepEqual(cut.value.at(1.3, false).route?.root, cut.value.at(1.2, true).route?.root);
 });
 
+test("a crouch and a turn of the hips move over the walk beneath them, and leave the feet where it sets them", () => {
+  const { subject, part, travel } = walkOut();
+  const row: Reader.IAction = {
+    action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0, interval: { start: 0, end: 1.5 },
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+    instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1.5 }], events: [], decisive: null,
+  };
+  const span = { start: "start", end: "end", rise: 0.3, fall: 0 };
+  const crouch: IHumanAction.Part = { type: "trunkCrouch", props: { ...span, depth: 0.05, pitch: 0 } };
+  const turn: IHumanAction.Part = { type: "trunkTurn", props: { ...span, share: "hips", by: { type: "yaw", from: "hips", degrees: 20 } } };
+  const plain = prepareHumanTracks(subject, WALKER, [{ row, parts: [part], travel }]);
+  assert.ok(plain.success);
+  type State = ReturnType<typeof plain.value.at>;
+  const ankles = ({ route, pose, bones }: State) => [Index.leftFoot, Index.rightFoot].map((bone) =>
+    Rigid.preparePoint(route?.root ?? pose!.frame!)(bones![bone]!.worldPosition));
+  // The order of the parts states nothing, and a layer lies over the walk as a part of it does.
+  const layered = [crouch, turn].flatMap((trunk): { trunk: IHumanAction.Part; actions: Parameters<typeof prepareHumanTracks>[2] }[] => [
+    { trunk, actions: [{ row, parts: [part], travel },
+      { row: { ...row, action: "layer", overlay: "walk" }, parts: [trunk] }] },
+    { trunk, actions: [{ row, parts: [part, trunk], travel }] },
+    { trunk, actions: [{ row, parts: [trunk, part], travel }] },
+  ]);
+  for (const { trunk, actions } of layered) {
+    const plan = prepareHumanTracks(subject, WALKER, actions);
+    assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
+    // It holds from 0.3 s, and what it left stays after the walk.
+    for (const [second, left] of [[2, false], [0.6, false], [1.5, true], [1.5, false], [1, false], [0.3, false]] as const) {
+      const state = plan.value.at(second, left), walk = plain.value.at(second, left);
+      assert.deepEqual(state.errors, []);
+      const { position, rotation } = state.route!.root, under = walk.route!.root;
+      const drop: number = trunk === crouch ? 0.05 : 0;
+      assert.ok(V.distance(position, { ...under.position, y: under.position.y - drop }) < 1e-9);
+      assert.ok(nclose(2 * Math.atan2(rotation.y, rotation.w) * 180 / Math.PI, trunk === turn ? 20 : 0, 1e-6));
+      for (const [i, ankle] of ankles(state).entries()) assert.ok(V.distance(ankle, ankles(walk)[i]!) < 1e-6);
+    }
+  }
+});
+
 test("coaxial forearm twist transfer tolerates machine roundoff on the hand bone offset", () => {
   const base = rig();
   const skeleton: IAutoMovieSkeleton = {

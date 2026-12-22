@@ -59,6 +59,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { layTrunkOver } from "./layTrunkOver";
 import { prepareContactLean } from "./prepareContactLean";
 import { prepareAddSequence } from "./prepareAddSequence";
 import { prepareLeanSequence } from "./prepareLeanSequence";
@@ -75,7 +76,8 @@ type Track = {
   /** Where another action cut it and its rest went on beneath that one, but for the joints that the cut keeps. */
   cut?: number;
   goesOn?: (bone: Bone) => boolean;
-  pivot?: Reader.ISubject["root"];
+  /** The root that it moves from over a support, and whether it is over by the time that the support is. */
+  over?: { readonly entry: Reader.ISubject["root"]; readonly within: boolean };
   fixedChannels?: boolean;
   additive?: ReadonlyMap<Bone, readonly [number, number, number]>;
 };
@@ -87,6 +89,7 @@ type Rest = { readonly end: number; readonly tracks: number; readonly supports: 
 type Cut = ICutDecay & { readonly time: number; readonly rest?: Rest };
 const chains = ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const;
 const zero = { x: 0, y: 0, z: 0 };
+const LEGS = /Leg|Foot|Toes/;
 const AXES = ["flexion", "abduction", "twist"] as const;
 /** Seconds between two poses that give a rate, where truncation and rounding of the difference balance. */
 const STEP: number = Math.cbrt(Number.EPSILON);
@@ -156,6 +159,7 @@ export function prepareHumanTracks(
     const placement = root;
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end, row.interval.start));
     const firstContact = contacts.length;
+    const trunks: Track[] = [];
     let touchdowns: Reader.IContact[] | undefined;
     // A swing carries the flight that opens where its hands let go.
     let flying = !!action.swing;
@@ -473,10 +477,7 @@ export function prepareHumanTracks(
         if (resumed && keys.start === row.interval.end) continue;
         const stop = Math.min(close, keys.end);
         const final = leftBy({ keys, stop, ...interruption });
-        const pivot = part.type === "trunkLean" && final.frame && parts.some((p) => p.type === "footPlant" ||
-          (part.props.recoil !== undefined && p.type === "footwork"))
-          ? placement : undefined;
-        if (final.frame && !pivot) root = final.frame;
+        if (final.frame) root = final.frame;
         let additive: Map<Bone, readonly [number, number, number]> | undefined;
         if (part.type === "add") {
           const entryMap = new Map(entered.map((joint) => [joint.bone, joint]));
@@ -506,16 +507,43 @@ export function prepareHumanTracks(
             });
           }
         } else {
-          for (const joint of final.joints)
-            if (!pivot || !/Leg|Foot/.test(joint.bone)) joints.set(joint.bone, joint);
+          for (const joint of final.joints) joints.set(joint.bone, joint);
         }
-        tracks.push({ keys, stop, pivot, additive, ...interruption,
-          fixedChannels: !additive && (part.type === "trunkTurn" || part.type === "poseKeys") });
+        const track: Track = { keys, stop, additive, ...interruption,
+          fixedChannels: !additive && (part.type === "trunkTurn" || part.type === "poseKeys") };
+        tracks.push(track);
+        if (trunk && final.frame) trunks.push(track);
         continue;
       }
       return motionFailure("motion.action", "service", part.type, "a bound action law",
         `Action ${row.action} (${row.program}) for ${subject.id} has unsupported part "${part.type}".`,
         [subject.id, row.action, part.type]);
+    }
+    const under = supports.at(-1);
+    if (rig?.skeleton && rig.resolve && under && trunks.length &&
+        (under.row === row || row.interval.start < under.row.interval.end)) {
+      // The support moves the root and holds the feet, and the trunk moves over it.
+      const within = trunks.every(({ stop }) => stop <= under.close);
+      for (const track of trunks) track.over = { entry: placement, within };
+      if (within) {
+        let laid: ITravelPose = under.exit;
+        for (const track of trunks) laid = layTrunkOver(laid, placement, { frame: leftBy(track).frame! });
+        for (const joint of under.exit.joints) if (LEGS.test(joint.bone)) joints.set(joint.bone, joint);
+        let pose: IAutoMoviePose = { skeleton: rig.skeleton.id, root: null, joints: [...joints.values()] };
+        let bones = rig.resolve(pose);
+        const { limbs } = under.track.at(under.close, true);
+        for (const limb of chains) {
+          const goal = limbs[limb];
+          if (!goal) continue;
+          const solved = fits.get(limb)!(laid.root, pose, bones, goal, row.action);
+          if (!solved.success) return { ...solved, value: null };
+          pose = solved.value.pose;
+          bones = solved.value.bones;
+        }
+        for (const joint of pose.joints) joints.set(joint.bone, joint);
+        root = laid.root;
+        under.exit = { ...laid, joints: pose.joints };
+      }
     }
     // The wrist of a reach goes on where the reach is bound.
     const waiting = resumed ? parts.find((part) => part.type !== "reachArm" && pending?.has(part)) : undefined;
@@ -620,8 +648,8 @@ function bind(
     const support = supports[Math.min(alone?.supports ?? Infinity, enteredCount(supports, (s) => s.row.interval.start, second, left)) - 1];
     const since = support?.row.interval.start ?? -Infinity;
     const leaves = (alone ? support?.close : support?.row.interval.end) ?? Infinity;
-    let supported = support && (second > leaves || (second === leaves && !left)
-      ? support.exit : support.track.at(second, left));
+    const gone = second > leaves || (second === leaves && !left);
+    let supported = support && (gone ? support.exit : support.track.at(second, left));
     if (support && supported) {
       for (const joint of support.entered) joints.set(joint.bone, joint);
       for (const joint of supported.joints) joints.set(joint.bone, joint);
@@ -631,19 +659,18 @@ function bind(
       : ordered && support ? enteredCount(tracks, startOf, since, true) : 0;
     const additiveErrors: IAutoMovieCompilerFinding[] = [];
     for (let i = first; i < limit; ++i) {
-      const { keys, stop, cut, pivot, additive } = tracks[i]!;
+      const { keys, stop, cut, over, additive } = tracks[i]!;
       if (keys.start < since || (!ordered && (second < keys.start || (second === keys.start && left)))) continue;
       const interrupted = !alone && cut !== undefined && (second > cut || (second === cut && !left));
       const ended = interrupted || second > stop || (second === stop && !left);
       const sample = interrupted ? leftBy(tracks[i]!) : ended ? keys.read(stop, cut !== undefined) : keys.read(second, left);
-      if (pivot && sample.frame && supported) {
-        // A planted step owns hip translation and both ankle targets.
-        // Add only the pivot offset and pitch, then fit the legs below.
-        supported = { ...supported, root: { rotation: sample.frame.rotation,
-          position: V.add(supported.root.position, V.subtract(sample.frame.position, pivot.position)) },
-          velocity: supported.velocity && V.add(supported.velocity, sample.velocity),
-          angularVelocity: sample.angularVelocity };
-      } else if (sample.frame) {
+      // What it left behind is in the exit of its support.
+      const borne = !!over && !!supported && (!gone || over.within);
+      if (borne && !gone && sample.frame) {
+        // The support owns the travel of the hips and the targets of the feet. The legs are fitted below.
+        supported = layTrunkOver(supported!, over.entry, { frame: sample.frame,
+          ...(!ended && { velocity: sample.velocity, angularVelocity: sample.angularVelocity }) });
+      } else if (!borne && sample.frame) {
         pose = ended
           ? { ...sample, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : sample;
       }
@@ -680,7 +707,7 @@ function bind(
         }
       } else {
         for (const joint of sample.joints)
-          if (!pivot || !/Leg|Foot/.test(joint.bone)) joints.set(joint.bone, joint);
+          if (!borne || !LEGS.test(joint.bone)) joints.set(joint.bone, joint);
       }
     }
     return { pose, joints, support, supported, additiveErrors };
