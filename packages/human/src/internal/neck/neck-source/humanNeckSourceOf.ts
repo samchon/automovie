@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import { buildHumanNeckSource } from "../../trunk-connections/neck-prior/buildHumanNeckSource";
 import { HUMAN_NECK_PRIOR_PRIOR } from "../neck-prior/HUMAN_NECK_PRIOR_PRIOR";
+import { buildHumanNeckSource } from "./buildHumanNeckSource";
 
 /**
  * Resolve world inputs into their calibration-space neck source definition

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanEyeSeat,
-  IAutoMovieHumanHeadLane,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadPrior,
   IAutoMovieHumanInput,
@@ -17,7 +16,7 @@ import type {
 
 import { humanShoulderDatumCreate } from "../arm/shoulder-datum/humanShoulderDatumCreate";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
-import { humanBodyLawSourcesFromDefinition } from "../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
+import { humanBodySourcesCreate } from "../body-anatomy/body-sources/humanBodySourcesCreate";
 import { humanCanonicalFeet } from "../canonical-body/canonical-bind/humanCanonicalFeet";
 import { humanCanonicalBodyDimensions } from "../canonical-body/canonical-body/humanCanonicalBodyDimensions";
 import { humanHeadMedianProfileProfileAt } from "../head/head-median-profile/humanHeadMedianProfileProfileAt";
@@ -110,18 +109,17 @@ function calibrate(
       : { extremities: parameters.extremities }),
   };
   const definition = humanBodyAnatomyPrepare(fullParameters);
-  const sources = humanBodyLawSourcesFromDefinition(definition);
+  const sources = humanBodySourcesCreate(definition);
   const admitted = sources.common();
   if (!admitted.success) return mapGeometryErrors(admitted.errors, producer);
-  const boundary = sources.neckBoundary();
-  if (!boundary.success) return mapGeometryErrors(boundary.errors, producer);
+  const neckSeat = sources.neckSeat();
+  if (!neckSeat.success) return mapGeometryErrors(neckSeat.errors, producer);
 
   const fixed: IAutoMovieHumanTrunkSolver.IFixed = {
     inputs: sources.trunkInputs,
     stature: sources.stature,
     crotch: sources.limbs.crotch,
-    neckBoundary: boundary.value.seat,
-    rawNeck: sources.neckRaw,
+    neckSeat: neckSeat.value,
   };
   const ctx: IAutoMovieHumanTrunkContext = humanTrunkSolverContext(fixed);
   const st: IAutoMovieHumanTrunkState = humanTrunkSolverConverge(fixed);
@@ -143,7 +141,7 @@ function calibrate(
 
   const actual = admitted.value;
   const plan: IAutoMovieHumanHeadLayout = actual.pose.neck.layout;
-  const tragion: number = actual.pose.places.tragion!;
+  const tragion: number = actual.pose.tragion;
   const neckBase = humanHeadNeckScalarsAxis(plan.neck).point(actual.neckSource.bottom[1]);
   const body = humanSkeletonLawBody(
     { stature: sources.stature, diagnostics: sources.diagnostics },
@@ -180,27 +178,12 @@ function calibrate(
       radius: face.radius * plan.scale,
     }),
   );
-  const upperSupport = actual.upperSupport;
-  if (upperSupport === undefined)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        humanFinding(
-          producer,
-          "unsupported",
-          ["parameters", "head"],
-          "an upper support axis",
-          "Missing upper support axis from common head placement.",
-        ),
-      ],
-    };
-  const head: Pick<IAutoMovieHumanHeadLane.IOutput, "skeleton" | "eyes"> = {
+  const head: Parameters<typeof humanSkeletonLawComplete>[1] = {
     eyes,
     skeleton: {
       neckBase,
-      occiput: upperSupport.part.axis.at(tragion).origin,
-      crown: upperSupport.part.axis.at(plan.vertex).origin,
+      occiput: actual.axis.at(tragion).origin,
+      crown: actual.axis.at(plan.vertex).origin,
       neckRadius: plan.neck.radius,
     },
   };

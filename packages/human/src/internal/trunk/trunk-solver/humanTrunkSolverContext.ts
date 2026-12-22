@@ -10,7 +10,6 @@ import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk-landmarks/HUMAN_TRUNK_LA
 import { HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE";
 import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../trunk-landmarks/HUMAN_TRUNK_LANDMARKS_OMPHALION";
 import { humanTrunkLandmarksAt } from "../trunk-landmarks/humanTrunkLandmarksAt";
-import { humanTrunkNeckSeatRead } from "../trunk-neck-seat/humanTrunkNeckSeatRead";
 import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanTrunkSolverRingPitch } from "./humanTrunkSolverRingPitch";
 
@@ -24,8 +23,7 @@ export function humanTrunkSolverContext(
 ): IAutoMovieHumanTrunkContext {
   // The cervicale at the person's own height (ANSUR II cervicale height),
   // on the back of the neck's ring.
-  const seat: IAutoMovieHumanTrunkNeckSeat.ISeat =
-    fixed.neckBoundary ?? humanTrunkNeckSeatRead(fixed.neck!);
+  const seat: IAutoMovieHumanTrunkNeckSeat.ISeat = fixed.neckSeat;
   const cervicale: [number, number, number] = [
     seat.back[0],
     fixed.inputs.cervicale,

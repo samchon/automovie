@@ -1,9 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryViewChain } from "@automovie/geometry";
-import {
-  AutoMovieHumanConicSection,
-  AutoMovieHumanParameters,
-} from "@automovie/human";
+import { AutoMovieHumanParameters } from "@automovie/human";
 import {
   AutoMovieRecoveryHumanPhoto as HumanPhoto,
   AutoMovieRecoveryPhoto as Photo,
@@ -14,11 +10,11 @@ import { execFileSync } from "node:child_process";
 import { F_AVERAGE_PARAMETERS } from "../../fixtures/e2e-template-sdk/internal/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IRegeneration } from "./IRegeneration";
+import { checkAssembledWaist } from "./checkAssembledWaist";
 import { checkEditedExport } from "./checkEditedExport";
 import { checkObliqueProjection } from "./checkObliqueProjection";
 import { checkPolygonExport } from "./checkPolygonExport";
 import { checkPolygonMarks } from "./checkPolygonMarks";
-import { checkWaistProjection } from "./checkWaistProjection";
 import { createRecoveryPortrait } from "./createRecoveryPortrait";
 import { regenerateHuman } from "./regenerateHuman";
 
@@ -62,10 +58,9 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
       assert.ok(nclose(anatomy.stature!, 1600, 1e-9));
       assert.ok(nclose(anatomy.chestBreadth!, 360, 1e-9));
       assert.ok(nclose(anatomy.chestDepth!, 240, 1e-9));
-      checkChestContour(anatomy.chestDepth!, anatomy.chestBreadth!);
       checkPolygonMarks(restored[index]!);
       await checkPolygonExport(restored[index]!);
-      checkWaistProjection(parameters);
+      checkAssembledWaist(parameters);
     } else {
       assert.equal(anatomy.stature, undefined);
       assert.equal(anatomy.chestBreadth, undefined);
@@ -197,33 +192,6 @@ function fitSubjects() {
     }
   }
   return { input: JSON.stringify(proposals), originals };
-}
-
-/** Check the synthetic elliptical section along rays absent from both fitted views. */
-function checkChestContour(depth: number, breadth: number): void {
-  // A quarter ellipse has rational weight cos(pi/4), hence shoulder w / (1 + w).
-  const shoulder = Math.SQRT2 - 1;
-  const section = AutoMovieHumanConicSection.chain(
-    [depth / 2, 0, breadth / 2, -depth / 2, shoulder, shoulder],
-    AutoMovieHumanConicSection.bilateral(0),
-  );
-  // The 120 by 180 mm semiaxes map the unit circle's (3/5, 4/5) and
-  // (4/5, 3/5) to these points. Allow 1e-9 mm for double-precision ray intersection.
-  for (
-    const [u, v] of
-    [
-      [72, 144],
-      [-96, 108],
-      [-72, -144],
-      [96, -108],
-    ] as const
-  ) {
-    const radius = AutoMovieGeometryViewChain.radius(section, Math.atan2(v, u));
-    assert.ok(
-      nclose(radius, Math.hypot(u, v), 1e-9),
-      `held-out chest point (${u}, ${v})`,
-    );
-  }
 }
 
 /** Compare metre coordinates within one micrometre, allowing Float32 mesh rounding. */

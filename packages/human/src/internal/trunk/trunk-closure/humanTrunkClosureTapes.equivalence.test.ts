@@ -20,13 +20,13 @@ import { humanTrunkClosureTapes } from "./humanTrunkClosureTapes";
 
 test("fitting projection keeps the wall fixed and matches full surface trials exactly", (): void => {
   const source = humanBodyLawPrepareSources(F_AVERAGE.params);
-  const neck = source.neckBoundary();
+  const neck = source.neckSeat();
   if (!neck.success) assert.fail(JSON.stringify(neck.errors));
   let sitesRead: number = 0;
   const ctx: IAutoMovieHumanTrunkContext = humanTrunkSolverContext({
     stature: source.stature,
     crotch: source.limbs.crotch,
-    neckBoundary: neck.value.seat,
+    neckSeat: neck.value,
     inputs: {
       ...source.trunkInputs,
       get bustSpan(): number {

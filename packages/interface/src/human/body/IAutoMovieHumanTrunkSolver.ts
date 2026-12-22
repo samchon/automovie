@@ -1,6 +1,3 @@
-import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
 import type { IAutoMovieHumanTrunkInputs } from "./IAutoMovieHumanTrunkInputs";
 
@@ -20,23 +17,8 @@ export namespace IAutoMovieHumanTrunkSolver {
     /** Height of the crotch ring, mm. */
     crotch: number;
 
-    /**
-     * Already requested legacy neck chain; absent during direct original
-     * preparation.
-     */
-    neck?: IAutoMovieLoftChain;
-
-    /**
-     * Same physical internal cut's original support descriptor, before any
-     * chain.
-     */
-    neckBoundary?: IAutoMovieHumanTrunkNeckSeat.ISeat;
-
-    /**
-     * Explicit legacy raw supplier; original solving and metadata never call
-     * it.
-     */
-    rawNeck?: () => IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
+    /** Where the neck meets the trunk. */
+    neckSeat: IAutoMovieHumanTrunkNeckSeat.ISeat;
 
     /**
      * The thigh tape, mm, for the groin width; absent, the width follows

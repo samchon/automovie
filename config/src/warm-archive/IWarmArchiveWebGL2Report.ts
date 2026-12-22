@@ -1,9 +1,7 @@
-import type { IWarmArchiveParametricMetrics } from "#config/warm-archive/IWarmArchiveParametricMetrics";
-
 /**
  * Specimen-agnostic WebGL2 verification report returned by
  * `checkWarmArchiveWebGL2` for any pre-prepared warm human skin archive
- * (#5149, #5152, #5154).
+ * (#5149, #5152).
  *
  * Separates CPU staging, WebGL2 GPU submission (`renderer.render` consuming
  * every edited step), and float32 readback boundaries, and reports both mean
@@ -108,14 +106,8 @@ export interface IWarmArchiveWebGL2Report {
 
   /**
    * Whether `prepared.bodyMesh` kept its lazy `positions`, `normals` and
-   * `indices` getters unmaterialized throughout prepare, playback, readback,
-   * standalone `applyShape`, and optional `#5154` parametric evaluation.
+   * `indices` getters unmaterialized throughout prepare, playback, readback
+   * and standalone `applyShape`.
    */
   readonly lazyGettersPreserved: boolean;
-
-  /**
-   * End-to-end `#5154` `AutoMovieHumanParametricShape.evaluate + applyShape`
-   * verification metrics when a parametric driver was provided, else `null`.
-   */
-  readonly parametric: IWarmArchiveParametricMetrics | null;
 }

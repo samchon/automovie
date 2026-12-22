@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import type { IAutoMovieHumanError, IAutoMovieHumanSurveyPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodySources,
+  IAutoMovieHumanError,
+  IAutoMovieHumanSurveyPrior,
+} from "@automovie/interface";
 import { test } from "vitest";
 
 import {
-  AutoMovieHumanBodyLaw,
   AutoMovieHumanMeasurements,
   AutoMovieHumanParameters,
   type IAutoMovieHumanParametersSchema,
 } from "../../index";
+import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = {
@@ -55,10 +59,8 @@ test("compact and full observations reach the public head and limb inputs in mil
   assert.equal(mismatch.success, false);
   assert.equal(mismatch.errors[0]!.path, "$.observed");
   for (const { parameters } of [compact.value, full]) {
-    const head: ReturnType<typeof AutoMovieHumanBodyLaw.headInputs> =
-      AutoMovieHumanBodyLaw.headInputs(parameters);
-    const limbs: ReturnType<typeof AutoMovieHumanBodyLaw.limbInputs> =
-      AutoMovieHumanBodyLaw.limbInputs(parameters);
+    const { headInputs: head, limbs }: IAutoMovieHumanBodySources.IOriginal =
+      humanBodyLawPrepareSources(parameters);
     assert.equal(head.head.glabellaAboveNasion, 0);
     assert.equal(head.neck, 391);
     assert.equal(head.neckBase.cervicaleHeight, 1505);
@@ -67,9 +69,9 @@ test("compact and full observations reach the public head and limb inputs in mil
     assert.equal(limbs.arms.lower, 271);
     assert.equal(limbs.legs.calf, 378);
   }
-  assert.equal(AutoMovieHumanBodyLaw.headInputs(full.parameters).neckBase.girth, 435);
-  const limbs: ReturnType<typeof AutoMovieHumanBodyLaw.limbInputs> =
-    AutoMovieHumanBodyLaw.limbInputs(full.parameters);
+  const { headInputs, limbs }: IAutoMovieHumanBodySources.IOriginal =
+    humanBodyLawPrepareSources(full.parameters);
+  assert.equal(headInputs.neckBase.girth, 435);
   assert.equal(limbs.arms.left.palm, 95);
   assert.equal(limbs.arms.right.palm, 99);
   assert.equal(limbs.feet.left.ankle, 59);
@@ -86,7 +88,7 @@ test("a rejected wrist prediction cannot return through the stature default", ()
   assert.equal(full.parameters.body.anatomy.wristCircumference, undefined);
   assert.equal(full.measures.wristSkinBreadth, 110);
   // The two arcs between the caliper contacts must each span the full width.
-  const tape: number = AutoMovieHumanBodyLaw.limbInputs(full.parameters).arms.wrist;
+  const tape: number = humanBodyLawPrepareSources(full.parameters).limbs.arms.wrist;
   assert.ok(tape > 220, `A ${tape} mm tape cannot wrap a 110 mm wrist.`);
   assert.ok(nclose(full.measures.wristCircumference, tape, 1e-9));
 });

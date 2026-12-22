@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IWarmArchiveParametricMetrics, IWarmArchiveWebGL2Report } from "@automovie/config";
+import type { IWarmArchiveWebGL2Report } from "@automovie/config";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanPreparedSkin,
@@ -25,20 +25,17 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import type { AutoMovieHumanParametricShape } from "../../../skeleton/body/AutoMovieHumanParametricShape";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
-import type { IWarmArchiveParametricDriver } from "./IWarmArchiveParametricDriver";
 
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 const APPLY_SHAPE_STEPS: number = 10;
-const PARAMETRIC_STEPS: number = 10;
 const APPLY_POSE_FRAMES: number = 10;
 
 /**
  * Specimen-agnostic WebGL2 verifier for any already-prepared warm human skin
- * archive (#5149, #5152, #5154).
+ * archive (#5149, #5152).
  *
  * Every drag step consumes its updated geometry through `applyPose`, world
  * matrix update, and `renderer.render`, while keeping float32 GPU readback
@@ -49,7 +46,6 @@ const APPLY_POSE_FRAMES: number = 10;
 export async function checkWarmArchiveWebGL2(
   archiveUrl: string,
   expectedIdentity: string,
-  parametricDriver?: IWarmArchiveParametricDriver,
 ): Promise<IWarmArchiveWebGL2Report> {
   const response: Response = await fetch(archiveUrl, { cache: "no-store" });
   if (!response.ok)
@@ -436,296 +432,9 @@ export async function checkWarmArchiveWebGL2(
       performance.now() - standaloneReadbackStart;
     drainGlErrors();
 
-    // Optional end-to-end #5154 AutoMovieHumanParametricShape verification on a
-    // clean sibling instance from the same prepared template.
-    let parametric: IWarmArchiveParametricMetrics | null = null;
-    if (parametricDriver !== undefined) {
-      const driver = parametricDriver.prepare(preparedSkin);
-      const neutralFrame: AutoMovieHumanParametricShape.IFrame =
-        driver.evaluateNeutral();
-      let neutralIdentityExact: boolean =
-        neutralFrame.identity === true &&
-        neutralFrame.positions.length === baseBodyPositions.length;
-      if (neutralIdentityExact) {
-        for (let i: number = 0; i < baseBodyPositions.length; ++i) {
-          if (!Object.is(neutralFrame.positions[i], baseBodyPositions[i])) {
-            neutralIdentityExact = false;
-            break;
-          }
-        }
-      }
-
-      const parametricInstance: IAutoMovieRenderModelInstance =
-        template.instantiate(preparedSkin.jointAxes, preparedSkin.restFrames);
-      const parametricReader: IAutoMovieRenderSkinReadback =
-        AutoMovieRenderSkinReadback.prepare(parametricInstance.model);
-      const parametricGroup: THREE.Group = new THREE.Group();
-      parametricGroup.rotation.y = -Math.PI / 2;
-      parametricGroup.add(parametricInstance.model.object);
-      const parametricKeyLight: THREE.DirectionalLight = keyLight.clone();
-      const parametricScene: THREE.Scene = new THREE.Scene();
-      parametricScene.add(
-        new THREE.AmbientLight(0xffffff, 0.55),
-        parametricKeyLight,
-        parametricKeyLight.target,
-        parametricGroup,
-      );
-
-      try {
-        AutoMovieRenderSceneMotion.applyExpression(
-          parametricInstance.model,
-          activeExpression,
-          activeVisemes,
-        );
-        parametricInstance.applyPose(activePose);
-        parametricGroup.updateMatrixWorld(true);
-
-        // Snapshot initial neutral posed GPU coordinates across all pieces so
-        // restore verification proves return to the exact initial posed surface.
-        const initialParametricGpuSnapshot: Float32Array[] = [];
-        parametricReader.read(
-          renderer,
-          (_id: string, _piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-            initialParametricGpuSnapshot.push(Float32Array.from(xyz));
-          },
-        );
-        drainGlErrors();
-
-        let evaluateTotalMs: number = 0;
-        let evaluateMaxMs: number = 0;
-        let applyShapeSteadyTotalMs: number = 0;
-        let applyShapeSteadyMaxMs: number = 0;
-        let applyShapeAllStepsMaxMs: number = 0;
-        let cpuSteadyTotalMs: number = 0;
-        let cpuSteadyMaxMs: number = 0;
-        let cpuAllStepsMaxMs: number = 0;
-        let gpuSteadyTotalMs: number = 0;
-        let gpuSteadyMaxMs: number = 0;
-        let firstStepEndToEndMs: number = 0;
-        let steadyEndToEndTotalMs: number = 0;
-        let steadyEndToEndMaxMs: number = 0;
-        let allStepsEndToEndMaxMs: number = 0;
-        let memoryGeometriesStep1: number = 0;
-        let memoryTexturesStep1: number = 0;
-        let memoryGeometriesStepLastP: number = 0;
-        let memoryTexturesStepLastP: number = 0;
-        let lastFrame: AutoMovieHumanParametricShape.IFrame = neutralFrame;
-
-        for (let step: number = 1; step <= PARAMETRIC_STEPS; ++step) {
-          const t0: number = performance.now();
-          const frame: AutoMovieHumanParametricShape.IFrame =
-            driver.evaluateStep(step, PARAMETRIC_STEPS);
-          const tEval: number = performance.now();
-
-          parametricInstance.applyShape({
-            positions: new Map<string, ArrayLike<number>>([
-              [bodyPart.id, frame.positions],
-            ]),
-            normals: new Map<string, ArrayLike<number>>([
-              [bodyPart.id, frame.normals],
-            ]),
-            ...(frame.morphDeltas === undefined
-              ? {}
-              : {
-                  morphDeltas: new Map<
-                    string,
-                    readonly IAutoMovieRenderShapeMorphDelta[]
-                  >([[bodyPart.id, frame.morphDeltas]]),
-                }),
-            ...(frame.restTransforms === undefined
-              ? {}
-              : { restTransforms: frame.restTransforms }),
-            ...(frame.restFrames === undefined
-              ? {}
-              : { restFrames: frame.restFrames }),
-          });
-          const tApply: number = performance.now();
-
-          parametricInstance.applyPose(activePose);
-          parametricGroup.updateMatrixWorld(true);
-          const tGpuStart: number = performance.now();
-          renderer.setRenderTarget(colorTarget);
-          renderer.render(parametricScene, camera);
-          const tEnd: number = performance.now();
-          drainGlErrors();
-
-          const evalMs: number = tEval - t0;
-          const applyMs: number = tApply - tEval;
-          const cpuMs: number = tGpuStart - t0;
-          const gpuMs: number = tEnd - tGpuStart;
-          const totalMs: number = tEnd - t0;
-
-          evaluateTotalMs += evalMs;
-          if (evalMs > evaluateMaxMs) evaluateMaxMs = evalMs;
-          if (applyMs > applyShapeAllStepsMaxMs)
-            applyShapeAllStepsMaxMs = applyMs;
-          if (cpuMs > cpuAllStepsMaxMs) cpuAllStepsMaxMs = cpuMs;
-          if (totalMs > allStepsEndToEndMaxMs) allStepsEndToEndMaxMs = totalMs;
-
-          if (step === 1) {
-            firstStepEndToEndMs = totalMs;
-            memoryGeometriesStep1 = renderer.info.memory.geometries;
-            memoryTexturesStep1 = renderer.info.memory.textures;
-          } else {
-            applyShapeSteadyTotalMs += applyMs;
-            if (applyMs > applyShapeSteadyMaxMs)
-              applyShapeSteadyMaxMs = applyMs;
-            cpuSteadyTotalMs += cpuMs;
-            if (cpuMs > cpuSteadyMaxMs) cpuSteadyMaxMs = cpuMs;
-            gpuSteadyTotalMs += gpuMs;
-            if (gpuMs > gpuSteadyMaxMs) gpuSteadyMaxMs = gpuMs;
-            steadyEndToEndTotalMs += totalMs;
-            if (totalMs > steadyEndToEndMaxMs) steadyEndToEndMaxMs = totalMs;
-            if (step === PARAMETRIC_STEPS) {
-              memoryGeometriesStepLastP = renderer.info.memory.geometries;
-              memoryTexturesStepLastP = renderer.info.memory.textures;
-            }
-          }
-          lastFrame = frame;
-        }
-
-        if (lastFrame.identity)
-          throw new Error(
-            "Supported parametric slider edit unexpectedly returned identity=true.",
-          );
-
-        let maxDisplacementM: number = 0;
-        for (let v: number = 0; v < bodyVertices; ++v) {
-          const o: number = 3 * v;
-          const dist: number = Math.hypot(
-            lastFrame.positions[o]! - baseBodyPositions[o]!,
-            lastFrame.positions[o + 1]! - baseBodyPositions[o + 1]!,
-            lastFrame.positions[o + 2]! - baseBodyPositions[o + 2]!,
-          );
-          if (dist > maxDisplacementM) maxDisplacementM = dist;
-        }
-
-        let postEditGpuError: number = 0;
-        const parametricReadbackStart: number = performance.now();
-        parametricReader.read(
-          renderer,
-          (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-            const vertexCount: number = xyz.length / 3;
-            for (let i: number = 0; i < vertexCount; ++i) {
-              gpuPoint.fromArray(xyz, 3 * i);
-              piece.getVertexPosition(i, cpuPoint);
-              const error: number = gpuPoint.distanceTo(cpuPoint);
-              if (error > postEditGpuError) postEditGpuError = error;
-            }
-          },
-        );
-        const readbackMs: number =
-          performance.now() - parametricReadbackStart;
-        drainGlErrors();
-
-        // Restore neutral parameters and verify both CPU rest positions and
-        // posed GPU coordinates match the initial pre-edit surface.
-        const restoredFrame: AutoMovieHumanParametricShape.IFrame =
-          driver.evaluateNeutral();
-        const restoreIdentityExact: boolean = restoredFrame.identity === true;
-        let restoreCpuMaxErrorM: number = 0;
-        for (let v: number = 0; v < bodyVertices; ++v) {
-          const o: number = 3 * v;
-          const dist: number = Math.hypot(
-            restoredFrame.positions[o]! - baseBodyPositions[o]!,
-            restoredFrame.positions[o + 1]! - baseBodyPositions[o + 1]!,
-            restoredFrame.positions[o + 2]! - baseBodyPositions[o + 2]!,
-          );
-          if (dist > restoreCpuMaxErrorM) restoreCpuMaxErrorM = dist;
-        }
-        parametricInstance.applyShape({
-          positions: new Map<string, ArrayLike<number>>([
-            [bodyPart.id, restoredFrame.positions],
-          ]),
-          normals: new Map<string, ArrayLike<number>>([
-            [bodyPart.id, restoredFrame.normals],
-          ]),
-          ...(restoredFrame.morphDeltas === undefined
-            ? {}
-            : {
-                morphDeltas: new Map<
-                  string,
-                  readonly IAutoMovieRenderShapeMorphDelta[]
-                >([[bodyPart.id, restoredFrame.morphDeltas]]),
-              }),
-          ...(restoredFrame.restTransforms === undefined
-            ? {}
-            : { restTransforms: restoredFrame.restTransforms }),
-          ...(restoredFrame.restFrames === undefined
-            ? {}
-            : { restFrames: restoredFrame.restFrames }),
-        });
-        parametricInstance.applyPose(activePose);
-        parametricGroup.updateMatrixWorld(true);
-        renderer.setRenderTarget(colorTarget);
-        renderer.render(parametricScene, camera);
-        drainGlErrors();
-
-        let restoreGpuVsCpuErrorM: number = 0;
-        let restoreVsInitialGpuErrorM: number = 0;
-        let snapIdx: number = 0;
-        const initPoint: THREE.Vector3 = new THREE.Vector3();
-        parametricReader.read(
-          renderer,
-          (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-            const initSnapshot: Float32Array =
-              initialParametricGpuSnapshot[snapIdx++]!;
-            const vertexCount: number = xyz.length / 3;
-            for (let i: number = 0; i < vertexCount; ++i) {
-              gpuPoint.fromArray(xyz, 3 * i);
-              piece.getVertexPosition(i, cpuPoint);
-              const cpuErr: number = gpuPoint.distanceTo(cpuPoint);
-              if (cpuErr > restoreGpuVsCpuErrorM)
-                restoreGpuVsCpuErrorM = cpuErr;
-              initPoint.fromArray(initSnapshot, 3 * i);
-              const initErr: number = gpuPoint.distanceTo(initPoint);
-              if (initErr > restoreVsInitialGpuErrorM)
-                restoreVsInitialGpuErrorM = initErr;
-            }
-          },
-        );
-        drainGlErrors();
-
-        const steadyCount: number = Math.max(1, PARAMETRIC_STEPS - 1);
-        parametric = {
-          calibrationMs: driver.calibrationMs,
-          prepareMs: driver.prepareMs,
-          neutralIdentityExact,
-          evaluateAvgMs: evaluateTotalMs / PARAMETRIC_STEPS,
-          evaluateMaxMs,
-          applyShapeAvgMs: applyShapeSteadyTotalMs / steadyCount,
-          applyShapeMaxMs: applyShapeSteadyMaxMs,
-          applyShapeAllStepsMaxMs,
-          cpuTotalAvgMs: cpuSteadyTotalMs / steadyCount,
-          cpuTotalMaxMs: cpuSteadyMaxMs,
-          cpuAllStepsMaxMs,
-          gpuSubmitAvgMs: gpuSteadyTotalMs / steadyCount,
-          gpuSubmitMaxMs: gpuSteadyMaxMs,
-          firstStepEndToEndMs,
-          steadyEndToEndAvgMs: steadyEndToEndTotalMs / steadyCount,
-          steadyEndToEndMaxMs,
-          allStepsEndToEndMaxMs,
-          readbackMs,
-          maxDisplacementM,
-          postEditGpuError,
-          restoreIdentityExact,
-          restoreCpuMaxErrorM,
-          restoreGpuVsCpuErrorM,
-          restoreVsInitialGpuErrorM,
-          memoryGeometriesStep1,
-          memoryGeometriesStepLast: memoryGeometriesStepLastP,
-          memoryTexturesStep1,
-          memoryTexturesStepLast: memoryTexturesStepLastP,
-        };
-      } finally {
-        parametricReader.dispose();
-        parametricInstance.dispose();
-      }
-    }
-
     // Check lazy boxed-array getters before inventory accounting so we prove
-    // the entire render, readback, standalone applyShape, and #5154 parametric
-    // pipeline stays unboxed.
+    // the entire render, readback and standalone applyShape pipeline stays
+    // unboxed.
     const posDesc: PropertyDescriptor | undefined =
       Object.getOwnPropertyDescriptor(preparedSkin.bodyMesh, "positions");
     const normDesc: PropertyDescriptor | undefined =
@@ -778,7 +487,6 @@ export async function checkWarmArchiveWebGL2(
       memoryTexturesStep0,
       memoryTexturesStepLast,
       lazyGettersPreserved,
-      parametric,
     };
   } finally {
     reader.dispose();

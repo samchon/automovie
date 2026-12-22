@@ -18,9 +18,7 @@ const WARM_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
  * Specimen-agnostic general E2E test: preserves zero specimen references. When
  * generic `AUTOMOVIE_WARM_SKIN_ARCHIVE` and `AUTOMOVIE_WARM_SKIN_IDENTITY` env
  * variables are explicitly provided, also runs the specimen-agnostic warm
- * archive WebGL2 verifier against that archive. Dedicated specimen-specific
- * warm acceptance (including `#5154` `AutoMovieHumanParametricShape` end-to-end
- * evaluation) lives separately in `test/src/executable/verifyHumanWarmWebGL2.mts`.
+ * archive WebGL2 verifier against that archive.
  * Run with Playwright Chromium installed.
  */
 export async function test_e2e_skin_readback(): Promise<void> {

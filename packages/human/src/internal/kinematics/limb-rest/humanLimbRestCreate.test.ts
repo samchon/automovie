@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodySources, IAutoMovieHumanLimbRest } from "@automovie/interface";
 
-import { AutoMovieHumanLegBones } from "../../../generation/anatomy/AutoMovieHumanLegBones";
-import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_LEG_BONES_FORWARD } from "../../leg/leg-bones/HUMAN_LEG_BONES_FORWARD";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanLimbRestCreate } from "./humanLimbRestCreate";
 
 const ORIGINAL: IAutoMovieHumanBodySources.IOriginal = humanBodyLawPrepareSources(M_AVERAGE.params);
@@ -98,7 +98,7 @@ describe("humanLimbRestCreate", () => {
 
   test("stands both hips at an observed forward place, else at the measured one", () => {
     const measured = create({ shoulder: 0 });
-    assert.equal(measured.leg("left").hip[0], AutoMovieHumanLegBones.FORWARD * ORIGINAL.stature);
+    assert.equal(measured.leg("left").hip[0], HUMAN_LEG_BONES_FORWARD * ORIGINAL.stature);
     const observed = humanLimbRestCreate({
       stature: ORIGINAL.stature,
       arms: ORIGINAL.limbs.arms,

@@ -3,15 +3,10 @@ import type {
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanHeadCanonicalOf } from "../head-canonical/humanHeadCanonicalOf";
-import { humanHeadMassPartHalfWidth } from "../head-mass-part/humanHeadMassPartHalfWidth";
-import { humanHeadMassPartOf } from "../head-mass-part/humanHeadMassPartOf";
-import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { humanHeadLandmarksAtTragion } from "./humanHeadLandmarksAtTragion";
 import { humanHeadLandmarksCompile } from "./humanHeadLandmarksCompile";
@@ -52,7 +47,7 @@ describe("Measured sagittal landmarks", () => {
     return Math.hypot(a[0] - b[0], a[1] - b[1]);
   }
 
-  test("keeps the bilateral ear sites on the original section across height changes", () => {
+  test("keeps the measured nasion to tragion distance across height changes", () => {
     for (const scale of [0.75, 1.2]) {
       const base: IAutoMovieHumanHeadLayout = layout({
         bitragionBreadth: 132,
@@ -62,50 +57,10 @@ describe("Measured sagittal landmarks", () => {
       assert.ok(nclose(base.vertex - base.landmarks.tragion[1], 125 * scale, tolerance));
       for (const plan of [base, humanHeadLandmarksAtTragion(base, base.vertex - 118 * scale)]) {
         const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
-        const [x, y]: [number, number] = m.tragion;
-        const part: IAutoMovieViewPart = humanHeadMassPartOf(plan);
-        const left: number = humanHeadMassPartSideAt(part, y, x, 1)[2];
-        const right: number = humanHeadMassPartSideAt(part, y, x, -1)[2];
-        assert.ok(nclose(left - right, 132 * scale, tolerance));
-        assert.ok(nclose(left + right, 0, tolerance));
-        assert.ok(nclose(Math.hypot(chord(m.nasion, m.tragion), left), 125 * scale, tolerance));
-        assert.ok(nclose(humanHeadMassPartHalfWidth(plan, y), left, tolerance));
-        // At a 0.1 nm station displacement, permit 1 nm of lateral motion.
-        for (const sign of [-1, 1])
-          assert.ok(nclose(humanHeadMassPartHalfWidth(plan, y + sign * 1e-7), left, 1e-6));
-        for (const [site, half] of [[m.zygion, plan.faceWidth], [m.gonion, plan.mandibularWidth]] as const)
-          assert.ok(nclose(humanHeadMassPartSideAt(part, site[1], site[0], 1)[2], half, tolerance));
+        // The ear site lies half the measured 132 mm breadth off the midline.
+        assert.ok(nclose(Math.hypot(chord(m.nasion, m.tragion), 66 * scale), 125 * scale, tolerance));
       }
     }
-  });
-
-  test("closes the brow tape above measured bilateral ear sites", () => {
-    const plan: IAutoMovieHumanHeadLayout = layout({
-      glabellaAboveNasion: 26,
-      glabellaAheadOfNasion: 5,
-      bitragionBreadth: 144,
-      tragionNasionDepth: 125,
-      tragionTopOfHead: 129,
-      faceWidth: 131,
-    });
-    const ear: IAutoMovieHumanHeadIdentity["earPair"]["left"] = {
-      length: 60, breadth: 30, protrusion: 14,
-    };
-    const result = humanHeadCanonicalOf(plan, undefined, { left: ear, right: ear });
-    assert.ok(result.success);
-    const { tape } = result.value;
-    // Public tape allowance in calibration millimetres.
-    assert.ok(nclose(tape.path.lengthMm, plan.tape, 1e-8));
-    const [x, y] = plan.landmarks.tragion;
-    const left: number = humanHeadMassPartSideAt(tape.part, y, x, 1)[2];
-    const right: number = humanHeadMassPartSideAt(tape.part, y, x, -1)[2];
-    assert.ok(nclose(left - right, 144, tolerance));
-    // The wider ear plane continues up to the equally broad vault.
-    // A narrower anterior arch must not pinch the entire temporal wall.
-    const zy: [number, number] = tape.plan.landmarks.zygion;
-    assert.ok(nclose(humanHeadMassPartSideAt(tape.part, zy[1], zy[0], 1)[2], 65.5, tolerance));
-    const width: number = tape.part.side.positive.knots.find((k) => k.station === zy[1])!.value;
-    assert.ok(width >= left - tolerance, `Temporal wall narrowed to ${width} mm`);
   });
 
   test("refuses nonphysical tragion constraints without clamping the forward depth", () => {
@@ -114,21 +69,6 @@ describe("Measured sagittal landmarks", () => {
     const plan: IAutoMovieHumanHeadLayout = layout({ bitragionBreadth: 120, tragionNasionDepth: 100 });
     for (const height of [NaN, Infinity, plan.nasion - 81])
       assert.throws(() => humanHeadLandmarksAtTragion(plan, height), /tragion/i);
-  });
-
-  test("refuses competing co-level calipers and unsupported shoulder bands", () => {
-    const plan: IAutoMovieHumanHeadLayout = layout({
-      bitragionBreadth: 120,
-      tragionNasionDepth: 115,
-    });
-    assert.throws(
-      () => humanHeadMassPartOf(humanHeadLandmarksAtTragion(plan, plan.landmarks.zygion[1])),
-      /co-level/,
-    );
-    assert.throws(
-      () => humanHeadMassPartOf(humanHeadLandmarksAtTragion(plan, plan.nasion + 1)),
-      /fixed facial section band/,
-    );
   });
 
   test("closes facial and nasal chords with independent measured offsets", () => {

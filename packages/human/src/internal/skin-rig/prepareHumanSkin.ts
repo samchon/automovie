@@ -59,7 +59,7 @@ import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
-import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";

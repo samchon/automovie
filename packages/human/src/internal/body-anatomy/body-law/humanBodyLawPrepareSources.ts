@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanBodyAnatomyPrepare } from "../body-anatomy/humanBodyAnatomyPrepare";
-import { humanBodyLawSourcesFromDefinition } from "./humanBodyLawSourcesFromDefinition";
+import { humanBodySourcesCreate } from "../body-sources/humanBodySourcesCreate";
 
-/** Resolve common definitions before any raw geometry or whole-body bind. */
+/** Resolve a person's measured inputs straight from the parameters. */
 export function humanBodyLawPrepareSources(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanBodySources.IOriginal {
-  return humanBodyLawSourcesFromDefinition(humanBodyAnatomyPrepare(params));
+  return humanBodySourcesCreate(humanBodyAnatomyPrepare(params));
 }

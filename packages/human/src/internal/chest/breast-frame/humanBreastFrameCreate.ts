@@ -3,19 +3,25 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
-import type { IHumanBreastFrameParams } from "../../trunk-connections/breast-geometry/IHumanBreastFrameParams";
-import { createHumanBreastFrame } from "../../trunk-connections/breast-geometry/createHumanBreastFrame";
+import { humanTrunkFeatureFrameCreate } from "../../trunk/trunk-feature-frame/humanTrunkFeatureFrameCreate";
 import { HUMAN_BREAST_FRAME_TILT } from "./HUMAN_BREAST_FRAME_TILT";
 
 /**
- * Construct the left breast's feature frame using injected pitch parameters
- * (defaulting to the conventional downward tilt).
+ * Construct the left breast's feature frame at its apex. The chest wall's
+ * horizontal outward normal is pitched downward by the conventional tilt.
  */
 export function humanBreastFrameCreate(
   input: IAutoMovieHumanBreastFrame.IInput,
-  params: IHumanBreastFrameParams = {
-    downwardTiltRad: HUMAN_BREAST_FRAME_TILT,
-  },
 ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-  return createHumanBreastFrame(input, params);
+  const norm: number = Math.hypot(input.tangent[0], input.tangent[1]);
+  if (norm === 0)
+    throw new Error("breast frame wall tangent must be non-zero");
+  const nx: number = input.tangent[1] / norm;
+  const nz: number = -input.tangent[0] / norm;
+  const cos: number = Math.cos(HUMAN_BREAST_FRAME_TILT);
+  return humanTrunkFeatureFrameCreate(input.apex, [
+    nx * cos,
+    -Math.sin(HUMAN_BREAST_FRAME_TILT),
+    nz * cos,
+  ]);
 }

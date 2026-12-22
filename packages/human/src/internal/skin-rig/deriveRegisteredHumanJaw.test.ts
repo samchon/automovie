@@ -5,7 +5,6 @@ import type {
   IAutoMovieHumanJawArticulation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinJaw,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanToothPlacement,
@@ -19,7 +18,6 @@ import { test } from "vitest";
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { syncHumanParametricSkeleton } from "../parametric-shape/syncHumanParametricSkeleton";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
@@ -383,7 +381,7 @@ test("a lateral shift alone and a protrusion through the upper crown lack guidan
   }), /without clearance/u);
 });
 
-test("registered guidance turns about the working condyle and follows head rotation", (): void => {
+test("registered guidance turns about the working condyle", (): void => {
   const input: Registration = registration();
   const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
   const left: IAutoMovieHumanToothPlacement = mouth.teeth.find(
@@ -412,37 +410,20 @@ test("registered guidance turns about the working condyle and follows head rotat
     () => AutoMovieHumanJawPose.read(prepared, { protrusion: 6, lateralExcursion: travel }),
     /combined/u,
   );
-  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
-  const next: Map<string, IAutoMovieHumanSegmentFrame> = new Map(frames);
-  next.set("head", { origin: [23, 1650, 7], axes: [[1, 0, 0], [0, 0, 1], [0, -1, 0]] });
-  const moved: IHumanJawRig = syncHumanParametricSkeleton(next, jaw, frames).jaw;
-  assert.deepEqual(moved.registration!.metric, jaw.registration!.metric);
-  assert.deepEqual(moved.registration!.axes[2], [0, -1, 0]);
-  function turn([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return [x, -z, y];
-  }
-  for (const channel of moved.channels) {
-    const original: IHumanJawRig.IChannel = jaw.channels.find(
-      (item: IHumanJawRig.IChannel): boolean => item.channel === channel.channel,
-    )!;
-    const lever: AutoMovieVector3Tuple = V.sub(moved.incisor, moved.pivot);
+  // Every guided channel carries the incisor by its own turn and residual.
+  const lever: AutoMovieVector3Tuple = V.sub(jaw.incisor, jaw.pivot);
+  for (const channel of jaw.channels) {
     const delta: AutoMovieVector3Tuple = V.add(
       V.sub(humanSkeletonMathRotate(channel.rotation, lever), lever),
       channel.residual,
     );
-    assert.ok(V.distance(delta, turn(original.incisorShift)) < 1e-12);
+    assert.ok(V.distance(delta, channel.incisorShift) < 1e-12);
   }
-  // Visemes are derived from the current fit. A quarter head turn must
-  // transport their opening and leave no stale donor slide behind.
-  const sine: number = Math.sin(0.1);
-  const cosine: number = Math.cos(0.1);
-  function speech(rig: IHumanJawRig, rotation: AutoMovieQuaternionTuple): IHumanJawRig.IMotion {
-    return deriveHumanVisemeJaws(rig, (name: string): IHumanRigidMotion | null => name === "viseme_aa"
-      ? { rotation, translation: [0.02, 0, 0.01] } : null)[0]!;
-  }
-  const initial: IHumanJawRig.IMotion = speech(jaw, [0, 0, -sine, cosine]);
-  const edited: IHumanJawRig.IMotion = speech(moved, [0, sine, 0, cosine]);
-  assert.ok(V.norm(initial.incisorShift) > 0);
-  assert.ok(V.distance(edited.incisorShift, turn(initial.incisorShift)) < 1e-12);
-  assert.ok(V.norm(edited.residual) < 1e-12);
+  // A viseme keeps its opening and leaves no donor slide behind.
+  const spoken: IHumanJawRig.IMotion = deriveHumanVisemeJaws(
+    jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa"
+      ? { rotation: [0, 0, -Math.sin(0.1), Math.cos(0.1)], translation: [0.02, 0, 0.01] } : null,
+  )[0]!;
+  assert.ok(V.norm(spoken.incisorShift) > 0);
+  assert.ok(V.norm(spoken.residual) < 1e-12);
 });

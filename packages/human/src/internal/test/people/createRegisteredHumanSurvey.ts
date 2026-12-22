@@ -2,27 +2,30 @@ import assert from "node:assert/strict";
 
 import type {
   AutoMovieHumanJointName,
+  IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
+import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
+import { HUMAN_REFERENCE_SAMPLING } from "../../model/HUMAN_REFERENCE_SAMPLING";
 import { humanBindPaths } from "../../model/humanBindPaths";
 import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
+import type { IMotionHumanPerson } from "./IMotionHumanPerson";
 import { M_AVERAGE } from "./M_AVERAGE";
 
 // Treat a generated survey mean as a synthetic scan. Supply a separate T
 // origin so using the display skeleton to seat the bind charts fails.
 // Publication tests compute the identity after applying their own edits.
-export function createRegisteredHumanSurvey(): IAutoMovieModelProducts.ISkinPreparation {
-  const parameters: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+export function createRegisteredHumanSurvey(
+  person: Pick<IMotionHumanPerson, "params"> = M_AVERAGE,
+): IAutoMovieModelProducts.ISkinPreparation {
+  const parameters: IAutoMovieHumanParameters = structuredClone(person.params);
   parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);
-  const source: ReturnType<typeof AutoMovieHumanBodyLaw.prepare> = AutoMovieHumanBodyLaw.prepare(parameters);
-  assert.ok(source.success);
-  const native: IAutoMovieHumanInput.IObservation[] = source.value.anatomy.bones.map(
-    ({ bone, position, toward }): IAutoMovieHumanInput.IObservation => ({
+  const native: IAutoMovieHumanInput.IObservation[] = humanCanonicalBindOf(parameters).bones.map(
+    ({ bone, position, toward }: IAutoMovieHumanCalibrationBone): IAutoMovieHumanInput.IObservation => ({
       joint: bone as AutoMovieHumanJointName,
       source: "survey mean", posture: "bind", frame: "forward-up-left-mm",
       center: { x: position[0], y: position[1], z: position[2] },
@@ -41,6 +44,6 @@ export function createRegisteredHumanSurvey(): IAutoMovieModelProducts.ISkinPrep
   assert.ok(rig.success && bind.success);
   return {
     identity: "synthetic", parameters, skeleton: rig.value, bind: [...bind.value].reverse(),
-    construction: { detail: "coordinates", chord: 0.0006, piecesChord: 0.0001 },
+    construction: { detail: "coordinates", ...HUMAN_REFERENCE_SAMPLING },
   };
 }

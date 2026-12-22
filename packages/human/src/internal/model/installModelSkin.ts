@@ -14,8 +14,7 @@ import type {
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
-import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
-import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
+import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
@@ -29,6 +28,7 @@ import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { humanFinding } from "./humanFinding";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, null>;
@@ -69,15 +69,7 @@ interface IQueries {
 export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries {
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">({
     name: "human.skinSurface", keying: "content",
-    execute: (_context, key) => {
-      const result = constructRegisteredHuman(key.input, "human.skin");
-      if (!result.success) return result;
-      const { mesh, ...body } = result.value;
-      return { success: true, value: { ...body, mesh: {
-        positions: Float64Array.from(mesh.positions), indices: Uint32Array.from(mesh.indices),
-        coordinates: Float64Array.from(mesh.coordinates), owners: mesh.owners,
-      } } };
-    },
+    execute: (_current, key) => prepareHumanSkinSurface(key.input),
   });
   const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding, "content">({
     name: "human.skin", keying: "content",

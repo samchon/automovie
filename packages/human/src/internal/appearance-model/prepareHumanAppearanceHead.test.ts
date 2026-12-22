@@ -12,7 +12,6 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
 import { prepareHumanBrowAppearance } from "../brow-appearance/prepareHumanBrowAppearance";
@@ -27,6 +26,7 @@ import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { F_AVERAGE } from "../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
@@ -55,10 +55,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   let decoded: IAutoMovieHumanPreparedSkin;
 
   beforeAll((): void => {
-    const body: ReturnType<typeof AutoMovieHumanBodyLaw.define> = AutoMovieHumanBodyLaw.define(person.params);
-    assert.ok(body.success);
-    const { mesh, frames, options }: ReturnType<typeof AutoMovieHumanPreparedSkin.bodyInputs> =
-      AutoMovieHumanPreparedSkin.bodyInputs(body.value, "master");
+    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
+      prepareHumanMasterSurface(person);
     skin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     // The master archive limit of #5152.

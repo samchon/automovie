@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { createHumanSkinTubeFace } from "../../internal/test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../internal/test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../internal/test/skin-rig/createHumanSkinTubeMesh";
-import { createSyntheticHumanConstructionParams } from "../../internal/test/skin-rig/createSyntheticHumanConstructionParams";
+import { createHumanParameterExample } from "../../internal/test/people/createHumanParameterExample";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
@@ -13,10 +13,8 @@ import { loadHumanCaptureSkin } from "./loadHumanCaptureSkin";
 describe("loadHumanCaptureSkin", (): void => {
   const spec: Skin.IPrepareSpec = {
     revision: "synthetic-tube",
-    specimenDigest: "sha256:" + "1".repeat(64),
-    chord: 1,
+    parameters: createHumanParameterExample(),
     piecesChord: 1,
-    construction: createSyntheticHumanConstructionParams(),
   };
   const identity: string = Skin.specIdentity(spec);
   const face: ReturnType<typeof createHumanSkinTubeFace> =
@@ -169,17 +167,12 @@ describe("loadHumanCaptureSkin", (): void => {
 
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();
   damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
-  const reduced: Skin.IPrepareSpec = {
-    ...spec,
-    grid: { trunk: { phases: 12, stationChord: 2 } },
-    eyeGrid: { "eye.globe": { phases: 12, stationChord: 2 } },
-    mouthLod: { chord: 2, collarColumns: 12, collarRows: 2 },
-  };
+  const reduced: Skin.IPrepareSpec = { ...spec, piecesChord: 2 };
   const other: string = Skin.specIdentity(reduced);
   const coarse: Uint8Array<ArrayBuffer> = Skin.encode(prepared, other, 64 * 1024 * 1024);
   test.each([
     ["damaged payload", damaged],
-    ["valid archive keyed to reduced grids", coarse],
+    ["valid archive keyed to a coarser chord", coarse],
   ])("replaces a %s before drawing", async (_name: string, invalid: Uint8Array<ArrayBuffer>): Promise<void> => {
     assert.notEqual(other, identity);
     let current: Uint8Array<ArrayBuffer> = invalid;

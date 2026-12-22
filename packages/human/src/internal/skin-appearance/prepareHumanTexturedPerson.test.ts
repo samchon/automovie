@@ -14,13 +14,13 @@ import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { F_AVERAGE } from "../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
@@ -54,10 +54,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   let areas: Float64Array;
 
   beforeAll((): void => {
-    const body: ReturnType<typeof AutoMovieHumanBodyLaw.define> = AutoMovieHumanBodyLaw.define(person.params);
-    assert.ok(body.success);
-    const { mesh, frames, options }: ReturnType<typeof AutoMovieHumanPreparedSkin.bodyInputs> =
-      AutoMovieHumanPreparedSkin.bodyInputs(body.value, "master");
+    const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
+      prepareHumanMasterSurface(person);
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
       AutoMovieHumanPreparedSkin.prepare(mesh, frames, options), identity, 15 * 1024 ** 2,

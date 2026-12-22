@@ -11,23 +11,23 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieHumanArmConstruction } from "../../generation/anatomy/AutoMovieHumanArmConstruction";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
-import { AutoMovieHumanFootConstruction } from "../../generation/foot/sole/AutoMovieHumanFootConstruction";
+import { humanArmConstructionExpected } from "../../internal/arm/arm-construction/humanArmConstructionExpected";
+import { humanBodyLawPrepareSources } from "../../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
+import { humanFootDimensionsExpected } from "../../internal/foot/foot-frame/humanFootDimensionsExpected";
 import { F_AVERAGE } from "../../internal/test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
 
-/** The two public predictors return world millimetres at unit scale. */
+/** The two predictors return world millimetres at unit scale. */
 function predictions(params: IAutoMovieHumanParameters): Required<
   Pick<IAutoMovieHumanExtremityDimensions, "hands" | "feet">
 > {
   const body: IAutoMovieHumanBodyMeasures = AutoMovieHumanBodyAnatomy.resolve(params);
-  const hand: IAutoMovieHumanHandMeasures = AutoMovieHumanArmConstruction.expected(
+  const hand: IAutoMovieHumanHandMeasures = humanArmConstructionExpected(
     body.stature, body.handCircumference, body.sex, 1,
   );
-  const foot: IAutoMovieHumanFootFrame.IDimensions = AutoMovieHumanFootConstruction.expected(
+  const foot: IAutoMovieHumanFootFrame.IDimensions = humanFootDimensionsExpected(
     body.stature, body.sex === "female" ? 1 : -1, 1,
   );
   const fingers: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] = {
@@ -51,8 +51,7 @@ test("omitted extremities and the corresponding explicit dimensions agree across
     const dimensions: ReturnType<typeof predictions> = predictions(params);
     const explicit: IAutoMovieHumanParameters = { ...params, extremities: dimensions };
     for (const input of [params, explicit]) {
-      const limbs: IAutoMovieHumanBodyLaw.ILimbInputs = AutoMovieHumanBodyLaw.limbInputs(input);
-      const feet: typeof limbs.feet = AutoMovieHumanBodyLaw.footDimensions(input);
+      const limbs: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawPrepareSources(input).limbs;
       for (const side of ["left", "right"] as const) {
         const arm: IAutoMovieHumanHandMeasures = limbs.arms[side];
         const hand: typeof dimensions.hands.left = dimensions.hands[side];
@@ -60,17 +59,16 @@ test("omitted extremities and the corresponding explicit dimensions agree across
         assert.ok(nclose(arm.breadth, hand.handBreadth, MM));
         assert.ok(nclose(arm.palm, hand.palmLength, MM));
         assert.ok(nclose(arm.thumb, hand.thumbLength, MM));
-        for (const foot of [feet[side], limbs.feet[side]]) {
-          assert.ok(nclose(foot.length, dimensions.feet[side].footLength, MM));
-          assert.ok(nclose(foot.breadth, dimensions.feet[side].footBreadth, MM));
-          assert.ok(nclose(foot.ankle, dimensions.feet[side].ankleHeight, MM));
-        }
+        const foot: IAutoMovieHumanFootFrame.IDimensions = limbs.feet[side];
+        assert.ok(nclose(foot.length, dimensions.feet[side].footLength, MM));
+        assert.ok(nclose(foot.breadth, dimensions.feet[side].footBreadth, MM));
+        assert.ok(nclose(foot.ankle, dimensions.feet[side].ankleHeight, MM));
       }
     }
     dimensions.feet.right.footLength += 7;
     dimensions.feet.left.footBreadth += 3;
-    const changed: IAutoMovieHumanBodyLaw.ILimbInputs = AutoMovieHumanBodyLaw.limbInputs(explicit);
-    const replay: typeof changed.feet = AutoMovieHumanBodyLaw.footDimensions(params);
+    const changed: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawPrepareSources(explicit).limbs;
+    const replay: typeof changed.feet = humanBodyLawPrepareSources(params).limbs.feet;
     assert.ok(nclose(changed.feet.right.length - replay.right.length, 7, MM));
     assert.ok(nclose(changed.feet.left.breadth - replay.left.breadth, 3, MM));
     assert.ok(nclose(changed.feet.left.length, replay.left.length, MM));
