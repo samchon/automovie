@@ -1,13 +1,11 @@
-import type { IAutoMovieMotionHumanLeadAnimal } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import type { IAutoMovieMotionHumanLeadAnimal, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 /** Handler motions that follow a separately staged animal. */
 export namespace AutoMovieMotionHumanAnimalLeading {
   /** Keep one hand on the moving lead without taking custody of the animal. */
   export function leadAnimal(
     { on, point = "lead", hand, transition, duration }: IAutoMovieMotionHumanLeadAnimal,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "leadAnimal",
       law: {

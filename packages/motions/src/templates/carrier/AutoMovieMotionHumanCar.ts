@@ -1,8 +1,7 @@
-import type { IAutoMovieMotionHumanTravelCar } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanTravelCar } from "@automovie/interface";
 
 import { AutoMovieMotionHumanClearance } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Transfer a standing performer through an open door onto a car seat. */
 export namespace AutoMovieMotionHumanCar {
@@ -15,7 +14,7 @@ export namespace AutoMovieMotionHumanCar {
   /** Seat the pelvis before the trailing foot enters. Keep the crown clear throughout. */
   export function getIn(
     props: IEntry,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const { operation, clock } = AutoMovieMotionHumanBase.carEntry(props);
     return {
       name: "getIn",

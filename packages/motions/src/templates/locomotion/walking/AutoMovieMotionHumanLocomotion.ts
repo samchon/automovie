@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -31,8 +31,6 @@ import type { AutoMovieMotionHumanNavigation } from "../../../primitives/human/a
  *   or a ball over the travel with `AutoMovieMotionHumanChainCore.over`.
  */
 export namespace AutoMovieMotionHumanLocomotion {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Declare the first grip and the exact gap between tip and floor during advance. */
   export type IAidWalk = Pick<IAutoMovieMotionHumanAidWalk.ICommon, "prop" | "origin"> & {
     reach: number;
@@ -55,7 +53,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   );
 
   /** Keep the tip planted during weight transfer and each station pause. */
-  export function aidWalk(params: IAidWalk): Play {
+  export function aidWalk(params: IAidWalk): IAutoMovieMotionHumanPlay {
     const { prop, origin, stations } = params;
     const holding: AutoMovieHumanSide =
       params.kind === "walker" ? params.trail : params.hand;
@@ -350,7 +348,7 @@ export namespace AutoMovieMotionHumanLocomotion {
 
 
   /** Keep the exact movement window on a declared path. */
-  export function travel(props: ITravel): Play {
+  export function travel(props: ITravel): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, ...route } = props;
     return windowed("travel", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
       ...route, start: "move", end: "hold",
@@ -358,7 +356,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** Find a route on the named floor, including its holes and obstacles. */
-  export function navigate(props: INavigate): Play {
+  export function navigate(props: INavigate): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, floor, to, ...gait } = props;
     return windowed("navigate", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
       ...gait, mode: "walk", path: [to], within: floor, start: "move", end: "hold",
@@ -366,14 +364,14 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** Step to the requested heading with no destination translation. */
-  export function turnInPlace(props: ITurnInPlace): Play {
+  export function turnInPlace(props: ITurnInPlace): IAutoMovieMotionHumanPlay {
     return windowed("turnInPlace", props, AutoMovieMotionHumanStep.locomote({
       mode: "walk", facing: props.facing, turn: "step", start: "move", end: "hold",
     }));
   }
 
   /** Lead sideways and bring the other foot across only after the lead lands. */
-  export function sideShuffle(props: ISideShuffle): Play {
+  export function sideShuffle(props: ISideShuffle): IAutoMovieMotionHumanPlay {
     return {
       name: "sideShuffle",
       law: {
@@ -397,7 +395,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** Hold the requested pelvis height throughout a lowered walk. */
-  export function crouchWalk(props: ICrouchWalk): Play {
+  export function crouchWalk(props: ICrouchWalk): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, pelvis, ...route } = props;
     return windowed("crouchWalk", { seconds, wait, hold }, AutoMovieMotionHumanBase.travel({
       ...route, gait: { bob: { mean: pelvis, amplitude: 0 } },
@@ -406,7 +404,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** Reach a named stop and resume the same route on the second leg's clock. */
-  export function routeWithStop(props: IRouteWithStop): Play {
+  export function routeWithStop(props: IRouteWithStop): IAutoMovieMotionHumanPlay {
     const { stop, firstSeconds, secondSeconds, ...route } = props;
     return move("routeWithStop", {
       phases: [
@@ -425,7 +423,7 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;
 
-  function windowed(name: string, window: IWindow, operation: Travel): Play {
+  function windowed(name: string, window: IWindow, operation: Travel): IAutoMovieMotionHumanPlay {
     return move(name, {
       phases: [
         { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
@@ -440,7 +438,7 @@ export namespace AutoMovieMotionHumanLocomotion {
     name: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     operation: Travel,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

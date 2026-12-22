@@ -8,17 +8,15 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCrawl,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTurnOver,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Floor transfers, locomotion and rolls on one performer's action track. */
 export namespace AutoMovieMotionHumanFloor {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Durations in seconds. Omit the hold to leave at the final contact. */
   export interface ICrawlDown {
     toPalms: number;
@@ -27,7 +25,7 @@ export namespace AutoMovieMotionHumanFloor {
   }
 
   /** Plant both palms and settle onto hands and knees at fixed film times. */
-  export function crawlDown(props: ICrawlDown): IPlay {
+  export function crawlDown(props: ICrawlDown): IAutoMovieMotionHumanPlay {
     const hold: boolean = props.hold !== undefined && props.hold !== 0;
     return play("crawlDown", AutoMovieMotionHumanBase.crawlDown({
       start: "start", palms: "palms", end: "down", posture: "quadruped",
@@ -56,24 +54,24 @@ export namespace AutoMovieMotionHumanFloor {
   }
 
   /** Travel on hands and knees, each hand with the opposite knee. */
-  export function crawl(props: ICrawl): IPlay {
+  export function crawl(props: ICrawl): IAutoMovieMotionHumanPlay {
     return gait(props, { rear: "knee", pairing: "diagonal" });
   }
 
   /** Travel on hands and feet, knees clear of the floor. */
-  export function bearCrawl(props: ICrawl): IPlay {
+  export function bearCrawl(props: ICrawl): IAutoMovieMotionHumanPlay {
     return gait(props, { rear: "foot", pairing: "diagonal" });
   }
 
   /** Walk the hands out, draw the feet in and stand in `rise` seconds. */
-  export function inchworm({ rise, ...props }: ICrawl & { rise: number }): IPlay {
+  export function inchworm({ rise, ...props }: ICrawl & { rise: number }): IAutoMovieMotionHumanPlay {
     return gait(props, { rear: "foot", pairing: "paired" }, rise);
   }
 
   /** Count whole cycles. The compiler times entry and travel on the same crawl. */
   function gait(
     props: ICrawl, limbs: Pick<IAutoMovieMotionHumanPartCrawl.IFaceDown, "rear" | "pairing">, rise?: number,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { count, manner, stride, lift, lower, cycle } = props;
     const operation = AutoMovieMotionHumanBase.crawl({
       ...limbs, chest: "down", count, stride, lift, start: "start", settled: "down",
@@ -91,13 +89,13 @@ export namespace AutoMovieMotionHumanFloor {
 
   /** Move chest up on the hands and feet. */
   export function crabWalk(props: IAutoMovieMotionHumanCrabWalk.IParams &
-    Pick<ICrawl, "lower" | "cycle" | "lift" | "count">): IPlay {
+    Pick<ICrawl, "lower" | "cycle" | "lift" | "count">): IAutoMovieMotionHumanPlay {
     const { operation, clock } = AutoMovieMotionHumanBase.prepareCrabWalk(props);
     return play("crabWalk", operation, { ...clock, names: { end: "arrived" } });
   }
 
   /** A longitudinal roll over the entered lying base. */
-  export function logRoll(props: IAutoMovieMotionHumanLogRoll): IPlay {
+  export function logRoll(props: IAutoMovieMotionHumanLogRoll): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareLogRoll(props);
     return {
       name: "logRoll",
@@ -150,7 +148,7 @@ export namespace AutoMovieMotionHumanFloor {
     | (ITransfer & { from: "low" });
 
   /** Reverse the floor rise sequence of VanSant (1988, Phys Ther 68:185). */
-  export function lieDown(props: IDescent & IRest): IPlay {
+  export function lieDown(props: IDescent & IRest): IAutoMovieMotionHumanPlay {
     const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
     // From standing the knees take the floor first: a straight descent to the
     // seat leaves the pelvis behind the feet before a hand can reach the ground.
@@ -189,22 +187,22 @@ export namespace AutoMovieMotionHumanFloor {
   }
 
   /** Hold the chosen lying or seated posture for the authored interval. */
-  export function lieStill(props: IStandingTransfer & IRest): IPlay {
+  export function lieStill(props: IStandingTransfer & IRest): IAutoMovieMotionHumanPlay {
     return lieDown({ ...props, from: "standing" });
   }
 
   /** Sit with the legs extended. */
-  export function sitOnFloor(props: IStandingTransfer & IHip): IPlay {
+  export function sitOnFloor(props: IStandingTransfer & IHip): IAutoMovieMotionHumanPlay {
     return lieStill({ ...props, kind: "sitLong" });
   }
 
   /** Sit with crossed legs. */
-  export function sitCrossLegged(props: IStandingTransfer & IHip): IPlay {
+  export function sitCrossLegged(props: IStandingTransfer & IHip): IAutoMovieMotionHumanPlay {
     return lieStill({ ...props, kind: "sitCrossed" });
   }
 
   /** Sit on one hip with the feet folded to the other side. */
-  export function sitSideways(props: IStandingTransfer & IHip): IPlay {
+  export function sitSideways(props: IStandingTransfer & IHip): IAutoMovieMotionHumanPlay {
     return lieStill({ ...props, kind: "sitSide" });
   }
 
@@ -214,7 +212,7 @@ export namespace AutoMovieMotionHumanFloor {
       | { to: "prone" | "supine"; via: AutoMovieHumanSide }
       | { to: "lateralLeft" | "lateralRight" }
     ),
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
     if ("via" in props) {
       const posture: IAutoMovieMotionHumanTurnOver.Position =
@@ -234,7 +232,7 @@ export namespace AutoMovieMotionHumanFloor {
       position: "supine" | "lateral";
       rise: boolean;
     },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { prop, edge, surface, position, rise } = props;
     const times: string[] = [];
     if (position === "supine") times.push("lateral");
@@ -256,7 +254,7 @@ export namespace AutoMovieMotionHumanFloor {
     lead: AutoMovieHumanSide;
     route: readonly [...IRiseStep[], IRiseStep & { stage: "stood" }];
     manner?: IAutoMovieMotionManner;
-  }): IPlay {
+  }): IAutoMovieMotionHumanPlay {
     const { route, lead, manner } = props;
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     const stages: AutoMovieMotionHumanBase.IRiseStage<string>[] = [];
@@ -285,17 +283,17 @@ export namespace AutoMovieMotionHumanFloor {
   }
 
   /** Roll forward over the back. */
-  export function forwardRoll(props: IRoll): IPlay {
+  export function forwardRoll(props: IRoll): IAutoMovieMotionHumanPlay {
     return roll({ ...props, direction: "forward" });
   }
 
   /** Roll backward over the back. */
-  export function backwardRoll(props: IRoll): IPlay {
+  export function backwardRoll(props: IRoll): IAutoMovieMotionHumanPlay {
     return roll({ ...props, direction: "backward" });
   }
 
   /** Tuck, turn once and return to standing. */
-  export function roll(props: IRoll & { direction: "forward" | "backward" }): IPlay {
+  export function roll(props: IRoll & { direction: "forward" | "backward" }): IAutoMovieMotionHumanPlay {
     return play("roll", AutoMovieMotionHumanBase.roll({
       direction: props.direction,
       tuck: props.tuck,
@@ -317,7 +315,7 @@ export namespace AutoMovieMotionHumanFloor {
     route: readonly IAutoMovieMotionHumanBase.IFloorStage<string>[],
     arrival: string,
     first: number,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return play(name, AutoMovieMotionHumanBase.lieDown({
       start: "start", route,
       ...(props.on === undefined ? {} : { on: props.on }),
@@ -348,7 +346,7 @@ export namespace AutoMovieMotionHumanFloor {
     name: string,
     body: IAutoMovieMotionHumanOperand<string>,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

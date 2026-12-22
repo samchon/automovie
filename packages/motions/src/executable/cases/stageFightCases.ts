@@ -4,13 +4,13 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanMelee } from "../../templates/activity/striking/AutoMovieMotionHumanMelee";
 import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -70,13 +70,11 @@ const LOCATION = {
   column: 3,
 } as const;
 
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
 interface IExchange {
   name: string;
   build: () => {
-    a: Play;
-    b: Play | null;
+    a: IAutoMovieMotionHumanPlay;
+    b: IAutoMovieMotionHumanPlay | null;
     behind?: boolean;
     touch?: { effector: IAutoMovieMotionHumanTouchEffector.IEffector; region: AutoMovieHumanoidRegion };
   };

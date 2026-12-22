@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanWeapon,
@@ -29,7 +30,6 @@ import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFe
 
 /** Fighting stance, stage fencing and unarmed strikes. */
 export namespace AutoMovieMotionHumanStrike {
-  type Play = Fencing.IPlay;
   type Operand = IAutoMovieMotionHumanOperand;
   type Stance = Operand | IAutoMovieMotionHumanPartEntered;
   type Timing = IAutoMovieMotionHumanPhases.ISequence<string, string>;
@@ -38,7 +38,7 @@ export namespace AutoMovieMotionHumanStrike {
 
   function movement(
     name: string, timing: Timing, decisive: string, base: Stance, layers: readonly Operand[],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Move the leading foot and bring the other foot after it. */
-  export function stageBladeFootwork(p: IBladeFootwork): Play {
+  export function stageBladeFootwork(p: IBladeFootwork): IAutoMovieMotionHumanPlay {
     return movement("stageBladeFootwork", {
       phases: [
         { name: "firstLift", length: p.firstSeconds, fixed: true },
@@ -89,12 +89,12 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Hold the middle guard on the opponent's line. */
-  export function enGarde(props: Omit<Fencing.IGuard, "guard">): Play {
+  export function enGarde(props: Omit<Fencing.IGuard, "guard">): IAutoMovieMotionHumanPlay {
     return { ...Fencing.guard({ ...props, guard: "middle" }), name: "enGarde" };
   }
 
   /** Descend along the target's negative Y axis. */
-  export function cut(props: Omit<Fencing.ICut, "from" | "through">): Play {
+  export function cut(props: Omit<Fencing.ICut, "from" | "through">): IAutoMovieMotionHumanPlay {
     return Fencing.cut({ ...props, from: "above", through: { x: 0, y: -1, z: 0 } });
   }
 
@@ -105,7 +105,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Land with the point and return over the same stance. */
-  export function lunge({ lead, travel, ...attack }: ILunge): Play {
+  export function lunge({ lead, travel, ...attack }: ILunge): IAutoMovieMotionHumanPlay {
     return {
       ...Fencing.thrust({ ...attack, footwork: Step.lunge({
         side: lead, travel, start: "strokeStart", time: "stroke", back: "end",
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Thrust from the entered parry. */
-  export function riposte(props: Fencing.IThrust): Play {
+  export function riposte(props: Fencing.IThrust): IAutoMovieMotionHumanPlay {
     return { ...Fencing.thrust(props), name: "riposte" };
   }
 
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionHumanStrike {
   function meet(
     name: string, p: IBlade, line: Target | IMeeting, timing: Timing,
     takenBy?: IAutoMovieMotionPerformance.IActionKey,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const target: Target = "type" in line ? line : { type: "against", part: "wielded", ...line };
     return movement(name, timing, "stroke",
       Base.entered({ require: { held: [{
@@ -166,7 +166,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Close a line and hold it for the authored interval. */
-  export function parry(p: IParry): Play {
+  export function parry(p: IParry): IAutoMovieMotionHumanPlay {
     return meet("parry", p, p.line, { phases: [
       { name: "strokeStart", length: p.approach, fixed: true },
       { name: "stroke", length: p.hold, fixed: true },
@@ -174,7 +174,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Keep the blade on the parry for the full stated bind. */
-  export function bind(p: IParry): Play {
+  export function bind(p: IParry): IAutoMovieMotionHumanPlay {
     return { ...parry(p), name: "bind" };
   }
 
@@ -183,7 +183,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Follow the blade that stopped the attack until the freeing action ends. */
-  export function taken({ against, share, until, ...blade }: ITaken): Play {
+  export function taken({ against, share, until, ...blade }: ITaken): IAutoMovieMotionHumanPlay {
     return meet("taken", blade, { against, share }, { phases: [
       { name: "stroke", length: { type: "until", against: until, event: "end" }, fixed: true },
     ] }, against);
@@ -199,7 +199,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Set the rear foot before the lead, then hold both gloves up. */
-  export function guard({ gloves, rearSeconds, leadSeconds, hold, ...stance }: IGuard): Play {
+  export function guard({ gloves, rearSeconds, leadSeconds, hold, ...stance }: IGuard): IAutoMovieMotionHumanPlay {
     const [feet, ...torso] = Guard.take({
       ...stance, start: "start", time: "rearSet", end: "set", holdEnd: "end",
     });
@@ -221,7 +221,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Keep the gloves up through the authored footfalls up to set and recovery. */
-  export function step({ timing, feet, gloves, lead }: IStep): Play {
+  export function step({ timing, feet, gloves, lead }: IStep): IAutoMovieMotionHumanPlay {
     return movement("step", timing, "set", Base.footwork({ ...feet, start: "start", end: "end" }), [
       Guard.hold({ targets: gloves, start: "start", end: "end", ...(lead === undefined ? {} : { lead }) }),
     ]);
@@ -234,7 +234,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Answer a placed attack on its reaction clock. */
-  export function defend({ kind, response, ...clock }: IDefend): Play {
+  export function defend({ kind, response, ...clock }: IDefend): IAutoMovieMotionHumanPlay {
     return movement("defend", {
       ...Weapon.defend(clock), names: { set: kind, end: "recovered" },
     }, "contact", Base.entered(), response);
@@ -294,7 +294,7 @@ export namespace AutoMovieMotionHumanStrike {
 
   type Surface = "fist" | "handBack" | "palm" | "elbow" | "forehead" | "knee" | "shin" | "heel" | "sole" | "ball";
 
-  function blow(name: string, p: IBlow, role: Role, surface: Surface, technique: string): Play {
+  function blow(name: string, p: IBlow, role: Role, surface: Surface, technique: string): IAutoMovieMotionHumanPlay {
     const { body, layers = [], preparation, delivery, transfer, followSeconds, recovery, lead, ...drive } = p;
     const clock = {
       start: "launch", windupTime: "chamber", time: "impact", end: "end",
@@ -334,7 +334,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Keep the other glove at the guard as the striking hand returns. */
-  export function punch({ technique, hand, gloves, ...p }: IPunch): Play {
+  export function punch({ technique, hand, gloves, ...p }: IPunch): IAutoMovieMotionHumanPlay {
     return blow("punch", {
       ...p,
       layers: [...(p.layers ?? []), Guard.hold({
@@ -345,77 +345,77 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Use the forehead, back of the hand or elbow at close range. */
-  export function closeStrike({ technique, arm, ...p }: IClose): Play {
+  export function closeStrike({ technique, arm, ...p }: IClose): IAutoMovieMotionHumanPlay {
     return blow("closeStrike", p, arm, technique === "headbutt" ? "forehead"
       : technique === "spinningBackfist" ? "handBack" : "elbow", technique);
   }
 
-  export function knee({ leg, ...p }: IKnee): Play {
+  export function knee({ leg, ...p }: IKnee): IAutoMovieMotionHumanPlay {
     return blow("knee", p, leg, "knee", "knee");
   }
 
-  export function kick({ leg, technique, ...p }: IKick): Play {
+  export function kick({ leg, technique, ...p }: IKick): IAutoMovieMotionHumanPlay {
     return blow("kick", p, leg, technique === "round" ? "shin" : "ball", technique);
   }
 
-  export function footStrike({ leg, technique, ...p }: IFootStrike): Play {
+  export function footStrike({ leg, technique, ...p }: IFootStrike): IAutoMovieMotionHumanPlay {
     return blow("footStrike", p, leg,
       technique === "crescent" || technique === "stomp" || technique === "sweep" ? "sole" : "heel", technique);
   }
 
-  export function jab(props: IHandBlow): Play {
+  export function jab(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "lead", technique: "straight" }), name: "jab" };
   }
 
-  export function cross(props: IHandBlow): Play {
+  export function cross(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "straight" }), name: "cross" };
   }
 
-  export function leadHook(props: IHandBlow): Play {
+  export function leadHook(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "lead", technique: "hook" }), name: "leadHook" };
   }
 
-  export function rearHook(props: IHandBlow): Play {
+  export function rearHook(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "hook" }), name: "rearHook" };
   }
 
-  export function leadUppercut(props: IHandBlow): Play {
+  export function leadUppercut(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "lead", technique: "uppercut" }), name: "leadUppercut" };
   }
 
-  export function rearUppercut(props: IHandBlow): Play {
+  export function rearUppercut(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "uppercut" }), name: "rearUppercut" };
   }
 
-  export function chainPunch(props: IHandBlow): Play {
+  export function chainPunch(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "lead", technique: "verticalFist" }), name: "chainPunch" };
   }
 
-  export function rearChainPunch(props: IHandBlow): Play {
+  export function rearChainPunch(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "verticalFist" }), name: "rearChainPunch" };
   }
 
-  export function backfist(props: IHandBlow): Play {
+  export function backfist(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "lead", technique: "backfist" }), name: "backfist" };
   }
 
-  export function hammerfist(props: IHandBlow): Play {
+  export function hammerfist(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "hammerfist" }), name: "hammerfist" };
   }
 
-  export function palmHeel(props: IHandBlow): Play {
+  export function palmHeel(props: IHandBlow): IAutoMovieMotionHumanPlay {
     return { ...punch({ ...props, hand: "rear", technique: "palmHeel" }), name: "palmHeel" };
   }
 
-  export function horizontalElbow(props: IBlow): Play {
+  export function horizontalElbow(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...props, arm: "rear", technique: "horizontalElbow" }), name: "horizontalElbow" };
   }
 
-  export function risingElbow(props: IBlow): Play {
+  export function risingElbow(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...props, arm: "rear", technique: "risingElbow" }), name: "risingElbow" };
   }
 
-  export function descendingElbow(props: IBlow): Play {
+  export function descendingElbow(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...props, arm: "rear", technique: "descendingElbow" }), name: "descendingElbow" };
   }
 
@@ -439,79 +439,79 @@ export namespace AutoMovieMotionHumanStrike {
     };
   }
 
-  export function spinningElbow(props: ISpin): Play {
+  export function spinningElbow(props: ISpin): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...spinning(props), arm: "rear", technique: "spinningElbow" }), name: "spinningElbow" };
   }
 
-  export function spinningBackfist(props: ISpin): Play {
+  export function spinningBackfist(props: ISpin): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...spinning(props), arm: "rear", technique: "spinningBackfist" }), name: "spinningBackfist" };
   }
 
-  export function headbutt(props: IBlow): Play {
+  export function headbutt(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...closeStrike({ ...props, arm: "rear", technique: "headbutt" }), name: "headbutt" };
   }
 
-  export function sideKick(props: IBlow): Play {
+  export function sideKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "lead", technique: "side" }), name: "sideKick" };
   }
 
-  export function backKick(props: IBlow): Play {
+  export function backKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "rear", technique: "back" }), name: "backKick" };
   }
 
-  export function hookKick(props: IBlow): Play {
+  export function hookKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "lead", technique: "hook" }), name: "hookKick" };
   }
 
-  export function crescentKick(props: IBlow): Play {
+  export function crescentKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "rear", technique: "crescent" }), name: "crescentKick" };
   }
 
-  export function meiaLuaDeFrente(props: IBlow): Play {
+  export function meiaLuaDeFrente(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "rear", technique: "crescent" }), name: "meiaLuaDeFrente" };
   }
 
-  export function armada(props: ISpin): Play {
+  export function armada(props: ISpin): IAutoMovieMotionHumanPlay {
     return { ...spinningHookKick(props), name: "armada" };
   }
 
-  export function axeKick(props: IBlow): Play {
+  export function axeKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "rear", technique: "axe" }), name: "axeKick" };
   }
 
-  export function stomp(props: IBlow): Play {
+  export function stomp(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "rear", technique: "stomp" }), name: "stomp" };
   }
 
-  export function legSweep(props: IBlow): Play {
+  export function legSweep(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...props, leg: "lead", technique: "sweep" }), name: "legSweep" };
   }
 
-  export function spinningHookKick(props: ISpin): Play {
+  export function spinningHookKick(props: ISpin): IAutoMovieMotionHumanPlay {
     return { ...footStrike({ ...spinning(props), leg: "rear", technique: "hook" }), name: "spinningHookKick" };
   }
 
-  export function roundKick(props: IBlow): Play {
+  export function roundKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...kick({ ...props, leg: "rear", technique: "round" }), name: "roundKick" };
   }
 
-  export function switchKick(props: IBlow): Play {
+  export function switchKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...kick({ ...props, leg: "lead", technique: "round" }), name: "switchKick" };
   }
 
-  export function pushKick(props: IBlow): Play {
+  export function pushKick(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...kick({ ...props, leg: "lead", technique: "push" }), name: "pushKick" };
   }
 
-  export function teep(props: IBlow): Play {
+  export function teep(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...kick({ ...props, leg: "rear", technique: "push" }), name: "teep" };
   }
 
-  export function leadKnee(props: IBlow): Play {
+  export function leadKnee(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...knee({ ...props, leg: "lead" }), name: "leadKnee" };
   }
 
-  export function rearKnee(props: IBlow): Play {
+  export function rearKnee(props: IBlow): IAutoMovieMotionHumanPlay {
     return { ...knee({ ...props, leg: "rear" }), name: "rearKnee" };
   }
 
@@ -528,7 +528,7 @@ export namespace AutoMovieMotionHumanStrike {
   /** Leave the floor at chamber, strike at the top of the jump and come down. */
   export function jumpingSideKick({
     feet, apex, absorb, preparation, followSeconds, lead, ...drive
-  }: IJumpingSideKick): Play {
+  }: IJumpingSideKick): IAutoMovieMotionHumanPlay {
     const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", apex };
     const flight = Flight.arc({ start: "chamber", end: "touchdown", launch, landing: "feet" });
     function strike(side: AutoMovieHumanSide): Operand {

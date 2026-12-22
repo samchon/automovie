@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
@@ -18,8 +19,6 @@ import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieM
 
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
-  type Play = AutoMovieMotionHumanAffordance.IPlay;
-
   interface IStation {
     gun: string;
     socket?: string;
@@ -186,18 +185,18 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Sponge a field gun's bore and withdraw the staff. */
-  export function sponge(p: ISponge): Play {
+  export function sponge(p: ISponge): IAutoMovieMotionHumanPlay {
     return insert("sponge", p, p.rammer, p.tip ?? "sponge", "muzzle");
   }
 
   /** Ram the charge home and withdraw the staff. */
-  export function ram(p: IRam): Play {
+  export function ram(p: IRam): IAutoMovieMotionHumanPlay {
     return insert("ram", p, p.rammer, p.tip ?? "rammer", "muzzle");
   }
 
   function insert(
     name: string, p: IBoreInsert | IPrimePrick, prop: string, tip: string, socket: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
         type: "insert", prop, tip, side: p.hand, outcome: { type: "withdraw" },
@@ -216,8 +215,8 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Seat a held charge in the muzzle socket and release it. */
-  export function load(p: ILoad): Play {
-    const place: Play = AutoMovieMotionHumanHandling.putDown({
+  export function load(p: ILoad): IAutoMovieMotionHumanPlay {
+    const place: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.putDown({
       type: "socket", prop: p.charge, hand: p.hand,
       onto: { prop: p.gun, point: p.socket ?? "muzzle", ...(p.via === undefined ? {} : { via: p.via }) },
       ...(p.carry === undefined ? {} : { carry: p.carry }),
@@ -238,7 +237,7 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Cover the vent, withdraw a pricking wire or leave a primer seated. */
-  export function prime(p: IPrime): Play {
+  export function prime(p: IPrime): IAutoMovieMotionHumanPlay {
     switch (p.kind) {
       case "prick": return insert("prime", p, p.wire, p.tip ?? "face", "vent");
       case "seat": {
@@ -253,13 +252,13 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Turn the elevating screw or hold the trail handspike. */
-  export function point(p: IPoint): Play {
+  export function point(p: IPoint): IAutoMovieMotionHumanPlay {
     if (p.kind === "traverse") return hold("point", p, "handspike", "grip");
     return drive("point", p, "screw", { type: "turn", angle: p.turn });
   }
 
   /** Draw the lanyard toggle to fire the piece. */
-  export function pullLanyard(p: IPullLanyard): Play {
+  export function pullLanyard(p: IPullLanyard): IAutoMovieMotionHumanPlay {
     return drive("pullLanyard", p, "lanyard", { type: "slide", travel: p.travel ?? "forwardStop" });
   }
 
@@ -268,7 +267,7 @@ export namespace AutoMovieMotionHumanCannon {
     p: IPointElevate | IPullLanyard,
     site: string,
     mechanism: AutoMovieMotionHumanAffordance.IDrive["mechanism"],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
         type: "drive", mechanism, gripClosed: p.gripClosed,
@@ -286,7 +285,7 @@ export namespace AutoMovieMotionHumanCannon {
 
   function hold(
     name: string, p: IPrimeCover | IPointTraverse, site: string, surface: "indexTip" | "grip",
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: p.gun, site: p.socket ?? site };
     const effector = { type: "hand" as const, side: p.hand, surface };
     const reach: IAutoMovieMotionHumanPhasesAimed = {
@@ -366,7 +365,7 @@ export namespace AutoMovieMotionHumanCannon {
   /** Each station waits for the preceding duty to finish. A command can pin the pull. */
   export function composeDrill(p: IDrillComposition): readonly AutoMovieMotionHumanChainCore[] {
     const { chains, location, anchorPrefix = "" } = p;
-    function play(chain: AutoMovieMotionHumanChainCore, act: Play, id: string): AutoMovieMotionHumanChainCore {
+    function play(chain: AutoMovieMotionHumanChainCore, act: IAutoMovieMotionHumanPlay, id: string): AutoMovieMotionHumanChainCore {
       return chain.play({ ...act, location, id: anchorPrefix + id });
     }
     function after(chain: AutoMovieMotionHumanChainCore, id: string): IAutoMovieMotionPerformance.IStart {

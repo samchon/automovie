@@ -1,10 +1,7 @@
-import type { IAutoMovieMotionHumanInstrumentStroke } from "@automovie/interface";
+import type { IAutoMovieMotionHumanInstrumentStroke, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { AutoMovieMotionHumanInstrumentStroke as Stroke } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 type Point = IAutoMovieMotionHumanInstrumentStroke.IIctus;
 
@@ -24,7 +21,7 @@ export namespace AutoMovieMotionHumanMusic {
    * Order the authored ictuses by meter. The held baton decides the hand.
    * @see Max Rudolf, The Grammar of Conducting, third edition, 1995.
    */
-  export function conduct(p: IConduct): Play {
+  export function conduct(p: IConduct): IAutoMovieMotionHumanPlay {
     const ictuses: Stroke.IBeatFigure["ictuses"] = p.meter === "2/4" ? [p.down, p.up]
         : p.meter === "3/4" ? [p.down, p.out, p.up]
         : [p.down, p.inward, p.out, p.up];
@@ -59,7 +56,7 @@ export namespace AutoMovieMotionHumanMusic {
   }
 
   /** Draw the hair across the selected outer string, reversing the stroke on an up-bow. */
-  export function bowViolin(p: IBow): Play {
+  export function bowViolin(p: IBow): IAutoMovieMotionHumanPlay {
     return {
       name: "bowViolin",
       law: {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
@@ -18,7 +19,6 @@ import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/r
 import { rangedPlay } from "../../../internal/play/rangedPlay";
 
 type Binding = rangedPlay.Binding;
-type Play = rangedPlay.Play;
 const { opposite, sight } = rangedPlay;
 
 /** Rifle drill with authored seconds and butt frames whose +Y follows the bore. */
@@ -111,15 +111,15 @@ export namespace AutoMovieMotionHumanRifle {
     misfires: IAutoMovieMotionHumanChance.IDrawn;
   }
 
-  export function makeReady(p: IRaise): Play {
+  export function makeReady(p: IRaise): IAutoMovieMotionHumanPlay {
     return raise("makeReady", "raise", "ready", p);
   }
 
-  export function presentRifle(p: IRaise): Play {
+  export function presentRifle(p: IRaise): IAutoMovieMotionHumanPlay {
     return raise("presentRifle", "aim", "presented", p);
   }
 
-  function raise(name: string, approach: string, event: string, p: IRaise): Play {
+  function raise(name: string, approach: string, event: string, p: IRaise): IAutoMovieMotionHumanPlay {
     return rangedPlay(name, p.hand ?? { type: "dominant", limb: "hand" }, (hand) =>
       wield(p, hand, event, [
         { name: approach, length: p.raise, event: false },
@@ -128,7 +128,7 @@ export namespace AutoMovieMotionHumanRifle {
   }
 
   /** A rate or shared draw replaces the whole discharge, including its projectile. */
-  export function fireRifle(p: IFireRifle): Play {
+  export function fireRifle(p: IFireRifle): IAutoMovieMotionHumanPlay {
     const gun: IAutoMovieMotionHumanEffectorHeld = bore(p.rifle);
     return rangedPlay("fireRifle", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
       ...wield(p, hand, "break", [
@@ -149,7 +149,7 @@ export namespace AutoMovieMotionHumanRifle {
     }));
   }
 
-  export function misfireRifle(p: IMisfireRifle): Play {
+  export function misfireRifle(p: IMisfireRifle): IAutoMovieMotionHumanPlay {
     return rangedPlay("misfireRifle", p.hand ?? { type: "dominant", limb: "hand" },
       (hand) => fail(p, hand));
   }

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
@@ -10,7 +11,6 @@ import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/
 import { AutoMovieMotionHumanTouch as Touch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
 import type { contactPlay } from "../../../internal/play/contactPlay";
 
-type Play = contactPlay.Play;
 type Timing = contactPlay.Timing;
 
 /** Digital prop displays and choreographed contacts on the entered stance. */
@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** Stage a held prop through its authored path and accent, with no impact response. */
-  export function stageProp(props: IShow): Play {
+  export function stageProp(props: IShow): IAutoMovieMotionHumanPlay {
     const { performer, prop, hand, frame, path } = props;
     return {
       name: "stageProp",
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export function propCue(
     props: IAutoMovieMotionHumanStageProp.ICue & { performer: string },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const { performer, prop, hand, pose, approach, hold, recover } = props;
     const entry = { type: "root", entity: prop } as const;
     return {
@@ -100,17 +100,17 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** Bring the open palm to the partner's live mark. */
-  export function slap(props: IContact): Play {
+  export function slap(props: IContact): IAutoMovieMotionHumanPlay {
     return contact("slap", props, "palm");
   }
 
   /** Reverse the contacting surface without reversing the target normal. */
-  export function backhand(props: IContact): Play {
+  export function backhand(props: IContact): IAutoMovieMotionHumanPlay {
     return contact("backhand", props, "handBack");
   }
 
   /** Alternate between the named fingertip contact and the withdrawn mark. */
-  export function poke(props: IContact & { count: number; away: IAutoMovieMotionFrameTarget }): Play {
+  export function poke(props: IContact & { count: number; away: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
     const effector = { type: "hand", side: props.hand, surface: "indexTip" } as const;
     const play = Touch.touch({ ...props, hands: [{
       ...effector, target: props.target, shape: "point",
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** A second palm contacts only when its second mark was supplied. */
-  export function shove(props: IContact & { other?: IAutoMovieMotionFrameTarget }): Play {
+  export function shove(props: IContact & { other?: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
     const palm: Touch.IHand = {
       side: props.hand, target: props.target, surface: "palm", shape: "flat",
       freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** Keep the half-hand separation specified by the staged jaw pass. */
-  export function stageSlap(props: IContact): Play {
+  export function stageSlap(props: IContact): IAutoMovieMotionHumanPlay {
     const target: IAutoMovieMotionFrameTarget = {
       type: "proportional", of: props.target, y: { shares: { hand: 1 / 2 } },
     };
@@ -176,7 +176,7 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** Show the stated share of a palm delivery, then return. */
-  export function stagePalmStrike(props: IFeint & { hand: AutoMovieHumanSide }): Play {
+  export function stagePalmStrike(props: IFeint & { hand: AutoMovieHumanSide }): IAutoMovieMotionHumanPlay {
     return feint("stagePalmStrike", props, {
       limb: props.hand === "left" ? "leftArm" : "rightArm",
       effector: { type: "hand", side: props.hand, surface: "palm" },
@@ -184,13 +184,13 @@ export namespace AutoMovieMotionHumanStageFight {
   }
 
   /** Carry the forehead on the trunk and stop short of the mark. */
-  export function stageHeadbutt(props: IFeint): Play {
+  export function stageHeadbutt(props: IFeint): IAutoMovieMotionHumanPlay {
     return feint("stageHeadbutt", props, { effector: { type: "head", point: "forehead" } });
   }
 
   function feint(name: string, props: IFeint,
     point: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "limb" | "effector">,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -211,7 +211,7 @@ export namespace AutoMovieMotionHumanStageFight {
     };
   }
 
-  function contact(name: string, props: IContact, surface: "palm" | "handBack"): Play {
+  function contact(name: string, props: IContact, surface: "palm" | "handBack"): IAutoMovieMotionHumanPlay {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.hand, target: props.target, surface, shape: "flat",
       ...(props.delay === undefined ? {} : { delay: props.delay }),

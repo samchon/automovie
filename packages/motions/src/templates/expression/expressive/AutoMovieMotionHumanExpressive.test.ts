@@ -3,6 +3,7 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryTransform } 
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -47,7 +48,7 @@ function coinProp(held: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {
 }
 
 function prepare(
-  play: Expressive.IPlay,
+  play: IAutoMovieMotionHumanPlay,
   held?: AutoMovieHumanSide,
   seed?: string,
 ) {

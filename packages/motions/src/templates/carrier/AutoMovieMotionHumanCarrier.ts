@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -10,12 +11,9 @@ import type {
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Approach, grip and move a carrier with the walking body. */
 export namespace AutoMovieMotionHumanCarrier {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IApproachCart {
     cart: string;
     left?: string;
@@ -28,7 +26,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Close both hands at the cart after the last approach footfall. */
-  export function approachCart(p: IApproachCart): Play {
+  export function approachCart(p: IApproachCart): IAutoMovieMotionHumanPlay {
     return {
       name: "approachCart",
       law: {
@@ -52,7 +50,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Keep the two hands on their respective moving handles between transitions. */
-  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): Play {
+  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): IAutoMovieMotionHumanPlay {
     return {
       name: "holdHandles",
       law: {
@@ -104,7 +102,7 @@ export namespace AutoMovieMotionHumanCarrier {
   export type IPushCart = Omit<IParams, "direction" | "to"> & { to?: IAutoMovieVector3 };
 
   /** Preserve the entry offset relative to the cart unless a separate floor mark is authored. */
-  export function pushCart(p: IPushCart): Play {
+  export function pushCart(p: IPushCart): IAutoMovieMotionHumanPlay {
     return transport("pushCart", { ...p, direction: "push" }, p.to === undefined
       ? {
           type: "kept", of: { type: "root" }, from: { type: "root", entity: p.carrier },
@@ -114,7 +112,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Move both bodies to their paired marks on the same travel clock. */
-  export function push(p: IParams): Play {
+  export function push(p: IParams): IAutoMovieMotionHumanPlay {
     return transport("push", p, floorMark(p.to));
   }
 
@@ -122,7 +120,7 @@ export namespace AutoMovieMotionHumanCarrier {
     return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
   }
 
-  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): Play {
+  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanPlay {
     const { carrier, handles, direction, resistance, arrival, steps, settle = 0, retain } = p;
     const facing = direction === "pull" ? "entry" : "path";
     const stop = settle === 0 ? "end" : "stop";

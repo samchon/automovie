@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { handGoal } from "../../../internal/social-act/handGoal";
@@ -10,7 +11,6 @@ import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
-type Play = contactPlay.Play;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -27,7 +27,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     route: IAutoMovieMotionHumanBase.IRoute;
     passSide: keyof typeof PASS_TURNS;
     armTuck: "atSides" | "handsAtChest";
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const parts: Operand[] = [
       AutoMovieMotionHumanBase.travel({
         ...props.route, armSwing: 0, start: "walk", end: "release",
@@ -67,7 +67,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     holdSeconds: number;
     /** Seconds to stand again; stays seated when absent. */
     dismountSeconds?: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { handPose, edges } = props;
     const stays = props.dismountSeconds === undefined;
     const release = stays ? "end" : "rise";
@@ -130,7 +130,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     /** The step's surface the sole takes. */
     support: IAutoMovieMotionFrameTarget;
     forearmOnThigh: boolean;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { foot } = props;
     const standing: AutoMovieHumanSide = foot === "left" ? "right" : "left";
     const base = AutoMovieMotionHumanBase.support<string>({
@@ -176,7 +176,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     phases: { name: string; length: number; fixed: boolean; event?: false }[],
     parts: Operand[],
     decisive: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

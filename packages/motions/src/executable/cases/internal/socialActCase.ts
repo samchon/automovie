@@ -1,18 +1,16 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 import { toolCaseContact } from "./toolCaseContact";
-
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/executable/cases/internal/socialActCase.ts",
@@ -54,8 +52,8 @@ export namespace socialActCase {
   export type Track = readonly [
     subject: string,
     action: string,
-    play: () => Play,
-    before?: Play,
+    play: () => IAutoMovieMotionHumanPlay,
+    before?: IAutoMovieMotionHumanPlay,
   ];
 
   export interface IProps {

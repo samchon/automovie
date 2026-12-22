@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -32,7 +33,7 @@ interface IStaging {
   props?: IAutoMovieMotionPerformance["props"];
 }
 
-function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
+function prepare(play: IAutoMovieMotionHumanPlay, staging: IStaging = {}) {
   const { body = M_AVERAGE, props, forces, frames } = staging;
   return motionSession().motion.author.prepare({
     type: "performance", id: "reaction", location,
@@ -51,7 +52,7 @@ function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
   });
 }
 
-function perform(play: Reaction.IPlay, staging?: IStaging): IAutoMoviePerformanceReader {
+function perform(play: IAutoMovieMotionHumanPlay, staging?: IStaging): IAutoMoviePerformanceReader {
   const result = prepare(play, staging);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;

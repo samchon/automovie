@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,7 +71,7 @@ export function* reactionCases(
           const head = requireValue(stature) * 0.93;
           const at = label === "side" ? { x: 1, y: head, z: 0 } : { x: 0, y: head, z: 1 };
           const target = { kind: "point", at, frame: "world" } as const;
-          let play: Reaction.IPlay;
+          let play: IAutoMovieMotionHumanPlay;
           if (action === "flinch") {
             const radius = compiler.model.product(body, { type: "bodyMeasure", name: "forearmRadius" });
             const hand = compiler.model.product(body, { type: "bodyMeasure", name: "hand" });

@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -23,7 +24,7 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function perform(
-  plays: readonly AutoMovieMotionHumanFloor.IPlay[],
+  plays: readonly IAutoMovieMotionHumanPlay[],
   props: readonly IAutoMovieMotionPerformance.IProp[] = [],
   frame: IAutoMovieRigidTransform = movementRig.ORIGIN,
 ): IAutoMoviePerformanceReader {

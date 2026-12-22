@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRepeatBetween,
   IAutoMovieMotionHumanTravelLeaf,
@@ -15,19 +16,16 @@ import type {
 } from "@automovie/interface";
 
 import { reachLength } from "../../internal/play/reachLength";
-import type { AutoMovieMotionHumanChainCore } from "../human/chain/AutoMovieMotionHumanChainCore";
 
 /** Reaches for a placed handle, mechanism or insertion socket. */
 export namespace AutoMovieMotionHumanAffordance {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Take the named handle and follow its carrier without acquiring the door. */
   export function openDoor(
     props: Required<IAutoMovieMotionHumanTravelLeaf.IParams> & {
       /** Seconds or steady pace from entry to the handle. Omit for compiler aimed reach timing. */
       reach?: IAutoMovieMotionHumanReachTiming;
     },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { door, handle, duration, hand: side } = props;
     const target: IAutoMovieMotionFrameTarget = { type: "site", entity: door, site: handle };
     const aimed: IAutoMovieMotionHumanPhasesAimed = {
@@ -127,8 +125,8 @@ export namespace AutoMovieMotionHumanAffordance {
   /** Work an articulation or place a held tip in a socket. */
   export function operate(props: (IInsertion | IDrive) & {
     manner?: IAutoMovieMotionManner;
-    balance?: NonNullable<IPlay["binding"]>["balance"];
-  }): IPlay {
+    balance?: NonNullable<IAutoMovieMotionHumanPlay["binding"]>["balance"];
+  }): IAutoMovieMotionHumanPlay {
     const { reach, stroke, parts } = props.type === "insert" ? insert(props) : drive(props);
     const gripClosed: number | undefined = props.type === "drive" ? props.gripClosed : undefined;
     const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.reach, reach);

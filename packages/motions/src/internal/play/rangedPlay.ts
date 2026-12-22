@@ -3,19 +3,18 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Bind both alternatives when the entering performer determines the firing hand. */
 export function rangedPlay(
   name: string,
   by: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule,
   bind: (hand: AutoMovieHumanSide) => rangedPlay.Binding,
-  policy: rangedPlay.Play["law"]["policy"] = {},
-): rangedPlay.Play {
+  policy: IAutoMovieMotionHumanPlay["law"]["policy"] = {},
+): IAutoMovieMotionHumanPlay {
   return {
     name,
     law: {
@@ -33,7 +32,6 @@ export function rangedPlay(
 
 /** Companion types and helper builders for {@link rangedPlay}. */
 export namespace rangedPlay {
-  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
   export type Binding = IAutoMovieMotionHumanBinding<string, string>;
 
   /** The target's +Y follows the held sight or bore axis. */

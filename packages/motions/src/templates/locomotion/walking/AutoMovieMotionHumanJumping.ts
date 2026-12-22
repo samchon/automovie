@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanFlightCourse,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanJumpAirborne,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Leaps from a stance or a walk onto a chosen spot. */
 export namespace AutoMovieMotionHumanJumping {
@@ -31,7 +31,7 @@ export namespace AutoMovieMotionHumanJumping {
   /** Leave one foot, clear both feet at the apex and settle over the world mark. */
   export function jump(
     props: IJump,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const { to, on, foot, apex, rotation, manner } = props;
     const land: IAutoMovieMotionFrameTarget = {
       type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } },

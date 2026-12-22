@@ -4,19 +4,17 @@ import type {
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Fingerspelling, mime and stage magic on the entered posture. */
 export namespace AutoMovieMotionHumanExpressive {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Keep the signing wrist still and return the digits after the last display. */
-  export function fingerspell(props: IFingerspell): IPlay {
+  export function fingerspell(props: IFingerspell): IAutoMovieMotionHumanPlay {
     const { side, letters, approach, recover } = props;
     const keys = letters.map(({ digits }, index) => ({
       time: `letter.${index + 1}`,
@@ -43,7 +41,7 @@ export namespace AutoMovieMotionHumanExpressive {
   }
 
   /** Hold the open palm on an imaginary plane without taking support there. */
-  export function mimeWall(props: IMimeWall): IPlay {
+  export function mimeWall(props: IMimeWall): IAutoMovieMotionHumanPlay {
     const { side, wall, approach, hold, recover } = props;
     return display("mimeWall", side, {
       phases: [
@@ -57,7 +55,7 @@ export namespace AutoMovieMotionHumanExpressive {
   }
 
   /** Show the empty hand while retaining the other hand's entered coin grip. */
-  export function coinVanishReveal(props: ICoinVanishReveal): IPlay {
+  export function coinVanishReveal(props: ICoinVanishReveal): IAutoMovieMotionHumanPlay {
     const { side, opening, display: hold, recover, open, coin } = props;
     return display("coinVanishReveal", side, {
       phases: [
@@ -82,7 +80,7 @@ export namespace AutoMovieMotionHumanExpressive {
     decisive: string,
     release: string,
     coin?: string,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const cut = {
       kind: "inertialize", entry: 0, window: { start: release, end: 1 },
     } as const;

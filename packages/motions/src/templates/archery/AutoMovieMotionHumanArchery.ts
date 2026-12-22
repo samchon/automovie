@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPartLookAt,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartTrunkTurn,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
@@ -20,7 +21,6 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { rangedPlay } from "../../internal/play/rangedPlay";
 
-type Play = rangedPlay.Play;
 const { freeArm, opposite } = rangedPlay;
 
 /**
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanArchery {
     followThrough: number;
   }
 
-  export function quiverDraw(p: IQuiverDraw): Play {
+  export function quiverDraw(p: IQuiverDraw): IAutoMovieMotionHumanPlay {
     const { arrow, bow, quiver, lift }: IQuiverDraw = p;
     const site: IAutoMovieMotionFrameTargetSite & {
       entity: string;
@@ -281,7 +281,7 @@ export namespace AutoMovieMotionHumanArchery {
     );
   }
 
-  export function nock(p: INock): Play {
+  export function nock(p: INock): IAutoMovieMotionHumanPlay {
     const { bow, arrow, duration, hold, release }: INock = p;
     const shaft: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
@@ -391,7 +391,7 @@ export namespace AutoMovieMotionHumanArchery {
     );
   }
 
-  export function drawBow(p: IDrawBow): Play {
+  export function drawBow(p: IDrawBow): IAutoMovieMotionHumanPlay {
     const { bow, line, draw, hold, drawTravel } = p;
     return rangedPlay("drawBow",
       p.hand ?? drawing(bow),
@@ -440,7 +440,7 @@ export namespace AutoMovieMotionHumanArchery {
     );
   }
 
-  export function loose(p: ILoose): Play {
+  export function loose(p: ILoose): IAutoMovieMotionHumanPlay {
     const { bow, arrow, speed, line } = p;
     return rangedPlay("loose", p.hand ?? drawing(bow), (hand) => ({
       decisive: "release",

@@ -1,6 +1,4 @@
-import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
-
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 /** Name a specialization of an authored composition. */
 export namespace AutoMovieMotionHumanActionRow {
@@ -11,10 +9,10 @@ export namespace AutoMovieMotionHumanActionRow {
    */
   export function of<Input extends object, Fixed extends object>(
     name: string,
-    owner: (params: Input & Fixed) => Play,
+    owner: (params: Input & Fixed) => IAutoMovieMotionHumanPlay,
     fixed: Fixed,
-  ): (params: Input) => Play {
-    return (params: Input): Play => {
+  ): (params: Input) => IAutoMovieMotionHumanPlay {
+    return (params: Input): IAutoMovieMotionHumanPlay => {
       const play = owner({ ...params, ...fixed });
       return {
         ...play,
