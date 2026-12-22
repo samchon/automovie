@@ -753,9 +753,13 @@ export function bindHumanFaceUnits(
         for (let q: number = start; q < end; ++q) {
           const pOff: number = 3 * q;
           const dx: number = places[pOff]! - px;
+          const dxx: number = dx * dx;
+          if (dxx > worstSq) continue;
           const dy: number = places[pOff + 1]! - py;
+          const dxy: number = dxx + dy * dy;
+          if (dxy > worstSq) continue;
           const dz: number = places[pOff + 2]! - pz;
-          const dSq: number = dx * dx + dy * dy + dz * dz;
+          const dSq: number = dxy + dz * dz;
           if (dSq > worstSq) continue;
           if (size <= NEIGHBOURS) {
             if (track) ++heapUpdates;
@@ -786,19 +790,19 @@ export function bindHumanFaceUnits(
             while (at > 0) {
               const parent: number = (at - 1) >> 1;
               const pd: number = heapDist[parent]!;
-              const ps: number = heapSample[parent]!;
-              let pk: number = heapKey[parent]!;
-              if (pd === dSq) {
+              if (dSq < pd) break;
+              if (dSq === pd) {
+                let pk: number = heapKey[parent]!;
                 if (pk < 0) {
-                  pk = cellTieKey(ps, cx, cy, cz);
+                  pk = cellTieKey(heapSample[parent]!, cx, cy, cz);
                   heapKey[parent] = pk;
                 }
                 if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+                if (sk <= pk) break;
               }
-              if (dSq === pd ? sk <= pk : dSq < pd) break;
               heapDist[at] = pd;
-              heapSample[at] = ps;
-              heapKey[at] = pk;
+              heapSample[at] = heapSample[parent]!;
+              heapKey[at] = heapKey[parent]!;
               at = parent;
             }
             heapDist[at] = dSq;
@@ -850,41 +854,42 @@ export function bindHumanFaceUnits(
                 if (l >= size) break;
                 let most: number = l;
                 let md: number = heapDist[l]!;
-                let ms: number = heapSample[l]!;
-                let mk: number = heapKey[l]!;
                 const r: number = l + 1;
                 if (r < size) {
                   const rd: number = heapDist[r]!;
-                  const rs: number = heapSample[r]!;
-                  let rk: number = heapKey[r]!;
-                  if (rd === md) {
-                    if (mk < 0) {
-                      mk = cellTieKey(ms, cx, cy, cz);
-                      heapKey[l] = mk;
-                    }
-                    if (rk < 0) {
-                      rk = cellTieKey(rs, cx, cy, cz);
-                      heapKey[r] = rk;
-                    }
-                  }
-                  if (rd === md ? rk > mk : rd > md) {
+                  if (rd > md) {
                     most = r;
                     md = rd;
-                    ms = rs;
-                    mk = rk;
+                  } else if (rd === md) {
+                    let mk: number = heapKey[l]!;
+                    if (mk < 0) {
+                      mk = cellTieKey(heapSample[l]!, cx, cy, cz);
+                      heapKey[l] = mk;
+                    }
+                    let rk: number = heapKey[r]!;
+                    if (rk < 0) {
+                      rk = cellTieKey(heapSample[r]!, cx, cy, cz);
+                      heapKey[r] = rk;
+                    }
+                    if (rk > mk) {
+                      most = r;
+                      md = rd;
+                    }
                   }
                 }
+                if (md < dSq) break;
                 if (dSq === md) {
+                  let mk: number = heapKey[most]!;
                   if (mk < 0) {
-                    mk = cellTieKey(ms, cx, cy, cz);
+                    mk = cellTieKey(heapSample[most]!, cx, cy, cz);
                     heapKey[most] = mk;
                   }
                   if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+                  if (mk <= sk) break;
                 }
-                if (md === dSq ? mk <= sk : md < dSq) break;
                 heapDist[at] = md;
-                heapSample[at] = ms;
-                heapKey[at] = mk;
+                heapSample[at] = heapSample[most]!;
+                heapKey[at] = heapKey[most]!;
                 at = most;
               }
               heapDist[at] = dSq;
@@ -914,41 +919,42 @@ export function bindHumanFaceUnits(
               if (l >= size) break;
               let most: number = l;
               let md: number = heapDist[l]!;
-              let ms: number = heapSample[l]!;
-              let mk: number = heapKey[l]!;
               const r: number = l + 1;
               if (r < size) {
                 const rd: number = heapDist[r]!;
-                const rs: number = heapSample[r]!;
-                let rk: number = heapKey[r]!;
-                if (rd === md) {
-                  if (mk < 0) {
-                    mk = cellTieKey(ms, cx, cy, cz);
-                    heapKey[l] = mk;
-                  }
-                  if (rk < 0) {
-                    rk = cellTieKey(rs, cx, cy, cz);
-                    heapKey[r] = rk;
-                  }
-                }
-                if (rd === md ? rk > mk : rd > md) {
+                if (rd > md) {
                   most = r;
                   md = rd;
-                  ms = rs;
-                  mk = rk;
+                } else if (rd === md) {
+                  let mk: number = heapKey[l]!;
+                  if (mk < 0) {
+                    mk = cellTieKey(heapSample[l]!, cx, cy, cz);
+                    heapKey[l] = mk;
+                  }
+                  let rk: number = heapKey[r]!;
+                  if (rk < 0) {
+                    rk = cellTieKey(heapSample[r]!, cx, cy, cz);
+                    heapKey[r] = rk;
+                  }
+                  if (rk > mk) {
+                    most = r;
+                    md = rd;
+                  }
                 }
               }
+              if (md < dSq) break;
               if (dSq === md) {
+                let mk: number = heapKey[most]!;
                 if (mk < 0) {
-                  mk = cellTieKey(ms, cx, cy, cz);
+                  mk = cellTieKey(heapSample[most]!, cx, cy, cz);
                   heapKey[most] = mk;
                 }
                 if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+                if (mk <= sk) break;
               }
-              if (md === dSq ? mk <= sk : md < dSq) break;
               heapDist[at] = md;
-              heapSample[at] = ms;
-              heapKey[at] = mk;
+              heapSample[at] = heapSample[most]!;
+              heapKey[at] = heapKey[most]!;
               at = most;
             }
             heapDist[at] = dSq;

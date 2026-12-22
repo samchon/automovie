@@ -101,6 +101,7 @@ function instantiateOpenSheetQuery(
   let stackNode: Int32Array = new Int32Array(128);
   let stackBound: Float64Array = new Float64Array(128);
   let recentTri: number = -1;
+  let safeFiniteRoot: boolean = false;
 
   function ensureStack(need: number): void {
     if (need <= stackNode.length) return;
@@ -363,6 +364,14 @@ function instantiateOpenSheetQuery(
         nodeBoundsF32[bo + 5] = fl5 > fr5 ? fl5 : fr5;
       }
     }
+    safeFiniteRoot =
+      totalNodes > 0 &&
+      nodeBounds[0]! > -1e140 &&
+      nodeBounds[3]! < 1e140 &&
+      nodeBounds[1]! > -1e140 &&
+      nodeBounds[4]! < 1e140 &&
+      nodeBounds[2]! > -1e140 &&
+      nodeBounds[5]! < 1e140;
   }
 
   function boxDist2(
@@ -478,10 +487,8 @@ function instantiateOpenSheetQuery(
     }
 
     // Segment 0: a -> b
-    const ratio0: number = Math.max(
-      0,
-      Math.min(1, (pax * abx + pay * aby + paz * abz) / aa),
-    );
+    const r0Raw: number = (pax * abx + pay * aby + paz * abz) / aa;
+    const ratio0: number = r0Raw <= 0 ? 0 : r0Raw >= 1 ? 1 : r0Raw;
     let cpx: number = ax + ratio0 * abx;
     let cpy: number = ay + ratio0 * aby;
     let cpz: number = az + ratio0 * abz;
@@ -499,14 +506,10 @@ function instantiateOpenSheetQuery(
     const bcx: number = triData[dOff + 22]!;
     const bcy: number = triData[dOff + 23]!;
     const bcz: number = triData[dOff + 24]!;
-    const ratio1: number = Math.max(
-      0,
-      Math.min(
-        1,
-        ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
-          triData[dOff + 25]!,
-      ),
-    );
+    const r1Raw: number =
+      ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
+      triData[dOff + 25]!;
+    const ratio1: number = r1Raw <= 0 ? 0 : r1Raw >= 1 ? 1 : r1Raw;
     const r1x: number = bx + ratio1 * bcx;
     const r1y: number = by + ratio1 * bcy;
     const r1z: number = bz + ratio1 * bcz;
@@ -530,10 +533,9 @@ function instantiateOpenSheetQuery(
     const cax: number = -acx;
     const cay: number = -acy;
     const caz: number = -acz;
-    const ratio2: number = Math.max(
-      0,
-      Math.min(1, ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) / bb),
-    );
+    const r2Raw: number =
+      ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) / bb;
+    const ratio2: number = r2Raw <= 0 ? 0 : r2Raw >= 1 ? 1 : r2Raw;
     const r2x: number = cx + ratio2 * cax;
     const r2y: number = cy + ratio2 * cay;
     const r2z: number = cz + ratio2 * caz;
@@ -758,20 +760,32 @@ function instantiateOpenSheetQuery(
       throw new Error("Unsigned mesh query cannot return pseudonormals.");
     needNormals = outNormal !== undefined;
     if (maxDistance < 0) return Infinity;
-    const ex: number = Math.max(
-      Math.abs(px - nodeBounds[0]!),
-      Math.abs(px - nodeBounds[3]!),
-    );
-    const ey: number = Math.max(
-      Math.abs(py - nodeBounds[1]!),
-      Math.abs(py - nodeBounds[4]!),
-    );
-    const ez: number = Math.max(
-      Math.abs(pz - nodeBounds[2]!),
-      Math.abs(pz - nodeBounds[5]!),
-    );
-    if (ex * ex + ey * ey + ez * ez === Infinity)
-      throw new Error("Signed mesh query arithmetic must remain finite.");
+    if (
+      !(
+        safeFiniteRoot &&
+        px > -1e140 &&
+        px < 1e140 &&
+        py > -1e140 &&
+        py < 1e140 &&
+        pz > -1e140 &&
+        pz < 1e140
+      )
+    ) {
+      const ex: number = Math.max(
+        Math.abs(px - nodeBounds[0]!),
+        Math.abs(px - nodeBounds[3]!),
+      );
+      const ey: number = Math.max(
+        Math.abs(py - nodeBounds[1]!),
+        Math.abs(py - nodeBounds[4]!),
+      );
+      const ez: number = Math.max(
+        Math.abs(pz - nodeBounds[2]!),
+        Math.abs(pz - nodeBounds[5]!),
+      );
+      if (ex * ex + ey * ey + ez * ez === Infinity)
+        throw new Error("Signed mesh query arithmetic must remain finite.");
+    }
 
     const bounded: boolean = maxDistance < Infinity;
     const guarded: number = bounded ? maxDistance + 1e-12 : Infinity;
@@ -787,7 +801,26 @@ function instantiateOpenSheetQuery(
     )
       considerTriangle(seed, px, py, pz);
 
-    const rootDist2: number = boxDist2(nodeBounds, 0, px, py, pz);
+    const rootDx: number =
+      px < nodeBounds[0]!
+        ? nodeBounds[0]! - px
+        : px > nodeBounds[3]!
+          ? px - nodeBounds[3]!
+          : 0;
+    const rootDy: number =
+      py < nodeBounds[1]!
+        ? nodeBounds[1]! - py
+        : py > nodeBounds[4]!
+          ? py - nodeBounds[4]!
+          : 0;
+    const rootDz: number =
+      pz < nodeBounds[2]!
+        ? nodeBounds[2]! - pz
+        : pz > nodeBounds[5]!
+          ? pz - nodeBounds[5]!
+          : 0;
+    const rootDist2: number =
+      rootDx * rootDx + rootDy * rootDy + rootDz * rootDz;
     if (rootDist2 <= bestDist2) {
       let top: number = 1;
       stackNode[0] = 0;
@@ -826,25 +859,37 @@ function instantiateOpenSheetQuery(
         const llx: number = nodeBoundsF32[lb]!;
         const lhx: number = nodeBoundsF32[lb + 3]!;
         const ldx: number = px < llx ? llx - px : px > lhx ? px - lhx : 0;
-        const lly: number = nodeBoundsF32[lb + 1]!;
-        const lhy: number = nodeBoundsF32[lb + 4]!;
-        const ldy: number = py < lly ? lly - py : py > lhy ? py - lhy : 0;
-        const llz: number = nodeBoundsF32[lb + 2]!;
-        const lhz: number = nodeBoundsF32[lb + 5]!;
-        const ldz: number = pz < llz ? llz - pz : pz > lhz ? pz - lhz : 0;
-        const dl: number = ldx * ldx + ldy * ldy + ldz * ldz;
+        let dl: number = ldx * ldx;
+        if (dl <= bestDist2) {
+          const lly: number = nodeBoundsF32[lb + 1]!;
+          const lhy: number = nodeBoundsF32[lb + 4]!;
+          const ldy: number = py < lly ? lly - py : py > lhy ? py - lhy : 0;
+          dl += ldy * ldy;
+          if (dl <= bestDist2) {
+            const llz: number = nodeBoundsF32[lb + 2]!;
+            const lhz: number = nodeBoundsF32[lb + 5]!;
+            const ldz: number = pz < llz ? llz - pz : pz > lhz ? pz - lhz : 0;
+            dl += ldz * ldz;
+          }
+        }
 
         const rb: number = 6 * right;
         const rlx: number = nodeBoundsF32[rb]!;
         const rhx: number = nodeBoundsF32[rb + 3]!;
         const rdx: number = px < rlx ? rlx - px : px > rhx ? px - rhx : 0;
-        const rly: number = nodeBoundsF32[rb + 1]!;
-        const rhy: number = nodeBoundsF32[rb + 4]!;
-        const rdy: number = py < rly ? rly - py : py > rhy ? py - rhy : 0;
-        const rlz: number = nodeBoundsF32[rb + 2]!;
-        const rhz: number = nodeBoundsF32[rb + 5]!;
-        const rdz: number = pz < rlz ? rlz - pz : pz > rhz ? pz - rhz : 0;
-        const dr: number = rdx * rdx + rdy * rdy + rdz * rdz;
+        let dr: number = rdx * rdx;
+        if (dr <= bestDist2) {
+          const rly: number = nodeBoundsF32[rb + 1]!;
+          const rhy: number = nodeBoundsF32[rb + 4]!;
+          const rdy: number = py < rly ? rly - py : py > rhy ? py - rhy : 0;
+          dr += rdy * rdy;
+          if (dr <= bestDist2) {
+            const rlz: number = nodeBoundsF32[rb + 2]!;
+            const rhz: number = nodeBoundsF32[rb + 5]!;
+            const rdz: number = pz < rlz ? rlz - pz : pz > rhz ? pz - rhz : 0;
+            dr += rdz * rdz;
+          }
+        }
 
         if (top + 2 > stackNode.length) ensureStack(top + 2);
         if (dl <= dr) {
