@@ -1,0 +1,70 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieArchetypeTabletopSocialProps } from "./AutoMovieArchetypeTabletopSocialProps";
+
+const { cardDeck, matchbox, matchStick, chessClock } =
+  AutoMovieArchetypeTabletopSocialProps.REFERENCE;
+const FILE =
+  "src/models/props/household/AutoMovieArchetypeTabletopSocialProps.test.ts";
+
+type Changes = Partial<
+  Record<AutoMovieArchetypeTabletopSocialProps.Dimension, number>
+>;
+
+const deck = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 18, column: 3 },
+    kind: "cardDeck",
+    ...cardDeck,
+    ...changes,
+  });
+
+const box = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 26, column: 3 },
+    kind: "matchbox",
+    ...matchbox,
+    ...changes,
+  });
+
+const match = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 34, column: 3 },
+    kind: "matchStick",
+    ...matchStick,
+    ...changes,
+  });
+
+const clock = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeTabletopSocialProps.create({
+    location: { file: FILE, line: 42, column: 3 },
+    kind: "chessClock",
+    ...chessClock,
+    ...changes,
+  });
+
+const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
+  compiler.model.compile(declaration).success;
+
+describe("AutoMovieArchetypeTabletopSocialProps", (): void => {
+  test("builds each prop from its reference layout", (): void => {
+    assert.ok(compiles(deck()));
+    assert.ok(compiles(box()));
+    assert.ok(compiles(match()));
+    assert.ok(compiles(clock()));
+  });
+
+  test("refuses a dimension of another prop", (): void => {
+    assert.ok(!compiles(deck({ wall: matchbox.wall })));
+    assert.ok(!compiles(box({ cardWidth: cardDeck.cardWidth })));
+    assert.ok(!compiles(match({ trayTravel: matchbox.trayTravel })));
+    assert.ok(!compiles(clock({ wall: matchbox.wall })));
+  });
+
+  test("refuses a button that sinks into the clock's case", (): void => {
+    assert.ok(!compiles(clock({ buttonTravel: chessClock.buttonRise * 2 })));
+  });
+});
