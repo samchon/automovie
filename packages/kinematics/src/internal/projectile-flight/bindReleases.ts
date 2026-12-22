@@ -3,11 +3,12 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import type { FittedReleases } from "./FittedReleases";
+import type { IFittedRelease } from "./IFittedRelease";
 import type { IRelease } from "./IRelease";
 import { looseRelease } from "./looseRelease";
 
@@ -15,7 +16,7 @@ import { looseRelease } from "./looseRelease";
 export function bindReleases(
   humans: readonly IHumanAction[],
   reader: Reader,
-  fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
+  fitted?: FittedReleases,
   releaseOnly: boolean = false,
 ): IAutoMovieResult<{ releases: Map<string, IRelease>; returns: IRelease[] }, IAutoMovieCompilerFinding, null> {
   function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
@@ -50,21 +51,27 @@ export function bindReleases(
       continue;
     }
     const { props } = part;
-    const { prop, aim, holding, sides } = props;
-    const velocity = props.swing && fitted?.get(part);
-    if (props.from || (props.swing && !velocity))
-      return motionFailure("motion.flight", "service", prop ?? row.performer, "a measured direct hand release",
-        props.from ? "The implement's material release has no measured trajectory."
-          : "The requested swing has no measured release fit.", path);
-    const grips: Reader.ICustody[] = reader.custody.filter((grip) => grip.carrier === row.performer &&
+    const { prop, aim, holding, sides, from } = props;
+    // An implement stays in the hands and lets the prop on it go.
+    const carrier: string = from?.prop ?? row.performer;
+    const grips: Reader.ICustody[] = reader.custody.filter((grip) => grip.carrier === carrier &&
       (prop === undefined || grip.prop === prop) && grip.interval.start < time && grip.interval.end === time);
-    const selected: Reader.ICustody[] = grips.filter((grip) => sides.some((side) => holds(grip, side, time)));
-    if ((prop !== undefined && !holding && !selected.length) ||
-        (!holding && prop !== undefined && sides.some((side) => !selected.some((grip) => holds(grip, side, time)))))
-      return motionFailure("motion.flight", "reference", prop ?? row.performer, "a closing grip for each releasing hand",
+    const selected: Reader.ICustody[] = from ? grips
+      : grips.filter((grip) => sides.some((side) => holds(grip, side, time)));
+    if (from && (!selected.length || !reader.custody.some((grip) => grip.prop === from.prop &&
+        grip.carrier === row.performer && grip.interval.start < time && time <= grip.interval.end)))
+      return motionFailure("motion.flight", "reference", prop ?? row.performer, "a prop on an implement in the hand",
+        "The left limit does not put the prop on the implement and the implement in the hand.", [...path, "from"]);
+    if (!from && prop !== undefined && !holding &&
+        (!selected.length || sides.some((side) => !selected.some((grip) => holds(grip, side, time)))))
+      return motionFailure("motion.flight", "reference", prop, "a closing grip for each releasing hand",
         "The left limit does not establish the declared hold.", [...path, "sides"]);
     for (const grip of selected) {
       const id: string = grip.prop;
+      const swung: IFittedRelease | undefined = props.swing && fitted?.get(part)?.get(id);
+      if (props.swing && !swung)
+        return motionFailure("motion.flight", "service", id, "a measured release of the swing",
+          "The requested swing has no measured release fit.", path);
       const take = props.start === undefined ? undefined : row.instants.find((mark) => mark.name === props.start)?.filmSecond;
       const caught = aim.type === "rebound" ? row.instants.find((mark) => mark.name === aim.time)?.filmSecond : undefined;
       const next = reader.custody.find((other) => other.prop === id && other.interval.end > time);
@@ -78,8 +85,11 @@ export function bindReleases(
       const frame: ReturnType<Reader["prop"]> = reader.prop(id, { filmSecond: time, side: "left" });
       if (!frame.success) return motionFailure("motion.flight", "reference", id, "a measured left limit of the prop",
         frame.errors[0]!.reason, path);
+      // An aimed throw leaves with the velocity of the solved hand. An inherited
+      // release and a rebound read that hand themselves.
       const release: IRelease = { row, prop: id, time, frame: frame.value,
-        props: velocity ? { ...props, aim: { type: "velocity", velocity } } : props };
+        props: swung && aim.type !== "inherit" && aim.type !== "rebound" ? { ...props, aim: { type: "velocity", velocity: swung.velocity },
+          attitude: swung.attitude ?? props.attitude } : props };
       if (releases.has(id)) returns.push(release);
       else releases.set(id, release);
     }

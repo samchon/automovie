@@ -5,6 +5,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -136,6 +137,9 @@ function fixture(props: IRelease["props"] = pass, drag = false) {
 // Metre-scale positions and velocities from an analytic two-link fixture.
 // Drake a09e1934 common/trajectories/test/piecewise_polynomial_generation_test.cc:469-486.
 const precision = 1e-8;
+// A one-sided quadratic at a cube-root step leaves an error of that step
+// squared, times the third derivative of the delivery, which is below 100.
+const slope = 1e-7;
 
 test("a rotated eccentric ball leaves the moving arm on the named film instant", () => {
   const target: Vector = { x: -0.375, y: -Gravity.STANDARD / 2, z: 0.75 };
@@ -146,8 +150,7 @@ test("a rotated eccentric ball leaves the moving arm on the named film instant",
   const { playback, plan } = placed.fitted();
   const fitted = plan.fitted(playback);
   assert.ok(fitted.success);
-  assert.ok(vclose(fitted.value.get(placed.part)!, { x: 0, y: 0, z: 0.25 }, precision));
-  assert.deepEqual(placed.reads, [{ filmSecond: 3, side: "left" }]);
+  assert.ok(vclose(fitted.value.get(placed.part)!.get("ball")!.velocity, { x: 0, y: 0, z: 0.25 }, slope));
   const frame = playback.prop("ball", { filmSecond: 3, side: "left" });
   assert.ok(frame.success && vclose(frame.value.position, release.position, precision));
   assert.ok(!playback.prop("ball", { filmSecond: 3, side: "right" }).success);
@@ -156,13 +159,50 @@ test("a rotated eccentric ball leaves the moving arm on the named film instant",
   assert.ok(incoming && incoming.miss < 0.01);
 });
 
-test("a fitted swing cannot disguise a drag-free aim as a measured launch velocity", () => {
-  assert.ok(fixture(pass, true).result.success);
-  const { result } = fixture({ ...pass, aim: {
-    type: "target", duration: 1, tolerance: 0, target: { type: "world", transform: release },
-  } }, true);
-  assert.ok(!result.success);
-  assert.equal(result.errors[0]!.kind, "service");
+test("an aim against the air asks the arm for the speed that the drag takes", () => {
+  const target: Vector = { x: -0.375, y: -Gravity.STANDARD / 2, z: 0.75 };
+  const aim: IRelease["props"]["aim"] = { type: "target", duration: 1, tolerance: 0,
+    target: { type: "world", transform: { ...release, position: target } } };
+  const [free, dragged] = [false, true].map((drag) => {
+    const placed = fixture({ ...pass, aim }, drag);
+    const { plan, playback } = placed.fitted();
+    const fitted = plan.fitted(playback);
+    assert.ok(fitted.success);
+    return fitted.value.get(placed.part)!.get("ball")!.velocity;
+  });
+  // The ball loses part of both its fall and its way, so it leaves lower and faster.
+  assert.ok(dragged!.y < free!.y && dragged!.z > free!.z);
+});
+
+test("a hand with no aim passes its release at the speed of its own swing", () => {
+  const placed = fixture({ ...pass, aim: { type: "inherit" }, swing: { ...swing, follow: undefined } });
+  const { plan, playback } = placed.fitted();
+  const fitted = plan.fitted(playback);
+  assert.ok(fitted.success);
+  const { velocity } = fitted.value.get(placed.part)!.get("ball")!;
+  function centreAt(second: number): Vector {
+    const prop = playback.prop("ball", { filmSecond: second, side: "left" });
+    assert.ok(prop.success);
+    return Rigid.preparePoint(prop.value)(centre);
+  }
+  // One second before and one after give 6 / 5 of the way per second. The hand
+  // then slows evenly and covers half of that.
+  const before = centreAt(2 + 1e-9), at = centreAt(3);
+  assert.ok(vclose(velocity, V.scale(V.subtract(at, before), 6 / 5), 1e-6));
+  const grown = playback.read({ filmSecond: 4, side: "left" }), left = playback.read({ filmSecond: 3, side: "left" });
+  assert.ok(grown.success && left.success);
+  const wrist = (sample: Reader.ISample): Vector => sample.performers[0]!.limbs[0]!.actual.position;
+  assert.ok(vclose(V.subtract(wrist(grown.value), wrist(left.value)), V.scale(velocity, 0.5), 1e-6));
+});
+
+test("a mimed throw swings the open hand and lets nothing go", () => {
+  const placed = fixture({ ...pass, prop: undefined });
+  assert.ok(placed.result.success);
+  assert.equal(placed.result.value.arms.length, 1);
+  assert.equal(placed.result.value.arms[0]!.held, undefined);
+  const { plan, playback } = placed.fitted();
+  const fitted = plan.fitted(playback);
+  assert.ok(fitted.success && fitted.value.size === 0);
 });
 
 test("a long recovery stops at the requested forward distance without reversing", () => {
@@ -196,41 +236,35 @@ test("wind-up goals end before the wrist landmark and the fitted material keeps 
   assert.ok(plan.fitted(playback).success);
 });
 
-test("a release at full extension cannot inherit the prescribed velocity", () => {
-  const placed = fixture({ ...pass, swing: {
-    ...swing, landmark: "wrist", point: { type: "world", transform: frame(0.125, 1) },
-  } });
-  const { plan, playback } = placed.fitted();
-  const fitted = plan.fitted(playback);
-  assert.ok(!fitted.success && fitted.errors.some((error) => error.kind === "reach"));
+test("a straight arm and a wrist at the pole of its angles still give the velocity they have", () => {
+  for (const transform of [frame(0.125, 1), {
+    position: frame(-0.375, 0.5).position, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+  }]) {
+    const placed = fixture({ ...pass, swing: { ...swing, landmark: "wrist", point: { type: "world", transform } } });
+    const { plan, playback } = placed.fitted();
+    const fitted = plan.fitted(playback);
+    assert.ok(fitted.success);
+    // Both poses resolve angles only to the square root of the rounding, over a step of 6 microseconds.
+    assert.ok(vclose(fitted.value.get(placed.part)!.get("ball")!.velocity, { x: 0, y: 0, z: 0.25 }, 1e-3));
+  }
 });
 
-test("a pinned wrist chart cannot establish an incoming velocity", () => {
-  const placed = fixture({ ...pass, swing: {
-    ...swing, landmark: "wrist", point: { type: "world", transform: {
-      position: frame(-0.375, 0.5).position,
-      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-    } },
-  } });
-  const { plan, playback } = placed.fitted();
-  const fitted = plan.fitted(playback);
-  assert.ok(!fitted.success && fitted.errors.some((error) => error.value === "rightHand"));
-});
-
-test("an absent fit, changed material or shortened grip supplies no velocity", () => {
+test("a flight takes the velocity of the displayed hand and needs one grip until the release", () => {
   const placed = fixture();
   const { plan, apply } = placed.fitted();
-  assert.ok(!plan.fitted(placed.reader()).success);
+  // Without the solved arm the hand only rides the root, an eighth of a metre per second.
+  const riding = plan.fitted(placed.reader());
+  assert.ok(riding.success);
+  assert.ok(vclose(riding.value.get(placed.part)!.get("ball")!.velocity, { x: 0.125, y: 0, z: 0 }, slope));
   const grip = placed.custody[0]!;
-  assert.ok(!plan.fitted(placed.reader(apply, [{ ...grip, frame: frame(0, 0) }])).success);
   assert.ok(!plan.fitted(placed.reader(apply, [
     { ...grip, interval: { start: 2.5, end: 3 } },
   ])).success);
 });
 
-test("the compiler refuses a missing release frame, stopping distance, wind-up or delivery span", () => {
+test("the compiler refuses a missing release frame, wind-up or delivery span and a backward follow", () => {
   for (const variant of [
-    { ...swing, point: undefined }, { ...swing, follow: undefined }, { ...swing, back: "back" },
+    { ...swing, point: undefined }, { ...swing, back: "back" },
     { ...swing, start: "out" }, { ...swing, end: "out" }, { ...swing, follow: { metres: -1 } },
   ]) assert.ok(!fixture({ ...pass, swing: variant }).result.success);
 });

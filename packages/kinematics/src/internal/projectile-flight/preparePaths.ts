@@ -26,6 +26,7 @@ import { prepareRebound } from "./prepareRebound";
 import { prepareLaunch } from "./prepareLaunch";
 import { prepareTrajectory } from "./prepareTrajectory";
 import { preparedFloor } from "./preparedFloor";
+import { throwerOf } from "./throwerOf";
 
 /** Prepare once against the complete kinematic clock, before any playback cut. */
 export function preparePaths(
@@ -64,11 +65,6 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
-    if (body.value.body?.drag && release.props.aim.type !== "velocity" && release.props.aim.type !== "inherit") {
-      errors.push(...motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
-        "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
-      continue;
-    }
     const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, body.value) : undefined;
     if (returned && !returned.success) return returned;
     const landing = returned?.value;
@@ -86,7 +82,7 @@ export function preparePaths(
       aim: { type: "velocity", velocity },
       attitude: release.props.attitude ?? (carried && rate > 0 ? { kind: "spin", rate: rate * Rotation.RAD2DEG,
         axis: Q.rotateVector(Q.inverse(release.frame.rotation), carried.angular) } : undefined),
-    } } : release, reader, releases, body.value.sphere);
+    } } : release, reader, releases, body.value, throwerOf(snapshot, row));
     if (!launch.success) {
       errors.push(...launch.errors);
       continue;

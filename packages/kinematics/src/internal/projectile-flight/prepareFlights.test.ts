@@ -32,7 +32,8 @@ const direct: IRelease["props"] = {
 
 function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false,
   loose?: Parameters<typeof looseRelease>[1],
-  grip?: { carry: (filmSecond: number) => Frame; centre?: Frame["position"] }): {
+  grip?: { carry: (filmSecond: number) => Frame; centre?: Frame["position"] },
+  thrower?: Pick<IPerformanceSnapshot["performers"][number], "seed" | "profile">): {
   result: ReturnType<typeof prepareFlights>;
   samples: () => number;
 } {
@@ -45,7 +46,8 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
       humans: [{ row: { ...row, defaults }, parts: [loose ? { type: "custodyLoose", props: loose }
         : { type: "custodyLaunch", props }] }],
     },
-    performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
+    performers: thrower ? [{ id: "server", source: { type: "placement", path: ["server"], iterations: [] }, ...thrower }] : [],
+    environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
   };
   const reader = preparePerformanceReader({
@@ -99,7 +101,7 @@ test("a loose prop inherits the moving grip and leaves along its measured axis",
     assert.ok(!place(direct, 3, [], false, { ...props, from: "tail", to }).result.success);
 });
 
-test("retained drag slows a free throw and declines inverse launch constraints", () => {
+test("retained drag slows a free throw and an aim against it still arrives", () => {
   const { result } = place(direct, 3, [], true);
   assert.ok(result.success);
   const hit = result.value.read({ filmSecond: 4 })[0]!.state;
@@ -109,8 +111,9 @@ test("retained drag slows a free throw and declines inverse launch constraints",
   const aimed = place({ ...direct,
     aim: { type: "target", duration: 1, tolerance: 0, target: { type: "world", transform: frame } },
   }, 3, [], true);
-  assert.ok(!aimed.result.success);
-  assert.equal(aimed.result.errors[0]!.kind, "service");
+  assert.ok(aimed.result.success);
+  // The correction stops within the refinement of a drawn frame, one millimetre.
+  assert.ok(vclose(aimed.result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-3));
 });
 
 test("a two-hand release retains one world frame and one film occurrence through arbitrary seeks", () => {
@@ -183,7 +186,7 @@ test("a dropped prop keeps the grip's velocity and turns about its own mass cent
     { x: 0, y: -Gravity.STANDARD / 2, z: 0 }, 1e-12));
 });
 
-test("a missing handoff, an unobserved carry and pending scatter decline before flight", () => {
+test("a missing handoff, an unobserved carry and an unmeasured target decline before flight", () => {
   const cases = [
     place(direct, 4),
     place({ ...direct, aim: { type: "inherit" } }),
@@ -206,14 +209,31 @@ test("only a sourced metre tolerance can authorize a deterministic pass without 
     { ...use, unit: "s" },
     { ...use, source: { type: "provisional", missing: "distance" } },
     { ...use, source: { type: "cited", citation: " " } },
-    { ...use, value: 1 },
   ] as const) {
     const { result } = place(pass, 3, [invalid]);
     assert.ok(!result.success);
   }
-  const { result } = place(pass, 3, [use]);
-  assert.ok(result.success);
-  assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
+  // Without a seed the thrower hits the point, however wide the target is.
+  for (const value of [0, 1]) {
+    const { result } = place(pass, 3, [{ ...use, value }]);
+    assert.ok(result.success);
+    assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
+  }
+});
+
+test("a seeded thrower misses inside the target by the same way every time", () => {
+  const pass: IRelease["props"] = { ...direct,
+    aim: { type: "target", duration: 1, tolerance: 0.01, target: { type: "world", transform: frame } } };
+  const arrive = (seed: string): Frame["position"] => {
+    const { result } = place(pass, 3, [], false, undefined, undefined,
+      { seed, profile: { proficiency: { type: "level", level: "novice" } } });
+    assert.ok(result.success);
+    return result.value.read({ filmSecond: 4 })[0]!.state.position;
+  };
+  const miss = V.length(arrive("a"));
+  assert.ok(miss > 0 && miss <= 0.01 * (1 + 1e-9));
+  assert.deepEqual(arrive("a"), arrive("a"));
+  assert.notDeepEqual(arrive("b"), arrive("a"));
 });
 
 test("two timed returns meet the socket on the left and restore custody on the right", () => {
