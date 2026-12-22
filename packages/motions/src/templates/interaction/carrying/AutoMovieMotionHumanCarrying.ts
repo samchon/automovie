@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanCarrying {
     /** Distance both hands withdraw after release, in metres. */
     retreat: number;
   }): IAutoMovieMotionHumanPlay {
-    return play("setDownTwoHand", props, [
+    return play("setDownTwoHand", props, claims(props, "arrive"), [
       {
         type: "custodyPlace",
         props: {
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanCarrying {
 
   /** Step around the entry root while retaining both holds. */
   export function turn(props: ITurn): IAutoMovieMotionHumanPlay {
-    return play("turn", props, [
+    return play("turn", props, claims(props, "after"), [
       { type: "custodyCarry", props: {
         prop: props.prop, sides: ["left", "right"], start: "start", end: "end",
       } },
@@ -127,12 +127,12 @@ export namespace AutoMovieMotionHumanCarrying {
 
   /** Lower one or two loads to their authored positions beside the body. */
   export function carryHang(props: IHang): IAutoMovieMotionHumanPlay {
-    return play("carryHang", props, hanging(props));
+    return play("carryHang", props, [], hanging(props));
   }
 
   /** The route supplies measured load data when speed depends on load. */
   export function walkWithLoad(props: IHang & { route: IAutoMovieMotionHumanBase.IRoute }): IAutoMovieMotionHumanPlay {
-    return play("walkWithLoad", props, hanging(props), props.route);
+    return play("walkWithLoad", props, [], hanging(props), props.route);
   }
 
   function hanging({ loads }: IHang): Operand[] {
@@ -163,7 +163,7 @@ export namespace AutoMovieMotionHumanCarrying {
     name: string, props: ITabletop, destination: IAutoMovieMotionFrameTarget,
     route?: IAutoMovieMotionHumanBase.IRoute, orientation?: "hand" | "upright",
   ): IAutoMovieMotionHumanPlay {
-    return play(name, props, [
+    return play(name, props, claims(props, "after"), [
       {
         type: "moveHeld",
         held: { performer: props.performer, prop: props.prop, side: "right", axis: "prop" },
@@ -181,7 +181,8 @@ export namespace AutoMovieMotionHumanCarrying {
   }
 
   function play(
-    name: string, timing: ITabletop | IHang,
+    name: string, timing: Pick<ITabletop, "seconds" | "hold">,
+    grips: readonly IAutoMovieMotionHumanPartClaim[],
     load: readonly Operand[], route?: IAutoMovieMotionHumanBase.IRoute,
   ): IAutoMovieMotionHumanPlay {
     return {
@@ -191,7 +192,7 @@ export namespace AutoMovieMotionHumanCarrying {
         base: route === undefined ? { type: "entered", props: {} }
           : { type: "input", name: "route", operation: "travel" },
         parts: [
-          ...("prop" in timing ? claims(timing, name === "setDownTwoHand" ? "arrive" : "after") : []),
+          ...grips,
           { type: "inputs", name: "load", over: ["base"] },
         ],
         policy: { decisive: "arrive" },

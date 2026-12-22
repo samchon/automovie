@@ -180,7 +180,10 @@ export namespace AutoMovieMotionHumanCourt {
       prop: props.prop, sides: SIDES, holding: true, time: "stroke",
       aim: { type: "target", target: world(props.at), duration: props.flightDuration, tolerance: 0 },
     }));
-    return stroke("chestPass", props, arms, props.moving);
+    return stroke("chestPass", props, arms, {
+      relaxed: ["stand", "ballSport", "walk"], names: { stroke: "release" },
+      ...(props.moving === undefined ? {} : { moving: props.moving }),
+    });
   }
 
   /** Shoulder-relative marks in arm lengths, with positive X outwards on either side. */
@@ -204,7 +207,7 @@ export namespace AutoMovieMotionHumanCourt {
           { type: "goal", goal: raised(side, props.raised), start: "stroke", end: "relax" },
         ],
         back: "end",
-      })));
+      })), { relaxed: ["any"] });
   }
 
   /** Each release names the following recovery of the same hand. */
@@ -359,12 +362,15 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** Seal space behind the planted player with the authored lateral arm goals. */
   export function boxOut(props: IBoxOut): IAutoMovieMotionHumanPlay {
-    return stance("boxOut", props);
+    return stance("boxOut", props, {
+      ...cuts("ready", ["rebound", "jump", "layup", "stageCatch", "ready", "walk", "run", "guard", "ballSport"]),
+      ...cuts("relax", ["stand"]),
+    });
   }
 
   /** Maintain a crouched entry when no recovery time is requested. */
   export function ready(props: IReady): IAutoMovieMotionHumanPlay {
-    return stance("ready", props);
+    return stance("ready", props, cuts(0, ["any"]));
   }
 
   /** One jump with authored push, apex and landing. */
@@ -401,12 +407,12 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** Shoot from a two-foot takeoff. */
   export function jumpShot(props: IJumpShot): IAutoMovieMotionHumanPlay {
-    return shoot("jumpShot", props, "both");
+    return shoot("jumpShot", "jumpShot", props, "both");
   }
 
   /** Lift the ball on the selected takeoff foot. */
   export function layup(props: ILayup): IAutoMovieMotionHumanPlay {
-    return shoot("layup", props, props.feet);
+    return shoot("layup", "jump", props, props.feet);
   }
 
   /** Yield both arms to a live catch or reach toward the named ball positions. */
@@ -418,7 +424,7 @@ export namespace AutoMovieMotionHumanCourt {
   /** Jump to the rebound while keeping the landing on the same trajectory. */
   export function rebound(props: IRebound): IAutoMovieMotionHumanPlay {
     const { arms } = props;
-    return jump("rebound", props, "both", "grab", [
+    return jump("rebound", "rebound", props, "both", "grab", [
       ["flight", props.grab], ["grab", 1 - props.grab],
     ], arms === "yield" ? [] : SIDES.flatMap((side) => [
       AutoMovieMotionHumanReach.arm({
@@ -435,6 +441,7 @@ export namespace AutoMovieMotionHumanCourt {
 
 function shoot(
   name: "jumpShot" | "layup",
+  family: "jumpShot" | "jump",
   props: AutoMovieMotionHumanCourt.IJumpShot,
   feet: AutoMovieHumanSide | "both",
 ): IAutoMovieMotionHumanPlay {
@@ -467,13 +474,14 @@ function shoot(
   actions.push(AutoMovieMotionHumanCustody.prepareLaunch({
     prop: props.prop, sides: SIDES, holding: true, time: "release", aim: props.aim,
   }));
-  return jump(name, props, feet, "release", [
+  return jump(name, family, props, feet, "release", [
     ["flight", props.air[0]], ["release", props.air[1]], ["follow", props.air[2]],
   ], actions, false);
 }
 
 function jump(
   name: "jumpShot" | "layup" | "rebound",
+  family: "jumpShot" | "jump" | "rebound",
   props: AutoMovieMotionHumanCourt.IJump,
   feet: AutoMovieHumanSide | "both",
   decisive: "release" | "grab",
@@ -495,7 +503,7 @@ function jump(
         { type: "inputs", name: "arms", over: ["base", "body"], chained: true },
       ],
       policy: {
-        family: name === "layup" ? "jump" : name, decisive,
+        family, decisive,
         ...(recover === 0 ? {} : {
           interrupts: cuts("touchdown", [
             "stand", "walk", "run", "ballSport", "chestPass", "dribble", "guard", "ready",
@@ -534,7 +542,11 @@ function jump(
   };
 }
 
-function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IReady): IAutoMovieMotionHumanPlay {
+function stance(
+  name: "boxOut" | "ready",
+  props: AutoMovieMotionHumanCourt.IReady,
+  interrupts: Record<string, IAutoMovieMotionHumanInterruptRow[]>,
+): IAutoMovieMotionHumanPlay {
   const { set, hold, relax, depth, pitch, hands, opponent, at, manner } = props;
   const gaze: Operand[] = opponent !== undefined
     ? [watch({ type: "site", entity: opponent, site: "sternum" }, "live")]
@@ -548,10 +560,7 @@ function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IRead
       policy: {
         family: name, decisive: "ready",
         ...(gaze.length === 0 ? { yields: ["head"] as const } : {}),
-        interrupts: name === "ready" ? cuts(0, ["any"]) : {
-          ...cuts("ready", ["rebound", "jump", "layup", "stageCatch", "ready", "walk", "run", "guard", "ballSport"]),
-          ...cuts("relax", ["stand"]),
-        },
+        interrupts,
       },
     },
     binding: {
@@ -581,7 +590,16 @@ function stroke(
   name: "chestPass" | "highHandContest",
   props: AutoMovieMotionHumanCourt.IStroke,
   arms: readonly Operand[],
-  moving?: boolean,
+  { relaxed, names, moving }: {
+    /** The actions that may take over once the arms relax. */
+    relaxed: readonly string[];
+
+    /** Other names of the stroke's instants. */
+    names?: Record<string, string>;
+
+    /** Whether a locomotion carrier supplies the support. */
+    moving?: boolean;
+  },
 ): IAutoMovieMotionHumanPlay {
   const { prepare, attack, follow, hold, relax, depth, pitch, at, manner } = props;
   return {
@@ -594,7 +612,7 @@ function stroke(
         decisive: "stroke",
         interrupts: {
           ...cuts("stroke", ["stageCatch"]),
-          ...cuts("relax", name === "chestPass" ? ["stand", "ballSport", "walk"] : ["any"]),
+          ...cuts("relax", relaxed),
         },
       },
     },
@@ -608,7 +626,7 @@ function stroke(
           { name: "strokeEnd", length: hold, still: true },
           { name: "relax", length: relax },
         ],
-        ...(name === "chestPass" ? { names: { stroke: "release" } } : {}),
+        ...(names === undefined ? {} : { names }),
         ...(manner === undefined ? {} : { manner }),
       },
       groups: { stroke: [

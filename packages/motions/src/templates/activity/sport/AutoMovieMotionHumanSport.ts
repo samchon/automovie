@@ -654,6 +654,7 @@ export namespace AutoMovieMotionHumanSport {
       speed: props.contactSpeed,
       follow: props.follow,
       through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
+      throughTime: "strokeEnd",
     }, undefined, {
       y: { x: 0, y: -1, z: 0 },
       z: { x: 0, y: 0, z: 1 },
@@ -689,7 +690,7 @@ export namespace AutoMovieMotionHumanSport {
     }, {
       start: "strokeStart", limb: props.hand === "left" ? "leftArm" : "rightArm",
       effector: { type: "held", prop: props.tool, site: "face" },
-      speed: props.contactSpeed, follow: props.follow,
+      speed: props.contactSpeed, follow: props.follow, throughTime: "strokeEnd",
     }, props.hand);
   }
 
@@ -699,7 +700,7 @@ export namespace AutoMovieMotionHumanSport {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     delivery: Pick<
       IAutoMovieMotionHumanWeapon.IStrike<string>,
-      "start" | "limb" | "speed" | "follow" | "through" | "bend" | "windup" | "windupTime"
+      "start" | "limb" | "speed" | "follow" | "through" | "throughTime" | "bend" | "windup" | "windupTime"
     > & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
     facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {
@@ -717,7 +718,6 @@ export namespace AutoMovieMotionHumanSport {
     const hit: IAutoMovieMotionHumanOperand<string>[] = [
       Weapon.strike({
         ...delivery, time: "stroke", end: "end",
-        ...(name === "header" ? {} : { throughTime: "strokeEnd" }),
         tracking: "live", outcome: { type: "land" },
         target: {
           type: "proportional", of: line, z: { radii: { [ball]: -1 } },
