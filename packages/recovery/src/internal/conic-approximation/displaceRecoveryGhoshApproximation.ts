@@ -22,63 +22,87 @@ export function displaceRecoveryGhoshApproximation(
 ): number | undefined {
   const l: readonly number[] = coordinate.value;
   const n: readonly number[] = coordinate.normal;
-  const conic: number = (1 - rho) ** 2;
-  const triangle: number = 4 * rho ** 2;
+  const l0: number = l[0]!;
+  const l1: number = l[1]!;
+  const l2: number = l[2]!;
+  const n0: number = n[0]!;
+  const n1: number = n[1]!;
+  const n2: number = n[2]!;
+  const omRho: number = 1 - rho;
+  const conic: number = omRho * omRho;
+  const triangle: number = 4 * rho * rho;
   const normalScale: number = Math.max(
-    Math.abs(n[0]!),
-    Math.abs(n[1]!),
-    Math.abs(n[2]!),
+    Math.abs(n0),
+    Math.abs(n1),
+    Math.abs(n2),
   );
   if (normalScale === 0) return undefined;
 
   // Scale d=L*t so all quadratic coefficients are dimensionless. This keeps
   // coefficient admission unchanged when the caller changes physical units.
   const length: number = 1 / normalScale;
-  const m0: number = n[0]! * length;
-  const m1: number = n[1]! * length;
-  const m2: number = n[2]! * length;
-  const a1: number = conic * m1 ** 2;
+  const m0: number = n0 * length;
+  const m1: number = n1 * length;
+  const m2: number = n2 * length;
+  const a1: number = conic * (m1 * m1);
   const a2: number = triangle * m0 * m2;
-  const b1: number = 2 * conic * l[1]! * m1;
-  const b2: number = triangle * (l[0]! * m2 + l[2]! * m0);
-  const c1: number = conic * l[1]! ** 2;
-  const c2: number = triangle * l[0]! * l[2]!;
+  const b1: number = 2 * conic * l1 * m1;
+  const b2: number = triangle * (l0 * m2 + l2 * m0);
+  const c1: number = conic * (l1 * l1);
+  const c2: number = triangle * l0 * l2;
   const a: number = a1 - a2;
   const b: number = b1 - b2;
   const c: number = c1 - c2;
   const roundoff: number = 128 * Number.EPSILON;
-  let roots: number[];
+  let root0: number;
+  let root1: number = 0;
+  let rootCount: number = 1;
   if (Math.abs(a) <= roundoff * (Math.abs(a1) + Math.abs(a2))) {
     if (Math.abs(b) <= roundoff * (Math.abs(b1) + Math.abs(b2)))
       return Math.abs(c) <= roundoff * (Math.abs(c1) + Math.abs(c2))
         ? 0
         : undefined;
-    roots = [-c / b];
+    root0 = -c / b;
   } else {
     const discriminant: number = b * b - 4 * a * c;
     const uncertainty: number = roundoff * (b * b + 4 * Math.abs(a * c));
     if (discriminant < -uncertainty) return undefined;
-    if (discriminant <= 0) roots = [-b / (2 * a)];
-    else {
+    if (discriminant <= 0) {
+      root0 = -b / (2 * a);
+    } else {
       const stable: number =
         -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(discriminant));
-      roots = stable === 0 ? [-b / (2 * a)] : [stable / a, c / stable];
+      if (stable === 0) {
+        root0 = -b / (2 * a);
+      } else {
+        root0 = stable / a;
+        root1 = c / stable;
+        rootCount = 2;
+      }
     }
   }
-  // A vanishing leading coefficient leaves no root to divide out.
-  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-  const valid: number[] = roots.filter(
-    (t: number): boolean =>
-      Math.abs(t) !== Infinity &&
-      l.every((value: number, index: number): boolean => {
-        const displacement: number =
-          t * (index === 0 ? m0 : index === 1 ? m1 : m2);
-        return (
-          value + displacement >=
-          -roundoff * (1 + Math.abs(value) + Math.abs(displacement))
-        );
-      }),
-  );
-  if (valid.length === 2 && valid[0] === valid[1]) valid.pop();
-  return valid.length === 1 ? valid[0]! * length : undefined;
+  const absL0: number = Math.abs(l0);
+  const absL1: number = Math.abs(l1);
+  const absL2: number = Math.abs(l2);
+  let validCount: number = 0;
+  let valid0: number = 0;
+  for (let i: number = 0; i < rootCount; ++i) {
+    const t: number = i === 0 ? root0 : root1;
+    // A vanishing leading coefficient leaves no root to divide out.
+    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
+    if (Math.abs(t) === Infinity) continue;
+    const d0: number = t * m0;
+    if (l0 + d0 < -roundoff * (1 + absL0 + Math.abs(d0))) continue;
+    const d1: number = t * m1;
+    if (l1 + d1 < -roundoff * (1 + absL1 + Math.abs(d1))) continue;
+    const d2: number = t * m2;
+    if (l2 + d2 < -roundoff * (1 + absL2 + Math.abs(d2))) continue;
+    if (validCount === 0) {
+      valid0 = t;
+      validCount = 1;
+    } else if (t !== valid0) {
+      return undefined;
+    }
+  }
+  return validCount === 1 ? valid0 * length : undefined;
 }

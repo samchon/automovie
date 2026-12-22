@@ -214,28 +214,34 @@ export function approximateRecoveryCompactCurve(
     const q: Readonly<AutoMovieVector2Tuple> = observe(b);
     const left: Readonly<AutoMovieVector2Tuple> = observe(a, 1, "right");
     const right: Readonly<AutoMovieVector2Tuple> = observe(b, 1, "left");
-    const ln: number = Math.hypot(...left);
-    const rn: number = Math.hypot(...right);
+    const ln: number = Math.hypot(left[0], left[1]);
+    const rn: number = Math.hypot(right[0], right[1]);
     if (ln === 0 || rn === 0) return undefined;
     const u: Readonly<AutoMovieVector2Tuple> = [left[0] / ln, left[1] / ln];
     const v: Readonly<AutoMovieVector2Tuple> = [right[0] / rn, right[1] / rn];
     const width: number = 2 + 2 * (degree - 3);
     const rows: number[][] = [];
     const values: number[] = [];
+    const basis: Float64Array = new Float64Array(degree + 1);
+    const binom: Float64Array = new Float64Array(degree + 1);
+    for (let k: number = 0; k <= degree; ++k)
+      binom[k] = AutoMovieGeometryBernsteinAlgebra64.choose(degree, k);
     for (let i: number = 1; i < at.length - 1; ++i) {
       const t: number = at[i]!;
       const local: number = (t - a) / (b - a);
-      const basis: number[] = Array.from(
-        { length: degree + 1 },
-        (_x: unknown, k: number): number =>
-          AutoMovieGeometryBernsteinAlgebra64.choose(degree, k) *
-          local ** k *
-          (1 - local) ** (degree - k),
-      );
+      const omLocal: number = 1 - local;
+      for (let k: number = 0; k <= degree; ++k) {
+        let lp: number = 1;
+        for (let e: number = 0; e < k; ++e) lp *= local;
+        let op: number = 1;
+        for (let e: number = k; e < degree; ++e) op *= omLocal;
+        basis[k] = binom[k]! * lp * op;
+      }
       const scale: number = Math.sqrt(
         (at[i + 1]! - at[i - 1]!) / (2 * (b - a)),
       );
       const point: Readonly<AutoMovieVector2Tuple> = observe(t);
+      const endWeight: number = basis[degree - 1]! + basis[degree]!;
       for (let axis: number = 0; axis < 2; ++axis) {
         const row: number[] = new Array<number>(width).fill(0);
         row[0] = basis[1]! * u[axis]! * scale;
@@ -246,7 +252,7 @@ export function approximateRecoveryCompactCurve(
         values.push(
           (point[axis]! -
             p[axis]! -
-            (basis[degree - 1]! + basis[degree]!) * (q[axis]! - p[axis]!)) *
+            endWeight * (q[axis]! - p[axis]!)) *
             scale,
         );
       }
@@ -264,22 +270,19 @@ export function approximateRecoveryCompactCurve(
     if (decomposition.numericalRank !== width) return undefined;
     const solution: number[] = new Array<number>(width).fill(0);
     for (let k: number = 0; k < width; ++k) {
-      const projection: number =
-        decomposition.leftColumns[k]!.reduce(
-          (s: number, value: number, i: number): number =>
-            s + value * values[i]!,
-          0,
-        ) / decomposition.singularValues[k]!;
+      const leftCol: readonly number[] = decomposition.leftColumns[k]!;
+      let dot: number = 0;
+      for (let i: number = 0; i < leftCol.length; ++i)
+        dot += leftCol[i]! * values[i]!;
+      const projection: number = dot / decomposition.singularValues[k]!;
+      const rightCol: readonly number[] = decomposition.rightColumns[k]!;
       for (let j: number = 0; j < width; ++j)
-        solution[j] += projection * decomposition.rightColumns[k]![j]!;
+        solution[j] = solution[j]! + projection * rightCol[j]!;
     }
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    if (
-      solution.some((value: number): boolean => Math.abs(value) === Infinity) ||
-      solution[0]! <= 0 ||
-      solution[1]! <= 0
-    )
-      return undefined;
+    for (let j: number = 0; j < width; ++j)
+      if (Math.abs(solution[j]!) === Infinity) return undefined;
+    if (solution[0]! <= 0 || solution[1]! <= 0) return undefined;
     const controls: Readonly<AutoMovieVector2Tuple>[] = [
       p,
       [p[0] + solution[0]! * u[0], p[1] + solution[0]! * u[1]],
@@ -346,7 +349,7 @@ export function approximateRecoveryCompactCurve(
       const q: Readonly<AutoMovieVector2Tuple> = observe(t);
       const delta: Readonly<AutoMovieVector2Tuple> = [q[0] - p[0], q[1] - p[1]];
       if (area === 0) {
-        const length: number = y[0] ** 2 + y[1] ** 2;
+        const length: number = y[0] * y[0] + y[1] * y[1];
         return length === 0
           ? null
           : (delta[0] * y[0] + delta[1] * y[1]) / length;
