@@ -11,6 +11,7 @@ import type { IGarmentPair } from "./IGarmentPair";
 import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
+import { orderGarmentFeatures } from "./orderGarmentFeatures";
 import { prepareFrozenGarmentTree } from "./prepareFrozenGarmentTree";
 import { prepareGarmentMovingPairs } from "./prepareGarmentMovingPairs";
 import { prepareGarmentNearPairs } from "./prepareGarmentNearPairs";
@@ -215,12 +216,12 @@ export function prepareGarmentContacts(props: {
       for (const face of collectFaces(obstacle.indices, obsOffset)) collectedFaces.push(face);
       obsOffset += obstacle.positions.length / 3;
     }
-    const collectedEdges: IndexedClothFeature[] = collectEdges(collectedFaces);
-    const collectedPoints: IndexedClothFeature[] = collectPoints(collectedFaces);
-    skinFaces = collectedFaces;
-    skinEdges = collectedEdges;
-    skinPoints = collectedPoints;
-    skinLengths = collectedEdges.map(([a, b]) =>
+    const arrange = (features: readonly IndexedClothFeature[]): readonly IndexedClothFeature[] =>
+      orderGarmentFeatures(features, positions);
+    skinFaces = arrange(collectedFaces);
+    skinEdges = arrange(collectEdges(collectedFaces));
+    skinPoints = arrange(collectPoints(collectedFaces));
+    skinLengths = skinEdges.map(([a, b]) =>
       (positions[3 * a!]! - positions[3 * b!]!) ** 2 +
       (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
       (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
@@ -228,9 +229,9 @@ export function prepareGarmentContacts(props: {
     const skinTree = (features: readonly IndexedClothFeature[]): RefitIndexedClothSweptTree => moving
       ? prepareIndexedClothSweptTree(features, outer)()
       : prepareFrozenGarmentTree(features, outer, positions);
-    skinFaceTree = skinTree(collectedFaces);
-    skinEdgeTree = skinTree(collectedEdges);
-    skinPointTree = skinTree(collectedPoints);
+    skinFaceTree = skinTree(skinFaces);
+    skinEdgeTree = skinTree(skinEdges);
+    skinPointTree = skinTree(skinPoints);
   }
 
   let curAccept: GarmentPairVisitor = (): void => {};
