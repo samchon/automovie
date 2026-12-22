@@ -22,6 +22,11 @@ import { paymentHardwareCases } from "../../cases/paymentHardwareCases";
 import { presentationToolsCases } from "../../cases/presentationToolsCases";
 import { productionGearCases } from "../../cases/productionGearCases";
 import { rollatorCases } from "../../cases/rollatorCases";
+import { celloCases } from "../../cases/celloCases";
+import { clinicalMedicalCases } from "../../cases/clinicalMedicalCases";
+import { djDeckCases } from "../../cases/djDeckCases";
+import { drumKitCases } from "../../cases/drumKitCases";
+import { windInstrumentCases } from "../../cases/windInstrumentCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
 import { atTravelEnd } from "../capture-subjects/atTravelEnd";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
@@ -196,6 +201,49 @@ export const devicesTopicCaptures: Readonly<
       rollator,
       braked: atTravelEnd(rollator, "leftBrakeLever"),
       seatFolded: atTravelEnd(rollator, "seatFold"),
+    });
+  },
+  cello: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      cello: celloCases["cello-rest"]!.create(),
+      bow: celloCases["cello-bow"]!.create(),
+    }),
+  "clinical-medical": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const syringe = clinicalMedicalCases["clinicalMedical-syringe"]!.create();
+    const thermometer = clinicalMedicalCases["clinicalMedical-thermometer"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      stethoscope: clinicalMedicalCases["clinicalMedical-stethoscope"]!.create(),
+      syringe,
+      drawn: atTravelEnd(syringe, "plunger"),
+      uncapped: atTravelEnd(syringe, "cap"),
+      thermometer,
+      thermometerPressed: atTravelEnd(thermometer, "button"),
+      bandage: clinicalMedicalCases["clinicalMedical-bandage"]!.create(),
+      stretcher: clinicalMedicalCases["clinicalMedical-stretcher"]!.create(),
+    });
+  },
+  "dj-deck": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const deck = djDeckCases["djDeck-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      deck,
+      crossfaded: atTravelEnd(deck, "crossfader", "reverse"),
+      cued: atTravelEnd(deck, "cueLeft"),
+    });
+  },
+  "drum-kit": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const kit = drumKitCases["drumKit-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      kit,
+      kicked: atTravelEnd(kit, "kickPedal"),
+    });
+  },
+  "wind-instrument": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const trumpet = windInstrumentCases["windInstrument-trumpet"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      flute: windInstrumentCases["windInstrument-flute"]!.create(),
+      saxophone: windInstrumentCases["windInstrument-saxophone"]!.create(),
+      trumpet,
+      valvePressed: atTravelEnd(trumpet, "valve2"),
     });
   },
   phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>

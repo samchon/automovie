@@ -1,6 +1,11 @@
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { accessHardwareCases } from "../accessHardwareCases";
 import { cameraStandCases } from "../cameraStandCases";
+import { celloCases } from "../celloCases";
+import { clinicalMedicalCases } from "../clinicalMedicalCases";
+import { djDeckCases } from "../djDeckCases";
+import { drumKitCases } from "../drumKitCases";
+import { windInstrumentCases } from "../windInstrumentCases";
 import { coinCases } from "../coinCases";
 import { keyRingCases } from "../keyRingCases";
 import { walletCases } from "../walletCases";
@@ -23,6 +28,11 @@ import { stylusCases } from "../stylusCases";
 export const devicesTopicCases: Readonly<Record<string, IArchetypeCase>> = {
   ...accessHardwareCases,
   ...cameraStandCases,
+  ...celloCases,
+  ...clinicalMedicalCases,
+  ...djDeckCases,
+  ...drumKitCases,
+  ...windInstrumentCases,
   ...coinCases,
   ...clickPenCases,
   ...keyRingCases,
