@@ -6,7 +6,8 @@ import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTAT
 
 /**
  * The average woman with an authored finish, for the `f-finished` capture
- * subject. Her skin and eyes carry the baked images that `f-average` lacks.
+ * subject. She wears the baked skin and eyes, the hair, the brows and the
+ * lashes that `f-average` lacks, in every pose.
  * ESTIMATE: every appearance value. None describes a real person.
  */
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {

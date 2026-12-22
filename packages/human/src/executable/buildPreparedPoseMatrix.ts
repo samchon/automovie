@@ -22,6 +22,7 @@ import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
+import type { IHumanCaptureFinish } from "./capture/IHumanCaptureFinish";
 import type { IHumanCapturePieceReport } from "./capture/IHumanCapturePieceReport";
 import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureActionMatrix";
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
@@ -32,6 +33,7 @@ import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
 import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
@@ -73,14 +75,49 @@ export function buildPreparedPoseMatrix(
     template.dispose();
     throw error;
   }
+  let finish: IHumanCaptureFinish | undefined;
   function dispose(): void {
-    instance.dispose();
-    template.dispose();
+    try {
+      finish?.dispose();
+    } finally {
+      instance.dispose();
+      template.dispose();
+    }
   }
 
   phase("bounds");
+  // Measure the bare figure, so a finished person keeps the shape's cameras.
   const { root: rootGroup, scene, camera, centre, size }: IHumanMatrixStage =
     createHumanMatrixStage(person, instance.model.object);
+
+  // An authored person wears hair, brows and lashes in every pose. The listed
+  // matrices mount their own choices, or draw a mannequin without any.
+  if (author?.appearance !== undefined && !UNFINISHED_POSES.has(pose)) {
+    phase("finish");
+    try {
+      finish = mountHumanCaptureFinish(
+        prepared,
+        instance,
+        author.appearance,
+        { appearance: prepareHumanAppearanceMount, lashes: prepareHumanLashMount },
+        prepareHumanDrawSource(appearance?.textured.sources),
+      );
+    } catch (error) {
+      dispose();
+      throw error;
+    }
+  }
+  /** Follow each placement of a matrix with the brows and lashes. */
+  function wear<Scene extends IAutoMovieRenderDrawScene>(matrix: Scene): Scene {
+    const layers: IHumanCaptureFinish | undefined = finish;
+    return layers === undefined ? matrix : {
+      ...matrix,
+      seek: async (seconds: number): Promise<void> => {
+        await matrix.seek(seconds);
+        layers.update();
+      },
+    };
+  }
 
   phase("matrix");
   if (
@@ -140,11 +177,11 @@ export function buildPreparedPoseMatrix(
           prepareHumanDrawSource(appearance?.textured.sources),
         );
       if (pose === "abduction" || pose === "hip-flexion" || pose === "arm-closeups" || pose === "leg-closeups")
-        return buildHumanCaptureBodyMatrix(input, pose, centre, size);
+        return wear(buildHumanCaptureBodyMatrix(input, pose, centre, size));
       if (pose === "body-matrix" || pose === "body-closeups")
-        return buildHumanCaptureBodyMatrix(
+        return wear(buildHumanCaptureBodyMatrix(
           input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,
-        );
+        ));
       if (
         pose === "report" ||
         pose === "tongue-matrix" ||
@@ -153,11 +190,11 @@ export function buildPreparedPoseMatrix(
         pose === "mouth-matrix" ||
         pose === "combined-matrix"
       )
-        return buildHumanCaptureActionMatrix(
+        return wear(buildHumanCaptureActionMatrix(
           { ...input, mouth, bitragionMm: construction?.bitragionMm }, pose, centre, size,
-        );
+        ));
       const neutralDistance: number = humanCaptureSphereDistance(size / 2);
-      return pose === "viseme-matrix"
+      return wear(pose === "viseme-matrix"
         ? buildHumanCaptureVisemeMatrix(
             { ...input, mouth },
             { centre, distance: neutralDistance },
@@ -166,7 +203,7 @@ export function buildPreparedPoseMatrix(
             ...input,
             centre,
             neutralDistance,
-          });
+          }));
     } catch (error) {
       dispose();
       throw error;
@@ -186,7 +223,7 @@ export function buildPreparedPoseMatrix(
   const selection: typeof HUMAN_CAPTURE_CLOSEUPS | typeof HUMAN_CAPTURE_POSE_MATRIX =
     isCloseups ? HUMAN_CAPTURE_CLOSEUPS : HUMAN_CAPTURE_POSE_MATRIX;
   let placed: number = -1;
-  return {
+  return wear({
     scene,
     camera,
     durationSeconds: selection.length,
@@ -217,8 +254,13 @@ export function buildPreparedPoseMatrix(
       }
     },
     dispose,
-  };
+  });
 }
+
+/** Matrices that never draw the author's hair, brows and lashes through `finish`. */
+const UNFINISHED_POSES: ReadonlySet<string> = new Set([
+  "hair-matrix", "lash-matrix", "dressed", "underwear", "report-dressed",
+]);
 
 /**
  * Report the construction the resolved skin came from: the realization's

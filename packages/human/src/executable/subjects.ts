@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieHumanParameters,
-  IAutoMovieModel,
-} from "@automovie/interface";
+import type { IAutoMovieModel } from "@automovie/interface";
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
+import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
+import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 
 /*
@@ -15,9 +14,14 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * package defines, by name, in each pose it is drawn in, for
  * `automovie capture --module src/executable/subjects.ts` and the inspector.
  *
- * `f-average` and `m-average` are generated from parameters alone. `f-finished`
- * is the same woman with baked skin and eye images. `human` in the props draws an explicit person under its own namespace instead. Each is
+ * `f-average` and `m-average` are generated from parameters alone. `human` in
+ * the props draws an explicit person under its own namespace instead. Each is
  * named `<person>@<pose>`, and each posed subject binds its skin once.
+ *
+ * The person switches skin, hair, brows and lashes. Judge the shape on
+ * `f-average` and the appearance on `f-finished`, the same woman finished. An
+ * explicit person is `human` as authored and `human.shape` without them. Both
+ * sides share the prepared skin, the poses and the cameras.
  *
  * `report` presents body poses, hand details and facial expressions.
  * `underwear` draws a fitted sports set in neutral, seated and sprint poses.
@@ -62,28 +66,31 @@ export function subjects(props?: unknown): Readonly<
     );
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    return Object.fromEntries(commission("human", admission.value.parameters));
+    const { parameters } = admission.value;
+    return commission({
+      human: { shape: "human.shape", parameters },
+      "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },
+    });
   }
   const { model } = (props ?? {}) as { model?: IAutoMovieModel };
   return {
-    ...Object.fromEntries(
-      Object.entries(HUMAN_CAPTURE_PEOPLE).flatMap(
-        ([person, parameters]) => commission(person, parameters),
-      ),
-    ),
+    ...commission(HUMAN_CAPTURE_PEOPLE),
     ...(model === undefined
       ? {}
       : { model: { create: async () => buildExplicitModelScene(model) } }),
   };
 }
 
-/** Every matrix one person's skin can be drawn in. */
+/** Every matrix each person's skin can be drawn in. */
 function commission(
-  person: string,
-  parameters: Readonly<IAutoMovieHumanParameters>,
-): [string, IAutoMovieRenderDrawSubject][] {
-  return HUMAN_CAPTURE_POSES.map((pose) => [
-    `${person}@${pose}`,
-    createHumanCommissionedSubject(person, pose, parameters),
-  ]);
+  people: Readonly<Record<string, IHumanCapturePerson>>,
+): Record<string, IAutoMovieRenderDrawSubject> {
+  return Object.fromEntries(
+    Object.entries(people).flatMap(([name, person]) =>
+      HUMAN_CAPTURE_POSES.map((pose): [string, IAutoMovieRenderDrawSubject] => [
+        `${name}@${pose}`,
+        createHumanCommissionedSubject(name, pose, person),
+      ]),
+    ),
+  );
 }
