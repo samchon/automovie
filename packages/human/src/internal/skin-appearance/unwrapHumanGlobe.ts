@@ -1,3 +1,5 @@
+import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
+
 /**
  * Lay a globe on a square image centred on its gaze axis.
  *
@@ -29,13 +31,10 @@ export function unwrapHumanGlobe(positions: ArrayLike<number>): Float32Array {
       continue;
     }
     const radius: number = positions[3 * v]! >= 0
-      ? (FRONT * rho) / equator
-      : 0.5 - ((0.5 - FRONT) * rho) / equator;
+      ? (HUMAN_GLOBE_FRONT * rho) / equator
+      : 0.5 - ((0.5 - HUMAN_GLOBE_FRONT) * rho) / equator;
     uvs[2 * v] = 0.5 + (radius * z) / rho;
     uvs[2 * v + 1] = 0.5 + (radius * y) / rho;
   }
   return uvs;
 }
-
-/** Image radius of the equator. The iris then spans about 0.22, near UMA's. */
-const FRONT: number = 0.45;

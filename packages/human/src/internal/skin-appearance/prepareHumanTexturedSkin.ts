@@ -30,9 +30,13 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { bakeHumanEyeGloss } from "./bakeHumanEyeGloss";
 import { bakeHumanIris } from "./bakeHumanIris";
+import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
@@ -46,8 +50,9 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  *
  * Pigment and regional tone stay vertex colours, so later colour layers still
  * read them there. Images carry only what is finer than a vertex: the relief of
- * pores and wrinkles as a normal map, and marks as a multiplier over the tone.
- * Both are laid out by one unwrapping of the rest surface, where the face takes
+ * pores and wrinkles as a normal map, marks as a multiplier over the tone, and
+ * the gloss of nails and corneas as a multiplier over the roughness. Those of
+ * the skin are laid out by one unwrapping of the rest surface, where the face takes
  * the finer texel. They follow the skin through every pose and under every
  * light. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
@@ -121,14 +126,18 @@ export function prepareHumanTexturedSkin(
         ),
         skin: {},
       }
-    : drawSkin(prepared, finish, tone, size, carry);
+    : drawSkin(
+        prepared, finish, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
+      );
   let iris: IAutoMovieTextureReference | null = null;
+  let film: IAutoMovieTextureReference | null = null;
   if (author.pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
       "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE), IRIS_SIZE, "srgb",
       [author.pigmentation.iris, String(sclera[0]), String(sclera[1]), String(sclera[2])],
     );
+    film = carry("film", bakeHumanEyeGloss(IRIS_SIZE), IRIS_SIZE, "linear", []);
   }
   return {
     model: {
@@ -165,6 +174,8 @@ export function prepareHumanTexturedSkin(
             ...entry,
             baseColor: { r: 1, g: 1, b: 1, a: entry.baseColor.a, hex: null },
             baseColorTexture: iris,
+            roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
+            metallicRoughnessTexture: film,
           };
         return entry;
       }),
@@ -178,7 +189,10 @@ export function prepareHumanTexturedSkin(
 interface IDrawn {
   readonly mesh: IAutoMovieMesh;
   readonly sources: Int32Array;
-  readonly skin: Partial<Pick<IAutoMovieMaterial, "baseColorTexture" | "normalScale" | "normalTexture">>;
+  readonly skin: Partial<Pick<
+    IAutoMovieMaterial,
+    "baseColorTexture" | "metallicRoughnessTexture" | "normalScale" | "normalTexture"
+  >>;
 }
 
 /** A material base and the factors over it, every factor at most one. */
@@ -298,6 +312,7 @@ function drawSkin(
   prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
   finish: IAutoMovieHumanSkinAppearance,
   tone: ITone,
+  roughness: number,
   size: number,
   carry: (
     kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", tokens: readonly string[],
@@ -316,11 +331,8 @@ function drawSkin(
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const sites: IHumanSkinSites = weighHumanSkinSites(
-    prepared,
-    prepareHumanSkinRegions(prepared),
-    face,
-  );
+  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared);
+  const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
@@ -337,9 +349,21 @@ function drawSkin(
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const skin: {
     baseColorTexture?: IAutoMovieTextureReference;
+    metallicRoughnessTexture?: IAutoMovieTextureReference;
     normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
   } = {};
+
+  if (regions.nail.vertices.length > 0) {
+    const plate: Float32Array = new Float32Array(positions.length / 3);
+    for (const { vertices, weights } of [regions.nail, regions.edge])
+      for (let i: number = 0; i < vertices.length; ++i)
+        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
+    const ratio: number = HUMAN_GLOSS_ROUGHNESS.nail / roughness;
+    skin.metallicRoughnessTexture = carry(
+      "nail", bakeHumanNailGloss(unwrap, owners, plate, ratio), size, "linear", [String(ratio)],
+    );
+  }
 
   if (face !== null) {
     const height: ReturnType<typeof prepareHumanSkinRelief> =

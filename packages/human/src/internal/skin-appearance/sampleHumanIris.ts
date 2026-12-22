@@ -13,8 +13,8 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * darkening keep UMA's forms and default parameters. UMA measures the iris in
  * texture units; this port takes the point in iris radii, so the caller's
  * globe sets the physical size. `sampleHumanSclera` ports the sclera and its
- * veins. UMA's roughness and height are left out: the prepared eye material owns
- * them.
+ * veins. UMA's roughness and height are left out, because the cornea lies over
+ * the iris. `bakeHumanEyeGloss` gives the roughness of that surface.
  *
  * The fibres and edges are filtered by `pixel`, so a sampling too coarse for a
  * fibre returns its mean instead of aliasing.

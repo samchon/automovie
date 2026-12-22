@@ -204,8 +204,9 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
     assert.equal(colors.length, skin.coordinates.length);
     [base.r, base.g, base.b].forEach((value: number, c: number): void =>
       assert.ok(nclose(value * colors[c]!, paint.base![c]!, 1e-6)));
-    // Only the irises bind an image, and it replaces the globes' own colours.
-    assert.equal(drawn.model.images!.length, 1);
+    // Only the globes bind images, and the iris replaces their own colours.
+    assert.equal(material(drawn).metallicRoughnessTexture, undefined);
+    assert.equal(drawn.model.images!.length, 2);
     const pixels: Uint8Array = read(drawn, material(drawn, "human.eye").baseColorTexture);
     const centre: number = 3 * (256 * 512 + 256);
     assert.ok(pixels[centre]! < 10 && pixels[centre + 2]! < 10);
@@ -217,6 +218,46 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
       assert.equal(mesh(drawn, name).uvs!.length, (2 * mesh(drawn, name).positions.length) / 3);
     }
   }
+});
+
+test("the film over the cornea shines as far as the limbus and the white is duller", (): void => {
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(fixture(true), { pigmentation: PIGMENT }, SIZE);
+  const eye: IAutoMovieMaterial = material(drawn, "human.eye");
+  const gloss: Uint8Array = read(drawn, eye.metallicRoughnessTexture);
+  const row: number[] = Array.from({ length: 256 }, (_: unknown, x: number): number =>
+    eye.roughness * gloss[3 * (256 * 512 + 256 + x) + 1]! / 255);
+  // The iris image shows a radius of 5.85 mm on a 12 mm globe whose equator
+  // lies 0.45 of the 512 pixels from the centre.
+  const limbus: number = 0.45 * 512 * 5.85 / 12;
+  row.forEach((roughness: number, x: number): void => {
+    if (x > 0) assert.ok(roughness >= row[x - 1]!);
+    if (x + 1 < limbus) assert.equal(roughness, row[0]);
+  });
+  assert.ok(row[0]! < 0.1, "a wet cornea mirrors its surroundings");
+  assert.ok(row[255]! > 3 * row[0]!);
+  assert.equal(eye.metallic, 0);
+});
+
+test("nails shine more than the skin, whatever the skin around them", (): void => {
+  const skin: ISkin = fixture(true);
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    { ...skin, owners: ["head", "finger.left.index.nail"] }, finish(), SIZE,
+  );
+  const gloss: Uint8Array = read(drawn, material(drawn).metallicRoughnessTexture);
+  const uvs: ArrayLike<number> = mesh(drawn).uvs!;
+  drawn.sources.forEach((from: number, v: number): void => {
+    const x: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v]! * SIZE));
+    const y: number = Math.min(SIZE - 1, Math.floor(uvs[2 * v + 1]! * SIZE));
+    const factor: number = gloss[3 * (SIZE * y + x) + 1]! / 255;
+    // The second shell is the nail. No triangle joins the two.
+    if (skin.coordinates[3 * from] === 1)
+      assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
+    else assert.equal(factor, 1);
+  });
+  // Skin without nails draws no such image.
+  assert.equal(
+    material(prepareHumanTexturedSkin(skin, finish(), SIZE)).metallicRoughnessTexture, undefined,
+  );
 });
 
 test("a split skin keeps every prepared attribute and the surface itself", (): void => {
@@ -301,11 +342,11 @@ test("each finish control changes only its own output", (): void => {
   assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
   assert.equal(
     new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
-    5, "both share the iris alone",
+    6, "both share the two images of the eye alone",
   );
   // An id is a kind and a digest, so a published file shows no authored value.
   for (const image of moved.model.images!)
-    assert.match(image.id, /^human\.(iris|relief|marks)\.[0-9a-f]{16}$/u);
+    assert.match(image.id, /^human\.(film|iris|relief|marks)\.[0-9a-f]{16}$/u);
 });
 
 test("omitted groups keep the prepared look and impossible layouts are refused", (): void => {

@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
+import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
@@ -25,8 +26,8 @@ export function bakeHumanIris(
   size: number,
 ): Uint8Array {
   const { limbusRadius, pupilRadius, radial }: typeof humanEyeGlobeDimensions = humanEyeGlobeDimensions;
-  // The front hemisphere's radius `rho` lies `FRONT rho / radial` from the centre.
-  const scale: number = (radial / limbusRadius) / (FRONT * size);
+  // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.
+  const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
   const pupil: number = pupilRadius / limbusRadius;
   const pixels: Uint8Array = new Uint8Array(3 * size * size);
   const sample: [number, number, number, number] = [0, 0, 0, 0];
@@ -49,6 +50,3 @@ export function bakeHumanIris(
   }
   return pixels;
 }
-
-/** Image radius of a globe's equator, the same as in `unwrapHumanGlobe`. */
-const FRONT: number = 0.45;
