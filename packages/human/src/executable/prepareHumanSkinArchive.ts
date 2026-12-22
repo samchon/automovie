@@ -30,10 +30,15 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
   const subStages: IHumanSkinSubStageProfile[] = [];
-  const observer: Pick<IPrepareHumanSkinOptions, "onSubStage"> = profiled
-    ? { onSubStage: (entry) => { subStages.push(entry); } }
-    : {};
   const start: number = performance.now();
+  // A bind that never ends still names the part that it entered last.
+  const observer: Pick<IPrepareHumanSkinOptions, "onStage" | "onSubStage" | "onContactProgress"> = profiled
+    ? {
+        onStage: (stage) => report("bind.stage", { ...stage, elapsed: performance.now() - start }),
+        onSubStage: (entry) => { subStages.push(entry); },
+        onContactProgress: (part) => report("bind.contact", { part, elapsed: performance.now() - start }),
+      }
+    : {};
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const preparation = compiler.model.product({
@@ -43,10 +48,12 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
     if (!preparation.success)
       throw new Error(JSON.stringify(preparation.errors), { cause: preparation.errors });
     const resolved: number = performance.now();
+    if (profiled) report("bind.shape", { elapsed: resolved - start });
     const surface = prepareHumanSkinSurface({ ...preparation.value, ...(jaw && { jaw }) });
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
     const constructed: number = performance.now();
+    if (profiled) report("bind.surface", { elapsed: constructed - start });
     const identity: string = digestHumanSkinSpec(spec);
     const { prepared } = bindRegisteredHumanSkin({
       ...surface.value,
@@ -55,7 +62,8 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
     const bound: number = performance.now();
     // The cache host accepts up to one GiB per archive.
     const archive: Uint8Array = encodeHumanSkin(
-      prepared, identity, AutoMovieGeometryMath.pow(1024, 3), { includeCoordinates, ...observer },
+      prepared, identity, AutoMovieGeometryMath.pow(1024, 3),
+      { includeCoordinates, ...(observer.onSubStage && { onSubStage: observer.onSubStage }) },
     );
     if (construction)
       report("construction.profile", {
