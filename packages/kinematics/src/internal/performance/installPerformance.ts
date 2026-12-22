@@ -895,12 +895,13 @@ export function installPerformance(
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
         if (performer === undefined) return { success: true, value: result.value.interval };
-        if (!result.value.performers.includes(performer)) return motionFailure("motion.extent", "reference",
-          performer, "a declared performer", "The performer does not exist.");
         const selected = [
           ...result.value.actions.filter((row) => row.performer === performer).map((row) => row.interval),
           ...result.value.speech?.filter((row) => row.performer === performer) ?? [],
         ];
+        // A voice from outside the scene has lines and no place among the performers.
+        if (!selected.length && !result.value.performers.includes(performer)) return motionFailure("motion.extent",
+          "reference", performer, "a declared performer or speaker", "Nobody of this name plays or speaks.");
         return { success: true, value: selected.length === 0 ? { start: 0, end: 0 } : {
           start: selected.reduce((t, row) => Math.min(t, row.start), Infinity),
           end: selected.reduce((t, row) => Math.max(t, row.end), -Infinity),
