@@ -20,10 +20,12 @@ function yaw(angle: number): IAutoMovieQuaternion {
 
 describe("prepareHingedSwivelFeasible", () => {
   test("returns the wrapped interval where the twist stays within 30 degrees", () => {
+    // A joint may stand a thousandth of a radian past its range.
+    const allowed: number = 0.18 / Math.PI;
     const admissible = prepareHingedSwivelFeasible({ basis: DEFAULT_JOINT_AXES, constraint: BOX })(yaw);
     assert.ok(admissible !== "all" && admissible.length === 1);
-    assert.ok(Math.abs(admissible[0]!.from - 330) <= 0.05);
-    assert.ok(Math.abs(admissible[0]!.to - 390) <= 0.05);
+    assert.ok(Math.abs(admissible[0]!.from - (330 - allowed)) <= 0.04);
+    assert.ok(Math.abs(admissible[0]!.to - (390 + allowed)) <= 0.04);
   });
 
   test("admits the whole turn on an unconstrained joint", () => {
