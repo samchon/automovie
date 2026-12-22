@@ -13,6 +13,7 @@ import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { evaluate } from "./evaluate";
+import { memoKey } from "./memoKey";
 
 // Salsa 72657530fc98 src/zalsa.rs:495–534. Keep the erased implementation
 // private to a registration. No consumer can fetch an arbitrary name as Value.
@@ -44,21 +45,27 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     if (key.type !== definition.keying || (key.type === "occurrence") !== !!key.occurrence)
       throw new Error("Wrong query key mode");
     const frame: IFrame = request.frame;
-    const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
-      ? store.values.get(key.input) : undefined;
     let input: string;
     let normalize: (() => IAutoMovieCompilerRegistry.IKey<unknown>) | undefined;
-    if (argument) input = argument.inputDigest ??= digest(key.input);
-    else {
-      // Honor explicit context.intern() tokens while hashing implicit saveMemo /
-      // context.specify outputs by canonical value so composite keys match across archive restores.
-      const encoded: IEncoding = encode(key.input, store.handles, store.values, true);
-      input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-      if (encoded.shared && !encoded.interns)
-        normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
-      else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
+    const primitive: string | undefined = memoKey.primitiveInput(key.input);
+    if (primitive !== undefined) {
+      input = primitive;
+    } else {
+      const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
+        ? store.values.get(key.input) : undefined;
+      if (argument) {
+        input = memoKey.objectInput(argument.inputDigest ??= digest(key.input));
+      } else {
+        // Honor explicit context.intern() tokens while hashing implicit saveMemo /
+        // context.specify outputs by canonical value so composite keys match across archive restores.
+        const encoded: IEncoding = encode(key.input, store.handles, store.values, true);
+        input = memoKey.objectInput(AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
+        if (encoded.shared && !encoded.interns)
+          normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
+        else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
+      }
     }
-    const content: string = digest([query.name, key.type, input, key.occurrence]);
+    const content: string = memoKey.content(query.name, key.type, input, key.occurrence);
     let capture: IStore["capture"];
     if (store.capture && !query.opaque) {
       let allOpaque: boolean = true;
@@ -72,7 +79,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     }
     const shared = store.memos.has(content);
     // An immutable hit needs a local address only when archiving the request.
-    const local = !shared || capture ? digest([request.namespace, content]) : content;
+    const local = !shared || capture ? memoKey.local(request.namespace, content) : content;
     const id: string = shared ? content : local;
     const memo: IMemo = evaluate(request, id, query, key, true, content, normalize);
     if (memo.provisional) {

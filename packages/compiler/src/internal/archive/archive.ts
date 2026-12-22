@@ -148,7 +148,7 @@ export async function archive(
   if (!source || stale()) return failed("stale", "The compiler session changed.");
   // Key by target slot and compiler identity; verify exact recorded reads on load
   // and restore per-memo input edges so post-restore edits verify incrementally.
-  const address: string = digest(["automovie-query-archive/3", entry, selection, initial]);
+  const address: string = digest(["automovie-query-archive/4", entry, selection, initial]);
   let stored: IAutoMovieCompilerStorage.IStored | null;
   try {
     stored = await storage.read(address);

@@ -232,7 +232,7 @@ export function snapshotRoot(
             const encoded: IEncoding = encode(data[name]);
             keys.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
             if (path.length === 0) {
-              bytes += encoded.overhead + encode(name).bytes.length;
+              bytes += encoded.overhead + 9 + name.length * 2;
               for (const size of encoded.owners.values()) bytes += size;
             }
           }

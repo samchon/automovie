@@ -663,3 +663,43 @@ test("opt-in cycle queries converge to a fixpoint, track flattened dependencies 
     db.close();
   }
 });
+
+test("primitive, long-string and interned query inputs stay collision-free and reject non-data keys", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    let calls = 0;
+    const probe = db.register<unknown, number, never, "content">({
+      name: "key.probe",
+      keying: "content",
+      execute: () => ({ success: true, value: ++calls }),
+    });
+    const longText = "x".repeat(200);
+    const inputs: unknown[] = [
+      undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
+      "", "0", "u", "b:1", "n:0", "s:abc", "o:sha256:00", 0n, 42n,
+      longText, { id: 1 }, ["a"],
+    ];
+    const seen = new Set<number>();
+    for (const input of inputs) {
+      const first = read(db, (ctx) => probe(ctx, { type: "content", input }));
+      const second = read(db, (ctx) => probe(ctx, { type: "content", input }));
+      assert.ok(first.success && second.success);
+      assert.equal(second.value, first.value);
+      seen.add(first.value);
+    }
+    assert.equal(seen.size, inputs.length);
+    assert.equal(calls, inputs.length);
+    // Explicit intern key colliding with a primitive tag string must not collide with that string.
+    const interned = read(db, (ctx) => {
+      assert.ok(ctx.intern);
+      const token = ctx.intern("s:abc", { label: "interned" });
+      return probe(ctx, { type: "content", input: token });
+    });
+    assert.ok(interned.success);
+    assert.equal(seen.has(interned.value), false);
+    assert.throws(() => read(db, (ctx) => probe(ctx, { type: "content", input: () => 1 })), /function or symbol/);
+    assert.throws(() => read(db, (ctx) => probe(ctx, { type: "content", input: Symbol("k") })), /function or symbol/);
+  } finally {
+    db.close();
+  }
+});

@@ -2,6 +2,7 @@ import type { IEncoding } from "./IEncoding";
 import { compareKeys } from "./compareKeys";
 
 const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+const EMPTY_OWNERS: ReadonlyMap<object, number> = new Map();
 
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -33,14 +34,15 @@ export function encode(
   interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true }>,
   explicitOnly?: boolean,
 ): IEncoding {
-  let bytes: Uint8Array = new Uint8Array(1024);
+  let bytes: Uint8Array = new Uint8Array(256);
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
   let payload: number = 0;
   let unordered: boolean = false;
   let shared: boolean = false;
-  const owners: Map<object, number> = new Map();
-  const active: Set<object> = new Set();
+  let owners: Map<object, number> | undefined;
+  let rootObject: object | undefined;
+  let active: Set<object> | undefined;
   let referenced: Set<object> | undefined;
 
   function grow(needed: number): void {
@@ -96,7 +98,7 @@ export function encode(
     }
     const size: number = data.byteLength;
     shared ||= !(buffer instanceof ArrayBuffer);
-    owners.set(buffer, buffer.byteLength);
+    (owners ??= new Map()).set(buffer, buffer.byteLength);
     payload += size;
     const kind: string = typedArrayKind(data);
     string(kind);
@@ -161,8 +163,12 @@ export function encode(
       (referenced ??= new Set()).add(item);
       return;
     }
-    if (active.has(item)) throw new TypeError("Recursive compiler data");
-    active.add(item);
+    if (rootObject === undefined) {
+      rootObject = item;
+    } else {
+      if (item === rootObject || active?.has(item)) throw new TypeError("Recursive compiler data");
+      (active ??= new Set()).add(item);
+    }
     if (Array.isArray(item)) {
       tag(7);
       length(item.length);
@@ -219,11 +225,12 @@ export function encode(
         write(record[key]);
       }
     }
-    active.delete(item);
+    if (rootObject === item) rootObject = undefined;
+    else active!.delete(item);
   }
   write(value);
   return {
-    bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered, shared,
+    bytes: bytes.subarray(0, offset), owners: owners ?? EMPTY_OWNERS, overhead: offset - payload, unordered, shared,
     ...(referenced ? { interns: [...referenced] } : {}),
   };
 }

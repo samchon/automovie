@@ -17,8 +17,8 @@ function validInput(entry: unknown): entry is pack.IInput {
 
 function validMemoId(key: unknown): key is string {
   return typeof key === "string"
-    && key.startsWith("sha256:")
-    && AutoMovieGeometryPicture.isRawSha256(key.slice("sha256:".length));
+    && key.length > 2
+    && (key.startsWith("c:") || key.startsWith("l:"));
 }
 
 export function unpack(

@@ -46,3 +46,22 @@ test("decode preserves lone surrogates, long strings, __proto__ own keys and typ
   assert.equal(Object.getOwnPropertyDescriptor(decoded.protoRecord, "__proto__")?.value, "own-value");
   assert.equal(digest(decoded), digest(payload));
 });
+
+test("encode detects depth-1 and depth-2 cycles while admitting shared diamond subgraphs", (): void => {
+  const selfRef: Record<string, unknown> = { a: 1 };
+  selfRef.self = selfRef;
+  assert.throws(() => encode(selfRef), /Recursive compiler data/);
+
+  const leaf: Record<string, unknown> = { x: 2 };
+  const nestedCycle: Record<string, unknown> = { child: leaf };
+  leaf.back = nestedCycle;
+  assert.throws(() => encode(nestedCycle), /Recursive compiler data/);
+
+  const shared = { tag: "diamond", values: [1, 2, 3] };
+  const dag = { left: shared, right: shared, nested: [{ ref: shared }] };
+  assert.equal(digest(dag), digest({
+    left: { tag: "diamond", values: [1, 2, 3] },
+    right: { tag: "diamond", values: [1, 2, 3] },
+    nested: [{ ref: { tag: "diamond", values: [1, 2, 3] } }],
+  }));
+});

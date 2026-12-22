@@ -13,9 +13,12 @@ import type { IFrame } from "./IFrame";
 import type { IIntern } from "./IIntern";
 import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
+import { memoKey } from "./memoKey";
 import { projectMember } from "./projectMember";
 import { record } from "./record";
 import { saveMemo } from "./saveMemo";
+
+const EMPTY_INDEX_DIGEST: string = digest([]);
 
 export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompilerQueryContext {
   // The outer operation runs afresh on every request. Only registered
@@ -47,7 +50,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     if (!group) {
       if (tracking) record(frame, {
         type: "input", collection, id: undefined, path: [], mode: "index",
-        digest: digest([]),
+        digest: EMPTY_INDEX_DIGEST,
         revision: request.forest.revision, durability: durability(type),
       });
       return [];
@@ -130,22 +133,27 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
         throw new Error("Only content-keyed queries can be specified: " + name);
       const { store } = request;
       if (!store.enabled) return;
-      const argument: IIntern | undefined = input !== null && typeof input === "object"
-        ? store.values.get(input) : undefined;
-      let inputDigest: string;
+      const primitive: string | undefined = memoKey.primitiveInput(input);
+      let inputKey: string;
       let keyInput: unknown = input;
-      if (argument) {
-        inputDigest = argument.inputDigest ??= digest(input);
+      if (primitive !== undefined) {
+        inputKey = primitive;
       } else {
-        const encoded: IEncoding = encode(input, store.handles, store.values, true);
-        inputDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-        if (encoded.shared && !encoded.interns) keyInput = decode(encoded.bytes);
-        else if (encoded.unordered) keyInput = orderMaps(input);
+        const argument: IIntern | undefined = input !== null && typeof input === "object"
+          ? store.values.get(input) : undefined;
+        if (argument) {
+          inputKey = memoKey.objectInput(argument.inputDigest ??= digest(input));
+        } else {
+          const encoded: IEncoding = encode(input, store.handles, store.values, true);
+          inputKey = memoKey.objectInput(AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
+          if (encoded.shared && !encoded.interns) keyInput = decode(encoded.bytes);
+          else if (encoded.unordered) keyInput = orderMaps(input);
+        }
       }
       const key: IAutoMovieCompilerRegistry.IKey<unknown> = { type: "content", input: keyInput };
-      const content: string = digest([query.name, "content", inputDigest, undefined]);
+      const content: string = memoKey.content(query.name, "content", inputKey, undefined);
       const id: string = frame.durability === 2 && !frame.untracked
-        ? content : digest([request.namespace, content]);
+        ? content : memoKey.local(request.namespace, content);
       const childFrame: IFrame = {
         reads: frame.reads.slice(),
         changed: frame.changed,
