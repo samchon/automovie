@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
@@ -10,7 +11,7 @@ import { contactPlay } from "../play/contactPlay";
 /** The leader walks the route and the follower keeps its steps, both bound to the other. */
 export function linkedWalk(
   { name, props, lead, follow, held, holds, leading, following }: linkedWalk.IProps,
-): readonly [contactPlay.Play, contactPlay.Play] {
+): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
   const participants = [lead, follow];
   const window = { start: "walk", end: "release" };
   return [

@@ -1,19 +1,17 @@
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
-
-type Play = contactPlay.Play;
 
 const timing = { approach: 0.5, hold: 1, withdraw: 0.3 };
 const first = { performer: "ada", action: "offer" };
 const second = { performer: "ben", action: "answer" };
 const duet = { ...timing, first, second };
 
-function admit(plays: readonly Play[]): void {
+function admit(plays: readonly IAutoMovieMotionHumanPlay[]): void {
   const compiler = motionSession();
   for (const play of plays) {
     const [action] = AutoMovieMotionHumanChain.subject("actor").play({
@@ -94,7 +92,7 @@ test("fistBump, lowFive, pinkyPromise and toast keep exact agreed action ids", (
     { performer: "ben", action: "greet", role: "responder", side: "right" },
   ] as const;
   const spec = { ...timing, participants, width: 0.08 };
-  const cases: readonly [string, Play][] = [
+  const cases: readonly [string, IAutoMovieMotionHumanPlay][] = [
     ["fistBump", Social.fistBump({ ...spec, role: "initiator" })],
     ["lowFive", Social.lowFive({ ...spec, role: "initiator" })],
     ["pinkyPromise", Social.pinkyPromise({

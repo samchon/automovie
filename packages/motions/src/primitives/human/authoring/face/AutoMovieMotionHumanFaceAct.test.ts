@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
@@ -9,7 +10,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
-import type { IHumanPlay } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanFaceAct } from "./AutoMovieMotionHumanFaceAct";
 
@@ -31,7 +31,7 @@ const ENVELOPE = { onset: "rise", hold: "show", offset: "leave", end: "end" } as
 function visit(
   operations: readonly IAutoMovieMotionHumanOperand<string>[],
   phases: readonly string[] = ["ease", "rise", "show", "leave"],
-): IHumanPlay {
+): IAutoMovieMotionHumanPlay {
   return {
     name: "visit",
     law: {
