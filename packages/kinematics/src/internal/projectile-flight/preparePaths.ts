@@ -43,11 +43,12 @@ export function preparePaths(
   }
   const { timing } = snapshot;
   const bodies = retainedPropsOf(reader)?.bodies;
-  if (releases.size && snapshot.environment && !request)
+  const flies: boolean = releases.size > 0 || relays.length > 0;
+  if (flies && snapshot.environment && !request)
     return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
       "A placed release requires its environment's measured geometry.");
-  const floor: IFloor | undefined = !snapshot.releaseOnly && releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
-  const fixedObstacles = !snapshot.releaseOnly && releases.size && request
+  const floor: IFloor | undefined = !snapshot.releaseOnly && flies && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const fixedObstacles = !snapshot.releaseOnly && flies && request
     ? collectFixedPropObstacles(snapshot, request.model) : [];
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
@@ -105,7 +106,7 @@ export function preparePaths(
       receipts.set(event.id, { launch: launch.value, end: time });
       continue;
     }
-    let caught: number | undefined = landing?.caught;
+    let caught: number | undefined = landing?.caught ?? release.caught;
     for (const { intercept } of timing.humans ?? []) {
       if (!intercept) continue;
       const { against, prop: object } = intercept.part.props;

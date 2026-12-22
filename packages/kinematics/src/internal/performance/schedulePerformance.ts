@@ -177,13 +177,18 @@ export function schedulePerformance(
    * not place the action. A departure that pins align can still move and stays
    * a dependency on the placed action. */
   function openedAt(at: Extract<Performance.ICue, { type: "instant" }>): number | undefined {
+    const target = departs(at);
+    const entry = target ? startOf(target) : null;
+    return entry === null ? undefined : entry + (at.offset ?? 0);
+  }
+  /** The action not yet placed whose departure alone gives an instant. */
+  function departs(at: Extract<Performance.ICue, { type: "instant" }>): IPerformanceCall | undefined {
     if (at.name !== "start" || at.calls?.length || at.iterations?.length) return undefined;
     const target = index.get(at.performer)?.get(at.anchor);
     if (!target || done.has(target) || (target.action.at === undefined && target.action.pins?.length))
       return undefined;
     const { commands } = target.program;
-    const entry = commands.length === 1 && commands[0]!.type === "compose" ? startOf(target) : null;
-    return entry === null ? undefined : entry + (at.offset ?? 0);
+    return commands.length === 1 && commands[0]!.type === "compose" ? target : undefined;
   }
   // A diagnostic may remove an ordering edge. An overlay, interruption or
   // read of entered state still requires the actual predecessor.
@@ -203,10 +208,40 @@ export function schedulePerformance(
     const skipped = diagnose && !action.overlay && previous.get(call) !== parent ? previous.get(call) : undefined;
     return { parent, chain, skipped };
   }
+  /**
+   * Whether the departure of an action waits for one that is being placed.
+   *
+   * It then has no start yet. Reading it anyway would place the waiting action
+   * back into the one it waits for, and refuse a schedule without a cycle.
+   */
+  function awaits(call: IPerformanceCall, seen: Set<IPerformanceCall> = new Set()): boolean {
+    if (active.has(call)) return true;
+    if (done.has(call) || seen.has(call)) return false;
+    seen.add(call);
+    const { action: { at, overlay, pins }, performer } = call;
+    const parent = overlay === undefined ? previous.get(call) : index.get(performer)?.get(overlay);
+    return (!!parent && awaits(parent, seen)) || (at !== undefined && follows(at, seen)) ||
+      !!pins?.some((pin) => follows(pin.at, seen));
+  }
+  function follows(at: Performance.IStart, seen: Set<IPerformanceCall>): boolean {
+    if (typeof at === "number") return false;
+    const sources: (IPerformanceCall | undefined)[] = [];
+    if (at.type === "join") for (const key of at.after) sources.push(index.get(key.performer)?.get(key.action));
+    else if (at.type === "instant") {
+      // The start of an action that is being placed is known before its other instants.
+      const target = departs(at);
+      if (!target || !starts.has(target)) sources.push(index.get(at.performer)?.get(at.anchor));
+    } else if (at.type === "speech") {
+      const own = speech.find(({ track }) => track.performer === at.performer && track.line === at.line);
+      if (own) return !voices.has(own) && !voicing.has(own) && follows(own.track.start, seen);
+      sources.push(...speakers(at.performer, at.line));
+    }
+    return sources.some((source) => !!source && awaits(source, seen));
+  }
   function startOf(call: IPerformanceCall): number | null {
     const known = starts.get(call);
     if (known !== undefined) return known;
-    if (active.has(call) || done.has(call) || departing.has(call)) return null;
+    if (active.has(call) || done.has(call) || departing.has(call) || awaits(call)) return null;
     departing.add(call);
     const time = departure(call);
     departing.delete(call);
