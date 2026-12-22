@@ -187,6 +187,7 @@ export function declareStethoscope(
         // Fingers close round the neck between the bell and the diaphragm.
         id: "chestGrip",
         kind: "handle",
+        symmetry: "round",
         at: {
           part: "chest",
           align: { y: "min" },
