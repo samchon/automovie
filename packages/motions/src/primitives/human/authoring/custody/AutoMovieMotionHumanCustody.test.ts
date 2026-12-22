@@ -119,6 +119,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       prop: "tool",
       side: "right",
       target: { type: "mount", entity: "rack", site: "hook" },
+      setback: 0.05,
       start: "hold",
       time: "pass",
       end: "end",

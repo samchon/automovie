@@ -85,6 +85,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
     ...params, location,
     timing: { reach: 0.7, load: 0.4, stow: 0.5, carry: 0.8, open: 0.3, withdraw: 0.5 },
+    setback: 0.05, retreat: 0.05,
   });
   const follow = AutoMovieMotionHumanChain.subject(params.performer)
     .play({
@@ -93,7 +94,8 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     .play({
       id: "place-keeper", location,
       ...AutoMovieMotionHumanHandling.putDown({
-        type: "world", prop: retained.id, hand: "right", to: retainedMark, releaseSeconds: 0.2,
+        type: "world", prop: retained.id, hand: "right", to: retainedMark,
+        carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
       }),
     });
   const performance = film(
@@ -340,7 +342,8 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
       .play({
         id: "peel", location,
         ...AutoMovieMotionHumanHandling.putDown({
-          type: "world", prop: stackTop.id, hand: "left", to: peelMark, releaseSeconds: 0.2,
+          type: "world", prop: stackTop.id, hand: "left", to: peelMark,
+          carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
         }),
       }).actions,
     [tabletop, selected, stackTop],

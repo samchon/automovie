@@ -221,6 +221,8 @@ describe("AutoMovieMotionHumanFirearm", () => {
         prop: "gun",
         hand: "right",
         releaseSeconds: 0.16,
+        setback: 0.05,
+        retreat: 0.05,
         on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
       }), [pistolProp(true)]],
     ] as const) {

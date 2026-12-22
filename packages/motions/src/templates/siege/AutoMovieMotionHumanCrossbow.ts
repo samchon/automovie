@@ -64,17 +64,17 @@ export namespace AutoMovieMotionHumanCrossbow {
      */
     release?: number;
     /**
-     * Measured approach setback distance before seating the bolt, metres.
+     * Straight last stretch of the bolt into the nock, metres.
      *
      * @minimum 0
      */
-    setback?: number;
+    setback: number;
     /**
-     * Measured withdrawal retreat distance after releasing the bolt, metres.
+     * Straight first stretch of the hand back out after releasing, metres.
      *
      * @minimum 0
      */
-    retreat?: number;
+    retreat: number;
   }
 
   export interface IAim {
@@ -163,8 +163,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         ...(p.carry === undefined ? {} : { carry: p.carry }),
         releaseSeconds: p.releaseSeconds,
         ...(p.release === undefined ? {} : { release: p.release }),
-        ...(p.setback === undefined ? {} : { setback: p.setback }),
-        ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
+        setback: p.setback, retreat: p.retreat,
       }),
       name: "loadBolt",
     };

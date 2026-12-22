@@ -11,7 +11,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   const compiler = motionSession();
   const to = { x: 0.32, y: 0.86, z: 0.37 };
   const put = AutoMovieMotionHumanHandling.putDown({
-    type: "world", prop: "carton", hand: "left", to, releaseSeconds: 0.2,
+    type: "world", prop: "carton", hand: "left", to, releaseSeconds: 0.2, setback: 0.05, retreat: 0.08,
   });
   const take = AutoMovieMotionHumanHandling.pickUp({
     prop: "carton", handle: "right", hand: "left", lift: 0.1, gripClosed: 0.15,
@@ -29,6 +29,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   assert.ok(placement?.type === "custodyPlace" && placement.props.target.type === "rest");
   assert.equal(placement.props.time, "placed");
   assert.equal(placement.props.holdEnd, undefined);
+  assert.deepEqual([placement.props.setback, placement.props.retreat], [0.05, 0.08]);
   assert.ok(placement.props.target.on.type === "world");
   assert.deepEqual(placement.props.target.on.transform.position, to);
   assert.deepEqual(put.binding?.timing?.phases[1], { name: "placed", length: 0.2, fixed: true });
@@ -48,6 +49,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   const carry = { type: "world", transform: { position: { x: 0.2, y: 1.05, z: 0.35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
   const timedPut = AutoMovieMotionHumanHandling.putDown({
     type: "world", prop: "carton", hand: "left", to, carry: 0.45, releaseSeconds: 0.18, release: 0.35,
+    setback: 0.05, retreat: 0.05,
   });
   assert.deepEqual(timedPut.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
     ["carry", 0.45], ["placed", 0.18], ["release", 0.35],

@@ -345,7 +345,9 @@ describe("AutoMovieMotionHumanCrossbow", () => {
       props: [crossbowProp(REST_FRAME, false), boltProp()],
       performers: [humanPerformer(location, "a", [
         heldPose("stand", 0.3),
-        Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right", releaseSeconds: 0.16 }),
+        Crossbow.loadBolt({
+          crossbow: "crossbow", bolt: "bolt", hand: "right", releaseSeconds: 0.16, setback: 0.04, retreat: 0.04,
+        }),
       ])],
     });
     assert.equal(result.success, false);

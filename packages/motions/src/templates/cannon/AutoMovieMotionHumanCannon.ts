@@ -72,17 +72,17 @@ export namespace AutoMovieMotionHumanCannon {
     /** Seconds or steady pace to withdraw the hand after releasing. Omit for compiler aimed timing. */
     release?: IAutoMovieMotionHumanReachTiming;
     /**
-     * Measured approach setback distance before seating, metres.
+     * Straight last stretch of the charge into the socket, metres.
      *
      * @minimum 0
      */
-    setback?: number;
+    setback: number;
     /**
-     * Measured withdrawal retreat distance after releasing, metres.
+     * Straight first stretch of the hand back out after releasing, metres.
      *
      * @minimum 0
      */
-    retreat?: number;
+    retreat: number;
     /**
      * Seconds from placement to open fingers.
      *
@@ -200,7 +200,7 @@ export namespace AutoMovieMotionHumanCannon {
   ): Play {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
-        type: "insert", prop, tip, side: p.hand, withdraw: true,
+        type: "insert", prop, tip, side: p.hand, outcome: { type: "withdraw" },
         socket: { type: "site", entity: p.gun, site: p.socket ?? socket },
         ...(p.depth === undefined ? {} : { depth: p.depth }),
         ...(p.reach === undefined ? {} : { reach: p.reach }),
@@ -222,8 +222,7 @@ export namespace AutoMovieMotionHumanCannon {
       onto: { prop: p.gun, point: p.socket ?? "muzzle", ...(p.via === undefined ? {} : { via: p.via }) },
       ...(p.carry === undefined ? {} : { carry: p.carry }),
       ...(p.release === undefined ? {} : { release: p.release }),
-      ...(p.setback === undefined ? {} : { setback: p.setback }),
-      ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
+      setback: p.setback, retreat: p.retreat,
       releaseSeconds: p.releaseSeconds,
     });
     return {

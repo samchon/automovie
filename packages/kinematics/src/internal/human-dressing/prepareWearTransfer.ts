@@ -143,7 +143,7 @@ export function prepareWearTransfer(
     entry = path ? path.at(close, owner) : Rigid.prepareCompose(hand)(previous.frame);
     local = Rigid.inverse(previous.frame);
   }
-  const distances = wearDistances(row, part);
+  const distances = wearDistances(part);
   if (!distances.success) return distances;
   const [setback, retreat] = distances.value;
   if (retreat > 0 && end === release) return motionFailure("motion.dressing", "timing", prop,

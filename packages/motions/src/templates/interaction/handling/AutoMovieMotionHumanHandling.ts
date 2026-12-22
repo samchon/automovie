@@ -182,17 +182,18 @@ export namespace AutoMovieMotionHumanHandling {
      */
     release?: IAutoMovieMotionHumanReachTiming;
     /**
-     * Measured approach setback distance before seating a worn prop, metres.
+     * Straight last stretch into the destination, metres. At 0 the prop comes
+     * straight from where it was held.
      *
      * @minimum 0
      */
-    setback?: number;
+    setback: number;
     /**
-     * Measured withdrawal retreat distance after releasing a worn prop, metres.
+     * Straight first stretch of the hand back out after releasing, metres.
      *
      * @minimum 0
      */
-    retreat?: number;
+    retreat: number;
     /**
      * Seconds from placement to fully open fingers.
      *
@@ -204,15 +205,11 @@ export namespace AutoMovieMotionHumanHandling {
   /** Rest on a world mark, wear on a bone or mount at a socket. */
   export function putDown(props: IPutDown): IPlay {
     const { prop, hand, setback, retreat } = props;
-    const distances = {
-      ...(setback === undefined ? {} : { setback }),
-      ...(retreat === undefined ? {} : { retreat }),
-    };
     if (props.on !== undefined) {
       const on: IAutoMovieMotionFrameTarget = { type: "link", link: props.on.bone };
       return place(props, { type: "offset", of: on, transform: props.on.offset }, {
         prop, side: hand, target: { type: "wear", on, offset: props.on.offset },
-        ...distances,
+        setback, retreat,
       });
     }
     if (props.onto !== undefined) {
@@ -220,7 +217,7 @@ export namespace AutoMovieMotionHumanHandling {
       return place(props, { type: "site", entity, site }, {
         prop, side: hand, target: { type: "mount", entity, site },
         ...(via === undefined ? {} : { via }),
-        ...distances,
+        setback, retreat,
       });
     }
     const mark: IAutoMovieMotionFrameTarget = {
@@ -234,7 +231,7 @@ export namespace AutoMovieMotionHumanHandling {
       ...(props.rotation !== undefined || props.yaw !== undefined ? {} : {
         freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: mark },
       }),
-      ...distances,
+      setback, retreat,
     });
   }
 

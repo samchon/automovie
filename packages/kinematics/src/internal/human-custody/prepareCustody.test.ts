@@ -526,24 +526,19 @@ test("a single entered holder drives only its measured handle", () => {
   assert.equal(prepare([move("L")], retained).success, false);
 });
 
-test("a placement distance needs one applicable source with a nonempty basis", () => {
+test("a placement approaches and retreats over stated distances of 0 or more", () => {
   const request = place.parts[0]!;
   assert.ok(request.type === "custodyPlace");
-  const direct = { ...request, props: { ...request.props, setback: undefined } };
-  const use: Reader.IAction["defaults"][number] = {
-    key: "place.setback", value: 0, unit: "m", overridden: false,
-    source: { type: "cited", citation: "Fixture with direct docking" },
-  };
-  function placeWith(defaults: Reader.IAction["defaults"]): boolean {
+  const stated = request.props;
+  function placeWith(setback: number, retreat: number): boolean {
     return prepare([pickup, secondHand, carry, {
-      row: { ...place.row, defaults },
-      parts: [direct],
+      row: place.row,
+      parts: [{ type: "custodyPlace", props: { ...stated, setback, retreat } }],
     }]).success;
   }
-  assert.equal(placeWith([use]), true);
-  assert.equal(placeWith([use, use]), false);
-  assert.equal(placeWith([{ ...use, source: { type: "cited", citation: "  " } }]), false);
-  assert.equal(placeWith([{ ...use, source: { type: "derived", formula: "", from: [] } }]), false);
+  assert.equal(placeWith(0, 0.25), true);
+  assert.equal(placeWith(-0.01, 0.25), false);
+  assert.equal(placeWith(0, -0.01), false);
 });
 
 test("an entered bearing needs the named prior surface even without a hand predicate", () => {

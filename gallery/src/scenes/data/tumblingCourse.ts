@@ -106,7 +106,7 @@ export function frontHandspring(
 // As in prepareHandstand, fold the hip and shoulder by the trunk's pitch so
 // the supporting leg and reaching arm still point down.
 function folded(foot: AutoMovieHumanSide, yaw: number): IAutoMovieMotionHumanExerciseKey.IKey {
-  const pitch: number = 120; // handstand.fold in AutoMovieMotionHumanDefaults
+  const pitch: number = 120;
   const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(pitch, 0, yaw, pitch);
   return {
     ...key,

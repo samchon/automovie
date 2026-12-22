@@ -84,6 +84,7 @@ export function selectiveSetDownFeatures(
           retained: { prop: "retained", grip: "grip" },
           table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
           timing: stage.timing ?? DEFAULT_TIMING,
+          setback: 0.05, retreat: 0.05,
         });
       },
       promises: [

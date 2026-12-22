@@ -756,7 +756,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     site: IAutoMovieMotionFrameTargetSite & { entity: string };
     grip: string;
     rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">
-      & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds">;
+      & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds" | "setback" | "retreat">;
   }
 
   /** The authored approach stations for the jack and wheel. */

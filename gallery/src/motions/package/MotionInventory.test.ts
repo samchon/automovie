@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieMotionHumanPutDown, IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type { AutoMovieMotionHumanHandling } from "@automovie/motions";
 
 import { MotionInventory } from "./MotionInventory";
 
@@ -95,11 +96,13 @@ describe("MotionInventory.templates", () => {
   });
 
   test("putDown binds the playing that carries the grasp demand", () => {
-    const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right"; releaseSeconds: number } = {
+    const placement: AutoMovieMotionHumanHandling.IPutDown = {
       type: "world",
       prop: "cup",
       hand: "left",
       releaseSeconds: 0.2,
+      setback: 0.05,
+      retreat: 0.05,
       to: { x: 0, y: 0.8, z: 0.3 },
     };
     const bound = MotionInventory.templates.get("putDown")?.bind(placement);

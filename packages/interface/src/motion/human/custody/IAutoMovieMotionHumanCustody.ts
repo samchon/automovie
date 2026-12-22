@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
-import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanThrowObjectLever } from "../templates/activity/IAutoMovieMotionHumanThrowObjectLever";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
@@ -97,15 +96,11 @@ export namespace IAutoMovieMotionHumanCustody {
   export type IDestination = IAutoMovieMotionHumanCustodyRest | IAutoMovieMotionHumanCustodyWear | IAutoMovieMotionHumanCustodyMount;
 
   /**
-   * The length of a straight stretch into or out of a destination: metres, a
-   * number the compiler settles, or the distance along the approach from the
-   * destination to `from` with `metres` beyond it, such as a ring lined up just
-   * past a fingertip.
+   * The length of a straight stretch into or out of a destination: metres, or
+   * the distance along the approach from the destination to `from` with `metres`
+   * beyond it, such as a ring lined up just past a fingertip.
    */
-  export type Stretch =
-    | number
-    | IAutoMovieMotionHumanQuantity
-    | IAutoMovieMotionFrameTargetProportional.IDistance;
+  export type Stretch = number | IAutoMovieMotionFrameTargetProportional.IDistance;
 
   /**
    * Limit the distance from the placed socket (`via`, or the prop origin
@@ -193,11 +188,10 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     approach?: IAutoMovieVector3;
     /**
-     * The straight last stretch along `approach`, metres; the defaults'
-     * `place.setback` when absent, extended to clear a laid `wear` socket
-     * along its inward `+Y` when it uses the default approach.
+     * The straight last stretch along `approach`, metres, 0 or more. At 0 the
+     * prop comes straight from its last stage to the destination.
      */
-    setback?: Stretch;
+    setback: Stretch;
     /**
      * The straight first stretch back along `approach` after release, metres;
      * `setback` when absent.
@@ -310,7 +304,7 @@ export namespace IAutoMovieMotionHumanCustody {
     outcome?: IAutoMovieMotionHumanHandover.Outcome;
     /**
      * The instant the hand has closed on the prop in a transfer, or stopped short
-     * of it by `place.setback` in a withdrawal; `contact` when absent.
+     * of it, toward its own shoulder, in a withdrawal; `contact` when absent.
      */
     time?: Instant;
     /** The instant the hand leaves the meeting; `release` when absent. */

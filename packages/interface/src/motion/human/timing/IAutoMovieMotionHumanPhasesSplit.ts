@@ -9,8 +9,7 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  *
  * @example
  *   // Fingers close within the hold, in at most half of it.
- *   const hold = { type: "split", of: 2, most: 0.5,
- *     lead: { type: "default", key: "grip.closure" } } as const;
+ *   const hold = { type: "split", of: 2, most: 0.5, lead: 0.14 } as const;
  *   const phases = [
  *     { name: "placed", length: { ...hold, take: "lead" } },
  *     { name: "wrapped", length: { ...hold, take: "rest" } },

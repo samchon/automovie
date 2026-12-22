@@ -62,7 +62,7 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     wrench: {
       site: { type: "site", entity: "wrench", site: "mating" },
       grip: "grip", lift: 0.1, gripClosed: 0.15,
-      rest: { to: { x: -0.2, y: 0.9, z: 0.4 }, releaseSeconds: 0.2 },
+      rest: { to: { x: -0.2, y: 0.9, z: 0.4 }, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05 },
     },
     fastener: turn.fastener, jack: crank.handle, hand: "right",
     kneel: {

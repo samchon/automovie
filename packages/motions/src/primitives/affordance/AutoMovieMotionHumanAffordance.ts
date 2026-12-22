@@ -74,7 +74,11 @@ export namespace AutoMovieMotionHumanAffordance {
     socket: IAutoMovieMotionFrameTarget;
     side: AutoMovieHumanSide;
     depth?: number;
-    withdraw: boolean;
+    /**
+     * Whether the held prop comes back out of the socket, or stays seated while
+     * the hand lets go and backs away `retreat` metres along the socket axis.
+     */
+    outcome: { type: "withdraw" } | { type: "seat"; retreat: number };
     /** Seconds or steady pace from entry to the socket mouth. Omit for compiler aimed timing. */
     reach?: IAutoMovieMotionHumanReachTiming;
     /**
@@ -194,7 +198,7 @@ export namespace AutoMovieMotionHumanAffordance {
     };
   }
 
-  function insert({ prop, tip, side, depth, socket, withdraw, speed, cycleSeconds }: IInsertion): IOperation {
+  function insert({ prop, tip, side, depth, socket, outcome, speed, cycleSeconds }: IInsertion): IOperation {
     const home: IAutoMovieMotionFrameTarget = {
       type: "within", of: socket, ...(depth === undefined ? {} : { depth }),
     };
@@ -219,9 +223,9 @@ export namespace AutoMovieMotionHumanAffordance {
             ...(cycleSeconds === undefined ? {} : { cycleSeconds }),
           },
         },
-        ...(withdraw ? {} : { end: "home1" }),
+        ...(outcome.type === "withdraw" ? {} : { end: "home1" }),
       },
-      parts: withdraw ? [
+      parts: outcome.type === "withdraw" ? [
         {
           type: "reachArm",
           props: {
@@ -240,6 +244,8 @@ export namespace AutoMovieMotionHumanAffordance {
         props: {
           prop, side, target: { type: "rest", on: home }, via: tip,
           stages: [{ type: "goal", goal: mouth, start: "ready", end: "strokeStart" }],
+          // The stage at the mouth is where the stroke into the socket starts.
+          setback: 0, retreat: outcome.retreat,
           start: "start", time: "strokeEnd", holdEnd: "relax", end: "end",
         },
       }],

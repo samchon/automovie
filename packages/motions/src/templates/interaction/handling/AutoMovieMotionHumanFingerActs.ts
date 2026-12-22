@@ -111,8 +111,7 @@ export namespace AutoMovieMotionHumanFingerActs {
     }, [Custody.place({
       prop: p.piece, side: p.side, target: { type: "rest", on: p.target },
       ...(p.bearing === undefined ? {} : { via: p.bearing }),
-      ...(p.setback === undefined ? {} : { setback: p.setback }),
-      ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
+      setback: p.setback, retreat: p.retreat,
       start: "start", time: landed, holdEnd: released, end: "end",
     })]);
   }
@@ -262,11 +261,11 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** Seconds from release to the placing hand's return. */
     recover: number;
 
-    /** Authored pre-landing clearance along the support normal, metres. */
-    setback?: number;
+    /** Straight last stretch down onto the support along its normal, metres. */
+    setback: number;
 
-    /** Authored post-release withdrawal along the support normal, metres. */
-    retreat?: number;
+    /** Straight first stretch of the hand back off the support, metres. */
+    retreat: number;
   }
 
   /** A held object moved within or with the hand that holds it. */
