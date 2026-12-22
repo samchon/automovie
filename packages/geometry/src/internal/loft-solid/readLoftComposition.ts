@@ -53,11 +53,16 @@ export function readLoftComposition(
 function readInlay(
   { radius, children: [body, region, inlay] }: ILoftComposition.IInlay, x: number, y: number, z: number, limit: number,
 ): ILoftComposition.IReading | null {
-  const border: number | undefined = readLoftComposition(region, x, y, z, radius + Math.max(limit, 0))?.distance;
-  if (border === undefined) return readLoftComposition(body, x, y, z, limit);
+  const edge: ILoftComposition.IReading | null = readLoftComposition(region, x, y, z, radius + Math.max(limit, 0));
+  if (!edge) return readLoftComposition(body, x, y, z, limit);
+  const border: number = edge.distance;
   const away: number = Math.abs(border) - radius;
   if (away >= 0) {
-    const reading: ILoftComposition.IReading = readLoftComposition(border > 0 ? body : inlay, x, y, z)!;
+    // Beyond the limit the held distance is no smaller than the limit either,
+    // as long as the border itself is that far away.
+    const reach: number = away + radius / 2 >= limit ? limit : Infinity;
+    const reading: ILoftComposition.IReading | null = readLoftComposition(border > 0 ? body : inlay, x, y, z, reach);
+    if (!reading) return null;
     const size: number = Math.abs(reading.distance);
     reading.distance = Math.sign(reading.distance) * Math.min(size, away + Math.min(size, radius / 2));
     return reading;
@@ -67,11 +72,14 @@ function readInlay(
   const t: number = (1 - border / radius) / 2;
   const share: number = t * t * (3 - 2 * t);
   const steep: number = 1 + 0.75 * Math.abs(a.distance - b.distance) / radius;
+  // The mean also turns with the way across the border, where the two differ.
+  const across: number = 3 * t * (1 - t) * (a.distance - b.distance) / radius;
   return {
     distance: ((1 - share) * a.distance + share * b.distance) / steep,
     parts: [
       ...a.parts.map((entry) => ({ ...entry, weight: entry.weight * (1 - share) })),
       ...b.parts.map((entry) => ({ ...entry, weight: entry.weight * share })),
+      ...edge.parts.map((entry) => ({ ...entry, weight: entry.weight * across })),
     ],
   };
 }

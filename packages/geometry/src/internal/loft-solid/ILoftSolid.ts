@@ -19,6 +19,11 @@ export interface ILoftSolid {
   readonly dipoles: Float64Array;
   /** Triangle that answered the last query. The next one starts from it. */
   readonly recent: Int32Array;
+  /**
+   * Ball free of surface: centre, square radius, and -1 inside or 1 outside.
+   * Queries in it need no new test of their side.
+   */
+  readonly ball: Float64Array;
   /** How rings read the sketches, for fitting. */
   readonly rings: ILoftSolid.IRings;
 }

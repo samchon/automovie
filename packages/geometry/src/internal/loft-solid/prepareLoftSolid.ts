@@ -164,7 +164,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   return {
     detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
-    recent: new Int32Array(1),
+    recent: new Int32Array(1), ball: new Float64Array(5),
     rings: { sequence, along, around },
   };
 }

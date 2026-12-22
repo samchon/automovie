@@ -60,8 +60,21 @@ export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - normal[0] * foot[0] - normal[1] * foot[1] - normal[2] * foot[2]) / 2;
-  const plain: number = isInsideLoftSolid(solid, x, y, z) ? -Math.sqrt(best) : Math.sqrt(best);
-  return { distance: plain - rise, normal, vertices, shares };
+  const away: number = Math.sqrt(best);
+  // No surface lies within its distance of a point, so both sides of the loft
+  // stay the same all through that ball.
+  const { ball } = solid;
+  const dx: number = x - ball[0]!;
+  const dy: number = y - ball[1]!;
+  const dz: number = z - ball[2]!;
+  if (dx * dx + dy * dy + dz * dz >= ball[3]!) {
+    ball[0] = x;
+    ball[1] = y;
+    ball[2] = z;
+    ball[3] = best;
+    ball[4] = isInsideLoftSolid(solid, x, y, z) ? -1 : 1;
+  }
+  return { distance: ball[4]! * away - rise, normal, vertices, shares };
 }
 
 function measure(

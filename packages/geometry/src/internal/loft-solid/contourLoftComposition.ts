@@ -81,8 +81,8 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     leaves.set(size, new Map());
   }
   (function divide(x: number, y: number, z: number, size: number): void {
-    // Half the diagonal and a little for the rise of curved triangles.
-    const reach: number = size * unit;
+    // Half the diagonal and as much again: a blend is steeper than a distance.
+    const reach: number = 1.5 * size * unit;
     const centre: ILoftComposition.IReading | null = read(x + size / 2, y + size / 2, z + size / 2, reach);
     if (!centre || Math.abs(centre.distance) > reach) return;
     // Cells shrink to the finest detail where the surface turns inside them.
@@ -92,6 +92,16 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     let split: boolean = size * unit > 4.01 * finest;
     if (!split && size > 1) {
       const facing: number[] = slope(centre);
+      // A gap or a wall thinner than the cell may lie between its edges. The
+      // distances at the corners then leave the plane through the centre.
+      for (let k = 0; k < 8 && !split && size * unit > 0.26 * finest; ++k) {
+        const [dx, dy, dz]: number[] = [k & 1 ? size : 0, k & 2 ? size : 0, k & 4 ? size : 0];
+        const level: number = centre.distance
+          + unit * (facing[0]! * (dx! - size / 2) + facing[1]! * (dy! - size / 2) + facing[2]! * (dz! - size / 2));
+        const actual: number = height(x + dx!, y + dy!, z + dz!, size);
+        split = Math.abs(actual - level) > 0.6 * size * unit
+          && Math.min(Math.abs(actual), Math.abs(centre.distance)) < 0.6 * size * unit;
+      }
       for (let axis = 0; axis < 3 && !split; ++axis)
         for (let k = 0; k < 4 && !split; ++k) {
           const from: number[] = [x, y, z];
@@ -121,16 +131,21 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   const reaches: number[] = [];
   const faces: number[][] = [];
   const made: Map<string, number> = new Map();
+  // Whether the surface turns by more than about forty degrees within a vertex's cell.
+  const creased: boolean[] = [];
   /** Bring a vertex onto the surface along its gradient. */
   const land = (id: number): ILoftComposition.IReading => {
-    const reading: ILoftComposition.IReading =
-      readLoftComposition(tree, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!, reaches[id]!)!;
-    const n: number[] = slope(reading);
-    for (let a = 0; a < 3; ++a) {
-      positions[3 * id + a]! -= reading.distance * n[a]!;
-      normals[3 * id + a] = n[a]!;
+    for (let step = 0; ; ++step) {
+      const reading: ILoftComposition.IReading =
+        readLoftComposition(tree, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!, reaches[id]!)!;
+      const n: number[] = slope(reading);
+      for (let a = 0; a < 3; ++a) {
+        positions[3 * id + a]! -= reading.distance * n[a]!;
+        normals[3 * id + a] = n[a]!;
+      }
+      // Readings across an inlay's border stay below the distance, so one step falls short there.
+      if (step === 3 || Math.abs(reading.distance) < 0.01 * unit) return reading;
     }
-    return reading;
   };
   const vertex = (x: number, y: number, z: number, size: number): number => {
     const key: string = `${size}:${code(x, y, z)}`;
@@ -151,6 +166,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     normals.push(0, 0, 0);
     // The surface crosses the cell, so it is never farther than two sizes.
     reaches.push(2 * size * unit);
+    creased.push(marks.some((p, i) => marks.some((q, j) => j < i && p[3]! * q[3]! + p[4]! * q[4]! + p[5]! * q[5]! < 0.77)));
     land(id);
     made.set(key, id);
     return id;
@@ -218,8 +234,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         if (facing < least) [least, bend] = [facing, m];
         for (let a = 0; a < 3; ++a) d[a]! += (positions[3 * other + a]! - positions[3 * id + a]!) / ring.size;
       }
-      // Beyond about forty degrees two sheets meet in a crease.
-      if (least < 0.77) {
+      if (creased[id]) {
         const t: number[] = [
           n[1]! * bend[2]! - n[2]! * bend[1]!, n[2]! * bend[0]! - n[0]! * bend[2]!, n[0]! * bend[1]! - n[1]! * bend[0]!,
         ];
@@ -232,12 +247,27 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     });
     for (let i = 0; i < positions.length; ++i) positions[i]! += moves[i]!;
     for (let id = 0; id < reaches.length; ++id) land(id);
+    // One reading knows one side of a crease only. The tangent planes around a
+    // vertex on it meet where both sides do.
+    const met: Map<number, number[]> = new Map();
+    for (let id = 0; id < reaches.length; ++id) {
+      if (!creased[id]) continue;
+      const here: number[] = [0, 1, 2].map((a) => positions[3 * id + a]!);
+      const planes: number[][] = [id, ...neighbors[id]!].map((other) =>
+        [0, 1, 2].map((a) => positions[3 * other + a]!).concat([0, 1, 2].map((a) => normals[3 * other + a]!)));
+      const step: number[] = meet(planes, here, 0.05 * planes.length);
+      // Sheets that run almost along each other meet nowhere near.
+      const far: number = Math.hypot(...step) / (reaches[id]! / 4);
+      met.set(id, here.map((v, a) => v + step[a]! / Math.max(1, far)));
+    }
+    for (const [id, place] of met) for (let a = 0; a < 3; ++a) positions[3 * id + a] = place[a]!;
   }
 
   const owners: number[] = [];
   const charts: number[] = [];
   for (let id = 0; id < reaches.length; ++id) {
-    const { parts } = land(id);
+    const { parts } = creased[id]
+      ? readLoftComposition(tree, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!)! : land(id);
     const main = parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
     const chart: number[] = [0, 0];
     const { vertices, shares } = main.reading;
@@ -253,6 +283,35 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     }
     owners.push(names.indexOf(main.part.name));
     charts.push(...chart);
+  }
+
+  // On a crease the surface has two normals. Its vertices take the mean of the
+  // faces around them, so shading does not jump from one side to the other.
+  const sums: Map<number, number[]> = new Map();
+  creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
+  if (sums.size) {
+    for (const face of faces) {
+      if (!face.some((id) => creased[id])) continue;
+      const area: number[] = [0, 0, 0];
+      face.forEach((id, i) => {
+        const next: number = face[(i + 1) % face.length]!;
+        for (let a = 0; a < 3; ++a) {
+          const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
+          // Relative to one corner of the face, which keeps the digits.
+          const base: number = 3 * face[0]!;
+          area[a]! += (positions[3 * id + b]! - positions[base + b]!) * (positions[3 * next + c]! - positions[base + c]!)
+            - (positions[3 * id + c]! - positions[base + c]!) * (positions[3 * next + b]! - positions[base + b]!);
+        }
+      });
+      for (const id of face) {
+        const sum: number[] | undefined = sums.get(id);
+        if (sum) for (let a = 0; a < 3; ++a) sum[a]! += area[a]!;
+      }
+    }
+    for (const [id, sum] of sums) {
+      const size: number = Math.hypot(...sum);
+      if (size) for (let a = 0; a < 3; ++a) normals[3 * id + a] = sum[a]! / size;
+    }
   }
 
   // A quad splits where its two triangles face the surface best.
@@ -280,11 +339,18 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
 function settle(marks: number[][], corner: number[], size: number): number[] {
   if (!marks.length) return corner.map((v) => v + size / 2);
   const mean: number[] = [0, 1, 2].map((a) => marks.reduce((s, m) => s + m[a]!, 0) / marks.length);
-  // Weak springs to the mean hold directions that no plane decides.
-  const spring: number = 0.05 * marks.length;
+  const moved: number[] = meet(marks, mean, 0.05 * marks.length);
+  return moved.map((v, a) => Math.min(corner[a]! + size, Math.max(corner[a]!, mean[a]! + v)));
+}
+
+/**
+ * Step from a point to where planes, given by point and normal, meet. A weak
+ * spring holds the directions that no plane decides.
+ */
+function meet(planes: number[][], from: number[], spring: number): number[] {
   let [xx, xy, xz, yy, yz, zz, bx, by, bz] = [spring, 0, 0, spring, 0, spring, 0, 0, 0];
-  for (const [px, py, pz, nx, ny, nz] of marks as [number, number, number, number, number, number][]) {
-    const d: number = nx * (px - mean[0]!) + ny * (py - mean[1]!) + nz * (pz - mean[2]!);
+  for (const [px, py, pz, nx, ny, nz] of planes as [number, number, number, number, number, number][]) {
+    const d: number = nx * (px - from[0]!) + ny * (py - from[1]!) + nz * (pz - from[2]!);
     xx += nx * nx;
     xy += nx * ny;
     xz += nx * nz;
@@ -297,12 +363,11 @@ function settle(marks: number[][], corner: number[], size: number): number[] {
   }
   const [ca, cb, cc]: number[] = [yy * zz - yz * yz, xz * yz - xy * zz, xy * yz - xz * yy];
   const size3: number = xx * ca! + xy * cb! + xz * cc!;
-  const moved: number[] = [
+  return [
     (ca! * bx + cb! * by + cc! * bz) / size3,
     (cb! * bx + (xx * zz - xz * xz) * by + (xy * xz - xx * yz) * bz) / size3,
     (cc! * bx + (xy * xz - xx * yz) * by + (xx * yy - xy * xy) * bz) / size3,
   ];
-  return moved.map((v, a) => Math.min(corner[a]! + size, Math.max(corner[a]!, mean[a]! + v)));
 }
 
 function slope(reading: ILoftComposition.IReading): number[] {
