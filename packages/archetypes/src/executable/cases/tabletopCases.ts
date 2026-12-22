@@ -106,6 +106,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         kind: "apple",
+        model: "extraSmall",
       }),
     promises: [RESTING],
   },

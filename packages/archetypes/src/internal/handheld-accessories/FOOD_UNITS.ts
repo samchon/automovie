@@ -10,5 +10,6 @@ export const FOOD_UNITS: Readonly<
   width: "m",
   height: "m",
   diameter: "m",
+  tearTravel: "m",
   mass: "kg",
 };

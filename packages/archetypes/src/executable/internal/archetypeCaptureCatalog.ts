@@ -265,10 +265,11 @@ export function archetypeCaptureCatalog(): Readonly<
               ? AutoMovieArchetypeFood.create({
                   location: {
                     file: "src/executable/internal/archetypeCaptureCatalog.ts",
-                    line: 218,
-                    column: 15,
+                    line: 265,
+                    column: 17,
                   },
                   kind,
+                  model: "extraSmall",
                 })
               : AutoMovieArchetypeFood.create({
                   location: {

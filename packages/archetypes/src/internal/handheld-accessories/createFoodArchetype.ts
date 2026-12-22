@@ -12,7 +12,6 @@ import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
 import { FOOD_NAMES } from "./FOOD_NAMES";
 import { FOOD_STALK } from "./FOOD_STALK";
-import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
 type Site = IAutoMovieModelDeclaration.INode<
@@ -115,6 +114,14 @@ function drawFood(
                 unit: "kg",
                 source: "Measured loaf mass",
               },
+              tearTravel: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Staged distance between the torn halves",
+              },
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }
@@ -124,8 +131,7 @@ function drawFood(
             bands: FOOD_BANDS.apple,
             choices: {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "extraSmall" : undefined),
+                value: params.model,
                 options: Object.fromEntries(
                   Object.entries(FOOD_MODELS.apple!).map(([model, figures]) => [
                     model,
@@ -215,7 +221,7 @@ function declareBread(): Form {
         },
         grip: "power",
         aperture: height,
-        travel: FOOD_TEAR,
+        travel: { dimension: "tearTravel" },
         carries: ["torn"],
         rides: null,
       },

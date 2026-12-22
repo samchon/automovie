@@ -94,7 +94,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     assert.ok(Math.abs(hold.frame.translation.x + 0.075) <= 1e-12);
     assert.ok(Math.abs(tear.frame.translation.x - 0.075) <= 1e-12);
     assert.deepEqual(tear.parts, ["torn"]);
-    assert.equal(tear.travel, 0.1);
+    assert.equal(tear.travel, ACCESSORY_INPUTS.food.bread.tearTravel);
     assert.ok(Math.abs(bite.frame.translation.x + 0.15) <= 1e-12);
     assert.equal(publication.model.properties!.mass, 0.6);
   });

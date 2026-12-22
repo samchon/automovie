@@ -9,7 +9,6 @@ import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
 import { FOOD_KNUCKLE } from "../../../internal/handheld-accessories/FOOD_KNUCKLE";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
 import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
-import { FOOD_TEAR } from "../../../internal/handheld-accessories/FOOD_TEAR";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
 
@@ -53,25 +52,15 @@ export namespace AutoMovieArchetypeFood {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["bread", "apple", "drumstick"];
 
-  /**
-   * An apple's stalk, metres: a construction estimate that no act reads and no
-   * band declares.
-   */
+  /** An apple's authored stalk, metres. */
   export const STALK: Readonly<IStalk> = FOOD_STALK;
 
   /**
-   * A drumstick's bare knuckle, metres, its length along the drumstick and its
-   * diameter: an estimate no source gives, which sets the grip's length and
-   * aperture.
+   * A drumstick's authored bare knuckle, metres.
+   *
+   * It also sizes the grip.
    */
   export const KNUCKLE: Readonly<IKnuckle> = FOOD_KNUCKLE;
-
-  /**
-   * How far a loaf's torn half is drawn away, metres: a provisional estimate,
-   * since the search 'tearing bread by hand distance halves pulled apart' found
-   * recipes and customs that pull a loaf into halves, none giving how far.
-   */
-  export const TEAR: number = FOOD_TEAR;
 
   /**
    * The affordance ids:
@@ -92,9 +81,17 @@ export namespace AutoMovieArchetypeFood {
    * - `length`, `width`, `height`: a loaf's along `X`, across and up; `length`
    *   also a drumstick's along `X`.
    * - `diameter`: an apple's, or a drumstick's meat across.
+   * - `tearTravel`: how far `tear` can draw a loaf's `+X` half from the other,
+   *   which the production stages.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "width" | "height" | "diameter" | "mass";
+  export type Dimension =
+    | "length"
+    | "width"
+    | "height"
+    | "diameter"
+    | "tearTravel"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

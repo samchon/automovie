@@ -39,6 +39,7 @@ export const ACCESSORY_INPUTS = {
       length: 0.3,
       width: 0.11,
       height: 0.08,
+      tearTravel: 0.13,
       mass: 0.6,
     } satisfies Omit<
       Extract<AutoMovieArchetypeFood.IParams, { kind: "bread" }>,
