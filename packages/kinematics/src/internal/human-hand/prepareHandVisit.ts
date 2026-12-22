@@ -32,7 +32,7 @@ const { share } = Sampling.prepareMinimumJerk();
  */
 export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { context, row: { performer, action, interval }, side, start, arrival, release, back, held,
-    contact, limits, free, passage, on, bend, place } = visit;
+    contact, limits, stops = [], passage, on, bend, place } = visit;
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const path: readonly string[] = [action, side];
   if (start > arrival || arrival > release || (back !== null && back < release))
@@ -43,14 +43,17 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
     const bone = owner?.bones?.[Index[hand]];
     return owner && bone && Rigid.prepareCompose(owner.root)(Rigid.bone(bone));
   };
-  const entered = (context.traceEntry ?? context.base)(performer,
+  const entered = visit.entered ? undefined : (context.traceEntry ?? context.base)(performer,
     { filmSecond: start, side: held !== undefined && start > 0 ? "left" : "right" });
   if (entered && "success" in entered) return entered;
-  const from: Frame | undefined = wristOf(entered);
+  const from: Frame | undefined = visit.entered ?? wristOf(entered);
   if (!from) return motionFailure("motion.reach", "reference", performer, "a posed wrist at departure",
     "The hand has no place to set out from.", [...path]);
   const end: number = Math.min(back ?? interval.end, interval.end);
-  const letting: Reader.IInstant = { filmSecond: release, side: "left" };
+  /** An instant within the action, whose later instants a cut takes away. */
+  const within = (second: number, side: Reader.IInstant["side"]): Reader.IInstant =>
+    second < interval.end ? { filmSecond: second, side } : { filmSecond: interval.end, side: "left" };
+  const letting: Reader.IInstant = within(release, "left");
   const last: Reader.ISubject | undefined = context.base(performer, letting);
   const left: Frame | null = last ? place(letting, last) : null;
   if (!left) return motionFailure("motion.reach", "reference", performer, "a readable place at the release",
@@ -62,10 +65,11 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
   /** The film second at which the passage begins or ends, by its share of the whole way. */
   const edge = (there: Frame, away: Frame, at: number, beyond: number): number =>
     step > 0 ? at + (beyond - at) * step / (step + V.distance(before(there, 1).position, away.position)) : at;
-  const arriving: Reader.ISubject | undefined = context.base(performer, { filmSecond: arrival });
-  const met: Frame | null = arriving ? place({ filmSecond: arrival }, arriving) : null;
+  const reaching: Reader.IInstant = within(arrival, "right");
+  const arriving: Reader.ISubject | undefined = context.base(performer, reaching);
+  const met: Frame | null = arriving ? place(reaching, arriving) : null;
   const staged: number = met ? edge(met, from, arrival, start) : arrival;
-  const finish: Frame | undefined = back === null ? undefined : wristOf(context.base(performer, { filmSecond: back, side: "left" }));
+  const finish: Frame | undefined = back === null ? undefined : wristOf(context.base(performer, within(back, "left")));
   const cleared: number = back !== null && finish ? edge(left, finish, release, back) : release;
   const blend = (a: Frame, b: Frame, u: number): Frame => ({
     position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) });
@@ -75,14 +79,18 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
 
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end,
-    keys: [staged, arrival, release, cleared].filter((time, i, all) => start < time && time < end && all.indexOf(time) === i),
+    keys: [staged, arrival, ...stops, release, cleared]
+      .filter((time, i, all) => start < time && time < end && all.indexOf(time) === i),
     terms(instant) {
       const t: number = instant.filmSecond;
       const u: number = presence(t);
       // A hand that moves a prop keeps the choice of its hold on it throughout.
       const grip = held === undefined ? [] : context.grip?.(performer, side, held, t) ?? [];
-      return { span: null, on: arrival <= t && t <= release ? on?.(instant) ?? null : null,
-        free: [...free.length && u > 0 ? [{ id: `visit/${performer}/${side}/${action}/${arrival}`, share: u, motions: free }] : [], ...grip] };
+      const { share: loose, motions } = visit.free(instant);
+      // The passage is a way onto the place, so what carries the place carries it too.
+      return { span: null, on: staged <= t && t <= cleared ? on?.(instant) ?? null : null,
+        free: [...motions.length && u * loose > 0
+          ? [{ id: `visit/${performer}/${side}/${action}/${arrival}`, share: u * loose, motions }] : [], ...grip] };
     },
     at(instant, owner) {
       const t: number = instant.filmSecond;
@@ -103,7 +111,7 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
       return { success: true, value: {
         point: frame.position, rotation: frame.rotation, reach: kept ? "exact" : "along",
         bend: bend?.(instant, owner, frame) ?? Rigid.preparePoint(owner.root)(elbow.worldPosition),
-        ...(arrival <= t && t <= release ? { contact, limits } : {}),
+        ...(arrival <= t && t <= release ? { contact: contact(instant), limits } : {}),
       } };
     },
   } };
