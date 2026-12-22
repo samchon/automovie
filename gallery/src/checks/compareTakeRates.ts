@@ -33,36 +33,57 @@ export function compareTakeRates(dense: ITake, sparse: ITake): compareTakeRates.
     differ("duration", 0, sparse.duration);
     return comparison;
   }
-  const left: IFixed = fixed(dense);
-  const right: IFixed = fixed(sparse);
-  for (const channel of Object.keys(left) as (keyof IFixed)[])
-    if (!same(left[channel], right[channel])) {
-      differ(channel, 0, 0);
-      return comparison;
-    }
+  const fixedMismatch: string | undefined = differingFixed(dense, sparse);
+  if (fixedMismatch !== undefined) {
+    differ(fixedMismatch, 0, 0);
+    return comparison;
+  }
   const width: number = dense.track.frames === 0 ? 0 : dense.track.values.length / dense.track.frames;
   if (sparse.track.frames !== 0 && sparse.track.values.length / sparse.track.frames !== width) {
     differ("width", 0, 0);
     return comparison;
   }
-  const denser: Map<string, readonly unknown[]> = samples(dense);
-  const sparser: Map<string, readonly unknown[]> = samples(sparse);
-  if (!same([...denser.keys()], [...sparser.keys()])) {
+  const denser: Map<string, IChannel> = samples(dense);
+  const sparser: Map<string, IChannel> = samples(sparse);
+  if (!sameChannelOrder(denser, sparser)) {
     differ("surfaces", 0, 0);
     return comparison;
   }
   // The resting water under a spray is stored once for every frame.
-  const once = (channel: string): boolean =>
-    channel.startsWith("water:") && denser.get(channel)!.length === 1 && sparser.get(channel)!.length === 1;
-  for (const [lists, frames] of [[denser, dense.track.frames], [sparser, sparse.track.frames]] as const)
-    for (const [channel, list] of lists)
-      if (list.length !== frames && !once(channel)) {
-        differ(channel, list.length, 0);
-        return comparison;
-      }
+  const pairs: IPairedChannel[] = [];
+  for (const [name, denseChannel] of denser) {
+    const sparseChannel: IChannel = sparser.get(name)!;
+    const still: boolean =
+      denseChannel.water &&
+      denseChannel.list.length === 1 &&
+      sparseChannel.list.length === 1;
+    pairs.push({
+      name,
+      water: denseChannel.water,
+      still,
+      dense: denseChannel.list,
+      sparse: sparseChannel.list,
+    });
+  }
+  for (let i: number = 0; i < pairs.length; ++i) {
+    const pair: IPairedChannel = pairs[i]!;
+    if (pair.dense.length !== dense.track.frames && !pair.still) {
+      differ(pair.name, pair.dense.length, 0);
+      return comparison;
+    }
+  }
+  for (let i: number = 0; i < pairs.length; ++i) {
+    const pair: IPairedChannel = pairs[i]!;
+    if (pair.sparse.length !== sparse.track.frames && !pair.still) {
+      differ(pair.name, pair.sparse.length, 0);
+      return comparison;
+    }
+  }
   const at: Map<number, number> = new Map();
   for (let frame: number = 0; frame < dense.track.frames; ++frame)
     at.set(AutoMovieRenderFrameGrid.time(frame, dense.duration, dense.track.fps), frame);
+  const denseValues = dense.track.values;
+  const sparseValues = sparse.track.values;
   for (let frame: number = 0; frame < sparse.track.frames; ++frame) {
     const seconds: number = AutoMovieRenderFrameGrid.time(frame, sparse.duration, sparse.track.fps);
     const match: number | undefined = at.get(seconds);
@@ -77,43 +98,138 @@ export function compareTakeRates(dense: ITake, sparse: ITake): compareTakeRates.
   return comparison;
 
   function differing(frame: number, match: number): string | undefined {
+    const denseBase: number = match * width;
+    const sparseBase: number = frame * width;
     for (let k: number = 0; k < width; ++k)
-      if (dense.track.values[match * width + k] !== sparse.track.values[frame * width + k]) return "track";
-    for (const [channel, list] of denser) {
-      const still: boolean = once(channel);
-      if (!same(list[still ? 0 : match], sparser.get(channel)![still ? 0 : frame])) return channel;
+      if (denseValues[denseBase + k] !== sparseValues[sparseBase + k]) return "track";
+    for (let i: number = 0; i < pairs.length; ++i) {
+      const pair: IPairedChannel = pairs[i]!;
+      const denseIndex: number = pair.still ? 0 : match;
+      const sparseIndex: number = pair.still ? 0 : frame;
+      if (pair.water) {
+        if (
+          !sameWaterSurface(
+            pair.dense[denseIndex] as ITake.IWater["surfaces"][number],
+            denseIndex,
+            pair.sparse[sparseIndex] as ITake.IWater["surfaces"][number],
+            sparseIndex,
+          )
+        )
+          return pair.name;
+      } else if (!same(pair.dense[denseIndex], pair.sparse[sparseIndex])) {
+        return pair.name;
+      }
     }
     return undefined;
   }
 }
 
-/** The parts of a take recorded once, whatever the rate. */
-interface IFixed extends Pick<ITake, "figures" | "props" | "timeline" | "fractures"> {
-  orders: ITake["track"]["orders"];
-  attachments: ITake["track"]["attachments"];
-  topology: unknown;
+interface IChannel {
+  water: boolean;
+  list: readonly unknown[];
 }
 
-function fixed({ figures, props, timeline, fractures, track, textiles, cloth, water }: ITake): IFixed {
-  return {
-    orders: track.orders, attachments: track.attachments, figures, props, timeline, fractures,
-    topology: [textiles, cloth === undefined ? undefined : [cloth], water]
-      .map((surfaces) => surfaces?.map(({ subject, topology }) => ({ subject, topology }))),
-  };
+interface IPairedChannel {
+  name: string;
+  water: boolean;
+  still: boolean;
+  dense: readonly unknown[];
+  sparse: readonly unknown[];
+}
+
+function differingFixed(dense: ITake, sparse: ITake): string | undefined {
+  if (!same(dense.track.orders, sparse.track.orders)) return "orders";
+  if (!same(dense.track.attachments, sparse.track.attachments)) return "attachments";
+  if (!same(dense.figures, sparse.figures)) return "figures";
+  if (!same(dense.props, sparse.props)) return "props";
+  if (!same(dense.timeline, sparse.timeline)) return "timeline";
+  if (!same(dense.fractures, sparse.fractures)) return "fractures";
+  if (!sameTopology(dense, sparse)) return "topology";
+  return undefined;
+}
+
+function sameTopology(dense: ITake, sparse: ITake): boolean {
+  if (!sameSurfaceTopologies(dense.textiles, sparse.textiles)) return false;
+  if (dense.cloth === undefined || sparse.cloth === undefined) {
+    if (dense.cloth !== sparse.cloth) return false;
+  } else if (
+    !Object.is(dense.cloth.subject, sparse.cloth.subject) ||
+    !same(dense.cloth.topology, sparse.cloth.topology)
+  ) {
+    return false;
+  }
+  return sameSurfaceTopologies(dense.water, sparse.water);
+}
+
+function sameSurfaceTopologies(
+  a: readonly { subject: string; topology: unknown }[] | undefined,
+  b: readonly { subject: string; topology: unknown }[] | undefined,
+): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (!Object.is(a[i]!.subject, b[i]!.subject) || !same(a[i]!.topology, b[i]!.topology))
+      return false;
+  return true;
+}
+
+function sameChannelOrder(
+  denser: ReadonlyMap<string, IChannel>,
+  sparser: ReadonlyMap<string, IChannel>,
+): boolean {
+  if (denser.size !== sparser.size) return false;
+  const sparseKeys: IterableIterator<string> = sparser.keys();
+  for (const denseKey of denser.keys()) {
+    const next = sparseKeys.next();
+    if (next.done || denseKey !== next.value) return false;
+  }
+  return true;
+}
+
+/**
+ * A water surface's step counts the frames of its own recording, so it must
+ * equal the frame it is stored at, and every remaining property must match.
+ */
+function sameWaterSurface(
+  a: ITake.IWater["surfaces"][number],
+  aFrame: number,
+  b: ITake.IWater["surfaces"][number],
+  bFrame: number,
+): boolean {
+  if ((a.step === aFrame) !== (b.step === bFrame)) return false;
+  const aRecord = a as unknown as Record<string, unknown>;
+  const bRecord = b as unknown as Record<string, unknown>;
+  const keys: string[] = Object.keys(aRecord);
+  if (keys.length !== Object.keys(bRecord).length) return false;
+  for (let i: number = 0; i < keys.length; ++i) {
+    const key: string = keys[i]!;
+    if (key === "step") continue;
+    if (!Object.hasOwn(bRecord, key) || !same(aRecord[key], bRecord[key])) return false;
+  }
+  return Object.hasOwn(bRecord, "step");
 }
 
 /** Every list sampled on the recording's clock, by channel. */
-function samples({ textiles, cloth, water }: ITake): Map<string, readonly unknown[]> {
-  return new Map<string, readonly unknown[]>([
-    ...(textiles ?? []).map(({ subject, frames }): [string, readonly unknown[]] => ["textile:" + subject, frames]),
-    ...(cloth === undefined ? [] : [["cloth", cloth.frames] as [string, readonly unknown[]]]),
-    // A surface's step counts the frames of its own recording, so it must
-    // equal the frame it is stored at, and the rest must equal the other rate.
-    ...(water ?? []).map(({ subject, surfaces }): [string, readonly unknown[]] =>
-      ["water:" + subject, surfaces.map(({ step, ...surface }, frame) => ({ ...surface, ordered: step === frame }))]),
-    ...(water ?? []).flatMap(({ subject, spray }): [string, readonly unknown[]][] =>
-      spray === undefined ? [] : [["spray:" + subject, spray]]),
-  ]);
+function samples({ textiles, cloth, water }: ITake): Map<string, IChannel> {
+  const map: Map<string, IChannel> = new Map();
+  if (textiles !== undefined)
+    for (let i: number = 0; i < textiles.length; ++i) {
+      const textile = textiles[i]!;
+      map.set("textile:" + textile.subject, { water: false, list: textile.frames });
+    }
+  if (cloth !== undefined) map.set("cloth", { water: false, list: cloth.frames });
+  if (water !== undefined) {
+    for (let i: number = 0; i < water.length; ++i) {
+      const basin = water[i]!;
+      map.set("water:" + basin.subject, { water: true, list: basin.surfaces });
+    }
+    for (let i: number = 0; i < water.length; ++i) {
+      const basin = water[i]!;
+      if (basin.spray !== undefined)
+        map.set("spray:" + basin.subject, { water: false, list: basin.spray });
+    }
+  }
+  return map;
 }
 export namespace compareTakeRates {
   /** How two recordings agree. */
