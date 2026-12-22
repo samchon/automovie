@@ -26,6 +26,7 @@ const leg: AutoMovieArchetypeTrousers.ILeg = {
 
 /** A plain pair of trousers cut for a 0.76 m waist and a 0.92 m seat. */
 const params: AutoMovieArchetypeTrousers.IParams = {
+  density: 0.2,
   waist: even(0.19),
   waistEase: even(0),
   seat: even(0.23),
@@ -79,7 +80,6 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       listUnnamedMeasures(
         {
           ...params,
-          density: 0.2,
           spacing: 0.05,
           levels: [{ drop: 0.1, arcs: even(0.21), ease: even(0.01) }],
         },

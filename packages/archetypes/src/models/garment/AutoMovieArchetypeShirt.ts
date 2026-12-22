@@ -143,7 +143,7 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /**
-   * Declare an open shirt with unfastened button closures.
+   * Declare a shirt whose buttons its dressing leaves open or fastens.
    *
    * Each quarter of the torso takes its own chest, and both faces of a side move
    * alike from there to the waist and the hem. The two halves of a sleeve have

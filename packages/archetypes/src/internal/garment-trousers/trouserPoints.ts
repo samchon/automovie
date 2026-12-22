@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
+import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
 type Construction = IAutoMovieGarmentDeclaration.Construction;
@@ -186,9 +187,6 @@ export function trouserPoints(
     ...waistHandles(params, quarter, id, ".fit"),
   ];
 }
-
-/** The sources' `shape.mjs` raise of the side's waist corner: 0.0615 * 0.97. */
-const PENELOPE_RAISE: number = 0.0615 * 0.97;
 
 /**
  * The handles of the waist curve, `designs/penelope/src/shape.mjs`

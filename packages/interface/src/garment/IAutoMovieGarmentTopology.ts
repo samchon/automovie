@@ -22,6 +22,9 @@ export interface IAutoMovieGarmentTopology {
   /** Where a piece is sewn onto the face of another. Absent: nowhere. */
   readonly overlays?: readonly IAutoMovieGarmentTopology.IOverlay[];
 
+  /** Where buttons and zipper teeth sit, in declared order. Absent: none. */
+  readonly closures?: readonly IAutoMovieGarmentTopology.IClosure[];
+
   /** Where the named sites lie on the sewn cloth, in declared order. Absent: none. */
   readonly sites?: readonly IAutoMovieGarmentTopology.ISite[];
 }
@@ -76,6 +79,13 @@ export namespace IAutoMovieGarmentTopology {
     readonly particles: readonly number[];
   }
 
+  /** The two places that meet when a closure is shut, as draw vertices. */
+  export interface IClosure {
+    /** The cut's closure. */
+    readonly id: string;
+    readonly left: number;
+    readonly right: number;
+  }
 
   /**
    * An overlay as pairs of draw vertices, in sewing order. The two vertices of

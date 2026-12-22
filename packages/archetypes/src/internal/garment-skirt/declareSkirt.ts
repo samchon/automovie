@@ -6,6 +6,7 @@ import type {
 
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
@@ -32,9 +33,6 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
   backLeft: "back.left",
   backRight: "back.right",
 };
-
-/** The sources' `shape.mjs` raise of the side's waist corner: 0.0615 * 0.97. */
-const PENELOPE_RAISE: number = 0.0615 * 0.97;
 
 /**
  * A skirt of a front and a back, the centre of the waist at the origin and the

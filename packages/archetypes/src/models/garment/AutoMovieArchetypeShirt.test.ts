@@ -64,8 +64,10 @@ describe("AutoMovieArchetypeShirt", (): void => {
   });
 
   it("cuts the shoulder at the measured slope", (): void => {
+    // The steepest shoulder turns the neckline tighter than an allowance of 10 mm.
+    const allowance = { ...params().allowance, neck: 0.006 };
     for (const slope of [0, 13, 25]) {
-      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 69, column: 30 }, params({ slope })));
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 71, column: 30 }, params({ slope, allowance })));
       assert.ok(cut.success, JSON.stringify(cut));
       assert.equal(cut.value.solution.slopeTurn, 180 - slope);
     }

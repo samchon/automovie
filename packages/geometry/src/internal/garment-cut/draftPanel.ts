@@ -125,9 +125,15 @@ export function draftPanel(
   }
 
   function curve(c: IAutoMovieGarmentDeclaration.ICurve): IAutoMovieVector2[] {
-    const controls: IAutoMovieVector2[] = typeof c.bend === "string" || "x" in c.bend
-      ? [point(c.bend)] : c.bend.map(point);
-    return [point(c.from), ...controls, point(c.to)];
+    const from: IAutoMovieVector2 = point(c.from);
+    const to: IAutoMovieVector2 = point(c.to);
+    if (typeof c.bend === "string" || "x" in c.bend) return [from, point(c.bend), to];
+    if (!("middle" in c.bend)) return [from, ...c.bend.map(point), to];
+    // Equal handles carry the middle of a cubic three quarters of their own length.
+    const middle: IAutoMovieVector2 = point(c.bend.middle);
+    const x: number = 4 / 3 * (middle.x - (from.x + to.x) / 2);
+    const y: number = 4 / 3 * (middle.y - (from.y + to.y) / 2);
+    return [from, { x: from.x + x, y: from.y + y }, { x: to.x + x, y: to.y + y }, to];
   }
 
   function parameter(control: IAutoMovieVector2[], p: IAutoMovieVector2): number {

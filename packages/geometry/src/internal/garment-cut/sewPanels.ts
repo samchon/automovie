@@ -80,11 +80,14 @@ export function sewPanels(
   const panels: string[] = [];
   const indices: number[] = [];
   const open: [number, number, string][] = [];
+  const edging: [number, number, string][] = [];
   const creases: Map<string, [number, number][]> = new Map();
   for (const [id, piece] of runs) {
     const drawn = lines.get(id)!;
     const points = drawn.map((line) => line.points);
-    const ring: number[] = cutRing(piece, flat, panels, pairs, open, spacing, points);
+    const ring: number[] = cutRing(piece, flat, panels, pairs, open, edging, (edge, at) => overlays.find(
+      ({ runs: sewn }) => sewn.some((span) => span.panel === id && span.edge === edge &&
+        Math.min(span.from, span.to) < at && at < Math.max(span.from, span.to)))?.id, spacing, points);
     const { edges, places } = cutTriangles(ring, flat, panels, indices, spacing, points);
     for (const [i, { fold, stations }] of drawn.entries()) {
       if (stations) for (const [j, station] of stations.entries()) station.index = places[i]![j]!;
@@ -98,11 +101,15 @@ export function sewPanels(
     if ([...a, ...b].some(({ index }) => index < 0)) throw new RangeError(`Overlay ${id} crosses a dart of its own piece`);
     return { id, side, above: a.map(({ index }) => index), below: b.map(({ index }) => index) };
   });
-  for (const closure of closures)
-    for (const site of [closure.left, closure.right])
-      if (!flat.some((p: IAutoMovieVector2, i: number): boolean =>
-        panels[i] === site.panel && Math.hypot(p.x - site.point.x, p.y - site.point.y) <= 2e-12))
-        throw new RangeError(`Missing material site for closure ${closure.id}`);
+  const shut: IAutoMovieGarmentTopology.IClosure[] = closures.map((closure) => {
+    const find = (site: IAutoMovieGarmentClosure.ISite): number => {
+      const index: number = flat.findIndex((p, i) =>
+        panels[i] === site.panel && Math.hypot(p.x - site.point.x, p.y - site.point.y) <= 2e-12);
+      if (index < 0) throw new RangeError(`Missing material site for closure ${closure.id}`);
+      return index;
+    };
+    return { id: closure.id, left: find(closure.left), right: find(closure.right) };
+  });
   const links: [number, number][] = [];
   const stitches: IAutoMovieGarmentStitch[] = [];
   const names: Set<string> = new Set();
@@ -140,8 +147,9 @@ export function sewPanels(
     for (const v of [a, b, c]) masses[particles[v]!]! += share;
   }
   return { panels: marked, topology: {
-    flat, panels, particles, indices, masses, seams: stitches, rims: cutRims(open, particles),
+    flat, panels, particles, indices, masses, seams: stitches, rims: cutRims(open, edging, particles),
     ...(folds.length && { folds: folds.map(({ id, degrees }) => ({ id, degrees, edges: creases.get(id)! })) }),
     ...(sewn.length && { overlays: sewn }),
+    ...(shut.length && { closures: shut }),
   } };
 }

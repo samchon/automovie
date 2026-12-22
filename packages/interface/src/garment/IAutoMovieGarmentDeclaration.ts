@@ -157,10 +157,17 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly y: Coordinate;
   }
 
-  /** A quadratic Bezier of one control point, or a cubic one of two. */
+  /**
+   * What bends a curve between its ends: the control point of a quadratic Bezier, both
+   * control points of a cubic one, or the point halfway along a cubic one whose ends
+   * leave in the same direction.
+   */
+  export type Bend = Point | readonly [Point, Point] | { readonly middle: Point };
+
+  /** A Bezier curve between two points. */
   export interface ICurve {
     readonly from: Point;
-    readonly bend: Point | readonly [Point, Point];
+    readonly bend: Bend;
     readonly to: Point;
   }
 
@@ -359,11 +366,8 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Corners of a straight run between its ends. */
     readonly through?: readonly Point[];
 
-    /**
-     * Control point of a quadratic Bezier between the ends, or both control
-     * points of a cubic one.
-     */
-    readonly bend?: Point | readonly [Point, Point];
+    /** What bends the run between its ends. */
+    readonly bend?: Bend;
 
     /**
      * Follow the part of this curve between the run's ends. Each end is the

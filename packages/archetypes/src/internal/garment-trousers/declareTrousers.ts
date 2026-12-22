@@ -61,7 +61,7 @@ export function declareTrousers(
     location,
     id: "trousers",
     name: "trousers",
-    density: params.density ?? 1,
+    density: params.density,
     spacing: params.spacing,
     figures: trouserFigures(params),
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
@@ -472,7 +472,7 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
       maximum: 64,
       reason: "straight pieces are a whole number from 4 to 64",
     },
-    { path: "density", value: params.density ?? 1, ...positive },
+    { path: "density", value: params.density, ...positive },
     ...(params.spacing === undefined
       ? []
       : [{ path: "spacing", value: params.spacing, ...positive }]),

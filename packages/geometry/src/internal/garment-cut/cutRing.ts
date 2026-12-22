@@ -12,6 +12,8 @@ export function cutRing(
   panels: string[],
   stitches: ICutStitch[],
   open: [number, number, string][],
+  laid: [number, number, string][],
+  overlaid: (edge: string, at: number) => string | undefined,
   spacing?: number,
   lines: readonly (readonly IAutoMovieVector2[])[] = [],
 ): number[] {
@@ -30,7 +32,7 @@ export function cutRing(
     }
     const stops: number[] = [...stations.keys()].sort((a: number, b: number): number => a - b);
     let skip: number = 0;
-    for (const t of stops) {
+    for (const [i, t] of stops.entries()) {
       if (t < skip) continue;
       const station: { index: number } = stations.get(t)!;
       station.index = t === 1 && ring.length && runs.size === 1 ? start : flat.length;
@@ -71,13 +73,17 @@ export function cutRing(
         stitches.push({ id: `${run.panel}.${edge.id}.dart.${darts.indexOf(dart)}`, a, b,
           notches: a.map((): null => null) });
       } else if (edge.opening !== undefined) open.push([station.index, station.index + 1, edge.opening]);
+      else {
+        const overlay: string | undefined = overlaid(edge.id, (t + stops[i + 1]!) / 2);
+        if (overlay !== undefined) laid.push([station.index, station.index + 1, overlay]);
+      }
     }
   }
   const last: ICutRun | undefined = [...runs.values()].at(-1);
   if (!last || ring.length < 3) throw new RangeError("Insufficient panel corners");
   last.stations.get(1)!.index = start;
-  const final = open.at(-1);
-  if (final && final[1] === flat.length) final[1] = start;
+  for (const final of [open.at(-1), laid.at(-1)])
+    if (final && final[1] === flat.length) final[1] = start;
   return ring;
 
   function append(p: IAutoMovieVector2, panel: string): number {

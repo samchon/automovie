@@ -58,6 +58,31 @@ test("cut offsets, mirrored dart mass, material seam and open rim agree", (): vo
   assert.equal(topology.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 - 0.125));
 });
 
+test("a closure is published at the draw vertices of its two sites", (): void => {
+  const closures = [
+    { id: "low", left: { panel: "a", point: { x: 0, y: 0 } }, right: { panel: "b", point: { x: 2, y: 0 } } },
+    { id: "high", left: { panel: "a", point: { x: 0, y: 1 } }, right: { panel: "b", point: { x: 2, y: 1 } } },
+  ];
+  const result = cutGarment({ sections: {}, garment: { ...base, pieces: [rectangle("a"), rectangle("b")], closures } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, panels, closures: shut } = result.value.topology!;
+  assert.deepEqual(shut!.map(({ id, left, right }) => ({
+    id, left: { panel: panels[left], point: flat[left] }, right: { panel: panels[right], point: flat[right] },
+  })), closures);
+});
+
+test("a run bent by its middle passes through it and leaves square to its chord", (): void => {
+  const piece = rectangle("front");
+  const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
+    run.id === "right" ? { ...run, segments: 64, bend: { middle: { x: 2.5, y: 0.5 } } } : run) }] } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { points } = result.value.pattern.panels[0]!.edges.find(({ id }) => id === "right")!;
+  assert.deepEqual(points[32], { x: 2.5, y: 0.5 });
+  assert.equal(Math.max(...points.map(({ x }) => x)), 2.5);
+  // The first piece of 64 leaves along +X, off it by no more than its share of the turn.
+  assert.ok(points[1]!.y / (points[1]!.x - 2) < 0.03, JSON.stringify(points[1]));
+});
+
 test("match a copied notch across opposite edges and subdivide shared particles", (): void => {
   const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map(
     (id: string): IAutoMovieGarmentDeclaration.IPiece => {
@@ -322,6 +347,10 @@ test("a patch pocket keeps the cloth below whole, and a fold keeps its sign on a
     const [p, q] = [topology!.flat[v]!, overlays[0]!.points[i]!];
     assert.ok(Math.hypot(p.x - q.x, p.y - q.y) < 1e-12);
   }
+  // The mouth closes along the three stitched sides, on the pocket's own cloth.
+  const mouth = topology!.rims.find(({ names }) => names.includes("mouth"))!;
+  assert.deepEqual([...mouth.names].sort(), ["mouth", "patch", "patch", "patch"]);
+  assert.deepEqual([...mouth.particles].sort(), patch!.above.map((v) => topology!.particles[v]).sort());
   const [crease] = topology!.folds!;
   assert.equal(crease!.degrees, 180);
   assert.deepEqual(crease!.edges.map((edge) => edge.map((v) => topology!.flat[v]!.x + 0)), [[0, -2]]);

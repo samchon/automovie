@@ -94,11 +94,7 @@ function half(
       {
         id: "toe",
         from: { x: length - radius, y: 0 },
-        // A cubic Bezier reaches three quarters of the way to its two handles.
-        bend: [
-          { x: length + radius / 3, y: 0 },
-          { x: length + radius / 3, y: foot / 2 },
-        ],
+        bend: { middle: { x: length, y: radius } },
         ...curve,
       },
       {

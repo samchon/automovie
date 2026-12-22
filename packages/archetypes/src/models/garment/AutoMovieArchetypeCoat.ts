@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeCoat {
   export type IParams = ITailored | ICardigan | ICasualJacket;
 
   /**
-   * Declare an open coat with unfastened closures.
+   * Declare a coat that its dressing wears open or fastened.
    *
    * Hands find these sites:
    *

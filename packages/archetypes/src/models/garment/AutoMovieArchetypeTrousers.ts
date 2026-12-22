@@ -96,11 +96,11 @@ export namespace AutoMovieArchetypeTrousers {
     /** Pockets a hand can go into. Absent: both pairs. */
     readonly pockets?: IPockets;
     /**
-     * Areal density in kg/m². Defaults to unit density.
+     * Areal density of the cloth in kg/m².
      *
      * @exclusiveMinimum 0
      */
-    readonly density?: number;
+    readonly density: number;
     /** Skin arcs at the supported waist. */
     readonly waist: string | IQuarters;
     /** Signed addition to each sewn waist arc. */
