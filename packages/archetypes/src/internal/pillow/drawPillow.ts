@@ -1,20 +1,18 @@
-import type {
-  IAutoMovieModelDraw,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import { authoredLimits } from "../household-geometry/authoredLimits";
 import { PILLOW_UNITS } from "./PILLOW_UNITS";
 
 type Dimension = AutoMovieArchetypePillow.Dimension;
 
-const LIMITS: IAutoMovieModelOption<Dimension>["limits"] = {
-  width: { required: true, unit: "m", minimum: 0, maximum: null, open: "minimum", source: "Authored: the pillow width across X." },
-  length: { required: true, unit: "m", minimum: 0, maximum: null, open: "minimum", source: "Authored: the pillow depth along Z." },
-  thickness: { required: true, unit: "m", minimum: 0, maximum: null, open: "minimum", source: "Authored: the swollen thickness at the middle." },
-  seam: { required: true, unit: "m", minimum: 0, maximum: "thickness", open: "both", source: "Authored: the height of the side seam." },
-  mass: { required: true, unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Authored: the pillow mass with its filling." },
-};
+const LIMITS = authoredLimits<Dimension>(PILLOW_UNITS, {
+  width: "The width of the pillow across X.",
+  length: "The depth of the pillow along Z.",
+  thickness: "The thickness of the stuffed middle.",
+  seam: "The height of the side seam.",
+  mass: "The mass of the pillow with its filling.",
+});
 
 /** The dimensions of the pillow family. */
 export function drawPillow(
@@ -29,9 +27,9 @@ export function drawPillow(
     fixed,
     constraints: [
       {
-        terms: { thickness: 1, seam: -4 },
+        terms: { thickness: 1, seam: -1 },
         minimum: 0,
-        reason: "The faces swell out from the seam at the edges.",
+        reason: "The faces swell out from the seam at the sides.",
       },
     ],
     choices: {

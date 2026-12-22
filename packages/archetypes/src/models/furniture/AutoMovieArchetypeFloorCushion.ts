@@ -33,26 +33,42 @@ export namespace AutoMovieArchetypeFloorCushion {
    * Contact places of a floor cushion:
    *
    * - `seat`: the sitting surface, the frame at its front edge facing `+Z`.
-   * - `edgeGrip`: the `+X` edge or rim, pinched to carry or drag.
-   * - `backBolster`: the bean bag's bolster face, facing `+Z`.
+   * - `edgeGrip`: at the `+X` side, the zabuton's edge pinched just inside its
+   *   seam, or the carry handle of a pouf or bean bag held in the whole hand.
+   * - `backBolster`: the front of the bean bag's bolster above the seat, square
+   *   to its sloping face.
    *
-   * The declaration states no depression compliance.
+   * The form is the cushion's unloaded one. How far a sitter sinks into the
+   * filling is not stated, since a model has no field for it.
    */
   export type Affordance = "seat" | "edgeGrip" | "backBolster";
 
   /** Measurements of a zabuton, in metres. */
   export type ZabutonDimension = "width" | "length" | "thickness" | "seam";
 
-  /** Measurements of a pouf, in metres. */
-  export type PoufDimension = "diameter" | "height" | "edgeRadius";
+  /** Measurements of the carry handle at the `+X` side, in metres. */
+  export type HandleDimension =
+    | "handleSpan"
+    | "handleReach"
+    | "handleThickness";
 
-  /** Measurements of a bean bag, in metres. */
-  export type BeanBagDimension =
+  /** Measurements of a pouf, in metres, its `diameter` without the handle. */
+  export type PoufDimension =
     | "diameter"
     | "height"
     | "edgeRadius"
+    | HandleDimension;
+
+  /**
+   * Measurements of a bean bag, in metres: the largest `diameter` of the
+   * slumped bag without its handle, the seat `height` and the back bolster.
+   */
+  export type BeanBagDimension =
+    | "diameter"
+    | "height"
     | "bolsterHeight"
-    | "bolsterDepth";
+    | "bolsterDepth"
+    | HandleDimension;
 
   /** Every measurement of all kinds, plus `mass` in kilograms. */
   export type Dimension =

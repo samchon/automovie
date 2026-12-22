@@ -1,7 +1,30 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { BEAN_BAG_TOP } from "./BEAN_BAG_TOP";
+import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+/**
+ * The slumped bag from the floor to its top: the share of the height and the
+ * share of the largest radius. Authored; the filling bulges below half height.
+ */
+const SLUMP = [
+  { up: 0, out: 0.8 },
+  { up: 0.06, out: 0.9 },
+  { up: 0.2, out: 0.98 },
+  { up: 0.42, out: 1 },
+  { up: 0.62, out: 0.97 },
+  { up: 0.8, out: 0.88 },
+  { up: 0.92, out: 0.77 },
+  { up: 1, out: BEAN_BAG_TOP },
+] as const;
+
+/** Place of the back's contact, as a share of the bolster above the seat. */
+const BACK = 0.25;
 
 /** A bean bag: a slumped round bag with a raised back bolster. */
 export function createBeanBagArchetype(
@@ -9,20 +32,15 @@ export function createBeanBagArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFloorCushion.Affordance,
-  AutoMovieArchetypeFloorCushion.Dimension
+  Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
   const height = { dimension: "height" } as const;
-  const edgeRadius = { dimension: "edgeRadius" } as const;
   const bolsterHeight = { dimension: "bolsterHeight" } as const;
   const bolsterDepth = { dimension: "bolsterDepth" } as const;
-  const radius = { operator: "/", left: diameter, right: 2 } as const;
-  const flat = { operator: "-", left: radius, right: edgeRadius } as const;
-  const bolsterZ = {
-    operator: "-",
-    left: { operator: "/", left: bolsterDepth, right: 2 },
-    right: radius,
-  } as const;
+  const radius = mul<Dimension>(0.5, { dimension: "diameter" });
+  const top = mul<Dimension>(BEAN_BAG_TOP, radius);
+  const halfDepth = mul<Dimension>(0.5, bolsterDepth);
+  const handle = carryHandle("#2c5068");
   return {
     type: "model",
     location: params.location,
@@ -35,12 +53,10 @@ export function createBeanBagArchetype(
         shape: {
           type: "tube",
           segments: 48,
-          stations: [
-            { y: 0, outer: flat },
-            { y: edgeRadius, outer: radius },
-            { y: { operator: "-", left: height, right: edgeRadius }, outer: radius },
-            { y: height, outer: flat },
-          ],
+          stations: SLUMP.map(({ up, out }) => ({
+            y: mul<Dimension>(up, height),
+            outer: mul<Dimension>(out, radius),
+          })),
         },
         color: "#3f6f8f",
       },
@@ -48,20 +64,20 @@ export function createBeanBagArchetype(
         id: "bolster",
         shape: {
           type: "ellipsoid",
-          radii: {
-            x: flat,
-            y: { operator: "/", left: bolsterHeight, right: 2 },
-            z: { operator: "/", left: bolsterDepth, right: 2 },
-          },
+          radii: { x: top, y: mul(0.5, bolsterHeight), z: halfDepth },
           latitudes: 16,
           longitudes: 32,
         },
         color: "#3f6f8f",
       },
+      handle.part,
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: height, z: bolsterZ } },
+        parent: {
+          part: null,
+          offset: { y: height, z: sub(halfDepth, radius) },
+        },
         child: { part: "bolster" },
       },
     ],
@@ -73,42 +89,35 @@ export function createBeanBagArchetype(
         at: {
           part: "body",
           axes: "model",
-          offset: { y: height, z: flat },
+          offset: { y: height, z: top },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: { operator: "*", left: 2, right: flat },
-        depth: {
-          operator: "-",
-          left: { operator: "-", left: diameter, right: edgeRadius },
-          right: bolsterDepth,
-        },
+        width: mul(2, top),
+        depth: sub(add(top, radius), bolsterDepth),
       },
       {
         id: "backBolster",
         kind: "surface",
+        // The compiler finds the sloping face; its frame looks up along +X.
         at: {
           part: "bolster",
-          align: { x: "center", y: "center", z: "max" },
-          axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          cast: {
+            from: {
+              part: null,
+              offset: {
+                y: add<Dimension>(height, mul(BACK, bolsterHeight)),
+                z: radius,
+              },
+            },
+            toward: { x: 0, y: 0, z: -1 },
+            stop: "enter",
+          },
+          turn: { y: -90 },
         },
-        width: flat,
-        depth: { operator: "/", left: bolsterHeight, right: 2 },
+        width: top,
+        depth: mul(BACK, bolsterHeight),
       },
-      {
-        id: "edgeGrip",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "body",
-          axes: "model",
-          offset: { x: radius, y: { operator: "-", left: height, right: edgeRadius } },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        grip: "precision",
-        aperture: { operator: "*", left: 2, right: edgeRadius },
-        length: flat,
-      },
+      handle.site,
     ],
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };

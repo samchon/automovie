@@ -15,5 +15,8 @@ export const FLOOR_CUSHION_UNITS: Readonly<
   edgeRadius: "m",
   bolsterHeight: "m",
   bolsterDepth: "m",
+  handleSpan: "m",
+  handleReach: "m",
+  handleThickness: "m",
   mass: "kg",
 };

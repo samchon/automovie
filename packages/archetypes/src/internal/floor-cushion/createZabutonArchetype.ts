@@ -1,22 +1,27 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { mul } from "../hobby-geometry/hobbyGeometry";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
+import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { drawFloorCushion } from "./drawFloorCushion";
 
-/** A flat square Japanese floor cushion. */
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+/** Where fingers pinch the side, as a share of the width. */
+const EDGE = 0.46;
+
+/** A flat stuffed Japanese floor cushion. */
 export function createZabutonArchetype(
   params: AutoMovieArchetypeFloorCushion.IZabutonParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFloorCushion.Affordance,
-  AutoMovieArchetypeFloorCushion.Dimension
+  Dimension
 > {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const halfWidth = { operator: "/", left: width, right: 2 } as const;
-  const halfLength = { operator: "/", left: length, right: 2 } as const;
+  const edgeX = mul<Dimension>(EDGE, width);
   return {
     type: "model",
     location: params.location,
@@ -28,7 +33,12 @@ export function createZabutonArchetype(
         id: "body",
         shape: {
           type: "loft",
-          outer: createCushionSections(width, length, thickness, { dimension: "seam" }),
+          outer: createCushionSections<Dimension>(
+            width,
+            length,
+            { dimension: "thickness" },
+            { dimension: "seam" },
+          ),
         },
         color: "#5b4a7d",
       },
@@ -44,11 +54,11 @@ export function createZabutonArchetype(
           part: "body",
           align: { x: "center", y: "max", z: "center" },
           axes: "model",
-          offset: { z: { operator: "/", left: length, right: 4 } },
+          offset: { z: mul(0.25, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: halfWidth,
-        depth: halfLength,
+        width: mul(0.5, width),
+        depth: mul(0.5, length),
       },
       {
         id: "edgeGrip",
@@ -57,12 +67,12 @@ export function createZabutonArchetype(
         at: {
           part: "body",
           axes: "model",
-          offset: { x: halfWidth },
+          offset: { x: edgeX },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: { operator: "/", left: thickness, right: 4 },
-        length: halfLength,
+        aperture: thicknessAt<Dimension>("body", edgeX, 0),
+        length: mul(0.5, length),
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "fabric" },

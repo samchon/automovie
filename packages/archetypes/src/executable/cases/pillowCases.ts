@@ -1,51 +1,81 @@
 import { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
 
 const FILE = "src/executable/cases/pillowCases.ts";
+const REFERENCE = AutoMovieArchetypePillow.REFERENCE;
 
 const pillow = (
   kind: AutoMovieArchetypePillow.Kind,
   changes: Partial<Record<AutoMovieArchetypePillow.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypePillow.create({ location: { file: FILE, line: 12, column: 3 }, kind, ...AutoMovieArchetypePillow.REFERENCE[kind], ...changes }, 1);
+  AutoMovieArchetypePillow.create({
+    location: { file: FILE, line: 15, column: 3 },
+    kind,
+    ...REFERENCE[kind],
+    ...changes,
+  });
 
 const rest = (kind: AutoMovieArchetypePillow.Kind): IArchetypeCase => ({
   create: () => pillow(kind),
   promises: [
     RESTING_PROMISE,
+    MASS_PROMISE,
     spanPromise("x", "width"),
     spanPromise("y", "thickness"),
     spanPromise("z", "length"),
     {
-      name: "the pillow weighs its declared mass",
-      read: { type: "mass" },
-      equals: { read: { type: "dimension", id: "mass" } },
-      within: 1e-9,
-    },
-    {
-      name: "the resting face lies at the top of the swelling",
-      read: { type: "distance", from: { at: {} }, to: { site: "restFace" }, along: "y" },
+      name: "the head rests on the top of the stuffed middle",
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { site: "restFace" },
+        along: "y",
+      },
       equals: { read: { type: "dimension", id: "thickness" } },
-      within: 1e-9,
     },
+    facingPromise("restFace", "y", 0),
+    facingPromise("centerHug", "y", 180),
     {
-      name: "the hugged face looks down",
-      read: { type: "angle", from: { site: "centerHug", axis: "y" }, to: "y" },
-      equals: 180,
-      within: 1e-6,
-    },
-    {
-      name: "the two corner grips stand a width apart",
+      name: "the corner grips lie just inside the two corners",
       read: {
         type: "distance",
         from: { site: "rightCornerGrip" },
         to: { site: "leftCornerGrip" },
         along: "x",
       },
-      equals: { read: { type: "dimension", id: "width" } },
-      within: 1e-9,
+      least: { read: { type: "dimension", id: "width" }, times: 0.9 },
+      most: { read: { type: "dimension", id: "width" } },
+    },
+    {
+      name: "the corner grips lie at the seam's height",
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { site: "leftCornerGrip" },
+        along: "y",
+      },
+      equals: { read: { type: "dimension", id: "thickness" }, times: 0.5 },
+    },
+    {
+      name: "a corner is thicker than its seam",
+      read: { type: "size", site: "leftCornerGrip", of: "aperture" },
+      least: { read: { type: "dimension", id: "seam" } },
+    },
+    {
+      name: "a corner is thin enough to pinch",
+      read: { type: "size", site: "leftCornerGrip", of: "aperture" },
+      most: { read: { type: "dimension", id: "thickness" }, times: 0.25 },
+    },
+    {
+      name: "both corners are as thick",
+      read: { type: "size", site: "rightCornerGrip", of: "aperture" },
+      equals: {
+        read: { type: "size", site: "leftCornerGrip", of: "aperture" },
+      },
     },
   ],
 });
@@ -55,7 +85,7 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   "pillow-bed-rest": rest("bed"),
   "pillow-throw-cushion-rest": rest("throwCushion"),
   "pillow-bed-seam-too-tall": {
-    create: () => pillow("bed", { seam: 0.1 }),
+    create: () => pillow("bed", { seam: 0.15 }),
     refused: true,
   },
   "pillow-throw-cushion-negative-width": {

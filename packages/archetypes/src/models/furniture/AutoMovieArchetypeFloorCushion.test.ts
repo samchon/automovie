@@ -16,22 +16,22 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
     ] as const) {
       const built = compiler.model.compile(
         AutoMovieArchetypeFloorCushion.create({
-          location: { file: FILE, line: 19, column: 9 },
+          location: { file: FILE, line: 18, column: 9 },
           ...params,
-        }, 1),
+        }),
       );
-      assert.ok(built.success);
+      assert.ok(built.success, JSON.stringify(built));
     }
   });
 
   test("refuses rims that do not fit in the height", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 30, column: 7 },
+        location: { file: FILE, line: 29, column: 7 },
         kind: "pouf",
         ...REFERENCE.pouf,
         edgeRadius: 0.2,
-      }, 1),
+      }),
     );
     assert.ok(!built.success);
   });

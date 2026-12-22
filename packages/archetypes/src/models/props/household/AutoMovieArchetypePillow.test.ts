@@ -11,23 +11,23 @@ describe("AutoMovieArchetypePillow", (): void => {
     for (const kind of AutoMovieArchetypePillow.KINDS) {
       const built = compiler.model.compile(
         AutoMovieArchetypePillow.create({
-          location: { file: FILE, line: 14, column: 9 },
+          location: { file: FILE, line: 13, column: 9 },
           kind,
           ...AutoMovieArchetypePillow.REFERENCE[kind],
-        }, 1),
+        }),
       );
-      assert.ok(built.success);
+      assert.ok(built.success, JSON.stringify(built));
     }
   });
 
-  test("refuses a seam taller than the swelling allows", (): void => {
+  test("refuses a seam taller than the stuffed middle", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypePillow.create({
-        location: { file: FILE, line: 27, column: 7 },
+        location: { file: FILE, line: 25, column: 7 },
         kind: "bed",
         ...AutoMovieArchetypePillow.REFERENCE.bed,
-        seam: 0.1,
-      }, 1),
+        seam: 0.15,
+      }),
     );
     assert.ok(!built.success);
   });

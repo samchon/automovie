@@ -36,9 +36,11 @@ export namespace AutoMovieArchetypePillow {
    *
    * - `restFace`: the upper broad face, where a head or cheek rests.
    * - `centerHug`: the lower broad face, pressed to a chest or lap when lifted.
-   * - `leftCornerGrip`, `rightCornerGrip`: the two `+Z` corners, pinched.
+   * - `leftCornerGrip`, `rightCornerGrip`: the two `+Z` corners, pinched from
+   *   above and below just inside the seam.
    *
-   * The declaration states no squeeze compliance.
+   * The form is the pillow's unloaded one. How far a head or a hand sinks into
+   * the filling is not stated, since a model has no field for it.
    */
   export type Affordance =
     | "restFace"
