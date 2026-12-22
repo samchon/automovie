@@ -1,3 +1,4 @@
+export * from "./AutoMoviePhysicsApparatusOperations";
 export * from "./AutoMoviePhysicsBalance";
 export * from "./AutoMoviePhysicsContinuousContact";
 export * from "./AutoMoviePhysicsCounterRandomOperations";
