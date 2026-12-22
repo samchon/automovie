@@ -58,11 +58,15 @@ export function checkMotionFeatureCase(
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });
   } catch (error) {
+    const missing: boolean = error instanceof MissingMotionFeatureInput;
+    // A finding names its own path; an unexpected throw is found only by its trace.
+    const unexpected: boolean = !missing && !(error instanceof AggregateError);
     return {
       name, times: [], performers: [],
       verdicts: [{
-        name: error instanceof MissingMotionFeatureInput ? "missing authored input" : "planned",
-        passed: false, detail: String(error),
+        name: missing ? "missing authored input" : "planned",
+        passed: false,
+        detail: unexpected && error instanceof Error ? error.stack ?? String(error) : String(error),
       }],
       ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
     };
