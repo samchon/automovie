@@ -17,6 +17,7 @@ import type { IMassState } from "./IMassState";
 import { layPressure } from "./layPressure";
 import { placeLevel } from "./placeLevel";
 import { prepareMassPath } from "./prepareMassPath";
+import { settleRoot } from "./settleRoot";
 import { soleHeading } from "./soleHeading";
 
 /** The share of a turn one swinging foot adds to the root. */
@@ -75,14 +76,10 @@ export function assembleGait(props: {
   // An entry that faces off its soles gives that difference up over the steps.
   const spare: number = arrival && steps.length
     ? Math3.shortestDegrees(arrival.heading - turned) / steps.length : 0;
-  const middle: IAutoMovieVector3 = V.mean([entry.feet.left.position, entry.feet.right.position]);
-  const entered: IAutoMovieVector3 = placeLevel(
-    { x: 0, y: 0, z: 0 }, -entry.root.heading, V.subtract(entry.root.position, middle)).position;
   const heading: number = turned + spare * steps.length;
-  const end: IGaitRoot = steps.length ? {
-    position: placeLevel(V.mean([feet.left.position, feet.right.position]), heading, arrival?.root ?? entered).position,
-    heading,
-  } : entry.root;
+  const end: IGaitRoot = !steps.length ? entry.root : arrival
+    ? { position: placeLevel(V.mean([feet.left.position, feet.right.position]), heading, arrival.root).position, heading }
+    : settleRoot({ reference: entry, feet, heading })!;
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // A stance without a step holds the entered root, whatever its length.
   const path: (second: number) => IMassState = !steps.length
