@@ -120,8 +120,7 @@ function readDrive(
   second: number,
 ): number {
   if (start !== undefined && second <= start) return 0;
-  function risen(at: number): number {
-    return start === undefined ? 1 : 1 - Math.max(0, 1 - (at - start) / ONSET_SECONDS) ** 3;
-  }
-  return level * risen(Math.min(second, end)) * Math.max(0, 1 - Math.max(0, second - end) / recovery) ** 3;
+  const missing: number = start === undefined ? 0 : Math.max(0, 1 - (Math.min(second, end) - start) / ONSET_SECONDS);
+  const left: number = Math.max(0, 1 - Math.max(0, second - end) / recovery);
+  return level * (1 - missing * missing * missing) * left * left * left;
 }
