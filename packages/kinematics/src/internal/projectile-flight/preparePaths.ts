@@ -110,9 +110,9 @@ export function preparePaths(
       if (caught !== undefined)
         return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
           "More than one receiver claims this flight.");
-      if (intercept.release && !sameRelease(intercept.release, event, launch.value))
-        return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
-          "The full performance changed the launch used by the receiver.");
+      if (intercept.release && !sameRelease(intercept.release, event, launch.value, intercept))
+        return motionFailure("motion.intercept", "timing", prop, "a release that still leads to the placed meeting",
+          "What follows the throw changes its launch, so the prop is not at the meeting at its time.");
       if (!intercept.release) {
         const { after } = intercept.part.props;
         if (typeof after !== "number" || !(after > 0) || time + after !== intercept.clock.caught)
