@@ -153,7 +153,13 @@ export namespace AutoMovieArchetypeTree {
     readonly location: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;
-  } & ({ readonly branches?: 0 } | IBranches);
+  } & (IBare | IBranches);
+
+  /** A tree without lower branches. */
+  export interface IBare {
+    /** Absent or 0: the tree has no lower branches. */
+    readonly branches?: 0;
+  }
 
   /** Staged limb geometry in metres, with strength supplied by the author. */
   export interface IBranches extends Record<BranchDimension, number> {

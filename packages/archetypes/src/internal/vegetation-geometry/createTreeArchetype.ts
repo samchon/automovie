@@ -11,14 +11,15 @@ export function createTreeArchetype(
   params: AutoMovieArchetypeTree.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> {
-  const { kind, height, dbh, moisture, crownBase, branches = 0 } = params;
+  const { kind, height, dbh, moisture, crownBase, branches } = params;
   const inputs = [{ variable: "dbh", dimension: "dbh" }] as const;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeTree.Dimension> = {
     family: "tree",
     units: TREE_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed: { height, dbh, moisture, crownBase, branches },
-    bands: TREE_COUNT_BANDS,
+    // A tree without lower branches has no count to draw.
+    ...(branches === undefined ? {} : { bands: TREE_COUNT_BANDS }),
     choices: {
       kind: {
         value: kind,

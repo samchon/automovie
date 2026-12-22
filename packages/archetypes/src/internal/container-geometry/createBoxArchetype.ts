@@ -33,12 +33,12 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load = 0, ...fixed } = params;
+  const { location, id, sideHandles, flaps, load, ...fixed } = params;
   const flapped = flaps === undefined ? undefined : declareBoxFlaps();
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
-  const gross = {
+  const gross = load === undefined ? { dimension: "mass" } as const : {
     operator: "+",
     left: { dimension: "mass" },
     right: { dimension: "load" },
@@ -96,7 +96,7 @@ export function createBoxArchetype(
         depth: bars ? { ...LENGTH, minimum: BAR_LENGTH + 2 * MOUNT_RADIUS } : LENGTH,
         mass: { ...LENGTH, unit: "kg", source: "Empty carton and installed hardware." },
         load: {
-          required: true, minimum: 0, maximum: BOX_LOAD, unit: "kg",
+          minimum: 0, maximum: BOX_LOAD, unit: "kg",
           source: "Payload rating of the selected carton design.",
         },
       },

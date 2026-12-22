@@ -112,7 +112,10 @@ export namespace AutoMovieArchetypeBox {
     /** Scene model id. Uses `box` when omitted. */
     id?: string;
 
-    /** Added contents, from zero to 25 kilograms. The default is zero. */
+    /**
+     * Added contents, from zero to 25 kilograms. Absent, the carton is empty and
+     * publishes no load.
+     */
     load?: number;
 
     /**

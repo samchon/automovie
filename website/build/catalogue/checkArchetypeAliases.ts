@@ -158,7 +158,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     subject: "bench",
     producer: "createSeat",
     kind: "bench",
-    params: { mass: 20, seatWidth: 0.61 },
+    params: { places: 2, mass: 20, seatWidth: 0.61 },
     x: 0,
     z: 0,
     yaw: 0,

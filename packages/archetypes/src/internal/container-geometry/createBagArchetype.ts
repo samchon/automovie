@@ -100,7 +100,7 @@ export function createBagArchetype(
     joints: fittings.joints,
     sites: fittings.sites,
     physics: {
-      mass: sum(dim("mass"), dim("load")),
+      mass: params.load === undefined ? dim("mass") : sum(dim("mass"), dim("load")),
       material: "composite",
       acoustic:
         kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
@@ -112,9 +112,8 @@ function drawBag(
   params: AutoMovieArchetypeBag.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {
-    load: params.load ?? 0,
-  };
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.load !== undefined) fixed.load = params.load;
   if (params.width !== undefined) fixed.width = params.width;
   if (params.height !== undefined) fixed.height = params.height;
   if (params.depth !== undefined) fixed.depth = params.depth;
@@ -202,8 +201,10 @@ function drawBag(
       limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
     }
 
+    const { load, ...sizes } = BAG_BANDS[kind];
     return {
-      bands: BAG_BANDS[kind],
+      // An empty bag has no load to draw.
+      bands: params.load === undefined ? sizes : { ...sizes, load },
       limits,
       ...(Object.keys(choices).length > 0 ? { choices } : {}),
     };

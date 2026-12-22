@@ -52,13 +52,6 @@ const LEG: number = 0.02;
 /** Radius of a bar stool's footrest bar, metres: authored. */
 const FOOTREST: number = 0.012;
 
-/** The kinds whose one contact seats several side by side. */
-const SHARED: ReadonlySet<Kind> = new Set<Kind>([
-  "bench",
-  "backlessBench",
-  "sofa",
-]);
-
 /** Width of an armrest pad, metres: the 50 mm minimum of EN 1335-1:2020 Table 2. */
 const ARM: number = 0.05;
 
@@ -106,8 +99,11 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   Dimension
 > {
+  // Every other kind seats one.
   const places: number =
-    params.places ?? (SHARED.has(params.kind) ? 2 : 1);
+    params.kind === "bench" || params.kind === "backlessBench" || params.kind === "sofa"
+      ? params.places
+      : 1;
   return addSeatLifts(
     addSeatArticulations(
       declareSeat(drawSeat(params, places, seed), params, places),
@@ -124,10 +120,6 @@ function drawSeat(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const value: string = String(places);
-  const single = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
-    ...OPTIONS[kind],
-    choices: { places: { value, options: { "1": {} } } },
-  });
   const shared = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
     ...OPTIONS[kind],
     choices: {
@@ -182,11 +174,11 @@ function drawSeat(
       kind: {
         value: params.kind,
         options: {
-          dining: single("dining"),
-          office: single("office"),
-          armchair: { ...single("armchair"), laws: corner },
-          stool: single("stool"),
-          barStool: single("barStool"),
+          dining: OPTIONS.dining,
+          office: OPTIONS.office,
+          armchair: { ...OPTIONS.armchair, laws: corner },
+          stool: OPTIONS.stool,
+          barStool: OPTIONS.barStool,
           bench: shared("bench"),
           backlessBench: shared("backlessBench"),
           sofa: {

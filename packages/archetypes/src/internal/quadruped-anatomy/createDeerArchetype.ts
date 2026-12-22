@@ -35,12 +35,9 @@ export function createDeerArchetype(
         key, body, withers, girth, bareMass: mass, foot: "hoof",
         neckLength: DEER_BODY_CONSTRUCTION.neckLength * withers,
         neckPitch: DEER_BODY_CONSTRUCTION.neckPitch,
-        choices: {
-          antlers: {
-            value: String(params.antlers ?? male),
-            options,
-          },
-        },
+        ...(params.antlers === undefined
+          ? {}
+          : { choices: { antlers: { value: String(params.antlers), options } } }),
         fragments: male && params.antlers !== false ? [declareDeerAntlers(0.5 * DEER_COHORTS_SKELETONS[key].headWidth)] : [],
       };
     }),

@@ -353,7 +353,10 @@ export function archetypeCaptureCatalog(): Readonly<
           "seat",
           AutoMovieArchetypeSeat.KINDS,
           (kind: AutoMovieArchetypeSeat.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31),
+            // Only a bench or a sofa states places, so each branch keeps its own row type.
+            kind === "bench" || kind === "backlessBench" || kind === "sofa"
+              ? AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31)
+              : AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31),
         ),
       ),
     furniture: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>

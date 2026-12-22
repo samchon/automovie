@@ -123,7 +123,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
   "seat-dining-one-place": {
     create: () =>
       AutoMovieArchetypeSeat.create(
-        { location, kind: "dining", ...FURNITURE_INPUTS.seat.dining, places: 1 },
+        { location, kind: "dining", ...FURNITURE_INPUTS.seat.dining },
         31,
       ),
     promises: [

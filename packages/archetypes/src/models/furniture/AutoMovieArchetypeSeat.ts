@@ -169,19 +169,27 @@ export namespace AutoMovieArchetypeSeat {
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location: IAutoMovieCompilerLocation };
 
-  /** A one-place seat; `places` can only be 1. */
+  /** A seat for one. */
   export interface ISingleParams extends ISharedParams {
     /** Any one-place furniture kind: every kind but a bench or sofa. */
     kind: Exclude<Kind, "bench" | "backlessBench" | "sofa">;
 
-    /** The one place it seats; 1 when absent. */
-    places?: 1;
+    /** Never present: only a bench or a sofa seats several. */
+    places?: never;
   }
 
   /** A bench or sofa with one to four places. */
   export interface ISharedSeatParams extends ISharedParams {
     /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "backlessBench" | "sofa";
+
+    /**
+     * How many sit side by side, 1 to 4.
+     *
+     * @minimum 1
+     * @maximum 4
+     */
+    places: number;
   }
 
   /** The applicable dimension bands and sources for each kind. */
@@ -190,7 +198,7 @@ export namespace AutoMovieArchetypeSeat {
   > = SEAT_BANDS;
 
   /**
-   * The parameters every seat shares: its kind, id and place count, and an
+   * The parameters every seat shares: its kind and id, and an
    * override for any of its dimensions, in that dimension's unit. An override
    * out of its band is refused, and each dimension left out is drawn from the
    * seed.
@@ -201,15 +209,6 @@ export namespace AutoMovieArchetypeSeat {
 
     /** The model's id, unique in a scene; `seat` when absent. */
     id?: string;
-
-    /**
-     * How many sit side by side on a bench or a sofa, 1 to 4; 2 when absent.
-     * Other kinds seat one.
-     *
-     * @minimum 1
-     * @maximum 4
-     */
-    places?: number;
 
     /**
      * A breakaway seat's scene-specific fracture calibration, in joules: a hit

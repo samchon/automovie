@@ -368,7 +368,7 @@ export namespace AutoMovieArchetypeBag {
     /**
      * The mass of what the bag holds, kilograms: up to 16 for a tote, a
      * backpack, a briefcase, a toolbox, a handbag or a duffel and 27.7 for a
-     * suitcase; empty when absent.
+     * suitcase. Absent, the bag is empty and publishes no load.
      */
     load?: number;
   }

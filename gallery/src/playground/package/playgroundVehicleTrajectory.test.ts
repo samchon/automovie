@@ -75,7 +75,7 @@ describe("playgroundVehicleTrajectory", (): void => {
     const bench: IPlaygroundComposition.IObject = {
       subject: "bench",
       producer: "createSeat",
-      kind: "bench", params: { mass: 20, seatWidth: 0.61 },
+      kind: "bench", params: { places: 2, mass: 20, seatWidth: 0.61 },
       x: 0, z: 0, yaw: 0,
       trajectory: straight,
     };
@@ -123,7 +123,7 @@ describe("playgroundVehicleTrajectory", (): void => {
     const nonTowed: IPlaygroundComposition.IObject = {
       subject: "bench-tow",
       producer: "createSeat",
-      kind: "bench", params: { mass: 20, seatWidth: 0.61 },
+      kind: "bench", params: { places: 2, mass: 20, seatWidth: 0.61 },
       x: 0, z: -2, yaw: 0,
       tow: { leader: "leader", site: "hitch" },
     };

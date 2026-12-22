@@ -137,8 +137,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly coffeeHeight: number;
     /** Assembled mass in kilograms. */
     readonly coffeeMass: number;
-    /** Authored sofa seat depth, back height, arm height (m) and mass per place (kg). */
+    /** Authored sofa places, seat depth, back height, arm height (m) and mass per place (kg). */
     readonly sofa: {
+      readonly places: number;
       readonly seatDepth: number;
       readonly backHeight: number;
       readonly armHeight: number;

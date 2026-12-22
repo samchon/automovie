@@ -51,8 +51,9 @@ export namespace AutoMovieArchetypeDeer {
     /** Optional complete kilograms; the bare cohort mean when absent. */
     mass?: number;
     /**
-     * Male antlers default on for males and off for females; true with an
-     * explicit female cohort is refused.
+     * Whether the deer bears antlers. Absent, it bears what its sex bears: a
+     * male has them and a female none. True with an explicit female cohort is
+     * refused.
      */
     antlers?: boolean;
   }

@@ -455,7 +455,7 @@ function sat(kind: SeatKind): Pick<IScene, "before"> & Required<Pick<IScene, "pr
   const frame = at(0, 0, kind === "dining" ? 0 : -0.3);
   const subject = kind === "sofa"
     ? AutoMovieArchetypeSeat.create({
-        location: LOCATION, kind, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25,
+        location: LOCATION, kind, places: 2, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25,
       }, 1)
     : AutoMovieArchetypeSeat.create({
         location: LOCATION, kind, mass: 15, ...(kind === "dining" ? {} : { seatWidth: 0.48 }),

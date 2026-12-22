@@ -18,7 +18,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 type Rise = { exit: AutoMovieMotionHumanMat.IExit };
 type Push = Omit<AutoMovieMotionHumanMat.IPush, "count"> & Rise;
 interface IMatStage {
-  bench?: Omit<AutoMovieArchetypeSeat.IParams, "kind"> & { seed?: number };
+  bench?: Omit<AutoMovieArchetypeSeat.ISharedSeatParams, "kind"> & Pick<AutoMovieArchetypeSeat.IParams, "location"> & { seed?: number };
   push?: Partial<Record<AutoMovieMotionHumanMat.PushUpVariant, Push & { spread?: number }>>;
   plank?: AutoMovieMotionHumanMat.IFront & Rise;
   side?: Partial<Record<AutoMovieHumanSide, Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise>>;

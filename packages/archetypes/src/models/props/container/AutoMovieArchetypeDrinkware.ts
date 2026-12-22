@@ -167,7 +167,8 @@ export namespace AutoMovieArchetypeDrinkware {
     id?: string;
 
     /**
-     * Finite fraction of the full contents, from zero to one. Empty by default.
+     * Finite fraction of the full contents, from zero to one. Absent, the vessel
+     * is empty and publishes no fill.
      */
     fill?: number;
   }

@@ -68,7 +68,8 @@ export function createDrinkwareArchetype(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,
 ): Declaration {
-  const { kind, location, id, fracture, fill = 0 } = params;
+  const { kind, location, id, fracture, fill } = params;
+  const empty: boolean = fill === undefined || fill === 0;
   const color = DRINKWARE_COLORS[kind];
   const bottle = kind === "beerBottle" || kind === "waterBottle" || kind === "wineBottle";
   const stemmed = kind === "wineGlass";
@@ -138,11 +139,11 @@ export function createDrinkwareArchetype(
       fragments: [{ id: "shards", parts: ["body", "bottom"], sites: ["body"] }],
     }),
     physics: {
-      mass: fill === 0 ? { dimension: "mass" } : {
+      mass: empty ? { dimension: "mass" } : {
         operator: "+", left: { dimension: "mass" },
         right: { operator: "*", left: { dimension: "fullContents" }, right: { dimension: "fill" } },
       },
-      material: fill > 0 ? "composite" : MATERIALS[kind],
+      material: empty ? MATERIALS[kind] : "composite",
       acoustic: SOUNDS[kind],
       ...(fracture === undefined ? {} : { outcome: { fracture } }),
     },
@@ -310,12 +311,17 @@ function drawDrinkware(
     id: _id,
     location: _location,
     fracture: _fracture,
-    fill = 0,
+    fill,
     ...fixed
   } = params;
   const catalogue = DRINKWARE_MODELS.beerBottle!;
   const fullContentsLimit: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> =
-    fill === 0 && fixed.fullContents === undefined ? {} : { fullContents: MASS };
+    (fill === undefined || fill === 0) && fixed.fullContents === undefined ? {} : { fullContents: MASS };
+  // An empty vessel has no fill to draw.
+  const bandsOf = (of: Kind): IAutoMovieModelOption<Dimension>["bands"] => {
+    const { fill: share, ...sizes } = DRINKWARE_BANDS[of];
+    return fill === undefined ? sizes : { ...sizes, fill: share };
+  };
   const neckHeight: IAutoMovieModelLimit<Dimension> = {
     ...LENGTH,
     maximum: "height",
@@ -323,7 +329,7 @@ function drawDrinkware(
   };
   const options: Readonly<Record<Kind, IAutoMovieModelOption<Dimension>>> = {
     mug: {
-      bands: DRINKWARE_BANDS.mug,
+      bands: bandsOf("mug"),
       limits: {
         wall: WALL_LIMIT,
         mass: MASS,
@@ -334,7 +340,7 @@ function drawDrinkware(
       },
     },
     cup: {
-      bands: DRINKWARE_BANDS.cup,
+      bands: bandsOf("cup"),
       limits: {
         wall: WALL_LIMIT,
         handleDiameter: LENGTH,
@@ -344,7 +350,7 @@ function drawDrinkware(
       },
     },
     glass: {
-      bands: DRINKWARE_BANDS.glass,
+      bands: bandsOf("glass"),
       limits: {
         wall: WALL_LIMIT,
         mass: MASS,
@@ -354,7 +360,7 @@ function drawDrinkware(
       },
     },
     wineGlass: {
-      bands: DRINKWARE_BANDS.wineGlass,
+      bands: bandsOf("wineGlass"),
       limits: {
         wall: WALL_LIMIT,
         mass: MASS,
@@ -362,7 +368,7 @@ function drawDrinkware(
       },
     },
     beerBottle: {
-      bands: DRINKWARE_BANDS.beerBottle,
+      bands: bandsOf("beerBottle"),
       limits: {
         wall: WALL_LIMIT,
         neckHeight,
@@ -384,7 +390,7 @@ function drawDrinkware(
       },
     },
     waterBottle: {
-      bands: DRINKWARE_BANDS.waterBottle,
+      bands: bandsOf("waterBottle"),
       limits: {
         wall: WALL_LIMIT,
         mass: MASS,
@@ -396,7 +402,7 @@ function drawDrinkware(
       },
     },
     wineBottle: {
-      bands: DRINKWARE_BANDS.wineBottle,
+      bands: bandsOf("wineBottle"),
       limits: {
         wall: WALL_LIMIT,
         mass: MASS,
