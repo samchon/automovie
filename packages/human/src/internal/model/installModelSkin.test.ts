@@ -110,9 +110,7 @@ test("detached edits refuse before construction, while missing registration repo
   assert.ok(encoded.errors.every((error) => error.producer === "human.encodeSkin"));
   assert.deepEqual(encoded.errors.map(({ segments, reason }) => ({ segments, reason })),
     missing.errors.map(({ segments, reason }) => ({ segments, reason })));
-  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "hands"));
-  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "feet"));
-  assert.equal(encoded.errors.some((error) => error.reason.includes("upperChest")), false);
+  assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["human", "observations"]]);
 });
 
 test("one generated calibration straightens the native limbs and maps their bind points into T", (): void => {
@@ -170,10 +168,13 @@ test("one generated calibration straightens the native limbs and maps their bind
   assert.equal(queries.executions("human.parameterRig"), 3);
   assert.equal(queries.executions("human.skin"), 0);
 
-  const encoded = queries.encode(context, structuredClone(prepared));
+  // The edit above reached the skeleton of the first preparation.
+  const fresh = identify({ ...again.value, parameters: shape, construction });
+  assert.equal(fresh.identity, prepared.identity);
+  const encoded = queries.encode(context, structuredClone(fresh));
   assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
-  assert.ok(verifyHumanArchive(prepared, encoded.value.archive));
-  const drawn = queries.skin(context, prepared);
+  assert.ok(verifyHumanArchive(fresh, encoded.value.archive));
+  const drawn = queries.skin(context, fresh);
   assert.ok(drawn.success);
   assert.equal(drawn.value.skeleton, again.value.skeleton);
   assert.equal(drawn.value.bind, encoded.value.identity);

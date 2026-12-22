@@ -54,7 +54,7 @@ export function registerHumanSurface(input: {
 
   const jaw: IAutoMovieHumanSharedSkeleton.IStation | undefined =
     bind.flatMap(({ stations }) => stations).find((station) => station.joints.includes("jaw"));
-  if (!jaw) throw new Error("Missing bind station: jaw");
+  if (!jaw) throw new RangeError("Missing bind station: jaw");
   const { x, y, z } = jaw.position;
   return {
     skeleton, bind, mesh, frames,

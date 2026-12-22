@@ -93,7 +93,7 @@ function read(
   table: ReadonlyMap<AutoMovieHumanJointName, AutoMovieVector3Tuple>, joint: AutoMovieHumanJointName,
 ): AutoMovieVector3Tuple {
   const value: AutoMovieVector3Tuple | undefined = table.get(joint);
-  if (!value) throw new Error(`Missing bind station: ${joint}`);
+  if (!value) throw new RangeError(`Missing bind station: ${joint}`);
   return value;
 }
 
