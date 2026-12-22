@@ -4,7 +4,7 @@
  *
  * Birkholz 2013, Figure 7, places the tongue body and controls the root
  * independently. Here the floor and dorsum bound an elliptical body, and
- * the root is the back of the loft (docs/sources/birkholz-2013-vocal-tract.md).
+ * the root is the back of the loft (doi:10.1371/journal.pone.0060603).
  *
  * Own. The values come from MetaHuman Ada (LOD 0), read locally under
  * Epic's licence. No mesh data is kept. The stomion is 1423.0 mm high,

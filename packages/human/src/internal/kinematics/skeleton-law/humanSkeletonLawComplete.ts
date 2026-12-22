@@ -39,7 +39,7 @@ export function humanSkeletonLawComplete(
   add("atlas", "neck", atlas, occiput);
   add("head", "atlas", occiput, crown, crown);
 
-  // Jaw and eyes (conventional facial placements, see the joint-range note).
+  // Jaw and eyes (conventional facial placements).
   const eyes: IAutoMovieHumanEyeSeat[] = head.eyes;
   const eyeMid: AutoMovieVector3Tuple = [0, 1, 2].map(
     (i: number): number =>

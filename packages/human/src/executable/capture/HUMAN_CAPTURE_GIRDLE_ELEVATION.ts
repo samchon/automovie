@@ -3,9 +3,9 @@
  * stages on the shoulder before the humerus.
  *
  * A clinical shoulder endpoint is humerothoracic: it already contains the
- * girdle's share of the elevation (`docs/anatomy/joint-range.md`; Ludewig
- * et al. 2009 report shoulder-complex motion against humerothoracic
- * elevation, `docs/sources/ludewig-2009-shoulder-complex.md`). The humerus
+ * girdle's share of the elevation (Ludewig et al. 2009,
+ * doi:10.2106/JBJS.G.01483, report shoulder-complex motion against
+ * humerothoracic elevation). The humerus
  * therefore takes the endpoint less this share. The girdle's abduction lies
  * in the abduction plane, so the two add, and the arm reaches the endpoint
  * instead of crossing over the head.

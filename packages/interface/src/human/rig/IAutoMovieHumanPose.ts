@@ -20,9 +20,8 @@ import type { IAutoMovieHumanPelvisPose } from "./IAutoMovieHumanPelvisPose";
  * forward, not palms forward, because its range is measured from that mid
  * position. The jaw is in millimetres at the incisors, as clinically measured.
  * Within a joint the degrees of freedom are listed sagittal, frontal, then
- * transverse. Each field's minimum and maximum are its sourced range of motion,
- * listed with sources in `packages/human/docs/anatomy/joint-range.md`; a value
- * outside them is not a valid pose.
+ * transverse. Each field's minimum and maximum are its sourced range of motion;
+ * a value outside them is not a valid pose.
  *
  * ## Omission
  *

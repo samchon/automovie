@@ -17,12 +17,12 @@ import { humanLegBonesOf } from "../../internal/leg/leg-bones/humanLegBonesOf";
  * millimetres). The right leg is the reflection `z -> -z` (rule J6).
  *
  * - Heights: the hip centre at 0.518 S and the knee centre at 0.2865 S, the
- *   ANSUR II joint-centre stature fractions of de Leva's offsets (sexes
- *   averaged, `docs/anatomy/skeleton.md`); the ankle centre at the lateral
+ *   ANSUR II joint-centre stature fractions (NATICK/TR-15/007) with de Leva's
+ *   1996 offsets, sexes averaged; the ankle centre at the lateral
  *   malleolus height, which is the `ankleHeight` input's own definition.
  *   Measured hipHeight and kneeHeight independently override these estimates.
  *   Measured stanceBreadth sets the distance between ankle centres.
- * - Hip, lateral: Hara et al. 2016 (`docs/sources/hara-2016.md`), the hip
+ * - Hip, lateral: Hara et al. 2016 (Scientific Reports 6:37707), the hip
  *   centre `Y = 8 + 0.086 LL` outside the midline of the anterior superior
  *   iliac spines and `Z = -9 - 0.078 LL` under them, `LL` the length from the
  *   spine to the medial malleolus. `LL` is read as the vertical distance from
@@ -40,7 +40,7 @@ import { humanLegBonesOf } from "../../internal/leg/leg-bones/humanLegBonesOf";
  *   hipForward replaces it; the ankle stands at the
  *   frame's origin, and the knee on their chord: the
  *   bones stand in the Neutral-0 position, whose knee is the extended knee
- *   every flexion is measured from (`docs/sources/dguv-f4030-neutral-zero.md`),
+ *   every flexion is measured from (DGUV form F 4030, edition 11/2015),
  *   so the femur's and the tibia's mechanical axes are one line in the
  *   sagittal plane as in the frontal one. A standing person's slight flexion
  *   or hyperextension is a pose from that zero, not a bone place.

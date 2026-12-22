@@ -7,7 +7,7 @@ import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedB
  * The free column lies in an ellipsoid with one semiaxis along the fixed
  * column and a circular cross section. At saturation only a disk remains.
  * See Eberly, Distance from a Point to an Ellipse, an Ellipsoid, or a
- * Hyperellipsoid, section 4, and posed-surface-strain.md for the reduction.
+ * Hyperellipsoid, section 4.
  * https://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf#page=21
  */
 export function prepareSkinFixedEdge(

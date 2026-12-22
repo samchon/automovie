@@ -12,8 +12,7 @@ import { humanJointCentresDerive } from "../../internal/joint/joint-centres/huma
  * lofted on, read from its calibration, with each segment's skin girth.
  *
  * The joints are placed before the limbs' skin by `AutoMovieHumanSkeletonLaw`;
- * this reader only measures the finished skin around them. The rules are listed
- * in `docs/anatomy/joint-range.md`.
+ * this reader only measures the finished skin around them.
  */
 export namespace AutoMovieHumanJointCentres {
   /**

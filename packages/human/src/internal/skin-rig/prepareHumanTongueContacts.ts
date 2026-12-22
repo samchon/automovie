@@ -38,8 +38,9 @@ import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
  * Bake tongue contact on the seven consonants after preparing the rig.
  *
  * The pose solver moves a landmark. Its neighbouring surface may still
- * cross the palate. Engwall 2001, section 5, constrains the articulated
- * tongue to the mouth boundary (docs/sources/engwall-2001-tongue-contact.md).
+ * cross the palate. Engwall 2001, "Modeling the Talking Tongue" (Lund
+ * University Working Papers 49, 30-33), section 5, constrains the articulated
+ * tongue to the mouth boundary.
  * Use ordered sections as in VocalTractLab and read the lower crowns for
  * dental contact. Store the constrained positions on the tongue's speech
  * targets before any instance reads them. All other parts stay unchanged.

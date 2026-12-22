@@ -23,8 +23,8 @@ export function prepareHumanFaceUnitTargets(
     region, followers, coincident, keep, coordinates, owners, influence,
   }: IHumanFaceUnitTargetInput = input;
   const { vertices }: IHumanFaceUnitsBinding = region.binding;
-  // Blender 4.5 key_evaluate_relative uses shape-key masks independently
-  // of joint weights. See docs/sources/mpfb2-face-target-transfer.md.
+  // Blender 4.5.0 key.cc, key_evaluate_relative, uses shape-key masks
+  // independently of joint weights.
   // The eyelid strip owns both rims, including vertices in the host
   // chart. Beyond it the harmonic cover gives the complementary share.
   const ownerCount: number = owners.length;

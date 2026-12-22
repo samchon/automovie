@@ -22,9 +22,8 @@ import { readHumanMouthInputs } from "./readHumanMouthInputs";
  * Open the oral fissure in the host skin and line the mouth behind it.
  *
  * The fissure is a port whose loop is the lips' contact line: an ellipse in
- * the host chart one closed rim's offset tall (`HUMAN_MOUTH_CLOSED` each side,
- * generalization.md, Mouth) and reaching the cheilia in phase, bent in station
- * along the valley so its rims lie on the line. The band leaves the rim as a
+ * the host chart one closed rim's offset tall (`HUMAN_MOUTH_CLOSED` each side)
+ * and reaching the cheilia in phase, bent in station along the valley so its rims lie on the line. The band leaves the rim as a
  * crease straight back, so the lips' two linings press together across the
  * slit at rest. The host's sections run across the contact line and fill the
  * lips' groove with a rounded valley, so the collar (`params.port.collarMm`)

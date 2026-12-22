@@ -46,8 +46,8 @@ import { humanBodyAnatomySexOf } from "../../internal/body-anatomy/body-anatomy/
  * bone breadth the girth that wraps the same joint, a height the stature or the
  * crotch, a breadth of the foot or hand that segment's own measure. Every
  * coefficient is an ordinary least squares fit of the named survey's public
- * data by sex, listed with its source and its coefficient of determination in
- * `packages/human/docs/work/parameter-anatomy-survey.md`, and the trunk's
+ * data by sex (ANSUR 1988, NATICK/TR-89/044; ANSUR II, NATICK/TR-15/007), its
+ * coefficient of determination beside it, and the trunk's
  * breadths and depths are reproduced by the survey readings under
  * `test/src/features/human/survey/`. At the chest, the natural waist and the
  * hip, the breadth, depth and girth defaults are held inside the range the
@@ -105,7 +105,7 @@ export namespace AutoMovieHumanBodyAnatomy {
     return humanBodyAnatomySexCoordinate(measures);
   }
 
-  /** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2 (`docs/sources/ansur-1988.md`). */
+  /** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2. */
   export const MEAN_AGE = HUMAN_BODY_ANATOMY_MEAN_AGE;
 
   /** Body mass index mean and SD by sex, kg/m2; ANSUR 1988 working data, 23.34 (2.65) and 25.42 (3.00). */
@@ -114,7 +114,7 @@ export namespace AutoMovieHumanBodyAnatomy {
   /** Biacromial breadth on stature, mm; ANSUR 1988, R2 0.26 and 0.24. */
   export const BIACROMIAL_ON_STATURE = HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE;
 
-  /** Acromial height on stature, mm; ANSUR II, R2 0.94 and 0.93 (`docs/sources/ansur-ii.md`). */
+  /** Acromial height on stature, mm; ANSUR II, R2 0.94 and 0.93. */
   export const ACROMIAL_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE;
 
   /** Cervicale height on stature, mm; ANSUR II, R2 0.97 and 0.97. */
@@ -127,16 +127,15 @@ export namespace AutoMovieHumanBodyAnatomy {
   export const SUPRASTERNALE_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_SUPRASTERNALE_HEIGHT_ON_STATURE;
 
   /**
-   * Trochanterion height on stature, mm; ANSUR II, R2 0.74 and 0.72
-   * (`docs/sources/ansur-ii.md`): the lower end of the span the natural waist
-   * height is read on.
+   * Trochanterion height on stature, mm; ANSUR II, R2 0.74 and 0.72:
+   * the lower end of the span the natural waist height is read on.
    */
   export const TROCHANTERION_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE;
 
   /**
    * The natural waist's place on the span from trochanterion to cervicale,
    * women and men: ANSUR 1988, 0.3564 (SD 0.0335) and 0.3361 (0.0218), the
-   * per-subject share's mean (`docs/sources/ansur-1988.md`). The default of an
+   * per-subject share's mean. The default of an
    * unknown natural waist height is this share of the person's own span.
    */
   export const WAIST_HEIGHT_SHARE = HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE;

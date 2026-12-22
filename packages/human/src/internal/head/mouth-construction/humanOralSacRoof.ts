@@ -14,7 +14,7 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
  * rests on the alveolar process.
  *
  * The hard palate belongs to the upper cover of Birkholz 2013, Figure 6
- * (docs/sources/birkholz-2013-vocal-tract.md). Here the fitted conic
+ * (doi:10.1371/journal.pone.0060603). Here the fitted conic
  * `HUMAN_MOUTH_PRIOR_SAC.vault` leaves the palatal gum at its measured
  * slope and meets the midline with a horizontal tangent.
  *

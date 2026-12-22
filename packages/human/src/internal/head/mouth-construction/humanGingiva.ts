@@ -14,9 +14,9 @@ import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
  * One jaw's gum: a closed tube along the arch over the teeth's necks, from
  * behind one last molar to behind the other.
  *
- * Gray 1918, XI.2a, describes the gum surrounding the necks of the teeth
- * (docs/sources/birkholz-2013-vocal-tract.md). One shell per arch receives
- * the cervical edges as in MakeHuman (docs/sources/makehuman-oral-proxies.md).
+ * Gray 1918, XI.2a, describes the gum surrounding the necks of the teeth. One
+ * shell per arch receives the cervical edges as in MakeHuman's `teeth_base.obj`
+ * (CC0).
  *
  * Its axis is the spline through the necks moved half the gingiva's height
  * (`HUMAN_MOUTH_PRIOR_GINGIVA`) toward the jaw, its chart `u` upward and `v`

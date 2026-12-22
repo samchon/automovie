@@ -97,7 +97,6 @@ export function prepareHumanLidSurface(
   const opening: Map<number, number> = new Map();
   // A blink moves a complementary fraction of each local opening.
   // Remove its contribution at the pupil from the common rotation.
-  // See docs/sources/eyelid-closure.md.
   const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion /
     HUMAN_LID_LAW.contact;
   const owner = owners[coordinates[3 * margins[0][0]!]!]!;

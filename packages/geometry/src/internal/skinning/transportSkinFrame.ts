@@ -5,7 +5,7 @@
  * In the image plane with normal n, maximize r·u + (n × r)·v over
  * unit r, where u and v are the carried columns. Brannon's planar
  * polar formula gives r along u + v × n. The common factor of three
- * in the sums cancels. See posed-surface-strain.md.
+ * in the sums cancels.
  * https://my.mech.utah.edu/~brannon/public/rotation.pdf#page=81
  */
 export function transportSkinFrame(

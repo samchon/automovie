@@ -254,7 +254,7 @@ function constantsOf(
       value: { female: seatField(woman), male: seatField(man) },
     },
     shape("CROTCH", "crotch", "At the crotch ring."),
-    // ANSUR II's means over women and men (`docs/sources/ansur-ii.md`) of buttock
+    // ANSUR II's means over women and men (NATICK/TR-15/007) of buttock
     // depth over hip breadth, 0.658 and 0.710, and of waist depth over breadth,
     // 0.709 and 0.727.
     shape("BUTTOCK", "buttock",

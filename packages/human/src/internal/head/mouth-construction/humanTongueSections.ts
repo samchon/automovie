@@ -25,11 +25,10 @@ import { humanTongueOutline } from "./humanTongueOutline";
  *
  * Fit the free blade to the tip placed by the lower incisors. The shift
  * starts at the first molar and ends at the tip, with zero first and second
- * derivatives there (docs/sources/birkholz-2013-vocal-tract.md).
- * Register the free underside of the closed MakeHuman tongue proxy to
+ * derivatives there.
+ * Register the free underside of the closed CC0 MakeHuman tongue01 proxy to
  * the recipient's floor and resting tip. Lifting the blade preserves its
- * depth. Lowering it compresses the available space above the floor
- * (docs/sources/makehuman-oral-proxies.md).
+ * depth. Lowering it compresses the available space above the floor.
  *
  * @param tongue The tongue's rest.
  * @param law The tongue's sections as shares.

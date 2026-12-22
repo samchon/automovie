@@ -17,7 +17,7 @@ For new anatomy, identify measurable controls and the surface or connection that
 
 When a measurement or frame comes from a reference, use a primary anthropometry or anatomy reference. Check its population, posture and units before transferring a relation.
 
-Use licensed public geometry, such as the [public reference](../../../docs/testing/consistency.md#public-reference), to observe and check form.
+Use licensed public geometry to observe and check form.
 
 ## Principled formulas and provenance
 

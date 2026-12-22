@@ -8,7 +8,7 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * the model's left).
  *
  * Own. Provisional measurements on Epic's Unreal Engine 5.8 archetype
- * SKM_Face.dna (docs/sources/metahuman-face-rig.md). Read rotations and
+ * SKM_Face.dna. Read rotations and
  * translations of `FACIAL_L_EyelidUpperA`, `FACIAL_L_EyelidLowerA`,
  * `FACIAL_R_EyelidUpperA` and `FACIAL_R_EyelidLowerA` relative to their rest
  * at `CTRL_L_eye_blink` (`eyeBlink*`), `CTRL_L_eye_eyelidU` up (`eyeWiden*`),

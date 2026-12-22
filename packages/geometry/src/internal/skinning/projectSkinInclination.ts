@@ -3,8 +3,11 @@
  *
  * Clamp the eigenvalues of the symmetric in-plane block from below
  * and the norm of the normal row from above at their common optimum.
- * The skew part is free. See the derivation and the source projections
- * in posed-surface-strain.md, Orientation and inclination.
+ * The skew part is free.
+ *
+ * Reference: N. Parikh and S. Boyd, https://github.com/cvxgrp/proximal at
+ * 736f2c48, `matlab/project_sdc.m` and `matlab/project_soc.m`, the projections
+ * on the semidefinite and the second-order cone.
  */
 export function projectSkinInclination(
   residual: Float64Array,

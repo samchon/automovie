@@ -77,7 +77,7 @@ export const f1: IAutoMovieHumanParameters = {
       kneeCircumference: 334.6398096761222,
       // ISO 8559-1 5.3.24 calf girth: horizontal maximum, right side; measured on the reference.
       calfCircumference: 348.43357968836165,
-      // ANSUR 1988 (29) calf height: the level of the greatest horizontal calf girth, read on the reference's left-leg mesh by horizontal cuts every 1 mm (NodeLegReference.readings, render leg-2026-11-08T03-39-23-460Z): 348.47 mm girth at 343.03 mm, the calf girth above at the same level. Receipt in packages/human/docs/sources/f1-leg-receipts.md.
+      // ANSUR 1988 (29) calf height: the level of the greatest horizontal calf girth, read on the reference's left-leg mesh by horizontal cuts every 1 mm (NodeLegReference.readings, render leg-2026-11-08T03-39-23-460Z): 348.47 mm girth at 343.03 mm, the calf girth above at the same level.
       calfHeight: 343.0287456512451,
       // ANSUR II ankle circumference: the least horizontal girth of the leg above the malleoli, right side; read on the reference's own mesh by test_human_reference_inputs, from 0.25 S down to 0.05 S.
       ankleCircumference: 205.1,

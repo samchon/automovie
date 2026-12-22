@@ -17,10 +17,9 @@ import { humanToothCrownRows } from "./humanToothCrownRows";
  * One tooth's closed crown: a loft along its axis from a root's stub in the
  * gum, through the neck, to its edge or cusps.
  *
- * Gray 1918, XI.2a, describes the neck, crown and incisal edge or cusps
- * (docs/sources/birkholz-2013-vocal-tract.md).
+ * Gray 1918, XI.2a, describes the neck, crown and incisal edge or cusps.
  * The held sections use the Wheeler dimensions, with a cervical edge at the
- * gum as in the CC0 MakeHuman teeth (docs/sources/makehuman-oral-proxies.md).
+ * gum as in MakeHuman's `teeth_base.obj` (CC0).
  * The mesiodistal width is the crown's widest, so the front outlines declare
  * it as their range: the loft between held sections never passes the contact
  * the arch gives it (`humanMouthArchPlace`). Past the law's

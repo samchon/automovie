@@ -9,7 +9,8 @@ import { humanHandJointsProximal } from "../../internal/hand/hand-joints/humanHa
 
 /**
  * The hand's frame on its knuckles and each finger's proximal phalanx in the
- * bind's posture (`docs/anatomy/hand.md`).
+ * bind's posture, read from SOMA-X's `assets/SOMA_template_rig.usda` at 01ab5b5
+ * (Apache-2.0).
  */
 export namespace AutoMovieHumanHandJoints {
   /**

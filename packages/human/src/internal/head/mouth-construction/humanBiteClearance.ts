@@ -14,7 +14,7 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * Free space required below the nominal occlusion. Each hull uses the
  * crown's width between its contacts on the arch. The two quadrants mirror
  * each other, so the right half determines the slide for both.
- * See docs/sources/makehuman-oral-proxies.md for the convex approximation.
+ * The convex hull can overestimate the space needed between rounded cusps.
  *
  * @param teeth Placed crowns in the nominal bite.
  * @returns Downward translation of the entire lower arch, mm.

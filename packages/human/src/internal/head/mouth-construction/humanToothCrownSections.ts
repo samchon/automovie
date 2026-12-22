@@ -16,11 +16,11 @@ import { humanToothCrownLawRows } from "./humanToothCrownLawRows";
  * cervical width and the crown's depth, centred on the axis.
  *
  * The crown is widest mesiodistally at its proximal contacts, Wheeler's
- * width being the distance between them (Moorrees), so a section at the
- * law's contact height spans the whole width, its reaches read on the line
+ * width being the distance between them (Moorrees et al. 1957), so a section
+ * at the law's contact height spans the whole width, its reaches read on the line
  * between the law's neighbouring sections. Below it the gingival embrasure
  * opens: the width falls on the straight line from the contacts to the
- * neck's cervical width (docs/sources/makehuman-oral-proxies.md).
+ * neck's cervical width.
  *
  * @param tooth The tooth's placement.
  * @returns The frame and the held sections, the neck's first.

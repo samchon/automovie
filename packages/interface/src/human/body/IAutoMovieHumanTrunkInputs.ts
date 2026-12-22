@@ -4,8 +4,7 @@
  * one fixed input every trunk piece is built from.
  *
  * Each tape is an ISO 8559-1:2017 girth taken at its site on the skin; each
- * path a taut surface length between its landmarks, defined in
- * `docs/sources/iso-8559-1-2017-landmarks.md`.
+ * path a taut surface length between the landmarks of its clause 3.1.
  */
 export interface IAutoMovieHumanTrunkInputs {
   /** Bind direction from shoulder to elbow in the canonical half trunk, +X anterior, +Y up, +Z lateral. Y must be negative. */

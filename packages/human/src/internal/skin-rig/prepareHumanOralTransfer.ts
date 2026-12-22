@@ -16,7 +16,8 @@ import { smoothstep5 } from "./smoothstep5";
  *
  * Use the opening to separate material neighbours from the opposing lip.
  * Average two half-cell-offset quadratic B-spline grids to reduce sensitivity
- * to a sample lying on a cell boundary. See docs/sources/birkholz-2013-vocal-tract.md.
+ * to a sample lying on a cell boundary, the interlacing of Sefusatti et al.,
+ * arXiv:1512.07295, section 3.1.
  *
  * @param input The skin in metres, anatomical bounds in millimetres and
  *   unfiltered opening displacement in metres.

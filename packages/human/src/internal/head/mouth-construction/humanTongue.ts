@@ -18,10 +18,10 @@ import { humanTongueSections } from "./humanTongueSections";
  * tip.
  *
  * The midline follows Birkholz 2013, Figure 7, with an elliptical body
- * (`humanTongueOutline`, docs/sources/birkholz-2013-vocal-tract.md).
+ * (`humanTongueOutline`, doi:10.1371/journal.pone.0060603).
  * The lower dental arch sets the transverse scale (`humanTongueSections`).
  * The free underside follows the CC0 MakeHuman tongue01 proxy between
- * the floor and the incisor (docs/sources/makehuman-oral-proxies.md).
+ * the floor and the incisor.
  *
  * The sections lie in parallel planes square to the length (+X), as the tongue
  * law (`HUMAN_MOUTH_PRIOR_TONGUE`) reads them, their chart `u` lateral (+Z)

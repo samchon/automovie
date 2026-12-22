@@ -30,7 +30,7 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * Each helper sits in the tongue's rest sections (`humanTongueSections`) at
  * its joint's tongue coordinates. The chain's sagittal offsets and slides
  * share the same length scale. The margin and dorsal helpers follow the
- * thickness of each section (docs/sources/tongue-polar-interpolation.md).
+ * thickness of each section.
  * Each rest frame is the joint's turned by the head's
  * turn (`IHumanJawRig.headTurn`), so each helper's local axes are its joint's
  * and a joint row turns the helper as RigLogic turns the joint: the helper's

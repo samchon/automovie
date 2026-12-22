@@ -19,7 +19,7 @@ import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOpti
 /**
  * Merge the teeth into their arch before separating enamel and gingiva for
  * shading. The root dies inside the gum. The collar covers a quarter of the
- * cervical shoulder on either side (docs/sources/makehuman-oral-proxies.md).
+ * cervical shoulder on either side.
  *
  * @param mouth The placed arches.
  * @param parts Their lofts, the two gum sources and the tongue.

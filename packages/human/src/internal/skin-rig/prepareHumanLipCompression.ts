@@ -6,11 +6,10 @@ import { smoothstep5 } from "./smoothstep5";
 /**
  * Limit the inner lip's retreat against the upper dental arch.
  *
- * VocalTractLab places the lips in front of the gum ridge. Human measures
- * the recipient's envelope at both lateral coordinates. The donor can
- * compress a layer by at most its own free depth. The smooth limit and
- * anatomical support are geometric estimates. See
- * docs/sources/birkholz-2013-vocal-tract.md.
+ * VocalTractLab places the lips in front of the gum ridge (backend df30392f,
+ * VocalTract.cpp L3619-3693). Human measures the recipient's envelope at both
+ * lateral coordinates. The donor can compress a layer by at most its own free
+ * depth. The smooth limit and anatomical support are geometric estimates.
  *
  * @param mouth The recipient's registered anatomy in millimetres.
  * @param positions Rest points of the prepared surface in metres.

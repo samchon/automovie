@@ -17,8 +17,11 @@ export function prepareSkinPoisson(
 ) => void {
   /**
    * A screened cotangent operator and its piecewise constant Galerkin hierarchy.
-   * See docs/sources/posed-surface-strain.md in Human for the energy and PyAMG
-   * references. The diagonal includes the screened area and boundary edges.
+   * The diagonal includes the screened area and boundary edges.
+   *
+   * References: Y. Notay, "An aggregation-based algebraic multigrid method",
+   * ETNA 37, 2010, 123-146; PyAMG at d2afa8f2, `aggregation/aggregate.py`
+   * (pairwise aggregation), `multilevel.py` (V cycle) and `krylov/_cg.py`.
    */
   interface ILevel {
     start: Int32Array;

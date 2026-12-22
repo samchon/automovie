@@ -14,8 +14,8 @@ import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../../../internal/body
  * (`AutoMovieHumanBodyBox.place`).
  *
  * Surveys: ANSUR 1988 (Gordon et al. 1989, NATICK/TR-89/044; 2,208 women and
- * 1,774 men, `docs/sources/ansur-1988.md`) and ANSUR II (Gordon et al. 2014,
- * NATICK/TR-15/007; 1,986 women and 4,082 men, `docs/sources/ansur-ii.md`).
+ * 1,774 men) and ANSUR II (Gordon et al. 2014, NATICK/TR-15/007; 1,986 women
+ * and 4,082 men).
  * Every line is reproduced by `test_human_survey_trunk_breadths` and
  * `test_human_survey_waist_section` (`test/src/features/human/survey/`), which
  * print the coefficients, R2 and residual SD from the public files.

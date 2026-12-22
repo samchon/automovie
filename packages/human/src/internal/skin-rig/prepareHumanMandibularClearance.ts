@@ -11,8 +11,7 @@ import { smoothstep5 } from "./smoothstep5";
  * At a rest distance g from the attached lining a relative displacement
  * shorter than g cannot reach it. Apply the lip compression law to that
  * length. The wall moves rigidly, so the same distance serves every pose.
- * See docs/sources/birkholz-2013-vocal-tract.md and IPC Toolkit 1.3.1,
- * additive_ccd, initial advancement bound.
+ * See IPC Toolkit 1.3.1, additive_ccd.cpp L65-93, initial advancement bound.
  *
  * @param mouth Rest anatomy in millimetres.
  * @param positions Skin positions in metres.

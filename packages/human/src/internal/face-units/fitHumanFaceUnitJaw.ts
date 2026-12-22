@@ -13,8 +13,7 @@ import type { IHumanRigidMotion } from "./IHumanRigidMotion";
  * MPFB2's `jaw` bone stands for when HM08's mandible moves.
  *
  * Reference: B. K. P. Horn, "Closed-form solution of absolute orientation
- * using unit quaternions", J. Opt. Soc. Am. A 4(4), 1987
- * (docs/sources/horn-1987-absolute-orientation.md).
+ * using unit quaternions", J. Opt. Soc. Am. A 4(4), 1987, 629-642.
  *
  * @param region HM08's region bound to the face.
  * @param name The target's name.

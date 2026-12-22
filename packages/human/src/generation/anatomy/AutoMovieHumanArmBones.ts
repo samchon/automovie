@@ -26,8 +26,7 @@ import { humanArmBonesPlace } from "../../internal/arm/arm-bones/humanArmBonesPl
  * 322.7 = 0.04307, 14.3 / 330.5 = 0.04327). These retained ratios are
  * approximations: Table 2, Fig.1, Table 4 and the Upper arm text contain
  * differing mean reconstructions; the Upper arm text states AR 324.1 / 331.8
- * mm. They are not one exact individual regression
- * (`docs/work/law-definition-audit.md`, Arm measurement closure).
+ * mm. They are not one exact individual regression.
  *
  * The active GH has its own population/frame-transfer owner. In the straight
  * neutral measuring convention H=AR-d-e, where d is that actual downward

@@ -22,12 +22,12 @@ Check the intent of each model and movement that reads Human data. Verify the la
 
 ## Code
 
-- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance) before generalizing it from the [rule inventory](docs/techniques/f1-rules.md).
+- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance) before generalizing it.
 - Keep restricted exemplar data, reference assets, F1 case sources, receipts and capture outputs local, out of commits and out of package publication.
 - Define anatomical nodes, frames and surface rules here. Give shared geometric operators independent unit tests in the package that owns them.
 - Limit `src/index.ts` to topic barrels of public queries and their contracts. Keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
 - Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
-- Version a change to skin preparation output or archive encoding as [reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin) directs.
+- Raise `PREPARED_SKIN_VERSION` with every change to skin preparation output or archive encoding.
 
 ## Polygon man
 
@@ -35,6 +35,6 @@ The polygon man is the rigid figure that motion verification and diffusion hints
 
 ## Verify
 
-Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/running.md#ci). Follow [inspection commands](docs/inspection.md#commands) and [testing](../../.agents/skills/development/testing/SKILL.md).
+Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/running.md#ci). Follow [testing](../../.agents/skills/development/testing/SKILL.md).
 
 The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../.agents/skills/development/testing/SKILL.md#type-checking) before trusting its output.

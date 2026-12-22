@@ -26,7 +26,7 @@ import { humanOralSacRoof } from "./humanOralSacRoof";
  * mouth's port opens into.
  *
  * Birkholz 2013, Figure 6, places an upper cover over a lower cover
- * (docs/sources/birkholz-2013-vocal-tract.md). A single loft joins the
+ * (doi:10.1371/journal.pone.0060603). A single loft joins the
  * palate and velum to the floor at the cheeks (`HUMAN_MOUTH_PRIOR_SAC`).
  * The front dome wraps the dental arch at the vestibule (Gray 1918, XI.2a).
  *

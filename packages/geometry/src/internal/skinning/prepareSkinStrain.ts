@@ -8,8 +8,14 @@ import { transportSkinFrame } from "./transportSkinFrame";
 
 /**
  * Fit the posed surface to the local skin derivatives, then limit principal
- * stretch. See Human's docs/sources/posed-surface-strain.md for the energy.
- * Geometry and the sparse operator are shared. Each instance owns its solve.
+ * stretch. Geometry and the sparse operator are shared. Each instance owns its
+ * solve.
+ *
+ * References: O. Sorkine and M. Alexa, "As-Rigid-As-Possible Surface
+ * Modeling", 2007, sections 2 and 3; libigl at fef4d6da, `arap.cpp` and
+ * `cotmatrix.cpp`. The local rotations are replaced by the skin's own
+ * Jacobians, and an area term over the squared radius holds the result near
+ * the driven surface.
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,

@@ -15,8 +15,8 @@ import { HumanPopulationSurvey } from "./HumanPopulationSurvey";
  * a boundary manikin (Young et al. 2008, NASA 20080013454). Holding one measure
  * at its end and letting every other take its expected value keeps the person
  * inside the survey's joint distribution, so its tapes move together as real
- * bodies' do. The survey is ANSUR 1988 (Gordon et al. 1989;
- * `packages/human/docs/sources/ansur-1988-boundary-people.md`), the one public
+ * bodies' do. The survey is ANSUR 1988 (Gordon et al. 1989,
+ * NATICK/TR-89/044, from its public working databases), the one public
  * body survey that measures the bust span, underbust, natural waist, elbow and
  * knee girths and the head and ear beside the body. Each sex has its own means,
  * standard deviations and correlations.

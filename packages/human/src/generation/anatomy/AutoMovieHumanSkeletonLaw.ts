@@ -30,8 +30,7 @@ import { humanSkeletonLawDerive } from "../../internal/kinematics/skeleton-law/h
  *   ankle at the person's lateral malleolus height, moved under the stance.
  *
  * The limbs' skins then read their joints from here, so the skeleton comes
- * before the skin. Rules marked as conventions in `docs/anatomy/joint-range.md`
- * have no measured source.
+ * before the skin.
  */
 export namespace AutoMovieHumanSkeletonLaw {
   /**
