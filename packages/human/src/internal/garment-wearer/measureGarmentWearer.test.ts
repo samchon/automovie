@@ -118,6 +118,29 @@ it("refuses a figure without a joint or with an arm against the trunk", () => {
   assert.equal(inside.errors[0]!.path, "armpit");
 });
 
+it("measures touching thighs and the crumbs of a fold as it measures the same body without them", () => {
+  const plain = measureGarmentWearer(FIGURE);
+  assert.ok(plain.success);
+  // One outline around both thighs below the crotch, and a crumb nearer to the left
+  // leg's line than the middle of the trunk is.
+  const touching = build([
+    [0, [[0.6, 0.18, 0.08, 0.08], [0.75, 0.18, 0.08, 0.08]]],
+    [0.05, [[0.81, 0.002, 0.002, 0.002], [0.89, 0.002, 0.002, 0.002]]],
+  ]);
+  const base: number = FIGURE.positions.length / 3;
+  const measured = measureGarmentWearer({
+    ...FIGURE, positions: [...Array.from(FIGURE.positions), ...Array.from(touching.positions)],
+    indices: [...Array.from(FIGURE.indices), ...Array.from(touching.indices, (i) => base + i)],
+  });
+  assert.ok(measured.success, JSON.stringify(measured));
+  const { upperLeg, waistToUpperLeg, ...rest } = measured.value.measures;
+  const { upperLeg: thigh, waistToUpperLeg: below, ...expected } = plain.value.measures;
+  assert.deepEqual(rest, expected);
+  // The fullest thigh is taken where a tape still goes around it: 0.79 and not 0.7.
+  assert.ok(upperLeg > 0.55 && upperLeg < thigh);
+  assert.ok(waistToUpperLeg < below);
+});
+
 it("ends the cross seam on the joined side when a trace step lands between separate legs", () => {
   const positions = Array.from(FIGURE.positions);
   for (let i = 1; i < positions.length; i += 3)

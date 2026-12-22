@@ -119,7 +119,10 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     return axes.map((axis) => nearest(contours, axis(y), LEVEL));
   };
 
-  /** Keep both sides of the transition. Only the joined side can carry the median tape. */
+  /**
+   * Keep both sides of the highest transition. Thighs may touch below the crotch, so
+   * the levels run down. Only the joined side can carry the median tape.
+   */
   const part = (
     path: string,
     from: number,
@@ -127,16 +130,14 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
   ): { separate: number; joined: number } => {
     let last: number | null = null;
-    for (let y: number = from; y < to; y += CLAD.sweep) {
+    for (let y: number = to - CLAD.sweep; y >= from; y -= CLAD.sweep) {
       const found = level(y, ...axes).map(({ contour }) => contour);
-      if (new Set(found).size !== axes.length) {
-        if (last === null) break;
-        return { separate: last, joined: y };
-      }
-      last = y;
+      if (new Set(found).size !== axes.length) last = y;
+      else if (last === null) break;
+      else return { separate: y, joined: last };
     }
-    if (last === null) throw new Missing(path, "The limbs do not stand apart from each other there.");
-    throw new Missing(path, "No joined contour lies between the limb stations.");
+    if (last === null) throw new Missing(path, "No joined contour lies between the limb stations.");
+    throw new Missing(path, "The limbs do not stand apart from each other there.");
   };
   const { separate: crotch, joined: bridge } = part(
     "crotch", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
@@ -180,9 +181,12 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     "chest", share(CLAD.ribs), Math.min(armpit, share(CLAD.bust)), girth);
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
-  // `_circumferences.py` `measure_thigh`.
-  const thigh = (y: number): number =>
-    level(y, ...legs).reduce((sum, one) => sum + one.girth / 2, 0);
+  // `_circumferences.py` `measure_thigh`. No tape goes around one of two thighs that
+  // the cut shows as joined.
+  const thigh = (y: number): number => {
+    const [one, other] = level(y, ...legs);
+    return one!.contour === other!.contour ? -Infinity : (one!.girth + other!.girth) / 2;
+  };
   const upperLeg: number = peak(
     "upperLeg", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y), crotch, thigh);
 
@@ -349,8 +353,9 @@ function crossings({ contour, flat }: ITape, left: number): number[] {
 }
 
 /**
- * The contour whose hull lies nearest a point, as clad-body's
- * `_perpendicular_limb_contour` picks it.
+ * The contour around a point, or else the one whose hull lies nearest, as clad-body's
+ * `_perpendicular_limb_contour` picks it. A joint line runs inside its own limb. Skin
+ * that touches in a fold leaves crumbs, whose centres can lie nearer than the limb's.
  */
 function nearest(
   contours: readonly IHumanSkinContour[],
@@ -367,7 +372,13 @@ function nearest(
     const hull: IAutoMovieVector2[] = hullOf(flat);
     const mean = (axis: "x" | "y"): number =>
       hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
-    const distance: number = Math.hypot(mean("x"), mean("y"));
+    const turns: number[] = hull.map((a, i): number => {
+      const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
+      return a.x * b.y - a.y * b.x;
+    });
+    const around: boolean = turns.every((turn) => turn > 0) || turns.every((turn) => turn < 0);
+    // Contours that lie one in another are told apart by the outer one's girth.
+    const distance: number = around ? -lengthOf(hull) : Math.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
     least = distance;
     best = { contour, flat, girth: lengthOf(hull) };
