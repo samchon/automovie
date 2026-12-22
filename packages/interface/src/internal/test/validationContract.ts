@@ -10,7 +10,6 @@ import type {
   IAutoMovieCaptureObservationError,
   IAutoMovieCollisionError,
   IAutoMovieCompilerFinding,
-  IAutoMovieConicApproximation,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieConstructionSharedLoop,
@@ -180,10 +179,6 @@ export interface IValidationContract {
   readonly sweptCapsuleDeferred: Assert<Equal<
     Extract<IAutoMovieSweptCapsuleCollision.IResult, FailureBranch>["value"],
     IAutoMovieSweptCapsuleCollision.IDeferred
-  >>;
-  readonly conicValue: Assert<Equal<
-    Extract<IAutoMovieConicApproximation.IResult, SuccessBranch>["value"],
-    Extract<IAutoMovieConicApproximation.IResult, FailureBranch>["value"]
   >>;
   readonly routeConstraint: Assert<Equal<Extract<IAutoMovieBuiltRoute.IError, ByDomain<"constraint">>, IAutoMovieBuiltRouteDimensionError>>;
   readonly routeUnreachable: Assert<Equal<Extract<IAutoMovieBuiltRoute.IError, ByKind<"unreachable">>, IAutoMovieBuiltRouteUnreachable>>;

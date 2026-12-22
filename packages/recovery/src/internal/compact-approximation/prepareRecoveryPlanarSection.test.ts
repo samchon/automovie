@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieConicApproximation,
+  IAutoMovieCompactCurveApproximation,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieRecoverySections,
@@ -10,11 +10,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieRecoveryConicApproximation } from "../../curves/AutoMovieRecoveryConicApproximation";
+import { AutoMovieRecoveryCompactApproximation } from "../../curves/AutoMovieRecoveryCompactApproximation";
 import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
-describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
+describe("AutoMovieRecoveryCompactApproximation.fromSection", (): void => {
   const frame: IAutoMovieRecoverySections.IFrame = {
     originMm: [100, -40, 50], u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0],
   };
@@ -29,8 +29,8 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
       [[105, -37, 50], [105, -37, 46], [105, -37, 42], [105, -37, 38]],
     ],
   };
-  const options: IAutoMovieConicApproximation.IOptions = {
-    toleranceMm: 1e-8, maximumArcs: 32, maximumDepth: 8,
+  const options: IAutoMovieCompactCurveApproximation.IOptions = {
+    toleranceMm: 1e-8, degree: "mixed", maximumPieces: 32, maximumDepth: 8, maximumQueries: 100000,
   };
 
   // The largest coordinate in the chart is 12 mm. Allow for three
@@ -41,7 +41,7 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
 
   test("retains native phase, one-sided jets and an interior support through projection", (): void => {
     const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
-      AutoMovieRecoveryConicApproximation.fromSection(profile, frame, 5, 0),
+      AutoMovieRecoveryCompactApproximation.fromSection(profile, frame, 5, 0),
     );
     // On the first span x = 1.5t, y = 6t − 3t². The second
     // travels 12 mm downwards in four phase units at fixed x.
@@ -57,15 +57,14 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     check(source.evaluate(6), 3, -12);
     assert.throws((): void => { source.evaluate(6.01); }, RangeError);
     assert.throws((): void => { source.derivative(-0.01, 5); }, RangeError);
-    const fit: IAutoMovieConicApproximation.IValue = requireRecoveryValue(
-      AutoMovieRecoveryConicApproximation.approximateAhn(source, options),
-    );
-    assert.equal(fit.coverage, "complete");
-    assert.ok(fit.arcs.some((arc): boolean => arc.domain[1] === 1));
-    for (const arc of fit.arcs)
+    const fit: IAutoMovieCompactCurveApproximation.IResult =
+      AutoMovieRecoveryCompactApproximation.approximate(source, options);
+    assert.equal(fit.status, "complete");
+    assert.ok(fit.pieces.some((piece): boolean => piece.domain[1] === 1));
+    for (const piece of fit.pieces)
       for (let j: number = 0; j <= 31; j++) {
-        const [x, y] = AutoMovieRecoveryConicApproximation.evaluate(arc, j / 31);
-        const error: number = arc.domain[1] <= 2 ? y - 4 * x + 4 * x * x / 3 : x - 3;
+        const [x, y] = AutoMovieRecoveryCompactApproximation.evaluate(piece, j / 31);
+        const error: number = piece.domain[1] <= 2 ? y - 4 * x + 4 * x * x / 3 : x - 3;
         assert.ok(Math.abs(error) < options.toleranceMm);
       }
   });
@@ -74,7 +73,7 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     // x = 3q, y = (2q − 1)³ + 3q, q = t/2.
     const start: AutoMovieVector3Tuple = [105, -40, 49];
     const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
-      AutoMovieRecoveryConicApproximation.fromSection({
+      AutoMovieRecoveryCompactApproximation.fromSection({
         ...profile, phaseIntervals: [2],
         spans: [[start, [105, -39, 52], [105, -38, 51], [105, -37, 54]]],
       }, frame, 5, 0),
@@ -101,16 +100,16 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
       }, { curveFormat });
       assert.ok(observed.success && observed.value !== null);
       const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
-        AutoMovieRecoveryConicApproximation.fromSection(observed.value.curve, frame, 5, 0),
+        AutoMovieRecoveryCompactApproximation.fromSection(observed.value.curve, frame, 5, 0),
       );
       assert.ok(source.closed);
-      const fit: IAutoMovieConicApproximation.IValue = requireRecoveryValue(
-        AutoMovieRecoveryConicApproximation.approximateAhn(source, options),
-      );
-      assert.equal(fit.coverage, "complete");
+      const fit: IAutoMovieCompactCurveApproximation.IResult =
+        AutoMovieRecoveryCompactApproximation.approximate(source, options);
+      assert.equal(fit.status, "complete");
       let twiceArea: number = 0;
-      for (const arc of fit.arcs) {
-        const [a, , b] = arc.controls;
+      for (const piece of fit.pieces) {
+        const a: Readonly<AutoMovieVector2Tuple> = piece.controls[0]!;
+        const b: Readonly<AutoMovieVector2Tuple> = piece.controls.at(-1)!;
         twiceArea += a[0] * b[1] - a[1] * b[0];
       }
       assert.ok(Math.abs(twiceArea / 2 - 20) < 64 * Number.EPSILON * 24);
@@ -124,7 +123,7 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     // changes sign at the midpoint, which remains available for probing.
     const delta: number = 4 * Number.EPSILON;
     const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
-      AutoMovieRecoveryConicApproximation.fromSection({
+      AutoMovieRecoveryCompactApproximation.fromSection({
         ...profile, phaseIntervals: [1],
         spans: [[[0, 0, 0], [0, 1, 1 + delta], [0, 2, 2 - delta], [0, 3, 3]]],
       }, { ...frame, originMm: [0, 0, 0] }, 0, 0),
@@ -132,11 +131,10 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     assert.deepEqual(source.breaks, []);
     assert.ok(source.knots.some((t: number): boolean => Math.abs(t - 0.5) < 32 * Number.EPSILON));
     assert.ok(source.derivative(0, 2)[1] < 0 && source.derivative(1, 2)[1] > 0);
-    const fit: IAutoMovieConicApproximation.IValue = requireRecoveryValue(
-      AutoMovieRecoveryConicApproximation.approximateGhosh(source, { ...options, maximumArcs: 1 }),
-    );
-    assert.equal(fit.coverage, "complete");
-    assert.ok(fit.maximumSampleErrorMm! <= options.toleranceMm);
+    const fit: IAutoMovieCompactCurveApproximation.IResult =
+      AutoMovieRecoveryCompactApproximation.approximate(source, { ...options, maximumPieces: 1 });
+    assert.equal(fit.status, "complete");
+    assert.ok(fit.maximumSampleErrorMm <= options.toleranceMm);
   });
 
   test("recovers the measured triangular support at two stations of a tetrahedron", (): void => {
@@ -151,24 +149,23 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     assert.ok(observed.success && observed.value !== null);
     for (const section of observed.value.sections) {
       const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
-        AutoMovieRecoveryConicApproximation.fromSection(
+        AutoMovieRecoveryCompactApproximation.fromSection(
           section.loops[0]!.curve, observed.value.frame, section.coordinateMm, 16 * Number.EPSILON,
         ),
       );
-      const result: IAutoMovieConicApproximation.IResult =
-        AutoMovieRecoveryConicApproximation.approximateGhosh(source, options);
-      const fit: IAutoMovieConicApproximation.IValue = requireRecoveryValue(result);
-      if (fit.coverage !== "complete")
+      const fit: IAutoMovieCompactCurveApproximation.IResult =
+        AutoMovieRecoveryCompactApproximation.approximate(source, options);
+      if (fit.status !== "complete")
         assert.fail(JSON.stringify({
           station: section.coordinateMm,
           contour: section.loops[0]!.curve,
           breaks: source.breaks,
-          covered: fit.arcs.map((arc) => arc.domain),
-          findings: (result.success ? result.warnings : result.errors)?.map(({ reason }) => reason),
+          covered: fit.pieces.map((piece) => piece.domain),
+          findings: fit.diagnostics,
         }));
       // x + z ≤ 3 − y. In the registered frame U = z and V = x.
       const side: number = 3 - section.coordinateMm;
-      const ends: Readonly<AutoMovieVector2Tuple>[] = fit.arcs.map((arc) => arc.controls[0]);
+      const ends: Readonly<AutoMovieVector2Tuple>[] = fit.pieces.map((piece) => piece.controls[0]!);
       assert.ok(Math.abs(Math.max(...ends.map((p): number => p[0])) - side) < 32 * Number.EPSILON);
       assert.ok(Math.abs(Math.max(...ends.map((p): number => p[1])) - side) < 32 * Number.EPSILON);
     }
@@ -178,19 +175,19 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     const escaped: IAutoMovieCubicBezierCurve64 = {
       ...profile, spans: [[controls[0]!, [105.125, -39, 54], controls[2]!, controls[3]!], profile.spans[1]!],
     };
-    assert.ok(AutoMovieRecoveryConicApproximation.fromSection(escaped, frame, 5, 0.125).success);
-    const outside = AutoMovieRecoveryConicApproximation.fromSection(escaped, frame, 5, 0.124);
+    assert.ok(AutoMovieRecoveryCompactApproximation.fromSection(escaped, frame, 5, 0.125).success);
+    const outside = AutoMovieRecoveryCompactApproximation.fromSection(escaped, frame, 5, 0.124);
     assert.ok(!outside.success);
     assert.equal(outside.errors[0]!.path, "$input.curve.spans[0][1]");
-    const open = AutoMovieRecoveryConicApproximation.fromSection({ ...profile, closed: true }, frame, 5, 0);
+    const open = AutoMovieRecoveryCompactApproximation.fromSection({ ...profile, closed: true }, frame, 5, 0);
     assert.ok(!open.success);
     assert.match(open.errors[0]!.reason, /disconnected/u);
-    const tiny = AutoMovieRecoveryConicApproximation.fromSection(
+    const tiny = AutoMovieRecoveryCompactApproximation.fromSection(
       { ...profile, phaseIntervals: [Number.MIN_VALUE, 4] }, frame, 5, 0,
     );
     assert.ok(!tiny.success);
     assert.match(tiny.errors[0]!.reason, /derivative/u);
-    const bad = AutoMovieRecoveryConicApproximation.fromSection(
+    const bad = AutoMovieRecoveryCompactApproximation.fromSection(
       { ...profile, phaseIntervals: [0, 4] }, { ...frame, n: [-1, 0, 0] }, 5, -1,
     );
     assert.ok(!bad.success);

@@ -58,7 +58,6 @@ export namespace IAutoMovieRecoveryError {
     | "refused"
     | "failed"
     | "cancelled"
-    | "conic-fit"
     | "chart-transport"
     | "saved-section-binding"
     | "boundary-network-refused"

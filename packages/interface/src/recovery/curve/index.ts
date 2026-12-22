@@ -1,7 +1,5 @@
 export type * from "./AutoMovieRecoveryCurveData";
 export type * from "./AutoMovieRecoveryCurveFormat";
-export type * from "./IAutoMovieGhoshConicApproximationBalance";
-export type * from "./IAutoMovieGhoshConicApproximationDisplacement";
 export type * from "./IAutoMovieMeshPlaneContour";
 export type * from "./IAutoMovieRecoveryContourFaceSupportCollection";
 export type * from "./IAutoMovieRecoveryContourResume";

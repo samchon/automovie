@@ -47,8 +47,8 @@ export function prepareRecoveryPlanarSection(
   if (planeToleranceMm < 0)
     reject("$input.planeToleranceMm", planeToleranceMm, "A finite nonnegative length.", "Invalid plane tolerance.");
   const { originMm, u, v, n } = frame;
-  // Core's analytic oval chart admits axis dot products within 64 ulps
-  // at one. Also verify handedness against the supplied section normal.
+  // Admit axis dot products within 64 ulps at one. Also verify handedness
+  // against the supplied section normal.
   const epsilon: number = 64 * Number.EPSILON;
   if (
     Math.abs(AutoMovieGeometrySolidVector.dot(u, u) - 1) > epsilon ||
@@ -142,8 +142,8 @@ export function prepareRecoveryPlanarSection(
       );
       continue;
     }
-    // Preserve genuine bends. Curvature sign changes cannot be represented
-    // by one regular positive-weight rational quadratic.
+    // Preserve genuine bends, so that each fitted piece keeps one sense of
+    // curvature.
     const critical: IAutoMovieCubicCriticalParameters = findRecoveryCubicCriticalParameters(
       {
         start: points[0]!,
@@ -162,9 +162,9 @@ export function prepareRecoveryPlanarSection(
     }
     // For a degree-elevated segment each velocity component has three
     // equal coefficients. Rounding the two handles can manufacture an
-    // arbitrary curvature root, including one ulp from a seam. Use the
-    // same relative roundoff as the Ghosh tangent test on each component.
-    // The Bernstein hull then bounds every velocity by the same spread.
+    // arbitrary curvature root, including one ulp from a seam. The
+    // Bernstein hull bounds every velocity by the spread of its
+    // coefficients, so a spread within roundoff is a straight span.
     // Keep those roots for observation, without forcing a zero-length
     // chord. Neither the measured controls nor the fit tolerance change.
     const affine: boolean = [span.u, span.v].every((
@@ -178,7 +178,7 @@ export function prepareRecoveryPlanarSection(
     for (const root of critical.zeroCurvature) remember(root, !affine);
     for (const root of critical.stationary) remember(root, true);
     // Axis supports occur at endpoints or at zeros of the two quadratic
-    // velocity components. Include both so a fitted arc retains calipers.
+    // velocity components. Include both so a fitted piece retains calipers.
     for (const jets of [span.u, span.v]) {
       const velocity: number[] = jets[1]!;
       // Positive Bernstein basis functions exclude isolated interior

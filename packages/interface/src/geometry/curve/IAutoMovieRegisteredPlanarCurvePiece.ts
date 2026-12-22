@@ -1,14 +1,24 @@
-import type { IAutoMovieRegisteredPlanarCurvePieceConic } from "./IAutoMovieRegisteredPlanarCurvePieceConic";
-import type { IAutoMovieRegisteredPlanarCurvePiecePolynomial } from "./IAutoMovieRegisteredPlanarCurvePiecePolynomial";
+import type { AutoMovieVector2Tuple } from "../primitive/AutoMovieVector2Tuple";
 
 /**
- * Read a planar curve from saved polynomial or bitangent conic coefficients.
+ * Polynomial Bernstein coefficients of one planar curve piece.
  *
- * Both variants register a source interval `[a, b]`. The polynomial maps a
- * source parameter `t` to `u = (t - a) / (b - a)`. The conic uses its own
- * normalized parameter `u`, which can travel along the interval at a different
- * speed.
+ * The piece registers a source interval `[a, b]` and maps a source parameter
+ * `t` to `u = (t - a) / (b - a)`.
  */
-export type IAutoMovieRegisteredPlanarCurvePiece =
-  | IAutoMovieRegisteredPlanarCurvePiecePolynomial
-  | IAutoMovieRegisteredPlanarCurvePieceConic;
+export interface IAutoMovieRegisteredPlanarCurvePiece {
+  /** Selects polynomial evaluation. */
+  kind: "polynomial";
+
+  /** Number of Bernstein controls minus one. */
+  degree: 3 | 4 | 5;
+
+  /** Ordered source interval in the source callback's parameter unit. */
+  domain: readonly [number, number];
+
+  /** `degree + 1` Bernstein controls in source-plane millimetres. */
+  controls: readonly Readonly<AutoMovieVector2Tuple>[];
+
+  /** Largest observed fitting or held-out sample discrepancy in millimetres. */
+  maximumSampleErrorMm: number;
+}
