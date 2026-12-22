@@ -29,7 +29,6 @@ import { locomoteToRoute } from "../human-travel/locomoteToRoute";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareWindowTravel } from "../human-travel/prepareWindowTravel";
 import { travelFilmTime } from "../human-travel/travelFilmTime";
-import { actionRootExit } from "./actionRootExit";
 import { rigSite } from "./retainedRigs";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
@@ -91,6 +90,7 @@ export function prepareComposition(
   readonly ladder?: ILadderClimbClock;
   readonly score?: IHumanAction["score"];
   readonly stanceDefaults?: IStanceClock["defaults"];
+  readonly mood?: IHumanAction["mood"];
   readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   if (selection && input.binding) {
@@ -107,6 +107,8 @@ export function prepareComposition(
   }
   const { timing, base, policy } = command.law;
   const { binding } = input;
+  const mood: IHumanAction["mood"] =
+    selection?.performers.find(({ id }) => id === input.performer)?.profile?.style?.mood;
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
     : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
@@ -269,23 +271,10 @@ export function prepareComposition(
     let resolvedTarget: { readonly position: IAutoMovieRigidTransform["position"]; readonly rotation?: IAutoMovieRigidTransform["rotation"] } | undefined;
     let stationary = true;
     if ("kind" in target && target.kind === "person") {
-      if (target.subject !== input.performer) selection?.beforeHands?.(target.subject, request.start);
-      let otherRoot: IAutoMovieRigidTransform | undefined;
-      const history = selection?.previous ?? [];
-      for (let i = history.length - 1; i >= 0; --i) {
-        const item = history[i]!;
-        if (item.row.performer !== target.subject || item.row.overlay !== null) continue;
-        if (item.row.interval.end <= request.start) {
-          const exit = shared ? actionRootExit(item, shared.call) : undefined;
-          if (exit) {
-            otherRoot = exit;
-            break;
-          }
-        } else if (item.travel || item.step || item.climb || item.aerial || item.tumble) {
-          stationary = false;
-        }
-      }
-      otherRoot ??= shared?.call.performerEntry?.(target.subject);
+      const otherRoot: IAutoMovieRigidTransform | undefined = selection?.entry
+        ? selection.entry(target.subject) : shared?.call.performerEntry?.(target.subject);
+      stationary = !selection?.previous.some((item) => item.row.performer === target.subject && item.row.overlay === null &&
+        item.row.interval.end > request.start && (item.travel || item.step || item.climb || item.aerial || item.tumble));
       if (otherRoot) {
         const otherBar = shared?.call.performerBar?.(target.subject);
         const localSite = otherBar?.bones && rigSite(otherBar.rig, otherBar.bones, target.region);
@@ -465,7 +454,8 @@ export function prepareComposition(
   let force: IHumanAction["force"];
   const needsTiming = !!((answer && timedParts.has(answer)) || (stepOver && timedParts.has(stepOver)));
   if (answer && needsTiming) {
-    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start);
+    const response = prepareForceClock({ part: answer, facts, actor: input.performer, body: shared?.call.bar?.(),
+      frame: entry?.(), start: request.start, place: selection?.entry });
     if (!response.success) return response;
     force = response.value;
   }
@@ -650,7 +640,8 @@ export function prepareComposition(
     operation = water.value.place(phases.value);
   }
   if (answer && !force) {
-    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start, phases.value);
+    const response = prepareForceClock({ part: answer, facts, actor: input.performer, body: shared?.call.bar?.(),
+      frame: entry?.(), start: request.start, place: selection?.entry, phases: phases.value });
     if (!response.success) return response;
     force = response.value;
     if (force.refusal && (!command.law.onBaseFailure || answer !== parts[0]))
@@ -915,7 +906,7 @@ export function prepareComposition(
   const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;
   if (closed && !closed.success) return closed;
   return { success: true, value: { parts: bindToolAxis(closed?.value.parts ?? resolved), opening: closed?.value.opening, eventSides: eventSides.length ? eventSides : undefined,
-    score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+    score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, mood, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

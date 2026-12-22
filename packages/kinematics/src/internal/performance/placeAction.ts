@@ -119,7 +119,32 @@ export function placeAction(
       part.type === "brace" || part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
-      (!part.props.channels || part.props.channels.includes("root")));
+      (!part.props.channels || part.props.channels.includes("root"))) || isBorne(item);
+  }
+  /** Whether others bear this body and set it down in another place. */
+  function isBorne({ parts }: IHumanAction): boolean {
+    return parts.some((part) => part.type === "bearPerson" && part.props.role === "borne");
+  }
+  /** Where an action that moves the root leaves it, beside the bearers of a body that is set down. */
+  function exitOf(item: IHumanAction): IAutoMovieRigidTransform | undefined {
+    const second: number = item.row.interval.end;
+    // Nobody bears another while being borne, so a bearer's own ride has ended before.
+    return actionRootExit(item, call, errors, (id) => rootOf(id, second, (other) =>
+      !isBorne(other) || other.row.interval.end < second));
+  }
+  /** Where a performer stands at a film second, by the last action that moved them. */
+  function rootOf(
+    id: string,
+    second: number,
+    admits: (item: IHumanAction) => boolean = () => true,
+  ): IAutoMovieRigidTransform | undefined {
+    if (id !== performer) selection?.beforeHands?.(id, second);
+    function precedes(item: IHumanAction): boolean {
+      return item.row.performer === id && item.row.overlay === null && item.row.interval.end <= second &&
+        movesRoot(item) && admits(item);
+    }
+    const priorRoot: IHumanAction | undefined = localRoot && precedes(localRoot) ? localRoot : lastMatching(precedes);
+    return priorRoot ? exitOf(priorRoot) : id === performer ? call.entry?.() : call.performerEntry?.(id);
   }
   function completedAerial(item: IHumanAction): IHumanAction["aerial"] {
     return item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end
@@ -148,7 +173,7 @@ export function placeAction(
     const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
       item.row.performer === performer && item.row.overlay === null &&
       item.row.interval.end <= cursor && movesRoot(item));
-    return priorRoot ? actionRootExit(priorRoot, call, errors) : call.entry?.();
+    return priorRoot ? exitOf(priorRoot) : call.entry?.();
   }
   const pendingBodies: IEntityClock[] = [];
   const evaluateFlight = prepareFlightLaws();
@@ -188,23 +213,12 @@ export function placeAction(
           against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
           spawn: (id) => id === performer ? call.entry?.() : call.performerEntry?.(id),
           body: call.bar,
-          entry: (id) => {
-            if (id === performer) return travelEntry();
-            selection.beforeHands?.(id, cursor);
-            const priorRoot = lastMatching((item) => item.row.performer === id &&
-              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item));
-            return priorRoot ? actionRootExit(priorRoot, call, errors) : call.performerEntry?.(id);
-          },
+          entry: (id) => id === performer ? travelEntry() : rootOf(id, cursor),
           station(id, site) {
             const found = call.facts?.stations.find((item) => item.id === id && item.site === site)
               ?? call.facts?.targets?.find((item) => item.id === id && item.site === site);
             if (found) return found.frame;
-            const root = id === performer ? travelEntry() : (() => {
-              selection.beforeHands?.(id, cursor);
-              const priorRoot = lastMatching((item) => item.row.performer === id &&
-                item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item));
-              return priorRoot ? actionRootExit(priorRoot, call, errors) : call.performerEntry?.(id);
-            })();
+            const root = id === performer ? travelEntry() : rootOf(id, cursor);
             if (site === undefined) return root;
             const bar = id === performer ? call.bar?.() : call.performerBar?.(id);
             if (!bar?.rig.resolve || !bar.rig.skeleton || !root) return undefined;
@@ -282,7 +296,7 @@ export function placeAction(
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })).concat(marks), part.decisive, intercept);
         const item: IPlacedHuman = {
           family: part.family, eventSides: prepared.value.eventSides,
-          opening: pass ? prepared.value.opening : undefined,
+          opening: pass ? prepared.value.opening : undefined, mood: prepared.value.mood,
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
@@ -529,7 +543,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
-    humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening,
+    humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening, mood: human.mood,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
       row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
     base = exit;

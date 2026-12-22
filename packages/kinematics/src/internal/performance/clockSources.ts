@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { gripRegion } from "../human-bearing/gripRegion";
 import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { mirrors } from "../human-mirror/mirrors";
@@ -186,7 +187,29 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type === "answerForce") {
       responses.add(actor);
       external ||= !part.props.push && !part.props.impulse;
-      for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
+      needPose(actor);
+      need("footBreadth");
+      for (const site of ["soleLeft", "soleRight", "heelLeft", "heelRight", "ballLeft", "ballRight", "toeLeft", "toeRight"] as const)
+        needSocket(actor, site);
+    }
+    if (part.type === "bearPerson") {
+      const { partners: { bearer, borne, second }, key, secondKey } = part.props;
+      for (const person of [bearer, borne, second]) if (person !== undefined) {
+        needPose(person);
+        for (const name of ["thigh", "thighRadius", "hipHalfWidth", "chestBreadth", "chestDepth"] as const)
+          dimensionsOf(person)(name);
+      }
+      for (const [person, seat] of [[bearer, key], [second, secondKey]] as const) {
+        if (person === undefined || seat === undefined) continue;
+        if (seat.on !== undefined) needSocket(person, seat.on);
+        if (seat.rests !== undefined) needSocket(borne, seat.rests);
+        if (seat.ground) for (const site of ["heelLeft", "heelRight"] as const) needSocket(borne, site);
+        // Only a seat on locked hands takes its place from the regions over them.
+        if (seat.rests === undefined) for (const hold of seat.holds) {
+          const region = hold && gripRegion(hold.grips);
+          if (region) needSocket(borne, region);
+        }
+      }
     }
     if (part.type === "stepLocomote") {
       travelers.add(actor);
