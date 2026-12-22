@@ -128,26 +128,33 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   for (let r = 0; r < us.length; ++r) {
     const station: number = sequence[us[r]![0]]!.row + us[r]![1];
+    // Along the ring, then around it, summed over the sketches.
+    const ring: Float64Array = positions.subarray(3 * (first + r * wide), 3 * (first + (r + 1) * wide));
+    const pu: Float64Array = new Float64Array(3 * wide);
+    const pv: Float64Array = new Float64Array(3 * wide);
+    outlines.forEach(({ places, slopes }, e) => {
+      const w: number = along.value[r]![e]!;
+      const d: number = along.slope[r]![e]!;
+      if (w === 0 && d === 0) return;
+      for (let i = 0; i < ring.length; ++i) {
+        ring[i]! += w * places[i]!;
+        pu[i]! += d * places[i]!;
+        pv[i]! += w * slopes[i]!;
+      }
+    });
     for (let c = 0; c < wide; ++c) {
       const id: number = first + r * wide + c;
-      const [p, pu, pv] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      outlines.forEach(({ places, slopes }, e) => {
-        const w: number = along.value[r]![e]!;
-        const d: number = along.slope[r]![e]!;
-        for (let a = 0; a < 3; ++a) {
-          p[a]! += w * places[3 * c + a]!;
-          pu[a]! += d * places[3 * c + a]!;
-          pv[a]! += w * slopes[3 * c + a]!;
-        }
-      });
-      positions.set(p, 3 * id);
       const [j, share]: [number, number] = vs[c]!;
-      charts.set([station, (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phases[m]!], 2 * id);
-      const normal: number[] = [
-        pv[1]! * pu[2]! - pv[2]! * pu[1]!, pv[2]! * pu[0]! - pv[0]! * pu[2]!, pv[0]! * pu[1]! - pv[1]! * pu[0]!,
-      ];
-      const size: number = Math.hypot(...normal) || 1;
-      normals.set(normal.map((x) => x / size), 3 * id);
+      charts[2 * id] = station;
+      charts[2 * id + 1] = (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phases[m]!;
+      const o: number = 3 * c;
+      const nx: number = pv[o + 1]! * pu[o + 2]! - pv[o + 2]! * pu[o + 1]!;
+      const ny: number = pv[o + 2]! * pu[o]! - pv[o]! * pu[o + 2]!;
+      const nz: number = pv[o]! * pu[o + 1]! - pv[o + 1]! * pu[o]!;
+      const size: number = Math.hypot(nx, ny, nz) || 1;
+      normals[3 * id] = nx / size;
+      normals[3 * id + 1] = ny / size;
+      normals[3 * id + 2] = nz / size;
     }
   }
 
@@ -184,10 +191,21 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     for (let k = 0; k < triangles.length; k += 3)
       [triangles[k + 1], triangles[k + 2]] = [triangles[k + 2]!, triangles[k + 1]!];
   }
+  // The curved surface stands off a triangle by half the sum, over its edges, of
+  // the products of two corner shares with the turn of the normal along that
+  // edge. The products of three shares sum to a third at most.
+  let rise: number = 0;
+  for (let k = 0; k < triangles.length; k += 3)
+    for (let i = 0; i < 3; ++i) {
+      const [a, b] = [3 * triangles[k + i]!, 3 * triangles[k + (i + 1) % 3]!];
+      let turn: number = 0;
+      for (let axis = 0; axis < 3; ++axis)
+        turn += (normals[a + axis]! - normals[b + axis]!) * (positions[a + axis]! - positions[b + axis]!);
+      rise = Math.max(rise, Math.abs(turn) / 6);
+    }
   const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, triangles);
   return {
-    detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, ...hierarchy,
+    detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, rise, ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
-    recent: new Int32Array(1), ball: new Float64Array(5),
   };
 }

@@ -1,17 +1,15 @@
 import type { ILoftSolid } from "./ILoftSolid";
-import { boundLoftSolid } from "./boundLoftSolid";
 
 const stack: Int32Array = new Int32Array(128);
 
 /**
- * Whether a point lies inside, by the winding number of the triangles. A loft
- * that folds over itself keeps one definite inside.
+ * Solid angle that a solid covers, seen from a point: four pi times the winding
+ * number of its triangles.
  *
  * Distant nodes count as dipoles, near triangles by their solid angle (Van
  * Oosterom and Strackee 1983).
  */
-export function isInsideLoftSolid(solid: ILoftSolid, x: number, y: number, z: number): boolean {
-  if (boundLoftSolid(solid, 0, x, y, z) > 0) return false;
+export function sumLoftSolidAngles(solid: ILoftSolid, x: number, y: number, z: number): number {
   const { positions, triangles, nodes, dipoles } = solid;
   let angle: number = 0;
   let top: number = 0;
@@ -57,5 +55,5 @@ export function isInsideLoftSolid(solid: ILoftSolid, x: number, y: number, z: nu
       angle += 2 * Math.atan2(volume, base);
     }
   }
-  return angle > 2 * Math.PI;
+  return angle;
 }

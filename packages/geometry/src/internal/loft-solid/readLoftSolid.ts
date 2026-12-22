@@ -1,35 +1,46 @@
+import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { boundLoftSolid } from "./boundLoftSolid";
-import { isInsideLoftSolid } from "./isInsideLoftSolid";
+import { windLoftSolid } from "./windLoftSolid";
 
+// Nodes to visit and the square distances to their boxes.
 const stack: Int32Array = new Int32Array(128);
+const least: Float64Array = new Float64Array(128);
 // Square distance to the triangle read last and its shares.
 const shared: Float64Array = new Float64Array(3);
 
 /**
- * Signed distance to a loft. The vertex normals of the closest triangle lift it
- * to the curved loft.
+ * Signed distance to a part's own solid, before its reflection. The vertex
+ * normals of the closest triangle lift it to the curved loft.
  */
-export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number): ILoftSolidReading {
-  const { positions, normals, triangles, nodes, recent } = solid;
-  // Queries come in order through space, so the last answer is a good start.
-  let nearest: number = recent[0]!;
-  measure(solid, nearest, x, y, z);
-  let best: number = shared[0]!;
-  let s1: number = shared[1]!;
-  let s2: number = shared[2]!;
-  let top: number = 0;
-  stack[top++] = 0;
+export function readLoftSolid(
+  part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle">, x: number, y: number, z: number,
+): ILoftSolidReading {
+  const { solid, root } = part;
+  if (root === null) return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
+  const { positions, normals, triangles, nodes } = solid;
+  let nearest: number = 0;
+  let best: number = Infinity;
+  let s1: number = 0;
+  let s2: number = 0;
+  let top: number = 1;
+  stack[0] = root;
+  least[0] = 0;
   while (top > 0) {
-    const node: number = stack[--top]!;
-    if (boundLoftSolid(solid, node, x, y, z) >= best) continue;
+    if (least[--top]! >= best) continue;
+    const node: number = stack[top]!;
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second > 0) {
-      const near: boolean = boundLoftSolid(solid, first, x, y, z) < boundLoftSolid(solid, second, x, y, z);
-      stack[top++] = near ? second : first;
-      stack[top++] = near ? first : second;
+      const one: number = boundLoftSolid(solid, first, x, y, z);
+      const two: number = boundLoftSolid(solid, second, x, y, z);
+      // The closer child comes next. Its answer often rules out the other.
+      const near: boolean = one < two;
+      stack[top] = near ? second : first;
+      least[top++] = near ? two : one;
+      stack[top] = near ? first : second;
+      least[top++] = near ? one : two;
       continue;
     }
     for (let k = first; k < first - second; ++k) {
@@ -41,7 +52,6 @@ export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number
       s2 = shared[2]!;
     }
   }
-  recent[0] = nearest;
   const vertices: [number, number, number] =
     [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!];
   const shares: [number, number, number] = [1 - s1 - s2, s1, s2];
@@ -61,20 +71,7 @@ export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number
   // surface rises over the flat triangle.
   const rise: number = (heights - normal[0] * foot[0] - normal[1] * foot[1] - normal[2] * foot[2]) / 2;
   const away: number = Math.sqrt(best);
-  // No surface lies within its distance of a point, so both sides of the loft
-  // stay the same all through that ball.
-  const { ball } = solid;
-  const dx: number = x - ball[0]!;
-  const dy: number = y - ball[1]!;
-  const dz: number = z - ball[2]!;
-  if (dx * dx + dy * dy + dz * dz >= ball[3]!) {
-    ball[0] = x;
-    ball[1] = y;
-    ball[2] = z;
-    ball[3] = best;
-    ball[4] = isInsideLoftSolid(solid, x, y, z) ? -1 : 1;
-  }
-  return { distance: ball[4]! * away - rise, normal, vertices, shares };
+  return { distance: (windLoftSolid(part, x, y, z) > 0 ? -away : away) - rise, normal, vertices, shares };
 }
 
 function measure(

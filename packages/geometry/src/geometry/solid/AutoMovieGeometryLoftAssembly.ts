@@ -46,7 +46,7 @@ export namespace AutoMovieGeometryLoftAssembly {
       const { name, sketch, mirrored } = node;
       let solid: ILoftSolid | undefined = solids.get(sketch);
       if (!solid) solids.set(sketch, (solid = prepareLoftSolid(sketch)));
-      return { type: "part", name, solid, mirrored };
+      return { type: "part", name, solid, mirrored, root: 0 };
     };
     return contourLoftComposition(compose(tree));
   }

@@ -166,6 +166,36 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   });
 
+  it("gives sheets that pass through one cell a vertex each", () => {
+    // The walls and gaps between the balls are thinner than the finest cells.
+    for (const type of ["union", "difference"] as const)
+      for (const apart of [9.6, 9.9, 10, 10.1, 10.4]) {
+        const children: Assembly.INode[] = [
+          part("a", ball([0, 0, 0], 10, 2)),
+          part("b", ball(type === "union" ? [apart, 6, 17] : [apart - 9.7, 0.2, 0.1], type === "union" ? 10 : 9.8, 2)),
+        ];
+        const mesh: Assembly.IMesh = Assembly.mesh({ type, radius: 0, children });
+        expect(open(mesh)).toBe(0);
+        const count: Map<string, number> = new Map();
+        const next: Map<number, number>[] = Array.from({ length: mesh.positions.length / 3 }, () => new Map());
+        for (let k = 0; k < mesh.indices.length; ++k) {
+          const base: number = k - k % 3;
+          const [a, b, c] = [0, 1, 2].map((i) => mesh.indices[base + (k + i) % 3]!) as [number, number, number];
+          const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
+          count.set(key, (count.get(key) ?? 0) + 1);
+          next[a]!.set(b, c);
+        }
+        expect(new Set(count.values())).toEqual(new Set([2]));
+        // The faces around every vertex form one ring.
+        for (const ring of next) {
+          const [first] = ring.keys();
+          const seen: Set<number> = new Set();
+          for (let at = first!; !seen.has(at); at = ring.get(at)!) seen.add(at);
+          expect(seen.size).toBe(ring.size);
+        }
+      }
+  });
+
   it("closes the seam between coarse and fine parts", () => {
     const mesh: Assembly.IMesh = Assembly.mesh({
       type: "union", radius: 1, children: [part("coarse", ball([0, 0, 0], 20, 6)), part("fine", ball([19, 3, 1], 4, 0.8))],

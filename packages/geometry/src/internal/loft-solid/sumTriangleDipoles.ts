@@ -16,33 +16,51 @@ export function sumTriangleDipoles(
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     const o: number = 7 * node;
-    const add = (area: number, vector: readonly number[], centre: readonly number[]): void => {
-      areas[node]! += area;
-      for (let a = 0; a < 3; ++a) {
-        out[o + a]! += vector[a]!;
-        out[o + 3 + a]! += area * centre[a]!;
-      }
-    };
     if (second > 0)
-      for (const child of [first, second])
-        add(areas[child]!, [...out.subarray(7 * child, 7 * child + 3)], [...out.subarray(7 * child + 3, 7 * child + 6)]);
+      for (let side = 0; side < 2; ++side) {
+        const child: number = nodes[2 * node + side]!;
+        areas[node]! += areas[child]!;
+        for (let a = 0; a < 3; ++a) {
+          out[o + a]! += out[7 * child + a]!;
+          out[o + 3 + a]! += areas[child]! * out[7 * child + 3 + a]!;
+        }
+      }
     else
       for (let k = first; k < first - second; ++k) {
-        const [a, b, c] = [3 * triangles[3 * k]!, 3 * triangles[3 * k + 1]!, 3 * triangles[3 * k + 2]!];
-        const [ux, uy, uz] = [0, 1, 2].map((i) => positions[b + i]! - positions[a + i]!) as [number, number, number];
-        const [vx, vy, vz] = [0, 1, 2].map((i) => positions[c + i]! - positions[a + i]!) as [number, number, number];
-        const vector: number[] = [(uy * vz - uz * vy) / 2, (uz * vx - ux * vz) / 2, (ux * vy - uy * vx) / 2];
-        add(Math.hypot(...vector), vector, [0, 1, 2].map((i) => (positions[a + i]! + positions[b + i]! + positions[c + i]!) / 3));
+        const a: number = 3 * triangles[3 * k]!;
+        const b: number = 3 * triangles[3 * k + 1]!;
+        const c: number = 3 * triangles[3 * k + 2]!;
+        const ux: number = positions[b]! - positions[a]!;
+        const uy: number = positions[b + 1]! - positions[a + 1]!;
+        const uz: number = positions[b + 2]! - positions[a + 2]!;
+        const vx: number = positions[c]! - positions[a]!;
+        const vy: number = positions[c + 1]! - positions[a + 1]!;
+        const vz: number = positions[c + 2]! - positions[a + 2]!;
+        const x: number = (uy * vz - uz * vy) / 2;
+        const y: number = (uz * vx - ux * vz) / 2;
+        const z: number = (ux * vy - uy * vx) / 2;
+        const area: number = Math.sqrt(x * x + y * y + z * z);
+        areas[node]! += area;
+        out[o]! += x;
+        out[o + 1]! += y;
+        out[o + 2]! += z;
+        for (let i = 0; i < 3; ++i)
+          out[o + 3 + i]! += area * (positions[a + i]! + positions[b + i]! + positions[c + i]!) / 3;
       }
     for (let a = 0; a < 3; ++a) out[o + 3 + a]! /= areas[node]! || 1;
+    const away = (at: Float64Array, from: number): number => {
+      const x: number = at[from]! - out[o + 3]!;
+      const y: number = at[from + 1]! - out[o + 4]!;
+      const z: number = at[from + 2]! - out[o + 5]!;
+      return Math.sqrt(x * x + y * y + z * z);
+    };
     if (second > 0)
-      for (const child of [first, second]) {
-        const apart: number = Math.hypot(...[3, 4, 5].map((i) => out[7 * child + i]! - out[o + i]!));
-        out[o + 6] = Math.max(out[o + 6]!, apart + out[7 * child + 6]!);
-      }
+      out[o + 6] = Math.max(
+        away(out, 7 * first + 3) + out[7 * first + 6]!, away(out, 7 * second + 3) + out[7 * second + 6]!,
+      );
     else
       for (let k = 3 * first; k < 3 * (first - second); ++k)
-        out[o + 6] = Math.max(out[o + 6]!, Math.hypot(...[0, 1, 2].map((i) => positions[3 * triangles[k]! + i]! - out[o + 3 + i]!)));
+        out[o + 6] = Math.max(out[o + 6]!, away(positions, 3 * triangles[k]!));
   }
   return out;
 }

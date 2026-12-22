@@ -13,8 +13,8 @@ export function readLoftComposition(
 ): ILoftComposition.IReading | null {
   if (tree.type === "part") {
     const px: number = tree.mirrored ? -x : x;
-    if (boundLoftSolid(tree.solid, 0, px, y, z) >= limit * limit && limit > 0) return null;
-    const reading: ILoftSolidReading = readLoftSolid(tree.solid, px, y, z);
+    if (limit > 0 && tree.root !== null && boundLoftSolid(tree.solid, 0, px, y, z) >= limit * limit) return null;
+    const reading: ILoftSolidReading = readLoftSolid(tree, px, y, z);
     if (reading.distance >= limit) return null;
     if (tree.mirrored) reading.normal[0] *= -1;
     return { distance: reading.distance, parts: [{ part: tree, weight: 1, reading }] };

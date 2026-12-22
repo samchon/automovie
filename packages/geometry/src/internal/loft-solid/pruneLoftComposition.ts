@@ -1,0 +1,53 @@
+import type { ILoftComposition } from "./ILoftComposition";
+import { boundLoftSolid } from "./boundLoftSolid";
+import { windLoftSolid } from "./windLoftSolid";
+
+/**
+ * Leave out of a composition what cannot shape it at one place. Null means that
+ * the place is outside.
+ *
+ * Within the spread around the point, the pruned composition reads the same as
+ * the whole one wherever that lies within the limit. Elsewhere both lie beyond
+ * the limit on the same side.
+ *
+ * Each cell of an octree then works with its own shortened composition. The
+ * triangles of a part shorten in the same way as the operations.
+ *
+ * @reference libfive 918387a, `include/libfive/render/brep/dc/dc_tree.inl:94-128`,
+ *   `intervalAndPush`: every cell passes a shortened expression to its children. */
+export function pruneLoftComposition(
+  tree: ILoftComposition, x: number, y: number, z: number, spread: number, limit: number,
+): ILoftComposition | null {
+  if (tree.type === "part") {
+    if (tree.root === null) return tree;
+    const { solid } = tree;
+    const px: number = tree.mirrored ? -x : x;
+    const reach: number = spread + limit + solid.rise;
+    const touches = (node: number): boolean => boundLoftSolid(solid, node, px, y, z) < reach * reach;
+    let root: number | null = touches(tree.root) ? tree.root : null;
+    while (root !== null) {
+      const first: number = solid.nodes[2 * root]!;
+      const second: number = solid.nodes[2 * root + 1]!;
+      if (second < 0) break;
+      const one: boolean = touches(first);
+      const two: boolean = touches(second);
+      if (one && two) break;
+      root = one ? first : two ? second : null;
+    }
+    const turns: number = windLoftSolid(tree, px, y, z);
+    return root !== null || turns > 0 ? { ...tree, root, middle: { x: px, y, z, turns } } : null;
+  }
+  // Two readings farther apart than the radius do not blend.
+  const children: ILoftComposition[] = [];
+  const { radius } = tree;
+  for (const [order, child] of tree.children.entries()) {
+    const kept: ILoftComposition | null = pruneLoftComposition(child, x, y, z, spread, limit + radius);
+    const full: boolean = kept?.type === "part" && kept.root === null;
+    if (tree.type === "union") {
+      if (kept && full) return kept;
+    } else if (order === 0 ? !kept : full) return null;
+    if (kept) children.push(kept);
+  }
+  if (children.length < 2) return children[0] ?? null;
+  return { ...tree, children };
+}

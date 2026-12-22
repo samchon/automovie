@@ -6,6 +6,8 @@
  * opening. A vertex outside keeps the longest such run. Vertices only leave an
  * opening, so the passes end.
  *
+ * @param indices Closed skin whose edges each join two triangles. The triangles
+ *   around a vertex then form one ring.
  * @param labels Zero for outer skin or the opening's number, per vertex, changed
  *   in place.
  */

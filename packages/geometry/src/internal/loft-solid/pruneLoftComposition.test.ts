@@ -1,0 +1,119 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import { describe, expect, it } from "vitest";
+
+import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftSolid } from "./ILoftSolid";
+import { prepareLoftSolid } from "./prepareLoftSolid";
+import { pruneLoftComposition } from "./pruneLoftComposition";
+import { readLoftComposition } from "./readLoftComposition";
+import { windLoftSolid } from "./windLoftSolid";
+
+function ball([x, y, z]: AutoMovieVector3Tuple, radius: number, detail: number): ILoftSolid {
+  return prepareLoftSolid({
+    detail,
+    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const level: number = Math.PI * i / 8;
+      return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+        const turn: number = Math.PI * j / 8;
+        const wide: number = radius * Math.sin(level);
+        return [x + wide * Math.cos(turn), y - radius * Math.cos(level), z + wide * Math.sin(turn)];
+      });
+    }),
+    start: [x, y - radius, z],
+    end: [x, y + radius, z],
+  });
+}
+
+const part = (name: string, solid: ILoftSolid, mirrored: boolean = false): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, mirrored, root: 0 });
+
+/** Two blended bodies beside the midline, their reflections and a cutter. */
+const figure = (): ILoftComposition => {
+  const [trunk, limb, cut] = [ball([4, 0, 0], 10, 1.5), ball([14, 3, 1], 5, 0.8), ball([2, 0, 11], 4, 0.6)];
+  return {
+    type: "difference", radius: 0.4, children: [
+      {
+        type: "union", radius: 1.2,
+        children: [part("trunk", trunk), part("trunk.right", trunk, true), part("limb", limb), part("limb.right", limb, true)],
+      },
+      part("cut", cut),
+    ],
+  };
+};
+
+/** Number of hierarchy nodes below the roots that a composition still searches. */
+function weigh(tree: ILoftComposition): number {
+  if (tree.type !== "part") return tree.children.reduce((sum, child) => sum + weigh(child), 0);
+  const count = (node: number): number => {
+    const [first, second] = [tree.solid.nodes[2 * node]!, tree.solid.nodes[2 * node + 1]!];
+    return second < 0 ? 1 : 1 + count(first) + count(second);
+  };
+  return tree.root === null ? 0 : count(tree.root);
+}
+
+describe("pruneLoftComposition", () => {
+  it("reads the same as the whole composition within the limit, also where it prunes twice", () => {
+    const tree: ILoftComposition = figure();
+    let [near, outside, inside] = [0, 0, 0];
+    for (let x = -21; x <= 21; x += 3)
+      for (let y = -12; y <= 12; y += 3)
+        for (let z = -12; z <= 15; z += 3) {
+          const wide: ILoftComposition | null = pruneLoftComposition(tree, x, y, z, 3, 3);
+          const narrow: ILoftComposition | null = wide && pruneLoftComposition(wide, x + 0.4, y - 0.3, z + 0.2, 1, 2);
+          for (const [dx, dy, dz] of [[0, 0, 0], [0.9, -0.6, 0.4], [0.1, 0.3, 0.8]] as const) {
+            const at: AutoMovieVector3Tuple = [x + dx, y + dy, z + dz];
+            const whole: ILoftComposition.IReading = readLoftComposition(tree, ...at)!;
+            const reading: ILoftComposition.IReading | null = narrow && readLoftComposition(narrow, ...at, 2);
+            if (Math.abs(whole.distance) < 2) {
+              near++;
+              expect(reading?.distance).toBeCloseTo(whole.distance, 12);
+              expect(reading?.parts.map((entry) => entry.part.name).sort()).toEqual(
+                whole.parts.map((entry) => entry.part.name).sort(),
+              );
+            } else if (whole.distance > 0) {
+              outside++;
+              expect(reading?.distance ?? Infinity).toBeGreaterThan(1.9);
+            } else {
+              inside++;
+              expect(reading?.distance).toBeLessThan(-1.9);
+            }
+          }
+        }
+    expect(Math.min(near, outside, inside)).toBeGreaterThan(200);
+  });
+
+  it("leaves only the triangles around the place to search", () => {
+    const tree: ILoftComposition = figure();
+    const kept: ILoftComposition = pruneLoftComposition(tree, 14, 8, 1, 1, 1)!;
+    expect(kept.type === "part" && kept.name).toBe("limb");
+    expect(weigh(kept)).toBeLessThan(weigh(tree) / 20);
+  });
+
+  it("drops a place outside and keeps one body where the place is all inside", () => {
+    const tree: ILoftComposition = figure();
+    expect(pruneLoftComposition(tree, 0, 30, 0, 2, 2)).toBeNull();
+    // The cutter takes this place away.
+    expect(pruneLoftComposition(tree, 2, 0, 11, 0.2, 0.2)).toBeNull();
+    const deep: ILoftComposition = pruneLoftComposition(tree, 4, 0, 0, 0.5, 0.5)!;
+    expect(deep).toMatchObject({ type: "part", name: "trunk", root: null });
+    expect(readLoftComposition(deep, 4, 0, 0)!.distance).toBe(-Infinity);
+  });
+
+  it("counts the passages of a segment, also through vertices and along edges", () => {
+    const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
+    const p: Float64Array = solid.positions;
+    const inner: ILoftComposition.IPart = { ...part("ball", solid), middle: { x: 0, y: 0, z: 0, turns: 1 } };
+    const outer: ILoftComposition.IPart = { ...part("ball", solid), middle: { x: 0, y: 9.9, z: 9.9, turns: 0 } };
+    for (let v = 0; v < p.length; v += 3) {
+      const [x, y, z] = [p[v]!, p[v + 1]!, p[v + 2]!];
+      // The segments run through a vertex, and along the meridian of the sketches.
+      for (const scale of [0.4, 0.99, 1.01]) {
+        const at: AutoMovieVector3Tuple = [scale * x, scale * y, scale * z];
+        const turns: number = scale < 1 ? 1 : 0;
+        expect(windLoftSolid(inner, ...at)).toBe(turns);
+        expect(windLoftSolid(outer, ...at)).toBe(turns);
+        expect(windLoftSolid(part("ball", solid), ...at)).toBe(turns);
+      }
+    }
+  });
+});
