@@ -115,7 +115,7 @@ test("pace affects holds but leaves pins, action tempo and fixed spans intact", 
   }, { start: 2, tempo: 0.5 });
   assert.ok(result.success && nclose(result.value.seconds, 7, 0));
   assert.deepEqual(result.value.events.map((row) => row.name),
-    ["start", "travel", "flight", "contact", "end", "out"]);
+    ["start", "grip", "rest", "travel", "flight", "contact", "end", "out"]);
   assert.deepEqual(result.value.instants.map((row) => row.filmSecond), [0, 0, 0, 0, 1, 3, 5, 7, 7]);
 });
 

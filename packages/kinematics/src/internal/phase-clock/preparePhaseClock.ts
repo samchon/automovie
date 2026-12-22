@@ -49,8 +49,9 @@ export function preparePhaseClock(
     add(name, second, emit, ["phases", index, "name"]);
     if (!sequence.names || !Object.hasOwn(sequence.names, name)) return;
     const aliases: string | readonly string[] | undefined = sequence.names[name];
-    if (typeof aliases === "string") add(aliases, second, emit, ["names", name]);
-    else aliases?.forEach((alias, i) => add(alias, second, emit, ["names", name, i]));
+    // A phase may keep its own name silent. A declared alias is always an event.
+    if (typeof aliases === "string") add(aliases, second, true, ["names", name]);
+    else aliases?.forEach((alias, i) => add(alias, second, true, ["names", name, i]));
   }
   mark("start", 0, true, 0);
   let seconds: number = 0;
