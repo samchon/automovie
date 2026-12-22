@@ -26,7 +26,13 @@ export interface IAutoMovieMotionHumanInterruptRow {
   /** Where the target is entered, a share or a target event name. */
   entry: number | string;
 
-  /** What the transition carries unchanged. */
+  /**
+   * What the transition carries unchanged, by the rule of either action. Neither
+   * a decay nor the rest of a redirected movement moves the arms of a `guard` or
+   * the fingers of a `grip`. A limb in contact never moves with them, so a
+   * `stanceFoot` stays whether named or not. The target can still move any of
+   * them by its own parts.
+   */
   keep?: readonly ("stanceFoot" | "guard" | "grip")[];
 
   /**

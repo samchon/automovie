@@ -11,6 +11,7 @@ import type {
 import type { IClockFacts } from "../performance/IClockFacts";
 import type { IScoreClock } from "../human-score/IScoreClock";
 import type { IForceClock } from "../human-force/IForceClock";
+import type { ICutDecay } from "../human-interruption/ICutDecay";
 import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
@@ -50,6 +51,11 @@ export interface IHumanAction {
   readonly travelOffset?: number;
   /** What the carriage of the performer's style says about their steps, where the action leaves it open. */
   readonly mood?: Pick<IAutoMovieMotionHumanPosturalMood, "stanceWidth" | "cadence">;
+  /**
+   * How the motion that this action has at its cut goes over into the action that
+   * enters there. Absent, that action begins from the pose alone.
+   */
+  readonly carry?: ICutDecay;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];
 }

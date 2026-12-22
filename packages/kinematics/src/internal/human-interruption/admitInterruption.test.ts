@@ -168,6 +168,31 @@ test("both tables must agree on the transition and target entry at the selected 
   assert.ok(schedule([crossing(contact), next]).success);
 });
 
+test("the seconds and the kept parts that either rule states reach the interrupted action", () => {
+  const cut = (exit: Rule, enter: Rule, until: Until = contact): Schedule =>
+    schedule([crossing(until, { interrupts: { any: [exit] } }), play("next", "stand", { accepts: { any: [enter] } })]);
+  const carry = (...rules: Parameters<typeof cut>): IHumanAction["carry"] => {
+    const result: Schedule = cut(...rules);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(result.value.humans![1]!.carry, undefined);
+    return result.value.humans![0]!.carry;
+  };
+  assert.equal(carry(anytime, anytime), undefined);
+  assert.deepEqual(carry({ ...anytime, blend: 0.25 }, anytime), { seconds: 0.25, keep: [] });
+  assert.deepEqual(carry({ ...anytime, keep: ["grip"] }, { ...anytime, blend: 0.25, keep: ["guard", "grip"] }),
+    { seconds: 0.25, keep: ["grip", "guard"] });
+  assert.equal(carry({ ...anytime, blend: 0 }, anytime), undefined);
+  // At the end of the source nothing of its movement is left to go on beneath a redirected one.
+  const redirect: Rule = { ...anytime, kind: "redirect" };
+  assert.equal(carry(redirect, redirect, { type: "share", ratio: 1 }), undefined);
+  // Before that the rest of it goes on, and a cycle that is entered at its opening enters like any other.
+  assert.deepEqual(carry(redirect, { ...redirect, keep: ["guard"] }), { seconds: null, keep: ["guard"] });
+  const phase: Rule = { ...anytime, kind: "phase" };
+  assert.deepEqual(carry({ ...phase, blend: 0.25 }, phase), { seconds: 0.25, keep: [] });
+  refused(schedule([crossing(contact, { interrupts: { any: [{ ...anytime, blend: -1 }] } }), play("next", "stand", {})]),
+    "interruptedBy", "range");
+});
+
 test("placement identity precedes playing name and an absent cue never reaches policy admission", () => {
   const next: IPerformanceCall = play("next", "stand", {});
   refused(schedule([crossing(contact), play("other", "stand", {}), next]), "interruptedBy", "reference");

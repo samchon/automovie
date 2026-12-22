@@ -12,6 +12,7 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareReachPoint } from "../hand-laws/prepareReachPoint";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
 import { contactHands } from "../human-hand/contactHands";
+import { uncutRow } from "../human-interruption/uncutRow";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { prepareGripDriveTool } from "../human-hand/prepareGripDriveTool";
 import { prepareScore } from "../human-score/prepareScore";
@@ -26,6 +27,8 @@ import type { IGoalTrack } from "./IGoalTrack";
 import type { IPreparedGoals } from "./IPreparedGoals";
 import { drivenLimbs } from "./drivenLimbs";
 import { joinedActions } from "./joinedActions";
+import type { IInterruptedReach } from "./IInterruptedReach";
+import { layReach } from "./layReach";
 import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareDrawAcross } from "./prepareDrawAcross";
@@ -94,8 +97,11 @@ export function prepareGoals(
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const braced = new Map<string, Map<string, IGoalTrack>>();
   const carried = new Map<string, IGoalTrack>();
+  /** The reaches that a redirected cut interrupted, by performer and side, until the next action has come. */
+  const interrupted = new Map<string, IInterruptedReach & { readonly cut: number }>();
   let openings: Map<string, number> | undefined;
-  const deferred: { row: Reader.IAction; parts: readonly IHumanAction.Part[]; part: Extract<IHumanAction.Part, { type: "reachArm" }> }[] = [];
+  const deferred: { action: IHumanAction; part: Extract<IHumanAction.Part, { type: "reachArm" }> }[] = [];
+  const armKey = (performer: string, side: "left" | "right"): string => `${performer.length}:${performer}:${side}`;
   function dependsOnOtherLimb(
     row: Reader.IAction,
     parts: readonly IHumanAction.Part[],
@@ -137,15 +143,20 @@ export function prepareGoals(
   }
   function bindReachArm(
     activeContext: IGoalContext,
-    row: Reader.IAction,
-    parts: readonly IHumanAction.Part[],
+    action: IHumanAction,
     part: Extract<IHumanAction.Part, { type: "reachArm" }>,
   ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
-    const key = `${row.performer.length}:${row.performer}:${part.props.side}`;
+    const { parts, row: { interval: { end: cut } } } = action;
+    // What goes on beneath the next action is bound as if nothing had cut it. An arm on guard does not go on.
+    const row = action.carry?.keep.includes("guard") ? action.row : uncutRow(action);
+    const key = armKey(row.performer, part.props.side);
     const prior = carried.get(key);
     const first = part.props.stages[0];
-    let enteredWrist: Frame | undefined;
-    if (prior && first?.type === "goal" && first.goal.effector.type === "held" &&
+    const left = interrupted.get(key);
+    const under = left?.cut === row.entry ? left : undefined;
+    interrupted.delete(key);
+    let enteredWrist: Frame | undefined = under?.wrist;
+    if (!under && prior && first?.type === "goal" && first.goal.effector.type === "held" &&
         prior.held === first.goal.effector.prop && prior.end === row.entry && !part.props.start) {
       const instant: Reader.IInstant = { filmSecond: row.entry, side: "left" };
       const owner = activeContext.base(row.performer, instant);
@@ -178,25 +189,60 @@ export function prepareGoals(
     if (!track.success) return track;
     if (aim) consumed.add(aim);
     if (repeat) consumed.add(repeat);
-    if (track.value.held !== undefined) carried.set(key, track.value);
+    let bound: IGoalTrack = track.value;
+    if (under) {
+      const arrival = row.instants.find(({ name }) => name === first?.start)?.filmSecond;
+      if (arrival === undefined || arrival < under.end)
+        return motionFailure("motion.interruption", "timing", row.action,
+          `a first arrival of the hand at ${under.end} film seconds or later`,
+          "The redirected reach is there before the movement that it turns off has ended.", [row.action, part.props.side]);
+      // The interrupted reach keeps the arm until the new one takes it.
+      const { performer, action: name, limb, start } = under.track;
+      const index = arms.findIndex((arm) => arm.performer === performer && arm.action === name && arm.limb === limb && arm.start === start);
+      arms[index] = { ...arms[index]!, end: Math.min(under.track.end, bound.start) };
+      if (bound.start < under.end) bound = layReach(bound, under);
+    }
+    if (row !== action.row) {
+      // The hand goes on in space, so that the next reach can turn it off there.
+      bound = { ...bound, freeArm: undefined };
+      if (bound.start >= cut) {
+        // A reach that had not begun does not go on.
+        consumed.add(part);
+        return { success: true, value: null };
+      }
+      const end = Math.min(bound.end, ...(bound.keys ?? []).filter((time) => time >= cut));
+      if (end >= cut) {
+        const instant: Reader.IInstant = { filmSecond: end, side: "left" };
+        const owner = activeContext.base(row.performer, instant);
+        const last = owner && bound.at(instant, owner);
+        if (last && !last.success) return last;
+        if (!last?.value?.rotation) return motionFailure("motion.interruption", "reference", row.action,
+          "a wrist where the interrupted movement would have ended", "The reach has no place there for the next one to leave from.",
+          [row.action, part.props.side]);
+        interrupted.set(key, { cut, track: bound, end, wrist: { position: last.value.point, rotation: last.value.rotation } });
+      }
+    }
+    if (bound.held !== undefined) carried.set(key, bound);
     else carried.delete(key);
-    contacts.push(...track.value.contacts);
-    if (track.value.start <= track.value.end) {
+    contacts.push(...track.value.contacts.filter(({ start }) => start < cut || row === action.row)
+      .map((contact) => contact.end <= cut ? contact : { ...contact, end: cut }));
+    if (bound.start <= bound.end) {
       // A throw targets the palm, but moves the held prop until release.
       // Only a release inside this same reach can claim the passive carry.
-      const launch = track.value.held === undefined && parts.find((item) => {
+      const launch = bound.held === undefined && parts.find((item) => {
         if (item.type !== "custodyLaunch" || !item.props.prop ||
             !item.props.sides.includes(part.props.side)) return false;
         const release = row.instants.find(({ name }) => name === item.props.time)?.filmSecond;
-        return release !== undefined && track.value.start < release && release <= track.value.end;
+        return release !== undefined && bound.start < release && release <= bound.end;
       });
       arms.push(launch && launch.type === "custodyLaunch"
-        ? { ...track.value, held: launch.props.prop } : track.value);
+        ? { ...bound, held: launch.props.prop } : bound);
     }
     consumed.add(part);
     return { success: true, value: null };
   }
-  function bindAction({ row, parts, score }: IHumanAction): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  function bindAction(action: IHumanAction): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  const { row, parts, score } = action;
   for (const part of parts) {
     if (score && (part.type === "voice" || part.type === "typing" ||
         (part.type === "pressSites" && part.props.arms !== "kept"))) {
@@ -315,11 +361,14 @@ export function prepareGoals(
         consumed.add(part);
         continue;
       }
-      if (dependsOnOtherLimb(row, parts, part)) {
-        deferred.push({ row, parts, part });
+      // A reach that turns another one off waits for it.
+      const waits = deferred.some((item) => item.part.props.side === part.props.side && item.action.row.performer === row.performer &&
+        item.action.carry?.seconds === null && item.action.row.interval.end === row.entry);
+      if (waits || dependsOnOtherLimb(row, parts, part)) {
+        deferred.push({ action, part });
         continue;
       }
-      const bound = bindReachArm(context, row, parts, part);
+      const bound = bindReachArm(context, action, part);
       if (!bound.success) return bound;
       continue;
     } else if (part.type === "of" && part.props.stroke.type === "between" &&
@@ -397,9 +446,9 @@ export function prepareGoals(
     };
     for (const item of deferred) {
       const beforeCount = arms.length;
-      const bound = bindReachArm(settledContext, item.row, item.parts, item.part);
+      const bound = bindReachArm(settledContext, item.action, item.part);
       if (!bound.success) {
-        refused.add(actions.find(({ row }) => row === item.row)!, bound.errors);
+        refused.add(item.action, bound.errors);
         continue;
       }
       const followLimb = item.part.props.side === "left" ? "rightArm" as const : "leftArm" as const;

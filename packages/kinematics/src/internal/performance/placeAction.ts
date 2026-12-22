@@ -367,9 +367,11 @@ export function placeAction(
     return motionFailure("motion.time.realize", "timing", duration, "a feasible action duration",
       "The realized phase clock violates the requested duration.", ["duration"]);
   const clipped: boolean = action.until !== undefined || action.interruptedBy !== undefined;
+  let carry: IHumanAction["carry"] | null = null;
   if (clipped) {
     const cut: ReturnType<typeof cutAction> = cutAction(context, call, rows, prior, start, cursor, placed, successor);
     if (!cut.success) return cut;
+    carry = cut.value;
   }
   const closing: number = rows[rows.length - 1]!.interval.end;
   if (emitted.length) {
@@ -558,7 +560,8 @@ export function placeAction(
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
     humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening, mood: human.mood,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, swing: human.swing, ladder });
+      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, swing: human.swing, ladder,
+      ...(carry !== null && index === rows.length - 1 && { carry }) });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

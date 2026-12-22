@@ -8,18 +8,25 @@ import type {
 
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
+import type { ICutDecay } from "./ICutDecay";
 import type { IInterruptionRows } from "./IInterruptionRows";
 import { entryPolicy } from "./entryPolicy";
 
+/**
+ * Admit the cut of an action into the next one by the rules of both.
+ *
+ * @returns How the motion of the interrupted action goes over into the next one, null
+ *   where the next one begins from the pose alone.
+ */
 export function admitInterruption(
   context: Context,
   call: IPerformanceCall,
   rows: IInterruptionRows,
   successor: IPerformanceCall | undefined,
-): IAutoMovieResult<true, Registry.IRelative<string>, null> {
-  type Result = IAutoMovieResult<true, Registry.IRelative<string>, null>;
+): IAutoMovieResult<ICutDecay | null, Registry.IRelative<string>, null> {
+  type Result = IAutoMovieResult<ICutDecay | null, Registry.IRelative<string>, null>;
   const key: typeof call.action.interruptedBy = call.action.interruptedBy;
-  if (!key) return { success: true, value: true };
+  if (!key) return { success: true, value: null };
   const { source, policy, cut } = rows;
   function refuse(kind: string, value: string | number, expected: string, reason: string): Result {
     const finding: Registry.IRelative<string> = motionFinding("motion.interruption", kind,
@@ -87,13 +94,21 @@ export function admitInterruption(
     return rule.entry === "start" ? 0 : rule.entry;
   }
   for (const exit of exits ?? entries ?? []) {
-    if (exits && entries && !entries.some((option) => option.kind === exit.kind &&
-        entry(option) === entry(exit) && option.marker === exit.marker &&
-        (option.blend === undefined || exit.blend === undefined || option.blend === exit.blend))) continue;
+    const met = exits && entries ? entries.find((option) => option.kind === exit.kind &&
+      entry(option) === entry(exit) && option.marker === exit.marker &&
+      (option.blend === undefined || exit.blend === undefined || option.blend === exit.blend)) : exit;
+    if (!met) continue;
     if (entry(exit) !== 0 || exit.marker !== undefined)
       return refuse("service", exit.entry, "a transition at the successor's opening",
         "An internal entry requires the successor's resolved phase clock.");
-    return { success: true, value: true };
+    const keep: ICutDecay["keep"] = [...new Set([...exit.keep ?? [], ...met.keep ?? []])];
+    // A redirected movement keeps the time of its own units. At the end of the
+    // source nothing of it is left to go on beneath the new one.
+    if (exit.kind === "redirect") return { success: true, value: cut < end ? { seconds: null, keep } : null };
+    const blend: number | undefined = exit.blend ?? met.blend;
+    if (blend !== undefined && blend < 0)
+      return refuse("range", blend, "a decay of zero or more seconds", "The transition decays over a negative time.");
+    return { success: true, value: blend ? { seconds: blend, keep } : null };
   }
   return refuse("constraint", cut, "compatible transition and entry rules",
     "The source and successor disagree at this cut.");

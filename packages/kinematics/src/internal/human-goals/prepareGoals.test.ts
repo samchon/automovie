@@ -493,6 +493,39 @@ test("a stationary world palm frees only the unconstrained approach and departur
   }
 });
 
+test("a redirected reach turns off with the speed of the hand and arrives where the new one leads", () => {
+  const reach = (place: Frame["position"], start: string): IHumanAction.Part => ({ type: "reachArm", props: {
+    side: "right", start: "start", back: "end", stages: [{ type: "goal", start, end: "next",
+      goal: { effector: right, align: "frame", target: { type: "world", transform: { position: place, rotation } } } }],
+  } });
+  const [near, far] = [{ x: 0, y: 0, z: 0.4 }, { x: 0.3, y: 0, z: 0.2 }];
+  const whole = action("a", reach(near, "meet"));
+  const source: IHumanAction = { ...whole, carry: { seconds: null, keep: [] },
+    row: { ...whole.row, interval: { start: 0, end: 0.5 } } };
+  function next(part: IHumanAction.Part | undefined): IHumanAction {
+    const base = action("a", ...part ? [part] : []);
+    return { ...base, row: { ...base.row, action: "turn", entry: 0.5, interval: { start: 0.5, end: 4 },
+      instants: ["start", "early", "meet", "next", "end"].map((name, i) => ({ name, filmSecond: [0.5, 0.75, 1.5, 3, 4][i]! })) } };
+  }
+  const result = prepare(source, next(reach(far, "meet")));
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.refusals));
+  const [first, second] = result.value.arms;
+  assert.ok(first && second && first.end === 0.5 && second.start === 0.5);
+  const at = (track: IGoalTrack, t: number): Frame["position"] => read(track, t).point;
+  assert.ok(vclose(at(first, 0.5), at(second, 0.5), 1e-12));
+  // Half of 0.4 m in half a second, and at its fastest: 0.4 * 15 / 8 m/s.
+  const h = 1e-5;
+  assert.ok(nclose(at(first, 0.5).z, 0.2, 1e-12));
+  assert.ok(nclose((at(first, 0.5).z - at(first, 0.5 - h).z) / h, 0.75, 1e-3));
+  assert.ok(nclose((at(second, 0.5 + h).z - at(second, 0.5).z) / h, 0.75, 1e-3));
+  for (const t of [1.5, 3, 2]) assert.ok(vclose(at(second, t), { ...far, y: -palm.y }, 1e-12));
+  // An arm that the next action leaves alone ends its movement, and a hand
+  // cannot be there before the movement that it turns off is over.
+  const alone = prepare(source, next(undefined));
+  assert.ok(alone.success && alone.value.arms.length === 1 && alone.value.arms[0]!.end === 4);
+  assert.ok(!prepare(source, next(reach(far, "early"))).success);
+});
+
 test("a declined handshake reaches the authored offer without claiming the responder's palm", () => {
   const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
   const point = { x: 0.1, y: 1.1, z: 0.4 };
