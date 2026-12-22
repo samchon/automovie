@@ -91,10 +91,12 @@ export namespace AutoMovieArchetypeAccessHardware {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { key: {}, keycard: {}, accessKeypad: {}, doorbell: {} };
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /**
+   * One layout of each kind, in metres and kilograms. The keycard has the size
+   * ISO/IEC 7810 gives an ID-1 card (https://www.iso.org/standard/31432.html);
+   * the rest is authored, not measured.
+   */
+  export const REFERENCE = {
     key: {
       bowSize: 0.022,
       bladeLength: 0.035,
@@ -103,9 +105,9 @@ export namespace AutoMovieArchetypeAccessHardware {
       mass: 0.008,
     },
     keycard: {
-      cardWidth: 0.086,
-      cardHeight: 0.054,
-      cardThickness: 0.0009,
+      cardWidth: 0.0856,
+      cardHeight: 0.05398,
+      cardThickness: 0.00076,
       mass: 0.005,
     },
     accessKeypad: {
@@ -126,5 +128,7 @@ export namespace AutoMovieArchetypeAccessHardware {
       travel: 0.0015,
       mass: 0.08,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

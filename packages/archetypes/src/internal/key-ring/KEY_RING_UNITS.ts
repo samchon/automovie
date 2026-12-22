@@ -11,5 +11,6 @@ export const KEY_RING_UNITS: Readonly<
   keyLength: "m",
   keyWidth: "m",
   keyThickness: "m",
+  swingTravel: "degrees",
   mass: "kg",
 };

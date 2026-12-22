@@ -49,9 +49,24 @@ export namespace AutoMovieArchetypeCoin {
   > = {};
 
   /** One authored coin in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  export const REFERENCE = {
     diameter: 0.024,
     thickness: 0.002,
     mass: 0.0057,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
+
+  /**
+   * Issued coins by the sizes their issuers state: the quarter dollar of the
+   * United States Mint
+   * (https://www.usmint.gov/learn/coins-and-medals/circulating-coins/quarter)
+   * and the one and two euro coins of the European Central Bank
+   * (https://www.ecb.europa.eu/euro/coins/common).
+   */
+  export const STANDARDS = {
+    quarterDollar: { diameter: 0.02426, thickness: 0.00175, mass: 0.00567 },
+    oneEuro: { diameter: 0.02325, thickness: 0.00233, mass: 0.0075 },
+    twoEuro: { diameter: 0.02575, thickness: 0.0022, mass: 0.0085 },
+  } as const satisfies Readonly<
+    Record<string, Readonly<Record<Dimension, number>>>
+  >;
 }

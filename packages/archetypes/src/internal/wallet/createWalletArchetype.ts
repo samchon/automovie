@@ -1,59 +1,151 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { boxPart } from "../device-parts/boxPart";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import { mul } from "../hobby-geometry/hobbyGeometry";
+import { pocketOutline } from "../device-parts/pocketOutline";
+import { roundedOutline } from "../device-parts/roundedOutline";
 import { WALLET_UNITS } from "./WALLET_UNITS";
 
 type Dimension = AutoMovieArchetypeWallet.Dimension;
 
-/** Greatest opening of the fold, degrees; authored, not measured. */
-const FOLD = 175;
+/** Lays a plate drawn upright level, its outline's `+Y` toward `+Z`. */
+const LEVEL = { x: 90 } as const;
 
 /**
- * A bi-fold wallet lying closed, its spine on `-X`; the upper leaf turns open
- * about the spine. A card pocket lies on the inner face of the lower leaf.
+ * A bi-fold wallet lying on its lower leaf, its spine on `-X`. The lower leaf is
+ * an outer hide and a liner with the bill compartment between them, and a card
+ * pocket lies on the liner. Both open toward `+Z`.
  */
 export function createWalletArchetype(
   params: AutoMovieArchetypeWallet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWallet.Affordance, Dimension> {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const leaf = mul(0.45, thickness);
-  const upperBase = mul(0.55, thickness);
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const thickness = quantity<Dimension>("thickness");
+  const foldTravel = quantity<Dimension>("foldTravel");
+  const openAngle = params.openAngle ?? 0;
+
+  const hide = scaled(0.12, thickness);
+  const leafWidth = difference(width, hide);
+  const leafX = scaled(0.5, hide);
+  const hingeX = difference(hide, scaled(0.5, width));
+  const wall = scaled(0.02, width);
+  const pocketWidth = scaled(0.84, leafWidth);
+  const pocketHeight = scaled(0.6, height);
+  const pocketZ = scaled(-0.1, height);
+  const leaf = roundedOutline(leafWidth, height, scaled(0.05, height));
+  /** Middle height of a layer, as a share of the closed thickness. */
+  const level = (
+    share: number,
+    z: IAutoMovieModelDeclaration.IBind<number, Dimension> = 0,
+  ) => ({
+    x: leafX,
+    y: scaled(share, thickness),
+    z,
+  });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "wallet",
     name: "bi-fold wallet",
-    draw: authoredDraw<Dimension>("wallet", WALLET_UNITS, params, seed),
+    draw: authoredDraw<Dimension>("wallet", WALLET_UNITS, params, seed, [
+      {
+        terms: { width: 0.8, thickness: -0.1 },
+        minimum: 0.0856,
+        reason: "A bank card lies across the card pocket.",
+      },
+      {
+        terms: { thickness: 0.05 },
+        minimum: 0.00076,
+        reason: "A bank card slides into the card pocket.",
+      },
+      {
+        terms: { foldTravel: 1 },
+        minimum: openAngle,
+        reason: "The wallet lies open no wider than its fold allows.",
+      },
+    ]),
     stands: true,
     parts: [
-      boxPart("lowerLeaf", width, leaf, height, "#5a3a22"),
-      boxPart("cardPocket", mul(0.4, width), mul(0.1, thickness), mul(0.6, height), "#6b4729"),
-      boxPart("upperLeaf", width, leaf, height, "#5a3a22"),
+      extrudedPart("lowerLeaf", leaf, scaled(0.18, thickness), "#5a3a22"),
+      extrudedPart(
+        "billHem",
+        pocketOutline(leafWidth, height, wall),
+        scaled(0.09, thickness),
+        "#4a2f1b",
+      ),
+      extrudedPart("liner", leaf, scaled(0.18, thickness), "#6b4729"),
+      extrudedPart(
+        "cardHem",
+        pocketOutline(pocketWidth, pocketHeight, wall),
+        scaled(0.05, thickness),
+        "#4a2f1b",
+      ),
+      extrudedPart(
+        "cardPocket",
+        roundedOutline(pocketWidth, pocketHeight, wall),
+        scaled(0.05, thickness),
+        "#7a5231",
+      ),
+      extrudedPart("upperLeaf", leaf, scaled(0.45, thickness), "#5a3a22"),
+      bevelledBlock(
+        "spineHide",
+        { x: hide, y: thickness, z: height },
+        scaled(0.2, hide),
+        "#52341e",
+      ),
     ],
     connections: [
-      placeAt("lowerLeaf", { y: 0 }, { y: "min" }),
-      placeAt("cardPocket", { x: mul(0.2, width), y: leaf }, { y: "min" }),
-      placeAt("upperLeaf", { y: upperBase }, { y: "min" }),
+      placeAt("lowerLeaf", level(0.09), undefined, LEVEL),
+      placeAt("billHem", level(0.225), undefined, LEVEL),
+      placeAt("liner", level(0.36), undefined, LEVEL),
+      placeAt("cardHem", level(0.475, pocketZ), undefined, LEVEL),
+      placeAt("cardPocket", level(0.525, pocketZ), undefined, LEVEL),
+      placeAt(
+        "upperLeaf",
+        { x: hingeX, y: scaled(0.55, thickness) },
+        { x: "min", z: "max" },
+        { ...LEVEL, y: openAngle },
+      ),
+      placeAt(
+        "spineHide",
+        { x: hingeX, y: scaled(0.5, thickness) },
+        { x: "max" },
+        { z: openAngle / 2 },
+      ),
     ],
     joints: [
       {
         id: "foldHinge",
         kind: "hinge",
         at: {
-          part: "upperLeaf",
-          align: { x: "min", y: "min" },
+          part: null,
+          offset: { x: hingeX, y: scaled(0.55, thickness) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: FOLD,
+        travel: openAngle === 0 ? foldTravel : difference(foldTravel, openAngle),
+        ...(openAngle === 0 ? {} : { reverse: openAngle }),
         carries: ["upperLeaf"],
+        rides: null,
+      },
+      {
+        id: "spineTurn",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: hingeX, y: scaled(0.5, thickness) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        follows: { type: "ratio", id: "foldHinge", ratio: 0.5 },
+        carries: ["spineHide"],
         rides: null,
       },
     ],
@@ -63,10 +155,11 @@ export function createWalletArchetype(
         kind: "handle",
         symmetry: "none",
         at: {
-          part: "lowerLeaf",
-          align: { x: "min", y: "max" },
+          part: "spineHide",
+          align: { x: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
+        rides: "spineTurn",
         grip: "precision",
         aperture: thickness,
         length: height,
@@ -76,12 +169,12 @@ export function createWalletArchetype(
         kind: "handle",
         symmetry: "none",
         at: {
-          part: "lowerLeaf",
-          align: { x: "max" },
+          part: null,
+          offset: { x: scaled(0.5, width), y: scaled(0.225, thickness) },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: leaf,
+        aperture: scaled(0.45, thickness),
         length: height,
       },
       {
@@ -91,32 +184,32 @@ export function createWalletArchetype(
         at: {
           part: "upperLeaf",
           align: { x: "max" },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
+        rides: "foldHinge",
         grip: "precision",
-        aperture: leaf,
+        aperture: scaled(0.45, thickness),
         length: height,
       },
       {
         id: "billSlot",
         kind: "socket",
         at: {
-          part: "lowerLeaf",
-          align: { y: "max" },
-          offset: { x: mul(-0.25, width) },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: null,
+          offset: level(0.225, scaled(0.5, height)),
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
       {
         id: "cardSlot",
         kind: "socket",
         at: {
-          part: "cardPocket",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: null,
+          offset: level(0.475, sum(pocketZ, scaled(0.5, pocketHeight))),
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
     ],
-    physics: { mass, material: "leather" },
+    physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }

@@ -4,15 +4,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 
+/** The keys by column and row; the user's left is `-X`. */
+const KEYS = [
+  { id: "keys1", column: -1, row: 1 },
+  { id: "keys2", column: 0, row: 1 },
+  { id: "keys3", column: 1, row: 1 },
+  { id: "keys4", column: -1, row: 0 },
+  { id: "keys5", column: 0, row: 0 },
+  { id: "keys6", column: 1, row: 0 },
+  { id: "keys7", column: -1, row: -1 },
+  { id: "keys8", column: 0, row: -1 },
+  { id: "keys9", column: 1, row: -1 },
+  { id: "keys0", column: 0, row: -2 },
+  { id: "enterKey", column: 1, row: -2 },
+] as const;
+
 /**
- * A wall keypad facing `+Z`, its mount face at Z zero. A user faces it from the
- * front, so key one stands on the user's left, toward `-X`.
+ * A wall keypad facing `+Z`, its mount face at Z zero, with a card reader above
+ * its keys.
  */
 export function declareKeypad(
   params: AutoMovieArchetypeAccessHardware.IParams,
@@ -21,27 +37,16 @@ export function declareKeypad(
   AutoMovieArchetypeAccessHardware.Affordance,
   Dimension
 > {
-  const plateWidth = { dimension: "plateWidth" } as const;
-  const plateHeight = { dimension: "plateHeight" } as const;
-  const plateDepth = { dimension: "plateDepth" } as const;
-  const keySize = { dimension: "keySize" } as const;
-  const keyPitch = { dimension: "keyPitch" } as const;
-  const travel = { dimension: "travel" } as const;
-  const mass = { dimension: "mass" } as const;
-  const keys = [
-    { id: "keys1", column: -1, row: 1 },
-    { id: "keys2", column: 0, row: 1 },
-    { id: "keys3", column: 1, row: 1 },
-    { id: "keys4", column: -1, row: 0 },
-    { id: "keys5", column: 0, row: 0 },
-    { id: "keys6", column: 1, row: 0 },
-    { id: "keys7", column: -1, row: -1 },
-    { id: "keys8", column: 0, row: -1 },
-    { id: "keys9", column: 1, row: -1 },
-    { id: "keys0", column: 0, row: -2 },
-    { id: "enterKey", column: 1, row: -2 },
-  ] as const;
-  const face = add(plateDepth, mul(0.1, keySize));
+  const plateWidth = quantity<Dimension>("plateWidth");
+  const plateHeight = quantity<Dimension>("plateHeight");
+  const plateDepth = quantity<Dimension>("plateDepth");
+  const keySize = quantity<Dimension>("keySize");
+  const keyPitch = quantity<Dimension>("keyPitch");
+  const readerWidth = scaled(0.8, plateWidth);
+  const front = {
+    out: { x: 0, y: 0, z: 1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   return {
     type: "model",
     location: params.location,
@@ -49,30 +54,51 @@ export function declareKeypad(
     name: "access keypad",
     draw,
     parts: [
-      boxPart("plate", plateWidth, plateHeight, plateDepth, "#3a3d42"),
-      ...keys.map(({ id }) =>
-        boxPart<Dimension>(`${id}Cap`, keySize, keySize, mul(0.2, keySize), "#c9ccd0"),
+      bevelledBlock(
+        "plate",
+        { x: plateWidth, y: plateHeight, z: plateDepth },
+        scaled(0.15, plateDepth),
+        "#3a3d42",
+      ),
+      bevelledBlock(
+        "cardReader",
+        { x: readerWidth, y: keySize, z: scaled(0.1, keySize) },
+        scaled(0.02, keySize),
+        "#15171a",
+      ),
+      ...KEYS.map(({ id }) =>
+        bevelledBlock<Dimension>(
+          `${id}Cap`,
+          { x: keySize, y: keySize, z: scaled(0.2, keySize) },
+          scaled(0.04, keySize),
+          id === "enterKey" ? "#4f9a5b" : "#c9ccd0",
+        ),
       ),
     ],
     connections: [
-      placeAt("plate", { z: mul(0.5, plateDepth) }),
-      ...keys.map(({ id, column, row }) =>
-        placeAt<Dimension>(`${id}Cap`, {
-          x: mul(column, keyPitch),
-          y: mul(row, keyPitch),
-          z: face,
-        }),
+      placeAt("plate", {}, { z: "min" }),
+      placeAt(
+        "cardReader",
+        { y: scaled(2, keyPitch), z: plateDepth },
+        { z: "min" },
+      ),
+      ...KEYS.map(({ id, column, row }) =>
+        placeAt<Dimension>(
+          `${id}Cap`,
+          {
+            x: scaled(column, keyPitch),
+            y: scaled(row, keyPitch),
+            z: plateDepth,
+          },
+          { z: "min" },
+        ),
       ),
     ],
-    joints: keys.map(({ id }) => ({
+    joints: KEYS.map(({ id }) => ({
       id,
       kind: "button" as const,
-      at: {
-        part: `${id}Cap`,
-        align: { z: "max" as const },
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-      },
-      travel,
+      at: { part: `${id}Cap`, align: { z: "max" as const }, facing: front },
+      travel: quantity<Dimension>("travel"),
       carries: [`${id}Cap`],
       rides: null,
     })),
@@ -81,13 +107,8 @@ export function declareKeypad(
         id: "cardZone",
         kind: "surface",
         direction: "normal",
-        at: {
-          part: "plate",
-          align: { z: "max" },
-          offset: { y: mul(2, keyPitch) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        width: plateWidth,
+        at: { part: "cardReader", align: { z: "max" }, facing: front },
+        width: readerWidth,
         depth: keySize,
       },
       {
@@ -103,6 +124,6 @@ export function declareKeypad(
         depth: plateHeight,
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

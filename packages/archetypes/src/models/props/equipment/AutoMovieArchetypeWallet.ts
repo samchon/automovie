@@ -11,9 +11,11 @@ import { createWalletArchetype } from "../../../internal/wallet/createWalletArch
 /** Declares a bi-fold wallet with a bill slot and a card slot. */
 export namespace AutoMovieArchetypeWallet {
   /**
-   * Declare a closed wallet lying on height zero with its spine on `-X`.
+   * Declare a wallet lying on height zero with its spine on `-X` and its slots
+   * open toward `+Z`.
    *
-   * @param params Source location, optional scene ID and every closed size.
+   * @param params Source location, optional scene ID and opening, and every
+   *   closed size.
    * @param seed Compiler seed; no dimension is sampled.
    * @returns A model declaration for the compiler.
    */
@@ -27,9 +29,10 @@ export namespace AutoMovieArchetypeWallet {
   /**
    * - `spine`: the pocket-draw pinch.
    * - `flapLeft`, `flapRight`: the pinches at the lower and upper leaf edges.
-   * - `billSlot`: where a banknote lies between the leaves.
-   * - `cardSlot`: the pocket a card goes into.
-   * - `foldHinge`: the fold, closed at zero.
+   * - `billSlot`: the mouth of the compartment a banknote lies in.
+   * - `cardSlot`: the mouth of the pocket a card goes into.
+   * - `foldHinge`: the fold, measured from the opening it was declared with.
+   * - `spineTurn`: the spine, which follows the fold by half.
    */
   export type Affordance =
     | "spine"
@@ -37,15 +40,31 @@ export namespace AutoMovieArchetypeWallet {
     | "flapRight"
     | "billSlot"
     | "cardSlot"
-    | "foldHinge";
+    | "foldHinge"
+    | "spineTurn";
 
-  /** Closed sizes in metres and the mass in kilograms. */
-  export type Dimension = "width" | "height" | "thickness" | "mass";
+  /**
+   * Closed sizes in metres, the fold's greatest opening in degrees and the mass
+   * in kilograms.
+   */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "thickness"
+    | "foldTravel"
+    | "mass";
 
-  /** Source location, optional scene ID and every dimension. */
+  /** Source location, optional scene ID and opening, and every dimension. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    /**
+     * How far the wallet lies open, degrees, at most `foldTravel`.
+     *
+     * @default 0
+     * @minimum 0
+     */
+    openAngle?: number;
   }
 
   /** Units of every dimension. */
@@ -57,11 +76,12 @@ export namespace AutoMovieArchetypeWallet {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored wallet in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  /** One authored wallet; not measured. */
+  export const REFERENCE = {
     width: 0.11,
     height: 0.09,
     thickness: 0.018,
+    foldTravel: 175,
     mass: 0.08,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
 }

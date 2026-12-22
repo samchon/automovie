@@ -33,21 +33,30 @@ export namespace AutoMovieArchetypeKeyRing {
    */
   export type Affordance = "ringLoop" | "keyBow" | "keyBlade" | `key${number}`;
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, a key's swing either way in degrees and the mass in
+   * kilograms.
+   */
   export type Dimension =
     | "ringDiameter"
     | "wireDiameter"
     | "keyLength"
     | "keyWidth"
     | "keyThickness"
+    | "swingTravel"
     | "mass";
 
   /** Source location, optional scene ID, the key count and every dimension. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    /** Number of keys on the ring, one or more. */
-    keyCount: number;
+    /**
+     * Number of keys on the ring.
+     *
+     * @default 3
+     * @minimum 1
+     */
+    keyCount?: number;
   }
 
   /** Units of every dimension. */
@@ -59,16 +68,14 @@ export namespace AutoMovieArchetypeKeyRing {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored bunch in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> & {
-    readonly keyCount: number;
-  } = {
-    keyCount: 3,
+  /** One authored bunch; not measured. */
+  export const REFERENCE = {
     ringDiameter: 0.03,
     wireDiameter: 0.002,
     keyLength: 0.055,
     keyWidth: 0.022,
     keyThickness: 0.002,
+    swingTravel: 60,
     mass: 0.04,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
 }

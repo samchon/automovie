@@ -1,21 +1,61 @@
 import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 
-const create = AutoMovieArchetypeCoin.create;
-const coin = AutoMovieArchetypeCoin.REFERENCE;
-const file = "src/executable/cases/coinCases.ts";
+const { REFERENCE, STANDARDS } = AutoMovieArchetypeCoin;
+
+type Sizes = Readonly<Record<AutoMovieArchetypeCoin.Dimension, number>>;
+
+const coin = (sizes: Sizes) =>
+  AutoMovieArchetypeCoin.create({
+    location: { file: "src/executable/cases/coinCases.ts", line: 14, column: 3 },
+    ...sizes,
+  });
+
+/** The coin's own size and weight, read from the built model. */
+const measures = ({ diameter, thickness, mass }: Sizes): IArchetypePromise[] => [
+  RESTING_PROMISE,
+  partReaches("rim", "x", "max", diameter / 2),
+  partReaches("rim", "y", "max", thickness),
+  {
+    name: `the coin weighs ${mass} kg`,
+    read: { type: "mass" },
+    equals: mass,
+    within: 1e-9,
+  },
+];
 
 /** What a thumb and a table need of the coin. */
 export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
   "coin-rest": {
-    create: () => create({ location: { file, line: 14, column: 19 }, ...coin }, 1),
-    promises: [RESTING_PROMISE, spanPromise("x", "diameter"), spanPromise("y", "thickness"), facingPromise("faceObverse", "y", 0), facingPromise("faceReverse", "y", 180)],
+    create: () => coin(REFERENCE),
+    promises: [
+      ...measures(REFERENCE),
+      facingPromise("edge", "y", 0),
+      facingPromise("faceObverse", "y", 0),
+      facingPromise("faceReverse", "y", 180),
+      ...placedAt("faceObverse", { y: 0.9 * REFERENCE.thickness }),
+      ...placedAt("faceReverse", { y: 0.1 * REFERENCE.thickness }),
+    ],
   },
-  "coin-no-mass": {
-    create: () => create({ location: { file, line: 18, column: 19 }, ...coin, mass: 0 }, 1),
-    refused: true,
+  "coin-quarter-dollar": {
+    create: () => coin(STANDARDS.quarterDollar),
+    promises: measures(STANDARDS.quarterDollar),
+  },
+  "coin-one-euro": {
+    create: () => coin(STANDARDS.oneEuro),
+    promises: measures(STANDARDS.oneEuro),
+  },
+  "coin-two-euro": {
+    create: () => coin(STANDARDS.twoEuro),
+    promises: measures(STANDARDS.twoEuro),
+  },
+  "coin-thick-as-a-pellet": {
+    create: () => coin({ ...REFERENCE, thickness: 0.013 }),
+    refused: "A coin lies flat, more than twice as wide as it is thick.",
   },
 };

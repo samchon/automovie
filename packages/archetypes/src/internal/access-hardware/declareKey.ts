@@ -4,13 +4,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { circleOutline } from "../device-parts/circleOutline";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { roundedOutline } from "../device-parts/roundedOutline";
 
 type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 
-/** A flat key lying along `+X`, its round-cut bow at the origin end. */
+/** A flat key lying along `+X`, the middle of its bow at the origin. */
 export function declareKey(
   params: AutoMovieArchetypeAccessHardware.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
@@ -18,13 +22,11 @@ export function declareKey(
   AutoMovieArchetypeAccessHardware.Affordance,
   Dimension
 > {
-  const bowSize = { dimension: "bowSize" } as const;
-  const bladeLength = { dimension: "bladeLength" } as const;
-  const bladeWidth = { dimension: "bladeWidth" } as const;
-  const keyThickness = { dimension: "keyThickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const half = mul(0.5, bowSize);
-  const hole = mul(0.2, bowSize);
+  const bowSize = quantity<Dimension>("bowSize");
+  const bladeLength = quantity<Dimension>("bladeLength");
+  const keyThickness = quantity<Dimension>("keyThickness");
+  const middle = scaled(0.5, keyThickness);
+  const up = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } };
   return {
     type: "model",
     location: params.location,
@@ -33,41 +35,25 @@ export function declareKey(
     draw,
     stands: true,
     parts: [
-      {
-        id: "bow",
-        shape: {
-          type: "extrusion",
-          outer: [
-            { x: sub(0, half), y: sub(0, hole) },
-            { x: sub(0, hole), y: sub(0, half) },
-            { x: hole, y: sub(0, half) },
-            { x: half, y: sub(0, hole) },
-            { x: half, y: hole },
-            { x: hole, y: half },
-            { x: sub(0, hole), y: half },
-            { x: sub(0, half), y: hole },
-          ],
-          holes: [
-            [
-              { x: sub(0, hole), y: sub(0, mul(0.5, hole)) },
-              { x: sub(0, mul(0.5, hole)), y: sub(0, hole) },
-              { x: mul(0.5, hole), y: sub(0, hole) },
-              { x: hole, y: sub(0, mul(0.5, hole)) },
-              { x: hole, y: mul(0.5, hole) },
-              { x: mul(0.5, hole), y: hole },
-              { x: sub(0, mul(0.5, hole)), y: hole },
-              { x: sub(0, hole), y: mul(0.5, hole) },
-            ],
-          ],
-          depth: keyThickness,
-        },
-        color: "#c8a24a",
-      },
-      boxPart("blade", bladeLength, keyThickness, bladeWidth, "#b9bcc2"),
+      extrudedPart(
+        "bow",
+        roundedOutline(bowSize, bowSize, scaled(0.35, bowSize)),
+        keyThickness,
+        "#c8a24a",
+        [circleOutline(scaled(0.17, bowSize), { x: scaled(-0.25, bowSize), y: 0 })],
+      ),
+      extrudedPart(
+        "blade",
+        keyBladeOutline(bladeLength, quantity<Dimension>("bladeWidth")),
+        keyThickness,
+        "#b9bcc2",
+      ),
     ],
     connections: [
-      placeAt("bow", {}, undefined, { x: 90 }),
-      placeAt("blade", { x: add(half, mul(0.5, bladeLength)) }),
+      placeAt("bow", { y: middle }, undefined, { x: 90 }),
+      placeAt("blade", { x: scaled(0.5, bowSize), y: middle }, undefined, {
+        x: 90,
+      }),
     ],
     sites: [
       {
@@ -77,12 +63,12 @@ export function declareKey(
         at: {
           part: "bow",
           axes: "model",
-          offset: { x: sub(0, mul(0.3, bowSize)) },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          offset: { x: scaled(0.2, bowSize) },
+          facing: up,
         },
         grip: "precision",
         aperture: keyThickness,
-        length: bowSize,
+        length: scaled(0.5, bowSize),
       },
       {
         id: "bladeTip",
@@ -90,7 +76,8 @@ export function declareKey(
         direction: "along",
         at: {
           part: "blade",
-          align: { x: "max" },
+          offset: { x: bladeLength },
+          axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -100,13 +87,15 @@ export function declareKey(
         symmetry: "none",
         at: {
           part: "blade",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { x: scaled(0.5, bladeLength) },
+          axes: "model",
+          facing: up,
         },
         grip: "precision",
         aperture: keyThickness,
         length: bladeLength,
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
