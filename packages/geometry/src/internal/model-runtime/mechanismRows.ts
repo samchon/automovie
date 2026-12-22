@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingStroke,
-  IAutoMovieModelLine, IAutoMovieVector3,
+  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingPickup,
+  IAutoMovieModelCouplingStroke, IAutoMovieModelLine, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
@@ -14,7 +14,8 @@ import type { placeModel } from "./placeModel";
 
 /** Measure the travel on the side whose range the mechanism determines. */
 export function mechanismRows(
-  spec: Exclude<IAutoMovieModelCoupling, IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke>,
+  spec: Exclude<IAutoMovieModelCoupling,
+    IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
   leader: IAutoMovieAffordance, follower: IAutoMovieAffordance, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
 ): IAutoMovieAffordanceCoupling.IPoint[] {

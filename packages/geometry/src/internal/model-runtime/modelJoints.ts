@@ -12,7 +12,9 @@ import type { IModelPiece } from "./IModelPiece";
 import { bendIndex } from "./bendIndex";
 import { invertFrame } from "./invertFrame";
 import { jointBeam } from "./jointBeam";
+import { jointMoves } from "./jointMoves";
 import { modelCouplings } from "./modelCouplings";
+import { slideToPlane } from "./slideToPlane";
 import { turnToPlane } from "./turnToPlane";
 import { measuredFlexion } from "./measuredFlexion";
 import { modelPartName } from "./modelPartName";
@@ -93,6 +95,12 @@ export function modelJoints(
   if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances, drives);
   return { joints, affordances, owners, frames, drives };
 
+  /** The declared joint beneath another, before every joint has been visited. */
+  function carrier(id: string): string | null | undefined {
+    const joint = inputs.get(id);
+    return joint?.rides !== undefined ? joint.rides : joint && owners.get(modelPartName(joint.at.part) ?? "");
+  }
+
   function visit(id: string): IAutoMovieTransform {
     const done = frames.get(id);
     if (done) return done;
@@ -129,6 +137,8 @@ export function modelJoints(
     } else {
       const { at, carries, rides, travel: stop, follows, beam, ...spec } = joint;
       const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(joint.kind);
+      const direction: IAutoMovieVector3 = joint.kind === "slider" ? { x: 1, y: 0, z: 0 }
+        : linear ? { x: 0, y: -1, z: 0 } : y;
       let travel: number | undefined;
       if (typeof stop === "object" && "arc" in stop) {
         if (linear) throw new RangeError(`Joint ${id} slides and has no arc`);
@@ -136,13 +146,13 @@ export function modelJoints(
         // Own arc over radius can overflow binary64.
         if (travel === Infinity) throw new RangeError(`Unrepresentable turn at ${id}`);
       } else if (typeof stop === "object") {
-        if (linear || owners.get(modelPartName(stop.point.part)!) !== id)
-          throw new RangeError(`Joint ${id} must turn the point that meets its stop`);
-        travel = turnToPlane(frame.translation, axis(frame, "y"),
-          subtract(layout.anchor(stop.point).translation, frame.translation), layout.anchor(stop.plane));
+        if (!jointMoves(id, stop.point.part, owners, carrier))
+          throw new RangeError(`Joint ${id} must move the point that meets its stop`);
+        const point = layout.anchor(stop.point).translation;
+        const plane = layout.anchor(stop.plane);
+        travel = linear ? slideToPlane(point, rotateVector(frame.rotation, direction), plane)
+          : turnToPlane(frame.translation, axis(frame, "y"), subtract(point, frame.translation), plane);
       } else travel = stop;
-      const direction: IAutoMovieVector3 = joint.kind === "slider" ? { x: 1, y: 0, z: 0 }
-        : linear ? { x: 0, y: -1, z: 0 } : y;
       const reverse: number = joint.kind === "wheel" ? travel ?? 0 : joint.reverse ?? 0;
       if ((travel ?? 0) < 0 || reverse < 0) throw new RangeError(`Negative travel at ${id}`);
       const rolling: boolean = spins.has(id) && !linear && travel === 360;

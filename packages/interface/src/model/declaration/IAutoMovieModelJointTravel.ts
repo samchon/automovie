@@ -41,8 +41,8 @@ export interface IAutoMovieModelJointTravel<
   at: IAutoMovieModelAnchor;
 
   /**
-   * The greatest travel, as `IAutoMovieAffordance.travel`, or for a joint that
-   * turns, the place where it ends or the way a point on it goes.
+   * The greatest travel, as `IAutoMovieAffordance.travel`, or the place where it
+   * ends, or for a joint that turns, the way a point on it goes.
    */
   travel?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
@@ -121,9 +121,12 @@ export namespace IAutoMovieModelJointTravel {
     radius: number;
   }
 
-  /** The end of a turn where a point the joint carries first lies on a plane. */
+  /**
+   * The end of a turn or a slide where a point the joint moves first lies on a
+   * plane, as a drawer stops at its cabinet's back.
+   */
   export interface IEnd {
-    /** The point, on a part the joint carries. */
+    /** The point, on a part this joint or a joint riding it carries. */
     point: IAutoMovieModelAnchor;
 
     /** The plane through this anchor, square to its `+Y`, at rest. */

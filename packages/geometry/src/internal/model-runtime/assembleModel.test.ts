@@ -1066,6 +1066,52 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   assert.ok(middle.success && middle.value.state.lip![0] === 30);
 });
 
+test("a rising bar picks up each hanging slat in turn, and the last slat's stop limits the whole stack", (): void => {
+  const slat = (id: string, y: number): IModelInput["connections"][number] =>
+    ({ parent: { part: null, offset: { y } }, child: { part: id } });
+  const rise = { y: 0, z: 90 };
+  const blind = (top: object, lift: object = {}): IModelInput => ({ ...panel, sites: [],
+    parts: ["bar", "low", "high"].map((id) => ({ id, shape: { type: "box", width: 1, depth: 0.1, height: 0.02 } })),
+    connections: [slat("bar", 1), slat("low", 1.5), slat("high", 2)],
+    joints: [
+      { id: "lift", kind: "slider", at: { part: "bar", turn: rise }, carries: ["bar"], rides: null, ...lift },
+      { id: "cord", kind: "slider", at: { part: null }, carries: [],
+        follows: { type: "ratio", id: "lift", ratio: 1, reversible: true } },
+      { id: "lowLift", kind: "slider", at: { part: "low", turn: rise }, carries: [], rides: null,
+        follows: { type: "pickup", id: "lift", point: { part: "bar" }, against: { part: "low" }, gap: 0.1 } },
+      // The slat itself hangs from a hinge on the sliding joint.
+      { id: "tilt", kind: "hinge", at: { part: "low" }, carries: ["low"], rides: "lowLift", travel: 80 },
+      { id: "highLift", kind: "slider", at: { part: "high", turn: rise }, carries: ["high"], rides: null,
+        follows: { type: "pickup", id: "lowLift", point: { part: "low" }, against: { part: "high" }, gap: 0.1 }, ...top },
+    ] });
+  const stop = { travel: { point: { part: "high" }, plane: { part: null, offset: { y: 2.4 } } } };
+  const record = compile(blind(stop));
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const travels = (lift: number): number[] => {
+    const read = reader.read({ type: "state", state: { lift: [lift] } });
+    assert.ok(read.success);
+    return ["cord", "lowLift", "highLift"].map((id) => read.value.state[id]![0]!);
+  };
+  const near = (actual: readonly number[], expected: readonly number[]): void => {
+    for (const [i, value] of expected.entries()) assert.ok(Math.abs(actual[i]! - value) < 1e-12);
+  };
+  // Each gap of 0.5 m closes to 0.1 m, and the last slat rises 0.4 m to its stop.
+  near(record.joints[0]!.axes[0]!.range!, [0, 1.2]);
+  near(travels(0.3), [0.3, 0, 0]);
+  near(travels(0.6), [0.6, 0.2, 0]);
+  near(travels(1.2), [1.2, 0.8, 0.4]);
+  // A bar stopped before the second slat leaves that one hanging.
+  const short = modelReader(compile(blind({}, { travel: 0.6 })), { tables: ["state"], sites: [] })
+    .read({ type: "state", state: { lift: [0.6] } });
+  assert.ok(short.success);
+  near([short.value.state.lowLift![0]!, short.value.state.highLift![0]!], [0.2, 0]);
+  assert.throws(() => compile(blind({})), /Missing travel at either end of the stack/);
+  assert.throws(() => compile(blind({ ...stop, at: { part: "high" } })), /must slide in one direction|slides away/);
+  assert.throws(() => compile(blind({ follows: { type: "pickup", id: "lowLift", point: { part: "low" },
+    against: { part: "high" }, gap: 0.6 }, ...stop })), /rests past the place/);
+  assert.throws(() => compile(blind({ ...stop, rides: "lowLift" })), /must ride its own joint/);
+});
+
 test("a turn follows from the arc of a point, and a follower goes its stated way within that stroke", (): void => {
   const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
     // A point 0.05 m off the axis goes a quarter of its circle.

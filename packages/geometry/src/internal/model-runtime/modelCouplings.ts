@@ -1,11 +1,12 @@
 import type {
   IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieAffordanceCouplingRatio,
-  IAutoMovieModelCouplingStroke, IAutoMovieModelProducts,
+  IAutoMovieModelCouplingPickup, IAutoMovieModelCouplingStroke, IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { mechanismRows } from "./mechanismRows";
+import { pickupRows } from "./pickupRows";
 import type { placeModel } from "./placeModel";
 
 /** Resolve transmission ranges after all rest frames exist, independently of the rigid parent tree. */
@@ -18,6 +19,9 @@ export function modelCouplings(
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
   const ratios = new Map<string, { other: IAutoMovieAffordance; factor: number; inverse: boolean }[]>();
   const queue: IAutoMovieAffordance[] = [];
+  const pickups: {
+    spec: IAutoMovieModelCouplingPickup; leader: IAutoMovieAffordance; follower: IAutoMovieAffordance;
+  }[] = [];
   for (const source of layout.input.joints) {
     if (source.kind === "ball" || !source.follows) continue;
     const spec = source.follows;
@@ -33,40 +37,32 @@ export function modelCouplings(
       if (edge.ratio) connect(follower, leader, edge.ratio, true);
       continue;
     }
-    const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives);
-    const first = table[0];
-    if (!first || table.length < 2) throw new RangeError(`Missing transmission intervals at ${source.id}`);
-    const sign = Math.sign(table[1]!.follower - first.follower);
-    let min = Infinity;
-    let max = -Infinity;
-    let resting = false;
-    for (const [i, row] of table.entries()) {
-      const last = table[i - 1];
-      if (last && (last.leader >= row.leader || (spec.reversible && sign * (row.follower - last.follower) <= 0)))
-        throw new RangeError(`Invalid transmission interval at ${source.id} row ${i}`);
-      if (!row.leader && !row.follower) resting = true;
-      if (last && last.leader < 0 && row.leader > 0 &&
-        last.follower * row.leader === row.follower * last.leader) resting = true;
-      min = Math.min(min, row.follower);
-      max = Math.max(max, row.follower);
+    if (spec.type === "pickup") {
+      pickups.push({ spec, leader, follower });
+      continue;
     }
-    if (!resting) throw new RangeError(`Transmission on ${source.id} does not preserve rest`);
-    assign(leader, first.leader, table.at(-1)!.leader, true);
-    assign(follower, min, max, false);
-    follower.follows = { type: "table", id: spec.id, table,
-      ...(spec.reversible !== undefined && { reversible: spec.reversible }) };
+    transmit(spec, leader, follower,
+      spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives));
   }
 
   // A measured screw pitch can propagate the elevation stop backwards to its knob.
   for (const id of ratios.keys()) if (byId.get(id)!.travel !== undefined) queue.push(byId.get(id)!);
-  for (const joint of queue) {
-    for (const { other, factor, inverse } of ratios.get(joint.id) ?? []) {
-      if (other.travel !== undefined) continue;
-      const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
-      const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
-      assign(other, Math.min(a, b), Math.max(a, b), false);
-      queue.push(other);
-    }
+  propagate(queue);
+  // A stop at either end of a stack limits every member. Alternate the order so
+  // a chain declared from either end resolves in two passes.
+  const placed = new Map(joints.map((joint) => [joint.id, joint]));
+  let waiting = pickups;
+  while (waiting.length) {
+    const open = waiting.filter(({ spec, leader, follower }): boolean => {
+      const rows = pickupRows(spec, leader, follower, layout, owners, placed);
+      if (!rows) return true;
+      transmit(spec, leader, follower, rows);
+      propagate([leader, follower]);
+      return false;
+    });
+    if (open.length === waiting.length)
+      throw new RangeError(`Missing travel at either end of the stack that lifts ${open[0]!.follower.id}`);
+    waiting = open.reverse();
   }
   const done = new Set<string>();
   for (const joint of affordances) {
@@ -90,6 +86,47 @@ export function modelCouplings(
       next = leader;
     }
     for (const id of chain) done.add(id);
+  }
+
+  /** Publish a table and give the ranges its rows span. */
+  function transmit(
+    spec: { id: string; reversible?: boolean }, leader: IAutoMovieAffordance, follower: IAutoMovieAffordance,
+    table: IAutoMovieAffordanceCoupling.IPoint[],
+  ): void {
+    const first = table[0];
+    if (!first || table.length < 2) throw new RangeError(`Missing transmission intervals at ${follower.id}`);
+    const sign = Math.sign(table[1]!.follower - first.follower);
+    let min = Infinity;
+    let max = -Infinity;
+    let resting = false;
+    for (const [i, row] of table.entries()) {
+      const last = table[i - 1];
+      if (last && (last.leader >= row.leader || (spec.reversible && sign * (row.follower - last.follower) <= 0)))
+        throw new RangeError(`Invalid transmission interval at ${follower.id} row ${i}`);
+      if (!row.leader && !row.follower) resting = true;
+      if (last && last.leader < 0 && row.leader > 0 &&
+        last.follower * row.leader === row.follower * last.leader) resting = true;
+      min = Math.min(min, row.follower);
+      max = Math.max(max, row.follower);
+    }
+    if (!resting) throw new RangeError(`Transmission on ${follower.id} does not preserve rest`);
+    assign(leader, first.leader, table.at(-1)!.leader, true);
+    assign(follower, min, max, false);
+    follower.follows = { type: "table", id: spec.id, table,
+      ...(spec.reversible !== undefined && { reversible: spec.reversible }) };
+  }
+
+  /** Pass the ranges of these joints along every ratio they drive or are driven by. */
+  function propagate(known: IAutoMovieAffordance[]): void {
+    for (const joint of known) {
+      for (const { other, factor, inverse } of ratios.get(joint.id) ?? []) {
+        if (other.travel !== undefined) continue;
+        const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
+        const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
+        assign(other, Math.min(a, b), Math.max(a, b), false);
+        known.push(other);
+      }
+    }
   }
 
   function strokeRatio(

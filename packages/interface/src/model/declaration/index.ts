@@ -13,6 +13,7 @@ export type * from "./IAutoMovieModelCouplingAckermann";
 export type * from "./IAutoMovieModelCouplingLevel";
 export type * from "./IAutoMovieModelCouplingLine";
 export type * from "./IAutoMovieModelCouplingPassing";
+export type * from "./IAutoMovieModelCouplingPickup";
 export type * from "./IAutoMovieModelCouplingSliderCrank";
 export type * from "./IAutoMovieModelCouplingStroke";
 export type * from "./IAutoMovieModelCourseCircle";
