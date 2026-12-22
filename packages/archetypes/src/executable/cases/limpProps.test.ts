@@ -52,10 +52,22 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     along: "y",
     held: ["knot"],
   },
+  bowtie: {
+    create: (sheet) =>
+      AutoMovieArchetypeNecktie.create({
+        location: { file: FILE, line: 57, column: 7 },
+        kind: "bowtie",
+        ...AutoMovieArchetypeNecktie.REFERENCE.bowtie,
+        sheet,
+      }),
+    parts: ["leftWing", "rightWing"],
+    along: "x",
+    held: ["knot"],
+  },
   belt: {
     create: (sheet) =>
       AutoMovieArchetypeAccessoryWearable.create({
-        location: { file: FILE, line: 57, column: 7 },
+        location: { file: FILE, line: 69, column: 7 },
         kind: "belt",
         ...AutoMovieArchetypeAccessoryWearable.REFERENCE.belt,
         sheet,
@@ -71,7 +83,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
         {
           create: (sheet) =>
             AutoMovieArchetypeFaceMask.create({
-              location: { file: FILE, line: 73, column: 13 },
+              location: { file: FILE, line: 85, column: 13 },
               kind,
               ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
               sheet,

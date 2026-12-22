@@ -5,6 +5,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
@@ -16,7 +17,8 @@ export function createBowtie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const limp = sheetOf(sheet, "x", ["knot"]);
   const wingSpan = quantity("wingSpan");
   const wingHeight = quantity("wingHeight");
   const knotSize = quantity("knotSize");
@@ -47,6 +49,7 @@ export function createBowtie(
       },
       color: "#16161a",
       surface: "fabric",
+      ...limp,
     } as const;
   };
   const wingGrip = (id: "wingLeft" | "wingRight", sign: 1 | -1) =>

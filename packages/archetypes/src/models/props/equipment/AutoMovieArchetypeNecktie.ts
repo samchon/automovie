@@ -103,6 +103,12 @@ export namespace AutoMovieArchetypeNecktie {
   export interface IBowtieParams extends IBase, Record<BowtieDimension, number> {
     /** Selects the bow tie. */
     kind: "bowtie";
+
+    /**
+     * What was measured of the wings' cloth, along the wings. Without it the
+     * wings are rigid. With it both hang limp from the knot.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Parameters of either kind. */
