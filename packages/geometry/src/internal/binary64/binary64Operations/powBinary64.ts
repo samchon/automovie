@@ -16,6 +16,8 @@
 // Copyright 2016 the V8 project authors. All rights reserved.
 // Licensed under the BSD-3-Clause license (https://github.com/v8/v8/blob/13.6.233.17/LICENSE).
 
+// Every access names the byte order of common hosts, so that a host of that
+// order swaps no bytes and any other host still reads the same words.
 const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
 
 const BP: readonly [number, number] = [1.0, 1.5];
@@ -63,13 +65,13 @@ const NEG_1075_HI: number = 0xc090cc00 | 0;
  * and `y == 0.5 -> Math.sqrt(x)` for `x >= +0`.
  */
 export function powBinary64(x: number, y: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  const hx: number = WORD_VIEW.getInt32(0);
-  const lx: number = WORD_VIEW.getUint32(4);
+  WORD_VIEW.setFloat64(0, x, true);
+  const hx: number = WORD_VIEW.getInt32(4, true);
+  const lx: number = WORD_VIEW.getUint32(0, true);
 
-  WORD_VIEW.setFloat64(0, y);
-  const hy: number = WORD_VIEW.getInt32(0);
-  const ly: number = WORD_VIEW.getUint32(4);
+  WORD_VIEW.setFloat64(0, y, true);
+  const hy: number = WORD_VIEW.getInt32(4, true);
+  const ly: number = WORD_VIEW.getUint32(0, true);
 
   let ix: number = hx & 0x7fffffff;
   const iy: number = hy & 0x7fffffff;
@@ -237,9 +239,9 @@ export function powBinary64(x: number, y: number): number {
   p_l = (y - y1) * t1 + y * t2;
   p_h = y1 * t1;
   let z: number = p_l + p_h;
-  WORD_VIEW.setFloat64(0, z);
-  let j: number = WORD_VIEW.getInt32(0);
-  let i: number = WORD_VIEW.getInt32(4);
+  WORD_VIEW.setFloat64(0, z, true);
+  let j: number = WORD_VIEW.getInt32(4, true);
+  let i: number = WORD_VIEW.getInt32(0, true);
   if (j >= 0x40900000) {
     if (((j - 0x40900000) | i) !== 0) {
       return s * HUGE * HUGE;
@@ -288,18 +290,18 @@ export function powBinary64(x: number, y: number): number {
 }
 
 function getHighWord(x: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  return WORD_VIEW.getInt32(0);
+  WORD_VIEW.setFloat64(0, x, true);
+  return WORD_VIEW.getInt32(4, true);
 }
 
 function setHighWord(x: number, hi: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  WORD_VIEW.setInt32(0, hi);
-  return WORD_VIEW.getFloat64(0);
+  WORD_VIEW.setFloat64(0, x, true);
+  WORD_VIEW.setInt32(4, hi, true);
+  return WORD_VIEW.getFloat64(0, true);
 }
 
 function setLowWord(x: number, lo: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  WORD_VIEW.setUint32(4, lo);
-  return WORD_VIEW.getFloat64(0);
+  WORD_VIEW.setFloat64(0, x, true);
+  WORD_VIEW.setUint32(0, lo, true);
+  return WORD_VIEW.getFloat64(0, true);
 }
