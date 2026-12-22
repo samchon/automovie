@@ -114,8 +114,8 @@ export namespace AutoMovieMotionEquineRide {
   }
 
   /**
-   * Spanish walk: each foreleg swung forward 60 degrees from the shoulder in one
-   * line, the walk's footfalls kept.
+   * Spanish walk: each foreleg swung forward from the shoulder in one line by
+   * the stated turn, the walk's footfalls kept.
    */
   export function spanishWalk(
     props: IAutoMovieMotionLeggedFigure.IWindow & { turn: number },
@@ -140,10 +140,9 @@ export namespace AutoMovieMotionEquineRide {
   }
 
   /**
-   * Slide down a bank too steep for the hooves to hold, up to 45 degrees: sat
-   * back 20 degrees on the hind hooves, a quarter of their limbs' length under
-   * the body with the hocks folded 40 degrees, the fores stepping twice as high
-   * to steer.
+   * Slide down a bank too steep for the hooves to hold: sat back on the hind
+   * hooves, which slide under the body with folded hocks while the fores step to
+   * steer.
    */
   export function bankSlide(
     props: IAutoMovieMotionLeggedFigure.IWindow & Pick<IAutoMovieMotionLeggedFigure.ISlide,
@@ -157,8 +156,8 @@ export namespace AutoMovieMotionEquineRide {
   }
 
   /**
-   * Scramble up a bank too steep to walk, up to 45 degrees, in bounds: the fores
-   * reach up the face together, then the hinds land under the body.
+   * Scramble up a bank too steep to walk in bounds: the fores reach up the face
+   * together, then the hinds land under the body.
    */
   export function scramble(
     props: IAutoMovieMotionEquine.IScramble & Pick<IAutoMovieMotionLeggedFigure.IBound, "lifts" | "fold">,

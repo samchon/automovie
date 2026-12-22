@@ -2,117 +2,64 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-Plans actions for people, animals, vehicles and props. For a person, the package fits actions such as `walk` and `gesture` to the performer's body, skill and seed. Read the resulting pose at any second of the film.
+Declares actions for people, animals, vehicles and props, such as `walk` and `pointAt`. An action states its outcome. [`@automovie/compiler`](https://www.npmjs.com/package/@automovie/compiler) fits it to the performer's body and returns a reader of the pose at any second.
 
-A production made by `npx automovie create` already depends on this package. Install it yourself to perform actions in your own program.
+A production made by `npx automovie create` already depends on both packages. Install them yourself to perform actions in your own program.
 
 ## Example
 
-Walk two metres, pause for one second, then wave. Compile the pause once. Each time the chain plays it, the action uses the posture the performer entered with.
+Walk two metres, stand for one second, then point.
 
 ```ts
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import { AutoMovieCompiler, AutoMoviePerformanceBuilder } from "@automovie/compiler";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
 import {
-  AutoMovieMotionCompiler,
-  AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
-  AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-declare const params: IAutoMovieHumanParameters; // the person's measurements
+declare const ana: IAutoMovieHumanInput; // the person's measurements
 
-const hold = AutoMovieMotionCompiler.human<"hold">({
-  type: "human",
-  timing: {
-    type: "sequence",
-    props: { phases: [{ name: "hold", length: 1, still: true }] },
-  },
-  base: { type: "entered", props: {} },
-  parts: [],
-  policy: {},
-});
-
-const body = AutoMovieHumanCanonicalBody.prepare(params, { id: "a", mass: 78 });
-const result = AutoMovieMotionHumanPerformance.prepare({
+const location = { file: "lobby.ts", line: 1, column: 1 }; // where errors point
+const stage = new AutoMoviePerformanceBuilder({ id: "lobby", location });
+stage.actor("ana", ana, {
   seed: "lobby",
-  performers: [
-    {
-      subject: "a",
-      body: AutoMovieMotionHumanBody.create(
-        body.skeleton,
-        body.profile,
-        body.anthropometry,
-      ),
-      at: { x: 0, y: 0, z: 0 }, // metres
-      yaw: 0, // degrees about +Y; 0 faces +Z
-      proficiency: { type: "level", level: "trained" },
-    },
-  ],
-  composition: AutoMovieMotionHumanChain.subject("a")
-    .play({
-      name: "walk",
-      template: AutoMovieMotionHumanGait.walk,
-      params: { to: { x: 0, y: 0, z: 2 } },
-    })
-    .play({ name: "hold", template: hold, params: {} })
-    .play({
-      name: "wave",
-      template: AutoMovieMotionHumanEveryday.gesture,
-      params: { kind: "wave", count: 3 },
-    }).node,
+  at: { x: 0, y: 0, z: 0 }, // metres
+  yaw: 0, // degrees about +Y; 0 faces +Z
+  actions: AutoMovieMotionHumanChain.subject("ana", location)
+    .play(AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }))
+    .play(AutoMovieMotionHumanEveryday.stand({ hold: 1 }))
+    .play(AutoMovieMotionHumanEveryday.pointAt({
+      side: "right",
+      target: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 1.5, z: 5 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      approach: 0.8, // seconds
+      recovery: 0.6,
+    })).actions,
 });
-for (const warning of result.warnings ?? []) console.warn(warning.reason);
-if (result.success) {
-  const pose = result.value.pose("a")(1.5);
-  console.log(pose.root);
+
+const compiler = new AutoMovieCompiler();
+const film = stage.compile(compiler);
+if (film.success) {
+  const shown = film.value.read({ filmSecond: 1.5 });
+  if (shown.success) console.log(shown.value.performers[0]?.root);
 } else {
-  for (const error of result.errors) console.error(error.path, error.fix);
+  for (const error of film.errors) console.error(error.path, error.fix);
 }
+compiler.close(); // the reader stays valid
 ```
-
-When an action cannot be performed, `result.value` still provides playback for inspection. It can omit actions or events. Fix the reported errors before using the take. Structural mistakes such as duplicate subject IDs throw during preparation.
-
-## Compile a ball's flight
-
-You can write a plain motion definition or use `AutoMovieMotionFactory` to refer to earlier calculations by their returned handles. Both forms have the same semantics. This example asks for the first contact with a plane and the flight after the bounce.
-
-```ts
-import { AutoMovieMotionCompiler, AutoMovieMotionFactory } from "@automovie/motions";
-
-const practice = AutoMovieMotionFactory.scope("practice", {
-  ball: "flightLaunch",
-  platform: "flightPlane",
-  material: "flightBounce",
-});
-const drop = practice.solve("drop", { type: "flightLaunch", launch: "ball" });
-const hit = practice.solve("meet", {
-  type: "flightImpact", flight: drop, plane: "platform",
-});
-const rebound = practice.solve("rebound", {
-  type: "flightContinuation", impact: hit, bounce: "material",
-});
-const program = { roots: [practice.define(hit, rebound)] };
-const plan = AutoMovieMotionCompiler.compile(program);
-if (!plan.success)
-  for (const error of plan.errors) console.error(error.path, error.reason);
-```
-
-Compilation checks the declaration. Supply the ball, platform and material to `plan.value.bind` after a successful compile. The results follow the order passed to `define`. A valid declaration can still describe a flight that misses the plane.
 
 ## Hang cloth from a moving body
 
-Declare a skirt or a cape with the garment and its wearer. The cloth's anchors attach it to the wearer's bones. No compiler service computes this movement yet.
+State `AutoMovieMotionGarmentPose.follow({ cloth, wearer })` as the `soft` field of a garment prop. `cloth` is a cloth patch or a layer fitted to the wearer, and `wearer` is the performer's id. The compiler simulates the cloth over the wearer's motion.
 
-```ts
-import { AutoMovieMotionGarmentPose } from "@automovie/motions";
-
-const swing = AutoMovieMotionGarmentPose.follow({ cloth: skirt, wearer: "alice" });
-```
-
-To play fitted poses you already have, record each garment with `AutoMovieMotionGarmentPose.prepare`. Bind the histories to the film's `softPropsAt` with `AutoMovieRenderGarment.prepare(layers)` from `@automovie/render`, or [export one second](../exchange/docs/export.md#snapshot-fitted-garments).
+To export the cloth at one second, see [fitted garments](../exchange/docs/export.md#snapshot-fitted-garments).
 
 ## Learn more
 

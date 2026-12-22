@@ -1,4 +1,3 @@
-import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
@@ -16,14 +15,6 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieMotionHumanDuck", () => {
-  test("bowJoints lists a fresh chain from spine up to head, each joint the parent of the next", () => {
-    const joints = Duck.bowJoints();
-    assert.deepEqual(joints, ["spine", "chest", "upperChest", "neck", "head"]);
-    assert.ok(joints.slice(1).every((bone, i) => AutoMovieHumanoidBoneParents[bone] === joints[i]));
-    joints.push("hips");
-    assert.equal(Duck.bowJoints().includes("hips"), false);
-  });
-
   test("under declares a keepClear operation over head regions, admits in a program and refuses a passage the body cannot clear", () => {
     const edge = {
       type: "world" as const,

@@ -117,7 +117,7 @@ export namespace AutoMovieMotionEquine {
   export function baulk(
     props: IPlaced<IAutoMovieMotionEquine.IPhases> & { drop: number; back: number },
   ): IAutoMovieMotionMovementLeggedAct {
-    return shift({ ...props, shift: { x: 0, y: -props.drop, z: -props.back } });
+    return startle(props);
   }
 
   /**
@@ -139,14 +139,19 @@ export namespace AutoMovieMotionEquine {
   }
 
   /**
-   * Hold the forehand at 45 degrees in the pesade, or at 32.5 in the levade, the
-   * middle of its 30 to 35 (IFCE Equipedia; Wikipedia, "Airs above the
-   * ground").
+   * How far each air raises the forehand, degrees. The levade is held at the
+   * middle of its 30 to 35 (IFCE Equipedia; Wikipedia, "Airs above the ground").
    */
+  const AIR_PITCH: Readonly<Record<IAutoMovieMotionEquine.IAir["air"], number>> = {
+    pesade: 45,
+    levade: 32.5,
+  };
+
+  /** Hold the forehand up over the haunches in the pesade or the levade. */
   export function air(
     props: IPlaced<IAutoMovieMotionEquine.IAir> & { gather: number },
   ): IAutoMovieMotionMovementLeggedAct {
-    return rear({ ...props, pitch: props.air === "pesade" ? 45 : 32.5 });
+    return rear({ ...props, pitch: AIR_PITCH[props.air] });
   }
 
   /** Advance in repeated leaps from the levade with both hinds folded in flight. */
@@ -158,10 +163,10 @@ export namespace AutoMovieMotionEquine {
       count: props.leaps,
       finish: "nextFirst",
       pair: [
-        { posture: "rear", pitch: 32.5 },
+        { posture: "rear", pitch: AIR_PITCH.levade },
         {
           posture: "rear",
-          pitch: 32.5,
+          pitch: AIR_PITCH.levade,
           planted: [],
           turns: {
             ...turnEquineLimb("leftHind", props.tuckHind),
