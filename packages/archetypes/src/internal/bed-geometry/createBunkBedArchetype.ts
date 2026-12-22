@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
@@ -32,6 +33,9 @@ const GUARD: number = 0.13;
  * 1513.3(a)(3), 15 in (380 mm).
  */
 const GUARD_GAP: number = 0.38;
+
+/** A lift grip in from a side and from an end of the lower frame, metres: authored. */
+const LIFT = { side: 0.03, end: 0.15 } as const;
 
 /**
  * A bunk bed with a guardrail along each long side of the upper bed. The `+X`
@@ -162,6 +166,13 @@ export function createBunkBedArchetype(
         depth: length,
       },
       ...declareBedSites("mattress-lower", width, length),
+      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+        part: () => "base-lower",
+        along: "z",
+        x: LIFT.side,
+        z: LIFT.end,
+        aperture: BASE,
+      }),
     ],
     physics: {
       mass,

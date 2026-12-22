@@ -169,10 +169,10 @@ export namespace AutoMovieArchetypeBed {
    * the lower mattress. `leftSide` and `rightSide` frame its long edges on `+X`
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
    * `leftRail` and `rightRail` at their side bars. A bunk adds the `upper`
-   * mattress surface and the continuous `-X` `guard`. A platform bed
-   * with a `footHeight` adds `frontLeftLift`, `frontRightLift`, `rearLeftLift`
-   * and `rearRightLift`, hook grips on the side boards near the corners, `+Y`
-   * down, left `+X`, front `+Z`.
+   * mattress surface and the continuous `-X` `guard`. A bunk and a platform bed
+   * with a `footHeight` add `frontLeftLift`, `frontRightLift`, `rearLeftLift`
+   * and `rearRightLift`, hook grips near the corners of the lower frame or the
+   * side boards, `+Y` down, left `+X`, front `+Z`.
    */
   export type Affordance =
     | "frontLeftLift"

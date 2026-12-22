@@ -55,10 +55,17 @@ export namespace AutoMovieArchetypeBunkBed {
    *   thickest upper mattress. It runs between the posts, framed at its middle
    *   with `+X` along `+Z` and `+Y` pointing out along `-X`; any turn about it
    *   is the same grasp.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   *   grips under the lower frame's long edges near the corners, `+Y` down, left
+   *   `+X`, front `+Z`, where two people lift the bed.
    */
   export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
     | "guard"
     | "leftSide"
+    | "rearLeftLift"
+    | "rearRightLift"
     | "rightSide"
     | "surface"
     | "upper";
