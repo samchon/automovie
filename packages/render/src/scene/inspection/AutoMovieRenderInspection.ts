@@ -30,6 +30,7 @@ import { applyInspectionSection } from "../../internal/inspection-identity/apply
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
+import { markGarmentSlice as markGarmentSliceImplementation } from "../../internal/inspection-identity/markGarmentSlice";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
 import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion as observePlacedSceneCollisionMotionImplementation } from "../../internal/inspection-identity/observePlacedSceneCollisionMotion";
@@ -420,6 +421,71 @@ export namespace AutoMovieRenderInspection {
     seconds: number,
   ): IAutoMovieMark[] {
     return markInspectionTrails(trails, seconds);
+  }
+
+  /** A horizontal cut through one worn outfit, in world metres. */
+  export interface IGarmentSlice {
+    /** Height of the cut. */
+    readonly height: number;
+    /** The layers cut, inner first. */
+    readonly layers: readonly IGarmentSliceLayer[];
+    /** Every point where the contours of two layers cross. */
+    readonly crossings: readonly IGarmentSliceCrossing[];
+  }
+
+  /** One layer's contours at the cut. */
+  export interface IGarmentSliceLayer {
+    /** The layer's name, distinct within the cut. */
+    readonly layer: string;
+    /** The lines the cut leaves of the layer; none when it misses the layer. */
+    readonly contours: readonly IGarmentSliceContour[];
+  }
+
+  /** One contour as ordered points on the cut's plane. */
+  export interface IGarmentSliceContour {
+    /** Whether the last point joins the first, which is not repeated. */
+    readonly closed: boolean;
+    /** World X and Z of each point, flattened. */
+    readonly points: readonly number[];
+  }
+
+  /** One point where two layers cross. */
+  export interface IGarmentSliceCrossing {
+    /** The two layers' names. */
+    readonly layers: readonly [string, string];
+    /** World X. */
+    readonly x: number;
+    /** World Z. */
+    readonly z: number;
+  }
+
+  /** The cut to draw and the path of its wearer. */
+  export interface IMarkGarmentSliceProps {
+    /** Inspection path of the wearer; empty for the scene itself. */
+    readonly path: string;
+    /** The cut. */
+    readonly slice: IGarmentSlice;
+  }
+
+  /**
+   * Draw a horizontal cut through a worn outfit as marks, so layers that cross
+   * are seen from above.
+   *
+   * Per layer, at path `<path>/slice/<layer>`, one polyline of kind
+   * `slice/<layer>` for each contour, coloured by the layer's order. Each
+   * crossing is a flagged point of kind `slice-crossing` at path
+   * `<path>/slice/crossing/<layer>/<layer>/<order>`, so a view focused on the
+   * flagged marks frames the crossings. The marks use world metres.
+   *
+   * Refuse a cut with more layers than the inspection has distinct colours.
+   *
+   * @param props The cut and the path of its wearer.
+   * @returns The contours in layer order, then the crossings.
+   */
+  export function markGarmentSlice(
+    props: IMarkGarmentSliceProps,
+  ): IAutoMovieMark[] {
+    return markGarmentSliceImplementation(props);
   }
 
   /**

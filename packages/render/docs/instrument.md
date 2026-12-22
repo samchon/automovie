@@ -22,6 +22,8 @@ The instrument measures mesh edges, defects and trails. The engine supplies arti
 
 `AutoMovieMotionHumanPerformance.planMarks` supplies what a performance intends at the displayed second. `--marks=plan/contact/**` draws a point at each contact the plan holds, colored by kind: foot, hand on a body, hand on a prop, seat or other. `--marks=plan/**` also names each performer's action and phase in the legend. A limb drawn away from its point has missed its planned contact.
 
+`AutoMovieRenderInspection.markGarmentSlice` turns a horizontal cut through a worn outfit into marks. A subject returns them from its `marks` and declares the kinds. `--marks=slice/**,slice-crossing` with the `top` view draws one line color per layer and a flagged point at each layer crossing.
+
 Refuse unsupported mark kinds before drawing. Give each kind a distinct color and count. Flagged marks use the flag color. Keep labels apart and report dropped labels.
 
 The authoring inspector plays the mounted performance and projects its prepared findings at the displayed film sample. A host reviewing a standalone take can pass its SDK result as `validation` to `AutoMovieRenderInspectionOverlay.createDiagnosticOverlay().render`. Located errors draw in red and warnings in amber, over every mark. Confirmed route and motion errors have translucent red fills. A placed packet supplies the displayed film second. A standalone take can pass `filmTime` for timed points and use `holdMotionWitnesses: true` to keep route and motion errors visible through playback. Untimed world points appear on every picture.
