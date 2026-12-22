@@ -232,7 +232,7 @@ describe("prepareBodyFit", () => {
     const long = (subject: Reader.ISubject): number =>
       V.distance(world(subject, "leftHand").position, world(subject, "leftUpperArm").position);
     const span: number = long(stated) - 0.05;
-    const posed = solveRead(() => stated, { terms: { span, free: [] } })!(stated, { filmSecond: 2 });
+    const posed = solveRead(() => stated, { terms: { span, free: [], on: null } })!(stated, { filmSecond: 2 });
     assert.ok(long(posed) <= span + Film.FILM_REFINEMENT, `${long(posed)}`);
     assert.deepEqual(posed.limbs.flatMap(limbFindings), []);
   });

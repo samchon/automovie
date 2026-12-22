@@ -484,7 +484,7 @@ export function prepareReach(
         return hold && hold.motions.length && u > 0 ? [{ ...hold, share: u }] : [];
       };
       if (i < prepared.length ? t >= prepared[i]!.start : !withdraw)
-        return { free: gift(Math.min(i, last), 1), span: spans[i] ?? null };
+        return { free: gift(Math.min(i, last), 1), span: spans[i] ?? null, on: null };
       // On the way from one hold to the next the hand gives up the one choice and takes the other.
       const from = i ? prepared[i - 1]!.end : start;
       const to = i < prepared.length ? prepared[i]!.start : back!;
