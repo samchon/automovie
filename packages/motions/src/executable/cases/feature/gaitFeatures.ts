@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPace as Pace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
+import { AutoMovieMotionHumanProxemics as Proxemics } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanProxemics";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -146,17 +147,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 121, column: 9 },
         ...AutoMovieMotionHumanGait.approach({ target: PERSON_SHOULDER, at: GAP }),
       },
-      [
-        {
-          type: "apart",
-          a: { type: "region", region: "sternum" },
-          b: { type: "region", subject: "b", region: "sternum" },
-          during: { type: "at", instants: ["arrive"] },
-          on: "floor",
-          minimum: GAP - 0.02,
-          maximum: GAP + 0.02,
-        },
-      ],
+      [stops(GAP)],
     ),
     approach(
       "follow",
@@ -165,7 +156,8 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 140, column: 9 },
         ...AutoMovieMotionHumanGait.follow({ target: PERSON_SHOULDER }),
       },
-      [],
+      // The person faces the walker's start, so their back is beyond them.
+      [stops(Proxemics.SOCIAL), lies({ x: 0, y: 0, z: 1 })],
     ),
     approach(
       "escort",
@@ -174,7 +166,8 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 149, column: 9 },
         ...AutoMovieMotionHumanGait.escort({ target: PERSON_SHOULDER }),
       },
-      [],
+      // The left of a person who faces -Z.
+      [stops(Proxemics.PERSONAL), lies({ x: -1, y: 0, z: 0 })],
     ),
     approach(
       "confront",
@@ -183,7 +176,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 158, column: 9 },
         ...AutoMovieMotionHumanGait.confront({ target: PERSON_SHOULDER }),
       },
-      [],
+      [stops(Proxemics.FACE_TO_FACE), lies({ x: 0, y: 0, z: -1 })],
     ),
   ];
 }
@@ -246,6 +239,31 @@ function approach(
       ...gap,
       { type: "end", base: "standing" },
     ],
+  };
+}
+
+/** The two chests end this far apart across the floor. */
+function stops(gap: number): IMotionFeaturePromise {
+  return {
+    type: "apart",
+    a: { type: "region", region: "sternum" },
+    b: { type: "region", subject: "b", region: "sternum" },
+    during: { type: "at", instants: ["arrive"] },
+    on: "floor",
+    minimum: gap - 0.02,
+    maximum: gap + 0.02,
+  };
+}
+
+/** The walker ends on this side of the person, most of the gap in that direction. */
+function lies(along: IAutoMovieVector3): IMotionFeaturePromise {
+  return {
+    type: "past",
+    point: { type: "region", region: "sternum" },
+    of: { type: "region", subject: "b", region: "sternum" },
+    along,
+    during: { type: "at", instants: ["arrive"] },
+    minimum: 0.5,
   };
 }
 

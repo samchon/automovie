@@ -1,0 +1,345 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { sided } from "../../../internal/social-act/sided";
+import { AutoMovieMotionHumanCarriage } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCarriage";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanGait as Gait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import {
+  actingApart, actingAt, actingDuring, actingEvent, actingMeets, actingOrder, actingPast, actingRises, actingShows,
+} from "./actingCase";
+
+const FILE = "packages/motions/src/executable/cases/feature/walkingStyleFeatures.ts";
+
+const SIDES = ["left", "right"] as const;
+
+/**
+ * Every styled walk brings the walker to the point they were sent to and shows, on
+ * the way, what tells its style from a plain walk.
+ */
+export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    styled("tiptoe", Gait.tiptoe({ ...Gait.TIPTOE, to: NEAR }), NEAR, [
+      heelsClear(), actingShows("eyeWideLeft", "carried", 0.2),
+    ]),
+    styled("stroll", Gait.stroll({ ...Gait.STROLL, to: NEAR }), NEAR, [
+      // The look to the left comes first and the one to the right after it.
+      turns("head", CARRIED, onTheWay(0.25), 5), turns("head", onTheWay(0.25), onTheWay(0.75), -5),
+    ]),
+    ...strollHands(),
+    styled("hurry", Gait.hurry({ ...Gait.HURRY, to: NEAR }), NEAR, [
+      ...elbowsBent(35), actingShows("mouthPressLeft", "carried", 0.2),
+    ]),
+    styled("trudge", Gait.trudge({ ...Gait.TRUDGE, to: NEAR }), NEAR, [
+      bows("chest", 7), bows("head", 4), solesLow(0.05),
+    ]),
+    styled("swagger", Gait.swagger({ ...Gait.SWAGGER, to: NEAR }), NEAR, [
+      bows("chest", -3), bows("head", -2.5), actingShows("mouthSmileRight", "carried", 0.25),
+    ]),
+    styled("timid", Gait.timidWalk({ ...Gait.TIMID, to: NEAR }), NEAR, [
+      actingOrder("carried", "dartLeft", "dartLeftHeld", "dartRight", "dartRightHeld", "carriedEnd"),
+      bows("chest", 4),
+      turns("head", "dartLeft", "dartLeftHeld", 9), turns("head", "dartRight", "dartRightHeld", -9),
+      actingShows("browInnerUpLeft", "carried", 0.4),
+    ]),
+    styled("sneak-crouched", Gait.sneak({ ...Gait.SNEAKS.crouchCreep, to: NEAR }), NEAR, [
+      heelsClear(), actingRises("hipLeft", "start", "carried", { maximum: -0.06 }),
+      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, 0.05)),
+    ]),
+    styled("sneak-along-wall", Gait.sneak({
+      ...Gait.SNEAKS.wallHug, to: ASIDE, face: 0, facing: { type: "yaw", yaw: 0 },
+    }), ASIDE, [
+      heelsClear(),
+      // The back stays to the wall: the chest looks away from it while the feet go sideways.
+      actingPast("sternum", "ahead", "upperBack", CARRY, 0.1),
+      actingPast("palmLeft", "left", "hipLeft", CARRY, 0.05), actingPast("palmRight", "right", "hipRight", CARRY, 0.05),
+    ]),
+    styled("power-walk", Gait.powerWalk({ ...Gait.POWER_WALK, to: NEAR }), NEAR, elbowsBent(65)),
+    styled("panicked-run", Gait.panickedRun({ ...Gait.PANIC, to: FAR }), FAR, [
+      actingOrder("carried", "lookBack", "lookBackHeld", "lookBackLeave", "carriedEnd"),
+      turns("head", "lookBack", "lookBackHeld", 17), actingShows("eyeWideLeft", "lookBackHeld", 0.6),
+    ]),
+    styled("angry-march", Gait.angryMarch({ ...Gait.ANGRY, to: NEAR }), NEAR, [
+      actingShows("browDownLeft", "carried", 0.6),
+      ...SIDES.map((side) => actingApart(sided("middleTip", side), sided("palm", side), CARRY, { maximum: 0.05 })),
+    ]),
+    styled("parade-march", Gait.formalParadeMarch({ ...Gait.PARADE, to: NEAR }), NEAR, SIDES.map((side) => ({
+      type: "bend", bone: LOWER_ARM[side], axis: "flexion", maximum: 15, during: CARRY,
+    }))),
+    styled("exhausted", Gait.exhaustedStumble({ ...Gait.EXHAUSTED, to: NEAR }), NEAR, [
+      actingOrder("carried", "stumble", "stumbleHeld", "stumbleLeave", "stumbleEnd", "carriedEnd"),
+      bows("chest", 10), bends("spine", "flexion", "stumble", "stumbleHeld", 7),
+      actingShows("jawOpen", "stumbleHeld", 0.2),
+    ]),
+    styled("intoxicated", Gait.intoxicatedStagger({ ...Gait.DRUNK, to: NEAR }), NEAR, [
+      actingShows("eyeDroopLeft", "carried", 0.4), ...elbowsBent(12),
+      // Two sways, each to the right and then to the left, turn an eighth of the way in and again a quarter later.
+      bends("spine", "abduction", onTheWay(0.125), onTheWay(0.375), -7),
+    ]),
+    ...limps(),
+    ...([["both", ["left", "right"]], ["left", ["left"]], ["none", []]] as const).map(([label, support]) =>
+      styled(`lumbar-${label}`, Gait.lumbarSupportWalk({ ...Gait.LUMBAR, to: NEAR, support }), NEAR, [
+        bows("spine", -5), ...support.map((side) => actingMeets(sided("palm", side), sided("kidney", side), CARRY)),
+      ])),
+    styled("elderly", Gait.elderlyWalk({ ...Gait.ELDERLY.walk, to: NEAR }), NEAR, [
+      bows("chest", 9), bows("head", -4),
+    ]),
+    styled("elderly-shuffle", Gait.elderlyWalk({ ...Gait.ELDERLY.cautiousShuffle, to: NEAR }), NEAR, [
+      bows("chest", 9), solesLow(0.04),
+    ]),
+    styled("joyful-bounce", Gait.joyfulSkip({ ...Gait.JOYFUL.bouncyWalk, to: NEAR }), NEAR, [
+      actingShows("mouthSmileLeft", "carried", 0.3), bows("chest", -2),
+    ]),
+    {
+      ...walking("joyful-skip", Gait.joyfulSkip({ ...Gait.JOYFUL.skip, path: [NEAR], seconds: 3 })),
+      promises: [
+        actingOrder("carried", "carriedEnd"), actingShows("mouthSmileLeft", "carried", 0.4),
+        { type: "last", from: actingEvent("start"), to: actingEvent("end"), minimum: 3, maximum: 3 },
+        reaches(NEAR, "end"),
+      ],
+    },
+    styled("runway", Gait.runwayStrut({ ...Gait.RUNWAY, to: NEAR }), NEAR, [
+      // Each foot comes down on the line the hips go along, and not beside it.
+      ...(["footfall3", "footfall4"] as const).map((landing): IMotionFeaturePromise => ({
+        type: "past", point: { type: "region", region: "heelLeft" }, of: { type: "region", region: "heelRight" },
+        along: { x: 1, y: 0, z: 0 }, minimum: -0.05, maximum: 0.05, during: actingAt(landing),
+      })),
+      actingShows("mouthSmileRight", "carried", 0.25),
+    ]),
+    styled("retreat", Gait.cautiousRetreatWalk({
+      ...Gait.RETREAT, to: BACK, face: 0, facing: { type: "toward", toward: THREAT },
+    }), BACK, [
+      ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, 0.1)),
+      { type: "aim", bone: "chest", at: { type: "world", point: { ...THREAT, y: 1.3 } }, during: CARRY, maximum: 25 },
+    ]),
+    nervousPacing(),
+    thoughtfulPacing(),
+  ];
+}
+
+/** Each way to keep the hands through a stroll holds them there from `carried` to `carriedEnd`. */
+function strollHands(): readonly IMotionFeatureCase[] {
+  const { HANDS } = AutoMovieMotionHumanCarriage;
+  const rows = [
+    ["pockets", HANDS.pockets, SIDES.map((side) => actingMeets(sided("palm", side), sided("pocketFront", side), CARRY))],
+    ["behind-back", HANDS.behindBack, [
+      actingMeets("handBackLeft", "lowerBack", CARRY), actingMeets("handBackRight", "palmLeft", CARRY),
+    ]],
+    ["clasped", HANDS.claspedFront, [
+      actingApart("palmLeft", "palmRight", CARRY, { maximum: 0.12 }), actingPast("palmLeft", "ahead", "abdomen", CARRY),
+      actingPast("palmRight", "below", "sternum", CARRY, 0.1),
+    ]],
+    ["crossed", HANDS.crossed, [
+      actingMeets("palmLeft", "upperArmRight", CARRY), actingMeets("palmRight", "upperArmLeft", CARRY),
+    ]],
+    ["hips", HANDS.hips, SIDES.map((side) => actingMeets(sided("palm", side), sided("hip", side), CARRY))],
+  ] as const;
+  return rows.map(([label, hands, promises]) => styled(
+    `stroll-${label}`,
+    Gait.stroll({ ...Gait.STROLL, to: NEAR, carriage: { ...Gait.STROLL.carriage, hands } }),
+    NEAR,
+    promises,
+  ));
+}
+
+/** Each injury on each side. */
+function limps(): readonly IMotionFeatureCase[] {
+  return SIDES.flatMap((injured) => (["ankle", "knee", "hip", "ribs"] as const).map((where) => {
+    const promises: Record<typeof where, readonly IMotionFeaturePromise[]> = {
+      ankle: [],
+      // The injured knee stays straight and the other one folds as its foot swings.
+      knee: [{ type: "bend", bone: LOWER_LEG[injured], axis: "flexion", maximum: 15, during: CARRY }],
+      hip: [actingMeets(sided("palm", injured), sided("hip", injured), CARRY)],
+      ribs: [actingMeets(sided("palm", injured), sided("ribs", injured), CARRY), bows("chest", 5)],
+    };
+    return styled(`limp-${where}-${injured}`, Gait.limp({ ...Gait.INJURIES[where], to: NEAR, injured }), NEAR, [
+      actingOrder("carried", "wince", "winceHeld", "winceLeave", "carriedEnd"),
+      actingShows("eyeSquintLeft", "winceHeld", 0.6),
+      ...promises[where],
+    ]);
+  }));
+}
+
+/** Four lengths of the floor, each with its own sign of worry, back to where they began. */
+function nervousPacing(): IMotionFeatureCase {
+  const [one, two, three, four] = [1, 2, 3, 4].map((k) => onLength(k));
+  return {
+    ...pacing("nervous", Gait.paceNervously({ ...Gait.NERVOUS_PACING, ends: ENDS })),
+    promises: [
+      { type: "order", instants: [one!("checkWatchHeld"), one!("end"), two!("carried"), three!("touchFaceHeld"), four!("sighHeld")] },
+      { type: "apart", a: { type: "region", region: "wristLeft" }, b: { type: "region", region: "sternum" }, maximum: 0.4,
+        during: { type: "at", instants: [one!("checkWatchHeld")] } },
+      { type: "apart", a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" }, maximum: 0.12,
+        during: { type: "at", instants: [two!("carried")] } },
+      { type: "meet", a: { type: "region", region: "indexPadRight" }, b: { type: "region", region: "cheekRight" },
+        during: { type: "between", from: three!("touchFaceHeld"), to: three!("touchFaceLeave") } },
+      { type: "bend", bone: "leftShoulder", axis: "abduction", since: four!("sigh"), minimum: 2.5,
+        during: { type: "at", instants: [four!("sighHeld")] } },
+      stands(FLOOR_END, one!("end")), stands(HOME, two!("end")), stands(FLOOR_END, three!("end")), stands(HOME, four!("end")),
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** Out with the hands behind the back, a stand, and back with a finger at the chin. */
+function thoughtfulPacing(): IMotionFeatureCase {
+  // The stand after the first length is the second play.
+  const [out, stood, back] = [1, 2, 3].map((k) => onLength(k));
+  return {
+    ...pacing("thoughtful", Gait.paceInThought({ ...Gait.THOUGHTFUL_PACING, ends: ENDS })),
+    promises: [
+      { type: "meet", a: { type: "region", region: "handBackLeft" }, b: { type: "region", region: "lowerBack" },
+        during: { type: "between", from: out!("carried"), to: out!("carriedEnd") } },
+      { type: "last", from: stood!("start"), to: stood!("end"),
+        minimum: Gait.THOUGHTFUL_PACING.pause, maximum: Gait.THOUGHTFUL_PACING.pause },
+      { type: "meet", a: { type: "region", region: "indexPadRight" }, b: { type: "region", region: "chin" },
+        during: { type: "between", from: back!("carried"), to: back!("carriedEnd") } },
+      stands(FLOOR_END, out!("end")), stands(HOME, back!("end")),
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** A walk of one person who starts at the origin facing +Z. */
+function walking(
+  label: string,
+  play: IAutoMovieMotionHumanPlay,
+): Omit<IMotionFeatureCase, "promises"> {
+  return {
+    name: `walking-style-${label}`,
+    location: { file: FILE, line: 210, column: 3 },
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      id: "act", location: { file: FILE, line: 214, column: 57 }, ...play,
+    }),
+  };
+}
+
+/** A walk that arrives where it was sent, after its carriage was reached and left. */
+function styled(
+  label: string,
+  play: IAutoMovieMotionHumanPlay,
+  to: IAutoMovieVector3,
+  promises: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  return {
+    ...walking(label, play),
+    promises: [
+      actingOrder("carried", "carriedEnd"), reaches(to, "arrive"), ...promises, { type: "end", base: "standing" },
+    ],
+  };
+}
+
+function reaches(to: IAutoMovieVector3, event: string): IMotionFeaturePromise {
+  return stands(to, actingEvent(event));
+}
+
+/** The hips stand over a point of the floor. */
+function stands(to: IAutoMovieVector3, instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
+  return {
+    type: "meet", a: { type: "joint", bone: "hips" }, b: { type: "world", point: to }, on: "floor", within: 0.02,
+    during: { type: "at", instants: [instant] },
+  };
+}
+
+/** Plays one after another, named by their place in the list. */
+function pacing(label: string, plays: readonly IAutoMovieMotionHumanPlay[]): Omit<IMotionFeatureCase, "promises"> {
+  let composition: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a");
+  for (const [i, play] of plays.entries())
+    composition = composition.play({ id: `length${i + 1}`, location: { file: FILE, line: 254, column: 36 }, ...play });
+  return {
+    name: `walking-style-pacing-${label}`,
+    location: { file: FILE, line: 255, column: 3 },
+    performers: [{ subject: "a", body: "m-average" }],
+    composition,
+  };
+}
+
+function onLength(k: number): (event: string) => IMotionFeatureCase.IEvent {
+  return (event) => ({ type: "event", subject: "a", action: `length${k}`, event });
+}
+
+/** From `carried` to `carriedEnd`. */
+const CARRY: IMotionFeatureCase.IBetween = actingDuring("carried", "carriedEnd");
+const CARRIED = "carried";
+
+/** A share of the way through the carriage. */
+function onTheWay(share: number): IMotionFeatureCase.IShare {
+  return { type: "share", from: CARRY.from, to: CARRY.to, share };
+}
+
+/** A joint has turned at least these degrees from one instant to another, the other way when negative. */
+function bends(
+  bone: AutoMovieHumanoidBone,
+  axis: IMotionFeaturePromise.IBend["axis"],
+  since: string | IMotionFeatureCase.IShare,
+  at: string | IMotionFeatureCase.IShare,
+  degrees: number,
+): IMotionFeaturePromise {
+  const [from, to] = [since, at].map((instant) => typeof instant === "string" ? actingEvent(instant) : instant);
+  return {
+    type: "bend", bone, axis, since: from!, during: { type: "at", instants: [to!] },
+    ...(degrees < 0 ? { maximum: degrees } : { minimum: degrees }),
+  };
+}
+
+/** Bent forward by the time the carriage is reached, backward when negative: at least half of what the style asks. */
+function bows(bone: AutoMovieHumanoidBone, degrees: number): IMotionFeaturePromise {
+  return bends(bone, "flexion", "start", CARRIED, degrees);
+}
+
+/** Turned to the left, to the right when negative: at least half of what the style asks. */
+function turns(
+  bone: AutoMovieHumanoidBone,
+  since: string | IMotionFeatureCase.IShare,
+  at: string | IMotionFeatureCase.IShare,
+  degrees: number,
+): IMotionFeaturePromise {
+  return bends(bone, "twist", since, at, degrees);
+}
+
+/** Neither heel comes down to the floor. */
+function heelsClear(): IMotionFeaturePromise {
+  return {
+    type: "past", point: { type: "region", region: "heelLeft" }, of: { type: "world", point: { x: 0, y: 0, z: 0 } },
+    along: { x: 0, y: 1, z: 0 }, minimum: 0.02, during: CARRY,
+  };
+}
+
+/** The balls of the feet stay within these metres of the floor. */
+function solesLow(metres: number): IMotionFeaturePromise {
+  return {
+    type: "past", point: { type: "region", region: "soleLeft" }, of: { type: "world", point: { x: 0, y: 0, z: 0 } },
+    along: { x: 0, y: 1, z: 0 }, maximum: metres, during: CARRY,
+  };
+}
+
+/** Both elbows stay bent by at least these degrees. */
+function elbowsBent(degrees: number): IMotionFeaturePromise[] {
+  return SIDES.map((side) => ({
+    type: "bend", bone: LOWER_ARM[side], axis: "flexion", minimum: degrees, during: CARRY,
+  }));
+}
+
+const LOWER_ARM = { left: "leftLowerArm", right: "rightLowerArm" } as const satisfies Record<string, AutoMovieHumanoidBone>;
+const LOWER_LEG = { left: "leftLowerLeg", right: "rightLowerLeg" } as const satisfies Record<string, AutoMovieHumanoidBone>;
+
+/** The floor points the walks go to, in world metres. */
+const HOME: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const NEAR: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
+const FAR: IAutoMovieVector3 = { x: 0, y: 0, z: 10 };
+const ASIDE: IAutoMovieVector3 = { x: 2.5, y: 0, z: 0 };
+const BACK: IAutoMovieVector3 = { x: 0, y: 0, z: -2.5 };
+
+/** What the retreating walker faces. */
+const THREAT: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+
+/** The floor paced up and down. */
+const FLOOR_END: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+const ENDS = [{ at: FLOOR_END, face: 180 }, { at: HOME, face: 0 }] as const;

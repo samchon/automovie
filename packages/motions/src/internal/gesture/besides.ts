@@ -13,20 +13,20 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 
 /**
  * What the head, the trunk and the face do while the hands gesture: each comes
- * with the hands from the start, is there from `reached` to `leave` and is gone
- * at the end.
+ * with the hands from the start of the window, is there from `reached` to `leave`
+ * and is gone at its end.
  *
  * @param props The instants and whatever moves; a member left out adds nothing.
  * @returns The operations.
  */
 export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOperand<string>[] {
-  const { reached, leave, angles, lean, face, gaze } = props;
+  const { start = "start", end = "end", reached, leave, angles, lean, face, priority, gaze } = props;
   const window = {
-    start: "start",
-    end: "end",
-    rise: { start: "start", end: reached },
-    // An attitude kept to the end of the action has no way back.
-    ...(leave === "end" ? {} : { fall: { start: leave, end: "end" } }),
+    start,
+    end,
+    rise: { start, end: reached },
+    // An attitude kept to the end of the window has no way back.
+    ...(leave === end ? {} : { fall: { start: leave, end } }),
   };
   return [
     ...(angles === undefined ? [] : [AutoMovieMotionHumanPose.add<string>({ ...window, angles })]),
@@ -34,10 +34,11 @@ export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOp
       ...window, toward: { type: "heading", azimuth: 0 }, angle: lean, share: "hips",
     })]),
     ...(face === undefined ? [] : [AutoMovieMotionHumanFaceAct.express<string>({
-      target: face, intensity: 1, onset: "start", hold: reached, offset: leave, end: "end",
+      target: face, intensity: 1, onset: start, hold: reached, offset: leave, end,
+      ...(priority === undefined ? {} : { priority }),
     })]),
     ...(gaze === undefined ? [] : [AutoMovieMotionHumanLook.at<string>({
-      target: gaze.target, recruit: gaze.recruit, start: "start", end: leave,
+      target: gaze.target, recruit: gaze.recruit, start, end: leave,
     })]),
   ];
 }
@@ -63,6 +64,12 @@ export namespace besides {
   }
 
   export interface IProps extends IBody {
+    /** The instant everything sets in; the start of the action when absent. */
+    start?: string;
+    /** The instant everything is gone; the end of the action when absent. */
+    end?: string;
+    /** The tier of the face; `beat` when absent. */
+    priority?: "base" | "beat";
     /** The instant everything is there. */
     reached: string;
     /** The instant everything starts to go. */
