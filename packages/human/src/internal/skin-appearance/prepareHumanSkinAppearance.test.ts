@@ -29,7 +29,7 @@ interface IFixture {
  * and +Z wearer right. Upper and lower vermilion heights are 8 and 9 mm.
  */
 function fixture(): IFixture {
-  const owners: string[] = ["trunk", "band.mouth", "mouth.sac", "arm", "leg"];
+  const owners: string[] = ["trunk", "band.mouth", "mouth.sac", "arm", "leg", "finger.left.index.nail"];
   const joints: AutoMovieSkinJoint[] = ["head", "rightHand", "rightLowerArm", "leftIndexProximal", "rightFoot", "rightToes"];
   const positions: number[] = [];
   const normals: number[] = [];
@@ -77,6 +77,11 @@ function fixture(): IFixture {
   at.sole = vertex(4, 0, [0.05, 0, 0.1], [0, -1, 0], [["rightFoot", 1]]);
   at.top = vertex(4, 0, [0.05, 0.06, 0.1], [0, 1, 0], [["rightFoot", 1]]);
   at.toe = vertex(4, 0, [0.18, 0, 0.1], [0, -0.8, 0.6], [["rightToes", 1]]);
+  // Stations 2 to 7 of a nail, on a finger whose nail faces the palm's way.
+  for (const [name, station] of [["root", 2], ["bed", 5], ["free", 7]] as const) {
+    at[name] = vertex(5, 0, [0.012, 0.7 - 0.002 * station, -0.3], [1, 0, 0], [["leftIndexProximal", 1]]);
+    coordinates[3 * at[name]! + 1] = station;
+  }
   function bone(name: IAutoMovieResolvedBone["bone"], position: AutoMovieVector3Tuple): IAutoMovieResolvedBone {
     return {
       bone: name,
@@ -194,6 +199,29 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   assert.ok(luminance(palm) > luminance(base));
   const wrist: number = luminance(drawn(paint, at.wrist!)!);
   assert.ok(wrist > luminance(base) && wrist < luminance(palm));
+});
+
+test("a nail shows blood through its bed and none through its free edge", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const paint: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.2))!;
+  const bed: AutoMovieVector3Tuple = drawn(paint, at.bed!)!;
+  const free: AutoMovieVector3Tuple = drawn(paint, at.free!)!;
+  assert.deepEqual(drawn(paint, at.root!), bed);
+  const palm: AutoMovieVector3Tuple = drawn(paint, at.palm!)!;
+  assert.ok(redness(bed) > redness(palm) && redness(free) < redness(palm));
+  assert.ok(luminance(free) > luminance(bed) && luminance(bed) > luminance(paint.base!));
+});
+
+test("a mouth cut from the skin without a band keeps its vermilion", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const banded: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.2))!;
+  const owners: readonly string[] = skin.owners.map((name: string): string => name === "band.mouth" ? "lips" : name);
+  // The sac's own ring takes the band's vertices.
+  const coordinates: Float64Array = Float64Array.from(skin.coordinates);
+  for (let v: number = 0; v < coordinates.length; v += 3) if (coordinates[v] === 1) coordinates[v] = 2;
+  const cut: IHumanSkinPaint = prepareHumanSkinAppearance({ ...skin, owners, coordinates })(pigment(0.2))!;
+  for (const name of ["upper", "lower", "border", "band", "philtrum", "cheek"])
+    assert.deepEqual(drawn(cut, at[name]!), drawn(banded, at[name]!), name);
 });
 
 test("zero melanin ignores the eumelanin share across every output", (): void => {

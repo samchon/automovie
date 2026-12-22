@@ -13,7 +13,9 @@ import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { paintHumanIris } from "./paintHumanIris";
@@ -30,11 +32,10 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * never inferred.
  *
  * The material base becomes the ordinary skin albedo. Listed vertices carry
- * factors over it: the vermilion and glabrous weights blend toward their
- * regional albedo times the prepared factor. The oral lining keeps its
- * prepared drawn colour, the prepared base times its prepared tint, so a
- * darker base cannot darken the mouth twice. Both globes take one iris
- * category.
+ * factors over it: the weights of each region blend toward its albedo times the
+ * prepared factor. The oral lining keeps its prepared drawn colour, the
+ * prepared base times its prepared tint, so a darker base cannot darken the
+ * mouth twice. Both globes take one iris category.
  *
  * Oil follows Donner and Jensen (2006, "A Spectral BSSRDF for Shading Human
  * Skin", Eurographics Symposium on Rendering): oiliness scales the surface
@@ -133,17 +134,23 @@ export function prepareHumanSkinAppearance(
       vertices: rows!.vertices,
       factors,
       eyes,
-      clipped: Math.max(tone.skin.clipped, tone.lip.clipped, tone.palm.clipped),
+      clipped: Math.max(tone.skin.clipped, ...TONES.map((
+        name: (typeof TONES)[number],
+      ): number => tone![name].clipped)),
     };
     return last;
   };
 }
 
+/** Regions that blend toward a tone of their own. */
+const TONES: readonly ["lip", "palm", "flush", "shade", "nail", "edge"] =
+  ["lip", "palm", "flush", "shade", "nail", "edge"];
+
 /** Union of the regional vertices with their fixed weights and lining colour. */
 interface IRows {
   readonly vertices: Uint32Array;
-  readonly lip: Float32Array;
-  readonly palm: Float32Array;
+  /** Weight per row of each entry of `TONES`. */
+  readonly weights: readonly Float32Array[];
   /** Prepared factor per row, three channels. */
   readonly prepared: Float32Array;
   /** One for oral lining rows, zero otherwise. */
@@ -186,28 +193,31 @@ function prepareRows(
     readPreparedMeshBuffers(skin.bodyMesh)?.colors ?? skin.bodyMesh.colors;
   const count: number = skin.coordinates.length / 3;
   const flags: Uint8Array = new Uint8Array(count);
-  const lip: Float32Array = new Float32Array(count);
-  const palm: Float32Array = new Float32Array(count);
   const inLining: Uint8Array = new Uint8Array(count);
   for (let i: number = 0; i < regions.lining.length; ++i) {
     const v: number = regions.lining[i]!;
     flags[v] = 1;
     inLining[v] = 1;
   }
-  const lipVertices: Uint32Array = regions.lip.vertices;
-  const lipWeights: Float32Array = regions.lip.weights;
-  for (let i: number = 0; i < lipVertices.length; ++i) {
-    const v: number = lipVertices[i]!;
-    flags[v] = 1;
-    lip[v] = lipWeights[i]!;
+  const [lip, palm, flush, shade, nail, edge]: Float32Array[] = TONES.map((
+    name: (typeof TONES)[number],
+  ): Float32Array => {
+    const { vertices, weights }: IHumanSkinMask = regions[name];
+    const dense: Float32Array = new Float32Array(count);
+    for (let i: number = 0; i < vertices.length; ++i) {
+      flags[vertices[i]!] = 1;
+      dense[vertices[i]!] = weights[i]!;
+    }
+    return dense;
+  });
+  for (let v: number = 0; v < count; ++v) {
+    // The vermilion has its own colour, and a nail covers the skin under it.
+    const skinned: number = 1 - lip![v]!;
+    flush![v] = flush![v]! * skinned;
+    shade![v] = shade![v]! * skinned;
+    palm![v] = palm![v]! * (1 - nail![v]! - edge![v]!);
   }
-  const palmVertices: Uint32Array = regions.palm.vertices;
-  const palmWeights: Float32Array = regions.palm.weights;
-  for (let i: number = 0; i < palmVertices.length; ++i) {
-    const v: number = palmVertices[i]!;
-    flags[v] = 1;
-    palm[v] = palmWeights[i]!;
-  }
+  const dense: readonly Float32Array[] = [lip!, palm!, flush!, shade!, nail!, edge!];
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
   const base0: number = material.baseColor.r;
@@ -216,16 +226,14 @@ function prepareRows(
   const rowCount: number = vertices.length;
   const rows: IRows = {
     vertices: Uint32Array.from(vertices),
-    lip: new Float32Array(rowCount),
-    palm: new Float32Array(rowCount),
+    weights: dense.map((weights: Float32Array): Float32Array =>
+      Float32Array.from(vertices, (v: number): number => weights[v]!)),
     prepared: new Float32Array(3 * rowCount),
     isLining: new Uint8Array(rowCount),
     lining: new Float32Array(3 * rowCount),
   };
   for (let row: number = 0; row < rowCount; ++row) {
     const v: number = vertices[row]!;
-    rows.lip[row] = lip[v]!;
-    rows.palm[row] = palm[v]!;
     const liningVertex: boolean = inLining[v] === 1;
     rows.isLining[row] = liningVertex ? 1 : 0;
     const dst: number = 3 * row;
@@ -251,17 +259,17 @@ function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
   const inv0: number = 1 / skin[0];
   const inv1: number = 1 / skin[1];
   const inv2: number = 1 / skin[2];
-  const lipDelta0: number = tone.lip.rgb[0] * inv0 - 1;
-  const lipDelta1: number = tone.lip.rgb[1] * inv1 - 1;
-  const lipDelta2: number = tone.lip.rgb[2] * inv2 - 1;
-  const palmDelta0: number = tone.palm.rgb[0] * inv0 - 1;
-  const palmDelta1: number = tone.palm.rgb[1] * inv1 - 1;
-  const palmDelta2: number = tone.palm.rgb[2] * inv2 - 1;
+  // Departure of each region's colour from the ordinary skin, three channels.
+  const deltas: readonly number[] = TONES.flatMap((
+    name: (typeof TONES)[number],
+  ): number[] => {
+    const { rgb }: IHumanSkinReflectance = tone[name];
+    return [rgb[0] * inv0 - 1, rgb[1] * inv1 - 1, rgb[2] * inv2 - 1];
+  });
   const prepared: Float32Array = rows.prepared;
   const lining: Float32Array = rows.lining;
   const isLining: Uint8Array = rows.isLining;
-  const lip: Float32Array = rows.lip;
-  const palm: Float32Array = rows.palm;
+  const weights: readonly Float32Array[] = rows.weights;
   const rowCount: number = rows.vertices.length;
   const factors: Float32Array = new Float32Array(prepared.length);
   for (let row: number = 0, dst: number = 0; row < rowCount; ++row, dst += 3) {
@@ -270,11 +278,12 @@ function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
       factors[dst + 1] = lining[dst + 1]! * inv1;
       factors[dst + 2] = lining[dst + 2]! * inv2;
     } else {
-      const lw: number = lip[row]!;
-      const pw: number = palm[row]!;
-      factors[dst] = prepared[dst]! * (1 + lw * lipDelta0 + pw * palmDelta0);
-      factors[dst + 1] = prepared[dst + 1]! * (1 + lw * lipDelta1 + pw * palmDelta1);
-      factors[dst + 2] = prepared[dst + 2]! * (1 + lw * lipDelta2 + pw * palmDelta2);
+      for (let c: number = 0; c < 3; ++c) {
+        let factor: number = 1;
+        for (let region: number = 0; region < weights.length; ++region)
+          factor += weights[region]![row]! * deltas[3 * region + c]!;
+        factors[dst + c] = prepared[dst + c]! * factor;
+      }
     }
   }
   return factors;

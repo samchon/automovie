@@ -8,12 +8,21 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  *   ESTIMATE from the roughly fivefold lower melanocyte density of
  *   palmoplantar skin (Yamaguchi et al. 2004, J. Cell Biol.
  *   165(2):275-285), assuming melanin scales with that density.
+ * - `flush`, the cheeks, nose and ears at their reddest. ESTIMATE.
+ * - `shade`, the skin under the eye at its darkest. ESTIMATE.
+ * - `nail`, the bed seen through the plate, without a pigmented epidermis.
+ *   ESTIMATE.
+ * - `edge`, the free edge of a nail, which has no blood behind it. ESTIMATE.
  *
  * The vermilion has no entry. Fitting measured lip colours by chromophores gave
  * no plausible fractions, so `HUMAN_LIP_REFLECTANCE` scales the colour itself.
  */
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
-  Record<"palm", IHumanSkinRegionPigment>
+  Record<"edge" | "flush" | "nail" | "palm" | "shade", IHumanSkinRegionPigment>
 > = {
   palm: { melanin: 0.2, haemoglobin: 1 },
+  flush: { melanin: 1, haemoglobin: 1.8 },
+  shade: { melanin: 1.25, haemoglobin: 1.5 },
+  nail: { melanin: 0.15, haemoglobin: 1.5 },
+  edge: { melanin: 0.1, haemoglobin: 0 },
 };

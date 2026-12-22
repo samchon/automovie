@@ -4,16 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
+import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
+import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
+import { weighHumanFaceTone } from "./weighHumanFaceTone";
 
 /**
- * Locate the oral lining, the vermilion and the glabrous skin once on one
- * immutable rest generation.
+ * Locate the oral lining, the vermilion, the glabrous skin, the tones of the
+ * face and the nails once on one immutable rest generation.
  *
  * The lining is read from its surface owners.
  *
@@ -63,8 +67,101 @@ export function prepareHumanSkinRegions(
     lining: Uint32Array.from(lining),
     lip: vermilion(skin, positions, indices, inLining),
     palm: glabrous(skin, positions, normals, count),
+    ...complexion(skin, positions, normals, inLining),
+    ...nails(skin),
   };
 }
+
+/** Flush and shade of the face and the flush of the ears. */
+function complexion(
+  skin: IHumanSkinAppearanceSkin,
+  positions: ArrayLike<number>,
+  normals: ArrayLike<number> | null,
+  inLining: Uint8Array,
+): Pick<IHumanSkinRegions, "flush" | "shade"> {
+  const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
+  const face: IHumanFaceLandmarks | null =
+    normals === null || normals.length !== positions.length ||
+      stomion === undefined || width === undefined ||
+      subnasale === undefined || menton === undefined
+      ? null
+      : locateHumanFaceLandmarks({
+          bodyMesh: skin.bodyMesh,
+          restBones: skin.restBones,
+          mouth: { stomion, width, upper, lower, subnasale, menton },
+        });
+  if (face === null || normals === null)
+    return { flush: mask([], []), shade: mask([], []) };
+  const ears: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (name: string): number => Number(HUMAN_EAR_OWNERS.has(name)),
+  );
+  const flush: [number[], number[]] = [[], []];
+  const shade: [number[], number[]] = [[], []];
+  const weights: [number, number] = [0, 0];
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    const v3: number = 3 * v;
+    const owner: number = skin.coordinates[v3]!;
+    if (inLining[owner] === 1) continue;
+    if (ears[owner] === 1) {
+      flush[0].push(v);
+      flush[1].push(EAR);
+      continue;
+    }
+    weighHumanFaceTone(
+      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
+    );
+    if (weights[0] !== 0) {
+      flush[0].push(v);
+      flush[1].push(weights[0]);
+    }
+    if (weights[1] !== 0) {
+      shade[0].push(v);
+      shade[1].push(weights[1]);
+    }
+  }
+  return { flush: mask(...flush), shade: mask(...shade) };
+}
+
+/** Bed and free edge of every nail, whose stations rise from its root to its edge. */
+function nails(
+  skin: IHumanSkinAppearanceSkin,
+): Pick<IHumanSkinRegions, "edge" | "nail"> {
+  const plate: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (name: string): number => Number(name.endsWith(".nail")),
+  );
+  const nail: [number[], number[]] = [[], []];
+  const edge: [number[], number[]] = [[], []];
+  const count: number = skin.coordinates.length / 3;
+  const root: Float64Array = new Float64Array(plate.length).fill(Infinity);
+  const tip: Float64Array = new Float64Array(plate.length).fill(-Infinity);
+  for (let v: number = 0; v < count; ++v) {
+    const owner: number = skin.coordinates[3 * v]!;
+    const station: number = skin.coordinates[3 * v + 1]!;
+    root[owner] = Math.min(root[owner]!, station);
+    tip[owner] = Math.max(tip[owner]!, station);
+  }
+  for (let v: number = 0; v < count; ++v) {
+    const owner: number = skin.coordinates[3 * v]!;
+    const extent: number = tip[owner]! - root[owner]!;
+    if (plate[owner] !== 1 || extent <= 0) continue;
+    const free: number = smoothstep(
+      FREE - 0.04, FREE + 0.04, (skin.coordinates[3 * v + 1]! - root[owner]!) / extent,
+    );
+    nail[0].push(v);
+    nail[1].push(1 - free);
+    edge[0].push(v);
+    edge[1].push(free);
+  }
+  return { nail: mask(...nail), edge: mask(...edge) };
+}
+
+/** ESTIMATE: share of the full flush that an ear takes. */
+const EAR: number = 0.6;
+
+/** ESTIMATE: share of a nail's stations at which it leaves its bed. */
+const FREE: number = 0.9;
 
 /** Own: half-width of the vermilion border's blend, metres. */
 const EDGE: number = 0.0003;
@@ -94,6 +191,8 @@ function vermilion(
       : Array.from(indices),
     skin.coordinates,
     skin.owners,
+    undefined,
+    positions,
   );
   const upper: number[] = [];
   const lower: number[] = [];
@@ -239,7 +338,7 @@ function glabrous(
         joint,
       );
       if (hand !== null) return hand[1] === "left" ? 1 : 2;
-      const foot: RegExpExecArray | null = /^(left|right)(Foot|Toes)/u.exec(
+      const foot: RegExpExecArray | null = /^(left|right)(Foot|Subtalar|Midfoot|Hallux|Toe)/u.exec(
         joint,
       );
       if (foot !== null) return foot[1] === "left" ? 3 : 4;

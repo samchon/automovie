@@ -13,8 +13,12 @@ export interface IHumanSkinAppearanceSkin
     IAutoMovieHumanPreparedSkin,
     "bodyMesh" | "coordinates" | "owners" | "eyeMeshes" | "restBones" | "revision"
   > {
-  /** Vermilion heights in millimetres. */
-  readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "upper" | "lower">;
+  /**
+   * Vermilion heights in millimetres, and the places that register the face.
+   * Without all of those the face keeps the ordinary skin.
+   */
+  readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "upper" | "lower"> &
+    Partial<Pick<IAutoMovieHumanOralAnatomy, "stomion" | "width" | "subnasale" | "menton">>;
 
   /** Prepared materials, read for the default skin base colour. */
   readonly model: Pick<IAutoMovieModel, "materials">;

@@ -8,9 +8,9 @@ import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 
 /**
- * Evaluate the ordinary, vermilion and palmoplantar albedo of one admitted
- * pigmentation. The vermilion scales the ordinary albedo by a measured ratio,
- * and palmoplantar skin scales its pigment. A regional blood fraction is capped
+ * Evaluate the ordinary and regional albedo of one admitted pigmentation. The
+ * vermilion scales the ordinary albedo by a measured ratio, and every other
+ * region scales its pigment. A regional blood fraction is capped
  * at the public maximum of 0.32. The iris is not read here.
  */
 export function prepareHumanSkinTone(
@@ -39,5 +39,9 @@ export function prepareHumanSkinTone(
       clipped: 0,
     },
     palm: region(HUMAN_SKIN_REGION_PIGMENT.palm),
+    flush: region(HUMAN_SKIN_REGION_PIGMENT.flush),
+    shade: region(HUMAN_SKIN_REGION_PIGMENT.shade),
+    nail: region(HUMAN_SKIN_REGION_PIGMENT.nail),
+    edge: region(HUMAN_SKIN_REGION_PIGMENT.edge),
   };
 }

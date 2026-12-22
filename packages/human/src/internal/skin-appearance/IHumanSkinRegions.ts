@@ -10,4 +10,19 @@ export interface IHumanSkinRegions {
 
   /** Glabrous palms, volar fingers and soles. */
   readonly palm: IHumanSkinMask;
+
+  /**
+   * Redness of the cheeks, nose and ears with the mottling of the face, which
+   * can fall below zero. Empty without facial landmarks.
+   */
+  readonly flush: IHumanSkinMask;
+
+  /** Darkness under the eyes. Empty without facial landmarks. */
+  readonly shade: IHumanSkinMask;
+
+  /** Nail beds. */
+  readonly nail: IHumanSkinMask;
+
+  /** Free edges of the nails. */
+  readonly edge: IHumanSkinMask;
 }
