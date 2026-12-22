@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
@@ -39,8 +40,8 @@ export namespace AutoMovieArchetypePillow {
    * - `leftCornerGrip`, `rightCornerGrip`: the two `+Z` corners, pinched from
    *   above and below just inside the seam.
    *
-   * The form is the pillow's unloaded one. How far a head or a hand sinks into
-   * the filling is not stated, since a model has no field for it.
+   * The form is the pillow's unloaded one. How far it sinks under a head or a
+   * hand is what `squeeze` in {@link IParams} states.
    */
   export type Affordance =
     | "restFace"
@@ -68,6 +69,12 @@ export namespace AutoMovieArchetypePillow {
 
     /** Scene object ID, defaulting to `pillow`. */
     id?: string;
+
+    /**
+     * How deep an indenter sank into this pillow at each load. Without it the
+     * pillow is rigid.
+     */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /**

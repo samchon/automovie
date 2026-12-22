@@ -100,7 +100,13 @@ export function drawFloorCushion(
 ): IAutoMovieModelDraw<Dimension> {
   // A dimension of another kind reaches the chosen kind's limits and is
   // refused.
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const {
+    location: _location,
+    id: _id,
+    squeeze: _squeeze,
+    kind,
+    ...fixed
+  } = params;
   return {
     family: "floorCushion",
     units: FLOOR_CUSHION_UNITS,

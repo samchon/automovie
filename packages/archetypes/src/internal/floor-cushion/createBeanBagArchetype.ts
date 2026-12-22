@@ -61,6 +61,7 @@ export function createBeanBagArchetype(
           })),
         },
         color: "#3f6f8f",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "bolster",

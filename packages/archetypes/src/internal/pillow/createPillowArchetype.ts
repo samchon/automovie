@@ -83,6 +83,7 @@ export function createPillowArchetype(
           ),
         },
         color: params.kind === "bed" ? "#eef0f4" : "#8f6f9f",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [

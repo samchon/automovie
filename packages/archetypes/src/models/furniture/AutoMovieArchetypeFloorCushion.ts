@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
@@ -38,8 +39,8 @@ export namespace AutoMovieArchetypeFloorCushion {
    * - `backBolster`: the front of the bean bag's bolster above the seat, square
    *   to its sloping face.
    *
-   * The form is the cushion's unloaded one. How far a sitter sinks into the
-   * filling is not stated, since a model has no field for it.
+   * The form is the cushion's unloaded one. How far the seat sinks under a
+   * sitter is what `squeeze` in {@link ICommonParams} states.
    */
   export type Affordance = "seat" | "edgeGrip" | "backBolster";
 
@@ -81,7 +82,7 @@ export namespace AutoMovieArchetypeFloorCushion {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FLOOR_CUSHION_UNITS;
 
-  /** Source position, scene ID and mass shared by every kind. */
+  /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -91,6 +92,12 @@ export namespace AutoMovieArchetypeFloorCushion {
 
     /** Scene object ID, defaulting to `floorCushion`. */
     id?: string;
+
+    /**
+     * How deep an indenter sank into the seat at each load. Without it the
+     * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
+     */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** Authored layout of a zabuton. */

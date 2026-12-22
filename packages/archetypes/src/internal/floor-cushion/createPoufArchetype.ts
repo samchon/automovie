@@ -62,6 +62,7 @@ export function createPoufArchetype(
           ],
         },
         color: "#b5764a",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       handle.part,
     ],
