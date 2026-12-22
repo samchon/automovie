@@ -4,6 +4,7 @@ import type {
   IAutoMovieHelperFloor,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieHumanTongueRest,
+  IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,31 +13,37 @@ import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongu
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { deriveHumanMouthRelief } from "./deriveHumanMouthRelief";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 /**
- * Declare the floor of the mouth as the plane that the tongue rests on.
+ * Declare the floor of the mouth, on which the tongue rests, and the palate.
  *
  * The pose units were measured in another mouth, and their sum can carry this
  * tongue through its floor. The skeleton's floor stops the finished sum, so no
  * unit is shortened for it. The jaw carries the floor and the tongue alike.
  *
- * The points lie on the corners of the drawn sections, the ends of the tongue
- * included. The plane holds at the points.
+ * Given the mouth, the lower teeth and lip stand on the floor, so a tongue put
+ * out slides over them. The skull carries the palate, the upper teeth and the
+ * upper lip over the tongue, which halts there (`deriveHumanMouthRelief`).
  *
- * @param input The tongue, its sections, the chain's joints with their heights
+ * The points lie on the corners of the drawn sections, the ends of the tongue
+ * included. The floor holds at the points.
+ *
+ * @param input The tongue, the mouth round it where known, its sections, the chain's joints with their heights
  *   over the underside in metres, the weights of a rest point and the jaw bone's
  *   rest world place, metres, and turn.
  */
 export function deriveHumanTongueFloor(input: {
   readonly tongue: Pick<IAutoMovieHumanTongueRest, "back" | "tip" | "tipTop" | "floor">;
+  readonly mouth?: Parameters<typeof deriveHumanMouthRelief>[0]["mouth"];
   readonly sections: readonly IHumanTongueSection[];
   readonly chain: IAutoMovieHelperFloor["chain"];
   readonly weigh: IHumanTongueRig["weigh"];
   readonly jaw: { readonly position: readonly number[]; readonly rotation: AutoMovieQuaternionTuple };
 }): IAutoMovieHelperFloor {
-  const { tongue, sections, chain, weigh, jaw } = input;
+  const { tongue, mouth, sections, chain, weigh, jaw } = input;
   const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
   const turn = (v: AutoMovieVector3Tuple): IAutoMovieVector3 => {
     const local: AutoMovieVector3Tuple = humanSkeletonMathRotate([-x, -y, -z, w], v);
@@ -46,6 +53,7 @@ export function deriveHumanTongueFloor(input: {
     turn([p[0] - jaw.position[0]!, p[1] - jaw.position[1]!, p[2] - jaw.position[2]!]);
 
   const points: IAutoMovieHelperFloor.IPoint[] = [];
+  const resting: AutoMovieVector3Tuple[] = [];
   for (let i = 0; i <= SPANS; ++i) {
     const { share, centre, up, down, half }: IHumanTongueSection = readHumanTongueSection(sections, i / SPANS);
     // An end of the tongue is one point.
@@ -55,15 +63,27 @@ export function deriveHumanTongueFloor(input: {
         (centre + rise * (rise > 0 ? up : down)) / 1000,
         (across * half) / 1000,
       ];
+      resting.push(point);
       const { joints, weights }: IAutoMovieHumanSkinWeightBinding =
         truncateAndNormalizeWeights(weigh(point), "jaw", swapSkinJointSide);
       const held: number[] = weights.flatMap((weight, k) => (weight === 0 ? [] : [k]));
       points.push({ position: place(point), joints: held.map((k) => joints[k]!), weights: held.map((k) => weights[k]!) });
     }
   }
+  const surface = (
+    wall: IAutoMovieHumanToothPlacement["jaw"], up: 1 | -1, plane: number,
+  ): Pick<IAutoMovieHelperFloor, "normal" | "offset" | "relief"> => ({
+    normal: turn([0, up, 0]),
+    offset: up * (plane / 1000 - jaw.position[1]!),
+    ...(mouth === undefined
+      ? {}
+      : { relief: deriveHumanMouthRelief({ mouth, jaw: wall, plane, resting, place, turn }) }),
+  });
   return {
-    normal: turn([0, 1, 0]),
-    offset: tongue.floor / 1000 - jaw.position[1]!,
+    ...surface("lower", 1, tongue.floor),
+    ...(mouth === undefined
+      ? {}
+      : { ceiling: surface("upper", -1, Math.max(...mouth.cavity.map(({ y, up }) => y + up))) }),
     chain,
     end: { position: place([tongue.tip / 1000, tongue.tipTop / 1000, 0]), clearance: 0 },
     points,

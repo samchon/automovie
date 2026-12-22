@@ -86,6 +86,22 @@ describe("validateSkeletonHelpers with floors", (): void => {
     assert.deepEqual(floorPaths({ chain: [] }), ["$skeleton.floors[0].chain"]);
   });
 
+  test("refuses a relief or a ceiling without a direction, a step or full rows", (): void => {
+    const relief: IAutoMovieHelperFloor.IRelief = {
+      corner: { x: 0, y: 0, z: 0 }, along: { x: 1, y: 0, z: 0 }, step: 0.01, columns: 2, heights: [0, 0, 0, 0],
+    };
+    const ceiling: IAutoMovieHelperFloor.ICeiling = { normal: { x: 0, y: -1, z: 0 }, offset: 0, relief };
+    assert.deepEqual(floorPaths({ relief, ceiling }), []);
+    assert.deepEqual(floorPaths({ ceiling: { ...ceiling, normal: { x: 0, y: 0, z: 0 }, relief: undefined } }), ["$skeleton.floors[0].ceiling.normal"]);
+    for (const [change, field] of [
+      [{ along: { x: 0, y: 2, z: 0 } }, "along"], [{ step: 0 }, "step"],
+      [{ columns: 1 }, "heights"], [{ heights: [0, 0] as number[] }, "heights"], [{ heights: [0, 0, 0, 0, 0] as number[] }, "heights"],
+    ] as const) {
+      assert.deepEqual(floorPaths({ relief: { ...relief, ...change } }), [`$skeleton.floors[0].relief.${field}`]);
+      assert.deepEqual(floorPaths({ ceiling: { ...ceiling, relief: { ...relief, ...change } } }), [`$skeleton.floors[0].ceiling.relief.${field}`]);
+    }
+  });
+
   test("refuses a chain that skips to a helper the last one does not carry", (): void => {
     assert.deepEqual(
       floorPaths({ chain: [floor.chain[0]!, { bone: "leftUpperLid", clearance: 0 }] }),

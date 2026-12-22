@@ -9,7 +9,8 @@ import type {
  * Admit the floors of a skeleton's helpers.
  *
  * Each floor needs a normal of some length and a chain of helpers, each the
- * parent of the next. Every clearance is at least zero. A point names only the
+ * parent of the next. A relief needs a direction along its plane, a step and two
+ * full rows and columns of heights. Every clearance is at least zero. A point names only the
  * joint that carries the plane and helpers that ride the chain, with one weight
  * at least zero for each and a positive sum.
  *
@@ -25,10 +26,30 @@ export function validateHelperFloors(
   const parents: Map<string, string> = new Map(
     (skeleton.helpers ?? []).map(({ bone, parent }: IAutoMovieHelperBone): [string, string] => [bone, parent]),
   );
-  (skeleton.floors ?? []).forEach(({ normal, chain, end, points }: IAutoMovieHelperFloor, f: number): void => {
-    const fp: string = `${path}.floors[${f}]`;
+  const surface = (
+    { normal, relief }: Pick<IAutoMovieHelperFloor, "normal" | "relief">, sp: string,
+  ): void => {
     if (Math.hypot(normal.x, normal.y, normal.z) === 0)
-      collector.push("range", `${fp}.normal`, "a floor's normal must have a length", normal);
+      collector.push("range", `${sp}.normal`, "a surface's normal must have a length", normal);
+    if (relief === undefined) return;
+    const { along, step, columns, heights }: IAutoMovieHelperFloor.IRelief = relief;
+    const across: number = Math.hypot(
+      normal.y * along.z - normal.z * along.y, normal.z * along.x - normal.x * along.z, normal.x * along.y - normal.y * along.x,
+    );
+    if (across === 0)
+      collector.push("range", `${sp}.relief.along`, "a relief's direction must have a part along its plane", along);
+    if (step <= 0)
+      collector.push("range", `${sp}.relief.step`, "a relief's step must be metres above zero", step);
+    if (columns < 2 || heights.length < 2 * columns || heights.length % columns !== 0)
+      collector.push(
+        "range", `${sp}.relief.heights`, "a relief needs two columns or more and two full rows or more", heights.length,
+      );
+  };
+  (skeleton.floors ?? []).forEach((floor: IAutoMovieHelperFloor, f: number): void => {
+    const { ceiling, chain, end, points }: IAutoMovieHelperFloor = floor;
+    const fp: string = `${path}.floors[${f}]`;
+    surface(floor, fp);
+    if (ceiling !== undefined) surface(ceiling, `${fp}.ceiling`);
     if (end.clearance < 0)
       collector.push("range", `${fp}.end.clearance`, "clearance must be metres at least zero", end.clearance);
     if (chain.length === 0) {

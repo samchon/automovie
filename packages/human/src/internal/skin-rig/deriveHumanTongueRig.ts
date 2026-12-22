@@ -50,6 +50,8 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * @param headTurn The head's turn about +Z from the law's, degrees.
  * @param jaw The jaw bone's rest world place, metres, and turn.
  * @param law The tongue's joints and motions.
+ * @param mouth The mouth round the tongue. Omitted, the floor is flat and no
+ *   palate stops the tongue.
  * @returns The helpers under `jaw`, their motions and the tongue's weights.
  */
 export function deriveHumanTongueRig(
@@ -60,6 +62,7 @@ export function deriveHumanTongueRig(
     rotation: AutoMovieQuaternionTuple;
   },
   law: IHumanTongueLaw = HUMAN_TONGUE_LAW,
+  mouth?: Parameters<typeof deriveHumanTongueFloor>[0]["mouth"],
 ): IHumanTongueRig {
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
@@ -242,7 +245,7 @@ export function deriveHumanTongueRig(
   const weigh: IHumanTongueRig["weigh"] =
     prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
   const floor: IAutoMovieHelperFloor = deriveHumanTongueFloor({
-    tongue, sections, weigh, jaw,
+    tongue, mouth, sections, weigh, jaw,
     chain: placed.flatMap(({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
       position[2] === 0 ? [{ bone: helper, clearance }] : []),
   });

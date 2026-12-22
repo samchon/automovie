@@ -210,9 +210,12 @@ export function solveHumanVisemeTongues(input: {
     joints: [],
     helpers: activeHelperPoses,
   };
+  // The solver holds the jaw's opening apart from the pose, which the palate
+  // needs. The palate stops the solved pose where it is placed.
+  const { ceiling: _, ...floor } = rig.floor;
   const settle: ReturnType<typeof AutoMovieGeometryRigOperations.prepareResolveHelperFollow> =
     AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
-      bones: [], helpers: rig.helpers, floors: [rig.floor],
+      bones: [], helpers: rig.helpers, floors: [floor],
     });
 
   // Flat world frame arrays indexed by frameIndexOf (0 = jaw, 1..H = helpers).

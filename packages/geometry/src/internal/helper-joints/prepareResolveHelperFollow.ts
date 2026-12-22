@@ -4,6 +4,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
+  IAutoMovieHelperFloor,
   IAutoMovieHelperPose,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -15,6 +16,9 @@ import type {
 
 import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+import { identity } from "../rotation/quaternion";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 import type { IHelperAddition } from "./IHelperAddition";
 import type { IPreparedHelperDriver } from "./IPreparedHelperDriver";
@@ -81,9 +85,21 @@ export function prepareResolveHelperFollow(
     },
   );
   const close: ReturnType<typeof prepareCloseHelpers> = prepareCloseHelpers(helpers);
-  const stops: readonly ((placed: IAutoMovieHelperPose[]) => IAutoMovieHelperPose[])[] = [
+  /** Reader of the turn of the joint that carries a floor, for its ceiling. */
+  const turnOf = ({ chain, ceiling }: IAutoMovieHelperFloor): Parameters<typeof prepareHelperFloor>[2] => {
+    if (ceiling === undefined) return undefined;
+    const base = helpers.find(({ bone }) => bone === chain[0]!.bone)!.parent as AutoMovieHumanoidBone;
+    const compose: IJointComposer = prepareJointToQuaternion(
+      skeleton.bones.find(({ bone }) => bone === base)?.axes ?? jointAxes?.[base], restFrames?.[base],
+    );
+    return ({ joints }) => {
+      const joint: IAutoMovieJointPose | undefined = findLastJointPose(joints, base);
+      return joint === undefined ? identity() : compose(joint);
+    };
+  };
+  const stops: readonly ReturnType<typeof prepareHelperFloor>[] = [
     ...(close === null ? [] : [close]),
-    ...(skeleton.floors ?? []).map((floor) => prepareHelperFloor(helpers, floor)),
+    ...(skeleton.floors ?? []).map((floor) => prepareHelperFloor(helpers, floor, turnOf(floor))),
   ];
   if (followers.length === 0 && drivers.length === 0 && stops.length === 0)
     return (pose: IAutoMoviePose): IAutoMoviePose => pose;
@@ -185,7 +201,7 @@ export function prepareResolveHelperFollow(
     }
     if (!moved) {
       if (stops.length === 0 || pose.helpers === undefined) return pose;
-      const stopped: IAutoMovieHelperPose[] = stop(pose.helpers);
+      const stopped: IAutoMovieHelperPose[] = stop(pose.helpers, pose);
       return stopped === pose.helpers ? pose : { ...pose, helpers: stopped };
     }
     const placed: IAutoMovieHelperPose[] = [...(pose.helpers ?? [])];
@@ -220,10 +236,10 @@ export function prepareResolveHelperFollow(
       if (place < 0) placed.push(result);
       else placed[place] = result;
     });
-    return { ...pose, helpers: stop(placed) };
+    return { ...pose, helpers: stop(placed, pose) };
   }
 
-  function stop(placed: IAutoMovieHelperPose[]): IAutoMovieHelperPose[] {
-    return stops.reduce((helpers, settle) => settle(helpers), placed);
+  function stop(placed: IAutoMovieHelperPose[], pose: IAutoMoviePose): IAutoMovieHelperPose[] {
+    return stops.reduce((helpers, settle) => settle(helpers, pose), placed);
   }
 }

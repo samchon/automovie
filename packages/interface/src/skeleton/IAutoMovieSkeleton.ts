@@ -41,7 +41,7 @@ export interface IAutoMovieSkeleton {
   drivers?: IAutoMovieHelperDriver[];
 
   /**
-   * Planes that helpers rest on and never pass, each naming only helpers in
+   * Floors that helpers rest on and never pass, each naming only helpers in
    * `helpers`. Omitted, none.
    */
   floors?: IAutoMovieHelperFloor[];

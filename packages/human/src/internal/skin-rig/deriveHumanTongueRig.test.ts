@@ -11,6 +11,7 @@ import type {
   IAutoMovieHelperPose,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
+  IAutoMovieHumanToothPlacement,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -23,6 +24,7 @@ import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkelet
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { readHumanMouthWall } from "./readHumanMouthWall";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
@@ -41,6 +43,27 @@ function rest(k: number = 1): IAutoMovieHumanTongueRest {
       [58 * k, 6 * k],
     ],
     molars: 30 * k,
+  };
+}
+
+/** A mouth round that tongue: both arches, both lips and a level palate. */
+function mouthOf(): NonNullable<Parameters<typeof deriveHumanTongueRig>[4]> {
+  const arch: readonly (readonly [x: number, z: number, turn: number, kind: string])[] = [
+    [64, 3, 0.25, "incisor"], [61, 9, 0.6, "incisor"], [53, 14, 1, "canine"],
+    [45, 17.5, 1.2, "premolar"], [36, 20, 1.3, "molar"], [25, 22, 1.4, "molar"],
+  ];
+  const teeth = (["lower", "upper"] as const).flatMap((jaw) => [1, -1].flatMap((side) =>
+    arch.map(([x, z, turn, kind]) => ({
+      name: `${jaw}.${side}.${x}`, jaw,
+      crown: { name: kind, kind, width: 7, depth: 6, height: 8, neck: 5 },
+      neck: [x + (jaw === "upper" ? 2 : 0), jaw === "lower" ? 4 : 19, side * z],
+      axis: [0, jaw === "lower" ? 1 : -1, 0],
+      along: [-Math.sin(turn), 0, side * Math.cos(turn)],
+      out: [Math.cos(turn), 0, side * Math.sin(turn)],
+    } as unknown as IAutoMovieHumanToothPlacement))));
+  return {
+    teeth, stomion: 12, slit: 0.5, front: 76, width: 25, upper: 9, lower: 10, ridge: [57, 24],
+    cavity: [55, 10].map((x) => ({ x, y: 12, width: 24, up: 14, down: 14, sweep: 0 })),
   };
 }
 
@@ -346,6 +369,63 @@ describe("deriveHumanTongueRig", (): void => {
         // The plain sum passes the floor, so the floor is what stops it.
         assert.ok(lowest(read(lowered)) < -1);
       }
+  });
+
+  test("a tongue put out clears the teeth and the lips of an open mouth and halts in a shut one", (): void => {
+    const mouth = mouthOf();
+    const own: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, undefined, mouth);
+    const [lower, upper] = [readHumanMouthWall(mouth, "lower"), readHumanMouthWall(mouth, "upper")];
+    const read = humanTonguePosePrepare({
+      skeleton: { id: "tongue", bones: [], helpers: own.helpers }, tongueMotions: own.motions,
+    });
+    const settle = AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
+      bones: [], helpers: own.helpers, floors: [own.floor],
+    }, { jaw: own.helpers[0]!.axes! });
+    /** The floor's points in the head's frame of a jaw open by some degrees, millimetres. */
+    const points = (helpers: readonly IAutoMovieHelperPose[]): AutoMovieVector3Tuple[] => {
+      const [still, frames] = [place(own, JAW), place(own, JAW, helpers)];
+      return own.floor.points.map(({ position: p, joints, weights }): AutoMovieVector3Tuple => {
+        const sum: AutoMovieVector3Tuple = [0, 0, 0];
+        joints.forEach((joint, k): void => {
+          const [from, to] = [still.get(joint)!, frames.get(joint)!];
+          const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
+          const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+            humanSkeletonMathMultiply(to.rotation, [-x, -y, -z, w]),
+            [p.x + JAW.position[0] - from.position[0], p.y + JAW.position[1] - from.position[1], p.z - from.position[2]],
+          );
+          for (const a of [0, 1, 2] as const) sum[a] += 1000 * weights[k]! * (to.position[a] + arm[a]);
+        });
+        return sum;
+      });
+    };
+    const pose = (opening: number, tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple[] => points(settle({
+      skeleton: "tongue", root: null, helpers: read(tongue),
+      joints: [{ bone: "jaw", flexion: opening, abduction: null, twist: null }],
+    }).helpers!);
+    /** Greatest depth of a point in the lower wall, millimetres. */
+    const depth = (at: readonly AutoMovieVector3Tuple[]): number =>
+      Math.max(...at.map(([x, y, z]) => (lower(x, z) ?? -Infinity) - y));
+    const front = (at: readonly AutoMovieVector3Tuple[]): number => Math.max(...at.map(([x]) => x));
+
+    // A tongue at rest beside the crowns touches none, so no depth is granted.
+    assert.ok(depth(points([])) <= 0);
+    assert.ok(depth(points(read({ protrusion: 1 }))) > 3, "the plain sum passes the teeth");
+    const out = pose(40, { protrusion: 1 });
+    assert.ok(depth(out) < 0.1, `${depth(out)} mm deep in the teeth`);
+    assert.ok(front(out) > 85, `put out to ${front(out)} mm`);
+
+    // Shut, the upper crowns stop it behind the lips.
+    const shut = pose(0, { protrusion: 1 });
+    assert.ok(front(shut) < mouth.front, `put out to ${front(shut)} mm through shut teeth`);
+    const [still, raised] = [pose(0, { height: 0.001 }), pose(0, { height: 1 })];
+    raised.forEach(([x, y, z], i): void => {
+      const bound: number = Math.max(mouth.cavity[0]!.y + mouth.cavity[0]!.up, still[i]![1]);
+      assert.ok(y <= bound + 0.05, `${y} mm over the palate at ${x}`);
+      const hang: number | null = upper(x, z);
+      if (hang !== null && upper(still[i]![0], still[i]![2]) === null)
+        assert.ok(y <= hang + 0.1, `${y - hang} mm in the upper crowns`);
+    });
+    assert.ok(Math.max(...raised.map(([, y]) => y)) > Math.max(...still.map(([, y]) => y)) + 1, "it still rises");
   });
 
   test("the floor leaves a tongue without a turn at rest", (): void => {

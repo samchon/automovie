@@ -229,6 +229,8 @@ export function prepareHumanSkin(
     mouth.tongue,
     jaw.headTurn,
     jawFrame,
+    undefined,
+    mouth,
   );
   const body: IAutoMovieHelperBone[] = deriveHumanBodyRig(restBones);
   // The lids' helpers join once the skin shows where the lids meet.
