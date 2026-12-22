@@ -278,8 +278,8 @@ const CHEST_MARK: IAutoMovieVector3 = { x: 0, y: 1.23, z: 2.84 };
 
 /**
  * Where the throw-in's ball passes, world metres: a quarter metre before the
- * midfielder's forehead toward the thrower, 1.6 m up for the f1 body's
- * 1.70 m stature (the scene's choice).
+ * midfielder's forehead toward the thrower, 1.6 m up for a stature of 1.70 m
+ * (the scene's choice).
  */
 const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
 

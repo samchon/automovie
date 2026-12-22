@@ -8,13 +8,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPace as Pace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanPace as Pace, AutoMovieMotionHumanPropActs, AutoMovieMotionHumanSocial,
+} from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -186,47 +187,6 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
     null,
     { grips: { type: "borne", region: "thighFrontRight" } },
   ],
-};
-
-const HELP_UP_HELPER_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
-  contacts: [
-    { effector: { type: "foot", side: "left" } },
-    { effector: { type: "foot", side: "right" } },
-  ],
-  keys: [
-    { time: "start", posture: "entered", stop: true },
-    { time: "standing", posture: "entered", stop: true },
-    { time: "end", posture: "entered", stop: true },
-  ],
-  ends: "standing",
-};
-
-const HELP_UP_HELPED_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
-  stances: [
-    {
-      time: "clasp",
-      contacts: [
-        { effector: { type: "pelvis" } },
-        { effector: { type: "foot", side: "left" } },
-        { effector: { type: "foot", side: "right" } },
-        { effector: { type: "hand", side: "left" } },
-      ],
-    },
-    {
-      time: "standing",
-      contacts: [
-        { effector: { type: "foot", side: "left" } },
-        { effector: { type: "foot", side: "right" } },
-      ],
-    },
-  ],
-  keys: [
-    { time: "start", posture: "entered" },
-    { time: "clasp", posture: { both: { hip: 90, knee: 90 } } },
-    { time: "standing", posture: { trunk: { pitch: 0 } } },
-    { time: "end", posture: { trunk: { pitch: 0 } } },
-  ],
-  ends: "standing",
 };
 
 /** Where the shot rings out: a window across the square, world metres. */
@@ -1398,7 +1358,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           hold: 1.2,
           withdraw: 0.45,
           side: "right",
-          support: { helper: HELP_UP_HELPER_SUPPORT, helped: HELP_UP_HELPED_SUPPORT },
+          from: {
+            type: "floor", lead: "right", gatherSeconds: 0.7,
+            postures: AutoMovieMotionHumanSocial.HELP_POSTURES,
+          },
+          counter: AutoMovieMotionHumanSocial.HELP_COUNTER,
         },
       }),
       mutual({

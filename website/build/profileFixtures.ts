@@ -231,7 +231,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3, seed: "whisper",
     performers: [
       person("a", "m1", 0, 0, 0, [act("whisper", {
-        partner: "b", approach: 0.5, hold: 1, withdraw: 0.5,
+        partner: "b", ear: "left", approach: 0.5, hold: 1, withdraw: 0.5,
         offset: { position: { x: 0, y: 0, z: 0.04 }, rotation: identity },
       })]),
       person("b", "m1", 0, 0.45, 90, [act("stand", { hold: 6 })]),

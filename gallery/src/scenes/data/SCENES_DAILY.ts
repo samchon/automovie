@@ -1124,6 +1124,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("tia", "f1", 0, 0, 0, [
         act("cheekKiss", {
           partner: "val",
+          cheek: "left",
           approach: 0.45,
           hold: 0.32,
           withdraw: 0.45,
@@ -1200,7 +1201,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "initiator",
-            width: 0.06,
+            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
           },
           { anchor: "farewell-pinky-tia" },
         ),
@@ -1227,6 +1228,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           "cheekKiss",
           {
             partner: "tia",
+            cheek: "left",
             approach: 0.45,
             hold: 0.32,
             withdraw: 0.45,
@@ -1267,7 +1269,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "responder",
-            width: 0.06,
+            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
           },
           { anchor: "farewell-pinky-val" },
         ),

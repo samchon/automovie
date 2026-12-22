@@ -5,13 +5,11 @@ export const socialTopicInventory = {
   names: {
     AutoMovieMotionHumanSocial: {
       whisperListen: "whisperListen",
-      handKiss: "handKiss",
       lipKiss: "lipKiss",
+      receiveKiss: "receiveKiss",
       backRub: "backRub",
       handSqueeze: "handSqueeze",
       offerArm: "offerArm",
-      liftChild: "liftChild",
-      hipCarry: "hipCarry",
       burpInfant: "burpInfant",
       rockToSleep: "rockToSleep",
       crowdNavigate: "crowdNavigate",
@@ -19,9 +17,6 @@ export const socialTopicInventory = {
       doubleTake: "doubleTake",
       peek: "peek",
       eavesdrop: "eavesdrop",
-    },
-    AutoMovieMotionHumanCollaboration: {
-      tugOfWarAndPullRescue: "tugOfWarAndPullRescue",
     },
     AutoMovieMotionHumanGroomingTasks: {
       brushTeeth: "brushTeeth",

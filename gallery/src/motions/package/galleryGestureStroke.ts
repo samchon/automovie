@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHandShape,
@@ -295,7 +296,7 @@ export function galleryGesturePreset(params: IGalleryGesture): IAutoMovieMotionH
 }
 
 /** A place ahead of the chest: shoulder half-widths aside, metres up, forearms ahead. */
-function chest(aside: number, up: number, ahead: number) {
+function chest(aside: number, up: number, ahead: number): IAutoMovieMotionFrameTargetProportional {
   return {
     type: "proportional",
     of: { type: "link", link: "chest" },
@@ -303,7 +304,7 @@ function chest(aside: number, up: number, ahead: number) {
     ...(aside === 0 ? {} : { x: { shares: { shoulderHalfWidth: aside } } }),
     y: { metres: up },
     z: { shares: { forearm: ahead } },
-  } as const satisfies IAutoMovieMotionFrameTarget;
+  };
 }
 
 /** A place about the crown: shoulder half-widths aside, metres up and ahead. */
