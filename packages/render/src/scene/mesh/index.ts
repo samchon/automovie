@@ -6,6 +6,7 @@ export type * from "./IAutoMovieRenderGroundImprintObject";
 export type * from "./IAutoMovieRenderImportedModelOptions";
 export type * from "./IAutoMovieRenderLeavesObject";
 export type * from "./IAutoMovieRenderModelInstance";
+export type * from "./IAutoMovieRenderModelMotion";
 export * from "./IAutoMovieRenderModelObject";
 export type * from "./IAutoMovieRenderPreparedModel";
 export type * from "./IAutoMovieRenderPrepareGroundImprintProps";

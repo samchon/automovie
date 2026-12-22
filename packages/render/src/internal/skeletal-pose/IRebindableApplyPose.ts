@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 
 /**
  * Bound pose writer whose rest-dependent FK/helper readers can be rebound in
@@ -15,6 +16,11 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 export interface IRebindableApplyPose {
   /** Write one resolved expression, pose and helper sample together. */
   readonly play: (input: IAutoMovieCompilerMotion.IRigPose) => IAutoMovieCompilerMotion.IRigSample;
+
+  /** Solve a motion's skin before it plays, and return its player. */
+  readonly prepare: (
+    motion: IAutoMovieRenderModelMotion,
+  ) => (input: IAutoMovieCompilerMotion.IRigPose, second: number) => void;
 
   /** Apply a pose to the bound model instance. */
   readonly apply: IAutoMovieRenderModelInstance["applyPose"];

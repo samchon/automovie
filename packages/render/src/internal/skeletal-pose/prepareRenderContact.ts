@@ -22,15 +22,16 @@ import * as THREE from "three";
 import type { IPreparedMeshBuffers } from "../scene-assembly/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../scene-assembly/readPreparedMeshBuffers";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
-import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoseResult } from "./IContactPoseResult";
+import type { IContactPoser } from "./IContactPoser";
 import type { IContactRestUpdate } from "./IContactRestUpdate";
 import type { IContactShapePatch } from "./IContactShapePatch";
 import type { IContactTargetTable } from "./IContactTargetTable";
 import type { ICorrectedCopies } from "./ICorrectedCopies";
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import type { IPreparedRenderContact } from "./IPreparedRenderContact";
+import type { ISkinSurface } from "./ISkinSurface";
 import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexResult";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createContactGeometry } from "./createContactGeometry";
@@ -41,6 +42,7 @@ import { readContactPoseKey } from "./readContactPoseKey";
 import { updateContactTargetTable } from "./updateContactTargetTable";
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
+const EMPTY_FLOAT32: Float32Array = new Float32Array(0);
 const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
 
 /**
@@ -405,6 +407,8 @@ export function prepareRenderContact(
             geometry.setAttribute(name, attribute.clone());
         }
     let previous: Int32Array = EMPTY_INT32;
+    /** Rest displacement of each entry of `previous` after a solve, xyz. */
+    let shifts: Float64Array = EMPTY_FLOAT64;
     /** Results of the latest poses on this shape, the latest first. */
     const kept: IContactPoseResult[] = [];
     let correct:
@@ -474,6 +478,7 @@ export function prepareRenderContact(
       if (previous.length !== 0) {
         write(previous, "position", corrected?.positions ?? restPositions);
         previous = EMPTY_INT32;
+        shifts = EMPTY_FLOAT64;
       }
       if (shaded !== undefined && restNormals !== null) {
         write(shaded, "normal", restNormals);
@@ -496,6 +501,7 @@ export function prepareRenderContact(
       if (normalVertices) write(normalVertices, "normal", normals!);
       shaded = normalVertices;
       previous = vertices;
+      shifts = positions;
       flush();
     }
 
@@ -534,10 +540,141 @@ export function prepareRenderContact(
       if (previous.length !== 0) {
         write(previous, "position", corrected.positions);
         previous = EMPTY_INT32;
+        shifts = EMPTY_FLOAT64;
       }
       writeCorrected(corrected);
       flush();
       return offsets ?? undefined;
+    }
+
+    /** Copy what the last solve left on the rest surface. */
+    function surface(): ISkinSurface {
+      let values: Float32Array = EMPTY_FLOAT32;
+      if (bindCorrected !== undefined) {
+        const { vertices, positions, normals: shading }: ICorrectedRestSurface =
+          (corrected ??= bindCorrected(
+            restPositions,
+            restNormals ?? readDrawnNormals(),
+          ));
+        values = new Float32Array(6 * vertices.length);
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const at: number = 3 * vertices[i]!;
+          for (let k: number = 0; k < 3; ++k) {
+            values[6 * i + k] = positions[at + k]!;
+            values[6 * i + 3 + k] = shading[at + k]!;
+          }
+        }
+      }
+      const lit: Int32Array =
+        shaded === undefined || restNormals === null ? EMPTY_INT32 : shaded;
+      const turns: Float32Array = new Float32Array(3 * lit.length);
+      for (let i: number = 0; i < lit.length; ++i)
+        for (let k: number = 0; k < 3; ++k) {
+          const at: number = 3 * lit[i]! + k;
+          turns[3 * i + k] = normals![at]! - restNormals![at]!;
+        }
+      return { corrected: values, vertices: previous, shifts, shaded: lit, turns };
+    }
+
+    /** Draw the straight mix of two solved surfaces. */
+    function mix(from: ISkinSurface, to: ISkinSurface, share: number): void {
+      // The vertices outside the correctives' reach return to rest first.
+      if (previous.length !== 0) write(previous, "position", restPositions);
+      if (shaded !== undefined && restNormals !== null)
+        write(shaded, "normal", restNormals);
+      if (corrected !== undefined) {
+        const a: Float32Array = from.corrected;
+        const b: Float32Array = to.corrected;
+        const copies: readonly ICorrectedCopies[] = copiesOf(corrected);
+        for (let region: number = 0; region < copies.length; ++region) {
+          const { local, entries, low, high }: ICorrectedCopies = copies[region]!;
+          if (local.length === 0) continue;
+          const geometry: THREE.BufferGeometry = ownGeometry(region);
+          const position: THREE.BufferAttribute = geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+          const normal: THREE.BufferAttribute = geometry.getAttribute(
+            "normal",
+          ) as THREE.BufferAttribute;
+          const points: THREE.TypedArray = position.array;
+          const shading: THREE.TypedArray = normal.array;
+          for (let i: number = 0; i < local.length; ++i) {
+            const at: number = 3 * local[i]!;
+            const e: number = 6 * entries[i]!;
+            points[at] = a[e]! + share * (b[e]! - a[e]!);
+            points[at + 1] = a[e + 1]! + share * (b[e + 1]! - a[e + 1]!);
+            points[at + 2] = a[e + 2]! + share * (b[e + 2]! - a[e + 2]!);
+            shading[at] = a[e + 3]! + share * (b[e + 3]! - a[e + 3]!);
+            shading[at + 1] = a[e + 4]! + share * (b[e + 4]! - a[e + 4]!);
+            shading[at + 2] = a[e + 5]! + share * (b[e + 5]! - a[e + 5]!);
+          }
+          mark(position, low, high);
+          mark(normal, low, high);
+        }
+        displaced = true;
+      }
+      for (const [surface, weight] of [
+        [from, 1 - share],
+        [to, share],
+      ] as const) {
+        if (weight === 0) continue;
+        add(surface.vertices, "position", surface.shifts, weight);
+        add(surface.shaded, "normal", surface.turns, weight);
+      }
+      previous = join(from.vertices, to.vertices);
+      shaded = hasStrain ? join(from.shaded, to.shaded) : undefined;
+      shifts = EMPTY_FLOAT64;
+      flush();
+    }
+
+    /** Add a share of a sparse change to every drawn copy. */
+    function add(
+      vertices: Int32Array,
+      name: "position" | "normal",
+      by: ArrayLike<number>,
+      share: number,
+    ): void {
+      for (let i: number = 0; i < vertices.length; ++i)
+        for (let at: number = first[vertices[i]!]!; at !== -1; at = next[at]!) {
+          const region: number = piece[at]!;
+          const attribute: THREE.BufferAttribute = ownGeometry(
+            region,
+          ).getAttribute(name) as THREE.BufferAttribute;
+          const local: number = at - starts[region]!;
+          for (let k: number = 0; k < 3; ++k)
+            attribute.array[3 * local + k]! += share * by[3 * i + k]!;
+          mark(attribute, local, local);
+        }
+    }
+
+    /** Largest distance of a solved surface from the mix of two others. */
+    function miss(
+      from: ISkinSurface,
+      to: ISkinSurface,
+      share: number,
+      solved: ISkinSurface,
+    ): number {
+      const off: Float64Array = new Float64Array(3 * vertexCount);
+      let square: number = 0;
+      for (const [{ corrected: values, vertices, shifts: by }, weight] of [
+        [from, 1 - share],
+        [to, share],
+        [solved, -1],
+      ] as const) {
+        const reach: ArrayLike<number> = corrected?.vertices ?? EMPTY_INT32;
+        for (let i: number = 0; i < reach.length; ++i)
+          for (let k: number = 0; k < 3; ++k)
+            off[3 * reach[i]! + k]! += weight * values[6 * i + k]!;
+        for (let i: number = 0; i < vertices.length; ++i)
+          for (let k: number = 0; k < 3; ++k)
+            off[3 * vertices[i]! + k]! += weight * by[3 * i + k]!;
+      }
+      for (let i: number = 0; i < off.length; i += 3)
+        square = Math.max(
+          square,
+          off[i]! * off[i]! + off[i + 1]! * off[i + 1]! + off[i + 2]! * off[i + 2]!,
+        );
+      return Math.sqrt(square);
     }
 
     /** The kept result of an equal pose, which becomes the latest. */
@@ -571,27 +708,35 @@ export function prepareRenderContact(
       kept.unshift(result);
     }
 
-    /** Write every copy of the vertices the correctives can change. */
-    function writeCorrected(surface: ICorrectedRestSurface): void {
-      correctedCopies ??= geometries.map(
+    /** List each piece's copies of the vertices the correctives can change. */
+    function copiesOf(surface: ICorrectedRestSurface): readonly ICorrectedCopies[] {
+      return (correctedCopies ??= geometries.map(
         (_: THREE.BufferGeometry, region: number): ICorrectedCopies => {
           const local: number[] = [];
           const vertices: number[] = [];
-          for (const v of surface.vertices)
+          const entries: number[] = [];
+          surface.vertices.forEach((v: number, entry: number): void => {
             for (let at: number = first[v]!; at !== -1; at = next[at]!)
               if (piece[at] === region) {
                 local.push(at - starts[region]!);
                 vertices.push(v);
+                entries.push(entry);
               }
+          });
           return {
             local: Int32Array.from(local),
             vertices: Int32Array.from(vertices),
+            entries: Int32Array.from(entries),
             low: local.reduce((a: number, b: number) => Math.min(a, b), Infinity),
             high: local.reduce((a: number, b: number) => Math.max(a, b), -1),
           };
         },
-      );
-      correctedCopies.forEach(
+      ));
+    }
+
+    /** Write every copy of the vertices the correctives can change. */
+    function writeCorrected(surface: ICorrectedRestSurface): void {
+      copiesOf(surface).forEach(
         ({ local, vertices, low, high }: ICorrectedCopies, region: number) => {
           if (local.length === 0) return;
           const geometry: THREE.BufferGeometry = ownGeometry(region);
@@ -630,19 +775,25 @@ export function prepareRenderContact(
       return mesh.geometry;
     }
 
-    function instantiate(): ReturnType<IContactBinding> {
+    /** Set the pose-driven morph targets and return their weights. */
+    function drive(pose: IAutoMoviePose): (number | undefined)[] {
+      const driven: (number | undefined)[] = read(pose);
+      for (const [influences, local, full] of slots)
+        for (let i: number = 0; i < local.length; ++i)
+          influences[local[i]!] = driven[full[i]!] ?? 0;
+      return driven;
+    }
+
+    function instantiate(): IContactPoser {
       let activeProject:
         | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
         | undefined = undefined;
-      return (
+      function solve(
         pose: IAutoMoviePose,
         resolved: readonly IAutoMovieResolvedBone[],
-        onContact?: Parameters<ReturnType<IContactBinding>>[2],
-      ): void => {
-        const driven: (number | undefined)[] = read(pose);
-        for (const [influences, local, full] of slots)
-          for (let i: number = 0; i < local.length; ++i)
-            influences[local[i]!] = driven[full[i]!] ?? 0;
+        onContact?: Parameters<IContactPoser>[2],
+      ): void {
+        const driven: (number | undefined)[] = drive(pose);
 
         const start: number = onContact === undefined ? 0 : performance.now();
 
@@ -856,7 +1007,20 @@ export function prepareRenderContact(
             positions: displacement,
           });
         }
-      };
+      }
+      return Object.assign(solve, {
+        surface,
+        replay: (
+          pose: IAutoMoviePose,
+          from: ISkinSurface,
+          to: ISkinSurface,
+          share: number,
+        ): void => {
+          drive(pose);
+          mix(from, to, share);
+        },
+        miss,
+      });
     }
 
     return (patch: IContactShapePatch): void => {
@@ -886,6 +1050,7 @@ export function prepareRenderContact(
         // `writeRestShapeGeometry` overwrote every vertex with the new rest
         // positions and normals, clearing any active contact offsets in place.
         previous = EMPTY_INT32;
+        shifts = EMPTY_FLOAT64;
         shaded = undefined;
         corrected?.reset(restPositions, restNormals ?? readDrawnNormals());
         displaced = false;
@@ -1061,6 +1226,13 @@ export function prepareRenderContact(
       target.count = mergedEnd - mergedStart;
     }
   }
+}
+
+function join(a: Int32Array, b: Int32Array): Int32Array {
+  const out: Int32Array = new Int32Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
 }
 
 function sameResolvedBones(

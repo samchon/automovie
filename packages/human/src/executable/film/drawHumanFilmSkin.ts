@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMotionSample,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import {
@@ -20,10 +21,12 @@ import type { IHumanFilmFigure } from "./IHumanFilmFigure";
  *
  * @param revision The shape's name in the archive cache of the capture subjects.
  * @param parameters The person's measurements.
+ * @param played The performance, whose skin is solved before it plays.
  */
 export async function drawHumanFilmSkin(
   revision: string,
   parameters: IAutoMovieHumanParameters,
+  played: IAutoMoviePerformanceReader,
 ): Promise<IHumanFilmFigure> {
   const prepared: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
     { revision, parameters: bareHumanParameters(parameters), ...HUMAN_REFERENCE_SAMPLING, contact: true },
@@ -31,6 +34,20 @@ export async function drawHumanFilmSkin(
   );
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+
+  /** The skin poses its joints in its own frame, where the figure's group moves it. */
+  function sampleOf({ id, motion }: IAutoMoviePerformanceReader.ISubject): IAutoMovieMotionSample {
+    if (motion === null) throw new Error(`Performer "${id}" has no pose.`);
+    return { ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints: motion.pose.joints } };
+  }
+  const play: ReturnType<typeof instance.prepareMotion> = instance.prepareMotion({
+    interval: played.interval,
+    read: (second: number): IAutoMovieMotionSample => {
+      const sample: ReturnType<typeof played.read> = played.read({ filmSecond: second });
+      if (!sample.success) throw new Error(sample.errors[0]!.reason, { cause: sample.errors });
+      return sampleOf(sample.value.performers[0]!);
+    },
+  });
 
   // The performance's body faces +Z and the skin's own frame faces +X.
   const facing: THREE.Group = new THREE.Group();
@@ -42,15 +59,14 @@ export async function drawHumanFilmSkin(
   object.add(body);
   return {
     object,
-    place: ({ id, root, motion }: IAutoMoviePerformanceReader.ISubject): void => {
-      if (motion === null) throw new Error(`Performer "${id}" has no pose.`);
+    place: (performer: IAutoMoviePerformanceReader.ISubject, second: number): void => {
+      const { root, motion } = performer;
       object.position.copy(root.position);
       object.quaternion.set(root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w);
-      const { root: moved, joints } = motion.pose;
-      body.position.copy(moved?.translation ?? ORIGIN);
-      const { x, y, z, w } = moved?.rotation ?? UNTURNED;
+      body.position.copy(motion?.pose.root?.translation ?? ORIGIN);
+      const { x, y, z, w } = motion?.pose.root?.rotation ?? UNTURNED;
       body.quaternion.set(x, y, z, w);
-      instance.applySample({ ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints } });
+      play(sampleOf(performer), second);
     },
     dispose: (): void => {
       instance.dispose();

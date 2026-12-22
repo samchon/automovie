@@ -8,6 +8,7 @@ import type {
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
+import type { IAutoMovieRenderModelMotion } from "./IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
 /**
@@ -76,6 +77,24 @@ export interface IAutoMovieRenderModelInstance {
    * @param sample A performer's sample, as a performance or a clip gives it.
    */
   applySample(sample: IAutoMovieMotionSample): void;
+
+  /**
+   * Solve the skin's correctives and contact for a motion before it plays.
+   *
+   * The returned player applies one sample as `applySample` does, but takes the
+   * skin's displacement from the prepared keys. Only that displacement is
+   * interpolated, within 5 mm of the solved one at the poses the preparation
+   * checks. The bones and the face are the sample's own.
+   *
+   * The preparation leaves the instance in one of the motion's poses. A second
+   * outside the interval, a strained skin and an instance whose shape has
+   * changed since are solved as `applySample` solves them.
+   *
+   * @returns The player of a sample and the second of the motion it was read at.
+   */
+  prepareMotion(
+    motion: IAutoMovieRenderModelMotion,
+  ): (sample: IAutoMovieMotionSample, second: number) => void;
 
   /**
    * Rewrite this instance's rest shape in place without rebuilding geometry,

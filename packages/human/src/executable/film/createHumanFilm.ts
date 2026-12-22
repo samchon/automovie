@@ -44,7 +44,7 @@ export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFil
         phase("figure");
         const drawn: IHumanFilmFigure = figure === "polygon"
           ? drawHumanFilmPolygon(compiler, film.bones, film.contacts)
-          : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS);
+          : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS, film.performance);
         phase("mounted");
         return mount(compiler, film, drawn);
       } catch (error) {
@@ -88,7 +88,7 @@ function mount(
     const performer: IAutoMoviePerformanceReader.ISubject = sample.value.performers[0]!;
     const moved: IAutoMovieVector3 = performer.motion?.pose.root?.translation ?? { x: 0, y: 0, z: 0 };
     stand = { x: performer.root.position.x + moved.x, y: 0, z: performer.root.position.z + moved.z };
-    figure.place(performer);
+    figure.place(performer, clock.value.filmSecond);
     scene.updateMatrixWorld(true);
   }
 

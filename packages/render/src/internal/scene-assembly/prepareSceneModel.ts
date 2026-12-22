@@ -27,6 +27,7 @@ import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovi
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
@@ -677,6 +678,24 @@ export function prepareSceneModel(
               `model "${model.id}" has no skeleton to apply a sample to`,
             );
           poseWriter.play(sample);
+        },
+        prepareMotion(
+          motion: IAutoMovieRenderModelMotion,
+        ): (sample: IAutoMovieMotionSample, second: number) => void {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          if (poseWriter === null)
+            throw new Error(
+              `model "${model.id}" has no skeleton to prepare a motion for`,
+            );
+          const replay: ReturnType<typeof poseWriter.prepare> =
+            poseWriter.prepare(motion);
+          const solved: number = shapeRevision;
+          return (sample: IAutoMovieMotionSample, second: number): void => {
+            if (instanceDisposed || shapeRevision !== solved)
+              instance.applySample(sample);
+            else replay(sample, second);
+          };
         },
         applyShape(shape: IAutoMovieRenderShapeUpdate): void {
           if (instanceDisposed)

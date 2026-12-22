@@ -17,6 +17,7 @@ import {
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
@@ -24,15 +25,19 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
+import type { IContactPoser } from "./IContactPoser";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import type { ISkinSurface } from "./ISkinSurface";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
+import { listMotionPoses } from "./listMotionPoses";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
 import { readRenderRig } from "./readRenderRig";
+import { selectMotionKeys } from "./selectMotionKeys";
 import { writeExpressionWeights } from "./writeExpressionWeights";
 import { readHelperSkinBone } from "./readHelperSkinBone";
 
@@ -125,7 +130,7 @@ export function prepareRebindableApplyPose(
   });
   const expressionMeshes: THREE.Mesh[] = [];
   const morphs: IPreparedPoseMorph[] = [];
-  const contacts: ReturnType<IContactBinding>[] = [];
+  const contacts: IContactPoser[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
   const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
   const rootTransform: {
@@ -180,9 +185,62 @@ export function prepareRebindableApplyPose(
     return sample;
   }
 
+  function prepare({ interval: { start, end }, read }: IAutoMovieRenderModelMotion): ReturnType<IRebindableApplyPose["prepare"]> {
+    if (contacts.length === 0) return play;
+    const steps: number = Math.max(1, Math.ceil((end - start) / POSE_STEP));
+    const secondOf = (pose: number): number =>
+      pose === steps ? end : start + (pose * (end - start)) / steps;
+    const samples: IAutoMovieCompilerMotion.IRigSample[] = Array.from(
+      { length: steps + 1 },
+      (_: unknown, pose: number): IAutoMovieCompilerMotion.IRigSample =>
+        readRenderRig(reader, read(secondOf(pose))),
+    );
+    const poses: readonly Float64Array[] = listMotionPoses(samples);
+    // A mouth needs keys at every syllable that the body around it does not.
+    const tracks: readonly {
+      readonly second: number;
+      readonly value: ISkinSurface;
+    }[][] = contacts.map((contact: IContactPoser) =>
+      selectMotionKeys(
+        poses,
+        (pose: number): ISkinSurface => {
+          const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose]!;
+          writeExpressionWeights(target, expressionMeshes, sample.weights);
+          contact(sample.pose, sample.bones);
+          return contact.surface();
+        },
+        contact.miss,
+        SURFACE_TOLERANCE,
+      ).map(({ pose, value }) => ({ second: secondOf(pose), value })),
+    );
+
+    return (input: IAutoMovieCompilerMotion.IRigPose, second: number): void => {
+      if (second < start || second > end) {
+        play(input);
+        return;
+      }
+      const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
+      writeExpressionWeights(target, expressionMeshes, sample.weights);
+      write(sample, undefined, (contact: IContactPoser, index: number): void => {
+        const keys: (typeof tracks)[number] = tracks[index]!;
+        const next: number = keys.findIndex((key): boolean => key.second > second);
+        const to: (typeof keys)[number] = next === -1 ? keys.at(-1)! : keys[next]!;
+        const from: (typeof keys)[number] = next === -1 ? to : keys[next - 1]!;
+        contact.replay(
+          sample.pose,
+          from.value,
+          to.value,
+          from === to ? 0 : (second - from.second) / (to.second - from.second),
+        );
+      });
+    };
+  }
+
   function write(
     sample: IAutoMovieCompilerMotion.IRigSample,
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
+    draw: (contact: IContactPoser, index: number) => void = (contact: IContactPoser): void =>
+      contact(sample.pose, sample.bones, onContact),
   ): void {
     const { pose, bones: resolved } = sample;
     for (let index: number = 0; index < resolved.length; ++index) {
@@ -243,8 +301,7 @@ export function prepareRebindableApplyPose(
       }
     }
 
-    for (let i: number = 0; i < contacts.length; ++i)
-      contacts[i]!(pose, resolved, onContact);
+    for (let i: number = 0; i < contacts.length; ++i) draw(contacts[i]!, i);
 
     // Bones and correctives moved: culling, shadows and picking use this pose.
     for (let i: number = 0; i < posedMeshes.length; ++i)
@@ -275,5 +332,16 @@ export function prepareRebindableApplyPose(
     }
   }
 
-  return { apply, play, rebind };
+  return { apply, play, prepare, rebind };
 }
+
+/**
+ * Seconds between the poses that choose a motion's keys: a fifth of the
+ * quickest change a face makes, the closing lid of a blink, about 0.1 s
+ * (VanderWerf et al. 2003, "Eyelid movements: behavioral studies of blinking in
+ * humans under different stimulus conditions").
+ */
+const POSE_STEP: number = 0.02;
+
+/** How far the drawn skin may lie from the solved one between keys, metres. */
+const SURFACE_TOLERANCE: number = 0.005;
