@@ -76,20 +76,29 @@ export function createFryingPanArchetype(
     left: -1,
     right: helperLength,
   } as const;
-  const helperHalfWidth = {
-    operator: "*",
-    left: 0.5,
-    right: helperWidth,
-  } as const;
-  const negativeHelperHalfWidth = {
-    operator: "*",
-    left: -1,
-    right: helperHalfWidth,
-  } as const;
   const helperHalfThickness = {
     operator: "*",
     left: 0.5,
     right: helperThickness,
+  } as const;
+  const helperOutlineHalf = {
+    operator: "*",
+    left: 0.5,
+    right: {
+      operator: "+",
+      left: helperWidth,
+      right: helperThickness,
+    },
+  } as const;
+  const negativeHelperOutlineHalf = {
+    operator: "*",
+    left: -1,
+    right: helperOutlineHalf,
+  } as const;
+  const gripLength = {
+    operator: "-",
+    left: handleLength,
+    right: wallThickness,
   } as const;
   const helperOffset = {
     operator: "-",
@@ -202,15 +211,18 @@ export function createFryingPanArchetype(
               type: "path",
               radius: helperHalfThickness,
               points: [
-                { x: negativeHelperHalfWidth, y: negativeHelperLength, z: 0 },
+                { x: negativeHelperOutlineHalf, y: negativeHelperLength, z: 0 },
                 {
-                  center: { x: 0, y: negativeHelperHalfWidth },
-                  radii: { x: helperHalfWidth, y: helperHalfWidth },
+                  center: { x: 0, y: negativeHelperOutlineHalf },
+                  radii: {
+                    x: helperOutlineHalf,
+                    y: helperOutlineHalf,
+                  },
                   from: 180,
                   to: 0,
                   segments: 12,
                 },
-                { x: helperHalfWidth, y: negativeHelperLength, z: 0 },
+                { x: helperOutlineHalf, y: negativeHelperLength, z: 0 },
               ],
             },
             color: HELPER,
@@ -235,7 +247,7 @@ export function createFryingPanArchetype(
       },
       grip: "power",
       aperture: handleThickness,
-      length: handleLength,
+      length: gripLength,
     },
     ...(helperHandle !== undefined
       ? [
@@ -327,6 +339,12 @@ export function createFryingPanArchetype(
           reason:
             "The sloped wall widens from the floor's outer edge to the rim.",
         },
+        {
+          terms: { helperHandleLength: 1, helperHandleWidth: -0.5 },
+          minimum: 0,
+          reason:
+            "The helper loop reaches at least the radius of its rounded end.",
+        },
       ],
     },
     parts,
@@ -335,7 +353,6 @@ export function createFryingPanArchetype(
     physics: {
       mass: { dimension: "mass" },
       material: "aluminium",
-      rests: "steel",
     },
   };
 }
