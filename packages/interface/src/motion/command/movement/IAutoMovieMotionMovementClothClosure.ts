@@ -41,7 +41,8 @@ export interface IAutoMovieMotionMovementClothClosure {
   readonly mechanism: IAutoMovieMotionMovementClothClosure.IMechanism;
 
   /**
-   * The strokes in order. The garment is open before the first.
+   * The strokes in order. Before the first, the sites that the dressing fastened are
+   * shut and all others open.
    *
    * @minItems 1
    */

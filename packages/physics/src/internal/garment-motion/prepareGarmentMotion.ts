@@ -42,6 +42,8 @@ export function prepareGarmentMotion(props: {
   topology: IAutoMovieGarmentTopology;
   potential: Fabric.IPotential;
   fabric: IAutoMovieGarmentSupport["fabric"];
+  /** Ids of the closures that stay shut. */
+  fastened?: readonly string[];
   /** Cloth positions clear of every surface. */
   start: Float64Array;
   /** The surfaces at the start. */
@@ -96,7 +98,7 @@ export function prepareGarmentMotion(props: {
   const before: Float64Array = new Float64Array(size);
   let pins: readonly IGarmentPin[] = [];
   const pin = pinGarmentParticles(cloth, masses, () => pins);
-  const tie = tieGarmentParticles(cloth, listGarmentTies(topology), (): number => square * GARMENT_STITCH);
+  const tie = tieGarmentParticles(cloth, listGarmentTies(topology, props.fastened), (): number => square * GARMENT_STITCH);
   const slide = resistGarmentSliding({ positions: contacts.positions, count, interval });
   return {
     positions: cloth,

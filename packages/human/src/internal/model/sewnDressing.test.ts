@@ -128,3 +128,31 @@ test("sew a held tube around a post and preserve its rest placement on display",
     compiler.close();
   }
 });
+
+test("a cuff is held round the one of two legs that its layer names", () => {
+  const legs = body(12, ...[0, 0.5].map((x) => [0.7, 1.2].map((y): Section => [x, y, 0.06, 0.06, 0.06])));
+  const compiler = new AutoMovieCompiler();
+  try {
+    const fit = compiler.model.product({
+      type: "dressing", id: "legs", location,
+      wearer: { type: "surface", positions: legs.positions, indices: legs.indices, joints: {} },
+      layers: [{
+        id: "tube", location, color: "#124155",
+        garment: {
+          ...declaration, holds: [{ opening: "cuff" }],
+          pieces: declaration.pieces.map((piece) => ({
+            ...piece, runs: piece.runs.map((run) => run.id === "waist" ? { ...run, opening: "cuff" } : run),
+          })),
+        },
+        at: { x: 0.5, y: 1, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
+      }],
+    }, { type: "fit" });
+    assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
+    const { positions } = fit.value.layers[0]!;
+    const across: number[] = Array.from(positions).filter((_, i) => i % 3 === 0);
+    assert.ok(Math.min(...across) < 0.44 && Math.max(...across) > 0.56);
+    assert.ok(Math.min(...across) > 0.06);
+  } finally {
+    compiler.close();
+  }
+});

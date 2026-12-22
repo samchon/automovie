@@ -6,4 +6,8 @@ export interface IFittedGarmentLayer {
   readonly topology: IAutoMovieGarmentTopology;
   readonly rest: NonNullable<IAutoMovieModelProducts.ILayer["rest"]>;
   readonly joints: IAutoMovieModelProducts["wearer"]["joints"];
+  /** Ids of the dressing's layers under this one, from the skin outward. */
+  readonly inner: readonly string[];
+  /** Smallest clearance of any layer of the dressing. */
+  readonly nearest: number;
 }

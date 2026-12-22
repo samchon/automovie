@@ -360,7 +360,7 @@ export namespace IAutoMovieModelProducts {
      */
     readonly origin: IAutoMovieVector3;
     /** The material and the fit the layer was authored with. */
-    readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch">;
+    readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch" | "fastened">;
     /** The dressing's stance, the pose `rest` was fitted in. Empty at bind rest. */
     readonly stance: readonly IAutoMovieJointPose[];
     readonly cut: IAutoMovieGarmentCut;

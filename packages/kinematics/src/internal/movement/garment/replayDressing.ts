@@ -5,11 +5,10 @@ import type {
   IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
-import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
-import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IGarmentKey } from "./IGarmentKey";
 import { dressingFailure } from "./dressingFailure";
+import { replayBranch } from "./replayBranch";
 
 /**
  * A new grip first has to meet the freely moving cloth. Apply its target
@@ -17,13 +16,13 @@ import { dressingFailure } from "./dressingFailure";
  * incoming velocity and any competing targets are checked on the result.
  */
 export function replayDressing(
-  source: IReplayInput,
+  source: Parameters<typeof replayBranch>[0],
   keys: readonly IGarmentKey[],
   supports: readonly Dressing.ISupport[],
   particles: readonly number[],
   targets: readonly (readonly Vector[])[],
 ): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieMotionError, null> {
-  const { boundaries, domain } = source;
+  const { boundaries, domain } = source.input;
   const fixed = new Set(domain.anchors.map((pin) => pin.particle));
   const schedule: Boundary[] = [];
   const end = keys.at(-1)!.time;
@@ -43,10 +42,7 @@ export function replayDressing(
     schedule.push({ ...boundary, anchors });
   }
   if (!changed) return { success: true, value: keys };
-  const result = Soft.prepareReplay(domain, schedule);
-  if (!result.success)
-    return dressingFailure("supports", domain.id, result.errors[0]!.reason);
-  return { success: true, value: keys.map(({ step, time }) => ({
-    step, time, positions: result.value.positions(time),
-  })) };
+  const result = replayBranch(source, schedule, keys);
+  return result.success ? { success: true, value: result.value }
+    : dressingFailure("supports", domain.id, result.errors[0]!.reason);
 }

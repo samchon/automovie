@@ -32,5 +32,9 @@ export function readGarmentLayer(
     "The selected layer lacks physical particles or their fabric law.", [...path, "layer"]);
   const wearer = model.product(selection, { type: "wearer" });
   if (!wearer.success) return wearer;
-  return { success: true, value: { layer, topology, rest, joints: wearer.value.joints } };
+  return { success: true, value: {
+    layer, topology, rest, joints: wearer.value.joints,
+    inner: layers.value.slice(0, layers.value.indexOf(layer)).map(({ id }) => id),
+    nearest: Math.min(...layers.value.map(({ support }) => support.clearance)),
+  } };
 }

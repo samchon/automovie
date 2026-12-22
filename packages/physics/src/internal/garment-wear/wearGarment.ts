@@ -61,7 +61,7 @@ export function wearGarment(
   under: readonly IGarmentObstacle[] = [],
 ): IAutoMovieResult<{positions: Float64Array; extension: number}, IAutoMovieArchetypeError, null> {
   const { topology, pattern } = cut;
-  const { wearer, fabric, clearance, stretch, at } = support;
+  const { wearer, fabric, clearance, stretch, at, fastened } = support;
   const errors: IAutoMovieArchetypeError[] = [];
   const reject = (axis: string, value: unknown, reason: string): void => {
     errors.push(createGarmentError(cut, axis, value, reason));
@@ -77,6 +77,11 @@ export function wearGarment(
     reject("clearance", clearance, "the cloth's middle lies half its thickness off the skin");
   if (stretch < 0)
     reject("stretch", stretch, "a stretch limit is not negative");
+  if (cut.closures.length && !fastened)
+    reject("fastened", null, `the garment closes at ${cut.closures.map(({ id }) => id).join(", ")}, so its wearer states which are shut`);
+  for (const id of fastened ?? [])
+    if (!cut.closures.some((closure) => closure.id === id))
+      reject("fastened", id, "a shut closure is one of the cut's");
   if (!topology || errors.length) return { success: false, value: null, errors };
 
   const limit = { stretch, activation: GARMENT_ACTIVATION };
@@ -201,7 +206,7 @@ export function wearGarment(
       steps: STEPS,
       levels,
       stitches,
-      ties: listGarmentTies(cloth),
+      ties: listGarmentTies(cloth, fastened),
       refine: stitches ? undefined : (positions): boolean => {
         final = measureGarmentExtension(cloth, pattern, positions);
         if (final.extension > stretch && final.extension < previous) {

@@ -485,7 +485,8 @@ export function installHumanModel(
               return placement(context, { type: "content", input: {
                 neutral: neutral.value, cuts: cuts.value, centers, vertices, stance: member.field("stance")?.value ?? [],
                 supports: layers.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>): IPlacement["supports"][number] =>
-                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch })),
+                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch,
+                    ...(layer.fastened && { fastened: layer.fastened }) })),
               } });
             },
             fit: (): IProjection<"fit"> => {

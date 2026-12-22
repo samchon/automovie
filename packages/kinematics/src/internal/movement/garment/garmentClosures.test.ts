@@ -3,6 +3,7 @@ import type {
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentTopology,
   IAutoMovieMotionMovementClothClosureZipper,
+  IAutoMovieSoftBodyBoundarySample,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import { describe, it } from "vitest";
 
 import { prepareGarmentClosures } from "./prepareGarmentClosures";
 import type * as Closures from "./contracts";
+import { replayClosures } from "./replayClosures";
 
 // Two facings, each a ladder of two columns 2 cm apart and four rows 10 cm
 // apart. Particle c * 4 + r of the left facing and 8 + c * 4 + r of the
@@ -177,5 +179,57 @@ describe("garmentClosures", () => {
     const [first, middle, last] = sites([0, 1, 2]);
     assert.ok(!prepareGarmentClosures(topology(), [first!, last!, middle!], zipper).success);
     assert.ok(!prepareGarmentClosures(topology(), [first!, first!], zipper).success);
+  });
+
+  it("starts with the closures that the dressing shut", () => {
+    const buttons = prepareGarmentClosures(topology(), sites([1, 2]), { type: "buttons", radius: 0.003 }, ["placket.2", "cuff"]);
+    assert.ok(buttons.success);
+    assert.deepEqual([buttons.value.engaged, buttons.value.travel], [["placket.2"], 0]);
+    const zipper: IAutoMovieMotionMovementClothClosureZipper = { type: "zipper", width: 0.006 };
+    const zip = prepareGarmentClosures(topology(), sites([0, 1, 2]), zipper, ["placket.0", "placket.1"]);
+    assert.ok(zip.success);
+    assert.deepEqual(zip.value.engaged, ["placket.0", "placket.1"]);
+    assert.ok(nclose(zip.value.travel, 0.1, roundoff));
+    assert.ok(!prepareGarmentClosures(topology(), sites([0, 1, 2]), zipper, ["placket.0", "placket.2"]).success);
+  });
+
+  it("opens a fastened button of a worn garment, whose shut pair rests one thickness apart", () => {
+    const cut: IAutoMovieGarmentTopology = { ...topology(), closures: [{ id: "placket.1", left: 1, right: 9 }] };
+    const rest: number[] = Array.from(pose(0));
+    const thickness: number = 0.001;
+    const interval: number = 1 / 50;
+    const apart = (step: number): number => 0.004 + 0.002 * step;
+    const boundaries: IAutoMovieSoftBodyBoundarySample[] = Array.from({ length: 7 }, (_, step) => ({
+      step, capsules: [], anchors: cut.masses.flatMap((_mass, particle) => particle === 1 || particle === 9 ? [] : [{ particle, position: point(
+        rest[3 * particle]!, rest[3 * particle + 1]!, particle < 2 * ROWS ? -0.004 : apart(step) - 0.004) }]),
+    }));
+    const bound = prepareGarmentClosures(cut, sites([1]), { type: "buttons", radius: 0.003 }, ["placket.1"]);
+    assert.ok(bound.success);
+    const keys = boundaries.map(({ step }) => ({ step, time: step * interval, positions: rest }));
+    const replayed = replayClosures({ below: [], input: {
+      boundaries,
+      domain: {
+        type: "indexed-cloth", version: 1, id: "coat", units: "meter", rest, mass: [...cut.masses], states: [],
+        indices: [...cut.indices], anchors: [], colliders: [], wind: null, selfCollision: true,
+        solver: { fixedStepDuration: interval, gravity: point(0, 0, 0), drag: 0, iterations: 1, referenceSpeed: 1,
+          maxSteps: 6, stretchCompliance: 0 },
+      },
+      worn: {
+        wearer: "actor", topology: cut, stretch: 0.1, clearance: 0.002, solids: [], approach: [[]],
+        frames: boundaries.map(() => []), fastened: ["placket.1"],
+        pattern: { panels: ["left.placket", "right.placket"].map((id) => ({ id, grain: { x: 0, y: 1 }, edges: [] })) },
+        fabric: { id: "sheet", density: 0.2, thickness, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0 },
+      },
+    } }, bound.value, { mechanism: { type: "buttons", radius: 0.003 }, strokes: [
+      { type: "button", id: "placket.1", start: interval, end: 3 * interval, grip: "left", brace: "right", close: false, aperture: 0.004 },
+    ] }, keys);
+    assert.ok(replayed.success, JSON.stringify(replayed));
+    const gaps: number[] = replayed.value.map(({ positions }) =>
+      Math.hypot(...[0, 1, 2].map((axis) => positions[3 + axis]! - positions[27 + axis]!)));
+    const shut = (gap: number): boolean => gap > thickness && gap < thickness + 0.002;
+    assert.ok(gaps.slice(0, 3).every(shut), JSON.stringify(gaps));
+    // The cloth around the button draws it away once the stroke has opened it.
+    assert.ok(gaps.slice(3).every((gap, i) => gap > gaps[2 + i]!), JSON.stringify(gaps));
+    assert.ok(!shut(gaps.at(-1)!), JSON.stringify(gaps));
   });
 });

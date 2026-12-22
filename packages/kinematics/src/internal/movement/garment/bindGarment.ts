@@ -31,7 +31,8 @@ export function bindGarment(
   const subject = movement.type === "clothClosure" ? movement.garment : movement.item;
   const props = retainedPropsOf(reader);
   const soft = props?.declarations.find((prop) => prop.id === subject)?.soft;
-  const input = props?.materials?.get(subject);
+  const material = props?.materials?.get(subject);
+  const input = material?.input;
   const cloth = soft?.type === "clothFollow" ? soft.cloth : soft;
   if (!cloth || (cloth.type !== "indexed-cloth" && cloth.type !== "layer"))
     return fail("garment", subject, "Select a staged garment with indexed particles.");
@@ -52,9 +53,9 @@ export function bindGarment(
   } else topology = movement.topology;
   if (!topology.masses.length || topology.flat.length !== topology.particles.length ||
       topology.flat.length !== topology.panels.length || topology.indices.length % 3 ||
-      topology.masses.some((mass) => !(mass > 0 && Number.isFinite(mass))) ||
-      topology.particles.some((index) => !(Number.isInteger(index) && index >= 0 && index < topology.masses.length)) ||
-      topology.indices.some((index) => !(Number.isInteger(index) && index >= 0 && index < topology.flat.length)))
+      topology.masses.some((mass) => mass <= 0) ||
+      topology.particles.some((index) => index < 0 || index >= topology.masses.length) ||
+      topology.indices.some((index) => index < 0 || index >= topology.flat.length))
     return fail("topology", subject, "Supply a sewn chart with complete physical rows and positive particle masses.");
   const indexed = input?.domain ?? cloth;
   if (indexed.type === "indexed-cloth" && (indexed.mass.length !== topology.masses.length ||
@@ -66,19 +67,18 @@ export function bindGarment(
   const { fixedStepDuration: dt, maxSteps } = cloth.solver;
   const stepAt = input ? Soft.prepareSoftBodyStepAt(input.domain) : (time: number) => Math.floor(time / dt);
   const last: number = stepAt(end);
-  if (!(start === 0 && dt > 0 && Number.isFinite(dt) && Number.isSafeInteger(last) &&
-      last >= 0 && last <= maxSteps && last < 0xffff_ffff && (!input || last < input.boundaries.length)))
+  if (start !== 0 || dt <= 0 || last > maxSteps || (input && last >= input.boundaries.length))
     return fail("garment", subject, "Supply the complete material clock from film zero.");
   const times: Set<number> = new Set([end]);
   for (let i: number = 0; i <= last; ++i) times.add(Math.min(end, i * dt));
   const spans = movement.type === "clothClosure" ? movement.strokes : [...movement.supports, ...movement.passages];
   for (const span of spans) {
-    if (!(span.start >= start && span.start < span.end && span.end <= end))
+    if (span.start < start || span.start >= span.end || span.end > end)
       return fail("interval", span.start, "Place each interval inside the material history.");
     times.add(span.start);
     times.add(span.end);
     if ("time" in span) {
-      if (!(span.start < span.time && span.time < span.end)) return fail("passages", span.time, "Cross inside the passage.");
+      if (span.time <= span.start || span.time >= span.end) return fail("passages", span.time, "Cross inside the passage.");
       times.add(span.time);
     }
   }
@@ -86,12 +86,12 @@ export function bindGarment(
   for (const time of [...times].sort((a, b) => a - b)) {
     const result = reader.soft(subject, { filmSecond: time });
     if (!result.success) return result;
-    if (result.value.length !== 3 * topology.masses.length || !result.value.every(Number.isFinite))
+    if (result.value.length !== 3 * topology.masses.length)
       return fail("garment", subject, "The material history must retain every physical particle in cut order.");
     keys.push({ time, step: stepAt(time), positions: result.value });
   }
   const solved = movement.type === "clothClosure"
-    ? closeGarment(reader, movement, topology, closures, keys, input)
+    ? closeGarment(reader, movement, topology, closures, keys, material)
     : dressGarment(reader, movement, topology, keys, soft?.type === "clothFollow" ? soft.wearer : undefined);
   if (!solved.success) return { success: false, value: null, errors: solved.errors.map((error) =>
     error.domain === "motion" ? {

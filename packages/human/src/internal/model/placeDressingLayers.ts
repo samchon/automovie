@@ -33,7 +33,7 @@ import { separated } from "./separated";
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
   layers: readonly Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    "id" | "at" | "clearance" | "fabric" | "stretch">[],
+    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened">[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
@@ -61,10 +61,6 @@ export function placeDressingLayers(
       refuse("closure", "Missing sewn triangles.");
       continue;
     }
-    if (cut.closures.length) {
-      refuse("unsupported", "The cut requires a verified closure placement.");
-      continue;
-    }
     let origin: IAutoMovieVector3;
     if ("type" in layer.at) {
       const points: Readonly<Record<string, IAutoMovieVector3 | undefined>> =
@@ -78,7 +74,8 @@ export function placeDressingLayers(
     } else origin = layer.at;
     const initialErrors: number = errors.length;
     if (cut.holds.length) {
-      if (cut.holds.length !== 1 || cut.holds[0]!.opening !== "waist") {
+      // One origin places the garment, so it gives the level of one opening.
+      if (cut.holds.length !== 1) {
         refuse("unsupported", "Missing a registered support plane for each held opening.");
         continue;
       }
@@ -114,7 +111,11 @@ export function placeDressingLayers(
       return { x: left.x * value.x - left.z * value.z, y: value.y, z: left.z * value.x + left.x * value.z };
     }
     const drape: boolean = cut.holds.length > 0 || topology.panels.some((panel) => panel !== topology.panels[0]) ||
-      topology.seams.length > 0 || cut.folds.length > 0;
+      topology.seams.length > 0 || cut.folds.length > 0 || cut.closures.length > 0;
+    const worn = {
+      fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+      ...(layer.fastened && { fastened: layer.fastened }),
+    };
     if (drape) {
       if (!solver) {
         refuse("unsupported", "The dressing service requires a sewn shell solver.");
@@ -122,7 +123,7 @@ export function placeDressingLayers(
       }
       if (placed.length !== index) continue;
       const solved = solver.wear(cut, {
-        wearer, at: origin, fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+        wearer, at: origin, ...worn,
       }, left, placed.map((other, i) => ({
         positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
         clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
@@ -228,7 +229,7 @@ export function placeDressingLayers(
     }
     placed.push({
       id: layer.id, origin: { ...origin }, cut, rest, stance,
-      support: { fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch },
+      support: worn,
       surface: {
         domain: layer.id, step: 0, bounds: box,
         mesh: {

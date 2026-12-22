@@ -399,6 +399,8 @@ describe("garmentNewton", () => {
       panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [],
       overlays: [{ id: "patch", side: "outer", above: [3, 4, 5], below: [0, 1, 2] }],
     };
+    const closures = [{ id: "low", left: 0, right: 3 }, { id: "high", left: 1, right: 5 }];
+    assert.deepEqual(listGarmentTies({ ...topology, closures }, ["high"]), [[3, 0], [4, 1], [5, 2], [1, 5]]);
     for (const height of [0.01, -0.01]) {
       const start: number[] = flat.flatMap(({ x, y }, i) => [x, y, i < 3 ? 0 : height]);
       assert.equal(findMisplacedOverlays(topology, start).length, height > 0 ? 0 : 1);

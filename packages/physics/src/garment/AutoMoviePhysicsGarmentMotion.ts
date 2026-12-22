@@ -7,6 +7,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieSoftAerodynamics,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
 
@@ -42,6 +43,28 @@ export namespace AutoMoviePhysicsGarmentMotion {
     readonly approach: readonly (readonly IAutoMovieRigidTransform[])[];
     /** World frames of the solids at each boundary sample. */
     readonly frames: readonly (readonly IAutoMovieRigidTransform[])[];
+    /** Ids of the closures that stay shut throughout. Absent: none. */
+    readonly fastened?: readonly string[];
+    /** The air around the garment. Absent: no air acts on it. */
+    readonly aerodynamics?: IAutoMovieSoftAerodynamics;
+  }
+
+  /** Where a worn garment lies on the way to the entry pose, and from step zero on. */
+  export interface IHistory extends Soft.IHistory {
+    /** Its particles once the body stands in each approach pose. */
+    readonly approach: readonly Float64Array[];
+  }
+
+  /** A solved garment under another one of the same wearer. */
+  export interface ILayer {
+    readonly id: string;
+    /** Particles of its triangles. */
+    readonly indices: readonly number[];
+    /** Its fabric's thickness in metres. */
+    readonly thickness: number;
+    /** Its particles before the approach. */
+    readonly start: readonly number[];
+    readonly history: IHistory;
   }
 
   /**
@@ -51,12 +74,19 @@ export namespace AutoMoviePhysicsGarmentMotion {
    * if the cloth surrounds it, or if it is joined to one that the cloth surrounds, so an
    * arm that crosses the outside of a pair of trousers does not press them. Frame zero
    * lies on the entry pose, at rest.
+   *
+   * The joins of a boundary hold during the step that ends there, and those of step
+   * zero hold during the approach.
+   *
+   * @param below The garments under this one, which move as they were solved and do not
+   * feel it. They share this one's boundaries and approach poses.
    */
   export function replay(
     domain: IAutoMovieMotionIndexedCloth,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
     worn: IWorn,
-  ): IAutoMovieResult<Soft.IHistory, IAutoMovieConstraintError, null> {
-    return replayGarment(domain, boundaries, worn);
+    below: readonly ILayer[] = [],
+  ): IAutoMovieResult<IHistory, IAutoMovieConstraintError, null> {
+    return replayGarment(domain, boundaries, worn, below);
   }
 }

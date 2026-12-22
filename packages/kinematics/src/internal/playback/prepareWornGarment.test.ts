@@ -17,6 +17,7 @@ import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRig } from "../performance/retainedRigs";
+import type { IReplayInput } from "./IReplayInput";
 import { prepareMaterials } from "./prepareMaterials";
 import { prepareWornGarment } from "./prepareWornGarment";
 
@@ -48,6 +49,7 @@ function stage(
   worn: Pick<Products["layers"][number], "origin" | "rest">,
   topology: IAutoMovieGarmentTopology,
   joints: Products["wearer"]["joints"],
+  ids: readonly string[] = ["panel"],
 ) {
   const rig: IRig = {
     parents: new Map([["hips", null], ["leftUpperLeg", "hips"], ["leftLowerLeg", "leftUpperLeg"]]), sites: new Map(),
@@ -58,16 +60,16 @@ function stage(
         transform: { position: zero, rotation: upright } }] },
     ] },
   };
-  const layers: Products["layers"] = [{
-    id: "panel", ...worn, stance: [],
-    support: { clearance: CLEARANCE, stretch: 0.1, fabric: {
+  const layers: Products["layers"] = ids.map((id, i) => ({
+    id, ...worn, stance: [],
+    support: { clearance: CLEARANCE * (i + 1), stretch: 0.1, fabric: {
       id: "sheet", density: 1, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
     } },
     cut: { name: "cut", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [], density: 1,
       holds: [], sites: [], folds: [], overlays: [], placements: {}, topology },
     surface: { domain: "panel", step: 0, bounds: null,
       mesh: { positions: [], indices: [], normals: null, skin: null, uvs: null } },
-  }];
+  }));
   const products: Partial<Products> = { layers, wearer: { positions: [], indices: [], joints } };
   const model = { product<const R extends Model.IProduct>(...[, query]: R) {
     const name: R[1]["type"] = query.type;
@@ -110,6 +112,44 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
     const next = approach[i + 1]?.[2]!.position;
     if (next) assert.ok(0.5 - V.distance(V.scale(V.add(knee, next), 0.5), row[1]!.position) <= CLEARANCE);
   }
+});
+
+test("layers of one dressing are solved from the skin outward, each over the next inward", () => {
+  const { model, reader } = stage(
+    { origin: { ...zero, y: 1 }, rest: { rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], mass: [1, 1, 1], indices: [0, 2, 1],
+      solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat: [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 0, y: 0 }], panels: ["p", "p", "p"], particles: [0, 1, 2],
+      indices: [0, 2, 1], masses: [1, 1, 1], seams: [], rims: [] },
+    { hips: { ...zero, y: 1 } }, ["vest", "shirt", "coat"]);
+  const prop = (layer: string, solver: IAutoMovieMotionGarmentFit["solver"] = fit.solver) => ({ id: layer, points: {}, frame: root,
+    soft: { type: "clothFollow" as const, wearer: "person", cloth: { ...fit, layer, solver } } });
+  const still: Float64Array = Float64Array.of(0, 1, 0, 1, 1, 0, 0, 0, 0);
+  function play(props: ReturnType<typeof prop>[], failing?: string) {
+    const inputs: IReplayInput[] = [];
+    const bound = prepareMaterials(reader, props, ["person"], (input) => {
+      inputs.push(input);
+      return { success: true, value: input.domain.id === failing ? { success: false, value: null, errors: [] }
+        : { success: true, value: { approach: [], frames: [still, still, still], forces: [], rims: new Map() } } };
+    }, undefined, { model, selection: { target: "performance", id: "act" } });
+    return { inputs, bound };
+  }
+  // The shirt of the dressing is not staged.
+  const { inputs, bound } = play([prop("coat"), prop("vest")]);
+  assert.ok(bound.success, JSON.stringify(bound));
+  assert.deepEqual(inputs.map(({ domain, under }) => [domain.id, under?.domain.id]), [["vest", undefined], ["coat", "vest"]]);
+  assert.equal(inputs[1]!.under, inputs[0]);
+  // The coat stands farther off, and still goes through the vest's poses.
+  assert.deepEqual(inputs[1]!.worn!.approach, inputs[0]!.worn!.approach);
+  const drawn = bound.value.read({ filmSecond: 0.25 });
+  assert.ok(drawn.success);
+  assert.deepEqual(drawn.value.effects.map((effect) => "subject" in effect && effect.subject), ["coat", "vest"]);
+
+  const torn = play([prop("coat"), prop("vest")], "vest").bound;
+  assert.ok(!torn.success);
+  assert.match(torn.errors[0]!.reason, /vest under this one/);
+  const uneven = play([prop("vest"), prop("coat", { ...fit.solver, fixedStepDuration: 0.125, maxSteps: 4 })]).bound;
+  assert.ok(!uneven.success);
+  assert.match(uneven.errors[0]!.reason, /common steps/);
 });
 
 test("a named edge of the worn cloth is read as a site of its prop, on the cloth that is shown", () => {

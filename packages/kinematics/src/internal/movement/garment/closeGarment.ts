@@ -12,21 +12,27 @@ import type {
 
 import { gripFrame } from "../../human-custody/gripFrame";
 import { rigsOf } from "../../performance/retainedRigs";
-import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IGarmentKey } from "./IGarmentKey";
 import { closureError } from "./closureError";
 import type { ICommand, IState } from "./contracts";
 import { prepareGarmentClosures } from "./prepareGarmentClosures";
+import type { replayBranch } from "./replayBranch";
 import { replayClosures } from "./replayClosures";
 
-/** Project engaged pairs at every displayed key. A release drops contacts only. */
+/**
+ * Work the closures of a garment and check every contact on the displayed keys.
+ *
+ * The solver of a worn garment holds a shut pair one cloth thickness apart, so its keys
+ * are shown as solved. On any other cloth the engaged pairs are projected onto each
+ * other. A release drops contacts only.
+ */
 export function closeGarment(
   reader: Reader,
   movement: Pick<Closure, "strokes" | "sites" | "performer" | "mechanism">,
   topology: IAutoMovieGarmentTopology,
   declared: readonly IAutoMovieGarmentClosure[],
   initial: readonly IGarmentKey[],
-  source?: IReplayInput,
+  source?: Parameters<typeof replayBranch>[0],
 ): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieConstraintError, null> {
   const { strokes, performer, mechanism } = movement;
   const sites: IAutoMovieGarmentClosure[] = [];
@@ -35,12 +41,13 @@ export function closeGarment(
     if (!item) return closureError("sites", site, "a retained closure on the selected layer");
     sites.push(item);
   }
-  const bound = prepareGarmentClosures(topology, sites, mechanism);
+  const worn = source?.input.worn;
+  const bound = prepareGarmentClosures(topology, sites, mechanism, worn?.fastened);
   if (!bound.success) return bound;
   if (!strokes.length || strokes.some((stroke, i) => (i > 0 && stroke.start < strokes[i - 1]!.end) ||
       (stroke.type !== "release" && stroke.grip === stroke.brace)))
     return closureError("strokes", performer, "ordered nonoverlapping strokes with distinct hands");
-  const replay = source && replayClosures(source, bound.value.track, movement, initial);
+  const replay = source && replayClosures(source, bound.value, movement, initial);
   if (replay && !replay.success) return replay;
   const keys = replay?.value ?? initial;
   const rigs = rigsOf(reader);
@@ -81,7 +88,7 @@ export function closeGarment(
     }
     const current = state.step(positions, dt, command);
     if (!current.success) return current;
-    const projected = current.value.positions;
+    const projected = worn ? positions : current.value.positions;
     state = current.value.next;
     if (stroke?.type === "zip" && time === stroke.end) {
       const end = hands(time)(stroke.grip);

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelProducts, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
 import type { IDrives } from "../../human-drive/IDrives";
 import type { ApplyGoals } from "../../human-action/ApplyGoals";
@@ -13,7 +14,11 @@ export interface IRetainedProps {
   readonly bearingCourses?: Map<Reader.IAction, IBearingCourse>;
   readonly fits?: ReadonlyMap<string, ApplyGoals>;
   /** Original material and posed boundaries for movements that alter constraints. */
-  readonly materials?: ReadonlyMap<string, IReplayInput>;
+  readonly materials?: ReadonlyMap<string, {
+    readonly input: IReplayInput;
+    /** The solved garments under it. */
+    readonly below: readonly Garment.ILayer[];
+  }>;
   readonly participants?: ReadonlyMap<string, IAutoMovieMotionHumanProp>;
   readonly apertures?: ReadonlyMap<string, { width: number; height: number }>;
   readonly movements?: (id: string) => readonly {

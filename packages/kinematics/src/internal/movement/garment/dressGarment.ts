@@ -52,7 +52,7 @@ export function dressGarment(
       if (particle >= 0) return dressingFailure("particle", site, "The retained site must be unique.");
       particle = mesh.particles[j]!;
     }
-    if (!Number.isInteger(particle) || particle < 0 || particle >= mesh.masses.length)
+    if (particle < 0 || particle >= mesh.masses.length)
       return dressingFailure("particle", site, "Hold a retained particle of this cut.");
     if (support.owner !== order[i] || (before && !(before.start < support.start &&
         support.start < before.end && before.end < support.end)) || (i >= 2 && supports[i - 2]!.end > support.start))
@@ -64,7 +64,7 @@ export function dressGarment(
   const rigs = rigsOf(reader);
   const rig = wearer && rigs?.get(wearer);
   const breadth = rig && rig.measures?.get(garment === "shirt" ? "handBreadth" : "footBreadth");
-  if (!wearer || !rig || !breadth || !(breadth > 0 && Number.isFinite(breadth)))
+  if (!wearer || !rig || !breadth || breadth < 0)
     return dressingFailure("wearer", wearer, "Retain the wearer's extremity breadth and keypoints.");
   const seen: Set<string> = new Set();
   const rims: (readonly number[])[] = [];
@@ -77,7 +77,7 @@ export function dressGarment(
     const matches = mesh.rims.filter((rim) => rim.names.length === rim.particles.length &&
       rim.names.every((name) => name === p.opening));
     if (p.opening !== side + ".cuff" || matches.length !== 1 || !p.limb.endsWith(garment === "shirt" ? "Hand" : "Foot") ||
-        matches[0]!.particles.some((id) => !(Number.isInteger(id) && id >= 0 && id < mesh.masses.length)))
+        matches[0]!.particles.some((id) => id < 0 || id >= mesh.masses.length))
       return dressingFailure("opening", p.opening, "Match the limb to its own closed cuff.");
     if ((cloth?.type === "indexed-cloth" && cloth.anchors.some(({ binding }) =>
       binding?.kind === "actor-bone" && binding.actor === wearer && binding.bone === p.limb)) ||
@@ -143,13 +143,13 @@ export function dressGarment(
       const delta: Vector = V.subtract({ x: positions[base]!, y: positions[base + 1]!, z: positions[base + 2]! },
         anchor);
       const previous = prior[j];
-      if (time >= support.start && !(V.length(delta) <= Film.FILM_SITE))
+      if (time >= support.start && V.length(delta) > Film.FILM_SITE)
         return dressingFailure("supports", j, "Match the held point through pickup.", time);
       if (previous) {
         // Multiply the source's rate tolerance by the shared key interval.
         const travel = V.distance(anchor, targets[i - 1]![j]!);
         const roundoff = Number.EPSILON * Math.max(time - keys[i - 1]!.time, travel);
-        if (!(Number.isFinite(roundoff) && V.distance(delta, previous) <= roundoff))
+        if (V.distance(delta, previous) > roundoff)
           return dressingFailure("supports", j, "Match the held particle's displacement through pickup.", time);
       }
       prior[j] = delta;

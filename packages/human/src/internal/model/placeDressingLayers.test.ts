@@ -53,25 +53,34 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
-test("a folded piece goes to the shell solver", (): void => {
+test("a folded or closing piece goes to the shell solver", (): void => {
   const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
   const folded: IAutoMovieGarmentCut = {
     ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
   };
   let worn: IAutoMovieGarmentCut | undefined;
-  const result = placeDressingLayers(surface, [layer], [folded], {}, undefined, {
+  let fastened: readonly string[] | undefined;
+  const solver: typeof AutoMoviePhysicsGarment = {
     ...AutoMoviePhysicsGarment,
-    wear(given) {
+    wear(given, support) {
       worn = given;
+      fastened = support.fastened;
       return { success: false, value: null, errors: [{
         domain: "archetype", kind: "parameter", severity: "error", archetype: "patch", axis: "solve",
         path: "solve", value: null, feasible: null, expected: "a call", reason: "seen", fix: "none",
       }] };
     },
-  });
+  };
+  const result = placeDressingLayers(surface, [layer], [folded], {}, undefined, solver);
   assert.equal(worn, folded);
+  assert.equal(fastened, undefined);
   assert.ok(!result.success);
   assert.match(result.errors[0]!.reason, /seen/);
+  const site = { panel: "panel", point: { x: 0, y: 0 } };
+  const buttoned: IAutoMovieGarmentCut = { ...cut, closures: [{ id: "button", left: site, right: site }] };
+  placeDressingLayers(surface, [{ ...layer, fastened: ["button"] }], [buttoned], {}, undefined, solver);
+  assert.equal(worn, buttoned);
+  assert.deepEqual(fastened, ["button"]);
 });
 
 test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {

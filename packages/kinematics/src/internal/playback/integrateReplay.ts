@@ -3,10 +3,14 @@ import { AutoMoviePhysicsGarmentMotion as Garment, AutoMoviePhysicsSoftBody as S
 
 import type { IReplayInput } from "./IReplayInput";
 
-type History = IAutoMovieResult<Soft.IHistory, IAutoMovieConstraintError, null>;
+type History = IAutoMovieResult<Soft.IHistory | Garment.IHistory, IAutoMovieConstraintError, null>;
 
-export function integrateReplay({ domain, boundaries, worn }: IReplayInput): History {
-  if (worn && domain.type === "indexed-cloth") return Garment.replay(domain, boundaries, worn);
+/** @param below The solved garments under this one, from the next inward to the skin. */
+export function integrateReplay(
+  { domain, boundaries, worn }: Omit<IReplayInput, "under">,
+  below: readonly Garment.ILayer[] = [],
+): History {
+  if (worn && domain.type === "indexed-cloth") return Garment.replay(domain, boundaries, worn, below);
   const result = Soft.prepareReplay(domain, boundaries);
   return result.success ? { success: true, value: result.value.history } : result;
 }

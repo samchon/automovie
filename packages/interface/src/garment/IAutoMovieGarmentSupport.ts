@@ -29,4 +29,10 @@ export interface IAutoMovieGarmentSupport {
    * @minimum 0
    */
   readonly stretch: number;
+
+  /**
+   * Ids of the cut's closures that are shut. An empty list wears it open.
+   * Required for a cut with closures.
+   */
+  readonly fastened?: readonly string[];
 }

@@ -30,8 +30,13 @@ interface ISurface {
   readonly clearance: number;
   /** Whether it encloses a volume, and so can grow out of its centre. */
   readonly solid: boolean;
-  /** Write its vertices for one set of the wearer's frames and one boundary sample. */
-  readonly write: (frames: readonly Frame[], step: number, xyz: Float64Array, at: number) => void;
+  /** Where it begins, for a surface that does not begin beside the first frames. */
+  readonly start?: readonly number[];
+  /**
+   * Write its vertices for one set of the wearer's frames and one boundary sample, or
+   * for an approach pose.
+   */
+  readonly write: (frames: readonly Frame[], step: number, xyz: Float64Array, at: number, approach?: number) => void;
 }
 
 /**
@@ -40,7 +45,8 @@ interface ISurface {
  * Contact keeps the cloth on its side of a surface, so it has to begin outside. The
  * drawn body is not the skin that the garment was fitted on, and parts of it may reach
  * through the cloth. Every body therefore begins at the share of its size that leaves
- * the cloth free, and grows from there.
+ * the cloth free, and grows from there. A garment underneath begins where it was fitted,
+ * already clear of this one.
  *
  * Whether the cloth surrounds a solid is read from the winding number of the cloth
  * about the solid's centre: Jacobson et al., "Robust Inside-Outside Segmentation using
@@ -56,11 +62,12 @@ export function prepareGarmentSurfaces(
   worn: Motion.IWorn,
   start: Float64Array,
   spacing: number,
+  below: readonly Motion.ILayer[] = [],
 ): IAutoMovieResult<{
   /** The surfaces where they begin. */
   surfaces: IGarmentObstacle[];
-  /** Vertices of all surfaces for the wearer's frames and a boundary step. */
-  at: (frames: readonly Frame[], step: number) => Float64Array;
+  /** Vertices of all surfaces for the wearer's frames and a boundary step, or an approach pose. */
+  at: (frames: readonly Frame[], step: number, approach?: number) => Float64Array;
 }, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
   const first: readonly Frame[] = worn.approach[0]!;
@@ -87,6 +94,16 @@ export function prepareGarmentSurfaces(
       } });
   }
 
+  for (const { id, indices, thickness, start: positions, history } of below)
+    list.push({
+      name: id, clearance: half + thickness / 2, solid: false, start: positions,
+      mesh: { indices, points: Array.from({ length: positions.length / 3 }, (_, k) =>
+        ({ x: positions[3 * k]!, y: positions[3 * k + 1]!, z: positions[3 * k + 2]! })) },
+      write: (_frames, step, xyz, at, approach) => {
+        xyz.set(approach === undefined ? history.frames[step]! : history.approach[approach]!, 3 * at);
+      },
+    });
+
   for (const one of domain.colliders) {
     if (one.kind === "plane") {
       const mesh: IGarmentBodyMesh | null = spread(one.normal, one.offset, start, worn);
@@ -107,21 +124,21 @@ export function prepareGarmentSurfaces(
   if (errors.length) return { success: false, value: null, errors };
 
   const size: number = list.reduce((sum, { mesh }) => sum + mesh.points.length, 0);
-  function at(frames: readonly Frame[], step: number): Float64Array {
+  function at(frames: readonly Frame[], step: number, approach?: number): Float64Array {
     const xyz: Float64Array = new Float64Array(3 * size);
     let from: number = 0;
     for (const { mesh, write } of list) {
-      write(frames, step, xyz, from);
+      write(frames, step, xyz, from, approach);
       from += mesh.points.length;
     }
     return xyz;
   }
   const surfaces: IGarmentObstacle[] = [];
-  const full: Float64Array = at(first, 0);
+  const full: Float64Array = at(first, 0, 0);
   let from: number = 0;
-  for (const { name, mesh, clearance, solid } of list) {
+  for (const { name, mesh, clearance, solid, start: own } of list) {
     const count: number = mesh.points.length;
-    const positions: Float64Array = full.slice(3 * from, 3 * (from + count));
+    const positions: Float64Array = own ? Float64Array.from(own) : full.slice(3 * from, 3 * (from + count));
     if (solid) {
       const centre: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < positions.length; ++i) centre[i % 3]! += positions[i]! / count;

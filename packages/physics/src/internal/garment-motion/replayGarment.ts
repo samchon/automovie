@@ -8,15 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsGarmentMotion as Motion } from "../../garment/AutoMoviePhysicsGarmentMotion";
-import type { AutoMoviePhysicsSoftBody as Soft } from "../../soft/AutoMoviePhysicsSoftBody";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
+import { GARMENT_STITCH } from "../garment-newton/GARMENT_STITCH";
 import type { IGarmentPin } from "../garment-newton/IGarmentPin";
+import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
+import { tieGarmentParticles } from "../garment-newton/tieGarmentParticles";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { measureGarmentEdges } from "../garment-wear/measureGarmentEdges";
 import { placementError } from "../inspection/placementError";
 import { readSoftRims } from "../soft-body-topology/readSoftRims";
+import { prepareWindField } from "../wind/prepareWindField";
 import { prepareGarmentMotion } from "./prepareGarmentMotion";
 import { prepareGarmentSurfaces } from "./prepareGarmentSurfaces";
+import { prepareGarmentWind } from "./prepareGarmentWind";
 
 /** Newton steps that one step may take, as many as a garment may take to be worn. */
 const STEPS: number = 1000;
@@ -33,7 +37,8 @@ export function replayGarment(
   domain: IAutoMovieMotionIndexedCloth,
   boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
   worn: Motion.IWorn,
-): IAutoMovieResult<Soft.IHistory, IAutoMovieConstraintError, null> {
+  below: readonly Motion.ILayer[] = [],
+): IAutoMovieResult<Motion.IHistory, IAutoMovieConstraintError, null> {
   const { topology, fabric, solids, approach, frames: poses } = worn;
   const { solver } = domain;
   const { rims, errors } = readSoftRims(domain);
@@ -52,7 +57,14 @@ export function replayGarment(
     }
   if (domain.rest.length !== 3 * topology.masses.length)
     reject("rest", domain.rest.length, "three coordinates per particle of the sewn cloth");
-  for (const name of ["wind", "aerodynamics", "pressure", "skin", "tethers", "cuffHandoff"] as const)
+  for (const { id, history } of below)
+    if (history.approach.length !== approach.length || history.frames.length < boundaries.length)
+      reject("below[" + id + "]", [history.approach.length, history.frames.length],
+        "a garment solved over the same approach poses and boundaries");
+  const { aerodynamics } = worn;
+  const wind = aerodynamics && prepareWindField(aerodynamics.wind);
+  if (wind && !wind.success) reject("worn.aerodynamics.wind." + wind.axis, wind.value, wind.fix);
+  for (const name of ["wind","aerodynamics", "pressure", "skin", "tethers", "cuffHandoff"] as const)
     if (domain[name as keyof typeof domain]) reject(name, domain[name as keyof typeof domain], "a load that a worn garment has a law for");
   const prepared = prepareGarmentFabric(topology, worn.pattern, fabric, {
     stretch: worn.stretch, activation: GARMENT_ACTIVATION,
@@ -62,7 +74,7 @@ export function replayGarment(
 
   const start: Float64Array = Float64Array.from(domain.rest);
   const spacing: number = meanEdge(domain.indices, measureGarmentEdges(topology));
-  const beside = prepareGarmentSurfaces(domain, boundaries, worn, start, spacing);
+  const beside = prepareGarmentSurfaces(domain, boundaries, worn, start, spacing, below);
   if (!beside.success) return beside;
   const { surfaces, at } = beside.value;
 
@@ -78,8 +90,21 @@ export function replayGarment(
   const friction: number = domain.contact?.friction ?? 0;
   const motion = prepareGarmentMotion({
     topology, potential: prepared.value.potential(), fabric, start, surfaces,
+    fastened: worn.fastened,
     gravity: solver.gravity, friction: () => friction, interval, steps: STEPS,
   });
+  const breeze = aerodynamics && wind?.success ? prepareGarmentWind({
+    indices: domain.indices, positions: motion.positions, velocities: motion.velocities,
+    aerodynamics, field: wind.value, interval,
+  }) : undefined;
+  /** The loads of a step besides those of the cloth itself. */
+  const loads = (step: number): IGarmentTerm[] => {
+    const joins = boundaries[step]!.joins?.map(({ left, right }): [number, number] => [left, right]) ?? [];
+    return [
+      ...(joins.length ? [tieGarmentParticles(motion.positions, joins, () => interval * interval * GARMENT_STITCH)] : []),
+      ...(breeze ? [breeze.term] : []),
+    ];
+  };
   const place = (particle: number): IAutoMovieVector3 => ({
     x: motion.positions[3 * particle]!, y: motion.positions[3 * particle + 1]!, z: motion.positions[3 * particle + 2]!,
   });
@@ -104,9 +129,14 @@ export function replayGarment(
     to: Float64Array,
     next: Map<number, IAutoMovieVector3>,
     count: number,
+    step: number,
     resting: boolean,
     read?: (pins: readonly IGarmentPin[]) => void,
   ): string | null {
+    const terms: readonly IGarmentTerm[] = loads(step);
+    for (const { left, right, width } of boundaries[step]!.joins ?? [])
+      if (width !== undefined && V.distance(place(left), place(right)) > width)
+        return `the joined particles ${left} and ${right} within ${width} m of each other`;
     // A particle that was free until now starts where it is.
     const before: Map<number, IAutoMovieVector3> = new Map(
       Array.from(next.keys(), (particle) => [particle, pins.get(particle) ?? place(particle)]));
@@ -117,7 +147,9 @@ export function replayGarment(
       const row: IGarmentPin[] = Array.from(next, ([particle, position]) => ({
         particle, position: V.addScaled(V.scale(before.get(particle)!, 1 - ratio), position, ratio),
       }));
-      const result = motion.advance({ pins: row, resting });
+      // The air of step zero holds during the approach.
+      breeze?.begin(resting ? 0 : (step - 1 + ratio) * solver.fixedStepDuration);
+      const result = motion.advance({ pins: row, resting, terms });
       if (!result.done)
         return `a step that converges, unlike part ${i} of ${count} after ${result.iterations} Newton steps, ` +
           `the last taking ${result.share} of ${result.speed} m/s`;
@@ -135,6 +167,7 @@ export function replayGarment(
   const entry: Map<number, IAutoMovieVector3> = held(0);
   const origins: Map<number, IAutoMovieVector3> = new Map(Array.from(entry.keys(), (particle) => [particle, place(particle)]));
   let current: Float64Array = Float64Array.from(surfaces.flatMap(({ positions }) => Array.from(positions)));
+  const led: Float64Array[] = [];
   for (const [i, pose] of approach.entries()) {
     // Others hold the cloth from step zero on, and draw it there meanwhile.
     const ratio: number = approach.length > 1 ? i / (approach.length - 1) : 1;
@@ -142,13 +175,14 @@ export function replayGarment(
       [particle, V.addScaled(V.scale(origins.get(particle)!, 1 - ratio), position, ratio)]));
     for (const { particle, solid, offset } of own)
       if (entry.has(particle)) next.set(particle, Rigid.preparePoint(pose[solid]!)(offset));
-    const to: Float64Array = at(pose, 0);
-    const failure: string | null = carry(current, to, next, parted(current, to), true);
+    const to: Float64Array = at(pose, 0, i);
+    const failure: string | null = carry(current, to, next, parted(current, to), 0, true);
     if (failure) {
       reject("worn.approach[" + i + "]", i, failure);
       return { success: false, value: null, errors };
     }
     current = to;
+    led.push(motion.positions.slice());
   }
 
   const hands: Map<number, string> = new Map();
@@ -160,7 +194,7 @@ export function replayGarment(
   for (let step: number = 1; step < boundaries.length; ++step) {
     const total: Map<string, IAutoMovieVector3> = new Map();
     const to: Float64Array = at(poses[step]!, step);
-    const failure: string | null = carry(current, to, held(step), parts, false, (row) => {
+    const failure: string | null = carry(current, to, held(step), parts, step, false, (row) => {
       for (const pin of row) {
         const hand: string | undefined = hands.get(pin.particle);
         // The hand bears the reverse of what holds the cloth.
@@ -175,7 +209,7 @@ export function replayGarment(
     frames.push(motion.positions.slice());
     forces.push(total);
   }
-  return { success: true, value: { frames, forces, rims } };
+  return { success: true, value: { approach: led, frames, forces, rims } };
 }
 
 function meanEdge(indices: readonly number[], length: (a: number, b: number) => number): number {

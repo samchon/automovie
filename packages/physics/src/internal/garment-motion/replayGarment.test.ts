@@ -122,6 +122,134 @@ describe("replayGarment", () => {
   });
 });
 
+const [SIDE, CELLS, CORNERS]: [number, number, number] = [0.02, 2, 9];
+
+/** Level squares of cloth one above the other at the given heights, on no body. */
+function squares(heights: readonly number[], solver: { dt: number; gravity: number } = { dt: DT, gravity: 0 }): {
+  domain: IAutoMovieMotionIndexedCloth;
+  worn: Motion.IWorn;
+} {
+  const flat: { x: number; y: number }[] = [];
+  const indices: number[] = [];
+  const rest: number[] = [];
+  for (const height of heights) {
+    const base: number = flat.length;
+    for (let i: number = 0; i <= CELLS; ++i)
+      for (let j: number = 0; j <= CELLS; ++j) {
+        flat.push({ x: SIDE * i / CELLS, y: SIDE * j / CELLS });
+        rest.push(SIDE * i / CELLS, height, SIDE * j / CELLS);
+        if (i === CELLS || j === CELLS) continue;
+        const a: number = base + (CELLS + 1) * i + j;
+        const b: number = a + CELLS + 1;
+        indices.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+  }
+  const masses: number[] = flat.map(() => 0);
+  for (const corner of indices) masses[corner]! += fabric.density * (SIDE / CELLS) ** 2 / 6;
+  const topology: IAutoMovieGarmentTopology = {
+    flat, indices, masses, panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [],
+    closures: heights.length > 1 ? [{ id: "button", left: 0, right: CORNERS }] : [],
+  };
+  return {
+    domain: {
+      type: "indexed-cloth", version: 1, id: "squares", units: "meter", rest, mass: masses, indices, rims: {},
+      states: [], colliders: [], wind: null, selfCollision: true, anchors: [],
+      solver: { fixedStepDuration: solver.dt, gravity: { x: 0, y: -solver.gravity, z: 0 }, drag: 0, iterations: 1,
+        referenceSpeed: 1, maxSteps: 20, stretchCompliance: 0 },
+    },
+    worn: { wearer: "a", topology, pattern: { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric,
+      stretch: 0.1, clearance: 0.002, solids: [], approach: [[]], frames: [] },
+  };
+}
+
+function solve(
+  { domain, worn }: ReturnType<typeof squares>,
+  boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
+  below?: readonly Motion.ILayer[],
+): Motion.IHistory {
+  const result = replayGarment(domain, boundaries, { ...worn, frames: boundaries.map(() => []) }, below);
+  assert.ok(result.success, JSON.stringify(result));
+  return result.value;
+}
+
+describe("replayGarment on layers, closures and air", () => {
+  /** Draw two squares apart by their far corners. Return the gap at the closure of each frame. */
+  function draw(joined: (step: number) => boolean, fastened?: readonly string[]): number[] {
+    const cloth = squares([0, 0.004]);
+    const far: number = CORNERS - 1;
+    const { frames } = solve({ ...cloth, worn: { ...cloth.worn, fastened } }, Array.from({ length: 13 }, (_, step) => ({
+      step, capsules: [], joins: joined(step) ? [{ left: 0, right: CORNERS }] : undefined,
+      anchors: [
+        { particle: far, position: { x: SIDE, y: 0, z: SIDE } },
+        { particle: far + CORNERS, position: { x: SIDE, y: 0.004 + 0.001 * step, z: SIDE } },
+      ],
+    })));
+    return frames.map((xyz) => Math.hypot(xyz[0]! - xyz[3 * CORNERS]!,
+      xyz[1]! - xyz[3 * CORNERS + 1]!, xyz[2]! - xyz[3 * CORNERS + 2]!));
+  }
+  const shut = (gap: number): boolean => gap > fabric.thickness && gap < fabric.thickness + 0.002;
+
+  it("holds joined particles one thickness apart until their join ends", () => {
+    const gaps: number[] = draw((step) => step <= 6);
+    assert.ok(gaps.slice(0, 7).every(shut), JSON.stringify(gaps));
+    // The corners swing about the far ones, so they part only as the cloth gains speed.
+    assert.ok(gaps.slice(7).every((gap, i) => gap > gaps[6 + i]!), JSON.stringify(gaps));
+    assert.ok(!shut(gaps.at(-1)!), JSON.stringify(gaps));
+  });
+
+  it("keeps a fastened closure shut throughout, and an open one apart", () => {
+    const gaps: number[] = draw(() => false, ["button"]);
+    assert.ok(gaps.every(shut), JSON.stringify(gaps));
+    // Lifting the far corner of a free sheet first turns the near one down.
+    const open: number[] = draw(() => false, []);
+    assert.ok(!open.some(shut), JSON.stringify(open));
+  });
+
+  it("rests a garment on the rising one below, which does not feel it", () => {
+    const lower = squares([0]);
+    const boundaries: IAutoMovieSoftBodyBoundarySample[] = Array.from({ length: 13 }, (_, step) => ({
+      step, capsules: [], anchors: Array.from({ length: CORNERS }, (_, particle) => ({
+        particle, position: { x: lower.domain.rest[3 * particle]!, y: 0.0005 * step, z: lower.domain.rest[3 * particle + 2]! },
+      })),
+    }));
+    const history = solve(lower, boundaries);
+    const before = structuredClone(history);
+    const layer: Motion.ILayer = {
+      id: "lower", indices: lower.domain.indices, thickness: fabric.thickness, start: lower.domain.rest, history,
+    };
+    const upper = squares([0.003], { dt: DT, gravity: 9.80665 });
+    const free = boundaries.map(({ step }) => ({ step, capsules: [], anchors: [] }));
+    const { frames } = solve(upper, free, [layer]);
+    assert.deepEqual(history, before);
+    for (const [step, xyz] of frames.entries())
+      for (let i: number = 1; i < xyz.length; i += 3) {
+        const gap: number = xyz[i]! - history.frames[step]![i]!;
+        assert.ok(gap > fabric.thickness, `${step}: ${gap}`);
+        if (step === 12) assert.ok(gap < 0.004, `${gap}`);
+      }
+    const refused = replayGarment(upper.domain, free, { ...upper.worn, frames: free.map(() => []) },
+      [{ ...layer, history: { ...history, approach: [] } }]);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["below[lower]"]);
+  });
+
+  it("carries a free cloth toward the wind's speed and never past it", () => {
+    // An explicit step of this drag would throw the cloth past the air in one step.
+    const [dt, speed] = [0.1, 5];
+    const cloth = squares([0], { dt, gravity: 0 });
+    const aerodynamics = { wind: { mean: { x: 0, y: speed, z: 0 } }, drag: 1.2, lift: 0, twoSided: true };
+    const { frames } = solve({ ...cloth, worn: { ...cloth.worn, aerodynamics } },
+      Array.from({ length: 13 }, (_, step) => ({ step, capsules: [], anchors: [] })));
+    let last: number = 0;
+    for (let step: number = 1; step < frames.length; ++step) {
+      const next: number = (frames[step]![1]! - frames[step - 1]![1]!) / dt;
+      assert.ok(next > last && next < speed, `${step}: ${next}`);
+      last = next;
+    }
+    assert.ok(last > 0.9 * speed, `${last}`);
+  });
+});
+
 describe("shrinkGarmentBody", () => {
   it("leaves the margin between a cube and a sheet beside it", () => {
     const indices: number[] = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];

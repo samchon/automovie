@@ -41,7 +41,7 @@ export function prepareWornGarment(props: {
   const { model, reader, wearer, fit, domain, boundaries, path, scope } = props;
   const fitted = readGarmentLayer(model, fit, path, scope);
   if (!fitted.success) return fitted;
-  const { layer: { cut, stance, support }, topology } = fitted.value;
+  const { layer: { cut, stance, support }, topology, nearest } = fitted.value;
   const stood = standGarmentWearer(reader, wearer, stance, path);
   if (!stood.success) return stood;
   const rig = rigsOf(reader)!.get(wearer)!;
@@ -85,7 +85,9 @@ export function prepareWornGarment(props: {
     "The garment has no step.", path);
   return { success: true, value: {
     wearer, topology, pattern: cut.pattern, ...support, solids, frames,
-    approach: lead(bones, rig.parents, stood.value, entered, support.clearance)
+    ...(fit.aerodynamics && { aerodynamics: fit.aerodynamics }),
+    // Every layer of the dressing goes through the same poses.
+    approach: lead(bones, rig.parents, stood.value, entered, nearest)
       .map((pose) => pose.map(Rigid.prepareCompose(root!))),
   } };
 }
