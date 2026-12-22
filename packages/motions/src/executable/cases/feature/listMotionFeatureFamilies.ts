@@ -214,4 +214,5 @@ const FAMILIES: readonly Family[] = [
   ["workHeld", async () => (await import("./workHeldFeatures")).workHeldFeatures()],
   ["ensemble", async () => (await import("./ensembleFeatures")).ensembleFeatures()],
   ["dance", async () => (await import("./danceFeatures")).danceFeatures()],
+  ["showcase", async () => (await import("./showcaseFeatures")).showcaseFeatures()],
 ];

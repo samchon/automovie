@@ -578,6 +578,11 @@ export namespace MotionInventory {
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
     },
+    AutoMovieMotionHumanShowcase: {
+      modelShowcasePose: "modelShowcasePose",
+      turnaroundShowcase: "turnaroundShowcase",
+      portraitSelfiePose: "portraitSelfiePose",
+    },
     AutoMovieMotionHumanPropActs: {
       release: "release",
       pushPull: "pushPull",

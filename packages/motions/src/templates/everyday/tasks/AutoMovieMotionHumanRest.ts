@@ -13,7 +13,7 @@ import type {
 import { CARRIAGE_FACES } from "../../../internal/carriage/CARRIAGE_FACES";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
-import { laidPlace } from "../../../internal/gesture/laidPlace";
+import { hipCrest } from "../../../internal/gesture/hipCrest";
 import { reachLength } from "../../../internal/play/reachLength";
 import { sided } from "../../../internal/social-act/sided";
 import type { IStance } from "../../../internal/stance/IStance";
@@ -511,19 +511,11 @@ export namespace AutoMovieMotionHumanRest {
     return stancePlay({
       name,
       stance: props,
-      hands: SIDES.map((side) => ({ side, fingers: "eased", touch: true, at: crest(side, thumbs) })),
+      hands: SIDES.map((side) => ({ side, fingers: "eased", touch: true, at: hipCrest(side, thumbs) })),
       arms: {
         left: { elbow: AutoMovieMotionHumanBend.arm("left", "hips", elbows.out, elbows.ahead) },
         right: { elbow: AutoMovieMotionHumanBend.arm("right", "hips", elbows.out, elbows.ahead) },
       },
-    });
-  }
-
-  /** The skin of a hip, out to its side, with the fingers of a palm on it ahead or back. */
-  function crest(side: AutoMovieHumanSide, thumbs: IHandsOnHips["thumbs"]): IAutoMovieMotionFrameTarget {
-    return laidPlace(side, {
-      region: sided("hip", side), link: "hips", normal: { x: 1, y: 0, z: 0 },
-      fingers: { x: 0, y: -0.3, z: thumbs === "back" ? 1 : -1 },
     });
   }
 }
