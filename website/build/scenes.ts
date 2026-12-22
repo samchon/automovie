@@ -35,6 +35,7 @@ import path from "node:path";
 import { initialBakeInputs, bakeModules } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck, writeBakeCheck } from "./bakeResults";
+import { orderBakeJobs } from "./orderBakeJobs";
 import { serveBake } from "./bakeTakeProfile";
 import {
   type IBakeTask,
@@ -238,6 +239,10 @@ async function main(): Promise<void> {
     if (verdict.failure !== null)
       failed.push(`FAIL ${job.id}: ${verdict.failure}`);
   }
+  const orderedRemaining: ISceneJob.ITake[] = orderBakeJobs(
+    remaining,
+    (job: ISceneJob.ITake): string => job.take.id,
+  );
   const jobs: ISceneJob[] = [
     ...sceneChecks.CHECKS.flatMap(
       (
@@ -248,7 +253,7 @@ async function main(): Promise<void> {
           ? []
           : [{ kind: "check", key: `check ${index}`, id: name, index }],
     ),
-    ...remaining,
+    ...orderedRemaining,
   ];
   console.log(
     `${takes.length} takes: ${judged} judged by the bake, ${retained} verified scene results reused, ${remaining.length} to play; ${marked.size} marked scenes and ${waiting} readings of them set aside`,

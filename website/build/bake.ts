@@ -34,6 +34,7 @@ import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { PropShapes } from "../src/baked/PropShapes";
 import { bakeCache } from "./bakeCache";
+import { orderBakeJobs } from "./orderBakeJobs";
 import { serveBake } from "./bakeTakeProfile";
 import {
   type BakeResult,
@@ -263,12 +264,14 @@ async function main(): Promise<void> {
     }
     if (check !== null) childJob.checks.push(check);
   }
-  const missing: IChildJob[] = [...grouped.values()].filter(
-    ({ key, checks }: IChildJob): boolean =>
-      readBakeResult(bakeCache.resultPath(RESULTS, key), key) === null ||
-      checks.some((check): boolean =>
-        readBakeCheck(bakeCache.checkPath(RESULTS, check.key), check.key) === null,
-      ),
+  const missing: IChildJob[] = orderBakeJobs(
+    [...grouped.values()].filter(
+      ({ key, checks }: IChildJob): boolean =>
+        readBakeResult(bakeCache.resultPath(RESULTS, key), key) === null ||
+        checks.some((check): boolean =>
+          readBakeCheck(bakeCache.checkPath(RESULTS, check.key), check.key) === null,
+        ),
+    ),
   );
   const reused: number = grouped.size - missing.length;
   const modules: Buffer | undefined = bakeModules!(missing.length);
