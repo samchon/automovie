@@ -62,7 +62,8 @@ describe("playgroundTrousers", (): void => {
         if (worn.value.soft.cloth.type === "layer") {
           assert.equal(worn.value.soft.cloth.layer, garment.subject);
           assert.equal(worn.value.soft.cloth.band.joint, "hips");
-          assert.equal(worn.value.soft.cloth.band.depth, playgroundTrousers.BAND);
+          // The band holds by its fit alone.
+          assert.equal(worn.value.soft.cloth.band.depth, undefined);
           const dressing = worn.value.soft.cloth.dressing;
           assert.equal(dressing.type, "dressing");
           if (dressing.type === "dressing") {

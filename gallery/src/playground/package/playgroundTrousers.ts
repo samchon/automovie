@@ -60,15 +60,15 @@ export function playgroundTrousers(
           type: "layer",
           dressing,
           layer: garment.subject,
-          band: { joint: "hips", depth: playgroundTrousers.BAND },
+          // The waistband stays up by its fit and slides over the hips as they bend.
+          band: { joint: "hips" },
           // The wearer's displayed body joins the floor here as the cloth follows it.
           colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
           selfCollision: true,
           solver: {
-            // The shortest sewn edge on the fitted trouser mesh is ~7.5 mm;
-            // 240 Hz keeps the XPBD travel number dt*referenceSpeed/l_min <= 1.
-            fixedStepDuration: 1 / 240,
-            maxSteps: 14400,
+            // The implicit cloth is stable at any step, so it takes one for each of 60 frames.
+            fixedStepDuration: 1 / 60,
+            maxSteps: 3600,
             iterations: 10,
             referenceSpeed: 1,
             gravity: AutoMovieGeometryGravity.down(),
@@ -163,7 +163,7 @@ export namespace playgroundTrousers {
         crotch: { front: tape.crotchFront, back: tape.crotchBack },
         crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
         rise, depth: tape.waistToSeat, band: BAND,
-        left: leg, right: leg, levels: [], darts: [],
+        left: leg, right: leg, levels: [], darts: [], pockets: { front: true, back: true },
         allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
         segments: 8, spacing: 0.03,
       }),
