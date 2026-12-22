@@ -89,6 +89,20 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
     assert.equal(readPerformance(prepared.value, 0.5).performers[0]!.motion?.expression ?? null, null);
   });
 
+  test("living eyes blink over a still body, alike in every take of one seed", () => {
+    const still: IAutoMovieMotionPerformance.IPerformer = {
+      ...humanPerformer(location, "a", [heldPose("hold", 30)]), seed: 7, layers: [{ type: "eyes", blinkRate: 20 }],
+    };
+    const seconds: readonly number[] = Array.from({ length: 1500 }, (_, i) => i / 50);
+    const first = prepare(still);
+    const closure: readonly number[] = seconds.map((second) => weight(first(second), "eyeBlinkLeft")!);
+    let blinks: number = 0;
+    for (const [i, value] of closure.entries()) if (value > 0.5 && !(closure[i - 1]! > 0.5)) ++blinks;
+    assert.ok(blinks >= 4 && blinks <= 20, `${blinks} blinks in 30 s`);
+    const second = prepare(still);
+    assert.deepEqual(seconds.map((at) => weight(second(at), "eyeBlinkRight")), closure);
+  });
+
   test("two expressions that claim one channel at once are named in the finding", () => {
     const prepared = motionSession().motion.prepare(performance(humanPerformer(location, "a", [visit([
       shown,

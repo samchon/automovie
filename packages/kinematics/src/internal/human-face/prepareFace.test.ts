@@ -55,7 +55,7 @@ function bind(
   expressions: readonly IFaceSource.IExpression[],
   mix?: IFaceSource["mix"],
 ): (second: number, channel: AutoMovieFacialControlChannel) => number {
-  const face = prepareFace({ performer: "a", mix, expressions }, interval);
+  const face = prepareFace({ performer: "a", mix, expressions, eyes: [] }, interval);
   if (!face.success) assert.fail(JSON.stringify(face.errors));
   return (second, channel) => {
     const { blendshapes }: IAutoMovieExpression = face.value(second);
@@ -64,7 +64,7 @@ function bind(
 }
 
 function refused(expressions: readonly IFaceSource.IExpression[]): { producer: string; kind: string } {
-  const face = prepareFace({ performer: "a", expressions }, interval);
+  const face = prepareFace({ performer: "a", expressions, eyes: [] }, interval);
   if (face.success) assert.fail("The face was admitted.");
   const { producer, kind } = face.errors[0]!;
   return { producer, kind };
@@ -156,6 +156,24 @@ describe("prepareFace", () => {
     ]);
     assert.equal(read(2, "eyeBlinkLeft"), 1);
     assert.equal(read(2, "eyeWideLeft"), 0);
+  });
+
+  test("blinks over the expression and not while the actions close the eyes", () => {
+    const eyes: readonly IFaceSource.IEyes[] = [{ index: 0, start: 0, end: 10, rate: 60, coupled: false }];
+    const face = prepareFace({ performer: "a", seed: 3, eyes, expressions: [
+      visit("wide", 0, { eyeWideLeft: 1 }), visit("sleep", 5, { eyeBlinkLeft: 1, eyeBlinkRight: 0.75 }),
+    ] }, interval);
+    assert.ok(face.success);
+    let closed: number = 0;
+    for (let i = 0; i <= 1000; ++i) {
+      const weights: ReadonlyMap<AutoMovieFacialControlChannel, number> =
+        new Map(face.value(i / 100).blendshapes!.map(({ channel, weight }) => [channel, weight]));
+      closed = Math.max(closed, i < 500 ? weights.get("eyeBlinkRight")! : 0);
+      assert.ok(weights.get("eyeWideLeft")! <= 1 - weights.get("eyeBlinkLeft")!);
+      // The more open eye of the sleeper stays where the action holds it.
+      if (i >= 600 && i <= 800) assert.equal(weights.get("eyeBlinkRight"), 0.75);
+    }
+    assert.ok(closed > 0.9);
   });
 
   test("refuses a step inside the film, a missing instant and instants out of order", () => {

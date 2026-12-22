@@ -10,6 +10,8 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IFaceSource } from "./IFaceSource";
 import type { IFaceWriter } from "./IFaceWriter";
+import type { IGazeShift } from "./IGazeShift";
+import { prepareBlinks } from "./prepareBlinks";
 import { prepareFaceWriter } from "./prepareFaceWriter";
 
 /** The order the tiers are laid over each other. */
@@ -20,11 +22,17 @@ const TIERS: readonly IFaceWriter["tier"][] = ["base", "beat", "micro", "overrid
  * actions name, at any film second.
  *
  * Each expression takes its channels from what lies beneath it as far as it
- * shows. A passing trace joins it by the performer's policy instead.
+ * shows. A passing trace joins it by the performer's policy instead. The blinks
+ * of the living eyes close the lids over all of them.
+ *
+ * @param source The performer's expressions and living eyes.
+ * @param interval The film's interval.
+ * @param shifts The performer's shifts of gaze, in time order.
  */
 export function prepareFace(
   source: IFaceSource,
   interval: IAutoMovieMotionInterval,
+  shifts: readonly IGazeShift[] = [],
 ): IAutoMovieResult<(second: number) => IAutoMovieExpression, Registry.IRelative<string>, null> {
   const { performer, mix } = source;
   const writers: IFaceWriter[] = [];
@@ -46,7 +54,10 @@ export function prepareFace(
         ["performers", performer, "face"]);
   }
 
-  const named: ReadonlySet<Channel> = new Set(writers.flatMap((writer) => writer.channels));
+  const named: ReadonlySet<Channel> = new Set([
+    ...writers.flatMap((writer) => writer.channels),
+    ...(source.eyes.length ? ["eyeBlinkLeft", "eyeBlinkRight"] as const : []),
+  ]);
   const channels: readonly Channel[] = (Object.keys(Channels.FACIAL_CHANNEL_LAYOUT) as Channel[])
     .filter((channel) => named.has(channel));
   const slots: readonly (readonly number[])[] =
@@ -57,13 +68,7 @@ export function prepareFace(
     if (tier === "micro" && mix?.blendMode === "max") return Math.max(beneath, weight);
     return beneath * (1 - presence) + weight;
   }
-  // A lid cannot be held wide and closed at once. The closure wins.
-  const lids: readonly (readonly [number, number])[] = (["Left", "Right"] as const).flatMap((side) => {
-    const closed: number = channels.indexOf(`eyeBlink${side}`);
-    const wide: number = channels.indexOf(`eyeWide${side}`);
-    return closed < 0 || wide < 0 ? [] : [[closed, wide] as const];
-  });
-  function read(second: number): IAutoMovieExpression {
+  function show(second: number): number[] {
     const weights: number[] = channels.map((): number => 0);
     for (const [w, writer] of writers.entries()) {
       const sample: IFaceWriter.ISample | null = writer.at(second);
@@ -71,7 +76,27 @@ export function prepareFace(
       for (const [i, slot] of slots[w]!.entries())
         weights[slot] = Math.min(1, join(writer.tier, weights[slot]!, sample.presence, sample.weights[i]!));
     }
-    for (const [closed, wide] of lids) weights[wide]! *= 1 - weights[closed]!;
+    return weights;
+  }
+
+  const lids: readonly { readonly closed: number; readonly wide: number }[] =
+    (["Left", "Right"] as const).map((side) =>
+      ({ closed: channels.indexOf(`eyeBlink${side}`), wide: channels.indexOf(`eyeWide${side}`) }));
+  // The more closed lid decides: a person who winks does not blink the other eye.
+  const blink: ReturnType<typeof prepareBlinks> = prepareBlinks(source, shifts, (second) => {
+    const weights: readonly number[] = show(second);
+    return Math.max(...lids.map(({ closed }) => weights[closed]!));
+  });
+  if (!blink.success) return blink;
+  function read(second: number): IAutoMovieExpression {
+    const weights: number[] = show(second);
+    // The lids close over the whole face. One held wide gives way to its closure.
+    const falling: number = blink.value!(second);
+    for (const { closed, wide } of lids) {
+      if (closed < 0) continue;
+      weights[closed] = 1 - (1 - weights[closed]!) * (1 - falling);
+      if (wide >= 0) weights[wide] = weights[wide]! * (1 - weights[closed]!);
+    }
     return {
       preset: "neutral",
       intensity: 0,

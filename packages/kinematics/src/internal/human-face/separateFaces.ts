@@ -1,15 +1,15 @@
-import type { IAutoMovieMotionFacialMixPolicy } from "@automovie/interface";
-
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ILayerSpan } from "../human-layers/ILayerSpan";
 import type { IFaceSource } from "./IFaceSource";
 
 /**
  * Part the actions into what moves the body and what shows on the face, so that
- * no body law meets a part that moves no bone.
+ * no body law meets a part that moves no bone. A performer whose layers blink
+ * has a face without any action that shows one.
  */
 export function separateFaces(
   actions: readonly IHumanAction[],
-  mix: (performer: string) => IAutoMovieMotionFacialMixPolicy | undefined,
+  performers: readonly separateFaces.IPerformer[],
 ): separateFaces.IOutput {
   const shown: Map<string, IFaceSource.IExpression[]> = new Map();
   const bodies: IHumanAction[] = actions.map((action): IHumanAction => {
@@ -26,14 +26,25 @@ export function separateFaces(
     }
     return body.length === parts.length ? action : { ...action, parts: body };
   });
-  return {
-    bodies,
-    faces: Array.from(shown, ([performer, expressions]): IFaceSource =>
-      ({ performer, mix: mix(performer), expressions })),
-  };
+  const faces: IFaceSource[] = [];
+  for (const { id, layers, ...own } of performers) {
+    const eyes: IFaceSource.IEyes[] = [];
+    for (const { index, layer, start, end } of layers) {
+      if (layer.type !== "eyes") continue;
+      const { blinkRate: rate, saccadeBlinkCoupling: coupled = false } = layer;
+      if (rate !== undefined || coupled) eyes.push({ index, start, end, rate, coupled });
+    }
+    const expressions: readonly IFaceSource.IExpression[] = shown.get(id) ?? [];
+    if (expressions.length || eyes.length) faces.push({ ...own, performer: id, expressions, eyes });
+  }
+  return { bodies, faces };
 }
 
 export namespace separateFaces {
+  export interface IPerformer extends Pick<IFaceSource, "seed" | "mix"> {
+    readonly id: string;
+    readonly layers: readonly ILayerSpan[];
+  }
   export interface IOutput {
     readonly bodies: readonly IHumanAction[];
     readonly faces: readonly IFaceSource[];

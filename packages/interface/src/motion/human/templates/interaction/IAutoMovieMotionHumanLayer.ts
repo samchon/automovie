@@ -142,10 +142,14 @@ export namespace IAutoMovieMotionHumanLayer {
     end?: AutoMovieMotionHumanScheduledInstant;
 
     /**
-     * Seconds over which it comes in after `start` and goes out before `end`; an
-     * overlay's fade when absent.
+     * Seconds over which it comes in after `start` and goes out before `end`.
+     * At 0 it is there from `start` to `end` without a transition, which only
+     * the film's own start and end admit for a layer that holds the body away
+     * from its pose. A blink is never faded: it is made whole inside the window.
+     *
+     * @minimum 0
      */
-    fade?: number;
+    fade: number;
 
     /**
      * A name under which the layer's own instants are addressed like an

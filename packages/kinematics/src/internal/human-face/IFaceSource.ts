@@ -5,11 +5,16 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 
-/** What one performer's actions show on the face. No body law reads it. */
+/**
+ * What one performer's actions and layers show on the face. No body law reads
+ * it.
+ */
 export interface IFaceSource {
   readonly performer: string;
+  readonly seed?: string | number;
   readonly mix?: IAutoMovieMotionFacialMixPolicy;
   readonly expressions: readonly IFaceSource.IExpression[];
+  readonly eyes: readonly IFaceSource.IEyes[];
 }
 
 export namespace IFaceSource {
@@ -19,5 +24,19 @@ export namespace IFaceSource {
     /** The part's place among the parts of its action. */
     readonly index: number;
     readonly part: Extract<IHumanAction.Part, { type: "expression" }>;
+  }
+
+  /** The blinks one layer asks for over its window. */
+  export interface IEyes {
+    /** The layer's place among the performer's layers. */
+    readonly index: number;
+    readonly start: number;
+    readonly end: number;
+
+    /** Spontaneous blinks a minute. */
+    readonly rate?: number;
+
+    /** Whether a shift of gaze may bring a blink. */
+    readonly coupled: boolean;
   }
 }

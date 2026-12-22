@@ -18,12 +18,18 @@ export function refuseUnplayedActing(
 ): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> | null {
   const layers: Context.IData<Performance.IPerformer["layers"]> = row.child("layers")?.value;
   for (const [index, input] of (layers ?? []).entries()) {
-    const type: IAutoMovieMotionHumanLayer["type"] =
-      input.type === "scheduled" || input.type === "wholeFilm" ? input.layer.type : input.type;
-    if (type !== "affect" && type !== "breath")
-      return motionFailure("motion.layer", "service", type, "a layer the engine plays",
-        `Layer ${index} of ${id} has unsupported type "${type}".`,
-        ["performers", id, "layers", index]);
+    const layer: Context.IData<IAutoMovieMotionHumanLayer> =
+      input.type === "scheduled" || input.type === "wholeFilm" ? input.layer : input;
+    const path: readonly (string | number)[] =
+      ["performers", id, "layers", index, ...(layer === input ? [] : ["layer"])];
+    if (layer.type === "eyes") {
+      const field: "fixationScan" | "saccadeBlinkCoupling" | null = layer.fixationScan !== undefined
+        ? "fixationScan" : layer.saccadeBlinkCoupling ? "saccadeBlinkCoupling" : null;
+      if (field) return motionFailure("motion.layer", "service", field, "living eyes the engine plays",
+        `The eyes of ${id} have an unsupported "${field}".`, [...path, field]);
+    } else if (layer.type !== "affect" && layer.type !== "breath")
+      return motionFailure("motion.layer", "service", layer.type, "a layer the engine plays",
+        `Layer ${index} of ${id} has unsupported type "${layer.type}".`, path);
   }
   if (row.child("profile")?.child("style")?.child("mood")?.value !== undefined)
     return motionFailure("motion.layer", "service", "mood", "a carriage the engine plays",

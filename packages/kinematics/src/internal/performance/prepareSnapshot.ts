@@ -11,6 +11,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
 import { separateFaces } from "../human-face/separateFaces";
+import { prepareLayerSpans } from "../human-layers/prepareLayerSpans";
 import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
@@ -172,10 +173,19 @@ export function prepareSnapshot(
       names.add("stature");
       measures.set(subject, names);
     }
-  const acting = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
-  const separated = acting && separateFaces(acting, (id) => rows.named(id)?.child("face")?.value);
-  const humans = separated?.bodies;
-  const faces = releaseOnly ? [] : separated?.faces ?? [];
+  const cast: separateFaces.IPerformer[] = [];
+  if (!releaseOnly) for (const id of dependencies) {
+    const row = rows.named(id);
+    if (!row) continue;
+    const unplayed = refuseUnplayedActing(id, row);
+    if (unplayed) return unplayed;
+    const layers = prepareLayerSpans(id, row.child("layers")?.value ?? [], timing.value);
+    if (!layers.success) return layers;
+    cast.push({ id, seed: row.child("seed")?.value, mix: row.child("face")?.value, layers: layers.value });
+  }
+  const { bodies, faces } = separateFaces(
+    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast);
+  const humans = timing.value.humans && bodies;
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
       const id = action.row.performer;
@@ -193,8 +203,6 @@ export function prepareSnapshot(
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
       "A requested performer is absent.");
-    const unplayed = releaseOnly ? null : refuseUnplayedActing(id, row);
-    if (unplayed) return unplayed;
     const source = row.child("source")!.value;
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,
