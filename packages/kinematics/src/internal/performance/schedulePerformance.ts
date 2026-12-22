@@ -57,7 +57,8 @@ export function schedulePerformance(
   const latest: Map<string, IPerformanceCall> = new Map();
   const instances = new Map<IPerformanceCall, number>();
   const counts = new Map<string, Map<string, number>>();
-  const blocked = diagnose ? new Map<IPerformanceCall, IPerformanceCall>() : undefined;
+  /** The dropped action that each waiting action waits for. */
+  const blocked: Map<IPerformanceCall, IPerformanceCall> = new Map();
   let measuring: IPerformanceCall | undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
@@ -77,7 +78,7 @@ export function schedulePerformance(
     }
   }
   function depend(consumer: IPerformanceCall, source: IPerformanceCall): void {
-    if (blocked && !blocked.has(consumer) && !done.has(consumer))
+    if (!blocked.has(consumer) && !done.has(consumer))
       blocked.set(consumer, blocked.get(source) ?? source);
   }
   function lookup(key: Performance.IActionKey, consumer = measuring): readonly Reader.IAction[] {
@@ -386,14 +387,16 @@ export function schedulePerformance(
       detail?: { readonly termination?: AutoMovieSolverTermination; readonly witness?: IAutoMovieSolverWitness },
     ): readonly Reader.IAction[] {
       if (diagnose && done.has(call)) return [];
+      const cause: string | undefined = blocked.get(call)?.action.id ?? dropped;
       const base: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
-        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.", detail);
+        action.id, "a uniquely resolved feasible action time",
+        cause === undefined ? reason : `${reason} It waits for "${cause}", which was dropped.`,
+        "Check the action dependency and its clock.", detail);
       const filmTime = starts.get(call);
       const error: IScheduleFinding = {
         ...base, performer, act: call.program.id, instance: instances.get(call)!,
         ...(filmTime === undefined ? {} : { filmTime }),
       };
-      const cause = blocked?.get(call)?.action.id ?? dropped;
       errors.push(cause === undefined ? error : { ...error, kind: "dependency", firstDroppedAction: cause });
       active.delete(call);
       done.set(call, []);
@@ -431,7 +434,7 @@ export function schedulePerformance(
     // An action cut within its own line reads the line once it is placed.
     const heard = action.until?.type === "speech" && !speakers(action.until.performer, action.until.line).includes(call)
       ? spoken(action.until.performer, action.until.line, call) : null;
-    if (blocked?.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
+    if (blocked.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
     const prior = cut === chain ? chain : [...chain, ...cut];
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
@@ -496,7 +499,7 @@ export function schedulePerformance(
         measured = pinTimes(placed.value, targets);
       }
     }
-    if (blocked?.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
+    if (blocked.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
     if (!placed.success) {
       errors.push(...placed.errors.map((e): IScheduleFinding => {
         const tail = e.segments.at(-1);
