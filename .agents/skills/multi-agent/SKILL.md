@@ -1,6 +1,6 @@
 ---
 name: multi-agent
-description: Coordinates supervisors, workers, auditors, advisers and reviewers.
+description: Coordinates supervisors, coordinators, workers, auditors, advisers and reviewers.
 ---
 
 # Multi-agent
@@ -11,7 +11,8 @@ The scaffold ships [Continuing](continuing.md) to productions. Never edit its te
 
 | Role | Read |
 | --- | --- |
-| Supervisor | [Assign work and verify delivery](supervisor.md) |
+| Supervisor, the main agent | [Relay messages and start agents, and do no work](supervisor.md) |
+| Coordinator | [Assign work, verify delivery and push](coordinator.md) |
 | Worker | [Deliver an outcome](worker.md) |
 | Auditor | [Check the team's work](auditor.md) |
 | Adviser | [Investigate stalled work](advice.md) |
