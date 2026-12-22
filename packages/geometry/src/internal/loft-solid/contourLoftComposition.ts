@@ -2,9 +2,11 @@ import type { ILoftCell } from "./ILoftCell";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftMesh } from "./ILoftMesh";
+import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
+import { readLoftSolid } from "./readLoftSolid";
 
 /**
  * Sizes from the middle of a cell that its pruned composition covers: half the
@@ -20,14 +22,19 @@ const BESIDE: number = Math.sqrt(3) / 2 + 1;
  * it, so cells of different sizes meet without a crack. Two sheets that pass
  * through one cell have a vertex each, so every edge joins two faces. Vertices
  * settle on the smooth surface along its gradient.
+ *
+ * @param symmetric The composition is its own reflection across x = 0. Only one
+ *   half is then read, and the mesh is that half and its exact reflection.
  */
-export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
+export function contourLoftComposition(tree: ILoftComposition, symmetric: boolean = false): ILoftMesh {
   const names: string[] = [];
+  const placed: ILoftComposition.IPart[] = [];
   const box: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   let unit: number = Infinity;
   (function visit(node: ILoftComposition): void {
     if (node.type !== "part") return node.children.forEach(visit);
     names.push(node.name);
+    placed.push(node);
     unit = Math.min(unit, node.solid.detail);
     const b: Float64Array = node.solid.bounds;
     const [low, high] = node.mirrored ? [-b[3]!, -b[0]!] : [b[0]!, b[3]!];
@@ -39,6 +46,9 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   let span: number = 1;
   while (span * unit < 2 * unit + Math.max(...[0, 1, 2].map((a) => box[a + 3]! - box[a]!))) span *= 2;
   const origin: number[] = [0, 1, 2].map((a) => (box[a]! + box[a + 3]!) / 2 - (span * unit) / 2 + 0.31 * unit);
+  // The plane that reflects a symmetric body parts cells from cells.
+  if (symmetric) origin[0] = -(span * unit) / 2;
+  const from0: number = symmetric ? span / 2 : 0;
   const wide: number = span + 1;
   const code = (x: number, y: number, z: number): number => (x * wide + y) * wide + z;
   // Every cell reads what is left of the composition around it.
@@ -78,6 +88,8 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         if (!reading) break;
         if (reading.distance < 0 === start < 0) [low, below] = [at, reading.distance];
         else [high, above] = [at, reading.distance];
+        // The plane moves the rest of so short a way without a second reading.
+        if (Math.abs(reading.distance) < 0.05 * size * unit) break;
       }
       if (reading) {
         const n: number[] = slope(reading);
@@ -93,12 +105,13 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   };
 
   const divided: Map<number, Set<number>> = new Map();
-  const leaves: Map<number, Map<number, ILoftCell>>= new Map();
+  const leaves: Map<number, Map<number, ILoftCell>> = new Map();
   for (let size = span; size >= 1; size /= 2) {
     divided.set(size, new Set());
     leaves.set(size, new Map());
   }
   (function divide(around: ILoftComposition, x: number, y: number, z: number, size: number): void {
+    if (x + size <= from0) return;
     // Half the diagonal and as much again: a blend is steeper than a distance.
     const reach: number = 1.5 * size * unit;
     const centre: ILoftComposition.IReading | null = read(around, x + size / 2, y + size / 2, z + size / 2, reach);
@@ -111,7 +124,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     let finest: number = Infinity;
     for (const { part, weight } of centre.parts)
       if (Math.abs(weight) > 0.02) finest = Math.min(finest, part.solid.detail);
-    let split: boolean = size * unit > 4.01 * finest;
+    let split: boolean = size * unit > 4.01 * finest || x < from0;
     if (!split && size > 1) {
       const facing: number[] = slope(centre);
       // A gap or a wall thinner than the cell may lie between its edges. The
@@ -175,8 +188,9 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         positions[3 * id + a]! -= reading.distance * n[a]!;
         normals[3 * id + a] = n[a]!;
       }
-      // A blend is no exact distance, so one step may fall short.
-      if (step === 3 || Math.abs(reading.distance) < 0.01 * unit) return reading;
+      // A blend is no exact distance, so one long step may fall short. What a
+      // step within a hundredth of the vertex's reach leaves is far smaller.
+      if (step === 3 || Math.abs(reading.distance) < 0.01 * reaches[id]!) return reading;
     }
   };
 
@@ -208,13 +222,15 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
           if (inside === height(near, to[0]!, to[1]!, to[2]!, size) < 0) continue;
           const key: string = `${axis}:${code(...from)}`;
           if (seen.has(key)) continue;
-          const around: Set<number> = new Set();
+          const around: ILoftCrossing["cells"][number][] = [];
           let whole: boolean = true;
           for (const [sb, sc] of [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]] as const) {
             const probe: number[] = [...from];
             probe[axis]! += size / 2;
             probe[b]! += sb;
             probe[c]! += sc;
+            const mirrored: boolean = probe[0]! < from0;
+            if (mirrored) probe[0] = span - probe[0]!;
             for (const other of sizes) {
               if (other < size) continue;
               const place: number = code(twice(probe[0]!, other), twice(probe[1]!, other), twice(probe[2]!, other));
@@ -222,13 +238,14 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
               if (other === size && divided.get(size)!.has(place)) whole = false;
               const cell: ILoftCell | undefined = leaves.get(other)!.get(place);
               if (!cell) continue;
-              around.add(number(cell));
+              const id: number = number(cell);
+              if (!around.some((known) => known.cell === id && known.mirrored === mirrored)) around.push({ cell: id, mirrored });
               break;
             }
           }
           if (!whole) continue;
           seen.add(key);
-          if (around.size > 2) edges.push({ cells: [...around], from, axis, size, inside });
+          if (around.length > 2) edges.push({ cells: around, from, axis, size, inside });
         }
 
   // Every sheet of the surface in a cell has its own vertex.
@@ -237,37 +254,52 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   const marks: number[][][] = Array.from({ length: count }, () => []);
   const owns: ILoftCell[] = [];
   edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
-    const ids: number[] = sheets[i]!;
-    const mark: number[] = crossing(cells[around[0]!]!.near, ...from, axis, size)!;
-    ids.forEach((id, k) => {
+    const mark: number[] = crossing(cells[around[0]!.cell]!.near, ...from, axis, size)!;
+    const ids: number[] = sheets[i]!.map((id, k) => {
+      const { cell, mirrored } = around[k]!;
+      // Reflected vertices follow all others.
+      if (mirrored) return id + count;
       marks[id]!.push(mark);
-      owns[id] = cells[around[k]!]!;
+      owns[id] = cells[cell]!;
+      return id;
     });
-    faces.push(inside ? ids : [...ids].reverse());
+    faces.push(inside ? ids : ids.reverse());
   });
   for (let id = 0; id < count; ++id) {
     const { corner, size, near } = owns[id]!;
-    const own: number[][] = marks[id]!;
-    positions.push(...settle(own, corner, size).map((v, a) => origin[a]! + unit * v));
+    const met: number[][] = marks[id]!;
+    positions.push(...settle(met, corner, size).map((v, a) => origin[a]! + unit * v));
     normals.push(0, 0, 0);
     // The surface crosses the cell, so it is never farther than two sizes.
     reaches.push(2 * size * unit);
     const [cx, cy, cz] = corner.map((v, a) => origin[a]! + unit * (v + size / 2)) as [number, number, number];
     homes.push([cx, cy, cz, near]);
-    creased.push(own.some((p, i) => own.some((q, j) => j < i && p[3]! * q[3]! + p[4]! * q[4]! + p[5]! * q[5]! < 0.77)));
+    creased.push(met.some((p, i) => met.some((q, j) => j < i && p[3]! * q[3]! + p[4]! * q[4]! + p[5]! * q[5]! < 0.77)));
     land(id);
   }
+
+  const total: number = symmetric ? 2 * count : count;
+  /** Place the reflected vertices opposite the others. */
+  const reflect = (): void => {
+    for (let i = 3 * count; i < 3 * total; ++i) {
+      const turn: number = i % 3 === 0 ? -1 : 1;
+      positions[i] = turn * positions[i - 3 * count]!;
+      normals[i] = turn * normals[i - 3 * count]!;
+    }
+  };
+  reflect();
 
   // Vertices even out along the surface, those on a crease only along it.
   const neighbors: Set<number>[] = reaches.map(() => new Set());
   for (const face of faces)
     face.forEach((id, i) => {
       const next: number = face[(i + 1) % face.length]!;
-      neighbors[id]!.add(next);
-      neighbors[next]!.add(id);
+      neighbors[id]?.add(next);
+      neighbors[next]?.add(id);
     });
+  let landed: ILoftComposition.IReading[] = [];
   for (let round = 0; round < 3; ++round) {
-    const moves: Float64Array = new Float64Array(positions.length);
+    const moves: Float64Array = new Float64Array(3 * count);
     neighbors.forEach((ring, id) => {
       const n: number[] = [0, 1, 2].map((a) => normals[3 * id + a]!);
       const d: number[] = [0, 0, 0];
@@ -290,8 +322,9 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         for (let a = 0; a < 3; ++a) moves[3 * id + a] = (d[a]! - rise * n[a]!) / 2;
       }
     });
-    for (let i = 0; i < positions.length; ++i) positions[i]! += moves[i]!;
-    for (let id = 0; id < reaches.length; ++id) land(id);
+    for (let i = 0; i < moves.length; ++i) positions[i]! += moves[i]!;
+    landed = reaches.map((_, id) => land(id));
+    reflect();
     // One reading knows one side of a crease only. The tangent planes around a
     // vertex on it meet where both sides do.
     const met: Map<number, number[]> = new Map();
@@ -306,16 +339,15 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
       met.set(id, here.map((v, a) => v + step[a]! / Math.max(1, far)));
     }
     for (const [id, place] of met) for (let a = 0; a < 3; ++a) positions[3 * id + a] = place[a]!;
+    reflect();
   }
 
   const owners: number[] = [];
   const charts: number[] = [];
-  for (let id = 0; id < reaches.length; ++id) {
-    const { parts } = creased[id] ? look(id) : land(id);
-    const main = parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
+  /** Write down the part that shapes a vertex and the place on it. */
+  const own = (owner: number, { vertices, shares }: ILoftSolidReading): void => {
     const chart: number[] = [0, 0];
-    const { vertices, shares } = main.reading;
-    const { charts: places, period } = main.part.solid;
+    const { charts: places, period } = placed[owner]!.solid;
     for (let i = 0; i < 3; ++i) {
       // Places count from the triangle's first corner, across the closing
       // sketch of a ring as well.
@@ -325,8 +357,23 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
       chart[0]! += shares[i]! * (from + step - (period ? period * Math.round(step / period) : 0));
       chart[1]! += shares[i]! * (base + turn - Math.round(turn));
     }
-    owners.push(names.indexOf(main.part.name));
+    owners.push(owner);
     charts.push(...chart);
+  };
+  // Only the vertices on a crease moved after they landed.
+  const shaped: ILoftComposition.IReading["parts"][number][] = landed.map((reading, id) =>
+    (creased[id] ? look(id) : reading).parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a)));
+  for (const { part, reading } of shaped) own(names.indexOf(part.name), reading);
+  // A reflected vertex lies at the same place of the reflected part. A part
+  // that is its own reflection has another place there.
+  for (let id = count; id < total; ++id) {
+    const { part, reading } = shaped[id - count]!;
+    const twin: number = placed.findIndex(({ solid, mirrored }) => solid === part.solid && mirrored !== part.mirrored);
+    if (twin >= 0) own(twin, reading);
+    else {
+      const owner: number = names.indexOf(part.name);
+      own(owner, readLoftSolid(placed[owner]!, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!));
+    }
   }
 
   // On a crease the surface has two normals. Its vertices take the mean of the
@@ -356,6 +403,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
       const size: number = Math.hypot(...sum);
       if (size) for (let a = 0; a < 3; ++a) normals[3 * id + a] = sum[a]! / size;
     }
+    reflect();
   }
 
   // A quad splits where its two triangles face the surface best.
@@ -369,9 +417,10 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
   // Two quads along one line of the octree may lie between the same two cells.
   // Only one of them splits from the one cell to the other.
   const splits: Set<number> = new Set();
-  const split = (a: number, b: number): number => Math.min(a, b) * count + Math.max(a, b);
+  const split = (a: number, b: number): number => Math.min(a, b) * total + Math.max(a, b);
   const indices: number[] = [];
-  for (const [a, b, c, d] of faces as [number, number, number, number | undefined][])
+  for (const [a, b, c, d] of faces as [number, number, number, number | undefined][]) {
+    const made: number = indices.length;
     if (d === undefined) indices.push(a, b, c);
     else {
       const [one, two] = [split(a, c), split(b, d)];
@@ -382,6 +431,11 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
       if (first) indices.push(a, b, c, a, c, d);
       else indices.push(b, c, d, b, d, a);
     }
+    // A face across the plane is its own reflection. Every other one has a
+    // reflection, which turns the other way.
+    if (symmetric && Math.max(a, b, c, d ?? 0) < count)
+      for (let i = indices.length - 1; i >= made; --i) indices.push(indices[i]! + count);
+  }
   return {
     positions: Float64Array.from(positions), normals: Float64Array.from(normals),
     indices: Uint32Array.from(indices), owners: Int32Array.from(owners),

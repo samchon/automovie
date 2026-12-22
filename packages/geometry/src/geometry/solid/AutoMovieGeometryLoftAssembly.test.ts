@@ -73,6 +73,35 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     });
   });
 
+  it("meshes a symmetric body as one half and its reflection", () => {
+    // The two limbs cross the plane, touch it and stand apart from it.
+    for (const at of [3, 5, 5.4]) {
+      const limb: Assembly.ISketch = ball([at, 9, 1], 5, 0.8);
+      const mesh: Assembly.IMesh = Assembly.mesh({
+        type: "union", radius: 0.5, children: [part("trunk", ball([0, 0, 0], 8, 1.2)), part("left", limb), part("right", limb, true)],
+      }, true);
+      expect(open(mesh)).toBe(0);
+      const { positions: p, normals: n, charts: c, owners, parts } = mesh;
+      const half: number = p.length / 6;
+      for (let v = 0; v < half; ++v) {
+        const w: number = v + half;
+        expect([p[3 * w], p[3 * w + 1], p[3 * w + 2]]).toEqual([-p[3 * v]!, p[3 * v + 1], p[3 * v + 2]]);
+        expect([n[3 * w], n[3 * w + 1], n[3 * w + 2]]).toEqual([-n[3 * v]!, n[3 * v + 1], n[3 * v + 2]]);
+        const [one, two] = [parts[owners[v]!]!, parts[owners[w]!]!];
+        expect(two).toBe(one === "left" ? "right" : one === "right" ? "left" : one);
+        // The trunk's sketches run round from x towards z.
+        if (one === "trunk") {
+          const turn: number = Math.atan2(p[3 * w + 2]!, p[3 * w]!) / (2 * Math.PI) - c[2 * w + 1]!;
+          if (Math.hypot(p[3 * w]!, p[3 * w + 2]!) > 2) expect(Math.abs(turn - Math.round(turn))).toBeLessThan(0.02);
+        } else expect([c[2 * w], c[2 * w + 1]]).toEqual([c[2 * v], c[2 * v + 1]]);
+      }
+      const whole: Assembly.IMesh = Assembly.mesh({
+        type: "union", radius: 0.5, children: [part("trunk", ball([0, 0, 0], 8, 1.2)), part("left", limb), part("right", limb, true)],
+      });
+      expect(volume(mesh) / volume(whole)).toBeCloseTo(1, 2);
+    }
+  });
+
   it("cuts a part away with an outward surface in the opening", () => {
     const mesh: Assembly.IMesh = Assembly.mesh({
       type: "difference", radius: 0, children: [part("body", ball([0, 0, 0], 10, 1.5)), part("cut", ball([12, 0, 0], 10, 1.5))],

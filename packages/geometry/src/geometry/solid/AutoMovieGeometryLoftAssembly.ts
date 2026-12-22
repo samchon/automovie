@@ -37,8 +37,13 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly children: readonly INode[];
   }
 
-  /** Loft every part, combine them and mesh the result once. */
-  export function mesh(tree: INode): IMesh {
+  /**
+   * Loft every part, combine them and mesh the result once.
+   *
+   * @param symmetric The whole tree is its own reflection across x = 0. The mesh
+   *   is then one half and its exact reflection, at half the cost.
+   */
+  export function mesh(tree: INode, symmetric: boolean = false): IMesh {
     // A part and its reflection share one loft.
     const solids: Map<ISketch, ILoftSolid> = new Map();
     const compose = (node: INode): ILoftComposition => {
@@ -48,6 +53,6 @@ export namespace AutoMovieGeometryLoftAssembly {
       if (!solid) solids.set(sketch, (solid = prepareLoftSolid(sketch)));
       return { type: "part", name, solid, mirrored, root: 0 };
     };
-    return contourLoftComposition(compose(tree));
+    return contourLoftComposition(compose(tree), symmetric);
   }
 }

@@ -13,6 +13,8 @@ import type { ILoftCrossing } from "./ILoftCrossing";
  * lines of the same side, four faces would share an edge. The other way of
  * joining parts the sheets there.
  *
+ * A mirrored cell has the sheets of the cell that it reflects.
+ *
  * @reference Nielson 2004, "Dual Marching Cubes": one vertex for each sheet.
  * @reference Wenger 2013, "Isosurfaces: Geometry, Topology, and Algorithms",
  *   section 3.5: a doubled edge parts when its ambiguous side is joined the other way.
@@ -22,24 +24,27 @@ export function groupLoftSheets(
   crossings: readonly ILoftCrossing[],
   filled: (cell: ILoftCell, x: number, y: number, z: number) => boolean,
 ): { sheets: number[][]; count: number } {
-  // Corners count through all crossings.
-  const starts: number[] = [];
+  // Corners count through all crossings. That of a mirrored cell is the one of
+  // the cell itself, which lies around the same edge.
   let total: number = 0;
-  for (const { cells: around } of crossings) {
-    starts.push(total);
-    total += around.length;
-  }
+  const corners: number[][] = crossings.map(({ cells: around }) => {
+    const own: Map<number, number> = new Map();
+    for (const { cell, mirrored } of around) if (!mirrored) own.set(cell, total++);
+    return around.map(({ cell }) => own.get(cell)!);
+  });
   // Lines of the surface on every side between two cells.
   const sides: Map<number, ISide> = new Map();
   crossings.forEach(({ cells: around }, crossing) =>
-    around.forEach((cell, i) => {
+    around.forEach((one, i) => {
       const j: number = (i + 1) % around.length;
-      const other: number = around[j]!;
-      const [low, high] = cell < other ? [i, j] : [j, i];
-      const key: number = around[low]! * cells.length + around[high]!;
+      const two: ILoftCrossing["cells"][number] = around[j]!;
+      // The reflection of this side has the same lines.
+      if (one.mirrored && two.mirrored) return;
+      const [low, high] = one.cell < two.cell ? [i, j] : [j, i];
+      const key: number = around[low]!.cell * cells.length + around[high]!.cell;
       let side: ISide | undefined = sides.get(key);
-      if (!side) sides.set(key, (side = { cells: [around[low]!, around[high]!], ends: [], turned: false }));
-      side.ends.push({ crossing, corners: [starts[crossing]! + low, starts[crossing]! + high] });
+      if (!side) sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [], turned: false }));
+      side.ends.push({ crossing, corners: [corners[crossing]![low]!, corners[crossing]![high]!] });
     }));
   const parted: ISide[] = [];
   for (const side of sides.values())
@@ -75,9 +80,9 @@ export function groupLoftSheets(
   }
 
   const numbers: Map<number, number> = new Map();
-  const sheets: number[][] = crossings.map(({ cells: around }, crossing) =>
-    around.map((_, i) => {
-      const root: number = find(starts[crossing]! + i);
+  const sheets: number[][] = corners.map((around) =>
+    around.map((corner) => {
+      const root: number = find(corner);
       let sheet: number | undefined = numbers.get(root);
       if (sheet === undefined) numbers.set(root, (sheet = numbers.size));
       return sheet;
@@ -87,6 +92,7 @@ export function groupLoftSheets(
 
 /** Side between two cells. Its ends form a line two by two. */
 interface ISide {
+  /** A cell stands twice where the side parts it from its own reflection. */
   cells: [number, number];
   ends: { crossing: number; corners: [number, number] }[];
   /** Whether the ends are joined against the middle of the side. */
@@ -102,7 +108,8 @@ function order(
 ): void {
   const [one, two] = side.cells.map((cell) => cells[cell]!) as [ILoftCell, ILoftCell];
   const [small, large] = one.size <= two.size ? [one, two] : [two, one];
-  const across: number = [0, 1, 2].findIndex((a) =>
+  // Cells lie on the upper side of the plane that reflects them.
+  const across: number = one === two ? 0 : [0, 1, 2].findIndex((a) =>
     small.corner[a]! + small.size === large.corner[a]! || large.corner[a]! + large.size === small.corner[a]!);
   const middle: [number, number, number] = [0, 1, 2].map((a) =>
     a !== across ? small.corner[a]! + small.size / 2
