@@ -193,9 +193,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
   solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
   solo(act("turnOver", { stage: 1.2, hold: 0.5, to: "supine", via: "left" }),
-    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
+    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
   solo(act("logRoll", { type: "halfTurns", halfTurns: 2, toward: "left", seconds: 2.4 }),
-    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
+    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
   const sitTiming = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
   const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming });
   const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming, posture: { trunk: { pitch: 12 } } });

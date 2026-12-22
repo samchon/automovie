@@ -180,7 +180,7 @@ function entered(play: IHumanPlay) {
   return readPerformance(result.value, result.value.interval.end).performers[0]!.frames;
 }
 
-const lying = AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: 1.2, hold: 1 });
+const lying = AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", kneel: 1.2, stage: 1.2, hold: 1 });
 
 test("the underbody reach uses only the free arm while the back stays supported", () => {
   const shoulder = entered(lying)[1]!.world.translation;
@@ -210,7 +210,7 @@ test("the underbody reach uses only the free arm while the back stays supported"
   assert.ok(standing.errors.some((error) => "producer" in error && error.producer === "motion.entry" &&
     error.kind === "parameter" && error.value === "a" && error.expected === "a compatible base"));
   const prone = reach([
-    AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", stage: 1.2, hold: 1 }), play,
+    AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", kneel: 1.2, stage: 1.2, hold: 1 }), play,
   ]);
   assert.equal(prone.success, false);
   assert.ok(prone.errors.some((error) => error.kind === "base" && error.value === "back"));

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
@@ -13,7 +12,6 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
@@ -63,7 +61,7 @@ export namespace AutoMovieMotionHumanFloor {
         ...(rising ? [{ name: "rising", length: rise }] : []),
       ],
       ...(manner === undefined ? {} : { manner }),
-    }, props.balance);
+    });
   }
 
   /** Cycle count and optional performance manner. */
@@ -76,7 +74,6 @@ export namespace AutoMovieMotionHumanFloor {
     lower: number;
     cycle: number;
     rise?: number;
-    balance?: IAutoMovieMotionHumanBalance.IKeep;
     manner?: IAutoMovieMotionManner;
   }
 
@@ -124,9 +121,20 @@ export namespace AutoMovieMotionHumanFloor {
     on?: IAutoMovieMotionFrameTarget;
   }
 
+  /** A transfer that starts on the feet and takes the knees down first. */
+  export interface IStandingTransfer extends ITransfer {
+    /** Seconds from standing until both knees bear. */
+    kneel: number;
+  }
+
+  /** A transfer and the height it starts from. */
+  export type IDescent =
+    | (IStandingTransfer & { from: "standing" })
+    | (ITransfer & { from: "low" });
+
   /** Reverse the floor rise sequence of VanSant (1988, Phys Ther 68:185). */
   export function lieDown(
-    props: ITransfer & { kind: IAutoMovieMotionHumanLieDown.Position; from: "standing" | "low" },
+    props: IDescent & { kind: IAutoMovieMotionHumanLieDown.Position },
   ): IPlay {
     const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
     // From standing the knees take the floor first: a straight descent to the
@@ -140,28 +148,30 @@ export namespace AutoMovieMotionHumanFloor {
         route.push({ posture: "supine", time: "supine" });
     }
     route.push({ posture: props.kind, time: props.kind });
-    return descend("lieDown", props, route, props.kind);
+    return descend(
+      "lieDown", props, route, props.kind, props.from === "standing" ? props.kneel : props.stage,
+    );
   }
 
   /** Hold the chosen lying or seated posture for the authored interval. */
   export function lieStill(
-    props: ITransfer & { kind: IAutoMovieMotionHumanLieDown.Position },
+    props: IStandingTransfer & { kind: IAutoMovieMotionHumanLieDown.Position },
   ): IPlay {
     return lieDown({ ...props, from: "standing" });
   }
 
   /** Sit with the legs extended. */
-  export function sitOnFloor(props: ITransfer): IPlay {
+  export function sitOnFloor(props: IStandingTransfer): IPlay {
     return lieStill({ ...props, kind: "sitLong" });
   }
 
   /** Sit with crossed legs. */
-  export function sitCrossLegged(props: ITransfer): IPlay {
+  export function sitCrossLegged(props: IStandingTransfer): IPlay {
     return lieStill({ ...props, kind: "sitCrossed" });
   }
 
   /** Sit with the legs folded to one side. */
-  export function sitSideways(props: ITransfer): IPlay {
+  export function sitSideways(props: IStandingTransfer): IPlay {
     return lieStill({ ...props, kind: "sitSide" });
   }
 
@@ -179,7 +189,7 @@ export namespace AutoMovieMotionHumanFloor {
       route.push({ posture, time: posture });
     }
     route.push({ posture: props.to, time: props.to });
-    return descend("turnOver", props, route, props.to);
+    return descend("turnOver", props, route, props.to, props.stage);
   }
 
   /** The side transfer, optional roll onto the back and final hold. */
@@ -200,7 +210,7 @@ export namespace AutoMovieMotionHumanFloor {
     return play("lieOnSurface", AutoMovieMotionHumanBase.lieOn({
       prop, edge, position, rise, start: "start", times,
       ...(surface === undefined ? {} : { surface }),
-    }), transferClock(props, times, arrival));
+    }), transferClock(props, times, arrival, props.stage));
   }
 
   /** Each stance names the posture reached and the seconds taken to reach it. */
@@ -273,20 +283,22 @@ export namespace AutoMovieMotionHumanFloor {
     props: ITransfer,
     route: readonly IAutoMovieMotionHumanBase.IFloorStage<string>[],
     arrival: string,
+    first: number,
   ): IPlay {
     return play(name, AutoMovieMotionHumanBase.lieDown({
       start: "start", route,
       ...(props.on === undefined ? {} : { on: props.on }),
-    }), transferClock(props, route.map(({ time }) => time), arrival));
+    }), transferClock(props, route.map(({ time }) => time), arrival, first));
   }
 
   function transferClock(
     props: ITransfer,
     times: readonly string[],
     arrival: string,
+    first: number,
   ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
-      { name: "moving", length: props.stage, event: false },
+      { name: "moving", length: first, event: false },
     ];
     for (const time of times)
       if (time !== arrival) phases.push({ name: time, length: props.stage });
@@ -303,7 +315,6 @@ export namespace AutoMovieMotionHumanFloor {
     name: string,
     body: IAutoMovieMotionHumanOperand<string>,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    balance?: IAutoMovieMotionHumanBalance.IKeep,
   ): IPlay {
     return {
       name,
@@ -311,18 +322,10 @@ export namespace AutoMovieMotionHumanFloor {
         type: "human",
         timing: { type: "input" },
         base: { type: "input", operation: body.type, name: "body" },
-        parts: balance === undefined ? [] : [
-          { type: "input", operation: "balanceKeep", name: "balance", over: ["base"] },
-        ],
+        parts: [],
         policy: {},
       },
-      binding: {
-        timing,
-        operands: {
-          body,
-          ...(balance === undefined ? {} : { balance: AutoMovieMotionHumanBalance.keep(balance) }),
-        },
-      },
+      binding: { timing, operands: { body } },
     };
   }
 }

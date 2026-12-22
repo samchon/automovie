@@ -45,4 +45,3 @@ export type * from "./IAutoMovieMotionHumanTimingScaledPause";
 export type * from "./IAutoMovieMotionHumanTimingSpanSource";
 export type * from "./IAutoMovieMotionHumanTimingTravel";
 export type * from "./IAutoMovieMotionHumanReading";
-export type * from "./IAutoMovieMotionHumanWarp";

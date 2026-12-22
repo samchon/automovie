@@ -167,7 +167,7 @@ function at(event: string, action: string = "fold"): IMotionFeatureCase.IEvent {
 const BEND = [40, 15, 10] as const;
 
 /** Seconds the case asks to enter and hold the floor sitting and supine setups. */
-const FLOOR_SETUP = { stage: 1.2, hold: 0.5 } as const;
+const FLOOR_SETUP = { kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
 
 /** Seconds the case asks to enter, hold and release a fold. */
 const TIMES = { enter: 1.5, hold: 3, release: 1.5 } as const;

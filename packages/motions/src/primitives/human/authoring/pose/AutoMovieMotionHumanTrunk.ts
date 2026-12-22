@@ -13,9 +13,8 @@ import type {
  * of the clock it is bound on. The planted legs keep their feet throughout, and
  * a part's `prepares` instant opens it early by the performer's postural lead.
  *
- * Hold the centre of mass over the feet under a limb held out with
- * `AutoMovieMotionHumanBalance.keep`. Carry a body off its feet with
- * `AutoMovieMotionHumanPose.root`.
+ * The base keeps the centre of mass over the feet under a limb held out. Carry a
+ * body off its feet with `AutoMovieMotionHumanPose.root`.
  */
 export namespace AutoMovieMotionHumanTrunk {
   /**

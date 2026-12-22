@@ -458,7 +458,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           fall: 0.3,
         }),
         act("gestureNod"),
-        act("sitSideways", { stage: 1.2, hold: 2 }),
+        act("sitSideways", { kneel: 1.2, stage: 1.2, hold: 2 }),
       ]),
       person("jon", "m2", 2.8, -1.7, 330, [
         act("walk", { to: to(1.8, 0) }),

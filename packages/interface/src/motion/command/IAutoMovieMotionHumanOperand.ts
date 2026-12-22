@@ -1,8 +1,6 @@
 import type { IAutoMovieMotionHumanPartAdd } from "./IAutoMovieMotionHumanPartAdd";
 import type { IAutoMovieMotionHumanPartAim } from "./IAutoMovieMotionHumanPartAim";
 import type { IAutoMovieMotionHumanPartAnswerForce } from "./IAutoMovieMotionHumanPartAnswerForce";
-import type { IAutoMovieMotionHumanPartBalanceKeep } from "./IAutoMovieMotionHumanPartBalanceKeep";
-import type { IAutoMovieMotionHumanPartBalanceLeanInto } from "./IAutoMovieMotionHumanPartBalanceLeanInto";
 import type { IAutoMovieMotionHumanPartBearPerson } from "./IAutoMovieMotionHumanPartBearPerson";
 import type { IAutoMovieMotionHumanPartBearingBear } from "./IAutoMovieMotionHumanPartBearingBear";
 import type { IAutoMovieMotionHumanPartBearingCompress } from "./IAutoMovieMotionHumanPartBearingCompress";
@@ -124,14 +122,11 @@ import type { IAutoMovieMotionHumanPartTrunkTurn } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartTumble } from "./IAutoMovieMotionHumanPartTumble";
 import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPartTyping";
 import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
-import type { IAutoMovieMotionHumanPartWarpEffector } from "./IAutoMovieMotionHumanPartWarpEffector";
-import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanPartWarpRoot";
 import type { IAutoMovieMotionHumanPartWithdraw } from "./IAutoMovieMotionHumanPartWithdraw";
 
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartLimb<Instant>
-  | IAutoMovieMotionHumanPartBalanceLeanInto<Instant>
   | IAutoMovieMotionHumanPartMeetingLink<Instant>
   | IAutoMovieMotionHumanPartReachBoth<Instant>
   | IAutoMovieMotionHumanPartHandFasten<Instant>
@@ -139,7 +134,6 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartCustodyRegrip<Instant>
   | IAutoMovieMotionHumanPartCustodyJuggle<Instant>
   | IAutoMovieMotionHumanPartGripDriveTool<Instant>
-  | IAutoMovieMotionHumanPartBalanceKeep<Instant>
   | IAutoMovieMotionHumanPartBearingBear<Instant>
   | IAutoMovieMotionHumanPartTrunkTurn<Instant>
   | IAutoMovieMotionHumanPartStepOver<Instant>
@@ -256,6 +250,4 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartTumble<Instant>
   | IAutoMovieMotionHumanPartTyping<Instant>
   | IAutoMovieMotionHumanPartVoice<Instant>
-  | IAutoMovieMotionHumanPartWarpEffector<Instant>
-  | IAutoMovieMotionHumanPartWarpRoot<Instant>
   | IAutoMovieMotionHumanPartWithdraw<Instant>;

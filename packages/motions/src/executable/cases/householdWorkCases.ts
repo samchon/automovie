@@ -57,7 +57,7 @@ export namespace householdWorkCases {
     bandage?: { body: IAutoMovieBody; lift: number };
     sew?: { body: IAutoMovieBody; lift: number };
     plank?: { body: IAutoMovieBody };
-    lieDown?: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieDown>[0], "kind" | "from">;
+    lieDown?: AutoMovieMotionHumanFloor.IStandingTransfer;
     kneelSit?: Omit<AutoMovieMotionHumanStandingTransitions.IKneel, "kind">;
   }
 }

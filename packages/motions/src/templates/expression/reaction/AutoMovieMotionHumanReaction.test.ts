@@ -284,7 +284,7 @@ test("a duck lowers the hips and rises while a dive ends prone", () => {
   assert.ok(cue(duck, "descend") < cue(duck, "lowest") && cue(duck, "lowest") < cue(duck, "ascend"));
   assert.ok(positions(duck, cue(duck, "lowest"))[0]!.y < positions(duck, 0)[0]!.y);
   assert.equal(duck.actions[0]!.exitBase, "standing");
-  const dive = perform(Reaction.diveForCover({ stage: 1.2, hold: 1, from: "standing" }));
+  const dive = perform(Reaction.diveForCover({ kneel: 1.2, stage: 1.2, hold: 1, from: "standing" }));
   assert.ok(cue(dive, "kneeContact") < cue(dive, "handsDown") && cue(dive, "handsDown") < cue(dive, "prone"));
   assert.equal(dive.actions[0]!.exitBase, "lying");
 });

@@ -575,7 +575,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           left: flinchCover("left"),
           right: flinchCover("right"),
         }),
-        act("diveForCover", { stage: 1.2, hold: 1, from: "standing" }),
+        act("diveForCover", { kneel: 1.2, stage: 1.2, hold: 1, from: "standing" }),
       ]),
     ],
   ),

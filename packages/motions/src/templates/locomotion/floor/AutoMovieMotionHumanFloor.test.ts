@@ -66,7 +66,7 @@ function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number
   return sample.value.performers[0]!.frames[0]!.world.translation.y;
 }
 
-const transfer = { stage: 1.2, hold: 1 };
+const transfer = { kneel: 1.2, stage: 1.2, hold: 1 };
 
 test("fixed palm and knee transfer times lead into three diagonal crawl cycles", () => {
   const reader = perform([

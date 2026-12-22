@@ -221,9 +221,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Lower through the hands onto the front and remain there. */
-  export function diveForCover(
-    props: AutoMovieMotionHumanFloor.ITransfer & { from: "standing" | "low" },
-  ): IPlay {
+  export function diveForCover(props: AutoMovieMotionHumanFloor.IDescent): IPlay {
     return { ...AutoMovieMotionHumanFloor.lieDown({ ...props, kind: "prone" }), name: "diveForCover" };
   }
 

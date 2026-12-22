@@ -134,7 +134,7 @@ export function authoredFeatureStageBody(): Pick<
   const blockChamber: IAutoMovieMotionHumanPose.IBodyShape = {
     joints: bothArms([-10, 5, 0], 90),
   };
-  const floorTransfer: AutoMovieMotionHumanFloor.ITransfer = { stage: 0.8, hold: 0.5 };
+  const floorTransfer: AutoMovieMotionHumanFloor.IStandingTransfer = { kneel: 0.8, stage: 0.8, hold: 0.5 };
   const rise: Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0] = {
     lead: "right",
     route: [
@@ -578,7 +578,7 @@ export function authoredFeatureStageBody(): Pick<
     floor: {
       lie: { supine: floorTransfer, prone: floorTransfer, lateralLeft: floorTransfer },
       still: floorTransfer,
-      supineSeconds: floorTransfer.stage,
+      supine: floorTransfer,
       turnSeconds: floorTransfer.stage,
       logRollSeconds: floorTransfer.stage,
       sitOnFloor: { transfer: floorTransfer, rise },
