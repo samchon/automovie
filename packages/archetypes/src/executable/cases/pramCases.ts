@@ -50,7 +50,7 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
         location: { file: "src/executable/cases/pramCases.ts", line: 50, column: 7 },
         ...PRAM_INPUTS,
         brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
-      }),
+      }, 1),
     state: { brake: 25 },
     promises: [
       {
