@@ -150,6 +150,16 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "a knock may land anywhere up the leaf",
+        read: {
+          type: "distance",
+          from: { site: "knockPanel", v: 0 },
+          to: { site: "knockPanel", v: 1 },
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
       knockPanelClears(["deadbolt-cylinder", "pull-stem", "pull-grip"]),
     ],
   },

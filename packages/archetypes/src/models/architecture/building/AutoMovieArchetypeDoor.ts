@@ -59,8 +59,14 @@ export namespace AutoMovieArchetypeDoor {
     return createDoorArchetype(params, seed);
   }
 
-  /** Prototype impact threshold in joules for releasing a hinged leaf. */
+  /**
+   * The energy of a blow that breaks a hinged leaf out of its frame, joules.
+   *
+   * A ram's blow, measured on a softwood frame without reinforcement; no kick
+   * was measured.
+   */
   export const BREAKING: number = CREATE_DOOR_MEASURES_BREAKING;
+
   /** Chooses rotation about a hinge or translation along the frame. */
   export type Kind = CreateDoorMeasuresKind;
   /** Lists the leaf motions accepted by the factory. */
@@ -76,7 +82,7 @@ export namespace AutoMovieArchetypeDoor {
   /** Model push plate width and height, in metres. */
   export const PLATE: Readonly<ICreateDoorMeasuresPlate> =
     CREATE_DOOR_MEASURES_PLATE;
-  /** Estimated pull bar length and clearance from the leaf, in metres. */
+  /** The pull bar's length and clearance from the leaf, an authored shape, metres. */
   export const PULL: Readonly<ICreateDoorMeasuresPull> =
     CREATE_DOOR_MEASURES_PULL;
 
@@ -99,9 +105,9 @@ export namespace AutoMovieArchetypeDoor {
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
    *   `knob` articulation whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
-   * - `knockPanel`: the middle of the exterior `+Z` face at chest-to-eye height, a
-   *   surface a hand knocks on, clear of the hardware and the lock at the latch
-   *   edge.
+   * - `knockPanel`: the exterior `+Z` face over the leaf's whole height, a surface
+   *   a hand knocks on, clear of the hardware and the lock at the latch edge. The
+   *   caller picks the height that suits whoever knocks.
    */
   export type Affordance =
     | "hinge"

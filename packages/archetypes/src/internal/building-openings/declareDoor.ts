@@ -367,8 +367,7 @@ export function declareDoor(
     kind: "surface",
     at: {
       part: "leaf",
-      align: { x: "center", y: "min", z: "max" },
-      offset: { y: KNOCK_HEIGHT },
+      align: { z: "max" },
       facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
     },
     // As much is left out at the hinges as the hardware takes at the latch.
@@ -377,7 +376,7 @@ export function declareDoor(
       left: width,
       right: { operator: "*", left: 2, right: hardwareReach },
     },
-    depth: KNOCK_SPAN,
+    depth: height,
   });
 
   return {
@@ -474,12 +473,6 @@ export function declareDoor(
 
 /** Width of a jamb's and height of a head's face, metres. */
 const JAMB: number = 0.05;
-
-/** Height of the knock panel's centre on the exterior face, metres: an authored chest-to-eye height. */
-const KNOCK_HEIGHT: number = 1.4;
-
-/** Vertical span of the knock panel, metres: an authored chest-to-eye span. */
-const KNOCK_SPAN: number = 0.5;
 
 /** Height of the thumbturn's bar across the leaf, metres: an authored shape. */
 const THUMBTURN_HEIGHT: number = 0.012;
