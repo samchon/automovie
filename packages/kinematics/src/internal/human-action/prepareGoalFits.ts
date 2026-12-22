@@ -174,8 +174,7 @@ export function prepareGoalFits(
           const nextPose = { ...pose, joints: [...merged.values()] };
           return { pose: nextPose, bones: rig.resolve!(nextPose) };
         })() : target.value.fitted);
-        const fitted = fits.get(limb)!(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones, target.value, action,
-          left && track.regularAt === filmSecond);
+        const fitted = fits.get(limb)!(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones, target.value, action);
         if (!fitted.success) errors.push(...fitted.errors);
         if (!fitted.value) continue;
         subject = { ...subject, bones: fitted.value.bones,

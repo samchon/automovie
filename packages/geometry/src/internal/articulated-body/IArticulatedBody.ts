@@ -68,6 +68,21 @@ export namespace IArticulatedBody {
       scale: number, row: Float64Array, at: number): void;
     /** Add to a row the slope of `scale * dot(along, centre of mass)`. */
     centreSlope(along: IAutoMovieVector3, scale: number, row: Float64Array, at: number): void;
+    /**
+     * Add to a square matrix of `stride` columns the second derivative of
+     * `scale * dot(force, point)`, the point fixed to a bone. The turns of one
+     * ball joint among themselves are exact where the joint is unchanged.
+     */
+    pointBend(bone: AutoMovieHumanoidBone, point: IAutoMovieVector3, force: IAutoMovieVector3,
+      scale: number, matrix: Float64Array, at: number, stride: number): void;
+    /**
+     * The same of a bone's turn about a world axis, `scale` per degree, read as a
+     * rotation vector from where the bone is.
+     */
+    turnBend(bone: AutoMovieHumanoidBone, about: IAutoMovieVector3,
+      scale: number, matrix: Float64Array, at: number, stride: number): void;
+    /** The same of `scale * dot(force, centre of mass)`. */
+    centreBend(force: IAutoMovieVector3, scale: number, matrix: Float64Array, at: number, stride: number): void;
     /** Write each range's excess over its limit, `scale` per degree. */
     range(scale: number, values: Float64Array, at: number): void;
     /** Write each range's slope, one row of `stride` after another. */

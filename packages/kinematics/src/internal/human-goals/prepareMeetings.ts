@@ -22,6 +22,7 @@ import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
+import { sameStructure } from "./sameStructure";
 
 function tagString(value: string): string {
   return `${value.length}:${value}`;
@@ -44,29 +45,6 @@ function tagValue(value: unknown): string {
     .filter((k) => record[k] !== undefined)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
-}
-
-function sameStructure(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; ++i)
-      if (!sameStructure(a[i], b[i])) return false;
-    return true;
-  }
-  const ra = a as Record<string, unknown>;
-  const rb = b as Record<string, unknown>;
-  let countA = 0;
-  for (const k of Object.keys(ra)) {
-    if (ra[k] === undefined) continue;
-    ++countA;
-    if (!Object.hasOwn(rb, k) || rb[k] === undefined || !sameStructure(ra[k], rb[k])) return false;
-  }
-  let countB = 0;
-  for (const k of Object.keys(rb))
-    if (rb[k] !== undefined) ++countB;
-  return countA === countB;
 }
 
 export function prepareMeetings(
@@ -182,7 +160,7 @@ export function prepareMeetings(
           "The clasped roles have different hands.", [row.action, role]);
       if (pump && (pump.stroke.type !== "meeting" ||
           pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
-          pump.events !== undefined || pump.envelope === "sine2" ||
+          pump.envelope === "sine2" ||
           !sameStructure(pump.stroke.meeting.frames[role], target) ||
           !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
           stop === undefined || stop <= start || stop > end))

@@ -30,7 +30,6 @@ import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareLimbBinder } from "./prepareLimbBinder";
-import { prepareUseHandle } from "../human-custody/prepareUseHandle";
 
 const frame = { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const rest: IAutoMoviePose = { skeleton: "walker", root: null, joints: [] };
@@ -85,51 +84,6 @@ test("pickup and refits bind each rig and limb only once inside their reader", (
   assert.notEqual(bind(body, "rightLeg"), first);
   assert.notEqual(bind(base, "rightArm"), first);
   assert.notEqual(prepareLimbBinder()(body, "rightArm"), first);
-});
-
-test("a use fitted at closure retains its tangent and removes the second pickup solve", () => {
-  const body = rig();
-  const bones = body.resolve!(rest);
-  const subject: Reader.ISubject = {
-    id: "a", root: frame, motion: null, placement: null, bones, frames: [], clinical: null,
-    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
-    surfaces: [], bindings: [],
-  };
-  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: frame.rotation };
-  const grip = { ...origin, position: { x: -0.07, y: 0, z: 0 } };
-  const tip = { ...origin, position: { x: 0.1, y: 0, z: 0 } };
-  const target = Rigid.prepareCompose(frame)(Rigid.prepareCompose(Rigid.bone(bones[Index.rightHand]!))(grip));
-  const attachment = { position: { x: 0, y: 0.01, z: 0 },
-    rotation: { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 } };
-  const entry = Rigid.prepareParent(attachment)(target);
-  const use = { tip: "tip", line: "square" } as const;
-  let resolutions = 0;
-  const actor: IRig = { ...body, sites: new Map([["gripRight", { bone: "rightHand", frame: grip }]]),
-    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
-  const select = (placement: typeof frame, working: typeof frame | undefined) =>
-    prepareUseHandle(actor, subject, "right", "take", placement, origin, grip, working, use, "half", 0.02);
-  assert.ok(!select(entry, undefined).success && !select(entry, origin).success);
-  assert.ok(!select({ ...entry, position: { ...entry.position, y: 10 } }, tip).success);
-  assert.equal(resolutions, 0);
-  const result = select(entry, tip);
-  assert.ok(result.success, JSON.stringify(result));
-  assert.deepEqual(result.value.handle, attachment);
-  const before = resolutions;
-  const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
-    pickup: { opening: subject, closure: subject },
-    at() { return assert.fail("the admitted closure must not be fitted again"); },
-  }], new Map([["a", { ...actor, human: true }]]));
-  assert.ok(goals.success && goals.value[0]!.pickup);
-  assert.equal(resolutions, before);
-
-  // An axial tool held at full reach cannot take a transverse grip.
-  // The wrist must already coincide with the entered wrist at closure.
-  const axial = { position: attachment.position, rotation: { x: 1, y: 0, z: 0, w: 0 } };
-  const bench = Rigid.prepareParent(axial)(target);
-  const driver = prepareUseHandle(actor, subject, "right", "take", bench, origin, grip, tip,
-    { tip: "tip", line: "forearm" }, "round", 0.02);
-  assert.ok(driver.success, JSON.stringify(driver));
-  assert.deepEqual(driver.value.handle, axial);
 });
 
 test("a lifted sphere uses one FK per free transfer seek and retains the rigid lift and tail", () => {
@@ -407,7 +361,6 @@ test("an exact straight entry reuses displayed bones and checks contact without 
   assert.equal(result.value.bones, bones);
   assert.equal(result.value.observation.contacts[0]!.errorMetres, 0);
   assert.equal(resolutions, 0);
-  assert.equal(solve(frame, rest, bones, goal, "release", true).success, false);
   assert.equal(solve(frame, rest, bones, { ...goal, limits: [{ contact: point, bound: -1 }] }, "enter").success, false);
   const moved = solve(frame, rest, bones, { point: { ...point, z: 0.1, y: 0.25 }, bend }, "move");
   assert.ok(moved.success);

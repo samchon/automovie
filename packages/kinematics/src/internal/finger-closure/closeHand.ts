@@ -5,10 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { closeDigit } from "./closeDigit";
+import { fingerHook } from "./fingerHook";
 import { fingerWrap } from "./fingerWrap";
 import type { IClosingDigit } from "./IClosingDigit";
 import type { IClosingHand } from "./IClosingHand";
 import type { IClosingObstacle } from "./IClosingObstacle";
+import type { IFingerJoining } from "./IFingerJoining";
 import type { IHandClosure } from "./IHandClosure";
 import { linkPose } from "./linkPose";
 import { preparePinch } from "./preparePinch";
@@ -28,8 +30,15 @@ type Way = readonly (readonly IAutoMovieJointPose[])[];
  * so no digit ever runs into another.
  *
  * @param thing What the hand holds, null for something with no solid of its own.
+ * @param joining How the fingers meet those of another hand. Around hooked fingers the others fold into
+ *   the palm with the thumb, which stays out of it where all four are hooked.
  */
-export function closeHand(hand: IClosingHand, grip: AutoMovieGripKind, thing: IClosingObstacle | null): IHandClosure {
+export function closeHand(
+  hand: IClosingHand,
+  grip: AutoMovieGripKind,
+  thing: IClosingObstacle | null,
+  joining?: IFingerJoining,
+): IHandClosure {
   const { digits, palm, knuckle } = hand;
   const thumb: IClosingDigit = digits.get("Thumb")!;
   const lying: IClosingObstacle[] = thing ? [thing, palm] : [palm];
@@ -38,8 +47,9 @@ export function closeHand(hand: IClosingHand, grip: AutoMovieGripKind, thing: IC
   const closed: IAutoMovieJointPose[] = [];
   const open: IAutoMovieJointPose[] = [];
   let gap: number = Infinity;
-  function close(digit: IClosingDigit, way: Way, opened: readonly IAutoMovieJointPose[]): void {
-    const joints: readonly IAutoMovieJointPose[] = closeDigit(digit, way, digit === thumb ? lying : beneath);
+  function close(digit: IClosingDigit, way: Way, opened: readonly IAutoMovieJointPose[], hung?: IClosingObstacle): void {
+    const joints: readonly IAutoMovieJointPose[] = closeDigit(digit, way,
+      digit === thumb ? lying : hung ? [...beneath, hung] : beneath);
     const cores = digit.place(joints);
     closed.push(...joints);
     open.push(...opened);
@@ -67,11 +77,20 @@ export function closeHand(hand: IClosingHand, grip: AutoMovieGripKind, thing: IC
     close(thumb, [opened, pinch.thumb], opened);
   } else {
     const share: number = grip === "lateral" ? 0.5 : 1;
+    const hooks = joining?.hooks;
     for (const [name, digit] of digits) if (name !== "Thumb") {
-      const way: Way = fingerWrap(digit, share);
-      close(digit, way, grip === "lateral" ? way[1]! : digit.links.map((link) => linkPose(link, 0)));
+      const other: number | undefined = hooks?.get(name);
+      if (other !== undefined) {
+        const { way, hung } = fingerHook(digit, other);
+        close(digit, way, way[0]!, hung);
+        continue;
+      }
+      const aside: number = joining?.aside?.get(name) ?? 0;
+      const way: Way = fingerWrap(digit, share, aside);
+      close(digit, way, grip === "lateral" ? way[1]!
+        : digit.links.map((link, i) => linkPose(link, 0, i === 0 ? aside : 0)));
     }
-    if (grip !== "hook") close(thumb, wrap, wrap[1]!);
+    if (hooks ? hooks.size < digits.size - 1 : grip !== "hook") close(thumb, wrap, wrap[1]!);
   }
   return { closed, open, gap: thing ? gap : null };
 }

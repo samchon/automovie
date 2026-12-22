@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { attitudeTrace } from "../body-solve/attitudeTrace";
+import { prepareClosingHand } from "../finger-closure/prepareClosingHand";
+import { preparePinch } from "../finger-closure/preparePinch";
 import type { IRig } from "../performance/retainedRigs";
 import { chooseGrip } from "./chooseGrip";
 import type { GripKey } from "./GripKey";
@@ -56,6 +58,11 @@ export function selectGrip(props: {
   if (round) spheres.push(round);
   const ball: boolean = site?.kind === "handle" && site.symmetry === "round" && spheres.some(({ centre, radius }) =>
     site.aperture === 2 * radius && V.equals(centre, handle.position));
+  // Fingers that pinch hold a thing between their pads, not in the fist.
+  const pinches: boolean = site?.kind === "rein" || (site?.kind === "handle" && (site.grip === "precision" || site.grip === "lateral"));
+  const measured = pinches && !ball ? prepareClosingHand(rig, side) : null;
+  if (measured && !measured.success) return measured;
+  const surface: Frame = measured ? preparePinch(measured.value).socket : grip.frame;
   // The palm's skin faces the way of the socket's normal.
   const palm = rig.sites.get(side === "left" ? "palmLeft" : "palmRight");
   const depth: number = palm && palm.bone === grip.bone ? -Rigid.prepareLocalPoint(grip.frame)(palm.frame.position).y : 0;
@@ -66,14 +73,17 @@ export function selectGrip(props: {
     const actor = i === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" });
     const hand = actor && ease(actor, Rigid.prepareCompose(pose)(handle).position);
     if (!hand) return [];
-    const socket = Q.multiply(hand, grip.frame.rotation);
+    const socket = Q.multiply(hand, surface.rotation);
     return [(rotation) => attitudeTrace(Q.multiply(pose.rotation, rotation), socket)];
   });
-  const used = use && prepareUseKey({ rig, owner, side, use, handle, ease,
+  const used = use && prepareUseKey({ rig, owner, side, use, handle, ease, surface,
     tip: context.props.sites.get(prop)?.get(use.tip) });
   if (used && !used.success) return used;
-  return { success: true, value: chooseGrip({ handle, grip: grip.frame, takes, uses: used ? [used.value] : [],
-    arrangements: gripArrangements({ site, ball, lengthwise: use?.line === "forearm", depth, slide }) }) };
+  const choice = chooseGrip({ handle, grip: surface, takes, uses: used ? [used.value] : [],
+    arrangements: gripArrangements({ site, ball, lengthwise: use?.line === "forearm", depth, slide }) });
+  // A hold is stated by the grip socket, whichever part of the hand has chosen it.
+  return { success: true, value: measured
+    ? { ...choice, local: Rigid.prepareCompose(Rigid.prepareParent(surface)(choice.local))(grip.frame) } : choice };
 }
 
 /** The breadth of a hand between the outer knuckles, in metres, zero for a hand without them. */

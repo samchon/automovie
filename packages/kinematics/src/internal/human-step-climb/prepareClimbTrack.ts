@@ -162,20 +162,5 @@ export function prepareClimbTrack(
       angularVelocity: zero, joints: [], limbs: moving.foot.side === "left"
         ? { leftLeg: active, rightLeg: fixed } : { leftLeg: fixed, rightLeg: active } };
   }
-  const footSpeed: NonNullable<ISupportTrack["footSpeed"]> = (bone, radius, start, end) => {
-    if (!(interval.start <= start && start < end && end <= interval.end && radius >= 0 &&
-        radius <= Number.MAX_VALUE)) return null;
-    const side = bone === "leftFoot" || bone === "leftToes" ? "left"
-      : bone === "rightFoot" || bone === "rightToes" ? "right" : null;
-    if (!side) return null;
-    // Both toe and foot keep their rest attitude. Every point therefore
-    // has the same speed as the ankle, independent of the lever arm.
-    let speed: number = 0;
-    for (let i = locate(start); i < plan.length && plan[i]!.swing.leave < end; ++i) {
-      const { from, swing } = plan[i]!;
-      if (from.foot.side === side && swing.touch > start) speed = Math.max(speed, swing.speed);
-    }
-    return speed;
-  };
-  return { success: true, value: { at, contacts, footfalls, footSpeed, knots: [...knots].sort((x, y) => x - y) } };
+  return { success: true, value: { at, contacts, footfalls, knots: [...knots].sort((x, y) => x - y) } };
 }

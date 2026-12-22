@@ -3,6 +3,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPart,
+  IAutoMovieMotionHumanPosturalMood,
   IAutoMovieMotionHumanPrepared,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
@@ -44,6 +45,8 @@ export interface IHumanAction {
   readonly travel?: ITravelClock;
   readonly tumble?: ITumbleClock;
   readonly travelOffset?: number;
+  /** What the carriage of the performer's style says about their steps, where the action leaves it open. */
+  readonly mood?: Pick<IAutoMovieMotionHumanPosturalMood, "stanceWidth" | "cadence">;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];
 }

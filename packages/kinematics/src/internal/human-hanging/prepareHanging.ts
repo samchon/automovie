@@ -45,8 +45,5 @@ export function prepareHanging(
   return { success: true, value: {
     contacts: held.value.contacts, footfalls: [], knots: start === end ? [start] : [start, end],
     at: () => pose,
-    footSpeed: (bone, radius, a, b) => start <= a && a < b && b <= end && radius >= 0 &&
-      radius <= Number.MAX_VALUE && rig.parents.has(bone) && (bone === "leftFoot" || bone === "rightFoot" ||
-        bone === "leftToes" || bone === "rightToes") ? 0 : null,
   } };
 }

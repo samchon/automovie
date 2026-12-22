@@ -94,7 +94,7 @@ function armOf(context: IGoalContext, joint: IJoint, side: AutoMovieHumanSide): 
   const { placed: { source, at }, mount, exact, way } = joint;
   const { row, own, hold, begin, arrival, departure, end } = source;
   const wrist = Rigid.prepareParent(own.frame);
-  const opening = prepareHandOpening(context.rigs.get(row.performer), side, hold.kind === "bear");
+  const opening = prepareHandOpening(context.rigs.get(row.performer), side, hold.kind === "bear" ? "flat" : null);
   return {
     performer: row.performer, action: row.action, limb: `${side}Arm`, start: begin, end, keys: [arrival, departure],
     terms: ({ filmSecond }) => filmSecond < begin || filmSecond > end ? null

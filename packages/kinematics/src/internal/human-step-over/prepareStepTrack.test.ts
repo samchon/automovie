@@ -120,8 +120,6 @@ test("a cut preserves the placed stride and never moves the second landing earli
   assert.ok(prefix.knots.every((t) => t <= 5.375));
   assert.equal(landed.footfalls.length, 2);
   assert.ok(landed.contacts.some((c) => c.part === "leftFoot" && c.start === 5.75 && c.end === 5.75));
-  assert.equal(whole.footSpeed!("leftFoot", 0.1, 4.25, 4.875), 0);
-  assert.ok(whole.footSpeed!("rightToes", 0.1, 4.25, 4.875)! > 0);
   for (const time of [5.375, 4.5625, 5, 4.875, 5.375]) {
     const a = whole.at(time, true);
     const b = prefix.at(time, true);

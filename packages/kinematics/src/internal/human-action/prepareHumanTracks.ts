@@ -19,16 +19,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IBodySupports } from "../body-solve/IBodySupports";
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareBrace } from "../human-bracing/prepareBrace";
-import { prepareLieDown } from "../human-floor/prepareLieDown";
-import { prepareLieOn } from "../human-floor/prepareLieOn";
+import { prepareCrawl } from "../floor-descent/prepareCrawl";
+import { prepareLieDown } from "../floor-descent/prepareLieDown";
+import { prepareLieOn } from "../floor-descent/prepareLieOn";
+import { prepareLongRoll } from "../floor-descent/prepareLongRoll";
+import { prepareTumbleTrack } from "../floor-descent/prepareTumbleTrack";
 import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
 import { prepareSwimTrack } from "../human-swim/prepareSwimTrack";
-import { prepareCrawl } from "../human-floor/prepareCrawl";
-import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
-import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { prepareFollow } from "../human-follow/prepareFollow";
 import { prepareAnswerForce } from "../human-force/prepareAnswerForce";
 import { prepareHanging } from "../human-hanging/prepareHanging";
@@ -59,9 +60,7 @@ import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareContactLean } from "./prepareContactLean";
 import { prepareAddSequence } from "./prepareAddSequence";
-import { prepareGripLowering } from "./prepareGripLowering";
 import { prepareLeanSequence } from "./prepareLeanSequence";
-import { prepareReachLean } from "./prepareReachLean";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareLook } from "./prepareLook";
 import { prepareOpenPalm } from "./prepareOpenPalm";
@@ -145,9 +144,7 @@ export function prepareHumanTracks(
     const adds = rig && parts.length > 1 && parts.some((part) => part.type === "add")
       ? prepareAddSequence(parts, times, placement, entered, rig) : undefined;
     if (adds && !adds.success) return adds;
-    const assistance = pending && rig && (prepareReachLean(action, rig, placement, entered, fixed, frozen, props) ??
-      prepareGripLowering(action, rig, placement, entered, frozen ?? ((id, site) => fixed?.(id, site)), props));
-    for (const part of assistance ? [assistance, ...parts] : parts) {
+    for (const part of parts) {
       if (part.type === "lie" && row.entryBase === "lying" &&
           parts.some((p) => p.type === "tumble" && p.props.axis === "long")) continue;
       if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
@@ -165,7 +162,7 @@ export function prepareHumanTracks(
             part.type === "custodyPush" || part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
-        if (part.type === "bearingCompress") {
+        if (part.type === "bearingCompress" || part.type === "fingerOverlay") {
           pending.add(part);
           continue;
         }
@@ -519,8 +516,12 @@ export function prepareHumanTracks(
               segments: ["operands", operand, ...error.segments] };
           }) };
         }
+        // A further pass of a loop enters where its first key stands, so its
+        // keys start from that place with the first key's own frame taken out.
         const keys = part.type === "poseKeys"
-          ? poseKeys(row, part.props, placement, entered, rig.parents.keys()) : hand?.value;
+          ? poseKeys(row, part.props, action.opening
+            ? Rigid.prepareCompose(placement)(Rigid.prepareRelative(action.opening)({ position: zero, rotation: Q.identity() }))
+            : placement, entered, rig.parents.keys()) : hand?.value;
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
           "ordered keys with an available frame and supports", "Could not bind the requested pose keys.");
         if (keys.start > row.interval.end) continue;
@@ -578,8 +579,7 @@ export function prepareHumanTracks(
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits, warnings);
-  return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null, articulated: undefined,
-    footSpeed: () => null } : bound };
+  return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null, articulated: undefined } : bound };
 }
 
 function bind(
@@ -605,11 +605,6 @@ function bind(
     performer: subject.id, filmSecond: row.entry + (offset + time), point, velocity, foot: side === "left" ? "leftFoot" : "rightFoot",
   })));
   for (const { track } of supports) for (const event of track.footfalls) footfalls.push(event);
-  function footSpeed(bone: Bone, radius: number, start: number, end: number): number | null {
-    if (holds.some((h) => h.limb.endsWith("Leg") && h.start < end && h.end > start)) return null;
-    const segment = supports.find(({ row }) => row.interval.start <= start && end <= row.interval.end);
-    return segment?.track.footSpeed?.(bone, radius, start, end) ?? null;
-  }
   // Direct pose curves always write their complete channel list. Once their
   // entry has been bound, a later identical write replaces all earlier ones.
   // Keep insertion order observable in the public joint array.
@@ -788,13 +783,22 @@ function bind(
     .filter(({ start }) => start < row.interval.end)
     .map(({ start, end }) => ({ start, end: Math.min(end, row.interval.end) })));
   for (const walkSpan of walk) for (const flight of walkSpan.flights) airborne.push(flight);
+  /** What the laws say about the bearings, beside the contacts. */
+  const bearings: IBodySupports = {
+    terms: supports.flatMap(({ track }) => [...track.terms ?? []].map(([contact, terms]) => ({ contact, terms }))),
+    pins: supports.flatMap(({ row, track }) => (track.pins ?? []).filter(({ start }) => start < row.interval.end)
+      .map((pin) => pin.end <= row.interval.end ? pin : { ...pin, end: row.interval.end })),
+    unbalanced: supports.flatMap(({ row, track }) => (track.unbalanced ?? []).filter(({ start }) => start < row.interval.end)
+      .map(({ start, end }) => ({ start, end: Math.min(end, row.interval.end) }))),
+    loads: [],
+  };
   const motion = { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates };
   // Fingers cannot move the wrist. Between straight walks the shoulders
   // remain fixed and each fitted arm can carry its own joint rates.
   const articulated = fingers && orderedWalk && walk.every(({ start, stop, track }, i) =>
     track.sweep && (!i || walk[i - 1]!.stop <= start) &&
     !tracks.some((t) => t.keys.start < stop && t.stop > start)) ? { motion, walk } : undefined;
-  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings,
+  return { at, contacts, bearings, footfalls, airborne, articulated, warnings,
     limbed: supports.length + holds.length + walk.length > 0, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? motion : null };
 }

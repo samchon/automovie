@@ -1,4 +1,8 @@
-import { AutoMovieGeometryBodySolveOperations as Solve, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBodySolveOperations as Solve,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryQuaternion as Q,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { BodyRow } from "./BodyRow";
@@ -7,7 +11,7 @@ import { turnRateRows } from "./turnRateRows";
 import { turnVector } from "./turnVector";
 
 /** Metres and degrees by which each variable may differ over a jump, too little for film to show. */
-const APART = { metres: 0.002, degrees: 1 } as const;
+const APART = { metres: Film.FILM_REFINEMENT, degrees: Film.FILM_REFINEMENT_ANGLE } as const;
 const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 
 /**

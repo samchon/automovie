@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IBodyTerms } from "../body-solve/IBodyTerms";
@@ -16,7 +16,5 @@ export interface ISupportTrack {
   readonly contacts: readonly Reader.IContact[];
   readonly footfalls: readonly Reader.IFootfall[];
   readonly knots: readonly number[];
-  /** World speed bound in m/s for a solid of the given radius about the bone origin. */
-  footSpeed?(bone: AutoMovieHumanoidBone, radius: number, start: number, end: number): number | null;
   at(second: number, left: boolean): ITravelPose;
 }

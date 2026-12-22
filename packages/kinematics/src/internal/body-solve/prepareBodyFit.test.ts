@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryHumanoidRomOperations as Humanoid,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
+  IAutoMovieQuaternion as Rotation,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieSkeleton,
   IAutoMovieVector3 as Vector,
@@ -26,9 +28,12 @@ import { describe, it } from "vitest";
 
 import { limbFindings } from "../human-action/limbFindings";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import type { IWearTie } from "../human-dressing/IWearTie";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import type { IRig } from "../performance/retainedRigs";
 import type { IBodyMaterial } from "./IBodyMaterial";
+import type { IBodyMember } from "./IBodyMember";
+import type { IBodyPin } from "./IBodyPin";
 import type { IBodyTerms } from "./IBodyTerms";
 import { prepareBodyFit } from "./prepareBodyFit";
 
@@ -103,13 +108,15 @@ function accompanied(local: Vector): Reader.ISubject {
 }
 const solveRead = (read: (instant: Reader.IInstant) => Reader.ISubject, options: {
   readonly events?: readonly number[]; readonly material?: IBodyMaterial | null; readonly loose?: AutoMovieHumanLimb;
-  readonly added?: prepareAdditions.IOutput; readonly terms?: IBodyTerms } = {}) =>
-  prepareBodyFit({
-    rig: RIG, contacts: CONTACTS, interval: { start: 0, end: 4 }, events: options.events ?? [1, 3],
+  readonly added?: prepareAdditions.IOutput; readonly terms?: IBodyTerms; readonly pins?: readonly IBodyPin[] } = {}) => {
+  const { movers: [mover] } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: options.events ?? [1, 3], members: [{
+    id: "a", rig: RIG, contacts: CONTACTS, supports: { terms: [], pins: options.pins ?? [], unbalanced: [], loads: [] },
     loose: (limb) => limb === options.loose, added: options.added ?? null,
     terms: (limb) => limb === "leftArm" ? options.terms ?? null : null,
     material: () => options.material === undefined ? MATERIAL : options.material, read,
-  });
+  }] });
+  return mover ? (subject: Reader.ISubject, instant: Reader.IInstant) => mover(subject, instant).subject : null;
+};
 const solve = (read: (second: number) => Vector, material: IBodyMaterial | null = MATERIAL) =>
   solveRead(({ filmSecond }) => asked(read(filmSecond)), { material });
 const world = (subject: Reader.ISubject, bone: Bone): Frame =>
@@ -325,6 +332,128 @@ describe("prepareBodyFit", () => {
       const { x, z } = V.addScaled(after, V.subtract(after, before), Math.sqrt(after.y / 9.80665) / 0.002);
       assert.ok(Math.abs(x) <= 0.127 && z >= -0.063 && z <= 0.193, `${frame}: ${x}, ${z}`);
     }
+  });
+
+  it("brings a part that no limb ends at to its pin on planted feet", () => {
+    const stated: Reader.ISubject = { ...asked(near), limbs: [] };
+    const head: Frame = world(stated, "head");
+    const place: Vector = V.add(head.position, { x: 0, y: -0.03, z: 0 });
+    const pin: IBodyPin = { performer: "a", action: "stand", bone: "head", start: 0, end: 4,
+      local: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+      at: () => ({ position: place, rotation: null, reach: "exact", terms: null }) };
+    const posed = solveRead(() => stated, { pins: [pin] })!(stated, { filmSecond: 1.7 });
+    assert.ok(V.distance(world(posed, "head").position, place) <= Film.FILM_REFINEMENT);
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      assert.ok(V.distance(world(posed, foot).position, world(stated, foot).position) <= Film.FILM_REFINEMENT);
+  });
+
+  it("moves two bodies together where one holds on to the other", () => {
+    // They stand face to face. The hand of the first belongs on the hanging hand of the second.
+    const turn: Frame = { position: { x: 0.1, y: 0, z: 0.75 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180) };
+    const other: Reader.ISubject = { ...asked(near), id: "b", root: Rigid.prepareCompose(ROOT)(turn), limbs: [],
+      motion: { pose: STAND, expression: null }, bones: resolve(STAND) };
+    const above: Vector = V.add(world(other, "rightHand").position, { x: 0, y: 0.04, z: 0 });
+    const first: Reader.ISubject = asked(Rigid.prepareLocalPoint(ROOT)(above));
+    assert.ok(first.limbs.flatMap(limbFindings).length);
+    const member = (id: string, subject: Reader.ISubject, terms: IBodyTerms | null): IBodyMember => ({
+      id, rig: RIG, contacts: CONTACTS.map((contact) => ({ ...contact, performer: id })), added: null,
+      supports: { terms: [], pins: [], unbalanced: [], loads: [] }, material: () => MATERIAL, loose: () => false,
+      terms: (limb) => limb === "leftArm" ? terms : null, read: () => subject });
+    const { movers } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members: [
+      member("a", first, { free: [], span: null, on: { performer: "b", bone: "rightHand" } }), member("b", other, null)] });
+    const [reaching, carrying] = [first, other].map((subject, i) => movers[i]!(subject, { filmSecond: 1.3 })) as
+      [ReturnType<NonNullable<typeof movers[0]>>, ReturnType<NonNullable<typeof movers[0]>>];
+    assert.deepEqual(reaching.subject.limbs.flatMap(limbFindings), []);
+    // The place is fixed to the hand that carries it, wherever that hand has gone.
+    const seen = Rigid.prepareLocalPoint(world(other, "rightHand"))(above);
+    const taken: Vector = Rigid.preparePoint(world(carrying.subject, "rightHand"))(seen);
+    assert.ok(V.distance(world(reaching.subject, "leftHand").position, taken) <= Film.FILM_REFINEMENT);
+    assert.ok(V.distance(taken, above) > 0.01, `${V.distance(taken, above)}`);
+    assert.deepEqual([...reaching.missed, ...carrying.missed], []);
+  });
+
+  /** Two bodies that only stand, the second at a place in the frame of the first. */
+  function pair(turn: Frame, second: Partial<IBodyMember>, first: Partial<IBodyMember> = {}, ties: readonly IWearTie[] = []) {
+    const standing = (id: string, root: Frame): Reader.ISubject => ({ ...asked(near), id, root, limbs: [],
+      motion: { pose: STAND, expression: null }, bones: resolve(STAND) });
+    const subjects = [standing("a", ROOT), standing("b", Rigid.prepareCompose(ROOT)(turn))] as const;
+    const members = subjects.map((subject, i): IBodyMember => ({ id: subject.id, rig: RIG, added: null,
+      contacts: CONTACTS.map((contact) => ({ ...contact, performer: subject.id })),
+      supports: { terms: [], pins: [], unbalanced: [], loads: [] }, material: () => MATERIAL, loose: () => false,
+      terms: () => null, read: () => subject, ...i ? second : first }));
+    const { movers } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members, ties });
+    return { subjects, shown: subjects.map((subject, i) => {
+      const shown = movers[i]?.(subject, { filmSecond: 1.3 });
+      assert.deepEqual(shown?.missed ?? [], []);
+      return shown?.subject ?? subject;
+    }) as [Reader.ISubject, Reader.ISubject] };
+  }
+  const FACING: Rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180);
+
+  it("makes two bodies give way where they would pass through each other", () => {
+    const CHEST: Vector = { x: 0, y: 0.1, z: 0 };
+    const segments = { ...SEGMENTS, segments: SEGMENTS.segments.map((item) => ({ ...item, shapes: item.bone === "chest"
+      ? [{ kind: "sphere", id: "ball", material: "flesh", transform: { position: CHEST, rotation: Q.identity() }, radius: 0.13 }] : [] })),
+    } as unknown as IAutoMovieModelProducts.IHumanSegments;
+    const material = () => ({ ...MATERIAL, segments });
+    const { subjects, shown } = pair({ position: { x: 0, y: 0, z: 0.21 }, rotation: FACING }, { material }, { material });
+    const middle = (subject: Reader.ISubject): Vector => Rigid.preparePoint(world(subject, "chest"))(CHEST);
+    const overlap = ([one, two]: readonly [Reader.ISubject, Reader.ISubject]): number => 0.26 - V.distance(middle(one), middle(two));
+    assert.ok(overlap(subjects) > 0.04, `${overlap(subjects)}`);
+    assert.ok(overlap(shown) <= Film.FILM_SELF, `${overlap(shown)}`);
+    // Neither of them stands still while the other leaves.
+    for (const i of [0, 1] as const) assert.ok(V.distance(middle(shown[i]), middle(subjects[i])) > 0.005);
+  });
+
+  it("leaves a slack tie alone and brings both ends of a stretched one within its length", () => {
+    const turn: Frame = { position: { x: 0, y: 0, z: 0.9 }, rotation: FACING };
+    const end = (performer: string): IWearTie.IEnd => ({ performer, bone: "chest", local: { x: 0, y: 0, z: 0 } });
+    const long = ([one, two]: readonly [Reader.ISubject, Reader.ISubject]): number =>
+      V.distance(world(one, "chest").position, world(two, "chest").position);
+    const tie: IWearTie = { prop: "sash", from: end("a"), to: end("b"), length: 1, start: 0, end: 4 };
+    const slack = pair(turn, {}, {}, [tie]);
+    assert.deepEqual(slack.shown, slack.subjects);
+    const taut = pair(turn, {}, {}, [{ ...tie, length: 0.84 }]);
+    assert.ok(long(taut.subjects) > 0.89);
+    assert.ok(long(taut.shown) <= 0.84 + Film.FILM_REFINEMENT, `${long(taut.shown)}`);
+  });
+
+  it("balances a bearer for the weight of the body that it bears as well", () => {
+    // The other stands 0.45 m behind and rests 35 kg on the bearer, so the common centre
+    // is 0.15 m behind that of the bearer alone. The heels end 60 mm behind the ankles.
+    const load = { performer: "b", mass: 35, start: 0, end: 4 };
+    const { subjects, shown } = pair({ position: { x: 0, y: 0, z: -0.45 }, rotation: Q.identity() },
+      { contacts: [], supports: { terms: [], pins: [], unbalanced: [load], loads: [] } },
+      { supports: { terms: [], pins: [], unbalanced: [], loads: [load] } });
+    const common = ([one, two]: readonly [Reader.ISubject, Reader.ISubject]): number =>
+      (centre(one).z * 70 + centre(two).z * 35) / 105;
+    assert.ok(common(subjects) < -0.1, `${common(subjects)}`);
+    assert.ok(common(shown) >= -0.0595, `${common(shown)}`);
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      assert.ok(V.distance(world(shown[0], foot).position, world(subjects[0], foot).position) <= Film.FILM_REFINEMENT);
+  });
+
+  it("keeps the mass centre of a flying body on its path while a goal bends it", () => {
+    const stated = asked(far);
+    const { movers: [mover] } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members: [{ id: "a", rig: RIG,
+      contacts: [], supports: { terms: [], pins: [], unbalanced: [], loads: [] }, added: null, material: () => MATERIAL,
+      loose: () => false, terms: () => null, read: () => stated }] });
+    const { subject, missed } = mover!(stated, { filmSecond: 1.3 });
+    assert.deepEqual(missed, []);
+    assert.ok(V.distance(world(subject, "leftHand").position, place(far)) <= Film.FILM_REFINEMENT);
+    assert.ok(V.distance(centre(subject), centre(stated)) <= Film.FILM_REFINEMENT);
+  });
+
+  it("keeps every other limit where one place is out of reach, and says which oppose it", () => {
+    const beyond = asked({ x: 0.2, y: 1.2, z: 2.5 });
+    const { movers: [mover] } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members: [{ id: "a", rig: RIG,
+      contacts: CONTACTS, supports: { terms: [], pins: [], unbalanced: [], loads: [] }, added: null, material: () => MATERIAL,
+      loose: () => false, terms: () => null, read: () => beyond }] });
+    const witness = mover?.refusal?.witness;
+    assert.match(witness?.task ?? "", /leftHand/);
+    assert.ok((witness?.measured ?? 0) > 0.5, `${witness?.measured}`);
+    for (const { excessDegrees } of mover!(beyond, { filmSecond: 2 }).subject.limbs.flatMap(({ limits }) => limits))
+      assert.ok(excessDegrees <= Rom.ROM_TOLERANCE, `${excessDegrees}`);
   });
 
   it("gives the same bits for the same reference", () => {

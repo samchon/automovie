@@ -43,9 +43,10 @@ import { humanSocket } from "./humanSocket";
 import { isBar } from "../human-bar/isBar";
 import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
+import { readsMass } from "../human-support/readsMass";
 import { readsStance } from "../human-support/readsStance";
 import { supportSites } from "../human-support/supportSites";
-import { crawlGait } from "../human-floor/crawlGait";
+import { crawlGait } from "../floor-descent/crawlGait";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
@@ -141,15 +142,9 @@ export function prepareSubject(
       names.add(target.region);
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
-  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial?.turns || action.parts.some((part) =>
-    part.type === "standUp" || part.type === "scoot" ||
-    (part.type === "support" && part.props.contacts?.some(({ target }) =>
-      target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
-    (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
-      (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower")))) ||
-    part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
-      (part.props.balance !== "free" ||
-        (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial || action.parts.some((part) =>
+    readsMass(part) || part.type === "bearPerson" || (part.type === "support" && !!part.props.keys?.length &&
+      !!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand"))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);

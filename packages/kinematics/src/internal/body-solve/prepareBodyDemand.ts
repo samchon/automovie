@@ -19,6 +19,7 @@ import { addTurns } from "./addTurns";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { FootSole } from "./FootSole";
 import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodySupports } from "./IBodySupports";
 import type { IBodyTerms } from "./IBodyTerms";
 import type { prepareBody } from "./prepareBody";
 import { prepareBodyHolds } from "./prepareBodyHolds";
@@ -38,11 +39,12 @@ export function prepareBodyDemand(props: {
   readonly contacts: readonly Reader.IContact[];
   readonly soles: Readonly<Record<"leftFoot" | "rightFoot", FootSole>>;
   readonly terminal: number;
+  readonly supports: IBodySupports;
   /** What the layers add to the stated pose, null without one. */
   readonly added: Pick<prepareAdditions.IOutput, "at"> | null;
 }) {
-  const { rig, body, contacts, soles, terminal, added } = props;
-  const holds = prepareBodyHolds(rig, contacts, terminal);
+  const { rig, body, contacts, soles, terminal, supports, added } = props;
+  const holds = prepareBodyHolds(rig, contacts, supports, terminal);
   return function read(
     subject: Reader.ISubject,
     instant: Reader.IInstant,
@@ -54,12 +56,15 @@ export function prepareBodyDemand(props: {
     const at = (bone: Bone, local: Vector): Vector =>
       Rigid.preparePoint(world(Rigid.bone(subject.bones![Index[bone]]!)))(local);
     const points: Vector[] = [];
+    let ground: Frame | null = null;
     for (const contact of touches) {
       const { support, material, part } = contact;
-      if (material?.patch?.length && support.kind === "ground") {
-        const frame: Frame = support.frame ??
-          { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-        points.push(...material.patch.map(Rigid.preparePoint(frame)));
+      const surface: Frame | null = support.kind !== "ground" ? null : support.frame ??
+        { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+      // On a stair nothing is below the lower tread.
+      if (surface && (!ground || surface.position.y < ground.position.y)) ground = surface;
+      if (material?.patch?.length && surface) {
+        points.push(...material.patch.map(Rigid.preparePoint(surface)));
         continue;
       }
       if (part === "leftFoot" || part === "rightFoot") {
@@ -88,12 +93,14 @@ export function prepareBodyDemand(props: {
       } : stated),
       stated, holds: held, loose: free, judged,
       unloaded: new Set<Bone>(FEET.filter((foot) => !touches.some(({ part }) => part === foot))),
-      support: points.length ? {
+      ground, loads: supports.loads.filter((load) => holds.holds(load, instant)),
+      support: points.length && !touches.some(({ kind }) => kind === "grip") &&
+        !supports.unbalanced.some((span) => holds.holds(span, instant)) ? {
         edges: supportEdges(points),
         floor: Math.min(...points.map(({ y }) => y)), height: Math.max(...points.map(({ y }) => y)),
         standing: touches.length === 2 && FEET.every((foot) => touches.some(({ part }) => part === foot)),
       } : null,
-      airborne: !touches.length,
+      airborne: !touches.length && !supports.unbalanced.some((span) => holds.holds(span, instant)),
     };
   };
 }

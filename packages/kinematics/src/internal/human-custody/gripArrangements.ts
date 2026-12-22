@@ -54,10 +54,14 @@ export function gripArrangements(props: {
   const grip = site?.kind === "rein" ? "precision" : site?.grip ?? "power";
   const slides: IBodyFreedom.IMotion[] = slide > 0 ? [{ type: "slide", axis: X, point: ORIGIN, least: -slide, most: slide }] : [];
   if (grip === "precision" || grip === "lateral") {
+    // The socket is the index finger's pad and faces the thumb through the handle, whose axis lies half its thickness away.
+    const thick: number = site?.kind === "handle" ? site.aperture ?? 0 : 0;
+    const pad = (rotation: Rotation) => facing(rotation, Q.rotateVector(rotation, V.create(0, -thick / 2, 0)));
     if (symmetry === "round") return [Q.identity(), ALONG[1]!, ...ACROSS].map((rotation) => ({
-      socket: facing(rotation), motions: [turn(X, 180)] }));
-    if (symmetry === "half") return [Q.identity(), ALONG[0]!].map((rotation) => ({ socket: facing(rotation), motions: [] }));
-    if (symmetry === "none" && grip === "precision") return [{ socket: facing(ALONG[0]!), motions: [turn(Y, 180)] }];
+      socket: pad(rotation), motions: [turn(X, 180)] }));
+    if (symmetry === "half") return [Q.identity(), ALONG[0]!].map((rotation) => ({ socket: pad(rotation), motions: [] }));
+    if (symmetry === "none" && grip === "precision") return [{ socket: pad(ALONG[0]!), motions: [turn(Y, 180)] }];
+    return [{ socket: pad(Q.identity()), motions: [] }];
   } else if (symmetry && site?.aperture && (grip === "power" || grip === "hook" || grip === "two-hand")) {
     // The palm's skin lies on the handle.
     const position: Vector = V.create(0, site.aperture / 2 - depth, 0);

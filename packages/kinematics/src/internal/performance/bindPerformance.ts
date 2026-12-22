@@ -289,6 +289,10 @@ export namespace bindPerformance {
     }
     const rig = rigs.get(id);
     const plan = plans[i];
+    // A carriage or an animal that moves shows its site where its own course takes it.
+    if (plan && !rig?.human && (plan.movements.length || plan.rows.length) &&
+        performers[i]!.frames.some(({ type, path }) => type === "site" && path.length === 1 && path[0] === site))
+      return (time: number, left: boolean) => carrier(id, site, { filmSecond: time, side: left ? "left" : "right" })!;
     if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.

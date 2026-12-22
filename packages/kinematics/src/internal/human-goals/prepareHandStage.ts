@@ -242,10 +242,10 @@ export function prepareHandStage(
   }
   let retract: ((at: Frame, time: number) => Frame) | undefined;
   if (repeat && repeat.stroke.type !== "meeting") {
-    const { stroke, count, events, envelope } = repeat;
+    const { stroke, count, envelope } = repeat;
     if (stroke.type !== "between" || stroke.to.target.type !== "offset" ||
         target.type !== "site" || !live || !entity || !context.actors.has(entity) ||
-        effector.type !== "hand" || offset || events !== undefined || envelope === "sine2" ||
+        effector.type !== "hand" || offset || envelope === "sine2" ||
         Object.keys(stroke.from).length !== 2 || Object.keys(stroke.to).length !== 2 ||
         !sameAuthoringValue(stroke.from.target, target) ||
         !sameAuthoringValue(stroke.to.target.of, target) ||

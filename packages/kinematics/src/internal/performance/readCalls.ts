@@ -61,10 +61,6 @@ export function readCalls(
     }
   }
   const speech: readonly ICallList.ISpeech[] = (root.field("speech")?.value ?? []).map((track, index) => ({ index, track }));
-  for (const { index, track } of speech) if (!performers.includes(track.performer))
-    errors.push(motionFinding("motion.speech", "reference", ["speech", index, "performer"], track.performer,
-      "a performer of this performance", `No performer is there to speak the line "${track.line}".`,
-      "Name a performer of this performance."));
   if (errors.length) return { success: false, value: null, errors };
   return { success: true, value: { performers, calls, cues: cues.value, ...(speech.length && { speech }) } };
 }

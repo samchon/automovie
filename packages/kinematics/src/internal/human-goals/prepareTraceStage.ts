@@ -219,7 +219,8 @@ export function prepareTraceStage(
   const { radius, turns = 1 } = path;
   const count = stage.type === "stroke" ? stage.count : 1;
   if (typeof radius !== "number" || typeof turns !== "number") return unsupported();
-  if (start < end && radius > 0 && turns >= 1 && Number.isSafeInteger(turns) &&
+  // A negative number of turns runs the circle the other way.
+  if (start < end && radius > 0 && turns !== 0 && Number.isSafeInteger(turns) &&
       count >= 1 && Number.isSafeInteger(count) && Number.isSafeInteger(count * turns)) {
     // Valid circular traversal.
   } else return motionFailure("motion.reach", "range", radius, "positive radius, span and whole turns",

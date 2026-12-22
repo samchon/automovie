@@ -74,7 +74,7 @@ export function prepareGoals(
   if (!links.success) return links;
   const arms: IGoalTrack[] = [...links.value.arms];
   const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
-  const pins: IBodyPin[] = [];
+  const pins: IBodyPin[] = [...(links.value.pins ?? [])];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const braced = new Map<string, Map<string, IGoalTrack>>();
@@ -299,49 +299,6 @@ export function prepareGoals(
       const track = prepareRepeatStroke(context, meetings.value, row, part.props);
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
-    } else if (part.type === "meetingLink") {
-      if (consumed.has(part)) continue;
-      const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
-      if (!actors.has(partner) || partner === row.performer)
-        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
-          "The partner, action or holds are missing.", [row.action, "partner"]);
-      if (!holds.length)
-        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
-          "The partner, action or holds are missing.", [row.action, "holds"]);
-      if (anchor !== undefined && !actions.some((action) =>
-            action.row.performer === partner && action.row.action === anchor))
-        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
-          "The partner, action or holds are missing.", [row.action, "anchor"]);
-      if (role !== "lead")
-        return motionFailure("motion.link", "service", role, "a lead on its own gait",
-          "Following, delay and compliance require the partner's resolved gait.", [row.action, "role"]);
-      if (compliance)
-        return motionFailure("motion.link", "range", role, "a lead on its own gait",
-          "Following, delay and compliance require the partner's resolved gait.", [row.action, "compliance"]);
-      if (delay !== undefined)
-        return motionFailure("motion.link", "service", role, "a lead on its own gait",
-          "Following, delay and compliance require the partner's resolved gait.", [row.action, "delay"]);
-      const approachStart = rigs.get(row.performer)?.human ? undefined : start;
-      for (const { effector, kind, on } of holds) {
-        if (kind !== "bear" || effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
-          return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
-            "The hold requires a different chain or a grip solution.", [row.action, partner]);
-        const track = prepareReach(context, meetings.value, row, {
-          side: effector.side,
-          ...(approachStart !== undefined ? { start: approachStart } : {}),
-          back: end,
-          stages: [{ type: "goal", start, end, touch: true,
-            goal: {
-              effector,
-              target: { ...on, entity: partner },
-              align: "contact",
-              track: "live",
-              freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
-            } }],
-        });
-        if (!track.success) return track;
-        if (track.value.start <= track.value.end) arms.push(track.value);
-      }
     } else continue;
     consumed.add(part);
   }

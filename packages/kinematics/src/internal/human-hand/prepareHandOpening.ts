@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   AutoMovieHumanSide,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanHand,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
@@ -10,6 +11,7 @@ import type {
 
 import type { IRig } from "../performance/retainedRigs";
 import { digitChains } from "./digitChains";
+import { handPreset } from "./handPreset";
 import { openPalmThumb } from "./openPalmThumb";
 
 /**
@@ -17,19 +19,25 @@ import { openPalmThumb } from "./openPalmThumb";
  * the palm's plane, and the fingers flat where the palm lies on a surface rather
  * than in another hand.
  *
+ * @param shape The shape that the hand takes there, null for fingers that stay as they are.
  * @returns The body with the digits opened by a share, undefined for a rig
  *   without digits.
  */
 export function prepareHandOpening(
   rig: IRig | undefined,
   side: AutoMovieHumanSide,
-  flat: boolean,
+  shape: IAutoMovieMotionHumanHand.Shape | null,
 ): ((owner: Reader.ISubject, share: number) => { pose: IAutoMoviePose; bones: IAutoMovieResolvedBones }) | undefined {
   const skeleton = rig?.skeleton;
   const resolve = rig?.resolve;
   if (!rig || !skeleton || !resolve) return undefined;
-  const joints: IAutoMovieJointPose[] = [...openPalmThumb(rig, side) ?? []];
-  if (flat) for (const [digit, chain] of Object.entries(digitChains(side))) {
+  const chains = digitChains(side);
+  const closed: boolean = shape !== null && shape !== "flat";
+  const joints: IAutoMovieJointPose[] = closed
+    ? Object.entries(handPreset(chains, shape!)).map(([bone, [flexion, abduction, twist]]) =>
+      ({ bone: bone as Bone, flexion, abduction, twist }))
+    : [...openPalmThumb(rig, side) ?? []];
+  if (shape === "flat") for (const [digit, chain] of Object.entries(chains)) {
     if (digit === "thumb") continue;
     for (const bone of chain) {
       const limit = skeleton.bones.find((item) => item.bone === bone)?.constraint ?? (rig.human ? Range[bone] : undefined);

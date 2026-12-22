@@ -13,6 +13,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieSkeleton,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { BODY_LIMBS } from "./BODY_LIMBS";
@@ -38,11 +39,12 @@ export function prepareBody(skeleton: IAutoMovieSkeleton, segments: IAutoMovieMo
     rows.get(bone)?.constraint ?? Humanoid.DEFAULT_HUMANOID_ROM[bone] ?? null;
   const link = (bone: Bone): number => V.length(rows.get(bone)?.rest.translation ?? { x: 0, y: 0, z: 0 });
   const stride: number = link("leftLowerLeg") + link("leftFoot");
+  const masses: readonly { readonly bone: Bone; readonly mass: number; readonly centre: IAutoMovieVector3 }[] =
+    segments.segments.flatMap(({ bone, mass, centerOfMass }) => rows.has(bone as Bone)
+      ? [{ bone: bone as Bone, mass, centre: centerOfMass }] : []);
   const body = Solve.prepareArticulatedBody({
     skeleton, constraint, stride, bones: MOVABLE,
-    jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: Humanoid.HUMANOID_REST_FRAMES,
-    segments: segments.segments.flatMap(({ bone, mass, centerOfMass }) => rows.has(bone as Bone)
-      ? [{ bone: bone as Bone, mass, centre: centerOfMass }] : []),
+    jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: Humanoid.HUMANOID_REST_FRAMES, segments: masses,
   });
   const changing: ReadonlySet<Bone> = new Set(body.variables.flatMap(({ bone }) => bone === null ? [] : [bone]));
   const scans = new Map([...changing].map((bone) => {
@@ -50,7 +52,7 @@ export function prepareBody(skeleton: IAutoMovieSkeleton, segments: IAutoMovieMo
     return [bone, limits && Rom.prepareScanJointRom(bone, limits)] as const;
   }));
   return {
-    body, stride, changing,
+    body, stride, changing, masses, mass: masses.reduce((sum, { mass }) => sum + mass, 0),
     clearance: prepareBodyClearance(body, { segments, parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])) }),
     /** Drop the turns about axes that a joint does not have. */
     admit(joints: readonly IAutoMovieJointPose[]): IAutoMovieJointPose[] {

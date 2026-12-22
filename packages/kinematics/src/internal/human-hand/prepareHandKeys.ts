@@ -13,11 +13,12 @@ import type {
 
 import { handPreset } from "./handPreset";
 import { digitChains } from "./digitChains";
+import { joinDigitTracks } from "./joinDigitTracks";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "strike" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "reachPoint" | "traceSwipe" | "strike" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -34,7 +35,8 @@ export function prepareHandKeys(
   const side = part.type === "strike"
     ? (part.props.effector?.type === "hand" ? part.props.effector.side : "right")
     : part.props.side;
-  const start = part.props.start ?? "start";
+  const start = part.type === "traceSwipe" ? part.props.travel?.[0] ?? "start"
+    : part.type === "reachPoint" ? "start" : part.props.start ?? "start";
   const chain = digitChains(side);
   const available: Set<Bone> = new Set(bones);
   function key(time: string, joints: Joints, stop: boolean): Key {
@@ -60,6 +62,18 @@ export function prepareHandKeys(
     const tb = times.get(b);
     return ta !== undefined && tb !== undefined ? ta !== tb : a !== b;
   };
+  if (part.type === "reachPoint" || part.type === "traceSwipe") {
+    // The finger points from the instant it is there until it leaves.
+    const pose = handPreset(chain, "point");
+    const [there, leaves, back] = part.type === "reachPoint"
+      ? [part.props.times.point, part.props.times.relax === undefined ? "end" : part.props.times.point, part.props.times.relax]
+      : [...part.props.at, part.props.travel?.[1] ?? "end"];
+    const keys = !distinct(start, there) ? [] : [key(start, {}, true)];
+    keys.push(key(there, pose, true));
+    if (distinct(there, leaves)) keys.push(key(leaves, pose, true));
+    if (back !== undefined && distinct(leaves, back)) keys.push(key(back, {}, true));
+    return bind(keys, Object.values(chain).flat());
+  }
   if (part.type === "strike") {
     const pose = handPreset(chain, "fist");
     const keys = !distinct(start, part.props.time) ? [] : [key(start, {}, true)];
@@ -176,18 +190,8 @@ export function prepareHandKeys(
     if (!track.success) return track;
     tracks.push(track.value);
   }
-  const first: Track | undefined = tracks[0];
+  const [first, ...others] = tracks;
   if (!first) return motionFailure("motion.hand", "parameter", side, "one or more digit poses",
     "The sequence writes no digits.", ["keys"]);
-  if (tracks.length === 1) return { success: true, value: first };
-  return { success: true, value: {
-    ...first,
-    rates: new Map(tracks.flatMap((track) => [...track.rates])),
-    read(second, left) {
-      return { frame: null, joints: tracks.flatMap((track) => track.read(second, left).joints) };
-    },
-    jointRates(second, left) {
-      return tracks.flatMap((track) => track.jointRates(second, left));
-    },
-  } };
+  return { success: true, value: joinDigitTracks(first, ...others) };
 }

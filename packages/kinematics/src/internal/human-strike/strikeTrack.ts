@@ -30,11 +30,14 @@ import { targetMount } from "../human-goals/targetMount";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
 import type { IStrikeCover } from "./IStrikeCover";
+import type { IStrikeHabit } from "./IStrikeHabit";
 import type { IStrikeMaterial } from "./IStrikeMaterial";
 import type { IStrikePlan } from "./IStrikePlan";
 import type { IStrikeTrack } from "./IStrikeTrack";
 import { partSpan } from "./partSpan";
 import { prepareBracedHand } from "./prepareBracedHand";
+import { prepareStrikeUnits } from "./prepareStrikeUnits";
+import { regionRadius } from "./regionRadius";
 import { shadowFrame } from "./shadowFrame";
 
 type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding, null>;
@@ -61,8 +64,7 @@ export function strikeTrack(
   row: Reader.IAction,
   plan: IStrikePlan,
   material: IStrikeMaterial,
-  /** Contact speed in m/s, null for a delivery of constant acceleration. */
-  stated: number | null,
+  { speed: stated, delay, miss }: IStrikeHabit,
   cover?: IStrikeCover,
 ): Result<IStrikeTrack> {
   const { performer, action } = row;
@@ -123,8 +125,17 @@ export function strikeTrack(
       ? shadowFrame(shadow.of, shadow.placement, actor, context.rigs.get(performer)) : null;
     target = placed ? { success: true, value: placed } : refuse("reference", performer,
       "a measured performer and an offset in the plane", "The virtual opponent has no place.");
-  } else target = locate(goal.target, plan.launch ? { filmSecond: start } : impact);
+  } else target = locate(goal.target, plan.tracking === "live" ? impact : { filmSecond: start });
   if (!target.success) return target;
+  let offset: Frame | undefined = goal.offset;
+  if (miss && !cover) {
+    const radius: number | null = regionRadius(context, goal.target, performer);
+    if (radius === null) return refuse("reference", action, "the solids of the struck region",
+      "A blow spreads within the width of the region that it lands on.");
+    const [x, z] = miss(V.distance(entered.position, target.value.position) / (contact - start), radius);
+    offset = { position: V.add(offset?.position ?? { x: 0, y: 0, z: 0 }, { x, y: 0, z }),
+      rotation: offset?.rotation ?? Q.identity() };
+  }
   const drive: Vector = Q.rotateVector(target.value.rotation, direction);
   let beside: Vector = { x: 0, y: 0, z: 0 };
   if (plan.graze) {
@@ -140,7 +151,7 @@ export function strikeTrack(
     beside = V.scale(aside, width);
   }
   function landing(placed: Frame): Frame {
-    const aimed: Frame = goal.offset ? Rigid.prepareCompose(placed)(goal.offset) : placed;
+    const aimed: Frame = offset ? Rigid.prepareCompose(placed)(offset) : placed;
     const above: Vector = plan.clearance === undefined ? aimed.position
       : V.addScaled(aimed.position, Q.rotateVector(aimed.rotation, UP), plan.clearance);
     // The target frame already carries its tangent. Oppose the normal
@@ -149,15 +160,50 @@ export function strikeTrack(
     return shaft ? Rigid.prepareCompose(shaft(pose))(frame) : pose;
   }
   const hit: Frame = landing(target.value);
-  const live: boolean = !cover && !shadow && goal.target.type !== "world" && goal.track !== "frozen" && !plan.launch;
-  /** The landing on a moving target, the planned one where the target has no place of its own. */
+  const moves: boolean = !cover && !shadow && goal.target.type !== "world";
+  const live: boolean = moves && plan.tracking === "live";
+  const corrected: boolean = moves && plan.tracking === "corrected";
+  /** The landing on a moving target as it is seen, the planned one where the target has no place of its own. */
   function mark(instant: Reader.IInstant, owner: Reader.ISubject): Frame {
-    const moving = live ? goalFrame(context, goal.target, instant, owner) : undefined;
-    return moving?.success ? landing(moving.value) : hit;
+    if (!live) return hit;
+    const seen: Reader.IInstant = delay > 0 && instant.filmSecond < contact
+      ? { filmSecond: Math.max(start, instant.filmSecond - delay) } : instant;
+    const moving = goalFrame(context, goal.target, seen, owner);
+    return moving.success ? landing(moving.value) : hit;
   }
   const lands: boolean = plan.feint === undefined && plan.clearance === undefined && !plan.extend;
   const mount: IBodyMount | null = !lands ? null : cover ? cover.mount
-    : live ? targetMount(context, goal.target, impact, performer) : null;
+    : live || corrected ? targetMount(context, goal.target, impact, performer) : null;
+
+  // ---- the corrections
+  // Every shown frame is one look at the target. Its change since the last one
+  // enters after the delay, so what moves within the delay of the contact is missed.
+  const units: { start: number; displacement: Vector; turn?: Quaternion }[] = [...plan.corrections];
+  if (corrected) {
+    let last: Frame = hit;
+    for (let k: number = 1; start + k / FRAMES + delay < contact; ++k) {
+      const seen = locate(goal.target, { filmSecond: start + k / FRAMES });
+      if (!seen.success) return seen;
+      const next: Frame = landing(seen.value);
+      units.push({ start: start + k / FRAMES + delay, displacement: V.subtract(next.position, last.position),
+        turn: Q.multiply(next.rotation, Q.inverse(last.rotation)) });
+      last = next;
+    }
+  }
+  const correct = prepareStrikeUnits(units, contact);
+  /** Where the part meets the target that it saw, on the target where that is at the contact. */
+  let onto: Frame | undefined;
+  if (corrected && mount) {
+    const met = locate(goal.target, impact);
+    if (!met.success) return met;
+    onto = Rigid.prepareRelative(landing(met.value))(correct(hit, contact));
+  }
+  /** The landing as the struck target carries it on. */
+  function borne(instant: Reader.IInstant, owner: Reader.ISubject): Frame {
+    const moving = onto && goalFrame(context, goal.target, instant, owner);
+    return onto && moving?.success ? Rigid.prepareCompose(landing(moving.value))(onto)
+      : correct(mount ? mark(instant, owner) : hit, contact);
+  }
 
   // ---- the chamber
   // Keep the signed arc, including turns larger than half a revolution.
@@ -227,10 +273,13 @@ export function strikeTrack(
   }
   /** The part pressed on past the contact, on the target as it moves. */
   function pressed(instant: Reader.IInstant, owner: Reader.ISubject): IStation {
-    if (plan.feint !== undefined) return delivered(impact, owner);
+    if (plan.feint !== undefined) {
+      const { pose, share } = delivered(impact, owner);
+      return { share, pose: correct(pose, contact) };
+    }
     const t: number = travel > 0 ? Math.min(1, (instant.filmSecond - contact) / travel) : 1;
     const u: number = ratio * t / (1 - t + ratio * t);
-    const on: Frame = mount ? mark(instant, owner) : hit;
+    const on: Frame = borne(instant, owner);
     return { share: 1, pose: { position: V.addScaled(on.position, drive, follow * (u * (2 - u))), rotation: on.rotation } };
   }
 
@@ -264,10 +313,13 @@ export function strikeTrack(
       const u: number = jerk.share((t - start) / (delivery - start));
       const from: Frame = enteredBy(owner.root);
       const to: Frame = chamberBy(owner.root);
-      return { share: 0, pose: { position: V.prepareLerp(from.position, to.position)(u),
-        rotation: Q.prepareSlerp(from.rotation, to.rotation)(u) } };
+      return { share: 0, pose: correct({ position: V.prepareLerp(from.position, to.position)(u),
+        rotation: Q.prepareSlerp(from.rotation, to.rotation)(u) }, t) };
     }
-    if (t < contact) return delivered(instant, owner);
+    if (t < contact) {
+      const { pose, share } = delivered(instant, owner);
+      return { share, pose: correct(pose, t) };
+    }
     if (t <= turn) return pressed(instant, owner);
     return returned(t, owner);
   }
@@ -324,9 +376,11 @@ export function strikeTrack(
     return { success: true, value: Rigid.preparePoint(owner.root)(middle.worldPosition) };
   }
   const brace = plan.brace && prepareBracedHand(context.rigs.get(performer), side!, plan.brace, frame.position);
-  if (plan.brace && (!brace || delivery <= start))
+  if (plan.brace && !brace)
     return motionFailure("motion.strike", "range", action, "a measured arm and admitted wrist and forearm angles",
-      "The hand cannot brace for this chamber.", [...path, "brace"]);
+      "The hand cannot take this brace.", [...path, "brace"]);
+  // The wrist locks in the chamber, or on the way where the blow has none.
+  const locks: number = delivery > start ? delivery : contact;
   const parent = Rigid.prepareParent(frame);
   return { success: true, value: { type: "goal", point, track: {
     performer, action, limb, start, end, held,
@@ -348,9 +402,9 @@ export function strikeTrack(
         const locked: Quaternion | null = brace(owner, pose.position, bend);
         if (!locked) return refuse("reference", action, "a posed shoulder and a bend plane",
           "The braced hand has no arm to aim it.");
-        const weight: number = t < delivery ? jerk.share((t - start) / (delivery - start))
+        const weight: number = t < locks ? jerk.share((t - start) / (locks - start))
           : t <= turn || back === undefined ? 1 : 1 - Interpolation.cubicHermiteBasis((t - turn) / (back - turn), 0)[2];
-        const free: Quaternion = t < delivery ? enteredBy(owner.root).rotation : rest?.(owner.root).rotation ?? pose.rotation;
+        const free: Quaternion = t < locks ? enteredBy(owner.root).rotation : rest?.(owner.root).rotation ?? pose.rotation;
         const firm: Quaternion = Q.multiply(locked, frame.rotation);
         pose = { position: pose.position, rotation: weight < 1 ? Q.prepareSlerp(free, firm)(weight) : firm };
       }

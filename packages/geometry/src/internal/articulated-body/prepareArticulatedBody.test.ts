@@ -151,6 +151,58 @@ describe("prepareArticulatedBody", () => {
     }
   });
 
+  it("bends its points, turns and mass centre as the slopes change", () => {
+    const pose = body.open();
+    pose.refer(ROOT, POSE);
+    const force = { x: 0.4, y: -1.3, z: 0.8 };
+    const width: number = body.count;
+    // Rotation vectors start at zero here, where their own turns are exact.
+    const at = changes(0.2);
+    for (const from of body.turns) at.fill(0, from, from + 3);
+    pose.move(at, 0);
+    const point = new Float64Array(width * width), centre = new Float64Array(width * width), turn = new Float64Array(width * width);
+    pose.pointBend("leftHand", pose.point("leftHand", LOCAL), force, 2, point, 0, width);
+    pose.centreBend(force, 2, centre, 0, width);
+    pose.turnBend("leftHand", force, 2, turn, 0, width);
+    const before = pose.frame("leftHand").rotation;
+    /** The turn of the hand about the force since the start, in degrees. */
+    const turned = (): number => {
+      const { x, y, z, w } = Q.multiply(pose.frame("leftHand").rotation, { x: -before.x, y: -before.y, z: -before.z, w: before.w });
+      const sine: number = Math.hypot(x, y, z);
+      return sine === 0 ? 0 : 2 * Math.asin(sine) / sine * Math.sign(w) * V.dot(force, { x, y, z }) * 180 / Math.PI;
+    };
+    const step: number = 1e-5;
+    const slopes = (change: Float64Array): readonly [Float64Array, Float64Array] => {
+      pose.move(change, 0);
+      const first = new Float64Array(width), second = new Float64Array(width);
+      pose.pointSlope("leftHand", pose.point("leftHand", LOCAL), force, 2, first, 0);
+      pose.centreSlope(force, 2, second, 0);
+      return [first, second];
+    };
+    for (let i: number = 0; i < width; ++i) {
+      const up = Float64Array.from(at), down = Float64Array.from(at);
+      up[i]! += step;
+      down[i]! -= step;
+      const high = slopes(up), low = slopes(down);
+      for (let j: number = 0; j < width; ++j) for (const [k, matrix] of [point, centre].entries())
+        near(matrix[i * width + j]!, (high[k]![j]! - low[k]![j]!) / (2 * step), 1e-5, `${k ? "centre" : "point"} by ${i} and ${j}`);
+    }
+    // Along any straight change the turn is its slope and half of its curvature.
+    for (let trial: number = 0; trial < 5; ++trial) {
+      const way = changes(1);
+      const read = (size: number): number => {
+        pose.move(at.map((value, i) => value + size * way[i]!), 0);
+        return 2 * turned();
+      };
+      const size: number = 1e-3;
+      const curved: number = (read(size) + read(-size)) / (size * size);
+      let expected: number = 0;
+      for (let i: number = 0; i < width; ++i) for (let j: number = 0; j < width; ++j)
+        expected += turn[i * width + j]! * way[i]! * way[j]!;
+      near(expected, curved, 0.02 * (1 + Math.abs(curved)), `turn ${trial}`);
+    }
+  });
+
   it("agrees with the shared range check on which joint is inside", () => {
     const pose = body.open();
     pose.refer(ROOT, POSE);

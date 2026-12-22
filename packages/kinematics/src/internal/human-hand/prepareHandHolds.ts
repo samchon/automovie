@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -105,7 +104,10 @@ export function prepareHandHolds(props: {
     const site: string | undefined = prop ? prop.point : support.kind === "person" && support.type === "region" ? support.region : undefined;
     const affordance = prop && context.props.participants?.get(id)?.affordances
       ?.find((item) => item.id === (prop.affordance ?? prop.point));
-    const grip: AutoMovieGripKind = prop?.materialParticle !== undefined || affordance?.kind === "rein" ? "precision"
+    // A zip and a button are worked between the thumb and the index finger.
+    const fastens: boolean = actions.some(({ row, parts }) => row.performer === performer && row.action === contact.action &&
+      parts.some((part) => part.type === "handFasten" && part.props.side === side));
+    const grip: AutoMovieGripKind = prop?.materialParticle !== undefined || affordance?.kind === "rein" || fastens ? "precision"
       : affordance?.grip ?? "power";
     const thing = prop?.materialParticle !== undefined ? null : gripObstacle({
       context, hand: measured, performer, id, site, instant,
@@ -114,9 +116,9 @@ export function prepareHandHolds(props: {
       read: (other) => read(other, instant),
       rests: (other, of) => !!holds.get(other)?.some((hold) => hold.side === of && hold.start <= start && start <= hold.end),
     });
-    if (!thing && prop?.materialParticle === undefined) return null;
-    const closure = closeHand(measured, grip, thing);
-    return closure.gap !== null && closure.gap > Film.FILM_SITE ? null : closure;
+    if (!thing && prop?.materialParticle === undefined && !fastens) return null;
+    // Round a thing thinner than the hollow of a fist the fingers close all the way.
+    return closeHand(measured, grip, thing);
   }
 }
 
@@ -124,10 +126,13 @@ function gripping({ kind }: Reader.IContact): boolean {
   return kind === "grip";
 }
 
-/** Whether a contact lays the palm of a hand on what bears it. */
+/**
+ * Whether a contact lays the palm of a hand on something. A light touch says so
+ * by naming the palm. Without a name a hand that carries weight does.
+ */
 function flat(contact: Reader.IContact): boolean {
-  return contact.kind === "bear" && bearsLoad(contact) &&
-    (contact.region === undefined || contact.region === "palmLeft" || contact.region === "palmRight");
+  return contact.kind === "bear" && (contact.region === "palmLeft" || contact.region === "palmRight" ||
+    (contact.region === undefined && bearsLoad(contact)));
 }
 
 function flatHand(side: AutoMovieHumanSide, thumb: readonly IAutoMovieJointPose[] | undefined) {

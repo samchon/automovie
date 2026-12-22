@@ -1,122 +1,76 @@
-import {
-  AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
+  IAutoMovieCompilerFinding,
+  IAutoMovieJointPose,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
-import { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGaitContact } from "../human-gait/IGaitContact";
+import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
-import { supportSwing } from "../human-support/supportSwing";
-import type { ITravelPose } from "../human-travel/ITravelPose";
+import { measureStance } from "../human-support/measureStance";
+import { trackStance } from "../human-support/trackStance";
 import { motionFailure } from "../motion/motionFailure";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import type { IRig } from "../performance/retainedRigs";
+import type { IForceAnswer } from "./IForceAnswer";
+import { prepareToppledBody } from "./prepareToppledBody";
 
+/**
+ * Show the answer that the clock has planned.
+ *
+ * The plan stands on the feet of the entered performance. Each foot of the
+ * entered action keeps its offset from there, so a wider stance steps as wide.
+ * A body that goes down leaves its feet where the plan ends and lies on the
+ * floor from where the fall ends.
+ */
 export function prepareAnswerForce(
   action: IHumanAction, part: Extract<IHumanAction.Part, { type: "answerForce" }>,
   rig: IRig, placement: Frame, entered: readonly IAutoMovieJointPose[],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, force } = action;
-  if (!force || !rig.resolve || !rig.skeleton || row.entryBase !== "standing" ||
-      entered.some(({ bone }) => /Leg|Foot/.test(bone)))
-    return motionFailure("motion.answerForce", "base", part.props.start, "a measured standing entry",
-      "The capture response requires two planted feet.");
-  const { span, center, push, refusal } = force;
-  const sample = Balance.bind(span);
-  const zero = { x: 0, y: 0, z: 0 };
-  const toWorld = Rigid.prepareCompose(placement);
+  const fail = (reason: string, kind: string = "base") => motionFailure("motion.answerForce", kind, part.props.start,
+    "a measured standing entry", reason);
+  if (!force || !rig.resolve || !rig.skeleton) return fail("The body has no measured answer.", "reference");
+  if (row.entryBase !== "standing" && row.entryBase !== "leaning") return fail("The body does not stand on its feet.");
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
-  const inverse = Q.inverse(placement.rotation);
-  const contacts: Reader.IContact[] = [];
+  const measure = measureStance({ rig, bones, root: placement });
+  if (!measure) return fail("Both legs and soles must be measured.", "reference");
+  const { entry, feet, body } = measure;
   const support = { kind: "ground" as const, height: placement.position.y };
-  const legs = (["left", "right"] as const).map((side) => {
-    const foot = side === "left" ? "leftFoot" : "rightFoot";
-    const ankle = toWorld(rigSite(rig, bones, foot)!);
-    const hip = toWorld(rigSite(rig, bones, side + "UpperLeg")!).position;
-    const knee = toWorld(rigSite(rig, bones, side + "LowerLeg")!).position;
-    const reach = V.distance(hip, knee) + V.distance(knee, ankle.position);
-    // Perry and Burnfield gait lift on Winter segment lengths, as in
-    // 2765abcd3784 motions/src/internal/walk-foot-contacts/WALK_NATIVE_SWING_LIFT.ts.
-    // A single push leaves and lands every recovery step at rest.
-    const lift = 0.063 * (hip.y - support.height);
-    const swings = refusal ? [] : span.swings.filter((step) => step.bone === foot).map(({ start, end, from, to }) => ({
-      start, sample: supportSwing(
-        { position: { ...from.position, y: ankle.position.y }, rotation: ankle.rotation },
-        { position: { ...to, y: ankle.position.y }, rotation: ankle.rotation },
-        start, end, lift, undefined, undefined, true),
-    }));
-    function place(time: number): Vector {
-      return swings.filter((swing) => time > swing.start).at(-1)?.sample?.(time).frame.position ?? ankle.position;
-    }
-    let start = row.interval.start;
-    function plant(until: number): void {
-      const end = Math.min(row.interval.end, until);
-      if (start < end) contacts.push({ performer: row.performer, action: row.action,
-        part: foot, kind: "plant", support, counterpart: null, start, end });
-    }
-    // A stationary foot changes from sharing weight to single support and
-    // back at the other foot's lift and landing.
-    if (!refusal) for (const step of span.swings) {
-      plant(row.entry + step.start);
-      start = row.entry + step.start;
-      if (step.bone !== foot) plant(row.entry + step.end);
-      start = row.entry + step.end;
-    }
-    plant(refusal ? row.entry + push : row.interval.end);
-    return { foot, ankle, hip, thigh: V.distance(hip, knee), shank: V.distance(knee, ankle.position),
-      reach, swings, place, side };
-  });
-  if (legs.some(({ swings }) => swings.some(({ sample }) => !sample)))
-    return motionFailure("motion.answerForce", "range", part.props.start, "a representable recovery step",
-      "A recovery swing exceeds the representable time or distance range.");
-  function at(second: number): ITravelPose {
-    const time = second - row.entry;
-    if (refusal || time <= push) return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
-    const state = sample(time);
-    const shift = span.swings.length ? { ...zero } : V.subtract(state.center, center);
-    // During a step the pendulum centre is not the pelvis. Carry the
-    // hips over the ankle midpoint, as in IHMC 4d2cfccb
-    // MovingMidFootZUpGroundFrame.java:47-84 and its test:37-90.
-    if (span.swings.length) {
-      for (const { ankle, place } of legs) {
-        const placed = place(time);
-        shift.x += (placed.x - ankle.position.x) / 2;
-        shift.z += (placed.z - ankle.position.z) / 2;
-      }
-    }
-    const limbs: ITravelPose["limbs"] = {};
-    for (const { side, ankle, hip, place, reach } of legs) {
-      const point = place(time);
-      const radius = Math.hypot(point.x - hip.x - shift.x, point.z - hip.z - shift.z);
-      const height = Math.sqrt(Math.max(0, (reach - radius) * (reach + radius)));
-      shift.y = Math.min(shift.y, point.y + height - hip.y);
-      limbs[side === "left" ? "leftLeg" : "rightLeg"] = {
-        point, bend: point, rotation: ankle.rotation, reach: "exact",
-      };
-    }
-    for (const { side, hip, thigh, shank } of legs) {
-      const goal = limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-      const delta = Q.rotateVector(inverse, V.subtract(goal.point, V.add(hip, shift)));
-      // With foot twist locked the inverse ankle turn is Rx(f) Rz(-a).
-      // In that frame the flexed knee leaves a horizontal component
-      // thigh*sin(k) and a vertical component shank + thigh*cos(k).
-      const length = V.length(delta);
-      const cosine = Math.min(1, Math.max(-1,
-        (length * length - thigh * thigh - shank * shank) / (2 * thigh * shank)));
-      const vertical = shank + thigh * cosine;
-      const roll = Math.asin(Math.min(1, Math.max(-1, delta.x / vertical)));
-      const angle = Math.atan2(-delta.z, -delta.y) +
-        Math.atan2(thigh * Math.sqrt(1 - cosine * cosine), vertical * Math.cos(roll));
-      const normal = Q.rotateVector(placement.rotation, { x: Math.cos(roll),
-        y: Math.sin(roll) * Math.cos(angle), z: Math.sin(roll) * Math.sin(angle) });
-      goal.bend = V.add(goal.point, V.cross(V.subtract(goal.point, V.add(hip, shift)), normal));
-    }
-    return { root: { position: V.add(placement.position, shift), rotation: placement.rotation },
-      joints: [], limbs, velocity: null, angularVelocity: zero };
-  }
-  return { success: true, value: { at, contacts, footfalls: [],
-    knots: [row.entry + push, ...span.branches.map((step) => row.entry + step.time)] } };
+  const { answer } = force;
+  const still: IForceAnswer["plan"] = { seconds: row.interval.end - row.entry, end: entry.root, events: [],
+    contacts: (["left", "right"] as const).map((side): IGaitContact =>
+      ({ effector: `${side}Foot`, start: 0, end: row.interval.end - row.entry, place: entry.feet[side], turn: "held" })),
+    guide: () => ({ ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 }) };
+  // A refused answer that the act may omit leaves the body standing.
+  const plan: IForceAnswer["plan"] = !answer || answer.plan.seconds === 0 ? still : { ...answer.plan, contacts: answer.plan.contacts.map((contact) => {
+    if (!contact.place || (contact.effector !== "leftFoot" && contact.effector !== "rightFoot")) return contact;
+    const side = contact.effector === "leftFoot" ? "left" as const : "right" as const;
+    const own: Frame = entry.feet[side];
+    return { ...contact, place: contact.start === 0 ? own : { rotation: own.rotation,
+      position: V.add(contact.place.position, V.subtract(own.position, answer.entry.feet[side].position)) } };
+  }) };
+  const reference = prepareStanceReference({ performer: row.performer, entry, feet, plans: [{
+    start: row.entry, action: row.action, plan, support: () => support,
+    // Perry and Burnfield's gait lift on Winter's segment lengths, as a share of the hip's height.
+    lift: 0.063 * body.hipHeight,
+  }] });
+  const track: ISupportTrack = trackStance({ input: { bones, joints: entered, root: placement }, measure, reference,
+    footfalls: [], knots: [row.entry + force.push] });
+  if (!answer?.fall) return { success: true, value: track };
+
+  // A blow at the start of the action leaves no time on the feet.
+  const broken: number = row.entry + answer.plan.seconds;
+  const down: number = broken + answer.fall.topple.seconds;
+  const toppled = prepareToppledBody({ rig, root: placement, joints: entered, fall: answer.fall });
+  if (typeof toppled === "string") return fail(toppled, "reference");
+  const contacts: Reader.IContact[] = [...answer.plan.seconds > 0 ? track.contacts : [], ...toppled.rest.bearings.map(({ part: bearing, kind }): Reader.IContact => ({
+    performer: row.performer, action: row.action, start: down, end: row.interval.end, kind, part: bearing,
+    counterpart: null, support }))].filter((contact) => contact.start <= row.interval.end);
+  return { success: true, value: { ...track, contacts, unbalanced: [{ start: broken, end: down }],
+    knots: [...track.knots, broken, down],
+    at: (second, left) => second < broken || (left && second === broken) ? track.at(second, left) : toppled.at(second - broken) } };
 }

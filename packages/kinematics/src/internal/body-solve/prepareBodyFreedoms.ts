@@ -15,15 +15,9 @@ import { attitudeTrace } from "./attitudeTrace";
 import { BodyRow } from "./BodyRow";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyFreedom } from "./IBodyFreedom";
+import type { IBodyScrew } from "./IBodyScrew";
+import type { IBodySource } from "./IBodySource";
 import { nearestTurns } from "./nearestTurns";
-
-/** How one variable moves a held frame in the world, per unit. */
-interface IScrew {
-  readonly variable: number;
-  /** Radians of turn, and metres that the frame's origin travels. */
-  readonly turn: Vector;
-  readonly travel: Vector;
-}
 
 /**
  * Prepare what the holds of a performance leave free as one block of variables.
@@ -38,7 +32,7 @@ interface IScrew {
 export function prepareBodyFreedoms(demands: readonly IBodyDemand[], eased: (demand: number, limb: AutoMovieHumanLimb) => Rotation) {
   const slots = new Map<string, number>();
   const motions: { readonly id: string; readonly motion: IBodyFreedom.IMotion }[] = [];
-  for (const { holds } of demands) for (const { terms } of holds) for (const free of terms.free)
+  for (const { holds } of demands) for (const { terms } of holds) for (const free of [...terms.free, ...terms.on?.grip ?? []])
     if (!slots.has(free.id)) {
       slots.set(free.id, motions.length);
       for (const motion of free.motions) motions.push({ id: free.id, motion });
@@ -75,7 +69,7 @@ export function prepareBodyFreedoms(demands: readonly IBodyDemand[], eased: (dem
     for (let i: number = 0; i < count; ++i) values[i] = point[at + i]!;
   }
   /** The frame that a hold asks for at the values taken last, and how each variable moves it. */
-  function place(wanted: Frame, free: readonly IBodyFreedom[]): { readonly frame: Frame; readonly screws: readonly IScrew[] } {
+  function place(wanted: Frame, free: readonly IBodyFreedom[]): { readonly frame: Frame; readonly screws: readonly IBodyScrew[] } {
     let position: Vector = wanted.position, rotation: Rotation = wanted.rotation;
     const moves = free.flatMap(({ id, share, motions }) => motions.map(({ type, axis, point }, i) => {
       const variable: number = slots.get(id)! + i;
@@ -91,10 +85,15 @@ export function prepareBodyFreedoms(demands: readonly IBodyDemand[], eased: (dem
       return { variable, type, unit, along, about };
     }));
     // Later motions are given in the frame that an earlier one moves, so each carries the final frame along.
-    const screws: IScrew[] = moves.map(({ variable, type, unit, along, about }) => ({ variable,
+    const screws: IBodyScrew[] =moves.map(({ variable, type, unit, along, about }) => ({ variable,
       turn: type === "turn" ? V.scale(along, unit) : { x: 0, y: 0, z: 0 },
       travel: V.scale(type === "turn" ? V.cross(along, V.subtract(position, about)) : along, unit) }));
     return { frame: { position, rotation }, screws };
+  }
+  /** How a hold was turned from its own frame, seen in that frame, null for one that this solve does not know. */
+  function turned(freedom: IBodyFreedom): Frame | null {
+    return slots.has(freedom.id)
+      ? place({ position: V.create(0, 0, 0), rotation: Q.identity() }, [{ ...freedom, share: 1 }]).frame : null;
   }
   /** The rows that keep every motion within its range, over the block that begins at a variable. */
   function rows(at: number) {
@@ -108,6 +107,8 @@ export function prepareBodyFreedoms(demands: readonly IBodyDemand[], eased: (dem
     return {
       group: { kinds: new Uint8Array(2 * count).fill(Solve.ConstrainedRow.atMost), values: bounds, slopes },
       name: (row: number): string => motions[row % count]!.id,
+      unit: (row: number): IBodySource.IUnit => ({ amount: 1 / scales[row % count]!,
+        unit: motions[row % count]!.motion.type === "turn" ? "deg" : "m" }),
       read(point: Float64Array): void {
         take(point, at);
         for (const [i, { motion: { least, most } }] of motions.entries()) {
@@ -118,5 +119,5 @@ export function prepareBodyFreedoms(demands: readonly IBodyDemand[], eased: (dem
       slope(): void {},
     };
   }
-  return { count, values, start, place, rows, take };
+  return { count, values, start, place, rows, take, turned };
 }

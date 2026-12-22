@@ -124,7 +124,7 @@ export function preparePartnerGrip(
   const way = prepareHoldApproach(begin, arrival, departure, end, {
     normal: V.scale(Q.rotateVector(material.rotation, UP), -1), distance: V.length(material.position),
   });
-  const opening = prepareHandOpening(rig, side, !clasp);
+  const opening = prepareHandOpening(rig, side, clasp ? null : "flat");
   const until: number = Math.min(end, row.interval.end);
   return { success: true, value: {
     arm: {

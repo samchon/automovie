@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { IBodyLoad } from "../body-solve/IBodyLoad";
 import { motionFinding } from "../motion/motionFinding";
 import { rigsOf } from "../performance/retainedRigs";
 import { balanceSample } from "./balanceSample";
@@ -84,6 +85,7 @@ export function prepareHumanAudit(
   let secant: Vector | undefined;
   let baseline = 0;
   let previousMass: Vector | null = null;
+  let previousBorne: readonly IBodyLoad[] = [];
   let previousSole: ReturnType<typeof humanSignature>["sockets"] | undefined;
   let floor: { contact: Reader.IContact; local: ReturnType<typeof Rigid.prepareLocalPoint> } | undefined;
   // The ground under each foot's own last contact. Feet can bear on two treads.
@@ -145,6 +147,25 @@ export function prepareHumanAudit(
         timing(c.start, c.action + " has an invalid " + c.part + " window.");
     }
   }
+  /** What rests on this body at a time. The last instant of the film still has it. */
+  function borneAt(time: number): readonly IBodyLoad[] {
+    return (rig?.loads ?? []).filter(({ start, end }) => start <= time && (time < end || time === reader.interval.end && end >= time));
+  }
+  /** The mass centre that the feet hold up: that of this body and of all it bears. */
+  function commonCentre(own: Vector | null, loads: readonly IBodyLoad[], sample: Reader.ISample): Vector | null {
+    if (!own || !loads.length) return own;
+    const mass: number = (rig?.segments ?? rig?.profile)!.mass;
+    let total: number = mass;
+    let sum: Vector = V.scale(own, mass);
+    for (const load of loads) {
+      const other = sample.performers.find((row) => row.id === load.performer);
+      const centre = other && humanSignature(other, rigsOf(reader)?.get(other.id)).centre();
+      if (!centre) return null;
+      total += load.mass;
+      sum = V.addScaled(sum, centre, load.mass);
+    }
+    return V.scale(sum, 1 / total);
+  }
   function capture(time: number, center: Vector, velocity: Vector, supports: typeof previousSupports): void {
     const outside = balanceSample(center, velocity, supports);
     if (outside === null) unresolved("balance", time, "A horizontal support polygon and mass height are required.");
@@ -159,7 +180,11 @@ export function prepareHumanAudit(
   ) {
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig, world);
-    const center = signature.centre();
+    const loads = borneAt(time);
+    const center = commonCentre(signature.centre(), loads, sample);
+    // Taking or giving up a weight moves the common centre at once. That is no motion.
+    const reloaded = loads.length !== previousBorne.length || loads.some((load, i) => load !== previousBorne[i]);
+    previousBorne = loads;
     const feet: Reader.IContact[] = [];
     // A limb resting on the performer's own body exchanges an internal
     // force. It presses that limb but cannot carry the body.
@@ -333,7 +358,7 @@ export function prepareHumanAudit(
     const covered = double && center && supports.length === feet.length;
     const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
       priorFeet.length === 2 && feet[0] === priorFeet[0] && feet[1] === priorFeet[1] &&
-      !airborneCrossed;
+      !airborneCrossed && !reloaded;
     // Both feet can share a single instant: one takes over from the other,
     // or one touches while the other keeps bearing.
     const touch = covered && !adjacent &&
@@ -341,7 +366,7 @@ export function prepareHumanAudit(
     if (!adjacent) secant = undefined;
     if (firstCenter && !adjacent) {
       // A touch at the opening has only the outgoing secant of its bearing foot.
-      if (touched && center && !solved && !airborneCrossed && priorFeet.some((c) => feet.includes(c)))
+      if (touched && center && !solved && !airborneCrossed && !reloaded && priorFeet.some((c) => feet.includes(c)))
         capture(priorTime!, firstCenter, rounded(firstCenter, center, priorTime!, time) ? { x: 0, y: 0, z: 0 }
           : V.scale(V.subtract(center, firstCenter), 1 / (time - priorTime!)), previousSupports);
       else unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
@@ -363,7 +388,7 @@ export function prepareHumanAudit(
       capture(time, center, velocity, supports);
       firstCenter = null;
     } else if (touch && previousMass && priorTime !== undefined && time > priorTime &&
-        (feet[0]!.start <= priorTime || feet[1]!.start <= priorTime) && !airborneCrossed) {
+        (feet[0]!.start <= priorTime || feet[1]!.start <= priorTime) && !airborneCrossed && !reloaded) {
       // A touch has no interior double-support sample. Measure its incoming
       // secant on the foot that was already bearing, before impact.
       capture(time, center, V.scale(V.subtract(center, previousMass), 1 / (time - priorTime)), supports);

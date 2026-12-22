@@ -29,6 +29,7 @@ const AHEAD: Vector = V.create(0, 0, 1);
  *
  * @param props.handle The handle in the prop's frame.
  * @param props.tip The working point in the prop's frame.
+ * @param props.surface What of the hand holds the tool, in the frame of the hand bone.
  */
 export function prepareUseKey(props: {
   readonly rig: IRig;
@@ -37,9 +38,10 @@ export function prepareUseKey(props: {
   readonly use: IAutoMovieMotionHumanGraspUse.IUse;
   readonly handle: Frame;
   readonly tip: Frame | undefined;
+  readonly surface: Frame;
   readonly ease: NonNullable<ReturnType<typeof prepareEasyHand>>;
 }): IAutoMovieResult<GripKey, IAutoMovieCompilerFinding, null> {
-  const { rig, owner, side, use, handle, tip, ease } = props;
+  const { rig, owner, side, use, handle, tip, surface, ease } = props;
   const bones = owner.bones;
   const shoulder = bones?.[Index[`${side}UpperArm`]], elbow = bones?.[Index[`${side}LowerArm`]];
   const wrist = bones?.[Index[`${side}Hand`]];
@@ -59,11 +61,10 @@ export function prepareUseKey(props: {
   const presented: Vector = place?.position ?? V.add(shoulder.worldPosition, V.create(0,
     -V.distance(elbow.worldPosition, shoulder.worldPosition), V.distance(wrist.worldPosition, elbow.worldPosition)));
   const hand = ease(owner, Rigid.preparePoint(owner.root)(presented));
-  const grip = rig.sites.get(side === "left" ? "gripLeft" : "gripRight")!;
   if (!hand) return motionFailure("motion.custody", "reach", use.tip, "a place that the arm can present a tool at",
     "The presentation lies in the shoulder.", ["use"]);
   // The socket of a hand at ease, seen by the body.
-  const socket = Q.multiply(Q.multiply(Q.inverse(owner.root.rotation), hand), grip.frame.rotation);
+  const socket = Q.multiply(Q.multiply(Q.inverse(owner.root.rotation), hand), surface.rotation);
   const inward: Vector | undefined = place && V.scale(Q.rotateVector(place.rotation, UP), -1);
   const face: Vector = Q.rotateVector(tip.rotation, UP);
   if (use.line === "worn" && !use.round) {

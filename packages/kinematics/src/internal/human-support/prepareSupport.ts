@@ -117,7 +117,7 @@ export function prepareSupport(
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
       name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
   }
-  const crossing =obstacle && retained?.participants?.get(obstacle);
+  const crossing = obstacle && retained?.participants?.get(obstacle);
   if (obstacle && (!crossing || !crossing.fixed || !crossing.shapes?.length))
     return motionFailure("motion.support", "reference", obstacle, "a fixed top with measured solids",
       "Crossing clearance needs the obstacle's collision geometry.");
@@ -206,7 +206,6 @@ export function prepareSupport(
     pins: track.pins,
     unbalanced: track.unbalanced,
     airborne: track.airborne,
-    footSpeed: track.footSpeed,
     knots: [...new Set([interval.start, ...track.knots.filter((t) => t <= interval.end), interval.end])]
       .sort((a, b) => a - b),
     at: track.at,

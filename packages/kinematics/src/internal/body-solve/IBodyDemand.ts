@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IBodyHold } from "./IBodyHold";
+import type { IBodyLoad } from "./IBodyLoad";
 
 /** What one instant asks of the body, read from the reference. */
 export interface IBodyDemand {
@@ -25,10 +26,17 @@ export interface IBodyDemand {
   readonly judged: ReadonlySet<AutoMovieHumanoidBone>;
   /** The feet that touch nothing. */
   readonly unloaded: ReadonlySet<AutoMovieHumanoidBone>;
-  /** The area that bears the body, null without a bearing point. */
+  /**
+   * The area that bears the body, null without a bearing point. A hand that is
+   * closed around something fixed bears any moment, so then there is none either.
+   */
   readonly support: IBodyDemand.ISupport | null;
-  /** Whether no contact bears the body, so that its mass centre keeps its path. */
+  /** Whether no contact bears the body, so that its mass centre and its turning keep their course. */
   readonly airborne: boolean;
+  /** The ground that a part bears on, null without one. Every other part stays over it. */
+  readonly ground: IAutoMovieRigidTransform | null;
+  /** The other bodies whose weight this one bears. */
+  readonly loads: readonly IBodyLoad[];
 }
 
 /** Companion types of {@link IBodyDemand}. */

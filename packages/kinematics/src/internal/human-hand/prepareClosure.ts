@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanHand as Hand,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePerformanceReader as Reader,
@@ -16,16 +17,20 @@ import type {
 import { closeHand } from "../finger-closure/closeHand";
 import type { IClosingHand } from "../finger-closure/IClosingHand";
 import type { IClosingObstacle } from "../finger-closure/IClosingObstacle";
+import type { IFingerJoining } from "../finger-closure/IFingerJoining";
 import type { IHandClosure } from "../finger-closure/IHandClosure";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { sameStructure } from "../human-goals/sameStructure";
 import type { TraceEntry } from "../human-trace/TraceEntry";
 import { motionFailure } from "../motion/motionFailure";
 import { digitChains } from "./digitChains";
 import { gripObstacle } from "./gripObstacle";
 import { HAND_APERTURE_PEAK } from "./HAND_APERTURE_PEAK";
 import { handPreset } from "./handPreset";
+import { joinFingers } from "./joinFingers";
+import { jointAngles } from "./jointAngles";
 import type { prepareHandKeys } from "./prepareHandKeys";
 
 type Angles = IAutoMovieMotionHumanPosture["joints"];
@@ -43,6 +48,8 @@ type Angles = IAutoMovieMotionHumanPosture["joints"];
  * @param props.contacts The contacts of the hands, to which this adds the grip.
  * @param props.read A performer with the fingers prepared so far.
  * @param props.rests Whether the fingers of another hand rest at the closing instant.
+ * @param props.closing A hand taken off its arm.
+ * @param props.joining How another hand states that it joins its fingers on this instant.
  */
 export function prepareClosure(props: {
   readonly context: IGoalContext;
@@ -55,7 +62,9 @@ export function prepareClosure(props: {
   readonly contacts: Reader.IContact[];
   readonly read: TraceEntry;
   rests(performer: string, side: AutoMovieHumanSide, second: number): boolean;
-}): ReturnType<typeof prepareHandKeys> {
+  closing(performer: string, side: AutoMovieHumanSide): IClosingHand | null;
+  joining(performer: string, side: AutoMovieHumanSide): Hand.Joining | undefined;
+}):ReturnType<typeof prepareHandKeys> {
   const { context, row, part, times, start, entered, hand, contacts, read, rests } = props;
   const { performer, action } = row;
   const { side, target, open, end } = part.props;
@@ -91,8 +100,35 @@ export function prepareClosure(props: {
   });
   if (!thing) return motionFailure("motion.hand", "reach", target.site, "a solid within the reach of the fingers",
     "The hand closes on nothing at its place.", [action, "target"]);
-  const closure: IHandClosure = closeHand(hand, part.props.grip ?? site?.grip ?? "power", thing);
-  if (Math.abs(closure.gap!) > Film.FILM_SITE) return motionFailure("motion.hand", "reach", closure.gap,
+  let joining: IFingerJoining | undefined;
+  /** Whether the fingers of the joined hand still have to come. */
+  let waiting: boolean = false;
+  const { fingers } = part.props;
+  if (fingers) {
+    const of: AutoMovieHumanSide | undefined = carrier === "leftHand" ? "left" : carrier === "rightHand" ? "right" : undefined;
+    const joined: IClosingHand | null = of ? props.closing(id, of) : null;
+    if (!of || !joined || !other?.bones) return motionFailure("motion.hand", "reference", target.site, "the palm of another hand",
+      "Only two hands join their fingers.", [action, "target"]);
+    const answer = props.joining(id, of);
+    if (answer && !sameStructure(answer, fingers)) return motionFailure("motion.hand", "conflict", answer.type,
+      "one joining of the fingers for both hands", "The two hands state different joinings.", [action, "fingers"]);
+    const leads = (performed: string, at: AutoMovieHumanSide): boolean =>
+      fingers.type === "interlaced" && fingers.first.performer === performed && fingers.first.side === at;
+    const first: boolean = leads(performer, side);
+    if (fingers.type === "interlaced" && !first && !leads(id, of)) return motionFailure("motion.hand", "reference",
+      fingers.first.performer, "one of the two joined hands", "The outermost index finger is on neither hand.", [action, "fingers", "first"]);
+    const local = Rigid.prepareLocalPoint(Rigid.prepareCompose(owner.root)(Rigid.bone(bone)));
+    const world = Rigid.preparePoint(other.root);
+    const theirs = digitChains(of);
+    const made = joinFingers(fingers, hand, joined, [theirs.index, theirs.middle, theirs.ring, theirs.little]
+      .map(([knuckle]) => local(world(other.bones![Index[knuckle]]!.worldPosition))), first);
+    if (!made.success) return { ...made, errors: made.errors.map((error) => ({ ...error, segments: [action, ...error.segments] })) };
+    joining = made.value;
+    waiting = !rests(id, of, close);
+  }
+  const closure: IHandClosure = closeHand(hand, part.props.grip ?? (fingers ? "power" : site?.grip ?? "power"), thing, joining);
+  // The hand that closes first is met by the fingers of the other one.
+  if (!waiting && Math.abs(closure.gap!) > Film.FILM_SITE) return motionFailure("motion.hand", "reach", closure.gap,
     "a grasp within site tolerance", closure.gap! < 0 ? "The fingers penetrate the target." : "The fingers cannot reach the target.",
     [action, side]);
 
@@ -111,8 +147,8 @@ export function prepareClosure(props: {
       return motionFailure("motion.hand", "range", link, "an admissible digit aperture",
         "The aperture exceeds a joint limit.", [action, side, "approach", link]);
   }
-  const closed: Angles = anglesOf(closure.closed);
-  const aperture: Angles | undefined = authored ?? (open && anglesOf(closure.open));
+  const closed: Angles = jointAngles(closure.closed);
+  const aperture: Angles | undefined = authored ?? (open && jointAngles(closure.open));
   let peak: number = HAND_APERTURE_PEAK;
   if (aperture) {
     const defaults = row.defaults.filter((item) => item.key === "grip.preshapePeak");
@@ -156,10 +192,4 @@ export function prepareClosure(props: {
   const held = track.read(close, false);
   return { success: true, value: { ...track, read: (time, left) =>
     close <= time && time <= release ? held : track.read(time, left) } };
-}
-
-function anglesOf(joints: readonly IAutoMovieJointPose[]): Angles {
-  const angles: Angles = {};
-  for (const { bone, flexion, abduction, twist } of joints) angles[bone] = [flexion ?? 0, abduction ?? 0, twist ?? 0];
-  return angles;
 }

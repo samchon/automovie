@@ -3,24 +3,17 @@ import {
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone as Bone, IAutoMovieModelProducts, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieModelProducts, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
-import { BodyRow } from "./BodyRow";
-
-/**
- * Metres that two parts of one body may sink into each other as flesh gives
- * way. It leaves the curve between two solved instants most of what film shows.
- */
-const DEPTH: number = 0.3 * Film.FILM_SELF;
-/** Metres beyond it from which the solve watches a pair before anything touches. */
-const BAND: number = 0.03;
+import type { IBodyClearance } from "./IBodyClearance";
+import { prepareSeparationRows } from "./prepareSeparationRows";
 
 /**
- * Prepare the rows that keep the parts of one body out of each other.
+ * Prepare the rows that keep the parts of one body out of each other and out of
+ * the ground.
  *
- * Only parts that the solve can move against each other make a pair, so the
- * fingers of one hand do not. Each instant watches the pairs that are near at
- * first and those that a solve has pushed together.
+ * Flesh gives way by what film shows. Only parts that the solve can move against
+ * each other make a pair, so the fingers of one hand do not.
  */
 export function prepareBodyClearance(body: Solve.IArticulatedBody, props: {
   readonly segments: IAutoMovieModelProducts.IHumanSegments;
@@ -34,65 +27,34 @@ export function prepareBodyClearance(body: Solve.IArticulatedBody, props: {
     while (at !== null && !moving.has(at)) at = props.parents.get(at) ?? null;
     return at;
   };
-  const set: Separation.ISeparationSet = Separation.prepareSeparationSet({
-    bodies: [{ bones: body.bones, segments: segments.filter(({ bone }) => names.has(bone)), joints, collisionExclusions }],
-    gap: (first, second) => carrier(first.bone) === carrier(second.bone) ? null : -DEPTH,
+  const shape: Separation.ISeparationBody =
+    { bones: body.bones, segments: segments.filter(({ bone }) => names.has(bone)), joints, collisionExclusions };
+  const own: Separation.ISeparationSet = Separation.prepareSeparationSet({
+    bodies: [shape],
+    gap: (first, second) => carrier(first.bone) === carrier(second.bone) ? null : Film.FILM_REFINEMENT - Film.FILM_SELF,
   });
-  const out: Separation.ISeparation = Separation.createSeparation();
+  const over: Separation.ISeparationSet = Separation.prepareSeparationSet({
+    bodies: [shape, { bones: ["ground"], segments: [{ bone: "ground", shapes: [{ kind: "half-space",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] }] }],
+    gap: (first, second) => first.body === second.body ? null : Film.FILM_REFINEMENT - Film.FILM_SLIP,
+  });
   const { count } = body;
-
-  /** Watch one instant through its pose. Every function reads the pose as it was moved last. */
-  return function open(pose: Solve.IArticulatedPose) {
-    const watched = new Set<number>();
-    /** Watch the pairs that are closer than a distance, and tell whether one is new. */
-    function widen(band: number): boolean {
-      const before: number = watched.size;
-      for (const pair of set.near([pose.world], band)) watched.add(pair);
-      return watched.size > before;
-    }
-    return {
-      /** Watch the pairs that may come to touch. */
-      approach: () => void widen(BAND),
-      /** Watch the pairs that overlap, and tell whether one was not watched. */
-      touch: (): boolean => widen(-DEPTH / 2),
-      /** The share that the deepest overlap takes of what film shows. */
-      share(): number {
-        let depth: number = -Infinity;
-        for (const pair of set.near([pose.world], DEPTH)) {
-          set.read(pair, [pose.world], out);
-          depth = Math.max(depth, -out.distance);
-        }
-        return Math.max(depth, 0) / Film.FILM_SELF;
-      },
-      rows() {
-        const pairs: readonly number[] = [...watched];
-        const values: Float64Array = new Float64Array(pairs.length);
-        const slopes: Float64Array = new Float64Array(pairs.length * count);
-        return {
-          group: { kinds: new Uint8Array(pairs.length).fill(Solve.ConstrainedRow.atMost), values, slopes },
-          name(row: number): string {
-            const { first, second } = set.pairs[pairs[row]!]!;
-            return `${first.bone}/${second.bone}`;
-          },
-          read(): void {
-            for (const [i, pair] of pairs.entries()) {
-              set.read(pair, [pose.world], out);
-              values[i] = BodyRow.metre * (-DEPTH - out.distance);
-            }
-          },
-          slope(): void {
-            slopes.fill(0);
-            for (const [i, pair] of pairs.entries()) {
-              const { first, second } = set.pairs[pair]!;
-              set.read(pair, [pose.world], out);
-              const { normal, pointA, pointB } = out;
-              const back: Vector = { x: -normal.x, y: -normal.y, z: -normal.z };
-              pose.pointSlope(second.bone as Bone, pointB, back, BodyRow.metre, slopes, i * count);
-              pose.pointSlope(first.bone as Bone, pointA, normal, BodyRow.metre, slopes, i * count);
-            }
-          },
-        };
-      },
-    };
+  return {
+    /** The body as one of several whose parts may meet. */
+    shape,
+    /** Watch one instant of an actor through its pose, as it was moved last. */
+    self: (actor: number, pose: Solve.IArticulatedPose): IBodyClearance => prepareSeparationRows({
+      set: own, bodies: [{ actor, count, pose }], placements: [pose.world], limit: Film.FILM_SELF }),
+    /**
+     * Watch the parts over the ground at one instant.
+     *
+     * @param frame The surface of the ground, its normal along +Y.
+     * @param placed The bones whose place on it something else gives.
+     */
+    ground(actor: number, pose: Solve.IArticulatedPose, { position: p, rotation: q }: Frame, placed: ReadonlySet<string>): IBodyClearance {
+      return prepareSeparationRows({ set: over, bodies: [{ actor, count, pose }, null], limit: Film.FILM_SLIP,
+        placements: [pose.world, Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w)],
+        excludes: ({ first }) => placed.has(first.bone) });
+    },
   };
 }

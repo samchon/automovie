@@ -21,6 +21,7 @@ import { shapeId } from "../performance/shapeId";
 import { type IRig, rigsOf } from "../performance/retainedRigs";
 import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceEnvelope } from "./IClearanceEnvelope";
+import { measureSpeed } from "./measureSpeed";
 
 /** Select complete carriers, including the toe segments of each requested sole. */
 export function prepareClearanceBody(
@@ -35,7 +36,8 @@ export function prepareClearanceBody(
   const rig: IRig | undefined = rigsOf(reader)?.get(id);
   const selected: Set<Bone> = new Set();
   const required: Map<string, IAutoMoviePhysicalShape> = new Map();
-  const feet: Map<Bone, number> = new Map();
+  /** For each shape its farthest point from the origin of its frame, metres. */
+  const reaches: Map<string, number> = new Map();
   if (regions) {
     const body: IBodyGeometry | undefined = rig?.geometry ?? rig?.segments;
     if (!rig || !body || !regions.length) return null;
@@ -65,22 +67,6 @@ export function prepareClearanceBody(
         if (required.has(key)) return null;
         required.set(key, shape);
       }
-      if (!bound && !whole && (bone === "leftFoot" || bone === "leftToes" || bone === "rightFoot" || bone === "rightToes")) {
-        // hpp-core bc815168 solid-solid-collision.cc:215-247. The speed
-        // bound needs the farthest material point about the bone origin.
-        // A core vertex has norm at most sqrt(3) times its largest component.
-        // Four times the largest component or radius encloses the widened
-        // core and scales exactly in binary64 unless it overflows.
-        let reach: number = 0;
-        for (const shape of segment.shapes) {
-          const core: Gjk.ISolid = Geometry.modelSolidCore(shape);
-          reach = Math.max(reach, core.radius);
-          for (const point of core.points)
-            reach = Math.max(reach, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
-        }
-        if (!(reach > 0 && Number.isFinite(4 * reach))) return null;
-        feet.set(bone, 4 * reach);
-      }
     }
     for (const bone of selected)
       if (!body.segments.some((s) => s.bone === bone && s.shapes.length)) return null;
@@ -88,26 +74,23 @@ export function prepareClearanceBody(
 
   const times: number[] = bound?.boundaries.map((entry) => entry.filmSecond) ?? [];
   for (const piece of bound?.pieces ?? []) times.push(piece.interval.start, piece.interval.end);
+  // A motion that states no bound is measured from one of its events to the next.
+  if (!bound) {
+    for (const { performer, start, end } of reader.contacts) if (performer === id) times.push(start, end);
+    for (const { performer, interval: { start, end } } of reader.actions) if (performer === id) times.push(start, end);
+  }
   const shapes: Map<string, Shape> = new Map();
   return {
     id, times,
     speed(start, end) {
       if (!envelope || !shapes.size) return null;
+      if (!bound) return measureSpeed(reader, reaches, start, end);
       let maximum: number = 0;
-      if (bound) {
-        for (const key of shapes.keys()) {
-          const piece: Reader.IPiece | undefined = bound.pieces.find((p) =>
-            p.body === id && p.shape === key && p.interval.start <= start && end <= p.interval.end);
-          if (!piece || piece.maximumSpeed === null || !(piece.maximumSpeed >= 0)) return null;
-          maximum = Math.max(maximum, piece.maximumSpeed);
-        }
-      } else {
-        if (!envelope.footSpeed || !regions || whole || !selected.size || feet.size !== selected.size) return null;
-        for (const [bone, radius] of feet) {
-          const speed: number | null = envelope.footSpeed(id, bone, radius, start, end);
-          if (speed === null || !(speed >= 0)) return null;
-          maximum = Math.max(maximum, speed);
-        }
+      for (const key of shapes.keys()) {
+        const piece: Reader.IPiece | undefined = bound.pieces.find((p) =>
+          p.body === id && p.shape === key && p.interval.start <= start && end <= p.interval.end);
+        if (!piece || piece.maximumSpeed === null || !(piece.maximumSpeed >= 0)) return null;
+        maximum = Math.max(maximum, piece.maximumSpeed);
       }
       return maximum;
     },
@@ -131,6 +114,10 @@ export function prepareClearanceBody(
         const physical: IAutoMoviePhysicalShape | null = readPhysicalShape(shape);
         if (!physical) return null;
         solids.push(Geometry.modelSolidCore(physical, Transform.of(shape.frame.position, shape.frame.rotation)));
+        if (!reaches.has(shape.id)) {
+          const core: Gjk.ISolid = Geometry.modelSolidCore(physical);
+          reaches.set(shape.id, core.points.reduce((most, point) => Math.max(most, V.length(point)), 0) + core.radius);
+        }
       }
       if (!solids.length || (regions && solids.length !== required.size) ||
           (!first && solids.length !== shapes.size)) return null;

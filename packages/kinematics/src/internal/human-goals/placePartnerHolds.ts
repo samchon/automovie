@@ -20,6 +20,7 @@ import { goalFrame } from "./goalFrame";
 import type { IContactMotions } from "./IContactMotions";
 import type { IGoalContext } from "./IGoalContext";
 import type { IPartnerHold } from "./IPartnerHold";
+import { layingTurn } from "./layingTurn";
 import { shownSurface } from "./shownSurface";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
@@ -104,10 +105,7 @@ export function placePartnerHolds(context: IGoalContext, holds: readonly IPartne
       const shoulder = actor?.bones?.[Index[`${hold.hand}UpperArm`]];
       if (on && actor && shoulder) {
         const way: Vector = V.subtract(on.position, Rigid.preparePoint(actor.root)(shoulder.worldPosition));
-        const laid = Q.multiply(on.rotation, HALF_TURN);
-        const side: number = V.dot(way, Q.rotateVector(laid, { x: 1, y: 0, z: 0 }));
-        const ahead: number = V.dot(way, Q.rotateVector(laid, FORWARD));
-        turn = hold.hold.kind === "grip" ? ahead < 0 ? 180 : 0 : Math.atan2(side, ahead) / Q.DEG2RAD;
+        turn = layingTurn(Q.multiply(on.rotation, HALF_TURN), way, hold.hold.kind === "grip");
       }
     }
     const lying: Frame["rotation"] = turn === 0 ? HALF_TURN

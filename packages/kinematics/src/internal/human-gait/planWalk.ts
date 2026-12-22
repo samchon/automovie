@@ -37,6 +37,9 @@ interface IBeat {
 
   /** The second of any beat, from the plan's start. */
   second: number;
+
+  /** The foot whose first landing answers the beat at `second`. Any foot answers any beat when absent. */
+  foot?: AutoMovieHumanSide;
 }
 
 /** Steps with the seconds through the last weight shift. */
@@ -111,9 +114,10 @@ export function planWalk(props: {
     const steps: IGaitStep[] = timeSteps(prints, prints.map((print: IGaitFootprint, k: number): number =>
       beat ? beat.period : print.length / speed * factors[k]!), gait.swing, 0);
     // The first landing waits for the first beat after the weight shift.
-    const landed: number = steps[0]!.land;
+    const landed: number = (steps.find((step: IGaitStep): boolean => step.side === beat?.foot) ?? steps[0]!).land;
     return settleSteps({ entry, body, steps, heading: arrive(steps), ...(beat && { earliest: (shift: number): number =>
-      beat.second + Math.ceil((shift + landed - beat.second) / beat.period) * beat.period - landed }) });
+      beat.second + Math.max(0, Math.ceil((shift + landed - beat.second) / beat.period),
+        beat.foot ? 0 : -Infinity) * beat.period - landed }) });
   }
 
   // Steps with a clock of their own stand still for the rest of a duration.

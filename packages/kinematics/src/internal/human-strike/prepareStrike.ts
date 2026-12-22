@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody as Custody,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -17,6 +16,7 @@ import type { IPreparedStrike } from "./IPreparedStrike";
 import type { IStrikeLocator } from "./IStrikeLocator";
 import type { IStrikePlan } from "./IStrikePlan";
 import { prepareCovers } from "./prepareCovers";
+import { strikeHabit } from "./strikeHabit";
 import { strikeMaterial } from "./strikeMaterial";
 import { strikePlan } from "./strikePlan";
 import { strikeTrack } from "./strikeTrack";
@@ -68,10 +68,7 @@ export function prepareStrike(
       tool = bound.value;
       consumed.add(part);
     }
-    let struck: IAutoMovieMotionFrameTarget | undefined;
-    let contact: number | undefined;
-    let taken: true | undefined;
-    let point: IStrikeLocator["point"];
+    let landed: boolean = false;
     for (const part of parts) {
       if (part.type !== "strike" && part.type !== "reachStrike") continue;
       const request = strikePlan(row, part);
@@ -84,20 +81,19 @@ export function prepareStrike(
           "The permitted parry has no wielded blade.", [row.action, "taken"]);
       const material = strikeMaterial(context, row, plan, tool, part.props.start);
       if (!material.success) return material;
-      const track = strikeTrack(context, row, plan, material.value, speedOf(human, plan), covered.value.covers.get(part));
+      const habit = strikeHabit(snapshot, row, plan, part.props.time);
+      if (!habit.success) return habit;
+      const track = strikeTrack(context, row, plan, material.value,
+        { ...habit.value, speed: speedOf(human, plan) }, covered.value.covers.get(part));
       if (!track.success) return track;
       if (track.value.type === "goal") arms.push(track.value.track);
       else pins.push(track.value.pin);
       // Only a blow that meets something leaves a struck target.
       if (plan.feint !== undefined || plan.extend || plan.contact > plan.end) continue;
-      if (struck) return motionFailure("motion.strike", "conflict", row.action, "one landing per occurrence",
-        "Multiple strikes leave the struck target ambiguous.", [row.action]);
-      struck = plan.goal.target;
-      contact = plan.contact;
-      point = track.value.point;
-      taken = plan.taken;
+      landed = true;
+      locators.push({ row, tool, struck: plan.goal.target, contact: plan.contact, taken: plan.taken, point: track.value.point });
     }
-    if (tool || struck) locators.push({ row, tool, struck, contact, taken, point });
+    if (tool && !landed) locators.push({ row, tool });
   }
   return { success: true, value: { arms, pins, consumed, locators } };
 }

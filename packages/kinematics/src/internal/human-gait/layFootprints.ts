@@ -3,7 +3,12 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitFootprint } from "./IGaitFootprint";
@@ -21,6 +26,8 @@ const OUTER_TURN: number = 45;
 
 // A planted leg leans at most 20 degrees to its side, by the walk's contract.
 const SIDE_LEAN: number = Math.sin(20 * Math.PI / 180);
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 const OTHER: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanSide>> = { left: "right", right: "left" };
 
@@ -67,11 +74,16 @@ export function layFootprints(props: {
   let moved: AutoMovieHumanSide | undefined;
   let advance: number = step;
 
-  function put(side: AutoMovieHumanSide, at: IAutoMovieVector3, heading: number, spread: number, length: number): void {
+  // `rise` is the floor's slope as a vector: its level way, as long as the tangent of its angle.
+  function put(
+    side: AutoMovieHumanSide, at: IAutoMovieVector3, heading: number, spread: number, length: number, rise?: IAutoMovieVector3,
+  ): void {
     const sign: number = side === "left" ? 1 : -1;
-    const place: IAutoMovieRigidTransform = {
-      position: placeLevel(at, heading, { x: sign * spread / 2, y: 0, z: 0 }).position,
-      rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading + sign * body.toeOut),
+    const { position }: IAutoMovieRigidTransform = placeLevel(at, heading, { x: sign * spread / 2, y: 0, z: 0 });
+    const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle(UP)(heading + sign * body.toeOut);
+    const place: IAutoMovieRigidTransform = !rise ? { position, rotation } : {
+      position: { ...position, y: position.y + V.dot(V.subtract(position, at), rise) },
+      rotation: Q.multiply(Q.prepareAxisAngle(V.normalize(V.cross(rise, UP)))(Math.atan(V.length(rise)) / Q.DEG2RAD), rotation),
     };
     prints.push({ side, place, length });
     headings[side] = heading;
@@ -120,14 +132,21 @@ export function layFootprints(props: {
     const spread: number = 2 * body.hipHeight * SIDE_LEAN - body.spacing;
     const count: number = closing ? Math.max(least, Math.ceil(Math.abs(local.x) / spread * WHOLE)) : passing;
     function at(k: number): IAutoMovieVector3 {
-      return k === count ? leg.to : V.addScaled(start, path, k / count);
+      if (k === count) return leg.to;
+      const along: IAutoMovieVector3 = V.addScaled(start, path, k / count);
+      return leg.slope ? along : { ...along, y: leg.to.y };
+    }
+    const incline: IAutoMovieVector3 | undefined = leg.slope && path.y !== 0
+      ? V.scale({ x: path.x, y: 0, z: path.z }, path.y / distance ** 2) : undefined;
+    function rise(k: number): IAutoMovieVector3 | undefined {
+      return k === count ? undefined : incline;
     }
     if (closing) {
       const first: AutoMovieHumanSide = local.x > 0 ? "left" : "right";
       const late: AutoMovieHumanSide | undefined = home.left ? home.right ? undefined : "right" : "left";
       if (late) put(late, start, faced, body.spacing, advance);
       for (let k: number = 1; k <= count; ++k) for (const side of [first, OTHER[first]] as const)
-        put(side, at(k), facing(at(k)), body.spacing, step);
+        put(side, at(k), facing(at(k)), body.spacing, step, rise(k));
       home.left = true;
       home.right = true;
       advance = step;
@@ -137,7 +156,7 @@ export function layFootprints(props: {
       advance = distance / count;
       for (let k: number = 1; k <= count; ++k) {
         // The last foot stands where it rests, and the other one joins it.
-        put(side, at(k), facing(at(k)), k === count ? body.spacing : width, advance);
+        put(side, at(k), facing(at(k)), k === count ? body.spacing : width, advance, rise(k));
         home[side] = k === count;
         side = OTHER[side];
         home[side] = false;

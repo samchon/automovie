@@ -2,15 +2,15 @@ import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 
 /**
  * Place a two-link leg about the fixed ankle and differentiate with
- * respect to progress. The quadratic correction vanishes at both ends.
+ * respect to progress.
  */
 export function plantedLeg(
-  thigh: number, calf: number, knee: number, shank: number, shift: number, bendDeg: number, u: number,
+  thigh: number, calf: number, knee: number, shank: number, shift: number, u: number,
 ) {
   const height = thigh + calf;
   const z = shift * u;
-  const tilt = Math.asin(z / height) / Q.DEG2RAD + bendDeg * u * (1 - u);
-  const angularRate = shift / Math.sqrt((height - z) * (height + z)) + bendDeg * (1 - 2 * u) * Q.DEG2RAD;
+  const tilt = Math.asin(z / height) / Q.DEG2RAD;
+  const angularRate = shift / Math.sqrt((height - z) * (height + z));
   const s = (shank * u + tilt) * Q.DEG2RAD;
   const t = knee * u * Q.DEG2RAD - s;
   const ds = shank * Q.DEG2RAD + angularRate;

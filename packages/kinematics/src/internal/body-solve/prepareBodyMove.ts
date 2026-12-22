@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBodySolveOperations as Solve,
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -18,8 +19,9 @@ import type {
 import type { IRig } from "../performance/retainedRigs";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodyHold } from "./IBodyHold";
+import type { IBodyMover } from "./IBodyMover";
 import type { prepareBody } from "./prepareBody";
-import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
 import { turnRate } from "./turnRate";
 
 /**
@@ -38,7 +40,7 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
    * Measure a limb where its joints put it. A limb that travels in joint angles
    * has no place to keep, so it is asked to be where it is.
    *
-   * @param chosen The frame that the solve chose for a hold that gives, else null.
+   * @param chosen The frame that the solve took a hold to, null for one that stays.
    */
   function observe(goal: Reader.ILimb, chosen: Frame | null, travels: boolean, root: Frame,
     joints: ReadonlyMap<Bone, IAutoMovieJointPose>, bones: Bones): Reader.ILimb {
@@ -70,12 +72,22 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
         return { requested: wanted, actual: reached, errorMetres: V.distance(wanted, reached), boundMetres: contact.boundMetres };
       }) };
   }
-  return function move(subject: Reader.ISubject, demand: IBodyDemand, freedoms: ReturnType<typeof prepareBodyFreedoms>,
-    change: Float64Array, rate: Float64Array): Reader.ISubject {
-    /** The frame that a limb with a free hold was given. */
-    const chosen = new Map(demand.holds.flatMap(({ limb, target, attitude, terms: { free } }) =>
-      limb && attitude && free.length
-        ? [[limb, freedoms.place({ position: target, rotation: attitude }, free).frame] as const] : []));
+  /** What the pose shown misses of the holds that no limb with a goal answers for. */
+  function missed(holds: readonly IBodyHold[], chosen: ReadonlyMap<IBodyHold, Frame>): IBodyMover.IMiss[] {
+    return holds.flatMap((hold) => {
+      const { bone, local, facing, target, attitude, exact, goal } = hold;
+      if (goal || !exact) return [];
+      const at: Frame | undefined = chosen.get(hold);
+      const metres: number = target ? V.distance(pose.point(bone, local), at?.position ?? target) : 0;
+      const degrees: number = attitude
+        ? Q.angle(Q.multiply(pose.frame(bone).rotation, facing), at?.rotation ?? attitude) / Q.DEG2RAD : 0;
+      return metres > Film.FILM_REFINEMENT || degrees > Film.FILM_REFINEMENT_ANGLE ? [{ bone, metres, degrees }] : [];
+    });
+  }
+  /** @param chosen The frames of the holds that give or are carried. */
+  return function move(subject: Reader.ISubject, demand: IBodyDemand, chosen: ReadonlyMap<IBodyHold, Frame>,
+    change: Float64Array, rate: Float64Array): IBodyMover.IShown {
+    const limbs = new Map(demand.holds.map((hold) => [hold.limb, chosen.get(hold) ?? null]));
     const base: IAutoMoviePose = subject.motion!.pose;
     pose.refer(demand.root, demand.joints);
     pose.move(change, 0);
@@ -86,12 +98,12 @@ export function prepareBodyMove(rig: IRig, tools: ReturnType<typeof prepareBody>
       ? Rigid.prepareParent({ position: base.root.translation, rotation: base.root.rotation })(world) : world;
     const shown: IAutoMoviePose = { ...base, joints: [...moved.values()] };
     const bones: Bones = resolve(shown);
-    return {
+    return { missed: missed(demand.holds, chosen), subject: {
       ...subject, root, bones,
-      limbs: subject.limbs.map((goal) => observe(goal, chosen.get(goal.limb) ?? null, demand.loose.has(goal.limb), root, moved, bones)),
+      limbs: subject.limbs.map((goal) => observe(goal, limbs.get(goal.limb) ?? null, demand.loose.has(goal.limb), root, moved, bones)),
       motion: { pose: shown, expression: subject.motion!.expression },
       ...rates(subject, root, change, rate),
-    };
+    } };
   };
   /** The root's velocity and spin once the change adds its own. */
   function rates(subject: Reader.ISubject, root: Frame, change: Float64Array, rate: Float64Array):

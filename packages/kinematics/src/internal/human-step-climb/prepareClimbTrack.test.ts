@@ -146,8 +146,6 @@ test("an interrupted second swing uses the original clock and retains no future 
   assert.equal(prefix.footfalls.length, 1);
   assert.ok(prefix.knots.every((t) => t <= 4.875));
   assert.ok(prefix.contacts.every((c) => c.start <= c.end && c.end <= 4.875));
-  assert.equal(prefix.footSpeed!("rightFoot", 0.1, 4.625, 4.875), 0);
-  assert.ok(prefix.footSpeed!("leftToes", 0.1, 4.625, 4.875)! > 0);
   assert.equal(prefix.at(4.625, true).limbs.leftLeg?.planted, true);
   assert.equal(prefix.at(4.625, false).limbs.leftLeg?.planted, false);
   for (const time of [4.875, 4.25, 4.5, 4.8125, 4.875]) {

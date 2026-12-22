@@ -21,6 +21,7 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import { rigSite, type Rigs } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
 import { prepareCradle } from "../human-cradle/prepareCradle";
+import type { IWearTie } from "../human-dressing/IWearTie";
 import { prepareDressing } from "../human-dressing/prepareDressing";
 import { drivenLimbs } from "../human-goals/drivenLimbs";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
@@ -62,6 +63,7 @@ export function prepareCustody(
   const arms: IArmTrack[] = [];
   const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
   const goals: IGoalTrack[] = [];
+  const ties: IWearTie[] = [];
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
@@ -134,6 +136,38 @@ export function prepareCustody(
     custody[hold.index] = { ...row, frame: Rigid.inverse(hold.grips[0]!.local), interval: { start: row.interval.start, end: time } };
     for (const grip of hold.grips) grip.end = time;
     held.delete(hold.prop);
+  }
+
+  /**
+   * Let a prop go from the launcher that carries it. A staged prop that nothing
+   * attached yet lies on the stated seat of the launcher until then.
+   */
+  function leave(prop: string, time: number, seat?: { readonly prop: string; readonly site: string }):
+  IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+    const transfer = transfers.get(prop);
+    if (transfer) {
+      if (transfer.start >= time || (seat && (seat.prop !== transfer.carrier || seat.site !== transfer.site)))
+        return motionFailure("motion.custody", "conflict", prop, "an entered launcher mount",
+          "The release does not follow the declared transfer.");
+      transfer.end = time;
+    } else if (mounted(prop)) {
+      const index: number = custody.findIndex((entry) => entry.prop === prop && entry.bone === null &&
+        entry.interval.start < time && time <= entry.interval.end);
+      const mount: Reader.ICustody | undefined = custody[index];
+      if (!mount || (seat && (mount.carrier !== seat.prop || mount.site !== seat.site)))
+        return motionFailure("motion.custody", "conflict", prop, "the stated launcher mount",
+          "The projectile has no matching attachment.");
+      custody[index] = { ...mount, interval: { start: mount.interval.start, end: time } };
+    } else if (seat) {
+      if (prop === seat.prop || !declarations.has(seat.prop) || launched.has(seat.prop))
+        return motionFailure("motion.custody", "reference", seat.prop, "a distinct staged launcher",
+          "The projectile cannot follow this launcher.");
+      custody.push({ prop, carrier: seat.prop, site: seat.site, bone: null, moving: false,
+        interval: { start: timing.interval.start, end: time },
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+    }
+    launched.add(prop);
+    return { success: true, value: null };
   }
 
   function placed(id: string, instant: Reader.IInstant): Frame | null {
@@ -259,31 +293,14 @@ export function prepareCustody(
           return motionFailure("motion.custody", "conflict", prop, "one closing grip on the projectile",
             "The requested release disagrees with the held prop.");
         close(hold, time);
-      } else if (transfer) {
+      } else if (transfer || mounted(prop) || line?.type === "mouth") {
         // The hand may open on the launcher after handing the projectile
         // to its mount. It no longer carries the projectile independently.
-        if (transfer.start >= time ||
-            (side && (!transfer.giver || transfer.giver.performer !== performer ||
-              !transfer.giver.grips.some((grip) => grip.side === side))) ||
-            (line?.type === "mouth" && (line.prop !== transfer.carrier || line.site !== transfer.site)))
+        if (transfer && side && (!transfer.giver || transfer.giver.performer !== performer ||
+            !transfer.giver.grips.some((grip) => grip.side === side)))
           return motionFailure("motion.custody", "conflict", prop, "an entered launcher mount",
             "The release does not follow the declared transfer.");
-        transfer.end = time;
-      } else if (mounted(prop)) {
-        const index = custody.findIndex((entry) => entry.prop === prop && entry.bone === null &&
-          entry.interval.start < time && time <= entry.interval.end);
-        const mount = custody[index];
-        if (!mount || (line?.type === "mouth" && (mount.carrier !== line.prop || mount.site !== line.site)))
-          return motionFailure("motion.custody", "conflict", prop, "the stated launcher mount",
-            "The projectile has no matching attachment.");
-        custody[index] = { ...mount, interval: { start: mount.interval.start, end: time } };
-      } else if (line?.type === "mouth") {
-        if (prop === line.prop || !declarations.has(line.prop) || launched.has(line.prop))
-          return motionFailure("motion.custody", "reference", line.prop, "a distinct staged launcher",
-            "The projectile cannot follow this launcher.");
-        custody.push({ prop, carrier: line.prop, site: line.site, bone: null, moving: false,
-          interval: { start: timing.interval.start, end: time },
-          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+        return leave(prop, time, line?.type === "mouth" ? line : undefined);
       } else if (side)
         return motionFailure("motion.custody", "reference", prop, "an incoming grip",
           "The named hand does not hold the projectile.");
@@ -305,6 +322,15 @@ export function prepareCustody(
           history.push(next);
           held.set(next.prop, next);
         }
+      }, (prop, time, seat) => {
+        const item = declarations.get(prop);
+        if (!item || item.fixed || item.soft || item.tracks?.length || item.worn || (item.mate && !mounted(prop)) || launched.has(prop))
+          return motionFailure("motion.custody", "conflict", prop, "one available rigid projectile",
+            "The projectile is missing, constrained or already released.", ["prop"]);
+        if (!props.sites.get(seat.prop)?.has(seat.site))
+          return motionFailure("motion.custody", "reference", seat.site, "a measured point of the implement",
+            "The implement has no such point for the prop to leave.", ["from", "point"]);
+        return leave(prop, time, seat);
       });
     }
     if (part.type === "gripOn") {
@@ -618,9 +644,14 @@ export function prepareCustody(
           if (contact.kind === "bear" && contact.performer === prior.carrier &&
               contact.counterpart === prior.prop && contact.end > next.interval.end)
             contacts[j] = { ...contact, end: next.interval.end };
+        // What is taken off takes its tie along.
+        for (const [j, tie] of ties.entries())
+          if (tie.prop === prior.prop && tie.end > next.interval.end) ties[j] = { ...tie, end: next.interval.end };
         custody[i] = next;
       }
       custody.push(...plan.custody.slice(custody.length));
+      history.push(...plan.holds);
+      ties.push(...plan.ties);
       contacts.push(...plan.contacts);
       goals.push(...plan.arms);
       dressed = plan.consumed;
@@ -712,7 +743,7 @@ export function prepareCustody(
   // automovie 2765abcd, motion-compiler/grip/prepareCustodyTransfer. A transfer
   // changes the carrier without moving the object. Use one fitted left limit
   // for both frames, before any following launch reads the mounted object.
-  function attach(reader: Reader): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  function attach(reader: Reader, settled: Reader.ICustody[]): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
     for (const { prop, carrier, site, start, end } of [...transfers.values()].sort((a, b) => a.start - b.start)) {
       const instant: Reader.IInstant = { filmSecond: start, side: "left" };
       const sample = reader.read(instant);
@@ -723,11 +754,11 @@ export function prepareCustody(
         return motionFailure("motion.custody", "reference", prop, "two oriented frames at transfer",
           "The prop or its receiving socket has no incoming pose.");
       const frame: Frame = Rigid.prepareRelative(socket)(incoming);
-      custody.push({ prop, carrier, site, frame, interval: { start, end }, bone: null, moving: false });
+      settled.push({ prop, carrier, site, frame, interval: { start, end }, bone: null, moving: false });
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
+  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars, ties,
     regrip(row, owner, keys) {
       const hold = history.find((item) => custody[item.index] === row);
       if (!hold) return { success: true, value: row };
@@ -742,15 +773,17 @@ export function prepareCustody(
       return found ? gripFreedom(performer, prop, found, 1) : [];
     },
     settle(chosen) {
+      const settled: Reader.ICustody[] = [...custody];
       for (const { index, performer, prop, grips: [grip] } of history) {
         const row = custody[index]!;
         const socket = rigs.get(performer)?.sites.get(row.site)?.frame;
         const [free] = gripFreedom(performer, prop, grip!, 1);
-        const moved = free && row.carrier === performer ? chosen(performer, free) : null;
+        const moved = free && row.carrier === performer ? chosen(free) : null;
         // The prop stays where it is while the hand turns under it.
-        if (moved && socket) custody[index] = { ...row, frame: Rigid.prepareRelative(Rigid.prepareCompose(moved)(socket))(
+        if (moved && socket) settled[index] = { ...row, frame: Rigid.prepareRelative(Rigid.prepareCompose(moved)(socket))(
           Rigid.prepareCompose(socket)(row.frame)) };
       }
+      return settled;
     },
     attach: transfers.size ? attach : undefined } };
 }

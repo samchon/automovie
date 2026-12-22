@@ -20,7 +20,11 @@ import { motionFailure } from "../motion/motionFailure";
 import { handPrecision } from "./handPrecision";
 import type { prepareHandKeys } from "./prepareHandKeys";
 
-/** Fit simultaneous presses on the wrist supplied by the underlying reach. */
+/**
+ * Fit simultaneous presses on the wrist supplied by the underlying reach.
+ *
+ * @param contacts What the performers touch, to which this adds every pressed site.
+ */
 export function preparePressKeys(
   context: IGoalContext,
   row: Reader.IAction,
@@ -29,6 +33,7 @@ export function preparePressKeys(
   times: ReadonlyMap<string, number>,
   entry: Reader.ISubject,
   entered: readonly IAutoMovieJointPose[],
+  contacts: Reader.IContact[],
 ): ReturnType<typeof prepareHandKeys> {
   const { performer, action } = row;
   const rig = context.rigs.get(performer);
@@ -88,12 +93,8 @@ export function preparePressKeys(
       // The key travels along local -Y. Pressing leaves the fingertip free to roll.
       const point = time === first.time || time === first.hold
         ? Rigid.preparePoint(goal.value)({ x: 0, y: -travel, z: 0 }) : goal.value.position;
-      const fit = solve(pose, point);
-      if (fit.residual <= tolerance) {
-        // Fingertip meets prescribed key travel.
-      } else return motionFailure("motion.hand", "reach", fit.residual, "a press within " + tolerance + " m",
-        "The fingertip misses its prescribed key travel.", [...path, time]);
-      for (const joint of fit.joints) {
+      // A finger that cannot come to the key stops where it is nearest. The contact audit measures it.
+      for (const joint of solve(pose, point).joints) {
         if (joints[joint.bone]) return motionFailure("motion.hand", "duplicate", digit, "one contact per digit",
           "Two keys claim the same finger.", path);
         joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
@@ -109,5 +110,13 @@ export function preparePressKeys(
   if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "ordered press boundaries",
       "The chord has no representable downstroke or return.", [action, "contacts"]);
+  for (const { digit, target } of props.contacts) {
+    if (!digit || !("type" in target) || target.type !== "site" || target.entity === undefined ||
+        context.actors.has(target.entity)) continue;
+    contacts.push({ performer, action, start: times.get(props.start)!, end: times.get(first.rest)!,
+      counterpart: target.entity, kind: "bear", load: 0, part: `${side}Hand`,
+      region: `${digit}${side === "left" ? "Left" : "Right"}`,
+      support: { kind: "prop", subject: target.entity, point: target.site, carries: false } });
+  }
   return { success: true, value: track };
 }

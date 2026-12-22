@@ -270,6 +270,7 @@ export function prepareRootTracks(
   return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!gazes || !!animation?.animated,
     /** Whether the performer's own motion states where its limbs go. */
     limbed: !!animation?.limbed,
-    footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
+    /** What the laws say about the bearings, beside the contacts. */
+    bearings: animation?.bearings ?? null,
     contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }

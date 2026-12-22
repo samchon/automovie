@@ -17,8 +17,8 @@ export function prepareBodyJump(body: Solve.IArticulatedBody) {
     pose.refer(after.root, after.joints);
     pose.toward(before.root, before.joints, jump);
     const moved: boolean = jump.some((value) => Math.abs(value) > ROUNDING);
-    const parted: boolean = after.holds.some(({ bone, local, target, exact }) => exact && before.holds.some((hold) =>
-      hold.exact && hold.bone === bone && V.distance(hold.local, local) <= ROUNDING &&
+    const parted: boolean = after.holds.some(({ bone, local, target, exact }) => exact && target && before.holds.some((hold) =>
+      hold.exact && hold.target && hold.bone === bone && V.distance(hold.local, local) <= ROUNDING &&
       V.distance(hold.target, target) > ROUNDING));
     return moved || parted ? jump : null;
   };

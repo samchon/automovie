@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -14,6 +15,8 @@ import { bearsLoad } from "../human-action/bearsLoad";
 import type { IRig } from "../performance/retainedRigs";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { IBodyHold } from "./IBodyHold";
+import type { IBodyPin } from "./IBodyPin";
+import type { IBodySupports } from "./IBodySupports";
 import type { IBodyTerms } from "./IBodyTerms";
 
 /** The bone that carries each part, whether the contact fixes its attitude, and the limb it ends. */
@@ -44,17 +47,16 @@ const FIRM: IBodyTerms = { free: [], span: null, on: null };
  * Prepare the reading of what a body holds on to at an instant.
  *
  * A declared goal is held where it asks. A place on the way to it is only passed
- * near. A contact that bears the body and has no goal of its own is held where
- * the reference puts it.
+ * near. A pin is held where its law puts it. A contact that bears the body and
+ * has no goal of its own is held where the reference puts it.
  */
-export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[], terminal: number) {
+export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[], supports: IBodySupports, terminal: number) {
   const bearing: readonly Reader.IContact[] = contacts.filter((contact) => contact.start < contact.end && bearsLoad(contact));
   const names: ReadonlySet<string> = new Set(rig.skeleton!.bones.map(({ bone }) => bone));
-  /** The contacts that bear the body at an instant. */
-  function touching({ filmSecond, side }: Reader.IInstant): Reader.IContact[] {
+  /** Whether a span holds at an instant, on the side that is asked for. */
+  function holds({ start, end }: { readonly start: number; readonly end: number }, { filmSecond, side }: Reader.IInstant): boolean {
     const left: boolean = side === "left" || (side === undefined && filmSecond === terminal);
-    return bearing.filter(({ start, end }) =>
-      left ? start < filmSecond && filmSecond <= end : start <= filmSecond && filmSecond < end);
+    return left ? start < filmSecond && filmSecond <= end : start <= filmSecond && filmSecond < end;
   }
   /** The bone of a contact and the point of it that touches. */
   function place(contact: Reader.IContact): { bone: Bone; local: Vector } | null {
@@ -62,6 +64,11 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
     if (site) return { bone: site.bone, local: site.frame.position };
     const [bone] = PARTS[contact.part];
     return names.has(bone) ? { bone, local: ORIGIN } : null;
+  }
+  /** The terms that a law gave with a contact, null without any. */
+  function given(contact: Reader.IContact): IBodyTerms | null {
+    return supports.terms.find(({ contact: { action, part, start } }) =>
+      action === contact.action && part === contact.part && start === contact.start)?.terms ?? null;
   }
   function read(
     subject: Reader.ISubject,
@@ -71,7 +78,8 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
   ): { holds: IBodyHold[]; loose: ReadonlySet<AutoMovieHumanLimb>; touches: Reader.IContact[] } {
     const world = Rigid.prepareCompose(subject.root);
     const frame = (bone: Bone): Frame => world(Rigid.bone(subject.bones![Index[bone]]!));
-    const holds: IBodyHold[] = [];
+    const touches: Reader.IContact[] = bearing.filter((contact) => holds(contact, instant));
+    const list: IBodyHold[] = [];
     const taken = new Set<AutoMovieHumanLimb>();
     const free = new Set<AutoMovieHumanLimb>();
     for (const goal of subject.limbs) {
@@ -84,22 +92,26 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
       const exact: boolean = reach === "exact";
       const wanted: Frame = reach === "toward" ? goal.actual : requested;
       const attitude: Frame["rotation"] | null = orientationErrorDegrees === null ? null : wanted.rotation;
-      const given: IBodyTerms = reach === "toward" ? FIRM : terms(limb) ?? FIRM;
-      holds.push({ bone: BODY_LIMBS[limb][2], local: ORIGIN, target: wanted.position, attitude, exact, limb, goal,
-        // What keeps no attitude has none to give.
-        terms: attitude ? given : { ...given, free: [] } });
+      const touch: Reader.IContact | undefined = touches.find(({ part }) => PARTS[part][2] === limb);
+      list.push({ bone: BODY_LIMBS[limb][2], local: ORIGIN, facing: Q.identity(), target: wanted.position, attitude, exact, limb, goal,
+        terms: reach === "toward" ? FIRM : terms(limb) ?? (touch && given(touch)) ?? FIRM });
     }
-    const touches = touching(instant);
+    for (const pin of supports.pins) {
+      const wanted: IBodyPin.IPlace | null = holds(pin, instant) && names.has(pin.bone) ? pin.at(instant) : null;
+      if (wanted) list.push({ bone: pin.bone, local: pin.local.position, facing: pin.local.rotation, target: wanted.position,
+        attitude: wanted.rotation, exact: wanted.reach === "exact", limb: null, goal: null, terms: wanted.terms ?? FIRM });
+    }
     const held = new Set<string>();
     for (const contact of touches) {
       const [bone, fixed, limb] = PARTS[contact.part];
       if (limb && taken.has(limb)) continue;
+      const own: IBodyTerms = given(contact) ?? FIRM;
       if (fixed) {
         if (!names.has(bone) || held.has(bone)) continue;
         held.add(bone);
         if (limb) taken.add(limb);
         const { position, rotation } = frame(bone);
-        holds.push({ bone, local: ORIGIN, target: position, attitude: rotation, exact: true, limb, goal: null, terms: FIRM });
+        list.push({ bone, local: ORIGIN, facing: Q.identity(), target: position, attitude: rotation, exact: true, limb, goal: null, terms: own });
         continue;
       }
       const touch = place(contact);
@@ -107,10 +119,10 @@ export function prepareBodyHolds(rig: IRig, contacts: readonly Reader.IContact[]
       const key: string = `${touch.bone}/${contact.region ?? contact.part}`;
       if (held.has(key)) continue;
       held.add(key);
-      holds.push({ ...touch, target: Rigid.preparePoint(frame(touch.bone))(touch.local),
-        attitude: null, exact: true, limb: null, goal: null, terms: FIRM });
+      list.push({ ...touch, facing: Q.identity(), target: Rigid.preparePoint(frame(touch.bone))(touch.local),
+        attitude: null, exact: true, limb: null, goal: null, terms: own });
     }
-    return { holds, loose: free, touches };
+    return { holds: list, loose: free, touches };
   }
-  return { read, place };
+  return { read, place, holds };
 }

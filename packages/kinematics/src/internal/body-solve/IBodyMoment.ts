@@ -1,18 +1,27 @@
-import type { IBodyDemand } from "./IBodyDemand";
-import type { prepareBodyRows } from "./prepareBodyRows";
+import type { IBodySource } from "./IBodySource";
 
-/** One instant of the reference that the body must be able to show. */
+/** One instant of the reference that the bodies must be able to show. */
 export interface IBodyMoment {
   readonly time: number;
-  /** Whether something begins or ends here, so that the change has a key. */
+  /** Whether something begins, ends or jumps here. */
   readonly event: boolean;
   /** Whether this is the left limit of its time. */
   readonly left: boolean;
   /**
-   * The change that takes the reference here back to the left limit of the same
-   * time, null where one change serves both.
+   * For each actor the change that takes the reference here back to the left
+   * limit of the same time, null where one change serves both.
    */
-  readonly jump: Float64Array | null;
-  readonly demand: IBodyDemand;
-  readonly rows: ReturnType<typeof prepareBodyRows>;
+  readonly jumps: readonly (Float64Array | null)[];
+  readonly sources: readonly IBodySource[];
+  /** Show the reference changed, one change and one rate for each actor. */
+  move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void;
+  /**
+   * The share of what film and range checks admit that each limit takes at the
+   * pose shown. One is the limit.
+   */
+  shares(): Float64Array;
+  /** Watch the parts that may come to touch at the pose shown. */
+  approach(): void;
+  /** Watch the parts that touch at the pose shown, and tell whether one was not watched. */
+  touch(): boolean;
 }

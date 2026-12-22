@@ -50,6 +50,7 @@ const rigs: Rigs = new Map([["a", {
   parents: new Map(), sites: new Map([
     ["gripLeft", { bone: "leftHand" as const, frame: origin }],
     ["gripRight", { bone: "rightHand" as const, frame: origin }],
+    ["middleTipRight", { bone: "rightHand" as const, frame: frame(0, -0.18, 0) }],
   ]),
 }]]);
 const props: IRetainedProps = {
@@ -66,6 +67,8 @@ function actor(second: number): Reader.ISubject {
     velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
     layers: [], coverage: null,
     bones: K.indexResolvedBones([
+      { bone: "rightUpperArm", worldPosition: frame(-0.2, 1.4, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
       { bone: "rightHand", worldPosition: frame(-0.25, 1, 0).position,
         worldRotation: origin.rotation, localRotation: origin.rotation },
       { bone: "leftHand", worldPosition: frame(0.25, 1, 0).position,
@@ -254,14 +257,15 @@ test("a transferred prop keeps its solved offset until launch", () => {
   const result = prepare([seat, fire], retained);
   assert.ok(result.success);
   assert.equal(result.value.custody[0]!.interval.end, 3);
+  const settled = [...result.value.custody];
   const reader = preparePerformanceReader({
     actions: [seat.row, fire.row], events: [], cues: [], interactions: [], simulations: [],
-    custody: result.value.custody, contacts: result.value.contacts,
+    custody: settled, contacts: result.value.contacts,
   }, { start: 0, end: 8 }, ({ filmSecond }) => ({ success: true, value: {
     filmSecond, performers: [actor(filmSecond)], shapes: [], flights: [], effects: [], inHand: [], groupContacts: [],
   } }), undefined, retained);
-  assert.ok(result.value.attach?.(reader).success);
-  const mount = reader.custody.find((entry) => entry.carrier === "rack");
+  assert.ok(result.value.attach?.(reader, settled).success);
+  const mount = settled.find((entry) => entry.carrier === "rack");
   assert.deepEqual(mount?.interval, { start: 3, end: 6 });
   for (const second of [5, 3, 4]) {
     const pose = reader.prop("box", { filmSecond: second });
@@ -338,6 +342,36 @@ test("a joint release closes the incoming grip exactly once and leaves no restin
   assert.ok(!early.success);
   assert.equal(early.errors[0]!.kind, "conflict");
   assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
+});
+
+test("a prop leaves the point of an implement that stays in the hand", () => {
+  const staged: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } },
+      { id: "dart", points: {}, frame: origin }],
+  };
+  const launch = (from: { prop: string; point: string }, side: Side = "right"): IHumanAction.Part => ({
+    type: "custodyLaunch", props: { prop: "dart", from, time: "throw", sides: [side],
+      aim: { type: "velocity", velocity: { x: 0, y: 1, z: 2 } } },
+  });
+  const send = (parts: IHumanAction.Part[], retained: IRetainedProps = staged) =>
+    prepare([action("cast", 2, 5, parts, { throw: 4 })], retained);
+  const from = { prop: "box", point: "L" };
+  const rows = (retained: IRetainedProps) => {
+    const result = send([launch(from)], retained);
+    assert.ok(result.success);
+    return result.value.custody.map(({ prop, carrier, site, interval }) => [prop, carrier, site, interval.start, interval.end]);
+  };
+  const expected = [["box", "a", "gripRight", 0, 8], ["dart", "box", "L", 0, 4]];
+  assert.deepEqual(rows(staged), expected);
+  const mounted = (point: string): IRetainedProps => ({ ...staged, declarations: [staged.declarations[0]!,
+    { ...staged.declarations[1]!, mounted: { prop: "box", point, offset: origin } }] });
+  assert.deepEqual(rows(mounted("L")), expected);
+  // Another seat, another hand, an unmeasured point, a second release and an implement that no hand holds.
+  assert.equal(send([launch(from)], mounted("foot")).success, false);
+  assert.equal(send([launch(from, "left")]).success, false);
+  assert.equal(send([launch({ prop: "box", point: "absent" })]).success, false);
+  assert.equal(send([launch(from), launch(from)]).success, false);
+  assert.equal(send([launch(from)], { ...staged, declarations: [props.declarations[0]!, staged.declarations[1]!] }).success, false);
 });
 
 test("successive rebounds leave both flight intervals free of grip and arm ownership", () => {
@@ -776,6 +810,11 @@ test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unma
   assert.deepEqual(withdrawn.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
     ["a", 1, 8],
   ]);
+  // The fingertips lie 0.18 m beyond the grip, so they come to the handle at (0.25, 1, 0.5) and the grip does not.
+  const short = withdrawn.value.arms.find(({ performer }) => performer === "b")!.at({ filmSecond: 2.5 }, actor(2.5))!.position;
+  const handle = { x: 0.25, y: 1, z: 0.5 }, shoulder = { x: -0.2, y: 1.4, z: 0 };
+  assert.ok(nclose(V.distance(short, handle), 0.18, 1e-12));
+  assert.ok(nclose(V.distance(short, shoulder), V.distance(handle, shoulder) - 0.18, 1e-12));
 
   const declined = prepare(handoverPair("decline"), props, bodies);
   assert.ok(declined.success, declined.success ? "" : JSON.stringify(declined.errors));

@@ -35,5 +35,10 @@ export interface IStrikePlan {
   readonly windup?: IAutoMovieMotionHumanReach.IWindup;
   readonly bend?: IAutoMovieMotionHumanReach.IElbow;
   readonly taken?: true;
-  readonly launch: boolean;
+  /** How the blow follows its target, `IAutoMovieMotionHumanWeapon.IStrike.tracking`. */
+  readonly tracking: "live" | "corrected" | "launch";
+  /** World displacements in film seconds that the author adds to the blow. */
+  readonly corrections: readonly { readonly start: number; readonly displacement: IAutoMovieVector3 }[];
+  /** The declared spread about the aim, with the skill that replaces the performer's. */
+  readonly spread?: { readonly variation: number; readonly skill?: number };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -29,15 +29,20 @@ export function strikePlan(
   const path: string[] = [row.action, part.type];
   let strike: Weapon.IStrike<string>;
   let goal: Goal;
+  let added: NonNullable<Extract<IHumanAction.Part, { type: "reachStrike" }>["props"]["corrections"]> = [];
   if (part.type === "reachStrike") {
     const { drive, corrections, side, limb, start, time, end, through, follow, windup, bend } = part.props;
     goal = part.props.goal;
     if (!limb.startsWith(side)) return motionFailure("motion.strike", "side", side, limb,
       "The reaching side disagrees with the limb.", path);
-    if (drive.type !== "speed" || corrections?.length || goal.approach || goal.setback !== undefined ||
-        goal.retreat !== undefined || goal.freedom || goal.margin || goal.delay !== undefined || goal.tolerance)
-      return motionFailure("motion.strike", "service", row.action, "a direct strike at stated speed",
-        "This reach requires a launch, correction or constrained goal solve.", path);
+    if (drive.type !== "speed") return motionFailure("motion.strike", "service", drive.prop, "a stated contact speed",
+      "The swing of the launch itself carries the hand at the speed of the thrown prop.", [...path, "drive"]);
+    if (goal.approach || goal.setback !== undefined || goal.retreat !== undefined || goal.freedom)
+      return motionFailure("motion.strike", "conflict", row.action, "a blow whose own line leads in and out",
+        "The direction, the windup and the follow of the blow set how it comes and leaves.", [...path, "goal"]);
+    if (goal.delay !== undefined && goal.delay < 0) return motionFailure("motion.strike", "range", goal.delay,
+      "a delay of at least zero", "A performer cannot see the target before it moves.", [...path, "goal", "delay"]);
+    added = corrections ?? [];
     strike = { limb, start, time, end, through, follow, windup, bend, speed: drive.speed,
       target: goal.target, effector: goal.effector, outcome: { type: "land" } };
   } else {
@@ -51,9 +56,9 @@ export function strikePlan(
         strike.follow !== 0 || strike.end !== undefined))
       return motionFailure("motion.strike", "conflict", row.action, "a stopped held strike with no return",
         "The blade cannot be carried aside from this strike.", path);
-    if (aim?.variation || strike.tracking === "corrected")
-      return motionFailure("motion.strike", "service", outcome.type, "one landing point, read live or at the launch",
-        "The strike needs a scattered or a corrected landing.", path);
+    if (aim && ((aim.variation ?? 0) < 0 || (aim.variation ?? 0) > 1 || (aim.skill ?? 0) < 0 || (aim.skill ?? 0) > 1))
+      return motionFailure("motion.strike", "range", row.action, "a spread and a skill in [0, 1]",
+        "The spread about the aim is outside its domain.", [...path, "aim"]);
     const side: AutoMovieHumanSide = limb?.startsWith("left") ? "left" : "right";
     goal = {
       target: strike.target, align: "contact", track: strike.tracking === "launch" ? "frozen" : "live",
@@ -77,10 +82,9 @@ export function strikePlan(
     return motionFailure("motion.strike", "service", row.action, "a contact speed or a peak speed",
       "The limb strike states no speed.", path);
   const { brace } = strike;
-  if (brace && (!(Math.abs(brace.flexion) <= 360 && Math.abs(brace.twist) <= 360) || effector.type !== "hand" ||
-      bend?.type !== "pole" || !windup?.target || windup.rotation || !strike.end || outcome.type !== "land"))
-    return motionFailure("motion.strike", "conflict", row.action, "a braced hand landing with a pole and return",
-      "A braced wrist needs an elbow pole, chamber point and no conflicting rotation.", [...path, "brace"]);
+  if (brace && (effector.type !== "hand" || windup?.rotation))
+    return motionFailure("motion.strike", "conflict", row.action, "a bare hand whose wrist nothing else turns",
+      "The brace and another part of the blow both set the attitude of the hand.", [...path, "brace"]);
   const follow: number | null = feint !== undefined ? 0 : strike.follow ?? null;
   const direction: Vector = strike.through ?? { x: 0, y: -1, z: 0 };
   // Drake a09e1934 math/rotation_matrix.h:743-760,965-968 and
@@ -107,6 +111,18 @@ export function strikePlan(
       (strike.end !== undefined && (back === undefined || turn >= back)))
     return motionFailure("motion.strike", "timing", row.action, "ordered launch, windup, contact, turn and return",
       "The stroke is missing an instant or lacks time for the declared travel.", path);
+  // The author counts from the action's start, the clock from the film's.
+  const corrections: IStrikePlan["corrections"] = added.map((unit) =>
+    ({ start: row.interval.start + unit.start, displacement: unit.displacement }));
+  for (const [index, unit] of added.entries()) {
+    const late: number = row.interval.start + unit.end - contact;
+    const before: number = index ? corrections[index - 1]!.start : start;
+    if (corrections[index]!.start < before || corrections[index]!.start >= contact || Math.abs(late) > Film.FILM_REFINEMENT)
+      return motionFailure("motion.strike", "timing", unit.end, "ordered corrections within the blow that end at its contact",
+        "The correction ends " + late + " seconds after the contact or starts outside of the blow.",
+        [...path, "corrections", String(index)]);
+  }
+  const { aim } = strike;
   return { success: true, value: {
     limb, side, goal, start, delivery, contact, turn, back, end: Math.min(back ?? row.interval.end, row.interval.end),
     speed, peak: strike.peak && { range: strike.peak, share: strike.impact },
@@ -114,6 +130,7 @@ export function strikePlan(
     stop: outcome.type === "stop" ? true : undefined,
     graze: outcome.type === "graze" ? true : undefined,
     extend: outcome.type === "extend" ? true : undefined,
-    launch: strike.tracking === "launch",
+    tracking: strike.tracking ?? (goal.track === "frozen" ? "launch" : "live"), corrections,
+    ...(aim?.variation && { spread: { variation: aim.variation, ...(aim.skill !== undefined && { skill: aim.skill }) } }),
   } };
 }

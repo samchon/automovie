@@ -428,9 +428,9 @@ test("incomplete clocks, ambiguous grips and permission without a stopped held l
     [[blow({ speed: undefined })], "service", ctx],
     [[blow({ limb: undefined, effector: { type: "elbow", side: "right" } })], "side", ctx],
     [[blow({ outcome: { type: "miss", clearance: 0 } })], "range", ctx],
-    [[blow({ brace: { flexion: 0, twist: -75 } })], "conflict", ctx],
-    [[blow({ brace: { flexion: NaN, twist: 0 }, bend: { type: "pole", target: { type: "world", transform: origin } },
-      windup: { target: { type: "world", transform: origin } }, end: "back" })], "conflict", ctx],
+    [[blow({ brace: { flexion: 0, twist: -75 } })], "range", ctx],
+    [[blow({ aim: { x: 0, z: 0, variation: 2 } })], "range", ctx],
+    [[blow({ tracking: "corrected" })], "reference", ctx],
     [[blow({ brace: { flexion: 0, twist: -75 }, bend: { type: "pole", target: { type: "world", transform: origin } },
       windup: { target: { type: "world", transform: origin }, rotation: origin.rotation }, end: "back" })], "conflict", ctx],
   ] as const) {
@@ -503,6 +503,86 @@ test("a miss strike offsets the landing outward along the target normal and omit
   const atImpact = read(result.value.arms[0]!, 2);
   assert.equal(atImpact.touch, undefined);
   assert.ok(vclose(atImpact.point, { x: 0, y: -0.85, z: 0 }, precision));
+});
+
+/** A strike of the reach vocabulary by the right hand, with a goal of its own. */
+function reached(goal: Partial<Extract<IHumanAction.Part, { type: "reachStrike" }>["props"]["goal"]>,
+  corrections?: Extract<IHumanAction.Part, { type: "reachStrike" }>["props"]["corrections"]): IHumanAction.Part {
+  return { type: "reachStrike", props: {
+    limb: "rightArm", side: "right", drive: { type: "speed", speed: 2 }, start: "wind", time: "hit", end: "back",
+    through: down, follow: 0, ...(corrections && { corrections }), goal: {
+      effector: { type: "hand", side: "right", surface: "palm" },
+      target: { type: "world", transform: mark }, align: "frame", ...goal },
+  } };
+}
+
+test("a correction adds a minimum-jerk displacement that is whole at the contact and leaves its speed", () => {
+  const displacement: Vector = { x: 0.5, y: 0, z: 0 };
+  const result = prepareStrike(snapshot({ row, parts: [reached({}, [{ start: 1.5, end: 2, displacement }])] }), context());
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  const track: IGoalTrack = result.value.arms[0]!;
+  assert.equal(read(track, 1.5).point.x, 0);
+  assert.ok(nclose(read(track, 1.75).point.x, 0.25, precision));
+  assert.ok(nclose(read(track, 1.75).point.y, -0.5625, precision));
+  assert.ok(vclose(read(track, 2).point, { ...down, x: 0.5 }, precision));
+  const h: number = 2 ** -20;
+  assert.ok(Math.abs((0.5 - read(track, 2 - h).point.x) / h) < 64 * h);
+  assert.ok(vclose(read(track, 4).point, zero, precision));
+  for (const unit of [{ start: 1.5, end: 2.5 }, { start: 0.5, end: 2 }])
+    assert.equal(prepareStrike(snapshot({ row, parts: [reached({}, [{ ...unit, displacement }])] }), context()).success, false);
+});
+
+test("a corrected blow meets the place that the target had one delay before the contact", () => {
+  const base: IGoalContext = context();
+  const moving: IGoalContext = { ...base, actors: new Set(["actor", "partner"]),
+    base: (id, instant) => id === "actor" ? actor() : { ...actor(), id,
+      root: { ...origin, position: { ...down, x: instant.filmSecond - 1 } } } };
+  const target = { type: "root", entity: "partner" } as const;
+  const result = prepareStrike({ ...snapshot({ row, parts: [blow({ target, tracking: "corrected" })] }),
+    performers: [{ id: "actor", seed: 7 }] as unknown as IPerformanceSnapshot["performers"] }, moving);
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  const track: IGoalTrack = result.value.arms[0]!;
+  // The target runs one metre a second. Nothing is answered within the least reaction.
+  assert.equal(read(track, 1.1).point.x, 0);
+  const met: number = read(track, 2).point.x;
+  assert.ok(met > 0 && met < 1 - 0.1);
+  assert.ok(nclose(met * 24, Math.round(met * 24), 1e-9));
+  const h: number = 2 ** -20;
+  assert.ok(Math.abs((met - read(track, 2 - h).point.x) / h) < 1e-3);
+});
+
+test("repeated blows spread within the struck region and hold their aim without a variation", () => {
+  const base: IGoalContext = context();
+  const rig: IRig = { parents: new Map(), sites: new Map([["sternum", { bone: "chest", frame: origin }]]),
+    segments: { segments: [{ bone: "chest", shapes: [
+      { kind: "sphere", id: "chest", material: "flesh", transform: origin, radius: 0.0625 }] }] } as unknown as IRig["segments"] };
+  const partner = posed({ chest: zero }, mark);
+  const ctx: IGoalContext = { ...base, actors: new Set(["actor", "partner"]), rigs: new Map([...base.rigs, ["partner", rig]]),
+    base: (id) => id === "actor" ? actor() : { ...partner, id } };
+  function land(iteration: number, variation: number): Vector {
+    const turn: Reader.IAction = { ...row, occurrence: { ...row.occurrence, iterations: [iteration] } };
+    const result = prepareStrike({ ...snapshot({ row: turn, parts: [blow({ aim: { x: 0, z: 0, variation, skill: 0 },
+      target: { type: "site", entity: "partner", site: "sternum" } })] }),
+    performers: [{ id: "actor", seed: 7 }] as unknown as IPerformanceSnapshot["performers"] }, ctx);
+    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+    return read(result.value.arms[0]!, 2).point;
+  }
+  const places: Vector[] = [0, 1, 2].map((iteration) => land(iteration, 1));
+  for (const place of places) {
+    assert.ok(nclose(place.y, -1, precision));
+    assert.ok(Math.hypot(place.x, place.z) <= 0.0625);
+  }
+  assert.equal(new Set(places.map(({ x }) => x)).size, 3);
+  assert.deepEqual(land(0, 1), places[0]);
+  assert.ok(vclose(land(0, 0), down, precision));
+});
+
+test("two blows of one occurrence publish two landings", () => {
+  const second = blow({ start: "hit", time: "turn", limb: "leftLeg",
+    effector: { type: "foot", side: "left", point: "heel" } });
+  const result = prepareStrike(snapshot({ row, parts: [blow(), second] }), context());
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.value.locators.map(({ contact }) => contact), [2, 3]);
 });
 
 test("an offered limb refuses an inverted or missing window", () => {

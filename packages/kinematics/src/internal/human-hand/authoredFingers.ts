@@ -29,6 +29,9 @@ export function authoredFingers(
         return [{ start: at(part.approach?.start ?? part.props.open?.start ?? part.props.start, start), end }];
       if (part.type === "reachArm" && part.props.side === side && part.props.shape !== undefined)
         return [{ start: at(part.props.start, start), end: at(part.props.back, end) }];
+      if (part.type === "reachPoint" && part.props.side === side) return [{ start, end: at(part.props.times.relax, end) }];
+      if (part.type === "traceSwipe" && part.props.side === side)
+        return [{ start: at(part.props.travel?.[0], start), end: at(part.props.travel?.[1], end) }];
       if (part.type === "strike" && part.props.effector?.type === "hand" && part.props.effector.side === side)
         return [{ start: at(part.props.start, start), end: at(part.props.end, end) }];
       if (part.type !== "poseKeys") return [];

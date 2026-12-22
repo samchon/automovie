@@ -1,12 +1,7 @@
-import type {
-  AutoMovieHumanoidBone as Bone,
-  IAutoMoviePerformanceReader as Reader,
-} from "@automovie/interface";
+import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
+import { bodyPart } from "./bodyPart";
 import type { IPartnerHold } from "./IPartnerHold";
-
-const LIMB_PARTS: ReadonlySet<string> = new Set(["Hand", "LowerArm", "UpperArm", "UpperLeg", "LowerLeg", "Foot"]
-  .flatMap((part) => [`left${part}`, `right${part}`]));
 
 /**
  * Publish the touch of two linked performers. It bears no share of the weight of
@@ -19,11 +14,4 @@ export function partnerContact({ row, hold, partner, own, on, region, arrival, d
     ...hold.kind === "bear" ? { load: 0 } : {},
     support: { kind: "person", subject: partner, type: "bone", bone: on.bone },
   };
-}
-
-function bodyPart(bone: Bone, behind: boolean): Reader.IContact["part"] {
-  if (LIMB_PARTS.has(bone)) return bone as Reader.IContact["part"];
-  if (bone === "head" || bone === "neck") return "head";
-  if (bone === "hips") return "seat";
-  return behind ? "back" : "chest";
 }

@@ -19,6 +19,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import { placeMeeting } from "../human-goals/placeMeeting";
 import { motionFailure } from "../motion/motionFailure";
+import { rigSite } from "../performance/retainedRigs";
 import { gripFrame } from "./gripFrame";
 import { gripFreedom } from "./gripFreedom";
 import { gripMount } from "./gripMount";
@@ -38,9 +39,6 @@ import { stagedSpans } from "./stagedSpans";
 
 type Give = Extract<IHumanAction.Part, { type: "custodyGive" }>;
 type Receive = Extract<IHumanAction.Part, { type: "custodyReceive" }>;
-/** Metres that a receiving hand stays short of a prop that is drawn back from it. */
-const SHORT: number = 0.05;
-
 /**
  * Pass a prop from one hand to another performer's.
  *
@@ -183,16 +181,24 @@ export function prepareHandover(
       const openGrip = recvStartOwner && gripFrame(rigs, recvStartOwner, recvSide);
       const closeGrip = recvEndOwner && gripFrame(rigs, recvEndOwner, recvSide);
       const shoulder = recvContactOwner?.bones?.[Index[`${recvSide}UpperArm`]];
-      if (recvContactOwner && openGrip && closeGrip && shoulder) {
-        const away = V.subtract(Rigid.preparePoint(recvContactOwner.root)(shoulder.worldPosition), offered.position);
-        const distance = V.length(away);
-        const stop: Frame = { rotation: openGrip.rotation, position: distance > SHORT
-          ? V.addScaled(offered.position, away, SHORT / distance) : offered.position };
-        const read = prepareRigidPath([{ time: recvStart, pose: openGrip }, { time: recvContact, pose: stop },
-          { time: recvEnd, pose: closeGrip }])!;
-        arms.push({ performer: receiveRow.performer, side: recvSide, action: receiveRow.action,
-          start: recvStart, end: recvEnd, kept: [], at: (instant) => read(instant.filmSecond) });
-      }
+      const recvRig = rigs.get(receiveRow.performer);
+      const tip = recvRig && recvStartOwner?.bones &&
+        rigSite(recvRig, recvStartOwner.bones, recvSide === "left" ? "middleTipLeft" : "middleTipRight");
+      if (!recvContactOwner || !recvStartOwner || !openGrip || !closeGrip || !shoulder || !tip)
+        return motionFailure("motion.custody", "reference", recvSide, "a measured arm, grip and fingertip of the receiver",
+          "The hand that stops short of the prop has no measured reach.");
+      // The fingers reach beyond the grip, so the hand stops where their tips come to the prop.
+      const short: number = V.distance(Rigid.preparePoint(recvStartOwner.root)(tip.position), openGrip.position);
+      const handle = receivePart.props.site === undefined ? undefined : props.sites.get(prop)?.get(receivePart.props.site);
+      const aim = handle ? Rigid.preparePoint(offered)(handle.position) : offered.position;
+      const away = V.subtract(Rigid.preparePoint(recvContactOwner.root)(shoulder.worldPosition), aim);
+      const distance: number = V.length(away);
+      const stop: Frame = { rotation: openGrip.rotation,
+        position: distance ? V.addScaled(aim, away, Math.min(1, short / distance)) : aim };
+      const read = prepareRigidPath([{ time: recvStart, pose: openGrip }, { time: recvContact, pose: stop },
+        { time: recvEnd, pose: closeGrip }])!;
+      arms.push({ performer: receiveRow.performer, side: recvSide, action: receiveRow.action,
+        start: recvStart, end: recvEnd, kept: [], at: (instant) => read(instant.filmSecond) });
     }
     return { success: true, value: {} };
   }

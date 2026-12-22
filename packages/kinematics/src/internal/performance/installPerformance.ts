@@ -523,9 +523,14 @@ export function installPerformance(
           const frame = { position: Rigid.preparePoint(prop.frame)(prop.points[site]!.point), rotation: prop.frame.rotation };
           return () => frame;
         }
-        if (!sub.rig?.human || !sub.rig.sites.has(site)) return undefined;
+        if (sub.rig?.human ? !sub.rig.sites.has(site) : !findSiteFrame(sub.subject.frames, site)) return undefined;
         const plan = getPlan(id);
         if (!plan) return undefined;
+        if (!sub.rig?.human) {
+          // A carriage or an animal that moves shows its site where its own course takes it.
+          if (!plan.movements.length && !plan.rows.length) return undefined;
+          return (time: number, left: boolean) => carrier(id, site, { filmSecond: time, side: left ? "left" : "right" })!;
+        }
         const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
         const projections = snap.success && snap.value.gazes
           ? gazeProjection(snap.value.gazes, new Map([[id, sub.rig]])) : undefined;

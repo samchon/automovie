@@ -123,7 +123,6 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
     root: Frame, pose: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
     action: string,
-    regular: boolean = false,
   ): IAutoMovieResult<IFit, IAutoMovieCompilerFinding, IFit | null> {
     const start = bones[Index[upper]], middle = bones[Index[lower]], finish = bones[Index[end]];
     const parent = first.parent === null ? pose.root?.rotation ?? Q.identity() : bones[Index[first.parent]]?.worldRotation;
@@ -160,9 +159,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
     let swivel: number = 0, branch: number = hinge?.branch ?? 0;
     let updated = pose, posed = bones;
     let admit: (() => void) | undefined;
-    const distance: number = regular ? V.length(point) : 0;
-    let limited: boolean = !solver.success || !(solver.minimum < distance && distance < solver.maximum);
-    if (current && (!regular || limited)) {
+    if (current) {
       for (const [bone, decoder] of [[upper, a], [lower, b], [end, c]] as const) {
         const joint = joints.get(bone);
         decoder.admit({ bone, flexion: joint?.flexion ?? 0, abduction: joint?.abduction ?? 0,
@@ -264,11 +261,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
         updated = { ...pose, joints: [...joints.values()] };
         posed = resolve(updated);
       }
-      limited ||= solution.limited || solution.reachError !== 0;
     }
-    if (!reference && regular && (limited || limits.length))
-      errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
-        "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
     const tipPose = posed[Index[end]]!;
     const actual = Rigid.prepareCompose(root)({ position: tipPose.worldPosition, rotation: tipPose.worldRotation });
     const requested = { position: goal.point, rotation: goal.rotation ?? actual.rotation };

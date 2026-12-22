@@ -28,8 +28,8 @@ export function prepareRepeatStroke(
   props: Extract<IHumanAction.Part, { type: "of" }>["props"],
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
-  const { stroke, count, events, envelope } = props;
-  if (stroke.type !== "between" || events !== undefined || envelope === "sine2" ||
+  const { stroke, count, envelope } = props;
+  if (stroke.type !== "between" || envelope === "sine2" ||
       stroke.from.effector.type !== "hand" || stroke.to.effector.type !== "hand" ||
       stroke.from.effector.side !== stroke.to.effector.side)
     return motionFailure("motion.reach", "service", stroke.type, "a repeated hand stroke between two hand frames",

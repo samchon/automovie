@@ -33,7 +33,6 @@ export function prepareTrunkPivot(
   full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
   recoil?: number,
   raised = false,
-  bendDeg = 0,
   yaw = 0,
   shiftX = 0,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
@@ -421,7 +420,7 @@ export function prepareTrunkPivot(
     }
     const rotation = turn(pitch * u);
     const tilted: Vector = Q.rotateVector(rotation, pivot);
-    const leg = plantedLeg(thigh, calf, knee, shank, shift, bendDeg, u);
+    const leg = plantedLeg(thigh, calf, knee, shank, shift, u);
     const { tilt, dy, dz, ds: s } = leg;
     const position = V.add(V.subtract(pivot, tilted), { x: 0, y: dy, z: dz });
     const spin = pitch * Q.DEG2RAD;

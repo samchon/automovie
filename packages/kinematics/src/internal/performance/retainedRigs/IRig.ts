@@ -12,6 +12,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyLoad } from "../../body-solve/IBodyLoad";
 import type { IStepClock } from "../../human-step-over/IStepClock";
 import type { IBodyGeometry } from "../IBodyGeometry";
 
@@ -21,6 +22,8 @@ export interface IRig {
   readonly roundHandles?: ReadonlySet<string>;
   readonly attributes?: IAutoMovieMotionHumanPerformer["attributes"];
   readonly airborne?: readonly Reader.IAction["interval"][];
+  /** The bodies whose weight rests on this one. */
+  readonly loads?: readonly IBodyLoad[];
   readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];
   readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;
   readonly stature?: number;

@@ -490,9 +490,6 @@ export function prepareTrunk(
     }
     if (angle !== pitch && !split("flexion", angle - pitch, lumbopelvicRhythm.lumbarOfSpinal))
       return fail("range", "The spine cannot supply the requested inclination.");
-    if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
-        !split("twist", part.props.twistDeg * peak, 0.4))
-      return fail("range", "The spine cannot supply the requested axial rotation.");
   }
   const instants = Array.from(new Set([a, full, release, b]), (filmSecond) => ({ filmSecond, name: String(filmSecond) }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = instants.map(({ filmSecond, name }) => ({
@@ -511,7 +508,6 @@ export function prepareTrunk(
     part.type === "trunkLean" ? part.props.recoil : undefined,
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
       "type" in part.props.depth && part.props.depth.heels === "up",
-    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0,
     yaw,
     shiftX);
 }

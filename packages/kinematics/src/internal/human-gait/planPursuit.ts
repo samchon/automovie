@@ -65,6 +65,7 @@ interface IStretch {
  *
  * @param props.place The moving place, already offset and late.
  * @param props.seconds The plan's length, by which the body rests at the place.
+ *   The plan ends as the body comes to rest when absent.
  * @param props.facing The heading at a second; along the way when absent.
  * @returns The plan. A timing refusal names the missing seconds where the body
  *   cannot reach the place or come to rest in time, and the excess speed where
@@ -75,11 +76,12 @@ export function planPursuit(props: {
   body: IGaitBody;
   gait: IGaitManner;
   place: readonly IGaitKnot[];
-  seconds: number;
+  seconds?: number;
   facing?: (second: number) => number;
   on?: string;
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-  const { entry, body, gait, place, seconds, on } = props;
+  const { entry, body, gait, place, seconds: agreed, on } = props;
+  const seconds: number = agreed ?? Infinity;
   const { hipHeight, spacing } = body;
   const from: IAutoMovieVector3 = V.mean([entry.feet.left.position, entry.feet.right.position]);
   const usual: number = resolveGaitSpeed(gait, hipHeight);
@@ -196,7 +198,8 @@ export function planPursuit(props: {
   const early: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> = step(0);
   if (!early.success) return early;
   if (!early.value.length)
-    return { success: true, value: assembleGait({ entry, body, steps: [], seconds, events: [], ...(on !== undefined && { on }) }) };
+    return { success: true, value: assembleGait({
+      entry, body, steps: [], seconds: agreed ?? 0, events: [], ...(on !== undefined && { on }) }) };
   // The body sets off once its first weight shift lets the first foot go.
   const result: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> =
     step(Math.max(0, settle(early.value).first - early.value[0]!.leave));
@@ -205,7 +208,7 @@ export function planPursuit(props: {
   const end: number = steps.at(-1)!.land + settle(steps).last;
   if (end > seconds) return late(end - seconds);
   return { success: true, value: assembleGait({
-    entry, body, steps, seconds, events: nameFootfalls(steps),
+    entry, body, steps, seconds: agreed ?? end, events: nameFootfalls(steps),
     arrival: { heading: finalHeading(steps), root: body.root }, ...(on !== undefined && { on }),
   }) };
 }

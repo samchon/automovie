@@ -10,17 +10,21 @@ import { AutoMovieHumanAnkleDorsiflexion } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieQuaternion as Rotation,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import { BodyRow } from "./BodyRow";
+import type { IBodyCarrier } from "./IBodyCarrier";
+import type { IBodyClearance } from "./IBodyClearance";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyDrift } from "./IBodyDrift";
+import type { IBodySource } from "./IBodySource";
+import { placeBodyHold } from "./placeBodyHold";
 import type { prepareBody } from "./prepareBody";
 import { prepareBodyCapture } from "./prepareBodyCapture";
 import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
+import { prepareFlightTurn } from "./prepareFlightTurn";
 import { RANGE_INSET } from "./RANGE_INSET";
 import { turnRateRows } from "./turnRateRows";
 import { turnVector } from "./turnVector";
@@ -31,24 +35,45 @@ const COMPONENTS = ["x", "y", "z"] as const;
 const COMPONENT: number = Math.sqrt(1 / 3);
 
 /**
- * Prepare the rows of one instant: the ranges of every joint, the places and
- * attitudes that are held, and the mass centre over what bears it.
+ * Prepare the rows of one instant of one actor: the ranges of every joint, the
+ * places and attitudes that are held, and the mass centre over what bears it.
+ *
+ * Ranges, holds, balance and the parts that must stay apart are sources of their
+ * own, so a balance that cannot be kept leaves the limbs where they belong. A
+ * body that bears another one balances the mass centre of both.
  *
  * What the reference already exceeds without a goal behind it, an authored joint
  * or a lean in motion, may stay but not grow. A body on both feet may not even
  * lean into a step.
  *
- * @param freedoms What the holds of the performance leave free. Their variables
- *   follow those of the pose where a hold of this instant is free.
- * @param drift The reference near the instant, null where it is not known.
+ * @param props.actor Whose change the rows read.
+ * @param props.pose The pose of the actor, which the rows show.
+ * @param props.carriers What carries each hold, null for the world.
+ * @param props.freedoms What the holds of the performance leave free.
+ * @param props.drift The reference near the instant, null where it is not known.
+ * @param props.first Whether the motion begins at the instant.
+ * @param props.loads The bodies that this one bears, with the kilograms that rest
+ *   on it and the mass centre of each in the stated pose.
  */
-export function prepareBodyRows({ body, clearance }: Pick<ReturnType<typeof prepareBody>, "body" | "clearance">,
-  demand: IBodyDemand, freedoms: ReturnType<typeof prepareBodyFreedoms>, drift: IBodyDrift | null) {
-  const pose: Solve.IArticulatedPose = body.open();
-  const apart = clearance(pose);
+export function prepareBodyRows(props: {
+  readonly actor: number;
+  readonly tools: Pick<ReturnType<typeof prepareBody>, "body" | "clearance" | "masses" | "mass">;
+  readonly pose: Solve.IArticulatedPose;
+  readonly demand: IBodyDemand;
+  readonly carriers: readonly (IBodyCarrier | null)[];
+  readonly freedoms: ReturnType<typeof prepareBodyFreedoms>;
+  readonly drift: IBodyDrift | null;
+  readonly first: boolean;
+  readonly loads:readonly (IBodyClearance.IActor & { readonly mass: number; readonly centre: Vector })[];
+}) {
+  const { actor, tools, tools: { body, clearance }, pose, demand, carriers, freedoms, drift, first, loads } = props;
+  // A part whose place is given meets the ground where that place says.
+  const placed: ReadonlySet<string> = new Set(demand.holds.flatMap(({ bone, exact, target }) => exact && target ? [bone] : []));
+  const apart: readonly IBodyClearance[] = [clearance.self(actor, pose),
+    ...demand.ground ? [clearance.ground(actor, pose, demand.ground, placed)] : []];
   const { count, ranges } = body;
-  const gives: boolean = demand.holds.some(({ terms }) => terms.free.length);
-  const width: number = count + (gives ? freedoms.count : 0);
+  const change: IBodySource.IColumn = { type: "change", actor };
+  const gives: boolean = demand.holds.some(({ attitude, terms }, i) => (attitude && terms.free.length) || carriers[i]?.grip.length);
   pose.refer(demand.stated.root, demand.stated.joints);
   const { equal, atMost, preferred } = Solve.ConstrainedRow;
   const { metre, degree } = BodyRow;
@@ -69,141 +94,254 @@ export function prepareBodyRows({ body, clearance }: Pick<ReturnType<typeof prep
     inside.fill(Math.min(inside[i]!, Math.max(0, -taken[i]! - taken[i + 1]!) / 4), i, i + 2);
   for (const [i, { bone }] of ranges.entries()) if (demand.judged.has(bone) || lowered[i]) taken[i] = -Infinity;
   const held: Float64Array = taken.map((value, i) => Math.max(value, -inside[i]!));
-  const entered: Vector = pose.centre();
+  const borne: number = loads.reduce((sum, { mass }) => sum + mass, tools.mass);
+  /** The mass centre of this body with those that it bears. */
+  const weigh = (others: readonly Vector[]): Vector =>
+    others.reduce((sum, centre, i) => V.addScaled(sum, centre, loads[i]!.mass / borne), V.scale(pose.centre(), tools.mass / borne));
+  const entered: Vector = weigh(loads.map(({ centre }) => centre));
+  const flight = demand.airborne ? prepareFlightTurn(tools, pose) : null;
   pose.refer(demand.root, demand.joints);
   const bearing = demand.support && entered.y > demand.support.height ? demand.support : null;
-  const capture = bearing?.standing && drift ? prepareBodyCapture(body, pose, bearing, drift) : null;
-  const support = capture ? [] : bearing?.edges ?? [];
-  const leans: number[] = support.map(({ normal, offset }) => Math.max(0, dot(normal, entered) - offset));
-  const kinds: number[] = ranges.map(() => atMost);
-  for (const { exact, attitude } of demand.holds)
-    for (let i: number = 0; i < (attitude ? 6 : 3); ++i) kinds.push(exact ? equal : preferred);
-  const stretched: number = kinds.length;
+  // The bearer of another body does not catch itself with a step, so its weight is judged where it is.
+  const capture = bearing?.standing && drift && !loads.length ? prepareBodyCapture(actor, body, pose, bearing, drift) : null;
+  // Its mass centre follows the capture point and thus stays over the feet once it is there. Nothing brings it there at first.
+  const support = capture && !first ? [] : bearing?.edges ?? [];
+  // A law leads its own body and knows no weight that comes on top, so on both feet none of that lean may stay.
+  const steady: boolean = !!bearing?.standing && loads.length > 0;
+  const leans: number[] = support.map(({ normal, offset }) => steady ? 0 : Math.max(0, dot(normal, entered) - offset));
   const spans = demand.holds.flatMap(({ limb, bone, terms: { span } }) => limb && span !== null
     ? [{ bone, root: BODY_LIMBS[limb][0], span }] : []);
-  kinds.push(...spans.map((): number => atMost));
-  const balance: number = kinds.length;
-  kinds.push(...support.map((): number => atMost));
-  if (demand.airborne) kinds.push(equal, equal, equal);
-  const group: Omit<Solve.IConstrainedGroup, "blocks"> = {
-    kinds: Uint8Array.from(kinds), values: new Float64Array(kinds.length),
-    slopes: new Float64Array(kinds.length * width),
-  };
-  const { values, slopes } = group;
   // The points of a goal that must meet something, which its frame carries.
   const touches = demand.holds.flatMap(({ bone, exact, goal, terms }, hold) => exact && goal ? goal.contacts.flatMap(({ requested, boundMetres }) => {
     if (boundMetres === null) return [];
     const local: Vector = Rigid.prepareLocalPoint(goal.requested)(requested);
-    return [{ bone, local, hold, target: terms.free.length ? null : requested, bound: boundMetres }];
+    return [{ bone, local, hold, target: terms.free.length || carriers[hold] ? null : requested, bound: boundMetres }];
   }) : []);
   /** Where each hold belongs at the freedoms taken last, and how they move it. */
-  const places = () => demand.holds.map(({ target, attitude, terms }) =>
-    terms.free.length && attitude ? freedoms.place({ position: target, rotation: attitude }, terms.free)
-      : { frame: { position: target, rotation: attitude }, screws: [] });
+  const places = () => demand.holds.map((hold, i) => placeBodyHold(hold, carriers[i]!, freedoms));
   const joint = (bone: Bone): Vector => pose.frame(bone).position;
+  const metres = { amount: 1 / metre, unit: "m" } as const, degrees = { amount: 1 / degree, unit: "deg" } as const;
 
-  /** Fill the values at a change of the pose. */
-  function read(change: Float64Array, from: number): void {
-    pose.move(change, from);
-    pose.range(degree, values, 0);
-    for (let i: number = 0; i < ranges.length; ++i) values[i]! += lowered[i]! - held[i]!;
-    let row: number = ranges.length;
-    for (const [i, { frame: { position, rotation } }] of places().entries()) {
-      const { bone, local } = demand.holds[i]!;
-      const point: Vector = pose.point(bone, local);
-      for (const axis of COMPONENTS) values[row++] = metre * (point[axis] - position[axis]);
-      if (!rotation) continue;
-      const turn: Vector = turnVector(rotation, pose.frame(bone).rotation);
-      for (const axis of COMPONENTS) values[row++] = degree * turn[axis] / Q.DEG2RAD;
-    }
-    for (const { bone, root, span } of spans) values[row++] = metre * (V.distance(joint(bone), joint(root)) - span);
-    const centre: Vector = pose.centre();
-    for (const [i, { normal, offset }] of support.entries())
-      values[row++] = metre * (dot(normal, centre) - offset - leans[i]!);
-    if (demand.airborne) for (const axis of COMPONENTS) values[row++] = metre * (centre[axis] - entered[axis]);
+  const limits = prepare([change], count, ranges.map((): number => atMost), {
+    name: (row) => `${ranges[row]!.bone}.${ranges[row]!.axis}`,
+    unit: () => degrees,
+    read(values): void {
+      pose.range(degree, values, 0);
+      for (let i: number = 0; i < ranges.length; ++i) values[i]! += lowered[i]! - held[i]!;
+    },
+    slope: (slopes) => pose.rangeSlope(degree, slopes, 0, count),
+  });
+
+  const kinds: number[] = [];
+  /** The hold or the span of each row, for its name. */
+  const names: string[] = [];
+  for (const { bone, exact, target, attitude } of demand.holds)
+    for (const asked of [...target ? ["place"] : [], ...attitude ? ["attitude"] : []])
+      for (let i: number = 0; i < 3; ++i) {
+        kinds.push(exact ? equal : preferred);
+        names.push(`${bone}.${asked}`);
+      }
+  const stretched: number = kinds.length;
+  for (const { bone } of spans) {
+    kinds.push(atMost);
+    names.push(`${bone}.span`);
   }
-  /** Fill the slopes at the change read last. */
-  function slope(): void {
-    slopes.fill(0);
-    pose.rangeSlope(degree, slopes, 0, width);
-    let row: number = ranges.length * width;
-    for (const [i, { frame: { rotation }, screws }] of places().entries()) {
-      const { bone, local } = demand.holds[i]!;
-      const point: Vector = pose.point(bone, local);
-      for (const axis of AXES) {
-        pose.pointSlope(bone, point, axis, metre, slopes, row);
-        for (const { variable, travel } of screws) slopes[row + count + variable] = -metre * dot(axis, travel);
+  // The columns of this body, then those of the bodies that carry a hold, then what is free.
+  const starts = new Map<number, number>([[actor, 0]]);
+  let width: number = count;
+  for (const carrier of carriers) if (carrier && !starts.has(carrier.actor)) {
+    starts.set(carrier.actor, width);
+    width += carrier.count;
+  }
+  const loose: number = width;
+  if (gives) width += freedoms.count;
+  const grips = prepare([...[...starts.keys()].map((who): IBodySource.IColumn => ({ type: "change", actor: who })),
+    ...gives ? [{ type: "free" } as const] : []], width, kinds, {
+    name: (row) => names[row]!,
+    unit: (row) => names[row]!.endsWith(".attitude") ? degrees : metres,
+    read(values): void {
+      let row: number = 0;
+      for (const [i, { frame: { position, rotation } }] of places().entries()) {
+        const { bone, local, facing, target, attitude } = demand.holds[i]!;
+        if (target) {
+          const point: Vector = pose.point(bone, local);
+          for (const axis of COMPONENTS) values[row++] = metre * (point[axis] - position[axis]);
+        }
+        if (!attitude) continue;
+        const turn: Vector = turnVector(rotation, Q.multiply(pose.frame(bone).rotation, facing));
+        for (const axis of COMPONENTS) values[row++] = degree * turn[axis] / Q.DEG2RAD;
+      }
+      for (const { bone, root, span } of spans) values[row++] = metre * (V.distance(joint(bone), joint(root)) - span);
+    },
+    slope(slopes): void {
+      let row: number = 0;
+      for (const [i, { frame: { position, rotation }, screws }] of places().entries()) {
+        const { bone, local, facing, target, attitude } = demand.holds[i]!;
+        const carrier: IBodyCarrier | null = carriers[i]!;
+        const other: number = carrier ? starts.get(carrier.actor)! : 0;
+        if (target) {
+          const point: Vector = pose.point(bone, local);
+          for (const axis of AXES) {
+            pose.pointSlope(bone, point, axis, metre, slopes, row);
+            // The place is fixed to its carrier, so it moves as a point of it.
+            carrier?.pose.pointSlope(carrier.bone, position, axis, -metre, slopes, row + other);
+            for (const { variable, travel } of screws) slopes[row + loose + variable]! -= metre * dot(axis, travel);
+            row += width;
+          }
+        }
+        if (!attitude) continue;
+        const shown: Rotation = Q.multiply(pose.frame(bone).rotation, facing);
+        const back: Rotation = Q.multiply(rotation, Q.inverse(shown));
+        for (const about of turnRateRows(turnVector(rotation, shown))) {
+          pose.turnSlope(bone, about, degree, slopes, row);
+          // A turn of the place is seen through what the part is still off by.
+          const seen: Vector = Q.rotateVector(back, about);
+          carrier?.pose.turnSlope(carrier.bone, seen, -degree, slopes, row + other);
+          for (const { variable, turn } of screws) slopes[row + loose + variable]! -= degree / Q.DEG2RAD * dot(seen, turn);
+          row += width;
+        }
+      }
+      for (const { bone, root } of spans) {
+        const far: Vector = joint(bone), near: Vector = joint(root);
+        const away: Vector = V.normalize(V.subtract(far, near));
+        pose.pointSlope(bone, far, away, metre, slopes, row);
+        pose.pointSlope(root, near, V.scale(away, -1), metre, slopes, row);
         row += width;
       }
-      if (!rotation) continue;
-      const shown: Rotation = pose.frame(bone).rotation;
-      const off: Rotation = Q.multiply(shown, Q.inverse(rotation));
-      for (const about of turnRateRows(turnVector(rotation, shown))) {
-        pose.turnSlope(bone, about, degree, slopes, row);
-        for (const { variable, turn } of screws) slopes[row + count + variable] = -degree / Q.DEG2RAD * dot(about, Q.rotateVector(off, turn));
-        row += width;
+    },
+    bend(forces, matrix): void {
+      let row: number = 0;
+      const next = (rows: readonly Vector[]): Vector =>
+        rows.reduce((sum, along) => V.addScaled(sum, along, forces[row++]!), { x: 0, y: 0, z: 0 });
+      for (const [i, { frame: { position, rotation } }] of places().entries()) {
+        const { bone, local, facing, target, attitude } = demand.holds[i]!;
+        const carrier: IBodyCarrier | null = carriers[i]!;
+        const other: number = carrier ? starts.get(carrier.actor)! * (width + 1) : 0;
+        if (target) {
+          const force: Vector = next(AXES);
+          pose.pointBend(bone, pose.point(bone, local), force, metre, matrix, 0, width);
+          carrier?.pose.pointBend(carrier.bone, position, force, -metre, matrix, other, width);
+        }
+        if (!attitude) continue;
+        const shown: Rotation = Q.multiply(pose.frame(bone).rotation, facing);
+        const about: Vector = next(turnRateRows(turnVector(rotation, shown)));
+        pose.turnBend(bone, about, degree, matrix, 0, width);
+        carrier?.pose.turnBend(carrier.bone, Q.rotateVector(Q.multiply(rotation, Q.inverse(shown)), about), -degree, matrix, other, width);
       }
-    }
-    for (const { bone, root } of spans) {
-      const far: Vector = joint(bone), near: Vector = joint(root);
-      const away: Vector = V.normalize(V.subtract(far, near));
-      pose.pointSlope(bone, far, away, metre, slopes, row);
-      pose.pointSlope(root, near, V.scale(away, -1), metre, slopes, row);
-      row += width;
-    }
-    for (const { normal } of support) {
-      pose.centreSlope(normal, metre, slopes, row);
-      row += width;
-    }
-    if (demand.airborne) for (const axis of AXES) {
-      pose.centreSlope(axis, metre, slopes, row);
-      row += width;
-    }
-  }
-  /**
-   * The share of what film and range checks admit that each limit takes at a
-   * change and its rate. One is the limit. A limit on both sides has a share for
-   * each of them.
-   */
-  function shares(change: Float64Array, rate: Float64Array): Float64Array {
-    read(change, 0);
+      for (const { bone, root } of spans) {
+        const far: Vector = joint(bone), near: Vector = joint(root);
+        const force: Vector = next([V.normalize(V.subtract(far, near))]);
+        pose.pointBend(bone, far, force, metre, matrix, 0, width);
+        pose.pointBend(root, near, force, -metre, matrix, 0, width);
+      }
+    },
+  });
+
+  // A body bears on something or flies: the edges of its support, or its path and then its turning.
+  const carried = flight ? [] : loads;
+  /** First column of each body that is borne. */
+  const beside: readonly number[] = carried.map((_, i) => carried.slice(0, i).reduce((sum, load) => sum + load.count, count));
+  const across: number = carried.reduce((sum, load) => sum + load.count, count);
+  const balance = prepare([change, ...carried.map((load): IBodySource.IColumn => ({ type: "change", actor: load.actor }))],
+    across, flight ? new Array<number>(6).fill(equal) : support.map((): number => atMost), {
+    name: (row) => !flight ? "balance" : row < 3 ? "flight" : "flight.turn",
+    unit: (row) => flight && row >= 3 ? degrees : metres,
+    read(values): void {
+      if (!flight) {
+        const centre: Vector = weigh(loads.map((load) => load.pose.centre()));
+        for (const [i, { normal, offset }] of support.entries()) values[i] = metre * (dot(normal, centre) - offset - leans[i]!);
+        return;
+      }
+      const centre: Vector = pose.centre();
+      for (const [i, axis] of COMPONENTS.entries()) values[i] = metre * (centre[axis] - entered[axis]);
+      flight.read(degree / Q.DEG2RAD, values, 3);
+    },
+    slope(slopes): void {
+      if (!flight) {
+        for (const [i, { normal }] of support.entries()) {
+          pose.centreSlope(normal, metre * tools.mass / borne, slopes, i * across);
+          for (const [k, load] of carried.entries())
+            load.pose.centreSlope(normal, metre * load.mass / borne, slopes, i * across + beside[k]!);
+        }
+        return;
+      }
+      for (const [i, axis] of AXES.entries()) pose.centreSlope(axis, metre, slopes, i * count);
+      flight.slope(degree / Q.DEG2RAD, slopes, 3 * count, count);
+    },
+    bend(forces, matrix): void {
+      if (flight) {
+        pose.centreBend({ x: forces[0]!, y: forces[1]!, z: forces[2]! }, metre, matrix, 0, count);
+        return;
+      }
+      const force: Vector = support.reduce((sum, { normal }, i) => V.addScaled(sum, normal, forces[i]!), { x: 0, y: 0, z: 0 });
+      pose.centreBend(force, metre * tools.mass / borne, matrix, 0, across);
+      for (const [k, load] of carried.entries())
+        load.pose.centreBend(force, metre * load.mass / borne, matrix, beside[k]! * (across + 1), across);
+    },
+  });
+  const sources: readonly IBodySource[] = [limits, grips, balance, ...apart.map(({ source }) => source), ...capture ? [capture.source] : []];
+
+  /** The share that each limit takes. A limit on both sides has a share for each of them. */
+  function shares(): number[] {
     const list: number[] = [];
     const both = (share: number): void => { list.push(share, -share); };
+    const { values: bent } = limits.open();
+    limits.read();
     for (let i: number = 0; i < ranges.length; ++i)
-      list.push((values[i]! + held[i]! - Math.max(0, taken[i]!)) / (degree * Rom.ROM_TOLERANCE));
-    let row: number = ranges.length;
-    for (const { exact, attitude } of demand.holds) for (const unit of [
-      metre * Film.FILM_REFINEMENT, ...(attitude ? [degree * Film.FILM_REFINEMENT_ANGLE] : [])])
-      for (let i: number = 0; i < 3; ++i, ++row) if (exact) both(values[row]! / (unit * COMPONENT));
-    const placed = gives ? places() : [];
+      list.push((bent[i]! + held[i]! - Math.max(0, taken[i]!)) / (degree * Rom.ROM_TOLERANCE));
+    const { values: off } = grips.open();
+    grips.read();
+    let row: number = 0;
+    for (const { exact, target, attitude } of demand.holds) for (const unit of [
+      ...target ? [metre * Film.FILM_REFINEMENT] : [], ...attitude ? [degree * Film.FILM_REFINEMENT_ANGLE] : []])
+      for (let i: number = 0; i < 3; ++i, ++row) if (exact) both(off[row]! / (unit * COMPONENT));
+    const placed = touches.some(({ target }) => !target) ? places() : [];
     for (const { bone, local, target, bound, hold } of touches) {
       const point: Vector = pose.point(bone, local);
-      const wanted: Vector = target ?? Rigid.preparePoint(placed[hold]!.frame as Frame)(local);
+      const wanted: Vector = target ?? Rigid.preparePoint(placed[hold]!.frame)(local);
       for (const axis of COMPONENTS) both((point[axis] - wanted[axis]) / (bound * COMPONENT));
     }
-    for (let i: number = stretched; i < balance; ++i) list.push(values[i]! / (metre * Film.FILM_REFINEMENT));
+    for (let i: number = stretched; i < off.length; ++i) list.push(off[i]! / (metre * Film.FILM_REFINEMENT));
+    const { values: leant } = balance.open();
+    balance.read();
     // The edges of a support come and go with the sole, so they count as one limit.
-    let over: number = -Infinity;
-    for (let i: number = balance; i < balance + support.length; ++i) over = Math.max(over, values[i]!);
-    if (support.length) list.push(over / (metre * Film.FILM_REFINEMENT));
-    for (let i: number = balance + support.length; i < values.length; ++i) both(values[i]! / (metre * Film.FILM_REFINEMENT * COMPONENT));
-    list.push(apart.share());
-    if (capture) list.push(capture.share(change, rate));
-    return Float64Array.from(list);
+    if (support.length) list.push(leant.subarray(0, support.length)
+      .reduce((most, value) => Math.max(most, value), -Infinity) / (metre * Film.FILM_REFINEMENT));
+    if (flight) for (let i: number = 0; i < 6; ++i)
+      both(leant[i]! / ((i < 3 ? metre * Film.FILM_REFINEMENT : degree * Film.FILM_REFINEMENT_ANGLE) * COMPONENT));
+    for (const item of apart) list.push(item.share());
+    if (capture) list.push(capture.share());
+    return list;
   }
-  /** The limit that a row belongs to. */
-  function name(row: number): string {
-    if (row < ranges.length) return `${ranges[row]!.bone}.${ranges[row]!.axis}`;
-    let at: number = ranges.length;
-    for (const { bone, attitude } of demand.holds) {
-      if (row < at + 3) return `${bone}.place`;
-      if (attitude && row < at + 6) return `${bone}.attitude`;
-      at += attitude ? 6 : 3;
-    }
-    if (row < balance) return `${spans[row - stretched]!.bone}.span`;
-    return row < balance + support.length ? "balance" : "flight";
+  return {
+    sources, shares, apart,
+    /** Show the reference changed. */
+    move(moved: Float64Array, rate: Float64Array): void {
+      pose.move(moved, 0);
+      capture?.move(moved, rate);
+    },
+  };
+
+  /** One source over fixed rows, whose slopes are kept from the first solve on. */
+  function prepare(columns: IBodySource["columns"], span: number, rows: readonly number[], law: Pick<IBodySource, "name" | "unit"> & {
+    read(values: Float64Array): void;
+    slope(slopes: Float64Array): void;
+    bend?(forces: Float64Array, matrix: Float64Array): void;
+  }): IBodySource {
+    const kinds: Uint8Array = Uint8Array.from(rows);
+    const values: Float64Array = new Float64Array(rows.length);
+    let slopes: Float64Array | null = null;
+    return {
+      columns, name: law.name, unit: law.unit,
+      open: () => ({ kinds, values, get slopes() { return slopes ??= new Float64Array(rows.length * span); } }),
+      read: () => law.read(values),
+      slope(): void {
+        slopes!.fill(0);
+        law.slope(slopes!);
+      },
+      ...law.bend ? { bend: law.bend } : {},
+    };
   }
-  return { group, gives, read, slope, shares, name, apart, capture };
 }
 
 function dot(a: Vector, b: Vector): number {

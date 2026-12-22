@@ -29,6 +29,8 @@ const RAY: number = 360 / SWING_TWIST_RAYS;
 const CLINICAL = ["flexion", "abduction", "twist"] as const;
 /** Half of the turn that brings a body from upright to lying, degrees. */
 const ROOT_TURN: number = 90;
+/** The variables of the root, its place and then its turn. */
+const ROOT_CHAIN: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5);
 
 type Order = readonly [AutoMovieClinicalAxis, AutoMovieClinicalAxis, AutoMovieClinicalAxis];
 
@@ -170,18 +172,22 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
   });
   const count: number = variables.length;
   const movable: readonly IJoint[] = joints.filter(({ from }) => from >= 0);
-  // The variables that move each bone, the root's six first.
-  const chains: Int32Array[] = joints.map(({ index }) => {
-    const list: number[] = [0, 1, 2, 3, 4, 5];
-    for (let at: number = index; at >= 0; at = parentOf(at)) {
-      const { from, ball, active } = joints[at]!;
-      if (from >= 0) for (let i: number = 0; i < (ball ? 3 : active.length); ++i) list.push(from + i);
-    }
-    return Int32Array.from(list);
-  });
+  // The variables that move each bone, the root's six first. A turn carries the axes of all that follow it.
+  const chains: Int32Array[] = [];
+  for (const { index, from, ball, active, order } of joints) {
+    const parent: number = parentOf(index);
+    const own: number[] = from < 0 ? [] : ball ? [from, from + 1, from + 2]
+      : order.flatMap((axis) => active.includes(axis) ? [from + active.indexOf(axis)] : []);
+    chains.push(Int32Array.from([...parent < 0 ? [0, 1, 2, 3, 4, 5] : chains[parent]!, ...own]));
+  }
   const owner: Int32Array = new Int32Array(count).fill(-1);
+  /** The first variable of the rotation vector that a variable belongs to, or -1. */
+  const vector: Int32Array = new Int32Array(count).fill(-1).fill(3, 3, 6);
   for (const { index, from, ball, active } of movable)
-    for (let i: number = 0; i < (ball ? 3 : active.length); ++i) owner[from + i] = index;
+    for (let i: number = 0; i < (ball ? 3 : active.length); ++i) {
+      owner[from + i] = index;
+      if (ball) vector[from + i] = from;
+    }
   const masses = segments.map(({ bone, mass, centre }) => ({ index: indices.get(bone)!, share: mass / total, centre }));
 
   function open(): IArticulatedBody.IPose {
@@ -200,6 +206,9 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
     const moments: Float64Array = new Float64Array(size * 4);
     const turn: Float64Array = new Float64Array(4);
     const slot = new Float64Array(3);
+    /** For each turning variable how it sweeps what it carries, and the force times its axis. */
+    const sweeps: Float64Array = new Float64Array(count * 3);
+    const leans: Float64Array = new Float64Array(count * 3);
 
     function refer(root: IAutoMovieRigidTransform, list: readonly IAutoMovieJointPose[]): void {
       base.set([root.position.x, root.position.y, root.position.z,
@@ -358,6 +367,81 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       }
     }
 
+    /**
+     * Add the second derivative of `dot(force, sum of the points carried)` between
+     * the turns of a chain up to some of them.
+     *
+     * A turn about `a` moves a point at `r` from its pivot by `a x r`, and an
+     * earlier turn about `b` carries that motion by `b x (a x r)`. Two turns of
+     * one rotation vector have no order and take the mean of both.
+     */
+    function couple(chain: Int32Array, first: number, scale: number, matrix: Float64Array, at: number, stride: number): void {
+      for (let j: number = first; j < chain.length; ++j) {
+        const later: number = chain[j]!;
+        for (let i: number = 3; i <= j; ++i) {
+          const earlier: number = chain[i]!;
+          let value: number = through(earlier, later);
+          if (i !== j && vector[later]! >= 0 && vector[later] === vector[earlier]) value = (value + through(later, earlier)) / 2;
+          value *= scale * scales[earlier]! * scales[later]! * RADIAN * RADIAN;
+          matrix[at + earlier * stride + later]! += value;
+          if (i !== j) matrix[at + later * stride + earlier]! += value;
+        }
+      }
+    }
+    /** What `dot(force, a x (b x r))` is of an earlier axis `a` and the sweep `b x r` of a later one. */
+    function through(earlier: number, later: number): number {
+      const i: number = earlier * 3, j: number = later * 3;
+      return leans[i]! * sweeps[j]! + leans[i + 1]! * sweeps[j + 1]! + leans[i + 2]! * sweeps[j + 2]!;
+    }
+    /** Keep the sweep of a variable for the mass or point at an arm, and the force seen from its axis. */
+    function lean(variable: number, x: number, y: number, z: number, force: Vector): void {
+      const i: number = variable * 3;
+      const ax: number = axes[i]!, ay: number = axes[i + 1]!, az: number = axes[i + 2]!;
+      sweeps[i] = ay * z - az * y; sweeps[i + 1] = az * x - ax * z; sweeps[i + 2] = ax * y - ay * x;
+      leans[i] = force.y * az - force.z * ay; leans[i + 1] = force.z * ax - force.x * az; leans[i + 2] = force.x * ay - force.y * ax;
+    }
+    function pointBend(bone: Bone, point: Vector, force: Vector, scale: number, matrix: Float64Array, at: number, stride: number): void {
+      const chain: Int32Array = chains[indices.get(bone)!]!;
+      for (let i: number = 3; i < chain.length; ++i) {
+        const from: number = pivot(chain[i]!);
+        lean(chain[i]!, point.x - (from < 0 ? base[0]! + change[0]! : world[from]!),
+          point.y - (from < 0 ? base[1]! + change[1]! : world[from + 1]!),
+          point.z - (from < 0 ? base[2]! + change[2]! : world[from + 2]!), force);
+      }
+      couple(chain, 3, scale, matrix, at, stride);
+    }
+    function centreBend(force: Vector, scale: number, matrix: Float64Array, at: number, stride: number): void {
+      for (let variable: number = 3; variable < count; ++variable) {
+        const from: number = pivot(variable);
+        const four: number = from < 0 ? 0 : owner[variable]! * 4;
+        const share: number = moments[four]!;
+        lean(variable, moments[four + 1]! - share * (from < 0 ? base[0]! + change[0]! : world[from]!),
+          moments[four + 2]! - share * (from < 0 ? base[1]! + change[1]! : world[from + 1]!),
+          moments[four + 3]! - share * (from < 0 ? base[2]! + change[2]! : world[from + 2]!), force);
+      }
+      couple(ROOT_CHAIN, 3, scale, matrix, at, stride);
+      for (const { index, ball, active } of movable)
+        couple(chains[index]!, chains[index]!.length - (ball ? 3 : active.length), scale, matrix, at, stride);
+    }
+    function turnBend(bone: Bone, about: Vector, scale: number, matrix: Float64Array, at: number, stride: number): void {
+      // Two turns make the vector of their sum and half of the first axis times the second one.
+      const chain: Int32Array = chains[indices.get(bone)!]!;
+      for (let j: number = 4; j < chain.length; ++j) {
+        const later: number = chain[j]!;
+        const x: number = axes[later * 3]!, y: number = axes[later * 3 + 1]!, z: number = axes[later * 3 + 2]!;
+        // The axis of the later turn times the direction asked about.
+        const lx: number = y * about.z - z * about.y, ly: number = z * about.x - x * about.z, lz: number = x * about.y - y * about.x;
+        for (let i: number = 3; i < j; ++i) {
+          const earlier: number = chain[i]!;
+          if (vector[later]! >= 0 && vector[later] === vector[earlier]) continue;
+          const value: number = scale * scales[earlier]! * scales[later]! * RADIAN / 2 *
+            (axes[earlier * 3]! * lx + axes[earlier * 3 + 1]! * ly + axes[earlier * 3 + 2]! * lz);
+          matrix[at + earlier * stride + later]! += value;
+          matrix[at + later * stride + earlier]! += value;
+        }
+      }
+    }
+
     function read(joint: IJoint) {
       const four: number = joint.index * 4;
       return joint.gate!.read({ x: shown[four]!, y: shown[four + 1]!, z: shown[four + 2]!, w: shown[four + 3]! });
@@ -445,7 +529,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
         rotation: { x: world[at + 3]!, y: world[at + 4]!, z: world[at + 5]!, w: world[at + 6]! } };
     }
     return {
-      world, refer, toward, move, pointSlope, turnSlope, centreSlope, range, rangeSlope, frame,
+      world, refer, toward, move, pointSlope, turnSlope, centreSlope, pointBend, turnBend, centreBend, range, rangeSlope, frame,
       point(bone, local) {
         const at: number = indices.get(bone)! * 7;
         rotate(world, at + 3, local.x, local.y, local.z, slot);

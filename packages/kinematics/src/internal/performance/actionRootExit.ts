@@ -10,7 +10,8 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { barExit } from "../human-bar/barExit";
-import { crawlExit } from "../human-floor/crawlExit";
+import { bearingExit } from "../human-bearing/bearingExit";
+import { crawlExit } from "../floor-descent/crawlExit";
 import { runningDistance } from "../human-travel/runningDistance";
 import { travelBearingWait } from "../human-travel/travelBearingWait";
 import type { ITravelClock } from "../human-travel/ITravelClock";
@@ -18,13 +19,20 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import { standingExit } from "./standingExit";
 
-/** Resolve the completed terminal root placement of a prior root-moving human action. */
+/**
+ * Resolve the completed terminal root placement of a prior root-moving human action.
+ *
+ * @param place The root of another performer when the action ends. Without it, where others set a body down stays open.
+ */
 export function actionRootExit(
   item: IHumanAction,
   call: IPerformanceCall,
   errors?: Registry.IRelative<string>[],
+  place?: (performer: string) => Frame | undefined,
 ): Frame | undefined {
   const { row, step, travel, travelOffset = 0 } = item;
+  const borne: Frame | undefined = place && bearingExit(item, call, place);
+  if (borne) return borne;
   if (item.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
     ? item.tumble.exit : undefined;
   if (item.parts[0]?.type === "crawl" || item.parts[0]?.type === "crawlDown") return crawlExit(item);
