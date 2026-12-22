@@ -31,10 +31,12 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * only their order and what each beat is made of.
  */
 export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
-  const { beats, retract, back = "end", manner } = props;
-  const marks: readonly IMarks[] = beats.map(({ name, repeat, hold }) => {
+  const { beats, retract, stays, manner } = props;
+  const back: string | undefined = stays === undefined ? props.back ?? "end" : undefined;
+  const marks: readonly IMarks[] = beats.map(({ name, repeat, hold }, i) => {
     const end: string = repeat === undefined ? name : `${name}End`;
-    return { arrive: name, end, leave: hold === undefined ? end : `${name}Leave` };
+    const leave: string = stays !== undefined && i === beats.length - 1 ? "end" : `${name}Leave`;
+    return { arrive: name, end, leave: hold === undefined ? end : leave };
   });
   const phases: Phase[] = [];
   /** Where each hand was last brought. */
@@ -56,7 +58,7 @@ export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
       });
     if (hold !== undefined) phases.push({ name: end, length: hold, still: true, fixed: true });
   }
-  phases.push({
+  if (stays === undefined) phases.push({
     name: marks[marks.length - 1]!.leave,
     ...travelled(retract ?? beats[0]!.approach, [...last.values()].map((hand) => way(undefined, hand))),
   });
@@ -129,14 +131,14 @@ function arm(
   side: AutoMovieHumanSide,
   beats: readonly IHandPhrase.IBeat[],
   marks: readonly IMarks[],
-  back: string,
+  back: string | undefined,
 ): Arm {
   const used = usesOf(side, beats);
   const first: number = used[0]!.index;
   return {
     side,
     ...(first === 0 ? {} : { start: marks[first - 1]!.leave }),
-    back,
+    ...(back === undefined ? {} : { back }),
     stages: used.flatMap(({ index, hand, repeat }, i): Stage[] => {
       const { arrive, end } = marks[index]!;
       const until: string = marks[(used[i + 1]?.index ?? beats.length) - 1]!.leave;
@@ -194,7 +196,7 @@ function fingers(
   side: AutoMovieHumanSide,
   beats: readonly IHandPhrase.IBeat[],
   marks: readonly IMarks[],
-  back: string,
+  back: string | undefined,
 ): readonly IAutoMovieMotionHumanOperand<string>[] {
   const shown = usesOf(side, beats).filter(({ hand }) => hand.fingers !== undefined);
   if (shown.length === 0) return [];
@@ -202,7 +204,7 @@ function fingers(
   return [AutoMovieMotionHumanHand.sequence<string>({
     side,
     ...(first === 0 ? {} : { start: marks[first - 1]!.leave }),
-    back,
+    ...(back === undefined ? {} : { back }),
     keys: shown.flatMap(({ index, hand }, i): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => {
       const digits = handDigits(side, hand.fingers!);
       const { arrive } = marks[index]!;

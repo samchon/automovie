@@ -32,6 +32,12 @@ export interface IHandPhrase {
    */
   readonly back?: string;
 
+  /**
+   * The hands keep the place of the last beat, which has a `hold`, past the end of the
+   * action. They return when absent.
+   */
+  readonly stays?: true;
+
   /** The quality of the whole phrase; none when absent. */
   readonly manner?: IAutoMovieMotionManner;
 }

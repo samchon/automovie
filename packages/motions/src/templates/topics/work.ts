@@ -1,3 +1,4 @@
+export * from "../everyday/tasks/AutoMovieMotionHumanHabit";
 export * from "../everyday/tasks/AutoMovieMotionHumanLogistics";
 export * from "../everyday/tasks/AutoMovieMotionHumanOffice";
 export * from "../everyday/tasks/AutoMovieMotionHumanOutdoor";

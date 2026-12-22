@@ -193,6 +193,64 @@ export const GESTURE_FACES = {
     },
   },
 
+  /** Taken aback: the brows up, the eyes wide, the jaw fallen. */
+  shocked: {
+    name: "gestureShocked", bases: [],
+    channels: {
+      browInnerUp: 0.7, browOuterUpLeft: 0.7, browOuterUpRight: 0.7, eyeWideLeft: 0.7,
+      eyeWideRight: 0.7, jawOpen: 0.4,
+    },
+  },
+
+  /** Revolted: the nose wrinkled, the upper lip raised. */
+  disgusted: {
+    name: "gestureDisgusted", bases: [],
+    channels: {
+      noseSneerLeft: 0.7, noseSneerRight: 0.7, mouthUpperUpLeft: 0.45, mouthUpperUpRight: 0.45,
+      browDownLeft: 0.5, browDownRight: 0.5, eyeSquintLeft: 0.5, eyeSquintRight: 0.5,
+      mouthFrownLeft: 0.4, mouthFrownRight: 0.4,
+    },
+  },
+
+  /** Against a loud noise or a hard glare: the lids squeezed, the mouth stretched. */
+  wincing: {
+    name: "gestureWincing", bases: [],
+    channels: {
+      eyeBlinkLeft: 0.9, eyeBlinkRight: 0.9, eyeSquintLeft: 0.8, eyeSquintRight: 0.8,
+      browDownLeft: 0.6, browDownRight: 0.6, mouthStretchLeft: 0.4, mouthStretchRight: 0.4,
+    },
+  },
+
+  /** Peering into the distance. */
+  squinting: {
+    name: "gestureSquinting", bases: [],
+    channels: {
+      eyeSquintLeft: 0.6, eyeSquintRight: 0.6, browDownLeft: 0.35, browDownRight: 0.35,
+      cheekSquintLeft: 0.3, cheekSquintRight: 0.3,
+    },
+  },
+
+  /** Nothing to do: the lids heavy, the mouth flat. */
+  bored: {
+    name: "gestureBored", bases: [],
+    channels: { eyeDroopLeft: 0.4, eyeDroopRight: 0.4, mouthPressLeft: 0.2, mouthPressRight: 0.2 },
+  },
+
+  /** Close to tears: the inner brows raised, the lips drawn down. */
+  tearful: {
+    name: "gestureTearful", bases: [],
+    channels: {
+      browInnerUpLeft: 0.7, browInnerUpRight: 0.7, eyeSquintLeft: 0.35, eyeSquintRight: 0.35,
+      mouthFrownLeft: 0.5, mouthFrownRight: 0.5, chinDimple: 0.4,
+    },
+  },
+
+  /** A long breath let out through rounded lips. */
+  blowing: {
+    name: "gestureBlowing", bases: [],
+    channels: { mouthFunnel: 0.4, mouthPucker: 0.5, cheekPuff: 0.25 },
+  },
+
   /** A wide yawn. */
   yawn: {
     name: "gestureYawn", bases: [],
