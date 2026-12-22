@@ -8,7 +8,8 @@ import { radius as conicRadius } from "../engineViewConic/radius";
 /**
  * Read the source radius and two angle derivatives at a periodic angle.
  *
- * Throws for a failed source or a phase without an admitted ray.
+ * Throws for a failed source or a phase without an admitted ray;
+ * `AutoMovieGeometryViewConic.read` is the nullable reading.
  */
 export function radius(
   section: IAutoMovieViewSection.ISection,

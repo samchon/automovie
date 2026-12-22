@@ -1,3 +1,5 @@
+import type { IAutoMovieSolidCycle } from "../construction/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../construction/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /**
@@ -9,16 +11,8 @@ export interface IAutoMovieSolidMeshPlanPartitionError extends IAutoMovieGeometr
   readonly type: "partition";
 
   /** The native-chart point the keep predicate refused. */
-  readonly probe: IAutoMovieSolidMeshPlanPartitionError.IProbe;
-}
+  readonly probe: IAutoMovieSolidCycle.IChartPoint;
 
-export namespace IAutoMovieSolidMeshPlanPartitionError {
-  /** A point of the face's native chart, in the chart's own units. */
-  export interface IProbe {
-    /** The first chart coordinate. */
-    readonly u: number;
-
-    /** The second chart coordinate. */
-    readonly v: number;
-  }
+  /** Source membership read at this probe by a face's published grid. */
+  readonly membership?: IAutoMovieSolidMesh.IMembership;
 }

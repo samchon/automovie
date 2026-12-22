@@ -19,13 +19,17 @@ import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
  * point, that loop's own plane readings and the family's neighbour jumps.
  *
  * Each section reports the loop's Newell vector direction and area centroid
- * read in its own plane, its four chart extents ({@link read}), each support
- * direction's crests and notches (the loop's points whose tangent is square to
- * that direction, from a persistence walk) and its reach from the path point.
- * A path's turn regularity is a property of the path itself and belongs to its
- * owner, not to these sampled planes.
+ * read in its own plane, its four chart extents and four conic quarter
+ * shoulders ({@link read}), each support direction's crests and notches (the
+ * loop's points whose tangent is square to that direction, from a persistence
+ * walk) and its reach from the path point. A caller that follows guides from
+ * section to section climbs to each one's hill ({@link ascend}) and reads the
+ * quarters between them split at their shoulder bars ({@link pieces}). A
+ * path's turn regularity is a property of the path itself and belongs to
+ * its owner (the axis and its analytic jet), not to these sampled planes.
  *
- * The jump check reads the holding loop's own values: an extent that leaves the
+ * The jump check reads the holding loop's own values: an extent, or a quarter's
+ * shoulder point (rho times its corner reach, millimetres), that leaves the
  * station-linear interpolation of its two neighbours by more than the tolerance
  * is flagged as a jump, so a neighbouring body in the same cut (a hand beside
  * the hip) does not flag the part.
@@ -115,10 +119,13 @@ export namespace AutoMovieGeometryMeshPath {
     );
 
     // Jumps on the holding loop's own values.
-    const names: string[] = ["+u", "-u", "+v", "-v"];
-    /** Read a section's extent `k`, or null if absent. */
+    const names: string[] = ["+u", "-u", "+v", "-v", "q0", "q1", "q2", "q3"];
+    /** Read a section's extent or quarter value `k`, or null if absent. */
     function value(s: IAutoMovieMeshPath.ISection, k: number): number | null {
-      return s.reading === null ? null : s.reading.extents[k]!;
+      if (s.reading === null) return null;
+      if (k < 4) return s.reading.extents[k]!;
+      const q: IAutoMovieMeshPath.IQuarter = s.reading.quarters[k - 4]!;
+      return q.rho === null ? null : q.rho * q.reach;
     }
     for (let i: number = 1; i + 1 < sections.length; ++i)
       for (let k: number = 0; k < names.length; ++k) {
@@ -141,8 +148,8 @@ export namespace AutoMovieGeometryMeshPath {
   }
 
   /**
-   * Read a closed chart loop's extents, touch offsets and features about the
-   * chart origin.
+   * Read a closed chart loop's extents, touch offsets, features and conic
+   * quarters about the chart origin.
    *
    * @param loop Closed loop, chart millimetres, last point not repeated,
    *   holding the origin.
@@ -177,11 +184,210 @@ export namespace AutoMovieGeometryMeshPath {
       (d: AutoMovieVector2Tuple): IAutoMovieMeshPath.IFeature[] =>
         features(loop, d, tolerance),
     );
+
+    // Guides on the axis lines, in quarter order +u, +v, -u, -v.
+    const guides: AutoMovieVector2Tuple[] = [
+      [extents[0], 0],
+      [0, extents[2]],
+      [extents[1], 0],
+      [0, extents[3]],
+    ];
+    const all: Segment[] = loop.map(
+      (p: readonly [number, number], i: number): Segment => [
+        [p[0], p[1]],
+        [loop[(i + 1) % loop.length]![0], loop[(i + 1) % loop.length]![1]],
+      ],
+    );
+    const quarters: IAutoMovieMeshPath.IQuarter[] = [0, 1, 2, 3].map(
+      (q: number): IAutoMovieMeshPath.IQuarter => {
+        const g0: AutoMovieVector2Tuple = guides[q]!;
+        const g1: AutoMovieVector2Tuple = guides[(q + 1) % 4]!;
+        const M: AutoMovieVector2Tuple = [
+          (g0[0] + g1[0]) / 2,
+          (g0[1] + g1[1]) / 2,
+        ];
+        const A: AutoMovieVector2Tuple = [g0[0] + g1[0], g0[1] + g1[1]];
+        return {
+          rho: crossing(all, M, A)?.t ?? null,
+          reach: Math.hypot(A[0] - M[0], A[1] - M[1]),
+        };
+      },
+    );
     return {
       extents,
       touch,
       features: found as IAutoMovieMeshPath.IReading["features"],
+      quarters: quarters as IAutoMovieMeshPath.IReading["quarters"],
     };
+  }
+
+  /**
+   * The hill of the support along a direction that holds a loop point: walk the
+   * loop both ways from `start` while the support stays within the tolerance of
+   * the best reached on that side, and return the higher of the two bests. A
+   * dip deeper than the tolerance ends a side, so the walk stays on the hill it
+   * began on (dips within the tolerance do not separate hills, as in the
+   * features' persistence).
+   *
+   * @param loop Closed loop, chart millimetres, last point not repeated.
+   * @param direction 0 `+u`, 1 `-u`, 2 `+v`, 3 `-v`.
+   * @param start The loop index to climb from.
+   * @param tolerance The persistence, millimetres (0.5 by default).
+   * @returns The index of the hill's highest point.
+   */
+  export function ascend(
+    loop: readonly (readonly [number, number])[],
+    direction: number,
+    start: number,
+    tolerance: number = 0.5,
+  ): number {
+    const N: number = loop.length;
+    const d: AutoMovieVector2Tuple = DIRECTIONS[direction]!;
+    /** Read loop point `i`'s height along `d`. */
+    function h(i: number): number {
+      return loop[i]![0] * d[0] + loop[i]![1] * d[1];
+    }
+    let best: number = start;
+    for (const step of [1, N - 1]) {
+      let top: number = start;
+      for (
+        let k: number = 1, i: number = (start + step) % N;
+        k < N;
+        ++k, i = (i + step) % N
+      ) {
+        if (h(i) < h(top) - tolerance) break;
+        if (h(i) > h(top)) top = i;
+      }
+      if (h(top) > h(best)) best = top;
+    }
+    return best;
+  }
+
+  /**
+   * The four quarters between given guides, each split at its shoulder bar.
+   *
+   * @param loop Closed loop, chart millimetres, last point not repeated,
+   *   holding the origin.
+   * @param guides The loop indices of the `+u`, `+v`, `-u` and `-v` guides, in
+   *   increasing phase.
+   * @returns One piece pair per quarter, `+u`/`+v`, `+v`/`-u`, `-u`/`-v`,
+   *   `-v`/`+u`.
+   */
+  export function pieces(
+    loop: readonly (readonly [number, number])[],
+    guides: readonly [number, number, number, number],
+  ): [
+    IAutoMovieMeshPath.IPiece,
+    IAutoMovieMeshPath.IPiece,
+    IAutoMovieMeshPath.IPiece,
+    IAutoMovieMeshPath.IPiece,
+  ] {
+    const N: number = loop.length;
+    const step: number = measureTuplePlanarArea(loop) > 0 ? 1 : N - 1;
+    const lines: AutoMovieVector2Tuple[] = [
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+      [1, 0],
+    ];
+    /** Copy loop point `i`. */
+    function at(i: number): AutoMovieVector2Tuple {
+      return [loop[i]![0], loop[i]![1]];
+    }
+    const g: AutoMovieVector2Tuple[] = guides.map(at);
+    const corners: AutoMovieVector2Tuple[] = [
+      [g[0]![0], g[1]![1]],
+      [g[2]![0], g[1]![1]],
+      [g[2]![0], g[3]![1]],
+      [g[0]![0], g[3]![1]],
+    ];
+
+    /** List the arc's segments from index a to b by phase, each along it. */
+    function arc(a: number, b: number): Segment[] {
+      const out: Segment[] = [];
+      for (let i: number = a; i !== b; i = (i + step) % N)
+        out.push([at(i), at((i + step) % N)]);
+      return out;
+    }
+    return [0, 1, 2, 3].map((q: number): IAutoMovieMeshPath.IPiece => {
+      const segments: Segment[] = arc(guides[q]!, guides[(q + 1) % 4]!);
+      const g0: AutoMovieVector2Tuple = g[q]!;
+      const g1: AutoMovieVector2Tuple = g[(q + 1) % 4]!;
+      const M: AutoMovieVector2Tuple = [
+        (g0[0] + g1[0]) / 2,
+        (g0[1] + g1[1]) / 2,
+      ];
+      const A: AutoMovieVector2Tuple = corners[q]!;
+      const hit: IPiecesHit | null = crossing(segments, M, A);
+      if (hit === null)
+        return {
+          split: null,
+          angle: null,
+          shoulders: [null, null],
+          reach: [null, null],
+        };
+      const S: AutoMovieVector2Tuple = [
+        M[0] + hit.t * (A[0] - M[0]),
+        M[1] + hit.t * (A[1] - M[1]),
+      ];
+      const [from, to]: Segment = segments[hit.index]!;
+      const T: AutoMovieVector2Tuple = [to[0] - from[0], to[1] - from[1]];
+      const first: [number | null, number | null] = piece(g0, lines[q]!, S, T, [
+        ...segments.slice(0, hit.index),
+        [from, S],
+      ]);
+      const second: [number | null, number | null] = piece(
+        S,
+        T,
+        g1,
+        lines[(q + 1) % 4]!,
+        [[S, to], ...segments.slice(hit.index + 1)],
+      );
+      return {
+        split: S,
+        angle: Math.atan2(T[1], T[0]),
+        shoulders: [first[0], second[0]],
+        reach: [first[1], second[1]],
+      };
+    }) as [
+      IAutoMovieMeshPath.IPiece,
+      IAutoMovieMeshPath.IPiece,
+      IAutoMovieMeshPath.IPiece,
+      IAutoMovieMeshPath.IPiece,
+    ];
+  }
+
+  /**
+   * Read a conic shoulder between two supplied tangents on an ordered source
+   * arc.
+   *
+   * @param arc Actual chart points from the first contact through the last.
+   * @param start Tangent at the first contact, oriented along the arc.
+   * @param end Tangent at the last contact, oriented along the arc.
+   * @returns The signed, dimensionless shoulder and the corner reach in
+   *   millimetres. The reach can be known even when the arc misses the
+   *   crossing.
+   */
+  export function shoulder(
+    arc: readonly AutoMovieVector2Tuple[],
+    start: AutoMovieVector2Tuple,
+    end: AutoMovieVector2Tuple,
+  ): [number | null, number | null] {
+    if (arc.length < 2) return [null, null];
+    return piece(
+      arc[0]!,
+      start,
+      arc[arc.length - 1]!,
+      end,
+      arc
+        .slice(1)
+        .map(
+          (point: AutoMovieVector2Tuple, i: number): Segment => [
+            arc[i]!,
+            point,
+          ],
+        ),
+    );
   }
 
   /**
@@ -262,6 +468,32 @@ export namespace AutoMovieGeometryMeshPath {
   ];
 
   /**
+   * Read one conic piece's shoulder and reach on its sub-arc.
+   *
+   * The control point is where the end tangents meet, `P0 + a T0 = P2 - b T2`,
+   * with `a, b > 0`; the shoulder is the sub-arc's outermost crossing of the
+   * segment from the chord midpoint toward it. Null with its first cause.
+   */
+  function piece(
+    P0: AutoMovieVector2Tuple,
+    T0: AutoMovieVector2Tuple,
+    P2: AutoMovieVector2Tuple,
+    T2: AutoMovieVector2Tuple,
+    segments: readonly Segment[],
+  ): [number | null, number | null] {
+    const den: number = T0[0] * T2[1] - T0[1] * T2[0];
+    if (den === 0) return [null, null];
+    const d: AutoMovieVector2Tuple = [P2[0] - P0[0], P2[1] - P0[1]];
+    const a: number = (d[0] * T2[1] - d[1] * T2[0]) / den;
+    const b: number = (T0[0] * d[1] - T0[1] * d[0]) / den;
+    if (a <= 0 || b <= 0) return [null, null];
+    const A: AutoMovieVector2Tuple = [P0[0] + a * T0[0], P0[1] + a * T0[1]];
+    const M: AutoMovieVector2Tuple = [(P0[0] + P2[0]) / 2, (P0[1] + P2[1]) / 2];
+    const reach: number = Math.hypot(A[0] - M[0], A[1] - M[1]);
+    return [crossing(segments, M, A)?.t ?? null, reach];
+  }
+
+  /**
    * Find a closed loop's crests and notches facing `d`, by phase from `-pi`.
    *
    * A hysteresis walk of `h = p . d` from the global maximum keeps alternating
@@ -320,9 +552,62 @@ export namespace AutoMovieGeometryMeshPath {
     );
   }
 
+  /**
+   * Find the outermost crossing `t` in [-1, 1] of `M + t (A - M)`, or null.
+   *
+   * Returns the crossed segment's index too; a zero-length segment is never
+   * crossed.
+   */
+  function crossing(
+    segments: readonly Segment[],
+    M: AutoMovieVector2Tuple,
+    A: AutoMovieVector2Tuple,
+  ): ICrossingResult | null {
+    const d: AutoMovieVector2Tuple = [A[0] - M[0], A[1] - M[1]];
+    let best: ICrossingBest | null = null;
+    segments.forEach(([p, q]: Segment, i: number): void => {
+      const e: AutoMovieVector2Tuple = [q[0] - p[0], q[1] - p[1]];
+      const den: number = d[0] * e[1] - d[1] * e[0];
+      if (den === 0) return;
+      const w: AutoMovieVector2Tuple = [p[0] - M[0], p[1] - M[1]];
+      const t: number = (w[0] * e[1] - w[1] * e[0]) / den;
+      const s: number = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (
+        s >= 0 &&
+        s <= 1 &&
+        t >= -1 &&
+        t <= 1 &&
+        (best === null || t > best.t)
+      )
+        best = { t, index: i };
+    });
+    return best;
+  }
+
+  /** A shoulder crossing's share and segment index. */
+  interface IPiecesHit {
+    t: number;
+    index: number;
+  }
+
   /** A kept extremum's loop index and kind. */
   interface IFeaturesTurn {
     index: number;
     kind: "crest" | "notch";
   }
+
+  /** The outermost crossing's share and segment index. */
+  interface ICrossingResult {
+    t: number;
+    index: number;
+  }
+
+  /** The best crossing so far, by share and segment index. */
+  interface ICrossingBest {
+    t: number;
+    index: number;
+  }
 }
+
+/** A polyline segment in chart millimetres, start then end. */
+type Segment = readonly [AutoMovieVector2Tuple, AutoMovieVector2Tuple];

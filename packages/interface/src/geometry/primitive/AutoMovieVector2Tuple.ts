@@ -4,7 +4,7 @@
  *
  * The containing field defines the chart axes, coordinate frame and units. A
  * point and a derivative can use the same representation without implying the
- * same units: recovery curve positions use millimetres, while derivatives use
+ * same units: recovery conic positions use millimetres, while derivatives use
  * millimetres per power of their source parameter. This is not an interval,
  * pair of indices or polynomial coefficient pair.
  *

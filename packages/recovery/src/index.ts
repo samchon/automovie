@@ -1,6 +1,7 @@
 export { AutoMovieRecoveryCompilation } from "./compilation";
 export {
   AutoMovieRecoveryCompactApproximation,
+  AutoMovieRecoveryConicApproximation,
   AutoMovieRecoveryCurveConversion,
 } from "./curves";
 export {

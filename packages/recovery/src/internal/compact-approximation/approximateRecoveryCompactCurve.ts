@@ -5,22 +5,34 @@ import {
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
+  IAutoMovieConicApproximation,
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieRegisteredPlanarCurvePiece,
+  IAutoMovieRegisteredPlanarCurvePieceConic,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import {
+  approximateRecoveryConicsAhn,
+} from "../conic-approximation/approximateRecoveryConicsAhn";
+import {
+  crossRecoveryConicDirections,
+} from "../conic-approximation/crossRecoveryConicDirections";
+import {
+  measureRecoveryConicDistance,
+} from "../conic-approximation/measureRecoveryConicDistance";
+import { snapshotRecoveryPlanarPoint } from "../conic-approximation/snapshotRecoveryPlanarPoint";
+import {
+  validateRecoveryConicApproximation,
+} from "../conic-approximation/validateRecoveryConicApproximation";
 import { countRecoveryCompactScalars } from "./countRecoveryCompactScalars";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
-import { measureRecoveryPlanarDistance } from "./measureRecoveryPlanarDistance";
-import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
-import { validateRecoveryCompactApproximation } from "./validateRecoveryCompactApproximation";
 
 /**
  * Fits a chart with tangent-constrained Bernstein pieces.
  *
- * Whole smooth charts are refitted with pieces of degree three to five. The
- * lowest admitted degree within tolerance stores the fewest scalars and wins.
+ * Whole smooth charts are refitted with pieces of degree three to five, chosen
+ * by their stored scalar count, and with optional positive bitangent conics.
  * Source knots inform observation coverage but do not force output pieces.
  * Every polynomial fixes its endpoint positions and forward tangent
  * directions. The fit adapts Schneider's endpoint-tangent fitting and adaptive
@@ -31,8 +43,10 @@ import { validateRecoveryCompactApproximation } from "./validateRecoveryCompactA
  *
  * Trapezoid-weighted fitting nodes and distinct held-out quarter nodes inspect
  * every source knot interval. Paired-point distances at those nodes are
- * bidirectional geometric witnesses, not a continuous bound. Finite samples
- * cannot certify missed features, embedding, Hausdorff error or likeness.
+ * bidirectional geometric witnesses, not a continuous bound; conics also use
+ * independent source-apex radial correspondences in both directions. Finite
+ * samples cannot certify missed features, embedding, Hausdorff error or
+ * likeness.
  *
  * @param curve The piecewise planar source.
  * @param options The tolerance in millimetres and the piece, depth and query
@@ -46,7 +60,25 @@ export function approximateRecoveryCompactCurve(
   curve: IAutoMoviePiecewisePlanarCurveSource,
   options: IAutoMovieCompactCurveApproximation.IOptions,
 ): IAutoMovieCompactCurveApproximation.IResult {
-  const diagnostics: string[] = validateRecoveryCompactApproximation(curve, options);
+  const diagnostics: string[] = validateRecoveryConicApproximation(curve, {
+    toleranceMm: options.toleranceMm,
+    maximumArcs: options.maximumPieces,
+    maximumDepth: options.maximumDepth,
+  });
+  if (
+    !Number.isSafeInteger(options.maximumQueries) ||
+    options.maximumQueries < 1
+  )
+    diagnostics.push("A query budget of at least one is required.");
+  if (
+    curve.knots.some(
+      (t: number): boolean =>
+        t <= curve.domain.start || t >= curve.domain.end,
+    )
+  )
+    diagnostics.push(
+      "Source observation knots must lie strictly inside the domain.",
+    );
   const pieces: IAutoMovieRegisteredPlanarCurvePiece[] = [];
   let queries: number = 0;
   let omitted: number = 0;
@@ -83,6 +115,10 @@ export function approximateRecoveryCompactCurve(
   diagnostics.push(
     "Sampled degree-bounded refitting; no continuous Hausdorff, topology or global minimum-storage certificate.",
   );
+  if (options.degree === "mixed")
+    diagnostics.push(
+      "Mixed candidates include bitangent conics and polynomial degrees 3/4/5; a whole analytic-oval fitter is not implemented.",
+    );
   const observations: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
   const queryLimit: Error = new Error(
     "Source query budget exhausted; unprocessed domains remain omitted.",
@@ -280,7 +316,74 @@ export function approximateRecoveryCompactCurve(
         piece,
         (t - piece.domain[0]) / (piece.domain[1] - piece.domain[0]),
       );
-      maximum = Math.max(maximum, measureRecoveryPlanarDistance(p, q));
+      maximum = Math.max(maximum, measureRecoveryConicDistance(p, q));
+    }
+    return maximum;
+  }
+
+  /**
+   * Independently check the conic's apex-ray chart, including reverse samples.
+   */
+  function verifyConic(
+    piece: IAutoMovieRegisteredPlanarCurvePiece & { kind: "conic" },
+    at: readonly number[],
+  ): number {
+    const p: Readonly<AutoMovieVector2Tuple> = piece.controls[0];
+    const x: Readonly<AutoMovieVector2Tuple> = [
+      piece.controls[1][0] - p[0],
+      piece.controls[1][1] - p[1],
+    ];
+    const y: Readonly<AutoMovieVector2Tuple> = [
+      piece.controls[2][0] - p[0],
+      piece.controls[2][1] - p[1],
+    ];
+    const area: number = crossRecoveryConicDirections(x, y);
+
+    /**
+     * Recover rational u from source barycentric coordinates along an apex ray,
+     * or null outside the triangle or on a degenerate ray.
+     */
+    function radial(t: number): number | null {
+      if (t === piece.domain[0]) return 0;
+      if (t === piece.domain[1]) return 1;
+      const q: Readonly<AutoMovieVector2Tuple> = observe(t);
+      const delta: Readonly<AutoMovieVector2Tuple> = [q[0] - p[0], q[1] - p[1]];
+      if (area === 0) {
+        const length: number = y[0] * y[0] + y[1] * y[1];
+        return length === 0
+          ? null
+          : (delta[0] * y[0] + delta[1] * y[1]) / length;
+      }
+      const b1: number = crossRecoveryConicDirections(delta, y) / area;
+      const b2: number = crossRecoveryConicDirections(x, delta) / area;
+      const b0: number = 1 - b1 - b2;
+      return b0 < 0 || b2 < 0 || b0 + b2 === 0
+        ? null
+        : Math.sqrt(b2) / (Math.sqrt(b0) + Math.sqrt(b2));
+    }
+    let maximum: number = 0;
+    let previous: number = -Infinity;
+    for (const t of at) {
+      const u: number | null = radial(t);
+      if (u === null || u < previous || u < 0 || u > 1) return Infinity;
+      previous = u;
+      maximum =
+        Math.max(maximum, measureRecoveryConicDistance(observe(t), evaluateRecoveryCompactCurve(piece, u)));
+    }
+    for (let i: number = 0; i < 33; ++i) {
+      const u: number = (i + 0.5) / 33;
+      let low: number = piece.domain[0];
+      let high: number = piece.domain[1];
+      for (let j: number = 0; j < 28; ++j) {
+        const middle: number = (low + high) / 2;
+        const value: number | null = radial(middle);
+        if (value !== null && value < u) low = middle;
+        else high = middle;
+      }
+      maximum = Math.max(
+        maximum,
+        measureRecoveryConicDistance(observe((low + high) / 2), evaluateRecoveryCompactCurve(piece, u)),
+      );
     }
     return maximum;
   }
@@ -323,6 +426,44 @@ export function approximateRecoveryCompactCurve(
         ...new Set([...sample.fitting, ...sample.validation]),
       ].sort((x: number, y: number): number => x - y);
       let accepted: IAutoMovieRegisteredPlanarCurvePiece | undefined;
+      if (options.degree === "mixed") {
+        const conic: IAutoMovieConicApproximation.IResult =
+          approximateRecoveryConicsAhn(
+            {
+              domain: { start: a, end: b },
+              breaks: [],
+              closed: false,
+              evaluate: (t: number): Readonly<AutoMovieVector2Tuple> =>
+                observe(t),
+              derivative: (
+                t: number,
+                order: 1 | 2 | 3 | 4 | 5,
+                side?: "left" | "right",
+              ): Readonly<AutoMovieVector2Tuple> => observe(t, order, side),
+            },
+            {
+              toleranceMm: options.toleranceMm,
+              maximumArcs: 1,
+              maximumDepth: 1,
+            },
+          );
+        if (
+          conic.success &&
+          conic.value.coverage === "complete" &&
+          conic.value.arcs.length === 1
+        ) {
+          const candidate: IAutoMovieRegisteredPlanarCurvePieceConic = {
+            ...conic.value.arcs[0]!,
+            kind: "conic",
+          };
+          candidate.maximumSampleErrorMm = Math.max(
+            candidate.maximumSampleErrorMm,
+            verifyConic(candidate, validation),
+          );
+          if (candidate.maximumSampleErrorMm <= options.toleranceMm)
+            accepted = candidate;
+        }
+      }
       const degrees: readonly (3 | 4 | 5)[] =
         options.degree === "mixed" ? [3, 4, 5] : [options.degree];
       for (const degree of degrees) {

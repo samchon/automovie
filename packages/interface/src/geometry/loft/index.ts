@@ -14,5 +14,6 @@ export type * from "./IAutoMovieRealizeConvexSupportLoft";
 export type * from "./IAutoMovieRefineContourInteractions64Ring";
 export type * from "./IAutoMovieRegionRing";
 export type * from "./IAutoMovieSampleContourRing64";
+export type * from "./IAutoMovieStationHermiteLoop";
 export type * from "./IAutoMovieSubdivisionRing";
 export type * from "./IAutoMovieSubdivisionRingEigenbasis";

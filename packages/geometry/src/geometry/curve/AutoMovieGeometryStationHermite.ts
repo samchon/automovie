@@ -1,8 +1,16 @@
-import type { IAutoMovieStationHermite } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieStationHermite,
+} from "@automovie/interface";
 
+import { flattenSectionFrame } from "../../internal/station-hermite/flattenSectionFrame";
 import { interpolateStationHermite } from "../../internal/station-hermite/interpolateStationHermite";
 import { interpolateStationHermiteComponent } from "../../internal/station-hermite/interpolateStationHermiteComponent";
+import { isFramedLoftLayer } from "../../internal/station-hermite/isFramedLoftLayer";
+import { prepareLoftFrameEnd } from "../../internal/station-hermite/prepareLoftFrameEnd";
 import { prepareStationHermiteWeights } from "../../internal/station-hermite/prepareStationHermiteWeights";
+import { unflattenSectionFrame } from "../../internal/station-hermite/unflattenSectionFrame";
 
 /**
  * Interpolation of a chain's values between two principal layers from their
@@ -95,5 +103,41 @@ export namespace AutoMovieGeometryStationHermite {
     k: number,
   ): number {
     return interpolateStationHermiteComponent(a, b, w, k);
+  }
+
+  /**
+   * Whether a layer has both a frame and first frame derivatives; second
+   * derivatives remain optional.
+   */
+  export function framed(layer: IAutoMovieLoftChain.ILayer): boolean {
+    return isFramedLoftLayer(layer);
+  }
+
+  /**
+   * A layer's plane as one array `[origin, u, v]` of nine numbers, with its
+   * slopes and curvatures, for interpolation component by component.
+   */
+  export function frameEnd(
+    layer: IAutoMovieLoftChain.ILayer,
+  ): IAutoMovieStationHermite.IEnd {
+    return prepareLoftFrameEnd(layer);
+  }
+
+  /**
+   * A plane, or a plane derivative, as nine `[origin, u, v]` numbers.
+   *
+   * @param frame The plane.
+   * @returns The fresh array, the inverse of {@link unflat}.
+   */
+  export function flat(frame: IAutoMovieLoftSectionFrame): number[] {
+    return flattenSectionFrame(frame);
+  }
+
+  /**
+   * Plane of nine `[origin, u, v]` numbers; interpolated axes are preserved
+   * without renormalization.
+   */
+  export function unflat(x: readonly number[]): IAutoMovieLoftSectionFrame {
+    return unflattenSectionFrame(x);
   }
 }

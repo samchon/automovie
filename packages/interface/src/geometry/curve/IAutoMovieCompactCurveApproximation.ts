@@ -23,8 +23,8 @@ export namespace IAutoMovieCompactCurveApproximation {
     toleranceMm: number;
 
     /**
-     * Fix polynomial degree at three, four or five, or let mixed choose the
-     * lowest of them that meets the tolerance on each interval.
+     * Fix polynomial degree at three, four or five, or compare those choices
+     * with bitangent conics using mixed.
      */
     degree: 3 | 4 | 5 | "mixed";
 
@@ -47,7 +47,7 @@ export namespace IAutoMovieCompactCurveApproximation {
 
     /**
      * Positive safe-integer budget for source position and derivative
-     * invocations.
+     * invocations, including nested conic fitting.
      *
      * @exclusiveMinimum 0
      * @type int64

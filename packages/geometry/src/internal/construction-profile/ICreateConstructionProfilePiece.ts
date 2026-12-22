@@ -1,0 +1,24 @@
+import type {
+  IAutoMovieConstructionProfileLoop,
+  IAutoMovieConstructionProfilePiece,
+  IAutoMovieConstructionProfileSource,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+/** One original interval and the surface chart built on it. */
+export interface ICreateConstructionProfilePiece {
+  /** Stable atlas ordinal. */
+  index: number;
+  /** Previous piece of the same loop. */
+  previous: number;
+  /** Next piece of the same loop. */
+  next: number;
+  /** Copied original interval declaration. */
+  piece: IAutoMovieConstructionProfilePiece;
+  /** Copied physical loop interval and its orientation. */
+  loop: IAutoMovieConstructionProfileLoop;
+  /** Borrowed immutable original curve. */
+  curve: IAutoMovieConstructionProfileSource.ICurve;
+  /** Chart surface: station in mm by normalized piece coordinate. */
+  surface: IAutoMovieSolidSurface;
+}

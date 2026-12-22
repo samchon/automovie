@@ -1,0 +1,192 @@
+import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { IAutoMovieLoftChain, IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
+
+import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
+import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
+
+import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
+import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
+import { solidChainSurface } from "./solidChainSurface";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+
+const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
+
+/*
+ * A straight spline tube along +y between two stations. Its section is the
+ * periodic B-spline on a regular 16-gon of unit control points, in the
+ * `[x_0..x_15, z_0..z_15]` layout; the stations ride the frame origin alone.
+ */
+function tube(lo: number, hi: number): IAutoMovieLoftChain {
+  const count: number = 16;
+  const phases: number[] = Array.from({ length: count }, (_: unknown, i: number): number => (2 * Math.PI * i) / count);
+  const coefficients: number[] = [...phases.map(Math.cos), ...phases.map(Math.sin)];
+  return {
+    name: "endpoint-tube",
+    basis: "spline",
+    order: count,
+    rule: "polar",
+    samples: count,
+    orientation: 1,
+    layers: [lo, hi].map(
+      (station: number): IAutoMovieLoftChain.ILayer => ({
+        y: station,
+        coefficients,
+        slopes: new Array<number>(coefficients.length).fill(0),
+        curvatures: new Array<number>(coefficients.length).fill(0),
+        frame: { origin: [0, station, 0], u: [1, 0, 0], v: [0, 0, 1] },
+        frameSlopes: { origin: [0, 1, 0], u: [0, 0, 0], v: [0, 0, 0] },
+        frameCurvatures: { origin: [0, 0, 0], u: [0, 0, 0], v: [0, 0, 0] },
+      }),
+    ),
+  };
+}
+
+describe("solidChainSurface", () => {
+  test("keeps exact declared ends and refuses exterior points and jets", () => {
+    for (const [lo, hi] of [
+      [0, 3 / 7],
+      [-3 / 7, 0],
+      [0, 1],
+    ] satisfies [number, number][]) {
+      const surface = requireGeometryValue(solidChainSurface(tube(lo, hi)));
+      assert(surface.point !== undefined);
+      assert.deepEqual(surface.domain, [lo, hi]);
+      assert.equal(requireGeometryValue(surface.point(lo, 0))[1], lo);
+      assert.equal(requireGeometryValue(surface.point(hi, 0))[1], hi);
+      for (const share of [0.25, 0.5, 0.75]) {
+        const station: number = lo + (hi - lo) * share;
+        assert(Math.abs(requireGeometryValue(surface.point(station, 0))[1] - station) < 1e-12);
+      }
+      for (const outside of [lo - Number.EPSILON, hi + Number.EPSILON]) {
+        assert.match(readMissingGeometryRefusal(surface.point(outside, 0)), /owned original domain/);
+        assert.match(readMissingGeometryRefusal(surface.jet(outside, 0)), /owned original domain/);
+      }
+    }
+  });
+
+  test("caches repeated station preparation across phases for point and jet bit-identically", () => {
+    const bump: IAutoMovieLoftRelief = {
+      name: "bump",
+      stations: { start: 0.1, end: 0.9 },
+      phases: { start: 0.2, end: 2.2 },
+      axis: [1, 0, 0],
+      rows: 7,
+      columns: 7,
+      heights: Array.from({ length: 49 }, (_: unknown, index: number): number =>
+        index === 24 ? 0.15 : 0,
+      ),
+    };
+    const base: IAutoMovieLoftChain = { ...tube(0, 1), reliefs: [bump] };
+    let reliefReads: number = 0;
+    const counted: IAutoMovieLoftChain = { ...base };
+    Object.defineProperty(counted, "reliefs", {
+      enumerable: true,
+      get: (): readonly IAutoMovieLoftRelief[] => {
+        ++reliefReads;
+        return base.reliefs!;
+      },
+    });
+    const surface = requireGeometryValue(solidChainSurface(counted));
+    assert(surface.point !== undefined);
+    // Reset counter after solidChainSurface's own middle-station outward probe.
+    reliefReads = 0;
+
+    const phases: number[] = Array.from(
+      { length: 8 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 8,
+    );
+    const stations: number[] = [0.5, 0.25, 0.5];
+    for (const station of stations) {
+      for (const phase of phases) {
+        const cachedPoint = requireGeometryValue(surface.point(station, phase));
+        const directPoint = requireGeometryValue(
+          AutoMovieGeometryLoftPoint.point(base, station, phase),
+        );
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(Object.is(cachedPoint[k], directPoint[k]), `point[${k}]`);
+
+        const cachedJet = requireGeometryValue(surface.jet(station, phase));
+        const directJet = requireGeometryValue(
+          AutoMovieGeometryLoftJet.at(base, station, phase),
+        );
+        const jetPairs: readonly [readonly number[], readonly number[]][] = [
+          [cachedJet.p, directJet.p],
+          [cachedJet.u, directJet.s],
+          [cachedJet.v, directJet.t],
+          [cachedJet.uu, directJet.ss],
+          [cachedJet.uv, directJet.st],
+          [cachedJet.vv, directJet.tt],
+        ];
+        for (const [actual, expected] of jetPairs)
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(Object.is(actual[k], expected[k]), `jet[${k}]`);
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(
+            Math.abs(cachedPoint[k]! - cachedJet.p[k]!) <= 1e-15,
+            `point vs jet.p[${k}]`,
+          );
+      }
+    }
+    // Two distinct stations ([0.5, 0.25, 0.5] hits the 8-slot LRU on the return to 0.5),
+    // prepared once each for point and once each for jet.
+    assert.equal(reliefReads, 4);
+    // Visiting 9 distinct stations evicts the oldest (0.5) so returning to 0.5 re-prepares once.
+    for (let k: number = 1; k <= 8; ++k) {
+      const s: number = k / 10;
+      requireGeometryValue(surface.point(s, 0));
+      requireGeometryValue(surface.jet(s, 0));
+    }
+    const beforeEvicted: number = reliefReads;
+    requireGeometryValue(surface.point(0.5, 0));
+    requireGeometryValue(surface.jet(0.5, 0));
+    assert.equal(reliefReads, beforeEvicted);
+    requireGeometryValue(surface.point(0.25, 0));
+    requireGeometryValue(surface.jet(0.25, 0));
+    assert.equal(reliefReads, beforeEvicted + 2);
+  });
+
+  test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {
+    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+    );
+    let atCalls: number = 0;
+    let jetCalls: number = 0;
+    const countedAxis: IAutoMovieViewAxis.IAxis = {
+      at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
+        atCalls += 1;
+        return baseAxis.at(station);
+      },
+      jet(
+        station: number,
+        parameter?: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+      ): ReturnType<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>> {
+        jetCalls += 1;
+        return baseAxis.jet!(station, parameter);
+      },
+    };
+    const raw: IAutoMovieLoftChain = tube(0, 1);
+    const { orientation: _omit, ...withoutOrientation } = raw;
+    void _omit;
+    const retained: IAutoMovieLoftChain = retain(withoutOrientation, countedAxis);
+    // Reset counters after retain so solidChainSurface's own orientation probe cost is measured independently.
+    atCalls = 0;
+    jetCalls = 0;
+    const surface = requireGeometryValue(solidChainSurface(retained));
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, 1);
+    assert.equal(surface.orientation, 1);
+    const read1: ReturnType<typeof solidSurfaceJet1.get> =
+      solidSurfaceJet1.get(surface);
+    assert.ok(read1 !== undefined);
+    // Middle station (0.5) was warmed during orientation probe; reading phases at 0.5 needs 0 new axis.jet calls.
+    requireGeometryValue(read1(0.5, 0.25));
+    requireGeometryValue(read1(0.5, 1.5));
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, 1);
+  });
+});

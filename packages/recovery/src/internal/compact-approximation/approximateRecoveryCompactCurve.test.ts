@@ -6,9 +6,9 @@ import type {
   IAutoMoviePiecewisePlanarCurveSource,
 } from "@automovie/interface";
 
+import { measureRecoveryConicDistance } from "../conic-approximation/measureRecoveryConicDistance";
 import { approximateRecoveryCompactCurve } from "./approximateRecoveryCompactCurve";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
-import { measureRecoveryPlanarDistance } from "./measureRecoveryPlanarDistance";
 
 describe("approximateRecoveryCompactCurve", (): void => {
   const options: IAutoMovieCompactCurveApproximation.IOptions = {
@@ -70,7 +70,7 @@ describe("approximateRecoveryCompactCurve", (): void => {
     assert.equal(fitted.certified, false);
     for (let i: number = 0; i <= 137; ++i)
       assert.ok(
-        measureRecoveryPlanarDistance(evaluateRecoveryCompactCurve(fitted.pieces[0]!, i / 137), cubic.evaluate(i / 137)) < 1e-9,
+        measureRecoveryConicDistance(evaluateRecoveryCompactCurve(fitted.pieces[0]!, i / 137), cubic.evaluate(i / 137)) < 1e-9,
         `the cubic is reproduced at ${i / 137}`,
       );
   });
@@ -84,15 +84,6 @@ describe("approximateRecoveryCompactCurve", (): void => {
       "refused",
       "a one-piece cubic cannot meet the tolerance",
     );
-  });
-
-  test("a mixed budget stores each source at the lowest degree that qualifies", (): void => {
-    for (const [curve, degree] of [[cubic, 3], [quintic, 5]] as const) {
-      const fitted: IAutoMovieCompactCurveApproximation.IResult =
-        approximateRecoveryCompactCurve(curve, { ...options, degree: "mixed", maximumPieces: 1 });
-      assert.equal(fitted.status, "complete");
-      assert.deepEqual(fitted.pieces.map((piece): number => piece.degree), [degree]);
-    }
   });
 
   test("refuses invalid query budgets and boundary knots before sampling", (): void => {

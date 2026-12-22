@@ -5,7 +5,8 @@ import { prepareSketchSection } from "./prepareSketchSection";
 /**
  * Evaluate one sketch section sample at loop parameter `v` in turns.
  *
- * Lines and cubic Beziers are evaluated with their exact derivatives; see
+ * Exact line, rational-quadratic conic and cubic Bezier evaluation and
+ * derivatives follow Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4; see
  * `prepareSketchSection` for admission and the arc-length table.
  */
 export function sampleSketchSection(

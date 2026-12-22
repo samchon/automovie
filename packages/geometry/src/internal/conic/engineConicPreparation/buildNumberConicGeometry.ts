@@ -5,8 +5,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryConicFieldJet } from "../../../geometry/curve/AutoMovieGeometryConicFieldJet";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
-import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { end } from "./end";
 
 /**
@@ -114,7 +114,7 @@ export function buildNumberConicGeometry(
         IAutoMovieConicHermite.IPatch<number> | null,
         IAutoMovieGeometryError,
         null
-      > = end(NUMBER, a, b, r, sharedStart, ownS);
+      > = end(AutoMovieGeometryConicFieldJet.NUMBER, a, b, r, sharedStart, ownS);
       if (!startRes.success)
         return {
           curvatures,
@@ -132,7 +132,7 @@ export function buildNumberConicGeometry(
         IAutoMovieConicHermite.IPatch<number> | null,
         IAutoMovieGeometryError,
         null
-      > = end(NUMBER, b, a, r, sharedEnd, ownE);
+      > = end(AutoMovieGeometryConicFieldJet.NUMBER, b, a, r, sharedEnd, ownE);
       if (!endRes.success)
         return {
           curvatures,

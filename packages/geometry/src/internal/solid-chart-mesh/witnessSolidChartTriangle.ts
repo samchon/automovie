@@ -1,5 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type {
   AutoMovieVector2Tuple,
@@ -9,10 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
-import { isOnSolidChartSegment } from "./isOnSolidChartSegment";
 import { solidChartCrosses } from "./solidChartCrosses";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const isOnSolidChartSegment =
+  AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
   AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;

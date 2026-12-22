@@ -1,0 +1,14 @@
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+
+/** Refuse a foot reading with its reason. */
+export function solidSharedCurveRefuseFoot(
+  reason: string,
+): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+  return refuseGeometry("construction", reason);
+}
