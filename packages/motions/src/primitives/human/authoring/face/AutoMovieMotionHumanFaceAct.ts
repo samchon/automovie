@@ -7,6 +7,8 @@ import type {
   IAutoMovieMotionHumanPartExpression,
 } from "@automovie/interface";
 
+import { MICRO_AFFECT_RECIPES } from "../../../../internal/facial-act/MICRO_AFFECT_RECIPES";
+import { MICRO_MASK_RECIPES } from "../../../../internal/facial-act/MICRO_MASK_RECIPES";
 import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
 
 /**
@@ -69,11 +71,7 @@ export namespace AutoMovieMotionHumanFaceAct {
     return AutoMovieMotionHumanFaceExpression.expression({
       face: {
         type: "envelope",
-        target: {
-          name: target.name,
-          bases: [{ type: "recipe", recipe: target, weight: intensity }],
-          channels: {},
-        },
+        target: scaled(target, intensity),
         onset,
         hold,
         offset,
@@ -83,6 +81,44 @@ export namespace AutoMovieMotionHumanFaceAct {
       ...(priority === undefined ? {} : { priority }),
       ...(mask === undefined ? {} : { mask }),
     });
+  }
+
+  /** A named affect of a concealed micro-expression. */
+  export type MicroAffect =
+    | "anger"
+    | "contempt"
+    | "disgust"
+    | "fear"
+    | "joy"
+    | "sadness"
+    | "surprise"
+    | "doubt";
+
+  /** A named masking beat that hides a micro-expression. */
+  export type MicroMask = "blink" | "lipPress" | "politeSmile";
+
+  /**
+   * The diagnostic recipe of each concealed affect.
+   *
+   * Each recipe carries only two or three diagnostic channels and an authored
+   * side bias; the numbers are authored choices.
+   */
+  export const MICRO_AFFECTS: Readonly<Record<MicroAffect, IAutoMovieExpressionRecipe>> =
+    MICRO_AFFECT_RECIPES;
+
+  /**
+   * The recipe of each masking beat.
+   *
+   * The `neutral` mask is the absence of a masking beat and has no recipe; the
+   * numbers are authored choices.
+   */
+  export const MICRO_MASKS: Readonly<Record<MicroMask, IAutoMovieExpressionRecipe>> =
+    MICRO_MASK_RECIPES;
+
+  /** The envelope and recipe of the beat that masks a micro-expression. */
+  export interface IMicroMasking<Instant extends string> extends IEnvelope<Instant> {
+    /** The masking expression. */
+    readonly target: IAutoMovieExpressionRecipe;
   }
 
   /** A brief expression that leaks and is hidden again, with its share and four instants. */
@@ -103,25 +139,38 @@ export namespace AutoMovieMotionHumanFaceAct {
 
     /** The regions it may write; the whole face when absent. */
     readonly mask?: readonly AutoMovieFacialRegion[];
+
+    /**
+     * The masking beat shown on the `beat` tier over its own instants. Absent:
+     * the trace is not masked.
+     */
+    readonly masking?: IMicroMasking<Instant>;
   }
 
   /**
    * Flash a trace of a concealed affect as a `micro` tier over four instants.
    *
    * The trace is brief by its authored instants; it joins what the face shows
-   * through the performer's mix policy.
+   * through the performer's mix policy. A masking beat, when given, follows on
+   * the `beat` tier.
    *
-   * @param props The trace, its share, its four instants and what of the face it
-   *   takes.
-   * @returns The expression part on the `micro` tier.
+   * @param props The trace, its share, its four instants, what of the face it
+   *   takes and the masking beat.
+   * @returns The trace part, followed by the masking part when one is given.
    */
   export function microExpress<Instant extends string>(
     props: IMicroExpress<Instant>,
-  ): IAutoMovieMotionHumanPartExpression<Instant> {
-    return express({ ...props, priority: "micro" });
+  ): readonly IAutoMovieMotionHumanPartExpression<Instant>[] {
+    const { masking, ...trace } = props;
+    const parts: IAutoMovieMotionHumanPartExpression<Instant>[] = [
+      express({ ...trace, priority: "micro" }),
+    ];
+    if (masking !== undefined)
+      parts.push(express({ ...masking, intensity: 1, priority: "beat" }));
+    return parts;
   }
 
-  /** One side's expression and the share that spills onto the other side. */
+  /** One side's expression, the share that spills onto the other side and its counter movement. */
   export interface IAsymmetry<Instant extends string> extends IEnvelope<Instant> {
     /** The expression at its fullest. */
     readonly target: IAutoMovieExpressionRecipe;
@@ -147,6 +196,12 @@ export namespace AutoMovieMotionHumanFaceAct {
      */
     readonly spillover: number;
 
+    /**
+     * A compensating movement shown over the same instants on the opposite
+     * side alone, such as a slight drop of the other brow. Absent: none.
+     */
+    readonly counter?: IAutoMovieExpressionRecipe;
+
     /** The tier of the face it belongs to; `beat` when absent. */
     readonly priority?: "base" | "beat" | "micro" | "override";
 
@@ -158,20 +213,31 @@ export namespace AutoMovieMotionHumanFaceAct {
    * Show an expression on one side with an authored share spilling to the other.
    *
    * The dominant side keeps the expression's weight; the opposite side is
-   * scaled to `spillover` of it through the part's asymmetry.
+   * scaled to `spillover` of it through the part's asymmetry. A counter recipe
+   * follows on the opposite side alone.
    *
-   * @param props The expression, its share, the leading side, the spillover and
-   *   the four instants.
-   * @returns The expression part.
+   * @param props The expression, its share, the leading side, the spillover, the
+   *   counter movement and the four instants.
+   * @returns The leading part, followed by the counter part when one is given.
    */
   export function asymmetry<Instant extends string>(
     props: IAsymmetry<Instant>,
-  ): IAutoMovieMotionHumanPartExpression<Instant> {
-    const { side, spillover, ...rest } = props;
-    const asymmetry: IAutoMovieFacialAsymmetry = side === "left"
+  ): readonly IAutoMovieMotionHumanPartExpression<Instant>[] {
+    const { side, spillover, counter, ...rest } = props;
+    const leading: IAutoMovieFacialAsymmetry = side === "left"
       ? { left: 0, right: spillover - 1 }
       : { left: spillover - 1, right: 0 };
-    return express({ ...rest, asymmetry });
+    const parts: IAutoMovieMotionHumanPartExpression<Instant>[] = [
+      express({ ...rest, asymmetry: leading }),
+    ];
+    if (counter !== undefined) {
+      const counterSide: AutoMovieHumanSide = side === "left" ? "right" : "left";
+      const silent: IAutoMovieFacialAsymmetry = counterSide === "left"
+        ? { left: 0, right: -1 }
+        : { left: -1, right: 0 };
+      parts.push(express({ ...rest, target: counter, asymmetry: silent }));
+    }
+    return parts;
   }
 
   /** The expression, its share and the separate instants of the upper and the lower face. */
@@ -246,5 +312,17 @@ export namespace AutoMovieMotionHumanFaceAct {
   ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
     const { body, ...face } = props;
     return [body, express(face)];
+  }
+
+  /** Wrap a recipe so that only the authored share of its channels shows. */
+  function scaled(
+    recipe: IAutoMovieExpressionRecipe,
+    intensity: number,
+  ): IAutoMovieExpressionRecipe {
+    return {
+      name: recipe.name,
+      bases: [{ type: "recipe", recipe, weight: intensity }],
+      channels: {},
+    };
   }
 }
