@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanAgreedRole,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
@@ -23,7 +24,7 @@ export function supportedPlay(props: supportedPlay.IProps): IAutoMovieMotionHuma
       timing: cast === undefined
         ? { type: "input" }
         : { type: "agreed", act: name, role: cast.role, roles },
-      base: { type: "input", name: "support", operation: base.type },
+      base: base.type === "entered" ? base : { type: "input", name: "support", operation: base.type },
       parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
       policy: { decisive },
     },
@@ -33,7 +34,7 @@ export function supportedPlay(props: supportedPlay.IProps): IAutoMovieMotionHuma
           .filter((row) => row.role !== cast.role)
           .map(({ performer, action, role }) => ({ performer, action, role })),
       }),
-      operands: { support: base },
+      ...(base.type === "entered" ? {} : { operands: { support: base } }),
       groups: { work },
     },
   };
@@ -44,7 +45,10 @@ export namespace supportedPlay {
   export interface IProps extends IAutoMovieMotionHumanTemplateParams {
     name: string;
     phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
-    base: IAutoMovieMotionHumanOperand<string>;
+
+    /** What moves the body, or the entered posture with what it requires, such as a seat. */
+    base: IAutoMovieMotionHumanOperand<string> | IAutoMovieMotionHumanPartEntered;
+
     work: readonly IAutoMovieMotionHumanOperand<string>[];
     decisive: string;
     cast?: contactPlay.Cast;

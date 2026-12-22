@@ -17,6 +17,7 @@ import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
+import { joinedHands } from "../../../internal/gesture/joinedHands";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -27,7 +28,6 @@ import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/r
 
 type Hand = IHandPhrase.IHand;
 type Gesture = handGesture.IGesture;
-type Shown = Pick<Hand, "at" | "fingers">;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -363,16 +363,17 @@ export namespace AutoMovieMotionHumanGestureFeeling {
    * @returns The play. The hands are joined from `stroke` to `strokeLeave`.
    */
   export function prayer(props: IPrayer): IAutoMovieMotionHumanPlay {
-    return handGesture("prayer", props, joined(JOINED[props.form]));
+    return handGesture("prayer", props, joinedHands(joinedHands.PLACES[props.form]));
   }
 
   /** The parameters of {@link prayer}. */
   export interface IPrayer extends Gesture {
     /**
-     * `sternum` and `clasped` before the chest, `nose` with the thumbs at the tip of
-     * the nose, `forehead` with them between the brows.
+     * `sternum` and `clasped` before the chest, `chin` and `claspedChin` under the
+     * chin, `nose` with the thumbs at the tip of the nose, `forehead` with them between
+     * the brows, `overhead` above the crown.
      */
-    readonly form: keyof typeof JOINED;
+    readonly form: keyof typeof joinedHands.PLACES;
   }
 
   /** Greetings and prayers. The numbers are authored choices. */
@@ -391,27 +392,6 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     claspedPrayer: { form: "clasped", hold: 1.4, body: { angles: { head: [18, 0, 0] }, face: GESTURE_FACES.serene } },
   } as const satisfies Record<string, IPrayer>;
 
-  const UPRIGHT = { fingers: { x: 0, y: 1, z: 0.25 }, palm: { x: -1, y: 0, z: 0 } } as const;
-  const JOINED = {
-    sternum: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.1, ahead: 0.35 } },
-    nose: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "nose" }, out: 0, up: -0.15, ahead: 0.25 } },
-    forehead: {
-      fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "noseBridge" }, out: 0, up: -0.05, ahead: 0.25 },
-    },
-    clasped: { fingers: "clasped", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.2, ahead: 0.5 } },
-  } as const satisfies Record<string, Shown>;
-
-  /** One hand in its place and the other laid palm to palm on it. */
-  function joined({ fingers, at }: Shown, to?: IHandPlace): readonly Hand[] {
-    return [
-      { side: "left", at, ...(fingers === undefined ? {} : { fingers }), ...(to === undefined ? {} : { to }) },
-      {
-        side: "right", touch: true, at: { type: "site", site: "palmLeft" },
-        ...(fingers === undefined ? {} : { fingers }),
-      },
-    ];
-  }
-
   /**
    * Beg with clasped hands that shake before the chin.
    *
@@ -420,9 +400,9 @@ export namespace AutoMovieMotionHumanGestureFeeling {
    */
   export function pleadBeg(props: IPleadBeg): IAutoMovieMotionHumanPlay {
     const { repeat, swayDegrees } = props;
-    return handGesture("pleadBeg", props, joined(
-      { fingers: "clasped", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.45, ahead: 0.8 } },
-      { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.25, ahead: 0.85 },
+    return handGesture("pleadBeg", props, joinedHands(
+      { fingers: "clasped", at: { ...joinedHands.UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.45, ahead: 0.8 } },
+      { ...joinedHands.UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.25, ahead: 0.85 },
     ), repeat, [AutoMovieMotionHumanPose.add<string>({
       angles: { spine: [swayDegrees, 0, 0] }, start: "stroke", end: "strokeEnd", repeat: { count: repeat.count },
     })]);

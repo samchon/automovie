@@ -584,6 +584,8 @@ export namespace MotionInventory {
     AutoMovieMotionHumanRitual: {
       signOfCross: "signOfCross",
       genuflect: "genuflect",
+      meditateAndYogaPoses: "meditateAndYogaPoses",
+      formalBowAndPrayer: "formalBowAndPrayer",
     },
     AutoMovieMotionHumanSeatedTransitions: {
       sit: "seatedTransitionsSit",

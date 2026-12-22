@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { BOW_HANDS } from "../../../internal/gesture/BOW_HANDS";
 import type { DistributedOmit } from "../../../internal/gesture/DistributedOmit";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
@@ -279,7 +280,7 @@ export namespace AutoMovieMotionHumanGestureGreeting {
    */
   export function bow(props: IBow): IAutoMovieMotionHumanPlay {
     const { degrees, backThighs, arms } = props;
-    return handGesture("bow", props, BOW_ARMS[arms], undefined, [AutoMovieMotionHumanTrunk.lean<string>({
+    return handGesture("bow", props, BOW_HANDS[arms], undefined, [AutoMovieMotionHumanTrunk.lean<string>({
       toward: { type: "heading", azimuth: 0 }, angle: degrees, share: "rhythm",
       ...(backThighs === undefined ? {} : { shift: { shares: { thigh: -backThighs } } }),
       start: "start", end: "end",
@@ -303,8 +304,11 @@ export namespace AutoMovieMotionHumanGestureGreeting {
     /** Thigh lengths the hips move back as the trunk goes down; over the feet when absent. */
     readonly backThighs?: number;
 
-    /** `sides` slides the palms down the thighs, `claspedFront` lays one hand on the other, `overHeart` one on the chest. */
-    readonly arms: keyof typeof BOW_ARMS;
+    /**
+     * `sides` slides the palms down the thighs, `claspedFront` lays one hand on the other,
+     * `overHeart` one on the chest, `palmsTogether` joins them before it.
+     */
+    readonly arms: keyof typeof BOW_HANDS;
   }
 
   /** Bows by their depth. The numbers are authored choices; the way up is the slower one. */
@@ -314,24 +318,6 @@ export namespace AutoMovieMotionHumanGestureGreeting {
     formal: { degrees: 45, backThighs: 0.2, approach: 0.9, hold: 1, retract: 1.2 },
     deepApology: { degrees: 70, backThighs: 0.3, approach: 1.1, hold: 1.8, retract: 1.45 },
   } as const satisfies Record<string, Omit<IBow, "arms">>;
-
-  const BOW_ARMS = {
-    sides: SIDES.map((side): Hand => ({
-      side, fingers: "saluteFlat", touch: true,
-      at: { type: "site", site: side === "left" ? "thighOuterLeft" : "thighOuterRight" },
-    })),
-    claspedFront: [
-      {
-        side: "left", fingers: "saluteFlat",
-        at: {
-          from: { region: "abdomen" }, out: 0.1, up: -0.45, ahead: 0.25,
-          fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 },
-        },
-      },
-      { side: "right", fingers: "saluteFlat", touch: true, at: { type: "site", site: "handBackLeft" } },
-    ],
-    overHeart: [{ side: "right", fingers: "saluteFlat", touch: true, at: { type: "site", site: "chestLeft" } }],
-  } as const satisfies Record<string, readonly Hand[]>;
 
   /**
    * Curtsy: one foot goes behind the other, the knees bend under an upright

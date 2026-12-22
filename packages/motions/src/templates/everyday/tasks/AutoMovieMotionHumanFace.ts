@@ -22,6 +22,7 @@ import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { SMOKE_PUFF } from "../../../internal/habit/SMOKE_PUFF";
+import { shakenOut } from "../../../internal/habit/shakenOut";
 import { sided } from "../../../internal/social-act/sided";
 import { handledBeat } from "../../../internal/work/handledBeat";
 import { padTap } from "../../../internal/work/padTap";
@@ -680,7 +681,7 @@ export namespace AutoMovieMotionHumanFace {
     readonly shield?: Omit<IHandPlace, "from">;
 
     /** The hand as the match is shaken out: both ends of a shake and how many. */
-    readonly shake: { readonly at: IHandPlace; readonly to: IHandPlace; readonly count: number };
+    readonly shake: shakenOut.IShake;
 
     /**
      * Seconds until the hands are ready, onto the strip, along it, of the flare, to the
@@ -810,8 +811,6 @@ export namespace AutoMovieMotionHumanFace {
     });
     const hold = (start: string, target: Target, end?: string): IAutoMovieMotionHumanReach.IStage<string> =>
       ({ type: "goal", start, ...(end === undefined ? {} : { end }), goal: { effector: head, target, align: "frame" } });
-    const shaken = (place: IHandPlace) =>
-      ({ effector: { type: "hand", side: hand, surface: "palm" }, target: handPlace(hand, place), align: "frame" }) as const;
     return workPlay({
       name: "strikeMatchAndSmokeCycle", decisive: "struck", ...(manner === undefined ? {} : { manner }),
       beats: [{
@@ -830,11 +829,7 @@ export namespace AutoMovieMotionHumanFace {
                 path: { type: "polyline", points: [{ x: 0, y: 0, z: strike.from }, { x: 0, y: 0, z: strike.to }] },
               },
               hold("flared", strip(strike.to, setback)), hold("lit", flame, "litLeft"),
-              { type: "goal", start: "shaking", goal: shaken(shake.at) },
-              {
-                type: "stroke", start: "shaking", end: "out", count: shake.count,
-                stroke: { type: "between", from: shaken(shake.at), to: shaken(shake.to) },
-              },
+              ...shakenOut(hand, shake, "shaking", "out"),
             ],
           }),
           AutoMovieMotionHumanReach.arm<string>({
