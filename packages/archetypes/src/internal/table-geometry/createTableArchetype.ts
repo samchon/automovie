@@ -14,6 +14,7 @@ import { TABLE_LEG_INSET } from "./TABLE_LEG_INSET";
 import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
 import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "./TABLE_SIZES";
+import { TABLE_TOP } from "./TABLE_TOP";
 import { TABLE_UNITS } from "./TABLE_UNITS";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
@@ -25,9 +26,6 @@ interface ISupport {
   parts: readonly Part[];
   connections: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 }
-
-/** A top's thickness on every kind but a pupil desk: an estimate, metres. */
-const TOP: number = 0.04;
 
 /**
  * A bar counter's knee space under its top's front, metres: NKBA Guideline 9's
@@ -89,7 +87,7 @@ function drawTable(
       ...(kind === "pupilDesk" ? {} : { mass }),
       ...(kind === "desk" || kind === "counter" || kind === "bar" ? { length } : {}),
       ...(kind === "coffee" ? {
-        height: { ...length, minimum: TOP, source: "Overall height above the floor must exceed the slab thickness." },
+        height: { ...length, minimum: TABLE_TOP, source: "Overall height above the floor must exceed the slab thickness." },
       } : {}),
     },
     ...(TABLE_SIZES[kind] === undefined ? {} : { choices: {
@@ -139,7 +137,7 @@ function declareTable(
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
   const mass = { dimension: "mass" } as const;
-  const thickness = kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP;
+  const thickness = kind === "pupilDesk" ? TABLE_PUPIL_TOP : TABLE_TOP;
   const under: Value = { operator: "-", left: height, right: thickness };
   const support: ISupport = declareSupport(kind, length, under, depth);
   return {
