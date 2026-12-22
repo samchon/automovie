@@ -4,7 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRegistry,
   IAutoMovieJointPose,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -21,9 +21,9 @@ import { measureRoll } from "./measureRoll";
 /** Place the next route from the same signed no-slip integral used during playback. */
 export function prepareTumbleClock(
   part: Extract<IHumanAction.Part, { type: "tumble" }>, entry?: IAutoMovieRigidTransform, rig?: IRig,
-): IAutoMovieResult<ITumbleClock, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<ITumbleClock, IAutoMovieCompilerRegistry.IRelative<string>, null> {
   const { axis, turns, slope, on, posture, start, risen } = part.props;
-  function refuse(reason: string): IAutoMovieResult<ITumbleClock, IAutoMovieCompilerFinding, null> {
+  function refuse(reason: string): IAutoMovieResult<ITumbleClock, IAutoMovieCompilerRegistry.IRelative<string>, null> {
     return motionFailure("motion.tumble", "parameter", axis,
       "a grounded transverse turn with a tuck and a standing recovery", reason, ["props"]);
   }
