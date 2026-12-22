@@ -11,11 +11,18 @@ export interface IAutoMovieModelYieldSheet {
   /** The variant's tag. */
   readonly type: "sheet";
 
-  /** The measured stiffnesses of the material. */
-  readonly fabric: Pick<
-    IAutoMovieGarmentFabric,
-    "warp" | "weft" | "shear" | "bending" | "damping"
-  >;
+  /**
+   * What was measured of the material. Its bending decides how it hangs and is
+   * always stated.
+   *
+   * Without `warp` or `weft` the sheet keeps its length along that yarn, and
+   * without `shear` it keeps the angle between the yarns, as paper does. A limp
+   * sheet resists stretching far more than bending, so this is close for
+   * leather, film and firm cloth. Loose weaves and knits give in plane: state
+   * their stiffnesses. Without `damping` the material itself loses no energy.
+   */
+  readonly fabric: Pick<IAutoMovieGarmentFabric, "bending"> &
+    Partial<Pick<IAutoMovieGarmentFabric, "warp" | "weft" | "shear" | "damping">>;
 
   /** The axis of the part's own frame that the warp runs along. */
   readonly along: "x" | "y" | "z";
@@ -27,6 +34,6 @@ export interface IAutoMovieModelYieldSheet {
    */
   readonly held: readonly string[];
 
-  /** The publication or test, and what it measured. */
+  /** The publication or test of each stated value, and what it measured. */
   readonly source: string;
 }

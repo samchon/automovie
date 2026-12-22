@@ -42,10 +42,12 @@ function checkYield(
   give: IAutoMovieModelYield, input: IModelInput, path: readonly (string | number)[], issues: ModelIssues,
 ): void {
   if (give.type === "sheet") {
-    for (const name of ["warp", "weft", "shear", "bending"] as const)
-      if (give.fabric[name] <= 0)
-        issues.fail("model.yields", "range", [...path, "fabric", name], "Expected a positive stiffness.", give.fabric[name]);
-    if (give.fabric.damping < 0)
+    for (const name of ["warp", "weft", "shear", "bending"] as const) {
+      const stiffness = give.fabric[name];
+      if (stiffness !== undefined && stiffness <= 0)
+        issues.fail("model.yields", "range", [...path, "fabric", name], "Expected a positive stiffness.", stiffness);
+    }
+    if (give.fabric.damping !== undefined && give.fabric.damping < 0)
       issues.fail("model.yields", "range", [...path, "fabric", "damping"], "Expected zero or more seconds.", give.fabric.damping);
     if (!give.held.length)
       issues.fail("model.yields", "reference", [...path, "held"], "A sheet hangs from at least one site.");

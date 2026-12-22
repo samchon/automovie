@@ -444,7 +444,12 @@ test("a friction pair or a give that no test could measure is refused at its own
   const seat = { type: "squeeze", area: 0.03, greatest: 0.1, source: "test",
     readings: [{ load: 100, depth: 0.02 }, { load: 300, depth: 0.05 }] } as const;
   assert.deepEqual(compile({ ...panel, parts: [{ ...leaf, yields: seat }] }).model.yields, { leaf: seat });
+  // Bending alone declares a sheet that keeps its lengths and angles.
+  const film = { type: "sheet", along: "y", held: ["pull"], source: "test", fabric: { bending: 1e-5 } } as const;
+  assert.ok(compile({ ...panel, parts: [{ ...leaf, yields: film }] }).model.yields.leaf);
   const cases: readonly (readonly [Partial<IModelInput["parts"][number]>, readonly (string | number)[]])[] = [
+    [{ yields: { ...film, fabric: { bending: 0 } } }, ["yields", "fabric", "bending"]],
+    [{ yields: { ...film, fabric: { bending: 1e-5, shear: 0 } } }, ["yields", "fabric", "shear"]],
     [{ friction: [pair, pair] }, ["friction", 1, "against"]],
     [{ friction: [{ ...pair, kinetic: 0.8 }] }, ["friction", 0, "kinetic"]],
     [{ drawn: true, friction: [pair] }, ["friction"]],
