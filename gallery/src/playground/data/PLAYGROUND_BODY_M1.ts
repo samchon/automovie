@@ -13,9 +13,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
  * The parameters of one man, 1.84 m tall, in the Human parameter units; an
  * omitted measure takes its survey default.
  *
- * A copy of the `m1` example the motion capture harness keeps in
- * `packages/motions/src/executable/population/human-parameters/m1.ts`, which
- * no package exports. The playground prepares its polygon man from these.
+ * The playground prepares its polygon man from these.
  */
 export const PLAYGROUND_BODY_M1: IAutoMovieHumanParameters = {
   body: {

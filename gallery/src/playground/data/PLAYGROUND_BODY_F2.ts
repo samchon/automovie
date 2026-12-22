@@ -12,10 +12,6 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 /**
  * The parameters of one person in the Human parameter units; an omitted
  * measure takes its survey default.
- *
- * A copy of the `f2` example the motion capture harness keeps in
- * `packages/motions/src/executable/population/human-parameters/f2.ts`, which
- * no package exports.
  */
 export const PLAYGROUND_BODY_F2: IAutoMovieHumanParameters = {
   body: {
