@@ -212,4 +212,5 @@ const FAMILIES: readonly Family[] = [
   ["carrierTake", async (stage) => (await import("./carrierTakeFeatures")).carrierTakeFeatures(stage.carrierTake)],
   ["golf", async (stage) => (await import("./golfFeatures")).golfFeatures(stage.golf)],
   ["workHeld", async () => (await import("./workHeldFeatures")).workHeldFeatures()],
+  ["ensemble", async () => (await import("./ensembleFeatures")).ensembleFeatures()],
 ];

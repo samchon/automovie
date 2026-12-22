@@ -554,6 +554,12 @@ export namespace MotionInventory {
     AutoMovieMotionHumanMusic: {
       conduct: "conduct",
       bowViolin: "bowViolin",
+      playGuitar: "playGuitar",
+      playDrumKit: "playDrumKit",
+      playWindInstrument: "playWindInstrument",
+      playCello: "playCello",
+      singWithMicrophone: "singWithMicrophone",
+      djTurntableMix: "djTurntableMix",
     },
     AutoMovieMotionHumanPercussion: {
       cymbalStrike: "cymbalStrike",
