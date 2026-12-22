@@ -5,6 +5,7 @@ import type {
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSpan,
+  IAutoMovieGarmentTopology,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -18,6 +19,7 @@ import { cutCoordinates } from "./cutCoordinates";
 import { cutFold } from "./cutFold";
 import { cutOutline } from "./cutOutline";
 import { cutOverlay } from "./cutOverlay";
+import { cutPlace } from "./cutPlace";
 import { cutPresent } from "./cutPresent";
 import { cutSite } from "./cutSite";
 import { cutWidth } from "./cutWidth";
@@ -114,10 +116,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           openings.set(edge.opening, length);
         }
     }
-    for (const [i, hold] of (garment.holds ?? []).entries())
+    const holds: IAutoMovieGarmentCut.IHold[] = [];
+    for (const [i, { level, ...hold }] of (garment.holds ?? []).entries()) {
+      path = ["holds", i, "level"];
+      holds.push(level === undefined ? hold : { ...hold, level: read(level) });
       if (!openings.has(hold.opening) || (hold.depth ?? 0) < 0)
         errors.push(familyFinding("garment.cut", "reference", ["holds", i], hold.opening,
           "The support has no matching rim or has negative depth.", "Select a cut opening and a nonnegative depth."));
+    }
     for (const [i, { opening, girth, stretch }] of (garment.passages ?? []).entries())
       if (stretch && stretch.share <= 0)
         errors.push(familyFinding("garment.cut", "range", ["passages", i, "stretch", "share"], stretch.share,
@@ -166,17 +172,23 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const sewn: ReturnType<typeof sewPanels> = sewPanels(
       panels, seams, [...overlays.values()], [...folds.values()], closures, garment.density, garment.spacing,
     );
+    const places: IAutoMovieGarmentTopology.ISite[] = [];
+    if (sewn.topology) for (const [id, site] of sites) {
+      path = ["sites", garment.sites!.findIndex((row) => row.id === id && cutPresent(values, row.when))];
+      places.push(cutPlace(site, sewn.topology));
+    }
     return { success: true, value: {
       name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),
       seams, overlays: [...overlays.values()], folds: [...folds.values()], closures,
-      density: garment.density, topology: sewn.topology,
-      holds: garment.holds ?? [], sites: [...sites.values()], placements: Object.fromEntries(placements),
+      density: garment.density,
+      topology: sewn.topology && { ...sewn.topology, ...(places.length && { sites: places }) },
+      holds, sites: [...sites.values()], placements: Object.fromEntries(placements),
     } };
   } catch (error) {
     if (!(error instanceof RangeError) && !(error instanceof Error &&
       error.message === "polygon triangulation could not find a valid ear")) throw error;
     errors.push(familyFinding("garment.cut", "range", path, null, error.message,
-      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line on the cloth or an opening."
+      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line with its cloth to the left or an opening in one part."
         : path[0] === "folds" ? "Draw the fold on a cut piece and state the angle that it rests at."
         : path[0] === "overlays" ? "Draw the line on a cut piece other than the one sewn onto it."
         : "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent."));

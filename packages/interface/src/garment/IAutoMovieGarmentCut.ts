@@ -38,7 +38,8 @@ export interface IAutoMovieGarmentCut {
   /** The sewn mid-surface, or `null` without a density. */
   readonly topology: IAutoMovieGarmentTopology | null;
 
-  readonly holds: readonly IAutoMovieGarmentDeclaration.IHold[];
+  /** The declared supports, in declared order. */
+  readonly holds: readonly IAutoMovieGarmentCut.IHold[];
 
   /** The declared sites this cut has, in declared order. */
   readonly sites: readonly IAutoMovieGarmentCut.ISite[];
@@ -49,6 +50,12 @@ export interface IAutoMovieGarmentCut {
   >;
 }
 export namespace IAutoMovieGarmentCut {
+  /** An opening held at its level on the support. */
+  export interface IHold extends Omit<IAutoMovieGarmentDeclaration.IHold, "level"> {
+    /** Metres above the support's point. Absent: at that point. */
+    readonly level?: number;
+  }
+
   /** A declared start with its pivot in the panel's final chart. */
   export interface IPlacement {
     readonly pivot: IAutoMovieVector2;

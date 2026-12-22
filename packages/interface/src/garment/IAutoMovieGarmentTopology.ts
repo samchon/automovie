@@ -21,8 +21,62 @@ export interface IAutoMovieGarmentTopology {
 
   /** Where a piece is sewn onto the face of another. Absent: nowhere. */
   readonly overlays?: readonly IAutoMovieGarmentTopology.IOverlay[];
+
+  /** Where the named sites lie on the sewn cloth, in declared order. Absent: none. */
+  readonly sites?: readonly IAutoMovieGarmentTopology.ISite[];
 }
 export namespace IAutoMovieGarmentTopology {
+  /**
+   * A named site as a place of the cloth itself. It keeps to the same thread
+   * however the cloth moves, so its frame is read from a few particles.
+   */
+  export type ISite = IFaceSite | IMouthSite;
+
+  /** The middle of a drawn line, or the centre of a surface. */
+  export interface IFaceSite {
+    readonly type: "face";
+
+    /** The cut's site. */
+    readonly id: string;
+
+    /** Particles of the face that holds the site, counterclockwise seen from its outer side. */
+    readonly particles: readonly [number, number, number];
+
+    /** Share of each particle in the site's place. Their sum is one. */
+    readonly weights: readonly [number, number, number];
+
+    /** The side of the cloth that the frame points out of. */
+    readonly side: "outer" | "inner";
+
+    /**
+     * The frame's axis out of that side: `y` on a surface, and `z` on an edge
+     * or a mouth.
+     */
+    readonly normal: "y" | "z";
+
+    /**
+     * A flat direction of the face, as multiples of its edges from the first
+     * particle to the second and to the third. It is the direction of the drawn
+     * line, or on a surface the chart's `+Y`.
+     */
+    readonly along: readonly [number, number];
+  }
+
+  /** The whole of an opening. */
+  export interface IMouthSite {
+    readonly type: "mouth";
+
+    /** The cut's site. */
+    readonly id: string;
+
+    /**
+     * Particles along the opening, with the cloth to the left seen from its
+     * outer side. A straight line from the last to the first closes it.
+     */
+    readonly particles: readonly number[];
+  }
+
+
   /**
    * An overlay as pairs of draw vertices, in sewing order. The two vertices of
    * a pair stay two particles, held together by the stitches and apart by the
@@ -41,7 +95,6 @@ export namespace IAutoMovieGarmentTopology {
     /** Draw vertices of the piece below, one for each of `above`. */
     readonly below: readonly number[];
   }
-
 
   /** A fold as the edges of the cloth that lie along it. */
   export interface IFold {

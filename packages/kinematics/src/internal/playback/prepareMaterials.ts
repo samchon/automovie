@@ -1,9 +1,11 @@
+import { AutoMovieGeometryGarment as Garment } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieSoftAnchor,
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
@@ -22,24 +24,41 @@ import { softBindingOwner } from "./softBindingOwner";
 
 type Binding = IAutoMovieResult<Reader, Finding, Reader | null>;
 
-function bindMaterial(domain: IReplayInput["domain"], history: Soft.IHistory, wearer?: string) {
+function bindMaterial({ domain, worn }: IReplayInput, history: Soft.IHistory, wearer?: string) {
   const replay = Soft.bindReplay(domain, history);
   const draw = Soft.prepareSoftBodySurfaceGeometry(domain);
   const stepAt = Soft.prepareSoftBodyStepAt(domain);
   const dt = domain.solver.fixedStepDuration;
-  function surface(seconds: number) {
+  /** The step before an instant, and the share of the next one that a followed cloth shows. */
+  function shown(seconds: number) {
     const step = stepAt(seconds);
-    const positions = replay.positions(seconds);
     const next = history.frames[step + 1];
-    if (wearer && next && seconds > step * dt) {
-      const fraction = (seconds - step * dt) / dt;
+    return wearer && next && seconds > step * dt
+      ? { step, next, fraction: (seconds - step * dt) / dt } : { step, next: null, fraction: 0 };
+  }
+  function surface(seconds: number) {
+    const { step, next, fraction } = shown(seconds);
+    const positions = replay.positions(seconds);
+    if (next) {
       const oneMinus = 1 - fraction;
       for (let i = 0; i < positions.length; ++i)
         positions[i] = positions[i]! * oneMinus + next[i]! * fraction;
     }
     return draw({ step, positions });
   }
-  return { replay, surface, wearer };
+  const sites = new Map(worn?.topology.sites?.map((site) => [site.id, site]));
+  /** A named site on the shown cloth, or null while the cloth is folded to nothing there. */
+  function site(id: string, seconds: number): Frame | null | undefined {
+    const place = sites.get(id);
+    if (!place) return undefined;
+    const { step, next, fraction } = shown(seconds);
+    const frame = history.frames[step]!;
+    const read = (row: number) => next ? frame[row]! * (1 - fraction) + next[row]! * fraction : frame[row]!;
+    return Garment.readSite(place, (particle) => ({
+      x: read(3 * particle), y: read(3 * particle + 1), z: read(3 * particle + 2),
+    }));
+  }
+  return { replay, surface, site, wearer };
 }
 
 export function prepareMaterials(
@@ -194,10 +213,17 @@ export function prepareMaterials(
       }
       continue;
     }
-    materials.set(prop.id, bindMaterial(domain, history.value, wearer));
+    materials.set(prop.id, bindMaterial(input, history.value, wearer));
     if (domain.type === "indexed-cloth") inputs.set(prop.id, input);
   }
   if (!materials.size) return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
+  const { start, end } = base.interval;
+  /** The cloth of a prop at an instant of the interval. */
+  function material(prop: string, { filmSecond, side }: Reader.IInstant) {
+    return filmSecond >= start && filmSecond <= end && !(filmSecond === start && side === "left") &&
+      !(filmSecond === end && side === "right") ? materials.get(prop) : undefined;
+  }
+  const retained = retainedPropsOf(base);
   const value = preparePerformanceReader(base, base.interval, (instant) => {
     const result = base.read(instant);
     if (!result.success) return result;
@@ -205,32 +231,41 @@ export function prepareMaterials(
     for (const [subject, material] of materials)
       effects.push({ type: "cloth", subject, surface: material.surface(instant.filmSecond) });
     return { success: true, value: { ...result.value, effects } };
-  }, base, { declarations: props, sites: new Map(), ...retainedPropsOf(base), materials: inputs });
-  const { start, end } = base.interval;
-  function active(prop: string, { filmSecond, side }: Reader.IInstant) {
-    return filmSecond >= start && filmSecond <= end && !(filmSecond === start && side === "left") &&
-      !(filmSecond === end && side === "right") ? materials.get(prop)?.replay : undefined;
-  }
+  }, base, { declarations: props, sites: new Map(), ...retained, materials: inputs,
+    // A motion names a place of a garment as it names a site of a prop.
+    carrier: (id, name, instant, actor) =>
+      (name === undefined ? undefined : material(id, instant)?.site(name, instant.filmSecond)) ??
+        retained?.carrier?.(id, name, instant, actor) });
+  value.prop = (id, instant, name) => {
+    const frame = name === undefined ? undefined : material(id, instant)?.site(name, instant.filmSecond);
+    if (frame === undefined) return base.prop(id, instant, name);
+    return frame ? { success: true, value: frame } : { success: false, value: null, errors: [{
+      domain: "motion", kind: "participant", severity: "error", performer: id, act: "prop", instance: 1,
+      path: "", segments: ["site"], sources: [], iterations: [], axis: "site", value: name!, feasible: null,
+      expected: "a place where the cloth is spread out", reason: "The cloth is folded to nothing at this site.",
+      fix: "Select another instant or another site.",
+    }] };
+  };
   value.soft = (prop, instant) => {
-    const domain = active(prop, instant);
+    const domain = material(prop, instant)?.replay;
     return domain ? { success: true, value: domain.positions(instant.filmSecond) } : base.soft(prop, instant);
   };
   value.softRim = (prop, rim, instant) => {
-    const points = active(prop, instant)?.rim(rim, instant.filmSecond);
+    const points = material(prop, instant)?.replay.rim(rim, instant.filmSecond);
     return points ? { success: true, value: points } : base.softRim(prop, rim, instant);
   };
   value.softLoad = (prop, performer, side, instant) => {
-    const domain = active(prop, instant);
+    const domain = material(prop, instant)?.replay;
     return domain && performerSet.has(performer)
       ? { success: true, value: domain.load(performer, side, instant.filmSecond) }
       : base.softLoad(prop, performer, side, instant);
   };
   value.garment = (selection) => {
-    const material = materials.get(selection.subject);
-    const support = material?.wearer;
-    if (!material || !support) return base.garment(selection);
+    const cloth = materials.get(selection.subject);
+    const support = cloth?.wearer;
+    if (!cloth || !support) return base.garment(selection);
     return { success: true, value: { ...selection, start, end, sample(time) {
-      return time >= start && time <= end ? { time, support, surface: material.surface(time) } : null;
+      return time >= start && time <= end ? { time, support, surface: cloth.surface(time) } : null;
     } } };
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };

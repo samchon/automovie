@@ -529,6 +529,13 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly opening: string;
 
     /**
+     * Height of the opening above the support's point in metres, such as a
+     * waistband worn below the waist, below zero. It may read the figures and
+     * the unknowns. Absent: at the support's point.
+     */
+    readonly level?: Coordinate;
+
+    /**
      * Depth of the cloth held with the opening, such as a cut-on waistband.
      * Absent holds only the rim.
      *

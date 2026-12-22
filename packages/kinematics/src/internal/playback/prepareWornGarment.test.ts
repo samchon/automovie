@@ -1,6 +1,12 @@
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel as Model,
+  IAutoMovieGarmentTopology,
   IAutoMovieMotionGarmentFit,
   IAutoMovieMotionIndexedCloth,
   IAutoMovieModelProducts as Products,
@@ -11,6 +17,7 @@ import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRig } from "../performance/retainedRigs";
+import { prepareMaterials } from "./prepareMaterials";
 import { prepareWornGarment } from "./prepareWornGarment";
 
 const zero = { x: 0, y: 0, z: 0 };
@@ -29,7 +36,19 @@ function pose(angle: number): IAutoMovieResolvedBone[] {
   return bones;
 }
 
-test("the solids walk from the fitted stance to the entry pose on arcs finer than the clearance", () => {
+const root = { position: { x: 2, y: 0, z: 0 }, rotation: upright };
+const fit: IAutoMovieMotionGarmentFit = {
+  type: "layer", layer: "panel", band: { joint: "hips", depth: 0 }, colliders: [], selfCollision: true,
+  dressing: { type: "reference", target: "dressing", id: "coat", location: { file: "a.ts", line: 1, column: 1 }, scope: [] },
+  solver: { fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 1, referenceSpeed: 1, maxSteps: 2 },
+};
+
+/** A dressing of one layer and the person who wears it for half a second. */
+function stage(
+  worn: Pick<Products["layers"][number], "origin" | "rest">,
+  topology: IAutoMovieGarmentTopology,
+  joints: Products["wearer"]["joints"],
+) {
   const rig: IRig = {
     parents: new Map([["hips", null], ["leftUpperLeg", "hips"], ["leftLowerLeg", "leftUpperLeg"]]), sites: new Map(),
     skeleton: { id: "rig", bones: [] }, resolve: () => pose(0),
@@ -40,25 +59,22 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
     ] },
   };
   const layers: Products["layers"] = [{
-    id: "panel", origin: zero, stance: [], rest: { rest: [], mass: [], indices: [],
-      solver: { stretchCompliance: 0, dihedralCompliance: 0 } },
+    id: "panel", ...worn, stance: [],
     support: { clearance: CLEARANCE, stretch: 0.1, fabric: {
       id: "sheet", density: 1, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
     } },
     cut: { name: "cut", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [], density: 1,
-      holds: [], sites: [], folds: [], overlays: [], placements: {},
-      topology: { flat: [], panels: [], particles: [], indices: [], masses: [], seams: [], rims: [] } },
+      holds: [], sites: [], folds: [], overlays: [], placements: {}, topology },
     surface: { domain: "panel", step: 0, bounds: null,
       mesh: { positions: [], indices: [], normals: null, skin: null, uvs: null } },
   }];
-  const products: Partial<Products> = { layers, wearer: { positions: [], indices: [], joints: {} } };
+  const products: Partial<Products> = { layers, wearer: { positions: [], indices: [], joints } };
   const model = { product<const R extends Model.IProduct>(...[, query]: R) {
     const name: R[1]["type"] = query.type;
     const value: Products[R[1]["type"]] | undefined = products[name];
     assert.ok(value);
     return { success: true as const, value };
   } };
-  const root = { position: { x: 2, y: 0, z: 0 }, rotation: upright };
   const reader = preparePerformanceReader({
     actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
   }, { start: 0, end: 0.5 }, ({ filmSecond }) => ({ success: true, value: {
@@ -67,11 +83,13 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
       motion: null, clinical: null, velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [],
       limbs: [], layers: [], coverage: null }],
   } }), undefined, undefined, undefined, new Map([["person", rig]]));
-  const fit: IAutoMovieMotionGarmentFit = {
-    type: "layer", layer: "panel", band: { joint: "hips", depth: 0 }, colliders: [], selfCollision: true,
-    dressing: { type: "reference", target: "dressing", id: "coat", location: { file: "a.ts", line: 1, column: 1 }, scope: [] },
-    solver: { fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 1, referenceSpeed: 1, maxSteps: 2 },
-  };
+  return { model, reader };
+}
+
+test("the solids walk from the fitted stance to the entry pose on arcs finer than the clearance", () => {
+  const { model, reader } = stage(
+    { origin: zero, rest: { rest: [], mass: [], indices: [], solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat: [], panels: [], particles: [], indices: [], masses: [], seams: [], rims: [] }, {});
   const domain: IAutoMovieMotionIndexedCloth = {
     type: "indexed-cloth", version: 1, id: "coat", units: "meter", rest: [], mass: [], indices: [], states: [],
     anchors: [], colliders: [], wind: null, selfCollision: true, solver: { ...fit.solver, stretchCompliance: 0 },
@@ -92,4 +110,36 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
     const next = approach[i + 1]?.[2]!.position;
     if (next) assert.ok(0.5 - V.distance(V.scale(V.add(knee, next), 0.5), row[1]!.position) <= CLEARANCE);
   }
+});
+
+test("a named edge of the worn cloth is read as a site of its prop, on the cloth that is shown", () => {
+  const { model, reader } = stage(
+    { origin: { ...zero, y: 1 }, rest: { rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], mass: [1, 1, 1], indices: [0, 2, 1],
+      solver: { stretchCompliance: 0, dihedralCompliance: 0 } } },
+    { flat: [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 0, y: 0 }], panels: ["p", "p", "p"], particles: [0, 1, 2],
+      indices: [0, 2, 1], masses: [1, 1, 1], seams: [], rims: [],
+      // The middle of the upper edge, drawn toward -X with its cloth to the left.
+      sites: [{ type: "face", id: "edge", particles: [0, 2, 1], weights: [0.5, 0, 0.5],
+        side: "outer", normal: "z", along: [0, -1] }] },
+    { hips: { ...zero, y: 1 } });
+  const upper = (x: number): Float64Array => Float64Array.of(x, 1, 0, x + 1, 1, 0, x, 0, 0);
+  const prop = { id: "coat", points: {}, frame: root, soft: { type: "clothFollow" as const, wearer: "person", cloth: fit } };
+  const bound = prepareMaterials(reader, [prop], ["person"], () => ({ success: true, value: { success: true, value: {
+    // The cloth gathers to one point in the last frame.
+    frames: [upper(0), upper(1), new Float64Array(9)], forces: [], rims: new Map() } } }),
+  undefined, { model, selection: { target: "performance", id: "act" } });
+  assert.ok(bound.success, JSON.stringify(bound));
+  const edge = bound.value.prop("coat", { filmSecond: 0.125 }, "edge");
+  assert.ok(edge.success);
+  assert.deepEqual(edge.value.position, { x: 1, y: 1, z: 0 });
+  // X along the edge, Y away from the cloth and Z out of its outer side.
+  for (const axis of [{ ...zero, x: 1 }, { ...zero, y: 1 }, { ...zero, z: 1 }])
+    assert.ok(V.distance(Q.rotateVector(edge.value.rotation, axis), axis) < 1e-12);
+  const aimed = bound.value.aim("person", { kind: "prop", subject: "coat", point: "edge" }, { filmSecond: 0.125 });
+  assert.ok(aimed.success);
+  assert.deepEqual(aimed.value.point, edge.value.position);
+  const folded = bound.value.prop("coat", { filmSecond: 0.5 }, "edge");
+  assert.ok(!folded.success);
+  assert.match(folded.errors[0]!.reason, /folded to nothing/);
+  assert.equal(bound.value.prop("coat", { filmSecond: 0.125 }, "hem").success, false);
 });

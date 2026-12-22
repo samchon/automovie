@@ -129,6 +129,11 @@ export namespace IAutoMovieGarmentSite {
    * The whole of an opening, such as the end of a sleeve. `+Y` points away from
    * the cloth it ends, and `+X` from its centre toward the start of the first
    * run that bounds it.
+   *
+   * An opening that is only part of a rim, such as the hem of an open coat, is
+   * closed by a straight line between its ends, and its first run is the one at
+   * the end that has the cloth to its left. An opening in separate parts has no
+   * one frame and is refused.
    */
   export interface IOpening {
     readonly type: "opening";

@@ -1,7 +1,18 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentEdge, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentEdge,
+  IAutoMovieGarmentSite,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryRigidTransform as Rigid } from "../../math/algebra/AutoMovieGeometryRigidTransform";
+import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryGarment } from "../../model/AutoMovieGeometryGarment";
 import type { ICutInput } from "./ICutInput";
 import { cutGarment } from "./cutGarment";
 import { cutParameter } from "./cutParameter";
@@ -132,6 +143,15 @@ test("nonfinite input cannot bypass comparisons at limits or supports", (): void
   ]);
 });
 
+test("a hold's level follows the figures of the cut", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, figures: [{ id: "drop", value: 0.5 }],
+    holds: [{ opening: "waist", level: { at: 0.125, plus: { drop: -1 } } }, { opening: "hem" }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(result.value.holds.map(({ level }) => level), [-0.375, undefined]);
+});
+
 test("report independent authored limits in declaration order before drafting invalid pieces", () => {
   const result = cutGarment({ sections: {}, garment: {
     ...base, pieces: [], figures: [{ id: "length", value: NaN }],
@@ -167,6 +187,82 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
       place: { type: "line", panel: "front", points: [{ x: -0.6, y: 0.5 }, { x: -0.2, y: 0.5 }] } },
     { id: "bottom", type: "socket", side: "outer", depth: 0.3, place: { type: "opening", opening: "hem" } },
   ]);
+});
+
+test("each site keeps to its place and axes on cloth that is turned, moved and bent", (): void => {
+  const line = (points: IAutoMovieVector2[]) => ({ type: "line", piece: "front", points }) as const;
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces: [rectangle("front")], spacing: 0.3,
+    folds: [{ id: "roll", piece: "front", points: [{ x: 0, y: 0.5 }, { x: 2, y: 0.5 }], degrees: 90 }],
+    sites: [
+      { type: "ledge", id: "waist", at: { type: "run", piece: "front", run: "top", from: 0.25, to: 0.5 } },
+      { type: "ledge", id: "under", side: "inner", at: { type: "run", piece: "front", run: "base" } },
+      { type: "surface", id: "palm", at: line([{ x: 0.2, y: 0.6 }, { x: 0.6, y: 0.6 }, { x: 0.6, y: 0.8 }, { x: 0.2, y: 0.8 }]) },
+      // Both lie on the fold, one on each leaf.
+      { type: "socket", id: "upper", depth: 0.1, at: line([{ x: 0.4, y: 0.5 }, { x: 0.8, y: 0.5 }]) },
+      { type: "socket", id: "lower", depth: 0.1, at: line([{ x: 0.8, y: 0.5 }, { x: 0.4, y: 0.5 }]) },
+      { type: "socket", id: "bottom", depth: 0.1, at: { type: "opening", opening: "hem" } },
+    ],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, particles, sites } = result.value.topology!;
+  const turn = AutoMovieGeometryQuaternion.fromAxisAngleVector({ x: 0, y: 0.42, z: 0.56 });
+  const place = Rigid.preparePoint({ position: { x: 1, y: 2, z: 3 }, rotation: turn });
+  /** The sheet, with its upper half bent straight up out of the outer side. */
+  const bent = ({ x, y }: IAutoMovieVector2): IAutoMovieVector3 =>
+    y > 0.5 ? { x, y: 0.5, z: y - 0.5 } : { x, y, z: 0 };
+  const cloth: IAutoMovieVector3[] = [];
+  for (const [i, point] of flat.entries()) cloth[particles[i]!] = place(bent(point));
+  const expected: Record<string, readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3]> = {
+    // Position, then the axes +Y and +Z, before the sheet is placed.
+    waist: [{ x: 1.25, y: 0.5, z: 0.5 }, { x: 0, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }],
+    under: [{ x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: -1 }],
+    palm: [{ x: 0.4, y: 0.5, z: 0.2 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: -1 }],
+    upper: [{ x: 0.6, y: 0.5, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: -1, z: 0 }],
+    lower: [{ x: 0.6, y: 0.5, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }],
+  };
+  assert.deepEqual(sites!.map(({ id }) => id), [...Object.keys(expected), "bottom"]);
+  for (const site of sites!) {
+    const frame = AutoMovieGeometryGarment.readSite(site, (particle) => cloth[particle]!);
+    // A straight hem alone encloses nothing, so it is no mouth until the cloth is closed.
+    if (site.id === "bottom") {
+      assert.equal(site.type === "mouth" && site.particles.length > 2, true);
+      continue;
+    }
+    const [position, y, z] = expected[site.id]!;
+    assert.ok(V.distance(frame!.position, place(position)) < 1e-9, site.id);
+    const rotate = (axis: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(turn, axis);
+    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 1, z: 0 }), rotate(y)) < 1e-9, site.id);
+    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(frame!.rotation, { x: 0, y: 0, z: 1 }), rotate(z)) < 1e-9, site.id);
+  }
+});
+
+test("the end of a sleeve points out of the arm hole, toward the start of its first run", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, spacing: 0.1,
+    pieces: [{ ...rectangle("front"), runs: rectangle("front").runs.map((run) =>
+      run.id === "left" || run.id === "right" ? { id: run.id, from: run.from, allowance: 0.1 } : run) }],
+    seams: [{ id: "arm", a: [{ panel: "front", edge: "right", from: 0, to: 1 }], b: [{ panel: "front", edge: "left", from: 1, to: 0 }] }],
+    sites: [
+      { type: "socket", id: "hand", depth: 0.5, at: { type: "opening", opening: "hem" } },
+      { type: "socket", id: "shoulder", depth: 0.5, at: { type: "opening", opening: "waist" } },
+    ],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, particles, sites } = result.value.topology!;
+  const radius: number = 2 / (2 * Math.PI);
+  const cloth: IAutoMovieVector3[] = [];
+  // Seen from outside a tube about +Y, the chart's +X runs from +Z toward +X.
+  for (const [i, { x, y }] of flat.entries())
+    cloth[particles[i]!] = { x: radius * Math.sin(x / radius), y, z: radius * Math.cos(x / radius) };
+  const [hand, shoulder] = sites!.map((site) => AutoMovieGeometryGarment.readSite(site, (particle) => cloth[particle]!)!);
+  const axis = (frame: IAutoMovieRigidTransform, x: number, y: number) =>
+    AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x, y, z: 0 });
+  assert.ok(V.distance(hand!.position, { x: 0, y: 0, z: 0 }) < 1e-9);
+  assert.ok(V.distance(axis(hand!, 0, 1), { x: 0, y: -1, z: 0 }) < 1e-9);
+  assert.ok(V.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
+  assert.ok(V.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
+  assert.ok(V.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
 });
 
 test("a pocket's depth follows a figure and a distance on its piece", (): void => {
@@ -326,6 +422,7 @@ test.each([
   [{ type: "surface", id: "s", at: { type: "line", piece: "front",
     points: [{ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.6 }, { x: 0.6, y: 0.1 }] } }, /counterclockwise/],
   [{ type: "socket", id: "s", depth: 0.2, at: { type: "opening", opening: "none" } }, /unknown opening none/],
+  [{ type: "ledge", id: "s", at: { type: "line", piece: "front", points: [{ x: 1.5, y: 0 }, { x: 0.5, y: 0 }] } }, /no cloth to its left/],
 ] as const satisfies readonly (readonly [IAutoMovieGarmentSite, RegExp])[])("a site off the cut is refused by name", (site, reason): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: { ...base, sites: [site] } });
   assert.ok(!result.success);
