@@ -11,7 +11,6 @@ import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUni
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingAisle } from "./furnishingAisle";
 
 /**
  * Furnish an office: repeated desks, each with an office chair facing it, a
@@ -48,6 +47,7 @@ export function createOfficeKit(
           type: "wall",
           wall: "-x",
           along: { align: "start" },
+          gap: 0,
           withClear: true,
         },
         clear: [
@@ -62,20 +62,21 @@ export function createOfficeKit(
       {
         id: "bookcase",
         model: bookcase,
-        relation: { type: "wall", wall: "+x", along: { align: "start" } },
+        relation: { type: "wall", wall: "+x", along: { align: "start" }, gap: 0 },
       },
     ],
     [
       {
         id: "desk",
         count: params.desks,
-        aisle: furnishingAisle(params),
+        startWall: "-z",
+        aisle: params.aisle,
         lead: "desk",
         pieces: [
           {
             id: "desk",
             model: desk,
-            relation: { type: "at", at: { x: 0, z: 0 } },
+            relation: { type: "at", at: { x: 0, z: 0 }, heading: 0 },
           },
           {
             id: "chair",
@@ -84,6 +85,8 @@ export function createOfficeKit(
               type: "beside",
               piece: "desk",
               side: "front",
+              gap: 0,
+              along: { align: "center" },
               faces: "toward",
             },
           },

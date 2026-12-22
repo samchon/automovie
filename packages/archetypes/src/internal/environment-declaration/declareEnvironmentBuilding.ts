@@ -29,7 +29,8 @@ export function declareEnvironmentBuilding(
   seed?: number,
 ): IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass {
   const finish: IAutoMovieEnvironmentFinish = {
-    color: props.color ?? MASONRY,
+    color: props.color,
+    metallic: 0,
     roughness: 1,
   };
   if (props.type === "exterior")
@@ -66,8 +67,8 @@ export function declareEnvironmentBuilding(
             to: opening.between.to,
             ...(opening.edge === undefined ? {} : { edge: opening.edge }),
           },
-          ...(opening.offset === undefined ? {} : { along: { offset: opening.offset } }),
-          ...(opening.kind === "window" ? { sill: opening.sill } : {}),
+          along: { align: "center", offset: opening.offset },
+          sill: opening.kind === "window" ? opening.sill : 0,
           fill: declareFill(opening),
         }),
       ),
@@ -79,7 +80,7 @@ export function declareEnvironmentBuilding(
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
     finish,
-    floor: { color: FLOOR, roughness: 1 },
+    floor: { color: FLOOR, metallic: 0, roughness: 1 },
     stairs: (props.stairs ?? []).map(
       ({ id, from, to, run, width, steps }): IAutoMovieEnvironmentStair => ({
         id,
@@ -112,9 +113,6 @@ function declareOutline(
           : { holes: footprint.value.holes }),
       };
 }
-
-/** Neutral masonry. */
-const MASONRY: string = "#c1b7a5";
 
 /** The floors, darker than the walls so that a picture tells them apart. */
 const FLOOR: string = "#918575";

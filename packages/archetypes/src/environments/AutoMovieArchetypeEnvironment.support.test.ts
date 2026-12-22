@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const level = (): IAutoMovieEnvironmentContent =>
 
       AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
-        { size: { width: 20, depth: 20 }, meshTolerance: 0.01 },
+        { size: { width: 20, depth: 20 }, meshTolerance: 0.01, relief: { kind: "level", height: 0 }, color: "#85846a" },
 
       );
   const status = (
@@ -50,6 +50,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                 {
                   size: { width: 40, depth: 20 },
                   meshTolerance: 0.01,
+                  relief: { kind: "level", height: 0 },
+                  color: "#85846a",
                   pads: {
                     plaza: {
                       outline: [
@@ -74,6 +76,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
                 { counterMass: 62, tableMass: 34, chairMass: FURNITURE_INPUTS.seat.dining.mass,
                   room: { width: 10, depth: 8 },
+                  aisle: 0.915,
                   tables: 2,
                 },
                 5,
@@ -114,6 +117,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
+                aisle: 0.915,
                 pieces: {
                   mirror: {
                     model: mirror,
@@ -178,6 +182,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
+                aisle: 0.915,
                 pieces: {
                   sofa: {
                     model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa", ...FURNITURE_INPUTS.seat.sofa }, 1022),
@@ -185,7 +190,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                   coffee: {
                     model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee", mass: 12, height: 0.43 }, 1016),
-                    place: { kind: "facing", target: "sofa", distance: 0.45 },
+                    place: { kind: "facing", target: "sofa", distance: 0.45, offset: 0 },
                   },
                   mirror: {
                     model: mirror,
@@ -210,6 +215,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                 {
                   size: { width: 30, depth: 20 },
                   meshTolerance: 0.01,
+                  relief: { kind: "level", height: 0 },
+                  color: "#85846a",
                   paths: {
                     trail: {
                       points: [
@@ -217,6 +224,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                         { x: 28, z: 10 },
                       ],
                       width: 2,
+                      shoulder: 1,
                       slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
@@ -230,6 +238,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                       ],
                       spacing: 5,
                       species: { whiteOak: 1 },
+                      variation: 1,
+                      scale: 1,
                     },
                   },
                   amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },

@@ -20,8 +20,22 @@ import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
 
 /** Furnished rooms and single props for an environment. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
+  /** A room whose furnishing leaves a walking aisle. */
+  export interface ILayoutWithAisle extends IAutoMovieFurnishingLayout {
+    /**
+     * Width in metres between repeated groups and at the room's sides, and the
+     * least width of a free space that states none. A walking surface is clear
+     * for 0.915 m in the 2010 ADA Standards.
+     *
+     * @exclusiveMinimum 0
+     * @reference 2010 ADA Standards 403.5.1,
+     *   https://www.access-board.gov/ada/chapter/ch04/
+     */
+    readonly aisle: number;
+  }
+
   /** The room layout and the positive integer count of the kit's repeated group. */
-  export interface ICafeKitParams extends IAutoMovieFurnishingLayout {
+  export interface ICafeKitParams extends ILayoutWithAisle {
     /** Assembled mass in kilograms. */
     readonly counterMass: number;
     /** Assembled mass in kilograms. */
@@ -39,7 +53,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room layout and the positive integer count of desks. */
-  export interface IOfficeKitParams extends IAutoMovieFurnishingLayout {
+  export interface IOfficeKitParams extends ILayoutWithAisle {
     /** Installed dimension in metres. */
     readonly deskLength: number;
     /** Assembled mass in kilograms. */
@@ -96,13 +110,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room layout and its ordered pieces. */
-  export interface IFurnishedRoomParams extends IAutoMovieFurnishingLayout {
+  export interface IFurnishedRoomParams extends ILayoutWithAisle {
     /** Pieces by role, resolved in record order. */
     readonly pieces: Readonly<Record<string, Omit<IAutoMovieFurnishingPiece, "model"> & { readonly model: IAutoMovieEnvironmentModelSource }>>;
   }
 
   /** The room layout and the positive integer count of the kit's repeated group. */
-  export interface IGymKitParams extends IAutoMovieFurnishingLayout {
+  export interface IGymKitParams extends ILayoutWithAisle {
     /**
      * Positive integer count of free-weight stations. A count the room cannot
      * hold is refused by the environment with the count that fits.

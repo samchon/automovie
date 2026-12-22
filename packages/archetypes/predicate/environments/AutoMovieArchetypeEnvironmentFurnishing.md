@@ -20,7 +20,7 @@ The counter stands against the `-z` wall with a service approach in front, and o
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-How many groups fit and where each stands is not asked here; the row states a count and an aisle and the compiler lays it out. The aisle is the author's, or the package's 0.915 m walking width.
+How many groups fit and where each stands is not asked here; the row states a count and an aisle and the compiler lays it out. The aisle is the author's.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -62,7 +62,7 @@ Every piece keeps the relation its author wrote, against a wall, after another p
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Relations are not resolved here. A clearance without a side is one in front, and one without a width asks for at least the aisle.
+Relations are not resolved here. A clearance names its side, and one without a width asks for the face's length and at least the aisle.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

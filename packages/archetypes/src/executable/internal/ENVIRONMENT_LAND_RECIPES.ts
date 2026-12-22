@@ -27,7 +27,8 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
             {
               size: { width: 40, depth: 40 },
               meshTolerance: 0.01,
-              relief: { kind: "plane", slope: { risePerX: 0, risePerZ: 0.1 } },
+              color: "#85846a",
+              relief: { kind: "plane", height: 0, slope: { risePerX: 0, risePerZ: 0.1 } },
               pads: {
                 yard: {
                   height: 2.6,
@@ -50,6 +51,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                     { x: 24, z: 36 },
                   ],
                   width: 3,
+                  shoulder: 1.5,
                   maxSlope: 0.12,
                   slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -57,6 +59,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
               water: {
                 pond: {
                   height: 1.2,
+                  color: "#618ca2",
                   shoulder: 1,
                   slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   outline: [

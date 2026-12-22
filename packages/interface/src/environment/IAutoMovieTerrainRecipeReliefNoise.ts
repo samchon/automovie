@@ -7,8 +7,8 @@ export interface IAutoMovieTerrainRecipeReliefNoise {
    * entry's seed and the id `relief`.
    */
   kind: "noise";
-  /** Mean offset in metres from the terrain origin. The default is zero. */
-  height?: number;
+  /** Mean offset in metres from the terrain origin. */
+  height: number;
   /**
    * Greatest vertical deviation from the mean in metres, strictly positive.
    * The ground stays within the mean plus or minus this.

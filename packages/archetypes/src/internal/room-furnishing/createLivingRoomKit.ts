@@ -60,7 +60,7 @@ export function createLivingRoomKit(
       {
         id: "sofa",
         model: sofa,
-        relation: { type: "wall", wall: "-z" },
+        relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0 },
       },
       {
         id: "coffee",
@@ -71,6 +71,7 @@ export function createLivingRoomKit(
           side: "front",
           gap,
           minimumGap: 0,
+          along: { align: "center" },
           faces: "toward",
         },
       },
@@ -79,7 +80,7 @@ export function createLivingRoomKit(
       {
         id: "bookcase",
         model: bookcase,
-        relation: { type: "wall", wall: "-x" },
+        relation: { type: "wall", wall: "-x", along: { align: "center" }, gap: 0 },
       },
     ],
   );

@@ -11,7 +11,7 @@ export function furnishingOrigin({
   return {
     type: "at",
     at: { x: at.x, z: at.z },
-    heading: heading ?? 0,
+    heading,
     elevation: 0,
   };
 }

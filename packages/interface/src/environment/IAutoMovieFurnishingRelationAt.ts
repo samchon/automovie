@@ -8,6 +8,6 @@ export interface IAutoMovieFurnishingRelationAt {
   /** Room-frame X and Z in metres of the model origin. */
   readonly at: IAutoMovieFurnishingPoint;
 
-  /** Turn about +Y in degrees. The default is zero. */
-  readonly heading?: number;
+  /** Turn about +Y in degrees. */
+  readonly heading: number;
 }

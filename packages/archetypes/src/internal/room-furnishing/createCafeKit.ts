@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createSeat } from "../seat-geometry/createSeat";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingAisle } from "./furnishingAisle";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two
@@ -32,13 +31,13 @@ export function createCafeKit(
   const counter: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "serviceCounter", mass: params.counterMass }, seed);
   const table: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "dining", mass: params.tableMass }, seed);
   const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "dining", mass: params.chairMass }, seed);
-  const aisle: number = furnishingAisle(params);
+  const { aisle } = params;
   return declareFurnishing(params,
     [
       {
         id: "counter",
         model: counter,
-        relation: { type: "wall", wall: "-z", withClear: true },
+        relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0, withClear: true },
         clear: [
           {
             name: "service approach",
@@ -60,7 +59,7 @@ export function createCafeKit(
           {
             id: "table",
             model: table,
-            relation: { type: "at", at: { x: 0, z: 0 } },
+            relation: { type: "at", at: { x: 0, z: 0 }, heading: 0 },
           },
           {
             id: "chair-near",
@@ -69,6 +68,8 @@ export function createCafeKit(
               type: "beside",
               piece: "table",
               side: "front",
+              gap: 0,
+              along: { align: "center" },
               faces: "toward",
             },
           },
@@ -79,6 +80,8 @@ export function createCafeKit(
               type: "beside",
               piece: "table",
               side: "back",
+              gap: 0,
+              along: { align: "center" },
               faces: "toward",
             },
           },

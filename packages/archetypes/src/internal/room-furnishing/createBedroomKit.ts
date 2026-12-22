@@ -47,7 +47,7 @@ export function createBedroomKit(
       {
         id: "bed",
         model: bed,
-        relation: { type: "wall", wall: "-z" },
+        relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0 },
         // Left is that of a person who faces the bed from its foot.
         clear: (
           [
@@ -66,7 +66,7 @@ export function createBedroomKit(
       {
         id: "wardrobe",
         model: wardrobe,
-        relation: { type: "wall", wall: "+z", along: { align: "start" } },
+        relation: { type: "wall", wall: "+z", along: { align: "start" }, gap: 0 },
         clear: [front],
       },
       {

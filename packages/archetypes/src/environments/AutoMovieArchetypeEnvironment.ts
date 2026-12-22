@@ -49,9 +49,9 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly edge?: IBuildingOpeningEdge;
     /**
      * Signed offset in metres from the selected wall's centre along its local
-     * +X; omitted means centred.
+     * +X.
      */
-    readonly offset?: number;
+    readonly offset: number;
   }
 
   /** Hinged leaf and frame from the existing door producer. */
@@ -201,11 +201,8 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /** Shared appearance for either building geometry source. */
   export interface IBuildingPropsBase {
-    /**
-     * SRGB exterior and partition swatch, defaulting to a neutral masonry
-     * color.
-     */
-    readonly color?: string;
+    /** SRGB exterior and partition swatch. */
+    readonly color: string;
   }
 
   /** A building defined by levels, rooms and optional interior stair runs. */
@@ -351,8 +348,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly width: number;
     /** Required headroom in metres at a fitted opening, when stated. */
     readonly clearHeight?: number;
-    /** SRGB finish swatch, with neutral stone by default. */
-    readonly color?: string;
+    /** SRGB finish swatch. */
+    readonly color: string;
   }
 
   /** A level bridge span. */

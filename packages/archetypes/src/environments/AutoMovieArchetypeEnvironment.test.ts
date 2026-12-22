@@ -47,7 +47,7 @@ function prepare() {
         place: { offset: { x: -10, y: 0, z: -10 } },
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content:
           AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 48, column: 11 },
-            { size: { width: 30, depth: 30 }, meshTolerance: 0.01 },
+            { size: { width: 30, depth: 30 }, meshTolerance: 0.01, relief: { kind: "level", height: 0 }, color: "#85846a" },
 
           ),
       },
@@ -57,6 +57,7 @@ function prepare() {
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 55, column: 132 },
             {
               type: "levels",
+              color: "#c1b7a5",
               wallThickness: 0.15,
               slabThickness: 0.18,
               levels: [
@@ -68,8 +69,8 @@ function prepare() {
                     bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },
                   },
                   openings: [
-                    { id: "inner", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: "bedroom" } },
-                    { id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null }, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
+                    { id: "inner", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: "bedroom" }, offset: 0 },
+                    { id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null }, offset: 0, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
                   ],
                 },
               ],

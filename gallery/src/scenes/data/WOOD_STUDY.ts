@@ -15,7 +15,7 @@ export const WOOD_STUDY: IWoodStudy = {
   terrain: {
     size: { width: 320, depth: 260 },
     meshTolerance: 0.01,
-    relief: { kind: "noise", amplitude: 0.8, wavelength: 60, octaves: 2, roughness: 0.5 },
+    relief: { kind: "noise", height: 0, amplitude: 0.8, wavelength: 60, octaves: 2, roughness: 0.5 },
     color: "#1f2b0f",
     woods: {
       stand: {
@@ -28,6 +28,8 @@ export const WOOD_STUDY: IWoodStudy = {
         spacing: 8,
         count: 100,
         species: { whiteOak: 1, douglasFir: 1 },
+        variation: 1,
+        scale: 1,
       },
     },
   },

@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingAisle } from "./furnishingAisle";
 
 /**
  * Furnish a room with bench and free-weight stations.
@@ -36,23 +35,24 @@ export function createGymKit(
       {
         id: "bench",
         count: params.stations,
-        aisle: furnishingAisle(params),
+        startWall: "-z",
+        aisle: params.aisle,
         lead: "bench",
         pieces: [
           {
             id: "bench",
             model: bench,
-            relation: { type: "at", at: { x: 0, z: 0 } },
+            relation: { type: "at", at: { x: 0, z: 0 }, heading: 0 },
           },
           {
             id: "dumbbell-left",
             model: dumbbell,
-            relation: { type: "beside", piece: "bench", side: "left" },
+            relation: { type: "beside", piece: "bench", side: "left", gap: 0, along: { align: "center" }, faces: "same" },
           },
           {
             id: "dumbbell-right",
             model: dumbbell,
-            relation: { type: "beside", piece: "bench", side: "right" },
+            relation: { type: "beside", piece: "bench", side: "right", gap: 0, along: { align: "center" }, faces: "same" },
           },
         ],
       },

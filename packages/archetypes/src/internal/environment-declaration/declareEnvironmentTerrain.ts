@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentHeight,
   IAutoMovieEnvironmentPad,
@@ -11,12 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareTerrainPlantings } from "./declareTerrainPlantings";
-
-/** Bare, dry ground. */
-const EARTH: string = "#85846a";
-
-/** Still inland water. */
-const WATER: string = "#618ca2";
 
 /**
  * A terrain recipe as a declaration for the environment compiler, which draws the
@@ -35,8 +30,8 @@ export function declareEnvironmentTerrain(
     type: "terrain",
     width: recipe.size.width,
     depth: recipe.size.depth,
-    relief: declareRelief(recipe.relief ?? { kind: "level" }),
-    finish: { color: recipe.color ?? EARTH },
+    relief: declareRelief(recipe.relief),
+    finish: matte(recipe.color),
     tolerance: recipe.meshTolerance,
     pads: Object.entries(recipe.pads ?? {}).map(
       ([id, pad]): IAutoMovieEnvironmentPad => ({
@@ -74,12 +69,12 @@ export function declareEnvironmentTerrain(
       outline: { type: "polygon", vertices: water.outline },
       height: water.height,
       grade: grade(water),
-      finish: { color: water.color ?? WATER },
+      finish: matte(water.color),
     })),
     regions: Object.entries(recipe.regions ?? {}).map(([id, region]) => ({
       id,
       outline: { type: "polygon", vertices: region.outline },
-      finish: { color: region.color },
+      finish: matte(region.color),
     })),
     holes: (recipe.holes ?? []).map((vertices, i) => ({
       id: `${i}`,
@@ -96,10 +91,10 @@ export function declareEnvironmentTerrain(
 function declareRelief(
   relief: IAutoMovieTerrainRecipe.IRelief,
 ): IAutoMovieEnvironmentRelief {
-  const height: number = relief.height ?? 0;
+  const { height } = relief;
   switch (relief.kind) {
     case "level":
-      return { type: "plane", height };
+      return { type: "plane", height, risePerX: 0, risePerZ: 0 };
     case "plane":
       return { type: "plane", height, ...relief.slope };
     case "rolling":
@@ -125,16 +120,14 @@ function declareHeight(
     : { type: "anchor", anchor: height.anchor };
 }
 
-/**
- * A shoulder and the slope beyond it. A path's absent shoulder is left to the
- * compiler, which makes it half the path's width.
- */
+/** A shoulder and the slope beyond it. */
 function grade(
-  { shoulder, slope }: { shoulder?: number; slope: number },
+  { shoulder, slope }: { shoulder: number; slope: number },
 ): IAutoMovieEnvironmentGrade {
-  return {
-    ...(shoulder === undefined ? {} : { shoulder }),
-    cut: slope,
-    fill: slope,
-  };
+  return { shoulder, cut: slope, fill: slope };
+}
+
+/** Earth, water and paving, none of them polished or metal. */
+function matte(color: IAutoMovieEnvironmentFinish["color"]): IAutoMovieEnvironmentFinish {
+  return { color, metallic: 0, roughness: 0.8 };
 }

@@ -20,7 +20,7 @@ Levels, rooms, openings and stairs become the building's own declarations: an op
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Finding the wall between two rooms, cutting it, stacking levels and dividing a flight are the compiler's. An absent elevation or offset is left absent instead of being filled in. Only two swatches and their roughness are supplied, the wall's when no colour is given.
+Finding the wall between two rooms, cutting it, stacking levels and dividing a flight are the compiler's. An absent elevation is left absent, so that the level follows the one below. The wall's colour is the author's; the floor's swatch, the roughness of both and the sill of 0 under a door or a passage are fixed here.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -76,7 +76,7 @@ Pads, paths, water, regions, holes and amenities keep their outlines, widths, he
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Relief, graded falloff and the place of every tree are computed by the compiler. One stated slope is given as both cut and fill. Level ground at height 0, an earth and a water colour, and a tree scale of 1 stand in for absent options, and an absent shoulder stays absent.
+Relief, graded falloff and the place of every tree are computed by the compiler. One stated slope is given as both cut and fill. The relief, its height, every colour and shoulder, and the size and variation of the trees are the author's; that the ground and the water are dull and no metal is fixed here.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

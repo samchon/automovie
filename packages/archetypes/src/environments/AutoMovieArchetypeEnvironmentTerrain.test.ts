@@ -40,9 +40,10 @@ function parcel(
   return {
     size: { width: 40, depth: 30 },
     meshTolerance: 0.01,
-    relief: { kind: "level" },
+    color: "#85846a",
+    relief: { kind: "level", height: 0 },
     regions: { lawn: { outline: box(2, 2, 4, 4), color: "#89cb89" } },
-    water: { pond: { outline: box(30, 20, 4, 4), height: -0.5, shoulder: 1, slope: 0.5 } },
+    water: { pond: { outline: box(30, 20, 4, 4), height: -0.5, color: "#618ca2", shoulder: 1, slope: 0.5 } },
     paths: {
       lane: {
         points: [
@@ -50,6 +51,7 @@ function parcel(
           { type: "local", x: 35, z: 15 },
         ],
         width: 2,
+        shoulder: 1,
         slope: 0.5,
       },
     },
@@ -155,6 +157,7 @@ describe("the ground of a terrain parcel", (): void => {
     const place = compile({
       size: { width: 40, depth: 30 },
       meshTolerance: 0.01,
+      color: "#85846a",
       relief: { kind: "plane", height: 1,slope: { risePerX: 0.05, risePerZ: -0.02 } },
     });
     const heightAt = terrainHeight(place);
@@ -174,7 +177,8 @@ describe("the ground of a terrain parcel", (): void => {
     const place = compile({
       size: { width: 40, depth: 30 },
       meshTolerance: 0.01,
-      relief: { kind: "level" },
+      color: "#85846a",
+      relief: { kind: "level", height: 0 },
       holes: [box(5, 5, 4, 4)],
       pads: { slab: { outline: box(25, 10, 6, 6), height: 0, shoulder: 1, slope: 0.5, cut: true } },
     });
@@ -194,8 +198,9 @@ describe("a disk of trees on a terrain parcel", (): void => {
   const disk = (count: number): IAutoMovieTerrainRecipe => ({
     size: { width: 40, depth: 40 },
     meshTolerance: 0.01,
-    relief: { kind: "level" },
-    trees: { grove: { center: { x: 20, z: 20 }, radius: 8, count } },
+    color: "#85846a",
+    relief: { kind: "level", height: 0 },
+    trees: { grove: { center: { x: 20, z: 20 }, radius: 8, count, scale: 1 } },
   });
   function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
     const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[1] === "trees/grove");
@@ -237,7 +242,7 @@ describe("a sloping terrain parcel", (): void => {
   test("refuses a lane and a pond that ask for different heights, naming both", (): void => {
     const errors = refuse(
       parcel({
-        relief: { kind: "plane", slope: { risePerX: 0.05, risePerZ: 0 } },
+        relief: { kind: "plane", height: 0, slope: { risePerX: 0.05, risePerZ: 0 } },
       }),
     );
     const text: string = errors.map(({ path, reason }) => `${path} ${reason}`).join("\n");
@@ -249,7 +254,7 @@ describe("a sloping terrain parcel", (): void => {
     const errors = refuse(
       parcel({
         water: {},
-        relief: { kind: "plane", slope: { risePerX: 0.4, risePerZ: 0 } },
+        relief: { kind: "plane", height: 0, slope: { risePerX: 0.4, risePerZ: 0 } },
         paths: {
           lane: {
             points: [
@@ -257,6 +262,7 @@ describe("a sloping terrain parcel", (): void => {
               { type: "local", x: 15, z: 15 },
             ],
             width: 2,
+            shoulder: 1,
             maxSlope: 0.1,
             slope: 0.5,
           },
@@ -280,6 +286,8 @@ describe("a wood of real trees on a terrain parcel", (): void => {
           spacing: 3,
           ...(count === undefined ? {} : { count }),
           species: { whiteOak: 1, douglasFir: 1 },
+          variation: 1,
+          scale: 1,
         },
       },
     });
@@ -331,12 +339,15 @@ describe("the trees of a wood, each its own", (): void => {
   const stand = (wood: Partial<IAutoMovieTerrainRecipe.IWoods> = {}): IAutoMovieTerrainRecipe => ({
     size: { width: 120, depth: 120 },
     meshTolerance: 0.01,
-    relief: { kind: "level" },
+    color: "#85846a",
+    relief: { kind: "level", height: 0 },
     woods: {
       wood: {
         outline: box(5, 5, 110, 110),
         spacing: 8,
         species: { whiteOak: 1, douglasFir: 1 },
+        variation: 1,
+        scale: 1,
         ...wood,
       },
     },
@@ -412,7 +423,7 @@ describe("the trees of a wood, each its own", (): void => {
 
   test("keeps every widest trunk off the lane and inside the parcel over twenty seeds", (): void => {
     const recipe = parcel({
-      woods: { wood: { outline: box(8, 3, 24, 24), spacing: 3, species: { whiteOak: 1, douglasFir: 1 } } },
+      woods: { wood: { outline: box(8, 3, 24, 24), spacing: 3, species: { whiteOak: 1, douglasFir: 1 }, variation: 1, scale: 1 } },
     });
     for (let seed = 0; seed < 20; seed++) {
       const own = models(recipe, seed);
@@ -425,7 +436,7 @@ describe("the trees of a wood, each its own", (): void => {
   });
 
   test("leans the wood's trees toward one heading, within the stated angle", (): void => {
-    const leaning = plants(compile(stand({ lean: { toward: 90, most: 4 } })));
+    const leaning = plants(compile(stand({ lean: { toward: 90, most: 4, spread: 0 } })));
     for (const { rotation } of leaning) {
       // The model's up turned by the plant's rotation.
       const { x, y, z, w } = rotation;
@@ -442,7 +453,8 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     const recipe: IAutoMovieTerrainRecipe = {
       size: { width: 40, depth: 40 },
       meshTolerance: 0.01,
-      relief: { kind: "level" },
+      color: "#85846a",
+      relief: { kind: "level", height: 0 },
       paths: {
         copse: {
           points: [
@@ -450,15 +462,18 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
             { type: "local", x: 38, z: 34 },
           ],
           width: 2,
+          shoulder: 1,
           slope: 0.5,
         },
       },
-      trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2 } },
+      trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2, scale: 1 } },
       woods: {
         copse: {
           outline: box(2, 2, 12, 12),
           spacing: 3,
           species: { whiteOak: 1 },
+          variation: 1,
+          scale: 1,
         },
       },
       amenities: { copse: { x: 26, z: 26 } },
@@ -477,7 +492,8 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     const recipe = (pad: IAutoMovieTerrainRecipe.IPad): IAutoMovieTerrainRecipe => ({
       size: { width: 40, depth: 40 },
       meshTolerance: 0.01,
-      relief: { kind: "level" },
+      color: "#85846a",
+      relief: { kind: "level", height: 0 },
       pads: { yard: pad },
     });
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) => {
@@ -499,7 +515,8 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
         compile({
           size: { width: 40, depth: 40 },
           meshTolerance: 0.01,
-          relief: { kind: "level" },
+          color: "#85846a",
+          relief: { kind: "level", height: 0 },
           pads: { yard: pad },
         }),
       )(x, 20)!;

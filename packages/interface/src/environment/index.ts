@@ -28,6 +28,8 @@ export type * from "./IAutoMovieFurnishingRelation";
 export type * from "./IAutoMovieFurnishingRelationAt";
 export type * from "./IAutoMovieFurnishingRelationFacing";
 export type * from "./IAutoMovieFurnishingRelationWall";
+export type * from "./IAutoMovieFurnishingRelationWallAfter";
+export type * from "./IAutoMovieFurnishingRelationWallStart";
 export type * from "./IAutoMovieFurnishingRoomSize";
 export type * from "./IAutoMovieOpeningClearance";
 export type * from "./IAutoMovieOpeningClearanceBounds";

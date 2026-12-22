@@ -10,15 +10,15 @@
 export interface IAutoMovieFurnishingClearance {
   /**
    * The face the rectangle reaches out from: `"front"`, the piece's local +Z
-   * face, by default; `"left"`, its local -X face; or `"right"`, its local +X
+   * face; `"left"`, its local -X face; or `"right"`, its local +X
    * face. Left and right are as seen by a person standing in front of the piece
    * and facing it.
    */
-  readonly side?: "front" | "left" | "right";
+  readonly side: "front" | "left" | "right";
 
   /**
    * Name the clearance's refusals use, unique among the piece's clearances, such
-   * as the work aisle a kit cites. The default is the side.
+   * as the work aisle a kit cites. Absent, they use the side.
    */
   readonly name?: string;
 
@@ -26,8 +26,8 @@ export interface IAutoMovieFurnishingClearance {
   readonly depth: number;
 
   /**
-   * Length in metres along the face, centred on it. The default is the face's
-   * box length or the room's aisle, whichever is longer.
+   * Length in metres along the face, centred on it. Absent, the clearance spans
+   * the face's box length, and the room's aisle where that is longer.
    */
   readonly width?: number;
 }

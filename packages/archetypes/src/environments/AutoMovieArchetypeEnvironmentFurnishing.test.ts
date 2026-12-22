@@ -17,7 +17,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
-const LAYOUT: IAutoMovieFurnishingLayout = { room: { width: 8, depth: 6 } };
+const LAYOUT: AutoMovieArchetypeEnvironmentFurnishing.ILayoutWithAisle = { room: { width: 8, depth: 6 }, aisle: 0.915 };
 const LIVING_INPUTS = {
   coffeeHeight: 0.43,
   coffeeMass: 12,
@@ -160,7 +160,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       chestGap: -0.1,
     })), ["$.entries.room.content.pieces.chest.relation.gap"]);
     // A gym lays its stations in a row that uses the aisle.
-    const gym = (layout: IAutoMovieFurnishingLayout): string[] => {
+    const gym = (layout: AutoMovieArchetypeEnvironmentFurnishing.ILayoutWithAisle): string[] => {
       const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 137, column: 22 },
         id: "house",
         entries: [
@@ -173,7 +173,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       assert.ok(!placed.success, "admitted");
       return placed.errors.map(({ path }) => path);
     };
-    assert.deepEqual(gym({ room: { width: 0, depth: 6 } }), [
+    assert.deepEqual(gym({ room: { width: 0, depth: 6 }, aisle: 0.915 }), [
       "$.entries.room.content.room.width",
     ]);
     assert.deepEqual(gym({ ...LAYOUT, aisle: 0 }), [
@@ -255,12 +255,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       coffee: {
         model: table,
         place: { kind: "facing", target: "sofa", distance: 0.4, offset: 0.2 },
-        clear: [{ depth: 0.2 }],
+        clear: [{ side: "front", depth: 0.2 }],
       },
       stool: { model: table, place: { kind: "at", at: { x: 2, z: 2 }, heading: 90 } },
     } satisfies AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams["pieces"];
     const compile = (
-      params: Omit<AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams, "room">,
+      params: Omit<AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams, "room" | "aisle">,
     ) =>
       compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 253, column: 7 },
         id: "house",
@@ -306,7 +306,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     // The left of who faces the sofa is its local -X, so only there it is free.
     const near = (x: number) =>
       compile({
-        pieces: { sofa: pieces.sofa, plant: { model: box("plant", 0.2, 0.2), place: { kind: "at", at: { x, z: -2.5 } } } },
+        pieces: { sofa: pieces.sofa, plant: { model: box("plant", 0.2, 0.2), place: { kind: "at", at: { x, z: -2.5 }, heading: 0 } } },
       });
     assert.ok(near(-0.85).success);
     const entered = near(-3.2);
@@ -315,10 +315,10 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
 
     const refused = compile({
       pieces: {
-        early: { model: table, place: { kind: "facing", target: "late", distance: -1 } },
-        late: { model: table, place: { kind: "wall", wall: "-z", gap: 1 } },
-        other: { model: table, place: { kind: "wall", wall: "+z", after: "late", offset: 1 } },
-        none: { model: table, place: { kind: "wall", wall: "+z", after: "gone", elevation: -1 } },
+        early: { model: table, place: { kind: "facing", target: "late", distance: -1, offset: 0 } },
+        late: { model: table, place: { kind: "wall", wall: "-z", offset: -1 } },
+        other: { model: table, place: { kind: "wall", wall: "+z", after: "late", gap: -1 } },
+        none: { model: table, place: { kind: "wall", wall: "+z", after: "gone", gap: 0, elevation: -1 } },
       },
     });
     assert.ok(!refused.success);
@@ -327,18 +327,18 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       [
         "early.place.distance",
         "early.place.target",
-        "late.place.gap",
+        "late.place.offset",
         "none.place.after",
         "none.place.elevation",
         "other.place.after",
-        "other.place.offset",
+        "other.place.gap",
       ].map((path) => `$.entries.room.content.pieces.${path.replace(".place.", ".relation.place.")}`),
     );
 
     // An override stands in for the relation, whatever that says.
     const free = compile({
-      pieces: { early: { model: table, place: { kind: "facing", target: "late", distance: -1 } } },
-      overrides: { early: { at: { x: 1, z: 1 } } },
+      pieces: { early: { model: table, place: { kind: "facing", target: "late", distance: -1, offset: 0 } } },
+      overrides: { early: { at: { x: 1, z: 1 }, heading: 0 } },
     });
     assert.ok(free.success);
     assert.equal(environmentAnchor(free.value, "room", "early").position.x, 1);
@@ -373,7 +373,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         ),
         role.join("/"),
       );
-    const refused = cafe({ "table-3": { at: { x: 0, z: 0 } } });
+    const refused = cafe({ "table-3": { at: { x: 0, z: 0 }, heading: 0 } });
     assert.ok(!refused.success, "admitted");
     assert.deepEqual(
       refused.errors.map(({ path }) => path),
@@ -402,11 +402,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       const kit = AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
         room: { width: 6, depth: 6 },
         ...layout,
-        overrides: { crate: { at } },
+        aisle: 0.915,
+        overrides: { crate: { at, heading: 0 } },
         pieces: {
           crate: {
             model: made,
-            place: { kind: "at", at: { x: 2, z: 2 } },
+            place: { kind: "at", at: { x: 2, z: 2 }, heading: 0 },
           },
         },
       });
@@ -461,7 +462,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           {
             id: "cafe",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 460, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 427, column: 148 },
-                { ...CAFE_INPUTS, room, tables },
+                { ...CAFE_INPUTS, room, aisle: 0.915, tables },
                 1,
               ),
           },
@@ -489,6 +490,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     const kit = AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 453, column: 17 },
       { ...CAFE_INPUTS,
         room: { width: 10, depth: 10 },
+        aisle: 0.915,
         tables: 2,
       },
       1,
@@ -552,7 +554,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     // The coffee table stood in the swing the room keeps clear.
     const swing = { swing: { x: 1, z: 1, width: 1.5, depth: 1.5 } };
     const blocked = archetype(
-      compile({ coffee: { at: { x: 1.6, z: 1.7 } } }, { keepClear: swing }),
+      compile({ coffee: { at: { x: 1.6, z: 1.7 }, heading: 0 } }, { keepClear: swing }),
     );
     assert.equal(blocked.length, 1);
     assert.ok(blocked[0]!.path.endsWith("overrides.coffee"));
@@ -562,13 +564,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.ok(match, blocked[0]!.fix);
     // Compiling again with that origin succeeds.
     const again = compile(
-      { coffee: { at: { x: Number(match[1]), z: Number(match[2]) } } },
+      { coffee: { at: { x: Number(match[1]), z: Number(match[2]) }, heading: 0 } },
       { keepClear: swing },
     );
     assert.ok(again.success, JSON.stringify(again));
 
     // Beyond the wall the origin range that keeps the piece inside is given.
-    const outside = archetype(compile({ coffee: { at: { x: 9, z: 0 } } }));
+    const outside = archetype(compile({ coffee: { at: { x: 9, z: 0 }, heading: 0 } }));
     assert.equal(outside.length, 1);
     assert.equal(outside[0]!.path, "$.entries.room.content.overrides.coffee.at.x");
     assert.equal(outside[0]!.feasible?.kind, "range");
@@ -581,7 +583,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     // With the whole floor kept clear, no origin exists.
     const full = archetype(
       compile(
-        { coffee: { at: { x: 0, z: 0 } } },
+        { coffee: { at: { x: 0, z: 0 }, heading: 0 } },
         {
           keepClear: { floor: { x: -4, z: -3, width: 8, depth: 6 } },
         },
@@ -598,7 +600,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   });
 
   test("an override names a piece the kit furnishes, and any other name is refused with the roles that may be named", (): void => {
-    const at = { at: { x: 0, z: 0 } };
+    const at = { at: { x: 0, z: 0 }, heading: 0 };
     const kits: [string, (overrides: Record<string, typeof at>) => Kit, string[]][] = [
       [
         "kitchen",

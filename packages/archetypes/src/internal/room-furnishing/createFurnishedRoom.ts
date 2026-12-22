@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingAisle } from "./furnishingAisle";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -24,7 +23,6 @@ export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
 ): IAutoMovieEnvironmentFurnishing {
   const roles: readonly string[] = Object.keys(params.pieces);
-  const aisle: number = furnishingAisle(params);
   const pieces: IAutoMovieEnvironmentPiece[] = roles.map(
     (role): IAutoMovieEnvironmentPiece => {
       const { model, place, clear } =
@@ -34,7 +32,7 @@ export function createFurnishedRoom(
         model,
         relation: { type: "furnishing", place },
         clear: (clear ?? []).map(
-          (space): IAutoMovieEnvironmentFreeSpace => reserve(space, aisle),
+          (space): IAutoMovieEnvironmentFreeSpace => reserve(space, params.aisle),
         ),
       };
     },
@@ -47,7 +45,7 @@ export function createFurnishedRoom(
  * person who faces the piece, and a free space's that of the piece itself.
  */
 function reserve(
-  { side = "front", name, depth, width }: IAutoMovieFurnishingClearance,
+  { side, name, depth, width }: IAutoMovieFurnishingClearance,
   aisle: number,
 ): IAutoMovieEnvironmentFreeSpace {
   return {

@@ -59,14 +59,14 @@ export function createKitchenKit(
   ): IAutoMovieEnvironmentPiece => ({
     id,
     model,
-    relation: { type: "next", piece: after },
+    relation: { type: "next", piece: after, gap: 0 },
     clear: [{ name: "work aisle", side: "front", depth: aisle }],
   });
   return declareFurnishing(params, [
     {
       id: "refrigerator",
       model: refrigerator,
-      relation: { type: "wall", wall: "-z", along: { align: "start" } },
+      relation: { type: "wall", wall: "-z", along: { align: "start" }, gap: 0 },
     },
     work("counter-1", counter, "refrigerator"),
     work("range", range, "counter-1"),

@@ -33,7 +33,7 @@ export function declareTerrainPlantings(
           planting,
           "whiteOak",
           1,
-          scale ?? 1,
+          scale,
           false,
           location, seed,
         );
@@ -42,6 +42,7 @@ export function declareTerrainPlantings(
           area: { type: "disk", center, radius },
           count,
           species: [oak],
+          variation: 0,
         };
       },
     ),
@@ -53,9 +54,7 @@ export function declareTerrainPlantings(
           area: { type: "polygon", vertices: wood.outline },
           spacing: wood.spacing,
           ...(wood.count === undefined ? {} : { count: wood.count }),
-          ...(wood.variation === undefined
-            ? {}
-            : { variation: wood.variation }),
+          variation: wood.variation,
           ...(wood.lean === undefined ? {} : { lean: wood.lean }),
           species: TREE_KINDS.flatMap((kind): IAutoMovieEnvironmentSpecies[] => {
             const weight: number | undefined = wood.species[kind];
@@ -66,7 +65,7 @@ export function declareTerrainPlantings(
                     planting,
                     kind,
                     weight,
-                    wood.scale ?? 1,
+                    wood.scale,
                     wood.variation !== 0,
                     location, seed,
                   ),
@@ -107,6 +106,7 @@ function declareSpecies(
   const bands = TREE_BANDS[kind];
   return {
     ...species,
+    turn: true,
     stature: { dimension: "height" },
     heights: { least: bands.height.minimum, most: bands.height.maximum },
     trunks: { least: bands.dbh.minimum, most: bands.dbh.maximum },

@@ -23,7 +23,6 @@ export interface IAutoMovieFurnishingRelationFacing {
 
   /**
    * Shift in metres along the target's local +X from the target's box centre.
-   * The default is zero.
    */
-  readonly offset?: number;
+  readonly offset: number;
 }

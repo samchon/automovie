@@ -7,9 +7,8 @@ import type { IAutoMovieFurnishingRoomSize } from "./IAutoMovieFurnishingRoomSiz
  *
  * The kit's placement frame is at the floor centre, with Y up. All plan
  * dimensions are metres. The environment compiler refuses a room without
- * positive size, an aisle where a free space or a row uses it, and reserved
- * rectangles and overridden props that leave the useful room. Use the room
- * dimensions inside its walls.
+ * positive size, and reserved rectangles and overridden props that leave the
+ * useful room. Use the room dimensions inside its walls.
  *
  * A layout that cannot be furnished but has a value that works is refused with a
  * finding that names the failing field: an override that leaves the room gives
@@ -22,15 +21,12 @@ export interface IAutoMovieFurnishingLayout {
   /** Interior width along X and depth along Z. */
   readonly room: IAutoMovieFurnishingRoomSize;
 
-  /** Width between generated groups and at the room's sides, default 0.915 m. */
-  readonly aisle?: number;
-
   /**
    * Named areas such as a door swing. The XZ coordinates are the rectangle's
    * lower corner in the room frame.
    */
   readonly keepClear?: Readonly<Record<string, IAutoMovieFurnishingRectangle>>;
 
-  /** Role-keyed placements measured from the room centre, with default yaw zero. */
+  /** Role-keyed placements measured from the room centre. */
   readonly overrides?: Readonly<Record<string, IAutoMovieFurnishingOverride>>;
 }

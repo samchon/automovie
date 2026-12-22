@@ -16,11 +16,11 @@ export interface IAutoMovieTerrainRecipe {
    */
   size: IAutoMovieTerrainRecipe.ISize;
 
-  /** Base relief, defaulting to level at the terrain origin's height. */
-  relief?: IAutoMovieTerrainRecipe.IRelief;
+  /** Base relief. */
+  relief: IAutoMovieTerrainRecipe.IRelief;
 
-  /** Ground sRGB swatch. Omit for the recipe's earth colour. */
-  color?: IAutoMovieEnvironmentFinish["color"];
+  /** Ground sRGB swatch. */
+  color: IAutoMovieEnvironmentFinish["color"];
 
   /**
    * Strictly interior, disjoint void rings. The parcel contributes neither
@@ -137,7 +137,7 @@ export namespace IAutoMovieTerrainRecipe {
     at?: IAutoMovieTerrainRecipeAnchorPoint["anchor"];
     /**
      * Plateau level as a terrain-local metre offset or an anchor's world Y.
-     * Defaults to the placement frame's Y.
+     * Absent, the plateau lies in the placement frame's own plan, at its Y.
      */
     height?: Height;
     /**
@@ -178,10 +178,12 @@ export namespace IAutoMovieTerrainRecipe {
      */
     width: number;
     /**
-     * Side grading shoulder in metres, defaulting to half the width. Its inner
-     * half stays level and the ground returns beyond it.
+     * Side grading shoulder in metres. Its inner half stays level and the
+     * ground returns beyond it.
+     *
+     * @minimum 0
      */
-    shoulder?: number;
+    shoulder: number;
     /**
      * Rise or fall per horizontal metre of the ground that returns beyond the
      * shoulder, such as 0.5 for one in two. A path climbs less steeply.
@@ -215,8 +217,8 @@ export namespace IAutoMovieTerrainRecipe {
     outline: readonly IXzPoint[];
     /** Water level in metres above the terrain origin. */
     height: number;
-    /** Water sRGB swatch. Omit for the recipe's muted blue. */
-    color?: IAutoMovieEnvironmentFinish["color"];
+    /** Water sRGB swatch. */
+    color: IAutoMovieEnvironmentFinish["color"];
     /**
      * Grading shoulder in metres. Its inner half stays level and the ground
      * returns beyond it.
@@ -257,11 +259,11 @@ export namespace IAutoMovieTerrainRecipe {
      */
     count: number;
     /**
-     * Positive scale for the shared tree silhouette. The default is one.
+     * Positive scale for the shared tree silhouette; 1 keeps the model's size.
      *
      * @exclusiveMinimum 0
      */
-    scale?: number;
+    scale: number;
   }
 
   /**
@@ -304,16 +306,16 @@ export namespace IAutoMovieTerrainRecipe {
     species: Readonly<Partial<Record<"whiteOak" | "douglasFir", number>>>;
 
     /**
-     * Positive scale for every tree silhouette. The default is one. It multiplies
-     * each tree's own height and width.
+     * Positive scale for every tree silhouette. It multiplies each tree's own
+     * height and width.
      *
      * @exclusiveMinimum 0
      */
-    scale?: number;
+    scale: number;
 
     /**
      * How far each tree's height and trunk may differ from its species' model,
-     * as a share of the species' own bands: 1, the default, draws each tree's
+     * as a share of the species' own bands: 1 draws each tree's
      * height and trunk anywhere in those bands and turns it by its own angle; 0
      * plants every tree of a species alike, as its model stands. The crown
      * widens with the trunk, and the trunk keeps clear at its widest.
@@ -321,9 +323,9 @@ export namespace IAutoMovieTerrainRecipe {
      * @minimum 0
      * @maximum 1
      */
-    variation?: number;
+    variation: number;
 
     /** A lean the wood's trees share, as before a prevailing wind; upright when absent. */
-    lean?: IAutoMovieEnvironmentPlanting.ILean;
+    lean?: Required<IAutoMovieEnvironmentPlanting.ILean>;
   }
 }

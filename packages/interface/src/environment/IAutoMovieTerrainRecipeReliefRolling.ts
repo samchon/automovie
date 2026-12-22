@@ -5,8 +5,8 @@ export interface IAutoMovieTerrainRecipeReliefRolling {
    * noise of `kind: "noise"`.
    */
   kind: "rolling";
-  /** Mean offset in metres from the terrain origin. The default is zero. */
-  height?: number;
+  /** Mean offset in metres from the terrain origin. */
+  height: number;
   /**
    * Maximum vertical deviation from the mean in metres, strictly positive.
    *

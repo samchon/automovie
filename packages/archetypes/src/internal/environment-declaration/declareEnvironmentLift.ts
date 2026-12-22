@@ -50,12 +50,12 @@ export function declareEnvironmentLift(
       clearance: gap,
       pit: params.wall,
       overhead: params.wall,
-      finish: { color: "#9aa1a8" },
+      finish: { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
     },
     landing: {
       depth: landingDepth,
       thickness: params.wall,
-      finish: { color: "#5d6166" },
+      finish: { color: "#5d6166", metallic: 0, roughness: 0.8 },
     },
     call: {
       model: createElevatorCallPlate(params, draw),

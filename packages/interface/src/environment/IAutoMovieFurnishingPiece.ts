@@ -21,6 +21,6 @@ export interface IAutoMovieFurnishingPiece {
   /** Wall, facing or absolute placement in the room frame. */
   readonly place: IAutoMovieFurnishingRelation;
 
-  /** Floor rectangles reserved beside the piece's faces. The default is none. */
+  /** Floor rectangles reserved beside the piece's faces. Absent, it reserves none. */
   readonly clear?: readonly IAutoMovieFurnishingClearance[];
 }
