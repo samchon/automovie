@@ -50,6 +50,7 @@ export function createHandSawArchetype(
           depth: bladeWidth,
         },
         color: "#b9bcc0",
+        // Authored, against the other parts: steel beside a wooden handle.
         density: 11,
       },
       ...([

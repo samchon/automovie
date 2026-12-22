@@ -18,7 +18,7 @@ const BUTT_SCALE: number = 0.74;
 /** Where the round neck ends and the shoulder widens, as a share of the neck. */
 const SHOULDER: number = 0.55;
 
-/** The relative density of the steel ferrule, neck and blade to the wood. */
+/** The authored relative density of the steel ferrule, neck and blade to the wood. */
 const STEEL_DENSITY: number = 11;
 
 /**

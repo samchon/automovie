@@ -298,6 +298,7 @@ function declareSupport(
               depth: { operator: "-", left: depth, right: kind === "bar" ? BAR_KNEE : TABLE_COUNTER_OVERHANG },
             },
             color: "#d9d5cc",
+            // Authored, against the other parts: the base is hollow.
             density: 0.3,
           },
         ],

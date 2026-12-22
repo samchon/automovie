@@ -14,7 +14,8 @@ const STEEL = { color: "#777f88", surface: "steel" } as const;
 
 /**
  * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
- * stands on the same floor only to be measured from.
+ * stands on the same floor only to be measured from. The jack's own sizes are
+ * authored.
  */
 export function createWheelServiceJack(
   { id, location, mass }: AutoMovieArchetypeWheelService.IParams,

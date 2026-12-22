@@ -37,7 +37,8 @@ export function declareBird(
     right: span,
   });
 
-  // The bones are Johnston's at the middle of the length band.
+  // The bones are Johnston's lengths, declared as shares of a bird of the length
+  // band's middle; that a longer bird keeps the shares is authored.
   const BONE: number = 2 / (minimum + maximum);
   const arm: Bind<number> = lengthOf((HUMERUS + ULNA) * BONE);
 
@@ -364,6 +365,7 @@ const TARSOMETATARSUS: number = 0.0317;
  */
 const MIDDLE_TOE: number = 0.029;
 
+/** Authored slopes of the standing leg's bones off the vertical, degrees. */
 const TARSUS_SLOPE: number = 22.5;
 const TIBIA_SLOPE: number = 30;
 
@@ -375,6 +377,7 @@ const TIBIA_SLOPE: number = 30;
  */
 const ASPECT_RATIO: number = (0.647 * 0.647) / 0.064;
 
+/** The body's authored shape, each a share of the bird's length. */
 const TRUNK_RADIUS: number = 0.1;
 const TRUNK_REACH: number = 0.21;
 const NECK_RISE: number = 0.1;
@@ -388,13 +391,19 @@ const WING_THICKNESS: number = 0.012;
 const SHOULDER_AHEAD: number = 0.12;
 const LEG_RADIUS: number = 0.012;
 
+/** Authored places of the shoulder and the hip, shares of the trunk's radius. */
 const SHOULDER_INSET: number = 0.7;
 const LEG_INSET: number = 0.25;
 
+/**
+ * Authored taper of the wing: the chord at the wrist and at the tip over the
+ * mean chord, and the arm chord's share ahead of the hinges.
+ */
 const ARM_CHORD: number = 1.15;
 const TIP_CHORD: number = 0.45;
 const LEAD_SHARE: number = 0.15;
 
+/** Authored turns of the shoulder and the wrist, degrees. */
 const STROKE: number = 90;
 const TUCK: number = 90;
 

@@ -37,6 +37,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
             from: { ...end, offset: { x: -0.03 } },
             to: { ...end, offset: { x: 0.03 } },
             color: AutoMovieArchetypeCart.COLORS.wood,
+            // Authored, against the other parts: a spoked wheel fills a fifth of this disc.
             density: 0.2,
             ...(surface === undefined ? {} : { surface }),
           },

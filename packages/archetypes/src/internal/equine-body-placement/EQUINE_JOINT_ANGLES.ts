@@ -22,10 +22,10 @@ import type { IQuadrupedJointAngles } from "../quadruped-anatomy/IQuadrupedJoint
  * left out.
  */
 export const EQUINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  elbow: { side: "cranial", flexion: 41.7, extension: 148.6 },
-  carpus: { side: "caudal", flexion: 20.8 },
-  foreFetlock: { side: "caudal", flexion: 105 },
-  stifle: { side: "caudal", flexion: 54.5, extension: 164.4 },
-  tarsus: { side: "cranial", flexion: 26 },
-  hindFetlock: { side: "caudal", flexion: 75.3 },
+  elbow: { side: "cranial", flexion: 58.1 - 2 * 8.2, extension: 129.8 + 2 * 9.4 },
+  carpus: { side: "caudal", flexion: 30.6 - 2 * 4.9 },
+  foreFetlock: { side: "caudal", flexion: 120.4 - 2 * 7.7 },
+  stifle: { side: "caudal", flexion: 79.9 - 2 * 12.7, extension: 141.4 + 2 * 11.5 },
+  tarsus: { side: "cranial", flexion: 40 - 2 * 7 },
+  hindFetlock: { side: "caudal", flexion: 89.5 - 2 * 7.1 },
 };

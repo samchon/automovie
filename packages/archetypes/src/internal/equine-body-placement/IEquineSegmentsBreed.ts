@@ -9,8 +9,9 @@
  * each breed's means are computed from the paper's published per-animal rows,
  * in inches, converted at 2.54 cm
  * (https://raw.githubusercontent.com/srvanderplas/stat-computing-r-python/main/data/bonus_horse_morphometric_dataset/Brooks%20Sutter%20Horse%20Morphometrics.txt):
- * no paper prints these means, so they are this campaign's arithmetic on the
- * paper's data. The forearm runs from the point of the elbow to the back of the
+ * no paper prints these means. Each is the plain mean of the column over the
+ * breed's rows, rounded to a millimetre. The forearm runs from the point of the
+ * elbow to the back of the
  * knee, the cannons from the knee or the point of the hock to the ergot, the
  * gaskin from the stifle to the point of the hock, and the back from the
  * withers to the point of the croup; none is a bone's length, and neither the

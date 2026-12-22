@@ -27,6 +27,8 @@ const dim = quantity<Dimension>;
 /**
  * A timber box on fixed wheels with an open rear at boarding height, an upper
  * floor and a front doorway onto a level gangway.
+ *
+ * Every size written here as a number or a share is authored.
  */
 export function declareLoadingTower(
   location: IAutoMovieCompilerLocation,

@@ -141,6 +141,7 @@ function declareCarriage(): ICartForm[] {
           },
           by: { y: "min", z: "min" },
           color: AutoMovieArchetypeCart.COLORS.cloth,
+          // Authored, against the other parts: a padded seat.
           density: 0.2,
         },
         {

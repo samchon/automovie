@@ -21,7 +21,7 @@ const CHANNEL: number = 3;
 /** The slit's half width as a share of the slider's width. */
 const SLIT: number = 0.2;
 
-/** The relative density of the steel blade to the plastic body. */
+/** The authored relative density of the steel blade to the plastic body. */
 const STEEL_DENSITY: number = 7;
 
 /**

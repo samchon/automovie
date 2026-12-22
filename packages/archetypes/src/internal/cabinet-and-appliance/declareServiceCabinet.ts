@@ -35,6 +35,7 @@ export function declareServiceCabinet(color: string): IServiceCabinet {
       id: "cabinet",
       shape: { type: "box", width, height, depth },
       color,
+      // Authored, against the other parts: the cabinet is hollow.
       density: 0.4,
     },
     connection: {

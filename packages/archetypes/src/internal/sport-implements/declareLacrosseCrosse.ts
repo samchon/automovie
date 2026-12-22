@@ -7,7 +7,10 @@ import type {
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 
-/** A round shaft on an oval rim, whose mesh runs back to the pocket's middle. */
+/**
+ * A round shaft on an oval rim, whose mesh runs back to the pocket's middle. The
+ * rim's section, the mesh and the pocket's place are authored.
+ */
 export function declareLacrosseCrosse(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
   params: AutoMovieArchetypeLacrosseCrosse.IParams,

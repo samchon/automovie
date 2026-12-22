@@ -23,6 +23,8 @@ type Quantity =
  * the trigger, the barrel and the fore-end round it. The trigger's face is the
  * length of pull ahead of the butt.
  *
+ * Every length written here as a number is authored, not read at a source.
+ *
  * @param hold The fore-end's middle along the gun, where the supporting hand
  *   takes it.
  * @param action The kind's own mechanism.
@@ -82,6 +84,7 @@ export function declareLongGun(
       {
         id: "stock",
         color: steel,
+        // Authored, against the other parts: a light stock beside steel.
         density: 0.5,
         shape: { type: "box", width: 0.04, height: 0.11, depth: neck },
       },
@@ -119,6 +122,7 @@ export function declareLongGun(
       {
         id: "fore-end",
         color: "#55595f",
+        // Authored, against the other parts: a hollow handguard beside steel.
         density: 0.3,
         shape: {
           type: "strut",

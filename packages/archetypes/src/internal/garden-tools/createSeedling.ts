@@ -8,7 +8,7 @@ import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 import { declareNurseryPot } from "./declareNurseryPot";
 import { declareRootedShoot } from "./declareRootedShoot";
 
-/** The relative density of the thin pot to the moist soil and the plant. */
+/** The authored relative density of the thin pot to the moist soil and the plant. */
 const POT_DENSITY: number = 0.8;
 
 /** A seedling in its nursery pot, the soil up to the foot of the rim band. */

@@ -17,8 +17,8 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * the equine tables'. The flexion closes the same side as in a horse.
  */
 export const CANINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  elbow: { side: "cranial", flexion: 25, extension: 196 },
-  carpus: { side: "caudal", flexion: 18, extension: 220 },
-  stifle: { side: "caudal", flexion: 39, extension: 190 },
-  tarsus: { side: "cranial", flexion: 25, extension: 202 },
+  elbow: { side: "cranial", flexion: 51 - 2 * 13, extension: 174 + 2 * 11 },
+  carpus: { side: "caudal", flexion: 32 - 2 * 7, extension: 204 + 2 * 8 },
+  stifle: { side: "caudal", flexion: 59 - 2 * 10, extension: 174 + 2 * 8 },
+  tarsus: { side: "cranial", flexion: 39 - 2 * 7, extension: 188 + 2 * 7 },
 };

@@ -26,6 +26,7 @@ export function declareBowlingLane(
   const length: number = head + 34.1875 * inch;
   const approach: number = 15 * spacing;
   const gutter: number = 9.25 * inch;
+  // Authored: the gutters' depth below the lane and the lane bed's height, metres.
   const sunk: number = -0.11;
   const height: number = 0.08;
   /** The lane with its two gutters. */

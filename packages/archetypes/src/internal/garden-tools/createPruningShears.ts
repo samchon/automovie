@@ -26,7 +26,7 @@ const TANG: number = 0.35;
 /** Each grip's cut corners as a share of its thickness. */
 const CUT: number = 0.28;
 
-/** The relative density of the steel plates and bolt to the padded grips. */
+/** The authored relative density of the steel plates and bolt to the padded grips. */
 const STEEL_DENSITY: number = 6;
 
 /** The turning blade's tip beside the pivot, as a share of its width. */

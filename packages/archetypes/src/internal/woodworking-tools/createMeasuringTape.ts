@@ -38,7 +38,7 @@ const SLOT: number = 1.04;
 /** The hook plate's thickness in blade thicknesses. */
 const HOOK: number = 4;
 
-/** The relative density of the steel blade to the plastic case. */
+/** The authored relative density of the steel blade to the plastic case. */
 const STEEL_DENSITY: number = 7;
 
 /**

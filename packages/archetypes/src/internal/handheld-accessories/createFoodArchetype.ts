@@ -285,6 +285,7 @@ function declareApple(): Form {
           to: { ...top, offset: { y: FOOD_STALK.length } },
         },
         color: "#5a3d22",
+        // Authored, against the other parts: a dry stalk beside the flesh.
         density: 0.5,
       },
     ],

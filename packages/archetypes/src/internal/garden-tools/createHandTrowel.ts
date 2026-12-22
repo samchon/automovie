@@ -16,7 +16,7 @@ type Point = Readonly<{ x: Value; y: Value; z: Value }>;
 /** The scoop's tip as a share of its full width and depth. */
 const TIP: number = 0.35;
 
-/** The relative density of the steel blade and neck to the wooden handle. */
+/** The authored relative density of the steel blade and neck to the wooden handle. */
 const STEEL_DENSITY: number = 11;
 
 /**

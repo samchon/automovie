@@ -135,6 +135,7 @@ export function createHammockArchetype(
         id: "cloth",
         color: "#3f7f8c",
         surface: "fabric",
+        // Authored, against the other parts: cloth beside its cords and bars.
         density: 0.5,
         shape: {
           type: "loft",

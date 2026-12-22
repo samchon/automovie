@@ -29,7 +29,7 @@ const PIN: number = 0.25;
 /** Straight edges of the tape's half turn round the roller. */
 const WRAP: number = 24;
 
-/** The relative densities of steel and rubber to the plastic frame. */
+/** The authored relative densities of steel and rubber to the plastic frame. */
 const STEEL_DENSITY: number = 7;
 const RUBBER_DENSITY: number = 1.2;
 
@@ -253,6 +253,7 @@ export function createPackingTapeDispenser(
         density: STEEL_DENSITY,
         surface: "steel",
       },
+      // Authored, against the frame: wound film, then a hollow hub.
       ring("roll", roll, core, "#c9a25e", { density: 0.8 }),
       ring("hub", core, axle, "#26292d", { density: 0.35 }),
       {

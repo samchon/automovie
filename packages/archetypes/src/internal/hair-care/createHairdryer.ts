@@ -154,6 +154,7 @@ export function createHairdryer(
             offset: { y: scaled(0.6, bodyLength) },
           },
         },
+        // Authored, against the other parts: a motor beside a hollow housing.
         density: 3,
         color: DARK,
         surface: "steel",

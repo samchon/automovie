@@ -12,7 +12,10 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-/** A wall plate with a rocker or a round button standing on it, pressed in. */
+/**
+ * A wall plate with a rocker or a round button standing on it, pressed in. The
+ * plate's margin and both thicknesses are authored.
+ */
 export function declareSwitch(
   kind: AutoMovieArchetypeSwitch.Kind,
   location: IAutoMovieCompilerLocation,

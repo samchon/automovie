@@ -1,6 +1,6 @@
 import type { IWheelServiceDimensions } from "./IWheelServiceDimensions";
 
-/** Matched stock geometry for staging a wheel change, in metres. */
+/** Authored matching sizes of the wheel, hub, wrench and jack of a wheel change, metres. */
 export const WHEEL_SERVICE_SIZE: IWheelServiceDimensions = {
   radius: 0.32,
   width: 0.19,

@@ -24,6 +24,8 @@ const dim = quantity<Dimension>;
  * Four posts on a plinth that runs forward as a step, side beams and a
  * crossbeam between their tops, a gable roof with its ridge front to back, and
  * a flared bell with its clapper under the crossbeam.
+ *
+ * Every size written here as a number or a share is authored.
  */
 export function declareBellFrame(
   location: IAutoMovieCompilerLocation,

@@ -72,6 +72,7 @@ export function declareShuttlecock(
       {
         id: "feather",
         color: "#f4f1e9",
+        // Authored, against the other parts: a feather vane beside cork.
         density: 0.075,
         shape: {
           type: "convex",

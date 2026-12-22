@@ -101,6 +101,7 @@ export function declareRacket(
       {
         id: "head",
         color: RACKET_HEAD_COLORS[kind],
+        // Authored, against the other parts: a strung or cored head beside the handle.
         density: 0.3,
         opacity: tennis ? 0 : 1,
         shape: head,

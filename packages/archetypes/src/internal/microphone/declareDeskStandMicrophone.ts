@@ -105,6 +105,7 @@ export function declareDeskStandMicrophone(
           ],
         },
         color: "#3a3d42",
+        // Authored, against the other parts: a weighted base.
         density: 4,
       },
       {

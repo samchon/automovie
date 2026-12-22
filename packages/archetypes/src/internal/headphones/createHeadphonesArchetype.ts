@@ -74,6 +74,7 @@ export function createHeadphonesArchetype(
       },
       color: COLORS.pad,
       surface: "fabric",
+      // Authored, against the other parts: foam pads.
       density: 0.2,
     },
     ...SIDES.flatMap(({ side, sign }): Node<IAutoMovieModelElement>[] => [
@@ -135,6 +136,7 @@ export function createHeadphonesArchetype(
               },
         color: COLORS.pad,
         surface: "fabric",
+        // Authored, against the other parts: foam pads.
         density: 0.2,
       },
     ]),

@@ -6,7 +6,10 @@ import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeScubaSet.Dimension;
 
-/** A scuba cylinder on a buoyancy jacket, with its first-stage regulator. */
+/**
+ * A scuba cylinder on a buoyancy jacket, with its first-stage regulator. The
+ * jacket's and the regulator's sizes are authored.
+ */
 export function createScubaSetArchetype(
   params: AutoMovieArchetypeScubaSet.IParams,
   seed?: number,

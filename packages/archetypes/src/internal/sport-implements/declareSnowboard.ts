@@ -20,6 +20,7 @@ export function declareSnowboard(
   const mass = { dimension: "mass" } as const;
   const { length, waist, stance } = SNOWBOARD_SIZE;
   const { hip, tip, thickness, rise } = params;
+  // The pad's authored size, metres.
   const pad = { height: 0.015, depth: 0.12 } as const;
   const sections = [
     { z: -length / 2, half: tip / 2, y: rise },

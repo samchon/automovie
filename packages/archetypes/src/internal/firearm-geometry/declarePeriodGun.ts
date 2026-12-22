@@ -45,6 +45,7 @@ export function declarePeriodGun<Id extends string>(
       {
         id: "stock",
         color: wood,
+        // Authored, against the other parts: a shaped wooden stock beside steel.
         density: 0.6,
         shape: { type: "box", width, height: depth, depth: wrist },
       },
@@ -61,6 +62,7 @@ export function declarePeriodGun<Id extends string>(
       {
         id: "fore-stock",
         color: wood,
+        // Authored, against the other parts: a shaped wooden stock beside steel.
         density: 0.6,
         shape: {
           type: "box",

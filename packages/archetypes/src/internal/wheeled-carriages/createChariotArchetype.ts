@@ -44,6 +44,7 @@ function declareChariot(): ICartForm[] {
     withersHeight: { dimension: "withersHeight" },
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+  // Authored, against the other parts: light siding.
   const siding = { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.3 };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
@@ -54,6 +55,7 @@ function declareChariot(): ICartForm[] {
       on: { ...AXLE_MIDDLE, ...UPRIGHT },
       by: { y: "min", z: "min" },
       ...wood,
+      // Authored, against the other parts: a light woven floor.
       density: 0.4,
     },
     {

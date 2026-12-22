@@ -64,6 +64,7 @@ function declareLimber(): ICartForm[] {
       on: { part: "chest", align: { y: "max" } },
       by: { y: "min" },
       ...paint,
+      // Authored, against the other parts: a thin wooden lid beside a full chest.
       density: 0.5,
     },
   ]);

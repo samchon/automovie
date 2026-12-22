@@ -27,8 +27,8 @@ export function declareTransitionRack(
     { name: "left", end: "min" },
     { name: "right", end: "max" },
   ] as const;
-  // Each leg runs from the bar's end toward a floor point 0.4 m fore or aft and
-  // ends in a round cap whose centre lies one radius up that line.
+  // Each leg runs from the bar's end toward a floor point an authored 0.4 m fore
+  // or aft and ends in a round cap whose centre lies one radius up that line.
   const legs = [
     { name: "front", z: 0.4 },
     { name: "back", z: -0.4 },

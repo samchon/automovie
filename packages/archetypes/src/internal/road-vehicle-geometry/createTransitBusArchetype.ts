@@ -22,6 +22,7 @@ type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
 
 const BODY = { color: "#bfcccf" };
 const DARK = { color: "#2d343a" };
+/** Glazing, with its authored density against the body's, which is 1. */
 const GLASS = { color: "#48616d", density: 0.4 };
 const SEAT = { color: "#306f80" };
 const SIDES = [-1, 1] as const;

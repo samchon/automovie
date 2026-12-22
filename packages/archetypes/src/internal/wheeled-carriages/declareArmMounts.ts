@@ -41,7 +41,7 @@ const STATIONS = [
 /**
  * Two posts under each armrest standing in sockets on the seat's side. A
  * collar on each post rests on its socket's mouth, and the armrest lifts
- * straight up until the posts have left the sockets.
+ * straight up until the posts have left the sockets. Every size is authored.
  */
 export function declareArmMounts(): IWheelchairFittings {
   const seatHeight = quantity<Dimension>("seatHeight");

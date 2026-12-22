@@ -63,6 +63,7 @@ export function createPlatformBedArchetype(
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#e7e3da",
+        // Authored, equal to the base: foam on a hollow box.
         density: 0.3,
       },
       {

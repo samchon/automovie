@@ -6,7 +6,10 @@ import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
 type Dimension = AutoMovieArchetypeSwimFin.Dimension;
 
-/** One rubber swimming fin: a full foot pocket with the blade ahead of the toes. */
+/**
+ * One rubber swimming fin: a full foot pocket with the blade ahead of the toes.
+ * The pocket's size and the blade's thickness are authored.
+ */
 export function createSwimFinArchetype(
   params: AutoMovieArchetypeSwimFin.IParams,
   seed?: number,

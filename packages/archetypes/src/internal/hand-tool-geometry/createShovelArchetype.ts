@@ -28,6 +28,7 @@ export function createShovelArchetype(
       height: SHOVEL_BUILD.blade,
       depth: 0.004,
       color: "#6c7076",
+      // Authored, against the other parts: a steel blade beside a wooden shaft.
       density: 8,
     },
     SHOVEL_BUILD.grip,
@@ -65,6 +66,7 @@ export function createShovelArchetype(
           depth: 0.01,
         },
         color: "#b98d5b",
+        // Authored, against the other parts: an open yoke fills a fifth of its box.
         density: 0.2,
       },
     ],

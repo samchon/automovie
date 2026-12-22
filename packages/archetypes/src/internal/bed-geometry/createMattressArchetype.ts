@@ -28,7 +28,6 @@ export function createMattressArchetype(
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#e7e3da",
-        density: 0.3,
       },
     ],
     connections: [

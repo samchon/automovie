@@ -76,6 +76,7 @@ export function createEarbud(
         },
         color: "#c9cbce",
         surface: "rubber",
+        // Authored, against the other parts: a soft hollow tip.
         density: 0.5,
       },
     ],

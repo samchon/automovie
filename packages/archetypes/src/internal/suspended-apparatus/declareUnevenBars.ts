@@ -7,13 +7,16 @@ import type {
 
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 
-/** The feet's thickness, metres. */
+/** The feet's authored thickness, metres. */
 const FOOT: number = 0.07;
 
-/** How far a foot runs past each bar, metres. */
+/** Authored reach of a foot past each bar, metres. */
 const OVERHANG: number = 0.275;
 
-/** A low and a high bar whose inner diagonal decides how far apart they stand. */
+/**
+ * A low and a high bar whose inner diagonal decides how far apart they stand.
+ * The posts' places and sections are authored.
+ */
 export function declareUnevenBars(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeUnevenBars.Dimension>,
   params: Pick<AutoMovieArchetypeUnevenBars.IParams, "location" | "id">,

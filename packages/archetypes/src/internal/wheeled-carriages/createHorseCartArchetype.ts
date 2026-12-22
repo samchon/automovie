@@ -96,6 +96,7 @@ function declareHorseCart(): ICartForm[] {
       on: { part: "seat-box", align: { y: "max" } },
       by: { y: "min" },
       color: COLORS.cloth,
+      // Authored, against the other parts: a padded cushion.
       density: 0.2,
     },
   ]);

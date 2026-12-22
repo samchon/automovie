@@ -263,6 +263,7 @@ function declareSeat(
                 depth,
               },
               color: CLOTH,
+              // Authored, against the other parts: an upholstered hollow plinth.
               density: 0.4,
             } as const,
           ]

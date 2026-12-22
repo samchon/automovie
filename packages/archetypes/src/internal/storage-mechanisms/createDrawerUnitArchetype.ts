@@ -55,6 +55,7 @@ export function createDrawerUnitArchetype(
         id: "carcass",
         shape: { type: "box", width, height, depth: carcass },
         color: chest ? "#9b7a55" : "#8f979e",
+        // Authored, against the other parts: the carcass is hollow.
         density: 0.3,
       },
       {
@@ -66,6 +67,7 @@ export function createDrawerUnitArchetype(
           depth: boxDepth,
         },
         color: "#c9a77c",
+        // Authored, against the other parts: a drawer is an open box.
         density: 0.1,
       },
       {

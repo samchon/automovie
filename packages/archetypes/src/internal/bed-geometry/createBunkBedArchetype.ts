@@ -111,6 +111,7 @@ export function createBunkBedArchetype(
           id: `mattress-${level}`,
           shape: { type: "box", width, height: thickness, depth: length },
           color: "#e7e3da",
+          // Authored, against the other parts: a mattress is mostly foam.
           density: 0.3,
         },
       ]),

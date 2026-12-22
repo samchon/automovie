@@ -59,6 +59,7 @@ export function declareWardrobe(
         id: "carcass",
         shape: { type: "box", width, height, depth: carcass },
         color: "#9b7a55",
+        // Authored, against the other parts: the carcass is hollow.
         density: 0.3,
       },
       ...DOORS.flatMap(([side, , inner, sign]): Node<IAutoMovieModelElement>[] => [

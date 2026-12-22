@@ -36,6 +36,7 @@ export function createScrewdriverArchetype(
           to: { part: "handle", align: { y: "max" }, offset: { y: blade } },
         },
         color: "#b9bcc0",
+        // Authored, against the other parts: steel beside the handle.
         density: 11,
       },
     ],

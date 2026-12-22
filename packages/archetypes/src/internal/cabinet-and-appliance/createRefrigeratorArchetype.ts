@@ -137,6 +137,7 @@ export function createRefrigeratorArchetype(
           depth: shelf,
         },
         color: "#cfe3e8",
+        // Authored, against the other parts: glass beside insulated walls.
         density: 2.5,
       },
       ...doors.map(

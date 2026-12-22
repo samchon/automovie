@@ -53,6 +53,7 @@ function declareRickshaw(): ICartForm[] {
   const footing = { operator: "+", left: radius, right: 0.04 } as const;
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
+  // Authored, against the other parts: padding and cloth.
   const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {

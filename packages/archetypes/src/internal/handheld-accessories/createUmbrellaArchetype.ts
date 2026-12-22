@@ -189,6 +189,7 @@ function declareCanopy(): Form {
           height: UMBRELLA_CANOPY,
         },
         color: CLOTH,
+        // Authored, against the other parts: folded cloth beside the shaft.
         density: 0.1,
       },
     ],

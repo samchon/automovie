@@ -7,7 +7,8 @@ import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/Aut
 
 /**
  * A drawn stem that flares into a shallow cup. Two undrawn cylinders bear on the
- * turf and at the cup's centre, clear of the lip and the incoming club.
+ * turf and at the cup's centre, clear of the lip and the incoming club. Every
+ * size but the height is authored.
  */
 export function declareGolfTee(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGolfTee.Dimension>,

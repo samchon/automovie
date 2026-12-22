@@ -9,7 +9,10 @@ import type {
 
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 
-/** Two wooden rings on straps and cables, each swinging from a frame's beam. */
+/**
+ * Two wooden rings on straps and cables, each swinging from a frame's beam. The
+ * frame's sizes and the thickness of the cables and straps are authored.
+ */
 export function declareStillRings(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,
   params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id">,

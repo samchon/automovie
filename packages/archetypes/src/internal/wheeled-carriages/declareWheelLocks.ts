@@ -11,30 +11,30 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Radius of the round shoe that presses on the tyre, metres. */
+/** Authored radius of the round shoe that presses on the tyre, metres. */
 const SHOE: number = 0.012;
 
-/** Clear way between the resting shoe and the tyre, metres. */
+/** Authored clear way between the resting shoe and the tyre, metres. */
 const THROW: number = 0.03;
 
 /**
- * Height of the lever's pivot above the wheel's axle, metres.
+ * Authored height of the lever's pivot above the wheel's axle, metres.
  *
  * With `THROW` and `REACH` it makes a right triangle, 72, 30 and 78 mm, so the
  * locked shoe stands at the axle's height, where the tyre reaches farthest.
  */
 const HEEL: number = 0.072;
 
-/** From the lever's pivot down to its shoe, metres. */
+/** Authored distance from the lever's pivot down to its shoe, metres. */
 const REACH: number = 0.078;
 
-/** Length of the sleeve a hand closes on at the lever's top, metres. */
+/** Authored length of the sleeve a hand closes on at the lever's top, metres. */
 const SLEEVE: number = 0.1;
 
-/** Radius of that sleeve, metres. */
+/** Authored radius of that sleeve, metres. */
 const SLEEVE_RADIUS: number = 0.012;
 
-/** Height of the lever's top above the seat's front edge, metres. */
+/** Authored height of the lever's top above the seat's front edge, metres. */
 const TOP: number = 0.02;
 
 /** Half the tyre's width: its middle lies this far inside the overall width. */

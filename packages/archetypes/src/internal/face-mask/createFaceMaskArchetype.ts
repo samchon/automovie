@@ -167,6 +167,7 @@ export function createFaceMaskArchetype(
       },
       color: "#cfd3d6",
     },
+    // Authored: elastic cord against the filter and the wire.
     { id: "loopLeft", shape: loop(1), color: LOOP, density: 0.3 },
     { id: "loopRight", shape: loop(-1), color: LOOP, density: 0.3 },
   ];
