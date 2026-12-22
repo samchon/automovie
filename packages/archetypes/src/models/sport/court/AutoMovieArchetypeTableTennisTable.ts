@@ -39,10 +39,13 @@ export namespace AutoMovieArchetypeTableTennisTable {
    */
   export type Affordance = "surface" | "net" | "end" | "far";
 
-  /** Only the model's scene id; no dimension can be overridden. */
+  /** The author states the mass; the laws fix every dimension. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The table's whole mass, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `tableTennisTable` when absent. */
     id?: string;
   }

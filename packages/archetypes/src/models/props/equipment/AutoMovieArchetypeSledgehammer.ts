@@ -15,9 +15,9 @@ export namespace AutoMovieArchetypeSledgehammer {
    * `+Y`; `face` is the striking face toward `+Z` (a pick's point), and `shaft`
    * the handle the two hands hold, the lead hand sliding along it.
    *
-   * @param params Scene identity, the kind and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param params The kind and its authored sizes and masses.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeSledgehammer.IParams,

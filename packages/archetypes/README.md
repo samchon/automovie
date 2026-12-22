@@ -12,14 +12,29 @@ Make a dining chair and read where its seat is.
 
 ```ts
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
-const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
-if (chair.success) {
-  const seat = chair.value.affordance("seat").frame;
+const chair = AutoMovieArchetypeSeat.create(
+  {
+    location: { file: "chair.ts", line: 4, column: 15 },
+    kind: "dining",
+    mass: 5, // kilograms
+  },
+  31,
+);
+
+const compiler = new AutoMovieCompiler();
+const built = compiler.model.compile(chair);
+if (built.success) {
+  const seat = built.value.model.affordances.find(({ id }) => id === "seat");
+  console.log(seat);
+} else {
+  for (const error of built.errors) console.error(error.path, error.fix);
 }
+compiler.close();
 ```
 
-The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
+A producer returns a declaration, and the compiler builds the chair from it. The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
 
 ## Garments
 

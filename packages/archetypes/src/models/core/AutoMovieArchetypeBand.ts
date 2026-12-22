@@ -9,8 +9,10 @@ import { createArchetypeBand } from "../../internal/seeded-parameters/createArch
 /** States a family's finite measurement bands with their units and sources. */
 export namespace AutoMovieArchetypeBand {
   /**
-   * Source label for a typical mass estimate. Pass `true` when recording its
-   * provisional band.
+   * Source label of a mass that no source gives.
+   *
+   * Pass `true` for `provisional` with it: a furniture family then requires the
+   * mass from its author and never draws it.
    */
   export const TYPICAL_MASS: string =
     "typical product mass, not read at a source";

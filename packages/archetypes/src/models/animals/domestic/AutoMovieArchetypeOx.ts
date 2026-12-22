@@ -22,11 +22,24 @@ export namespace AutoMovieArchetypeOx {
   export function create(
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<
-    CreateCohortQuadrupedAffordance | "poll" | "horns" | "hind"
-  > {
+  ): IAutoMovieModelDeclaration<Affordance> {
     return createOxArchetype(params, seed);
   }
+
+  /**
+   * The affordance ids: those of every quadruped and its equipment, and the
+   * places a roper's loop closes on, each a surface.
+   *
+   * - `poll`: the top of the head, facing up, as wide as the head.
+   * - `horns`: the middle between the horns' bases on the skull, facing up, as
+   *   wide as the bases are apart.
+   * - `hind`: the middle between the hocks, as wide as they are apart.
+   */
+  export type Affordance =
+    | CreateCohortQuadrupedAffordance
+    | "poll"
+    | "horns"
+    | "hind";
 
   /**
    * Explicit gallery mass and control distances. Neither is a measured Kathani

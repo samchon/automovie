@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * counting the posts or the net. Frame and aperture dimensions follow the
    * federation. Net thickness, floats and the assembly mass are staged.
    *
-   * @param params Optional scene identity and fixed aperture overrides.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The pocket's depth and the goal's mass; the rules fix the rest.
+   * @param seed The draw's seed.
    * @returns The model declaration.
    */
   export function create(
@@ -32,7 +32,6 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     return createWaterPoloGoalArchetype(params, seed);
   }
 
-  /* The aperture and net dimensions for one deep-water reference field. */
   /**
    * The affordance id `mouth`: the scoring opening in the goal's front plane `Z
    * = 0`, an unrotated frame at the waterline midway between the posts. The
@@ -42,14 +41,21 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export type Affordance = "mouth";
   /** Inside mouth width and height, post section, cleared pocket depth and mass. */
   export type Dimension = "width" | "height" | "bar" | "depth" | "mass";
-  /** Optional scene identity and reference dimensions. */
+
+  /** The author states the pocket's depth and the mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The cleared pocket behind the mouth, metres. */
     depth: number;
+
+    /** The floating goal's whole mass, kilograms. */
     mass: number;
-    /** Scene subject id. */
+
+    /** The model's id, unique in a scene; `waterPoloGoal` when absent. */
     id?: string;
   }
+
   /** Units of each assembled reference figure. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>

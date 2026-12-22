@@ -41,10 +41,13 @@ export namespace AutoMovieArchetypePadelCourt {
    */
   export type Affordance = "net" | "end" | "far";
 
-  /** Only the model's scene id; no dimension can be overridden. */
+  /** The author states the mass; the rules fix every dimension. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The walls' and net's whole mass, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `padelCourt` when absent. */
     id?: string;
   }

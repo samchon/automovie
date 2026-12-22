@@ -37,10 +37,13 @@ export namespace AutoMovieArchetypeFootballFlag {
    */
   export type Affordance = "socket" | "grip" | "tip";
 
-  /** Only the model's scene id; no dimension can be overridden. */
+  /** The author states the mass; the flag's size is fixed. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The flag's mass, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;
   }

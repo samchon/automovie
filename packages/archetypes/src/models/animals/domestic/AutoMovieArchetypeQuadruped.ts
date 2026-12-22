@@ -92,11 +92,13 @@ export namespace AutoMovieArchetypeQuadruped {
   /**
    * The joint and site ids of every kind, each kind building its own subset:
    * the joints under their bones' ids, the equids' tack contacts, documented on
-   * `AutoMovieArchetypeEquine.Affordance`, and the other kinds' equipment
-   * contacts, documented on `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
+   * `AutoMovieArchetypeEquine.Affordance`, the other kinds' equipment
+   * contacts, documented on `AutoMovieArchetypeQuadrupedEquipment.Affordance`,
+   * and the ox's own, documented on `AutoMovieArchetypeOx.Affordance`.
    */
   export type Affordance =
     | AutoMovieArchetypeEquine.Affordance
+    | AutoMovieArchetypeOx.Affordance
     | CreateCohortQuadrupedAffordance;
 
   /** Each species retains its own required measurements. */

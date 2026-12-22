@@ -18,10 +18,9 @@ export namespace AutoMovieArchetypeSwimFin {
    * along the foot in metres. Fin-swimming motion uses their product as the
    * area of one blade.
    *
-   * @param params Optional subject ID and fixed dimensions.
-   * @param seed Draws omitted dimensions within their bands. Omit it to use
-   *   0.375 m blade length, 0.20 m blade width, and 0.80 kg mass.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The blade's authored size and the fin's mass.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeSwimFin.IParams,

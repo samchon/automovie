@@ -25,21 +25,8 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   crossbeam's middle, an upright frame (`+Y` up), where a cart's pole is
    *   held and its `coupling` is drawn from (`AutoMovieMotionVehicle.tow`
    *   names it as the leader's site). It rides the neck with the yoke.
-   * - `head`: an ox's poll on the top of its head, a surface facing up as wide as
-   *   the head, which a roper's loop targets.
-   * - `horns`: the middle between an ox's horn bases on the skull, a surface
-   *   facing up as wide as the bases are apart, a head loop's target.
-   * - `hind`: the middle between an ox's hocks, a surface as wide as the hocks
-   *   are apart, where a heel loop closes.
    */
-  export type Affordance =
-    | "lead"
-    | "leftLoad"
-    | "rightLoad"
-    | "hitch"
-    | "head"
-    | "horns"
-    | "hind";
+  export type Affordance = "lead" | "leftLoad" | "rightLoad" | "hitch";
 
   /** An open-up U hook made from three real circular bars, all lengths metres. */
   export interface IHook {

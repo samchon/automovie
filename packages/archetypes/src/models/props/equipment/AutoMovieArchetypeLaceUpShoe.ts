@@ -12,9 +12,9 @@ export namespace AutoMovieArchetypeLaceUpShoe {
    * `laceLeft` and `laceRight` circular apertures sit at the upper mouths of
    * the rear eyelets. Left is +X. The shoe has three pairs of open eyelets.
    *
-   * @param params The scene identity and optional footprint in metres.
-   * @param seed Selects the footprint dimensions left unbound by the author.
-   * @returns The shoe and its named apertures, or independent sizing findings.
+   * @param params The sole's authored footprint.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: IParams,

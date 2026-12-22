@@ -15,9 +15,9 @@ export namespace AutoMovieArchetypeDiveMask {
    * face, which seats on the face over the eyes and nose; `nose` is the nose
    * pocket a hand pinches to equalize.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The mask's authored size and mass.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeDiveMask.IParams,

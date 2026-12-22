@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeTransitionRack {
    * allows where the race racks by the saddle. The bar's height is authored so
    * the saddle rests on it with both wheels on the ground.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The bay's authored sizes and mass.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
@@ -31,26 +31,25 @@ export namespace AutoMovieArchetypeTransitionRack {
     return createTransitionRackArchetype(params, seed);
   }
 
-  /* The transition rack's dimensions and bar contact. */
   /**
    * The affordance id `bar`: the bar's top, `height` above the ground at the
    * bay's middle, where a racked bicycle's saddle nose rests. Its frame is
    * unrotated, `+Y` up, and the surface runs the bay's `length` along `X` and
-   * the bar's diameter (`BAR`) along `Z`.
+   * the bar's diameter along `Z`.
    */
   export type Affordance = "bar";
 
   /** The bay's length, the bar top's height and the frame's mass. */
   export type Dimension = "length" | "height" | "mass";
 
-  /** Scene identity and dimensions fixed within their bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The author states every dimension; none is drawn. */
+  export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    length: number;
-    height: number;
+
+    /** The bar's outside diameter, metres. */
     barDiameter: number;
-    /** Scene subject id. */
+
+    /** The model's id, unique in a scene; `transitionRack` when absent. */
     id?: string;
   }
 
@@ -58,6 +57,4 @@ export namespace AutoMovieArchetypeTransitionRack {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TRANSITION_RACK_UNITS;
-
-  /** Staged bands. */
 }

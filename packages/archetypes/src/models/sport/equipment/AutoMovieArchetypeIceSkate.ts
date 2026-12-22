@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeIceSkate {
    * The boot, holder and steel cross section use the supplied outer dimensions.
    * https://www.iceglace.com/catalogues/Catalogue_ICE_CCM_2016.pdf
    *
-   * @param params The scene id and optional mass in kilograms.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The boot's, holder's and runner's authored sizes and the mass.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
@@ -33,9 +33,11 @@ export namespace AutoMovieArchetypeIceSkate {
    */
   export type Affordance = "boot" | "blade" | "leftEdge" | "rightEdge";
 
-  /** A scene id and optional fixed mass in kilograms. */
+  /** The author states the mass and every cross section, sizes in metres. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The whole skate's mass, kilograms. */
     mass: number;
     width: number;
     sole: number;
@@ -43,8 +45,8 @@ export namespace AutoMovieArchetypeIceSkate {
     holder: number;
     steel: number;
     thickness: number;
+
     /** Scene id, unique when staging more than one skate. */
     id?: string;
-
-    }
+  }
 }

@@ -42,10 +42,13 @@ export namespace AutoMovieArchetypeSquashCourt {
    */
   export type Affordance = "front" | "back" | "tin" | "t";
 
-  /** Only the model's scene id; no dimension can be overridden. */
+  /** The author states the mass; the rules fix every dimension. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The court's whole mass, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `squashCourt` when absent. */
     id?: string;
   }

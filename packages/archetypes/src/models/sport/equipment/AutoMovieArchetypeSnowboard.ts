@@ -10,8 +10,8 @@ export namespace AutoMovieArchetypeSnowboard {
    * thickness and rise are authored. Bindings are simple contact pads.
    * https://www.burton.com/en-us/products/mens-burton-custom-camber-snowboard-106881
    *
-   * @param params Optional scene id and mass in kilograms.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The authored end widths, thickness, rise and mass.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
@@ -41,16 +41,18 @@ export namespace AutoMovieArchetypeSnowboard {
     | "leftEdge"
     | "rightEdge";
 
-  /** Optional scene identity and fixed mass. */
+  /** The author states the mass and the outline's sizes, in metres. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The board's whole mass with its bindings, kilograms. */
     mass: number;
     hip: number;
     tip: number;
     thickness: number;
     rise: number;
+
     /** Scene id, unique if a scene has multiple snowboards. */
     id?: string;
-
-    }
+  }
 }

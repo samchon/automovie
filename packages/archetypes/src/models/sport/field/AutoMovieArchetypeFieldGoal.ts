@@ -11,9 +11,9 @@ export namespace AutoMovieArchetypeFieldGoal {
    * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
    * mouth marks the scoring aperture.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The sport, the goal's mass and any size the author fixes
+   *   within the sport's band.
+   * @param seed Draws the sizes left out.
    * @returns The model declaration.
    */
   export function create(
@@ -69,13 +69,16 @@ export namespace AutoMovieArchetypeFieldGoal {
     | "lacrosseGoal"
     | "handballGoal";
 
-  /** The identifier and overrides that apply to this profile. */
+  /** The author states the mass; the sport's bands hold the sizes left out. */
   export interface IParams extends Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "bar" | "mass"
   > {
     location: IAutoMovieCompilerLocation;
+
+    /** The whole goal's mass, kilograms. */
     mass: number;
+
     /** The sport profile. Omission selects the football goal. */
     kind?: Kind;
   }

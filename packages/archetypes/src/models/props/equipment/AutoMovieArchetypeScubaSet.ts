@@ -15,9 +15,9 @@ export namespace AutoMovieArchetypeScubaSet {
    * `+Y` toward the head. `wear` is the jacket's inside, `+Y` toward the
    * diver's back; `regulator` is the second stage the mouth takes.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The cylinder's authored size and the set's mass.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeScubaSet.IParams,

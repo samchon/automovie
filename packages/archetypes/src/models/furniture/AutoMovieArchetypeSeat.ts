@@ -20,10 +20,11 @@ export namespace AutoMovieArchetypeSeat {
    * central site is `site("seat")`.
    *
    * @example
-   *   const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
-   *   if (chair.success) {
-   *     const seat = chair.value.affordance("seat");
-   *   }
+   *   const chair = AutoMovieArchetypeSeat.create(
+   *     { location, kind: "dining", mass: 5 },
+   *     31,
+   *   );
+   *   const built = compiler.model.compile(chair);
    *
    * @param params The required kind, optional scene ID and places, and fixed
    *   dimensions in their band units.
