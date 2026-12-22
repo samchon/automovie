@@ -7,7 +7,6 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import type { IHumanMouthConstructionParams } from "../mouth-construction/IHumanMouthConstructionParams";
@@ -17,9 +16,7 @@ import { humanMouthCrownLabialSupport } from "../mouth-construction/humanMouthCr
 import { humanMouthCrownLingualBounds } from "../mouth-construction/humanMouthCrownLingualBounds";
 import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
 import { humanOralDome } from "../mouth-construction/humanOralDome";
-import { humanTongueOutline } from "../mouth-construction/humanTongueOutline";
 import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
-import { HUMAN_MOUTH_PRIOR_CAVITY } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
@@ -33,6 +30,7 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import type { IHumanMouthSacLaw } from "../mouth-prior/IHumanMouthSacLaw";
+import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
 import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
 
@@ -237,11 +235,9 @@ export function humanMouthCreate(
     down: lowerReach,
     sweep,
   };
-  // Behind the vestibule the lining and the tongue stand by MetaHuman's
-  // shares of the face below the lips: the lining's sections, each centred
-  // between its roof and floor, and its back pole's depth at its last
-  // section's centre (HUMAN_MOUTH_PRIOR_SAC), and the tongue's heights
-  // (HUMAN_MOUTH_PRIOR_CAVITY).
+  // Behind the vestibule the lining's sections stand by shares of the face
+  // below the lips, each centred between its roof and floor, and its back
+  // pole's depth at its last section's centre (HUMAN_MOUTH_PRIOR_SAC).
   const face: number = inputs.stomion - inputs.menton[1];
   const sac: IHumanMouthSacLaw = HUMAN_MOUTH_PRIOR_SAC;
   const cavity: IAutoMovieHumanOralCavitySection[] = sac.depth.map(
@@ -265,59 +261,32 @@ export function humanMouthCreate(
       section.y + section.up > best.y + best.up ? section : best,
   );
 
-  // The tongue rests inside the lower arch, on its floor and clear of the
-  // palate, as MetaHuman's does at its neutral: its tip stands a mucosa behind
-  // the central incisors' lingual faces (`humanMouthLingualCurve`), and each
-  // held section's half width is bounded in closed form by the least lingual
-  // support of all overlapping crowns' bracketing held rows
-  // (`humanMouthCrownLingualBounds`).
+  // The tongue rests inside the lower arch: its tip stands a mucosa behind the
+  // central incisors' lingual faces (`humanMouthLingualCurve`) and a mucosa
+  // under their edges, its height follows its length, and each section's half
+  // width is bounded by the crowns beside it (`humanMouthCrownLingualBounds`).
   const lingualCurve: [number, number][] = humanMouthLingualCurve(teeth);
   const lowerEdge: number = lowerIncisor.neck[1] +
     lowerIncisor.axis[1] * lowerIncisor.crown.height;
   const tongueBack: number = inputs.gonion + HUMAN_MOUTH_PRIOR_MUCOSA;
   const tongueTipTop: number = lowerEdge - HUMAN_MOUTH_PRIOR_MUCOSA;
   const tongueTip: number = lingualCurve.at(-1)![0] - HUMAN_MOUTH_PRIOR_MUCOSA;
-  const tongueDorsum: number = inputs.stomion +
-    HUMAN_MOUTH_PRIOR_CAVITY.tongueDorsum * face;
-  const tongueFloor: number = inputs.stomion -
-    HUMAN_MOUTH_PRIOR_CAVITY.tongueFloor * face;
   const tongueMolars: number = lowerMolar.neck[0];
+  // The law's tip meets the placed tip, so no section of the blade shifts.
+  const tongueLaw: IHumanMouthTongueLaw = HUMAN_MOUTH_PRIOR_TONGUE;
   const tongueLen: number = tongueTip - tongueBack;
-  const tongueHeight: number = tongueDorsum - tongueFloor;
-  const tongueLaw = HUMAN_MOUTH_PRIOR_TONGUE;
-  const tongueTop = humanTongueOutline(
-    tongueLaw.outline,
-    tongueLaw.tip,
-    tongueLen / tongueHeight,
-  );
-  const tongueBlade: number = tongueTip - tongueMolars;
-  const tongueTipH: number = tongueTipTop - tongueFloor;
-  const tongueNeutral: number = tongueLaw.tip * tongueHeight;
-  const tongueRise: number = tongueTipH - tongueNeutral;
-  const tongueRaised: boolean = tongueRise > 0;
-  const tongueRegistered: number = tongueRaised ? tongueNeutral : tongueTipH;
+  const tongueHeight: number = tongueLaw.height * tongueLen;
+  const tongueFloor: number = tongueTipTop - tongueLaw.tip * tongueHeight;
+  const tongueDorsum: number = tongueFloor + tongueHeight;
   const tongueStations: number[] = tongueLaw.shares.map(
     (share: number): number => tongueBack + share * tongueLen,
   );
-  const supportQueries: IHumanTongueSupportQuery[] = tongueLaw.shares.map(
-    (share: number, i: number): IHumanTongueSupportQuery => {
-      const x: number = tongueStations[i]!;
-      const level: number = tongueLaw.centre[i]! * tongueHeight;
-      const adjusted: number = level + tongueRise * smoothstep5((x - tongueMolars) / tongueBlade);
-      const dxBack: number = i > 0 ? (x - tongueStations[i - 1]!) / 2 : 0;
-      const dxFront: number =
-        i + 1 < tongueStations.length ? (tongueStations[i + 1]! - x) / 2 : (tongueTip - x) / 2;
-      return {
-        x,
-        dxBack,
-        dxFront,
-        centre: tongueFloor + adjusted,
-        up: tongueTop(share) * tongueHeight - level,
-        down: (tongueRaised ? level : adjusted) - tongueLaw.bottom[i]! * tongueRegistered,
-        shoulderUp: tongueLaw.shoulderUp[i]!,
-        shoulderDown: tongueLaw.shoulderDown[i]!,
-      };
-    },
+  const supportQueries: IHumanTongueSupportQuery[] = tongueStations.map(
+    (x: number, i: number): IHumanTongueSupportQuery => ({
+      x,
+      from: tongueFloor + tongueLaw.bottom[i]! * tongueHeight,
+      to: tongueFloor + tongueLaw.top[i]! * tongueHeight,
+    }),
   );
   const supportBounds: number[] = humanMouthCrownLingualBounds(
     teeth,
@@ -349,7 +318,7 @@ export function humanMouthCreate(
     const bound: number = inArch
       ? Math.min(crownBound, lingualAt(x))
       : crownBound;
-    if (Number.isFinite(bound) && bound > tongueLaw.clearance) {
+    if (Number.isFinite(bound) && bound > HUMAN_MOUTH_PRIOR_MUCOSA) {
       if (margin.length === 0 || x > margin.at(-1)![0] + 1e-6)
         margin.push([x, bound]);
       else if (Math.abs(x - margin.at(-1)![0]) <= 1e-6)

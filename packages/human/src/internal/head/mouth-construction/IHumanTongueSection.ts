@@ -17,10 +17,4 @@ export interface IHumanTongueSection {
 
   /** Half width at `centre`. */
   half: number;
-
-  /** Conic shoulder of the two upper quarters. */
-  shoulderUp: number;
-
-  /** Conic shoulder of the two lower quarters. */
-  shoulderDown: number;
 }

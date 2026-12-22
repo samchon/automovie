@@ -17,8 +17,9 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * bracketing rows' convex hull. Slicing each held conic quarter and inter-row
  * ruling directly at the tongue section's plane `x = q.x` gives the exact
  * lingual support (`-Z` supporting face, Jolt `ConvexHullShape::GetSupportingFace`,
- * MIT) at that sagittal plane without AABB phantom corners on angled incisors,
- * scaled by the tongue section's conic width at the crossing height.
+ * MIT) at that sagittal plane without AABB phantom corners on angled incisors.
+ * The section stays inside its widest place at every height, so the least
+ * support over its vertical span clears it.
  *
  * @param teeth Placed crowns (both jaws).
  * @param queries Tongue sections along the length, mm.
@@ -72,23 +73,11 @@ export function humanMouthCrownLingualBounds(
   }
 
   return queries.map((q: IHumanTongueSupportQuery): number => {
-    const yLo: number = q.centre - q.down;
-    const yHi: number = q.centre + q.up;
+    const middle: number = (q.from + q.to) / 2;
     let bound: number = Infinity;
 
     const consider = (y: number, z: number): void => {
-      if (y < yLo || y > yHi) return;
-      let frac: number = 1;
-      if (y > q.centre) {
-        const eta: number = q.up > 0 ? (y - q.centre) / q.up : 1;
-        frac = conicQuarterWidthAt(eta, q.shoulderUp);
-      } else if (y < q.centre) {
-        const eta: number = q.down > 0 ? (q.centre - y) / q.down : 1;
-        frac = conicQuarterWidthAt(eta, q.shoulderDown);
-      }
-      if (!(frac > 1e-6)) return;
-      const effectiveBound: number = z / frac;
-      if (effectiveBound < bound) bound = effectiveBound;
+      if (y >= q.from && y <= q.to) bound = Math.min(bound, z);
     };
 
     for (const crown of crowns) {
@@ -137,40 +126,26 @@ export function humanMouthCrownLingualBounds(
       }
       if (hits.length === 0) continue;
       for (const hit of hits) consider(hit[0], hit[1]);
-      // Also check adjacent-row rulings' vertical span across q.centre so a
-      // tall slab crossing q.centre between two sampled points is never missed.
+      // Also check adjacent-row rulings' vertical span across the section's
+      // middle so a tall slab between two sampled points is never missed.
       for (let i: number = 0; i + 1 < crown.rows.length; ++i) {
         const rA: AutoMovieVector3Tuple[] = crown.rows[i]!.ring;
         const rB: AutoMovieVector3Tuple[] = crown.rows[i + 1]!.ring;
         for (let k: number = 0; k < rA.length; ++k) {
           const pA: AutoMovieVector3Tuple = rA[k]!;
           const pB: AutoMovieVector3Tuple = rB[k]!;
-          if ((pA[1] - q.centre) * (pB[1] - q.centre) > 0) continue;
+          if ((pA[1] - middle) * (pB[1] - middle) > 0) continue;
           const dy: number = pB[1] - pA[1];
           if (Math.abs(dy) <= 1e-12) continue;
-          const lam: number = (q.centre - pA[1]) / dy;
+          const lam: number = (middle - pA[1]) / dy;
           const xm: number = pA[0] + lam * (pB[0] - pA[0]);
           const zm: number = pA[2] + lam * (pB[2] - pA[2]);
-          if (Math.abs(xm - q.x) < 0.25) consider(q.centre, zm);
+          if (Math.abs(xm - q.x) < 0.25) consider(middle, zm);
         }
       }
     }
     return bound;
   });
-}
-
-/**
- * Normalized lateral reach `x / half` of a conic quarter at normalized
- * vertical offset `eta` in `[0, 1]` with rational shoulder share `rho`.
- */
-function conicQuarterWidthAt(eta: number, rho: number): number {
-  if (eta <= 0) return 1;
-  if (eta >= 1) return 0;
-  const w: number = rho / (1 - rho);
-  const rem: number = 1 - eta;
-  const u: number = (w * rem + Math.sqrt((w * rem) ** 2 + eta * rem)) / eta;
-  const top: number = u * u + 2 * w * u;
-  return top / (top + 1);
 }
 
 /**

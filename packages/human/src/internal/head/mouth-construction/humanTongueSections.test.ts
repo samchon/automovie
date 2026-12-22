@@ -4,9 +4,11 @@ import { test } from "vitest";
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
+import { readHumanTongueSection } from "./readHumanTongueSection";
 
 test("the free blade leaves the floor without a vertical step", (): void => {
   const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
@@ -68,7 +70,7 @@ test("bounds every held tongue section half width by its lingual support minus c
   const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
   const length: number = tongue.tip - tongue.back;
   const { margin } = tongue;
-  const clearance: number = HUMAN_MOUTH_PRIOR_TONGUE.clearance;
+  const clearance: number = HUMAN_MOUTH_PRIOR_MUCOSA;
   for (const s of sections) {
     if (!held.has(s.share)) continue;
     const x: number = tongue.back + s.share * length;
@@ -123,25 +125,17 @@ test("keeps a non-increasing anterior width scale when a mid-blade lingual bound
   }
 });
 
-test("keeps a rounded Ada.dna dorsal dome with aspect ratio below 2 across the mid-dorsum", (): void => {
+test("closes each end of the tongue round over its point", (): void => {
   const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
-  for (const s of sections) {
-    if (s.share < 0.29 || s.share > 0.65) continue;
-    assert.ok(
-      s.half / s.up < 2.0,
-      `share ${s.share} flattened dorsum aspect ${(s.half / s.up).toFixed(2)} >= 2.0 (half=${s.half.toFixed(2)}, up=${s.up.toFixed(2)})`,
-    );
-    assert.ok(
-      s.shoulderUp >= 0.28 && s.shoulderUp <= 0.42,
-      `share ${s.share} dorsal shoulder ${s.shoulderUp} outside [0.28, 0.42]`,
-    );
-  }
-  for (const s of sections) {
-    if (s.share < 0.71 || s.share > 0.98) continue;
-    assert.ok(
-      s.shoulderUp >= 0.4,
-      `share ${s.share} anterior blade shoulder ${s.shoulderUp} < 0.40 (pinched gable)`,
-    );
+  for (const end of [0, 1]) {
+    const held: IHumanTongueSection = sections.at(end === 0 ? 1 : -2)!;
+    const span: number = Math.abs(held.share - end);
+    const at = (share: number): number =>
+      readHumanTongueSection(sections, end === 0 ? share * span : 1 - share * span).half;
+    assert.equal(at(0), 0);
+    // A circle's chord grows with the square root of the depth from its pole.
+    assert.ok(Math.abs(at(0.0004) / at(0.0001) - 2) < 1e-3);
+    assert.ok(Math.abs(at(1) - held.half) < 1e-9 * held.half);
   }
 });

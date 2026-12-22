@@ -1,8 +1,9 @@
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 
 /**
- * The tongue's section at a share of its length, linear between the sections
- * on either side, the nearest end's past either end.
+ * The tongue's section at a share of its length: linear between the sections
+ * on either side, and closing as a round end between an end's point and the
+ * section beside it.
  *
  * @param sections The sections by increasing share (`humanTongueSections`).
  * @param share Share of the length from the back (0) to the tip (1).
@@ -21,15 +22,18 @@ export function readHumanTongueSection(
   const a: IHumanTongueSection = sections[k]!;
   const b: IHumanTongueSection = sections[k + 1]!;
   const t: number = (share - a.share) / (b.share - a.share);
-  const mix = (read: (section: IHumanTongueSection) => number): number =>
-    read(a) + t * (read(b) - read(a));
+  // An end's point has no extent, so its neighbour closes as a round over it.
+  const [before, after]: [number, number] =
+    a.half === 0
+      ? [0, Math.sqrt(t * (2 - t))]
+      : b.half === 0
+        ? [Math.sqrt(1 - t * t), 0]
+        : [1 - t, t];
   return {
     share,
-    centre: mix((s: IHumanTongueSection): number => s.centre),
-    up: mix((s: IHumanTongueSection): number => s.up),
-    down: mix((s: IHumanTongueSection): number => s.down),
-    half: mix((s: IHumanTongueSection): number => s.half),
-    shoulderUp: mix((s: IHumanTongueSection): number => s.shoulderUp),
-    shoulderDown: mix((s: IHumanTongueSection): number => s.shoulderDown),
+    centre: a.centre + t * (b.centre - a.centre),
+    up: before * a.up + after * b.up,
+    down: before * a.down + after * b.down,
+    half: before * a.half + after * b.half,
   };
 }

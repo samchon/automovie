@@ -11,6 +11,9 @@ export interface IHumanHm08Body {
   /** Triangles of the body without its helpers. */
   readonly indices: readonly number[];
 
+  /** Triangles of the tongue. */
+  readonly tongue: readonly number[];
+
   /** Centres of the `joint-*` cubes by their name without that prefix. */
   readonly joints: ReadonlyMap<string, AutoMovieVector3Tuple>;
 
