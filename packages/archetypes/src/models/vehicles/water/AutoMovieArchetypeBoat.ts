@@ -272,18 +272,6 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOAT_BANDS;
 
-  /** The bottom board's size, `bottom` of `ESTIMATES`. */
-  export interface IEstimatesBottom {
-    /** The bottom board's width as a share of the beam. */
-    beam: number;
-
-    /** The bottom board's length as a share of the hull's length. */
-    length: number;
-
-    /** The bottom board's thickness, metres. */
-    thickness: number;
-  }
-
   /** The floorboards' size, `floor` of `ESTIMATES`. */
   export interface IEstimatesFloor {
     /** The floorboards' width as a share of the beam. */
@@ -294,24 +282,6 @@ export namespace AutoMovieArchetypeBoat {
 
     /** The floorboards' thickness, metres, laid on the bottom board. */
     thickness: number;
-  }
-
-  /** Each seat's width, `seats` of `ESTIMATES`. */
-  export interface IEstimatesSeats {
-    /** A rowboat's rowing thwart's width as a share of the beam there. */
-    rowing: number;
-
-    /** A rowboat's forward thwart's width as a share of the beam there. */
-    forward: number;
-
-    /** A canoe's bow seat's width as a share of the beam there. */
-    canoeBow: number;
-
-    /** A canoe's stern seat's width as a share of the beam there. */
-    canoeStern: number;
-
-    /** A launch's thwarts' width as a share of the beam where each stands. */
-    launch: number;
   }
 
   /** A rowboat's seat places, the shape of `ROWBOAT`. */
@@ -346,8 +316,11 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The hull's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
-    /** The bottom board's shares of the beam and length and its thickness. */
-    bottom: Readonly<IEstimatesBottom>;
+    /** The bottom board's thickness, metres. */
+    bottom: number;
+
+    /** The share of the length over which the sides run parallel amidships. */
+    middle: number;
 
     /** The floorboards' shares of the beam and length and their thickness. */
     floor: Readonly<IEstimatesFloor>;
@@ -369,8 +342,5 @@ export namespace AutoMovieArchetypeBoat {
      * inside the end.
      */
     ledge: number;
-
-    /** Each seat's width as a share of the beam where it stands. */
-    seats: Readonly<IEstimatesSeats>;
   }
 }

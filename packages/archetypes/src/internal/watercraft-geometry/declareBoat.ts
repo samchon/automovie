@@ -9,7 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { scaled } from "../authored-measures/scaled";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
@@ -37,38 +37,34 @@ type BoatAnchor = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelAnchor,
   Dimension
 >;
-type BoatBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
 
 /** One seat across the boat. */
 interface IThwart {
   id: Affordance;
 
-  /**
-   * The front edge's place along the boat, the sitter's knees' side; absent when
-   * the seat stands a gap from another's.
-   */
-  edge?: Expr;
-
-  /** The seat it stands a gap from, which is ahead of it when the gap is positive. */
-  after?: { seat: Affordance; gap: number };
-
-  /** Whether the seat's middle is the boat's middle, instead of an edge. */
-  centred?: true;
-  width: Expr;
+  /** The front edge's place along the boat, the sitter's knees' side. */
+  edge: Expr;
   faces: "bow" | "stern";
+
+  /** Toward which end the sides close on the seat, so the edge there is shorter. */
+  narrows: "ahead" | "astern";
 
   /** Whether the sitter works the oars from it. */
   works?: true;
 }
 
-/** The hull's flat panels, its boards and seats and, on a rowboat, its oars. */
+/**
+ * The hull's upright sides over a flat bottom of the same outline, its boards
+ * and seats and, on a rowboat, its oars. The sides run parallel amidships and
+ * straight to the stern and the stem.
+ */
 export function declareBoat(
   kind: AutoMovieArchetypeBoat.Kind,
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { bottom, floor, post, plank, transom, seat, ledge } =
+  const { bottom, middle, floor, post, plank, transom, seat, ledge } =
     BOAT_RECIPE_ESTIMATES;
   const beam: Expr = { dimension: "beam" };
   const length: Expr = { dimension: "length" };
@@ -84,25 +80,6 @@ export function declareBoat(
   const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
   function foot(x: Expr, z: Expr): BoatAnchor {
     return { part: null, offset: { x, y: keel, z } };
-  }
-  // One flat side panel, standing on its foot from one end to the other.
-  function panel(
-    name: string,
-    [fromX, fromZ]: readonly [Expr, Expr],
-    [toX, toZ]: readonly [Expr, Expr],
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
-    return {
-      id: name,
-      shape: {
-        type: "plate",
-        width: plank,
-        thickness: depth,
-        from: foot(fromX, fromZ),
-        to: foot(toX, toZ),
-        lies: "above",
-      },
-      ...paint,
-    };
   }
 
   // The seats' common top; the oarlocks set a rower's.
@@ -127,23 +104,18 @@ export function declareBoat(
   const port: Expr = scaled(0.5, beam);
   const bow: Expr = scaled(0.5, length);
   const aftEnd: Expr = scaled(-0.5, length);
-  const quarter: Expr = scaled(0.125, length);
-  const negQuarter: Expr = scaled(-0.125, length);
-  const thwarts: readonly IThwart[] = seating(kind, breadth);
+  const quarter: Expr = scaled(middle / 2, length);
+  const negQuarter: Expr = scaled(-middle / 2, length);
+  // The hull's plan from the stern to the bow: a station and the half-width there.
+  const plan: readonly (readonly [Expr, Expr])[] = [
+    [aftEnd, kind === "canoe" ? post / 2 : stern],
+    [negQuarter, port],
+    [quarter, port],
+    [bow, post / 2],
+  ];
+  const thwarts: readonly IThwart[] = seating(kind);
   const oars: BoatOars = kind === "rowboat" ? declareBoatOars() : { parts: [] };
   const boxes = declareBoxes<Dimension>([
-    {
-      id: "bottom",
-      size: [
-        scaled(bottom.beam, beam),
-        bottom.thickness,
-        scaled(bottom.length, length),
-      ],
-      on: foot(0, 0),
-      by: { y: "min" },
-      ...paint,
-      surface: "wood",
-    },
     {
       id: "stem",
       size: [post, ends, post],
@@ -169,25 +141,17 @@ export function declareBoat(
       by: { y: "min" },
       ...wood,
     },
-    ...thwarts.map(
-      (row): BoatBoxRow => ({
-        id: `seat-${row.id}`,
-        size: [row.width, seat, BOAT_RECIPE_THWART],
-        on: row.after
-          ? {
-              part: `seat-${row.after.seat}`,
-              align: { y: "max", z: "min" },
-              axes: "model",
-              offset: { z: row.after.gap },
-            }
-          : { part: null, offset: { y: height, z: row.edge ?? 0 } },
-        by: row.centred
-          ? { y: "max" }
-          : { y: "max", z: row.faces === "bow" ? "max" : "min" },
-        ...wood,
-      }),
-    ),
   ]);
+  // Where a level line across the boat meets the inside of one of its sides.
+  function inside(side: "left" | "right", y: Expr, z: Expr): BoatAnchor {
+    return {
+      part: `side-${side}`,
+      cast: {
+        from: { part: null, offset: { y, z } },
+        toward: { x: side === "left" ? 1 : -1, y: 0, z: 0 },
+      },
+    };
+  }
   return {
     type: "model",
     location,
@@ -200,6 +164,17 @@ export function declareBoat(
         : { type: "hull", samples: BOAT_VEHICLE.samples },
     parts: [
       ...boxes.parts,
+      {
+        id: "bottom",
+        shape: {
+          type: "loft",
+          outer: plan.map(([z, half]) =>
+            slab([scaled(-1, half), half], [keel, sum(keel, bottom)], z),
+          ),
+        },
+        ...paint,
+        surface: "wood",
+      },
       ...(
         [
           ["left", 1],
@@ -210,30 +185,58 @@ export function declareBoat(
           IAutoMovieModelElement,
           Dimension
         >[] => {
-          const halfBeam: Expr = scaled(0.5 * sign, beam);
-          const halfStern: Expr = kind === "canoe" ? 0 : scaled(sign, stern);
+          const x: Expr = scaled(sign, port);
           return [
-            panel(`side-${side}-aft`, [halfStern, aftEnd], [halfBeam, 0]),
-            panel(`side-${side}-fore`, [halfBeam, 0], [0, bow]),
+            {
+              id: `side-${side}`,
+              shape: {
+                type: "loft",
+                outer: plan.map(([z, half]) =>
+                  slab(
+                    [
+                      scaled(sign, sum(half, -plank / 2)),
+                      scaled(sign, sum(half, plank / 2)),
+                    ],
+                    [keel, gunwale],
+                    z,
+                  ),
+                ),
+              },
+              ...paint,
+            },
+            {
+              // The rail caps the side where it runs straight amidships.
+              id: side === "left" ? "gunwale" : "gunwale-right",
+              shape: {
+                type: "strut",
+                radius: BOAT_RECIPE_RAIL / 2,
+                from: { part: null, offset: { x, y: gunwale, z: negQuarter } },
+                to: { part: null, offset: { x, y: gunwale, z: quarter } },
+              },
+              ...wood,
+            },
           ];
         },
       ),
-      {
-        id: "gunwale",
-        shape: {
-          type: "strut",
-          radius: BOAT_RECIPE_RAIL / 2,
-          from: {
-            part: null,
-            offset: { x: port, y: gunwale, z: negQuarter },
+      // Each thwart runs from the inside of one side to the other's.
+      ...thwarts.map(
+        ({ id: seatId, edge, faces }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id: `seat-${seatId}`,
+          shape: {
+            type: "convex",
+            points: [edge, back({ edge, faces })].flatMap((z) =>
+              [height, sum(height, -seat)].flatMap((y) => [
+                inside("left", y, z),
+                inside("right", y, z),
+              ]),
+            ),
           },
-          to: {
-            part: null,
-            offset: { x: port, y: gunwale, z: quarter },
-          },
-        },
-        ...wood,
-      },
+          ...wood,
+        }),
+      ),
       ...oars.parts,
     ],
     connections: [...boxes.connections, ...(oars.connections ?? [])],
@@ -257,7 +260,7 @@ export function declareBoat(
         },
         grip: "power",
         aperture: BOAT_RECIPE_RAIL,
-        length: scaled(0.25, length),
+        length: scaled(middle, length),
       },
       {
         id: "bow",
@@ -274,8 +277,9 @@ export function declareBoat(
       ...thwarts.map(
         ({
           id: seatId,
-          width,
+          edge,
           faces,
+          narrows,
           works,
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
@@ -292,7 +296,18 @@ export function declareBoat(
             },
           },
           depth: BOAT_RECIPE_THWART,
-          width,
+          // The shorter of the seat's two edges, which the sides leave it.
+          width: {
+            between: (["right", "left"] as const).map((side) =>
+              inside(
+                side,
+                height,
+                (faces === "bow") === (narrows === "ahead")
+                  ? edge
+                  : back({ edge, faces }),
+              ),
+            ) as [BoatAnchor, BoatAnchor],
+          },
           ...(works ? { workingSeat: true } : {}),
         }),
       ),
@@ -306,71 +321,86 @@ export function declareBoat(
   };
 }
 
-/** Each kind's seats; a rowboat's stern seat is as wide as its transom. */
-function seating(
-  kind: AutoMovieArchetypeBoat.Kind,
-  transom: Expr,
-): readonly IThwart[] {
-  const { seats } = BOAT_RECIPE_ESTIMATES;
-  const beam: Expr = { dimension: "beam" };
-  const length: Expr = { dimension: "length" };
+/** A thwart's back edge, a thwart's depth behind the sitter's knees. */
+function back({ edge, faces }: Pick<IThwart, "edge" | "faces">): Expr {
+  return sum(edge, faces === "bow" ? -BOAT_RECIPE_THWART : BOAT_RECIPE_THWART);
+}
+
+/** A rectangle across the boat at one station, a loft's section. */
+function slab(
+  [left, right]: readonly [Expr, Expr],
+  [low, high]: readonly [Expr, Expr],
+  z: Expr,
+) {
+  return [
+    { x: left, y: low, z },
+    { x: right, y: low, z },
+    { x: right, y: high, z },
+    { x: left, y: high, z },
+  ];
+}
+
+/** Each kind's seats. */
+function seating(kind: AutoMovieArchetypeBoat.Kind): readonly IThwart[] {
+  const { room } = BOAT_RECIPE_LAUNCH;
   switch (kind) {
     case "canoe":
       return [
         {
           id: "thwart0",
           edge: BOAT_RECIPE_CANOE.bow,
-          width: scaled(seats.canoeBow, beam),
           faces: "bow",
+          narrows: "ahead",
         },
         {
           id: "thwart1",
           edge: -BOAT_RECIPE_CANOE.stern,
-          width: scaled(seats.canoeStern, beam),
           faces: "bow",
+          narrows: "astern",
         },
       ];
     case "launch":
+      // The middle thwart is centred amidships, the others whole rooms from it.
       return (
         [
-          ["thwart0", "thwart1", -BOAT_RECIPE_LAUNCH.room],
-          ["thwart1", "thwart2", -BOAT_RECIPE_LAUNCH.room],
-          ["thwart2", undefined, 0],
-          ["thwart3", "thwart2", BOAT_RECIPE_LAUNCH.room],
-          ["thwart4", "thwart3", BOAT_RECIPE_LAUNCH.room],
+          ["thwart0", -2, "astern"],
+          ["thwart1", -1, "astern"],
+          ["thwart2", 0, "ahead"],
+          ["thwart3", 1, "ahead"],
+          ["thwart4", 2, "ahead"],
         ] as const
-      ).map(([id, seat, gap]) => ({
+      ).map(([id, rooms, narrows]) => ({
         id,
-        ...(seat === undefined
-          ? { centred: true as const }
-          : { after: { seat, gap } }),
-        width: scaled(seats.launch, beam),
+        edge: rooms * room - BOAT_RECIPE_THWART / 2,
         faces: "stern",
+        narrows,
       }));
     case "rowboat":
       return [
         {
           id: "thwart0",
-          edge: scaled(BOAT_OARS_AFT, beam),
-          width: scaled(seats.rowing, beam),
+          edge: scaled(BOAT_OARS_AFT, { dimension: "beam" }),
           faces: "stern",
+          narrows: "ahead",
           works: true,
         },
         {
           id: "thwart1",
-          after: { seat: "thwart0", gap: BOAT_RECIPE_ROWBOAT.forward },
-          width: scaled(seats.forward, beam),
+          edge: sum(
+            scaled(BOAT_OARS_AFT, { dimension: "beam" }),
+            BOAT_RECIPE_ROWBOAT.forward,
+          ),
           faces: "stern",
+          narrows: "ahead",
         },
         {
           id: "sternSeat",
-          edge: {
-            operator: "+",
-            left: scaled(-0.5, length),
-            right: BOAT_RECIPE_ROWBOAT.stern,
-          },
-          width: transom,
+          edge: sum(
+            scaled(-0.5, { dimension: "length" }),
+            BOAT_RECIPE_ROWBOAT.stern,
+          ),
           faces: "bow",
+          narrows: "astern",
         },
       ];
   }

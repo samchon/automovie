@@ -83,7 +83,7 @@ describe("a boat's catalogue hulls", (): void => {
       const { bottom, floor } = AutoMovieArchetypeBoat.ESTIMATES;
       const top = affordances.find(({ id }) => id === "floor")!.frame.translation.y;
       assert.ok(
-        Math.abs(top - (bottom.thickness + floor.thickness - draft)) < 1e-9,
+        Math.abs(top - (bottom + floor.thickness - draft)) < 1e-9,
         `floor top ${top}`,
       );
       const refused = compiler.model.compile(
