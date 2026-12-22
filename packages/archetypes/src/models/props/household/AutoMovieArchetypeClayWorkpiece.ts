@@ -43,11 +43,13 @@ export namespace AutoMovieArchetypeClayWorkpiece {
    * Places:
    *
    * - `baseMount`: the underside, facing `-Y`.
-   * - `outerWallLeft`: the outer wall on the `+X` side, facing `+X`.
-   * - `outerWallRight`: the outer wall on the `-X` side, facing `-X`.
-   * - `rimTop`: the top, or the top of the rim on the `+X` side, facing `+Y`.
-   * - `innerRim`: a vessel's inner wall at the rim on the `+X` side, facing
-   *   `-X`. A mound has none.
+   * - `outerWallLeft`: the widest place of the outer wall on the `+X` side,
+   *   facing `+X`.
+   * - `outerWallRight`: the same on the `-X` side, facing `-X`.
+   * - `rimTop`: a mound's crown, or the top of a vessel's rim on the `+X` side,
+   *   facing `+Y`.
+   * - `innerRim`: a vessel's inner wall just below the rim on the `+X` side,
+   *   facing `-X`. A mound has none.
    */
   export type Affordance =
     | "baseMount"
@@ -59,13 +61,14 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   /** Measurements of the mound. */
   export type MoundDimension =
     | "baseDiameter"
-    | "shoulderDiameter"
+    | "bellyDiameter"
     | "height"
     | "mass";
 
   /** Measurements of the vessel. */
   export type VesselDimension =
     | "baseDiameter"
+    | "bellyDiameter"
     | "rimDiameter"
     | "height"
     | "wallThickness"

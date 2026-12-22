@@ -10,17 +10,18 @@ export const CLAY_WORKPIECE_REFERENCE: Readonly<{
   >;
 }> = {
   mound: {
-    baseDiameter: 0.14,
-    shoulderDiameter: 0.1,
-    height: 0.1,
-    mass: 1.5,
+    baseDiameter: 0.13,
+    bellyDiameter: 0.15,
+    height: 0.11,
+    mass: 2.8,
   },
   vessel: {
-    baseDiameter: 0.1,
-    rimDiameter: 0.14,
-    height: 0.16,
+    baseDiameter: 0.09,
+    bellyDiameter: 0.15,
+    rimDiameter: 0.11,
+    height: 0.13,
     wallThickness: 0.008,
     floorThickness: 0.012,
-    mass: 0.9,
+    mass: 0.85,
   },
 };

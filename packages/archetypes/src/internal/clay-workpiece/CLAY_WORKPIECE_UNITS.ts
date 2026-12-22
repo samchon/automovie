@@ -7,7 +7,7 @@ export const CLAY_WORKPIECE_UNITS: Readonly<
   Record<AutoMovieArchetypeClayWorkpiece.Dimension, AutoMovieModelUnit>
 > = {
   baseDiameter: "m",
-  shoulderDiameter: "m",
+  bellyDiameter: "m",
   rimDiameter: "m",
   height: "m",
   wallThickness: "m",
