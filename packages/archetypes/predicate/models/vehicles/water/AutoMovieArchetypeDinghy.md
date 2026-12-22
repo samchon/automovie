@@ -6,7 +6,7 @@ Boom and mainsail swing together to either side, tiller and rudder turn as one w
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Luff length is solved by the compiler from the published sail area and the boom. Boom length is an authored share of the hull, and the author weighs the rigged boat.
+Luff length is solved by the compiler from the published sail area and the boom. Boom length is an authored share of the hull, and the author weighs the rigged boat. The seam between the sail's two colours is a station on its free edge, which is laid out only to be measured from.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

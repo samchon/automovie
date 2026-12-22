@@ -97,21 +97,29 @@ export function createDinghyArchetype(
   };
   // The share of the sail's height its coloured head starts at.
   const seam: number = 0.29;
-  // Each sail panel lies in the gooseneck's frame, `[aft, up]` from the tack.
+  // Aft of and above the gooseneck.
+  const rigged = (aft: Expr, up: Expr): DinghyAnchor => ({
+    ...tack,
+    reach: { y: up, z: scaled(-1, aft) },
+  });
+  // Where the seam meets the sail's free edge, which runs from clew to head.
+  const seamed: DinghyAnchor = { part: "leech", station: { at: seam } };
   const sail = (
     part: string,
     color: string,
-    corners: readonly (readonly [Expr, Expr])[],
+    corners: readonly DinghyAnchor[],
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id: part,
     shape: {
       type: "loft",
       outer: [-0.006, 0.006].map((x) =>
-        corners.map(([aft, up]) => ({
-          x,
-          y: up,
-          z: typeof aft === "number" ? -aft : scaled(-1, aft),
-        })),
+        corners.map(
+          (corner): DinghyAnchor => ({
+            ...corner,
+            axes: "model",
+            offset: { ...corner.offset, x },
+          }),
+        ),
       ),
     },
     color,
@@ -240,16 +248,26 @@ export function createDinghyArchetype(
         },
         color: DINGHY_SPARS,
       },
+      {
+        id: "leech",
+        envelope: true,
+        shape: {
+          type: "strut",
+          radius: 0.006,
+          from: rigged(boom, 0),
+          to: rigged(0, luff),
+        },
+      },
       sail("sail-lower", "#f8f5ec", [
-        [0, 0],
-        [boom, 0],
-        [scaled(1 - seam, boom), scaled(seam, luff)],
-        [0, scaled(seam, luff)],
+        tack,
+        rigged(boom, 0),
+        seamed,
+        rigged(0, scaled(seam, luff)),
       ]),
       sail("sail-upper", "#cc3d44", [
-        [0, scaled(seam, luff)],
-        [scaled(1 - seam, boom), scaled(seam, luff)],
-        [0, luff],
+        rigged(0, scaled(seam, luff)),
+        seamed,
+        rigged(0, luff),
       ]),
       {
         id: "sheet-block",
@@ -274,8 +292,6 @@ export function createDinghyArchetype(
     ],
     connections: [
       ...boxes.connections,
-      { parent: tack, child: { part: "sail-lower" } },
-      { parent: tack, child: { part: "sail-upper" } },
       {
         parent: { part: null, offset: sheet.block },
         child: { part: "sheet-block" },
