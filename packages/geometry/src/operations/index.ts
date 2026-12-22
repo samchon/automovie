@@ -86,6 +86,7 @@ export * from "./AutoMovieGeometrySceneGraphOperations";
 export * from "./AutoMovieGeometrySeamStationOperations";
 export * from "./AutoMovieGeometrySegmentGeometryOperations";
 export * from "./AutoMovieGeometrySemanticMaskOperations";
+export * from "./AutoMovieGeometrySeparationOperations";
 export * from "./AutoMovieGeometryShadowAdmissionOperations";
 export * from "./AutoMovieGeometryShapeValidationOperations";
 export * from "./AutoMovieGeometryShortestPathOperations";
