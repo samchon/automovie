@@ -122,7 +122,8 @@ export function createWhisk(
         count: WIRES,
       },
     ],
-    connections: [],
+    // A path keeps the model's frame unless a connection gives it its copy's.
+    connections: [{ parent: { part: null }, child: { part: "wire" } }],
     sites: [
       {
         id: "grip",

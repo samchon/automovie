@@ -10,7 +10,10 @@ import { declareKitchenDraw } from "./declareKitchenDraw";
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
-/** A slotted turner lying along `+Z`: handle, neck and a flat blade. */
+/**
+ * A slotted turner lying along `+Z`: handle, neck and a flat blade. The neck is
+ * fast on the blade's upper side, so the blade alone touches the table.
+ */
 export function createSpatula(
   params: AutoMovieArchetypeKitchenUtensil.ISpatulaParams,
   seed?: number,
@@ -20,6 +23,7 @@ export function createSpatula(
   const handleWidth = quantity<Dimension>("handleWidth");
   const handleThickness = quantity<Dimension>("handleThickness");
   const axis = scaled(0.5, handleThickness);
+  const neckRadius = scaled(0.35, handleThickness);
   const bladeLength = quantity<Dimension>("bladeLength");
   const bladeHalf = scaled(0.5, quantity<Dimension>("bladeWidth"));
   const bladeThickness = quantity<Dimension>("bladeThickness");
@@ -82,9 +86,15 @@ export function createSpatula(
         id: "neck",
         shape: {
           type: "strut",
-          radius: scaled(0.35, handleThickness),
+          radius: neckRadius,
           from: { part: null, offset: { y: axis, z: handleLength } },
-          to: { part: null, offset: { y: level, z: start } },
+          to: {
+            part: null,
+            offset: {
+              y: sum(level, neckRadius),
+              z: sum(start, scaled(0.1, bladeLength)),
+            },
+          },
         },
         color: "#c5c9ce",
         surface: "steel",

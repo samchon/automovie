@@ -9,6 +9,9 @@ import { travelPromise } from "./internal/travelPromise";
 
 const R = AutoMovieArchetypeKitchenUtensil.REFERENCE;
 
+/** The whisk's twelve wires. */
+const WIRES: readonly string[] = Array.from({ length: 12 }, (_, i) => `wire-${i}`);
+
 /** What a cook needs of the six hand utensils. */
 export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   "kitchen-utensil-peeler": {
@@ -45,6 +48,8 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the butt lies on the table too", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, most: 1e-3 },
+      { name: "the belly of the loops lies on the table", read: { type: "extent", parts: WIRES, along: "y", end: "min" }, most: 1e-3 },
+      { name: "the loops stand out of the handle's end", read: { type: "distance", from: { parts: ["handle"], align: { z: "max" } }, to: { parts: WIRES, align: { z: "max" } }, along: "z" }, least: 0.9 * R.whisk.headLength },
       { name: "the crown points along the handle", read: { type: "angle", from: { site: "workingFace", axis: "y" }, to: { site: "grip", axis: "x" } }, equals: 0, within: 1e-5 },
     ],
   },
