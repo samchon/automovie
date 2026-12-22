@@ -1,0 +1,13 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+
+/** Units of every hair tie measurement. */
+export const HAIR_TIE_UNITS: Readonly<
+  Record<AutoMovieArchetypeHairTie.Dimension, AutoMovieModelUnit>
+> = {
+  diameter: "m",
+  thickness: "m",
+  stretch: "m",
+  mass: "kg",
+};
