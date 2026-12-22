@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
-import { LOAD_LIMIT } from "./LOAD_LIMIT";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 
 /** A crate's grip hole: its width and its depth under the top lip, metres. */
@@ -35,7 +34,7 @@ export function createLoadArchetype(
     fixed: params,
     limits: {
       length: span,
-      mass: { ...span, maximum: LOAD_LIMIT, unit: "kg", source: "Production load limit." },
+      mass: { ...span, unit: "kg", source: "Weighed crate, or sack with its contents." },
     },
     choices: {
       kind: {
@@ -46,8 +45,8 @@ export function createLoadArchetype(
               height: { ...span, minimum: HOLE.drop, source: "The grip holes lie under the top lip." },
               depth: { required: true, minimum: HOLE.width, maximum: null, unit: "m", source: "End grip length." },
               load: {
-                required: true, minimum: 0, maximum: crate ? LOAD_LIMIT - params.mass : null,
-                unit: "kg", source: "Crate payload limit for this production.",
+                required: true, minimum: 0, maximum: null,
+                unit: "kg", source: "Weighed contents of the crate.",
               },
             },
           },

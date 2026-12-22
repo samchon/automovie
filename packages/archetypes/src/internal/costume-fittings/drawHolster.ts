@@ -50,7 +50,7 @@ const THROAT_LIP: IAutoMovieModelLimit<Dimension> = {
 const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = {
   required: true,
   minimum: 1,
-  maximum: 10000,
+  maximum: null,
   unit: "",
   source: "Authored whole number of arrow slots in the quiver.",
 };

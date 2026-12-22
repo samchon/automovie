@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
-import { LOAD_LIMIT } from "../../internal/furniture-geometry/LOAD_LIMIT";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
 
@@ -47,9 +46,6 @@ export namespace AutoMovieArchetypeLoad {
   /** Load kinds accepted by `create`. */
   export const KINDS: readonly Kind[] = ["crate", "sack"];
 
-  /** The greatest gross mass either kind admits, in kilograms. */
-  export const LIMIT: number = LOAD_LIMIT;
-
   /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
    * rectangular upper face.
@@ -75,8 +71,7 @@ export namespace AutoMovieArchetypeLoad {
     kind: "crate";
 
     /**
-     * Mass of the contents in kilograms, zero for an empty crate. The crate and
-     * its contents together weigh at most `LIMIT`.
+     * Mass of the contents in kilograms, zero for an empty crate.
      *
      * @minimum 0
      */

@@ -1,4 +1,3 @@
-import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
 import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -41,7 +40,7 @@ export function createStageFittedCarrierArchetype(
       units: { display: "m", length: "m", opening: "m", mass: "kg" },
       fixed: { display: params.display, mass: params.mass },
       limits: {
-        display: { ...STAGE_BLADE_LENGTH, required: true },
+        display: authoredLimit("m", "Authored length of the padded sword it holds."),
         mass: authoredLimit("kg", "Weigh the empty carrier."),
       },
       laws: {

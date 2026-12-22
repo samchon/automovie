@@ -109,9 +109,9 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
       ...working("bowl", "z"),
     ],
   },
-  "tableware-spoon-overlong-refused": {
-    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 112, column: 19 },  ...TOOL_INPUTS.spoon, length: 1 }, 1),
-    refused: "Value outside This table setting accepts spoons through IKEA DRAGON 17 cm.",
+  "tableware-spoon-all-bowl-refused": {
+    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 112, column: 19 },  ...TOOL_INPUTS.spoon, bowl: 0.15 }, 1),
+    refused: "Value outside The bowl ends a longer spoon.",
   },
   "tableware-fork": {
     create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 116, column: 19 },  ...TOOL_INPUTS.fork }, 1),

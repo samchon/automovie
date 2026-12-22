@@ -355,8 +355,9 @@ export namespace AutoMovieArchetypeHolster {
     kind: "quiver";
 
     /**
-     * How many arrows the quiver holds, a whole number from 1 to 10000.
+     * How many arrows the quiver holds.
      *
+     * @minimum 1
      * @multipleOf 1
      */
     slots?: number;

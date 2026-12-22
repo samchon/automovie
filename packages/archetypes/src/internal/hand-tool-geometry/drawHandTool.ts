@@ -42,8 +42,8 @@ export function drawHandTool(
     fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: { ...grip, blade: shorter, bladeWidth: length } },
     ladle: { bands: HAND_TOOL_DRAW_BANDS.ladle, limits: grip },
     spoon: { limits: {
-      ...grip, bowl: shorter, mass,
-      length: { ...length, maximum: 0.17, source: "This table setting accepts spoons through IKEA DRAGON 17 cm." },
+      ...grip, length, mass,
+      bowl: { ...shorter, source: "The bowl ends a longer spoon." },
     } },
     knife: {
       limits: grip,

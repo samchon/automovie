@@ -1,4 +1,3 @@
-import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
 import { STAGE_BLADE_LENGTHS } from "./STAGE_BLADE_LENGTHS";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
 import type {
@@ -29,7 +28,10 @@ export function createStageBladePropArchetype(
     family: "stageBladeProp", units: STAGE_BLADE_UNITS, seed,
     fixed: { length, mass: params.mass },
     limits: {
-      length: { ...STAGE_BLADE_LENGTH, required: true },
+      length: authoredLimit<AutoMovieArchetypeStageBladeProp.Dimension>(
+        "m",
+        "Authored length from the handle's end to the tip.",
+      ),
       mass: authoredLimit<AutoMovieArchetypeStageBladeProp.Dimension>(
         "kg",
         "Weigh the complete padded prop.",

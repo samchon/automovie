@@ -15,10 +15,9 @@ export namespace AutoMovieArchetypePlyoBox {
    * It stands on the floor with the middle of its footprint at the origin.
    * `surface` is its top.
    *
-   *
-   * @param params Measurements and source for this specimen.
-   * @param seed Selects remaining catalogue or regulation dimensions.
-   * @returns A model declaration for the compiler.
+   * @param params The box's three sizes and its mass.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypePlyoBox.IParams,
@@ -54,7 +53,7 @@ export namespace AutoMovieArchetypePlyoBox {
     Record<Dimension, AutoMovieModelUnit>
   > = PLYO_BOX_UNITS;
 
-  /** Installed dimensions within the 20-to-30-inch training envelope. */
+  /** Where the box is declared, its sizes and its mass. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     /** Which box; `wood` when absent. */

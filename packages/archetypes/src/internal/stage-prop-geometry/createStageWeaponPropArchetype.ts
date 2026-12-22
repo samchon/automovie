@@ -1,4 +1,3 @@
-import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
 import type {
@@ -27,7 +26,10 @@ export function createStageWeaponPropArchetype(
     family: "stageWeaponProp", units: STAGE_SHAFT_UNITS, seed,
     fixed: { height, mass: params.mass },
     limits: {
-      height: { ...STAGE_SHAFT_HEIGHT, required: true },
+      height: authoredLimit<AutoMovieArchetypeStageWeaponProp.Dimension>(
+        "m",
+        "Authored height of the standing prop.",
+      ),
       mass: authoredLimit<AutoMovieArchetypeStageWeaponProp.Dimension>(
         "kg",
         "Weigh the complete padded prop.",
