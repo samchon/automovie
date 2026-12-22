@@ -162,6 +162,44 @@ describe("buildHumanCartoonFace", (): void => {
     }
   });
 
+  test("keeps the lip line as the mouth parts and a full smile below eyes that stand close to it", (): void => {
+    const near: AutoMovieRenderHumanCartoon.IHeadBounds = {
+      ...head, anchors: { leftEye: [0.02, 0.045], rightEye: [0.02, -0.045], nose: [0, 0], mouth: [-0.016, 0] },
+    };
+    function box(face: ReturnType<typeof buildHumanCartoonFace>, name: string): THREE.Box3 {
+      const part: THREE.Object3D | undefined = face.object.getObjectByName(`human.cartoon.${name}`);
+      assert.ok(part instanceof THREE.Mesh);
+      return new THREE.Box3().setFromObject(part);
+    }
+    /** Height of the mark at the middle of the mouth. */
+    function middle(face: ReturnType<typeof buildHumanCartoonFace>): number {
+      const part: THREE.Object3D | undefined = face.object.getObjectByName("human.cartoon.mouth");
+      assert.ok(part instanceof THREE.Mesh);
+      const at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = part.geometry.getAttribute("position");
+      const heights: number[] = Array.from({ length: at.count }, (_, i): number[] =>
+        Math.abs(at.getZ(i)) < 1e-6 ? [at.getY(i)] : []).flat();
+      return Math.max(...heights) - Math.min(...heights);
+    }
+    const closed: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(near);
+    try {
+      // The line is 3 % of the head's height wide. The closed one is a faceted tube inside that width.
+      const line: number = 0.03 * 0.2;
+      assert.ok(middle(closed) > 0.9 * line && middle(closed) <= line, `${middle(closed)}`);
+      for (const opening of [1e-6, 2, 8]) {
+        closed.place(undefined, { jaw: { opening } });
+        assert.ok(Math.abs(middle(closed) - line - opening / 1000) < 1e-8, `${opening} mm: ${middle(closed)}`);
+      }
+      for (const opening of [0, 1]) {
+        closed.place({ units: [{ unit: "lipCornerPuller", side: "both", intensity: 1 }] }, { jaw: { opening } });
+        const top: number = box(closed, "mouth").max.y;
+        assert.ok(top < box(closed, "eye.left").min.y, `${opening} mm: ${top}`);
+        assert.ok(top > near.anchors!.mouth[0] + line / 2, "the corners still rise");
+      }
+    } finally {
+      closed.dispose();
+    }
+  });
+
   test("uses the public action names and discloses an unsupported external name", (): void => {
     const names: AutoMovieRenderHumanCartoon.ActionUnit[] = AutoMovieRenderHumanCartoon.supportedUnits();
     assert.equal(names[0], "innerBrowRaiser");

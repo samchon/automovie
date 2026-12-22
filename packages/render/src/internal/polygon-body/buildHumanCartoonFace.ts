@@ -127,6 +127,8 @@ export function buildHumanCartoonFace(
     return part.geometry;
   }
 
+  /** Lower rims of the resting eyes. */
+  const eyeRims: number[] = [];
   // White eye marks contract with closure; a separate pupil expresses gaze.
   for (const side of [0, 1]) {
     const sign: number = side === 0 ? 1 : -1;
@@ -135,6 +137,8 @@ export function buildHumanCartoonFace(
       side === 0 ? head.anchors?.leftEye : head.anchors?.rightEye;
     const eyeY: number = anchor?.[0] ?? centreY + extent.y * 0.115;
     const eyeZ: number = anchor?.[1] ?? centreZ + sign * extent.z * 0.235;
+    const eyeHeight: number = extent.y * 0.082;
+    eyeRims.push(eyeY - eyeHeight);
     const eye: THREE.Mesh = mesh(
       "eye." + name,
       white,
@@ -174,7 +178,7 @@ export function buildHumanCartoonFace(
           eye.position.set(front, eyeY, eyeZ);
           eye.scale.set(
             extent.x * 0.025,
-            extent.y * 0.082 * aperture,
+            eyeHeight * aperture,
             extent.z * 0.135,
           );
         });
@@ -254,6 +258,13 @@ export function buildHumanCartoonFace(
   const mouthZ: number = head.anchors?.mouth[1] ?? centreZ;
   let openMouth: THREE.BufferGeometry | undefined;
   let closedMouth: THREE.BufferGeometry | undefined;
+  /** Half the width of the drawn lip line. */
+  const line: number = extent.y * 0.015;
+  // A full smile raises the corners to the resting eyes at most, one line width below them.
+  const smileRise: number = Math.max(0, Math.min(
+    extent.y * 0.17,
+    ...eyeRims.map((rim: number): number => rim - mouthY - 3 * line),
+  ));
   const writeMouth: ReturnType<typeof prepareCartoonMarkWriter> =
     prepareCartoonMarkWriter(mouth, head);
   // A sided centreline carries the corners; opening fills the mouth with ink.
@@ -284,9 +295,8 @@ export function buildHumanCartoonFace(
       );
       const corners: number[] = [0, 1].map(
         (side: number): number =>
-          extent.y *
-          (0.17 * au(actions, "lipCornerPuller", side) -
-            0.13 * au(actions, "lipCornerDepressor", side)),
+          smileRise * au(actions, "lipCornerPuller", side) -
+          extent.y * 0.13 * au(actions, "lipCornerDepressor", side),
       );
       const tighten: number = Math.max(
         au(actions, "lipTightener", 0),
@@ -294,6 +304,8 @@ export function buildHumanCartoonFace(
         au(actions, "lipPressor", 0),
         au(actions, "lipPressor", 1),
       );
+
+      const lip: number = line * (1 - (0.007 / 0.015) * tighten);
 
       /** Place one mouth point before it is mounted on the front. */
       function mouthPoint(u: number, vertical: number): THREE.Vector3 {
@@ -310,7 +322,8 @@ export function buildHumanCartoonFace(
           if (opening > 0) {
             // Paired columns preserve the front's central ridge instead of
             // spanning it with an outline-only triangulation that could sink
-            // through the head.
+            // through the head. The lip line around the opening stays as wide
+            // as in the closed mouth, so parting lips never thin the mark.
             const positions: number[] = [];
             const indices: number[] = [];
             for (let i: number = 0; i <= 16; i++) {
@@ -319,7 +332,7 @@ export function buildHumanCartoonFace(
               for (const direction of [-1, 1]) {
                 const p: THREE.Vector3 = mouthPoint(
                   u,
-                  direction * radius * opening * 0.5 - opening * 0.25,
+                  direction * radius * (opening * 0.5 + lip) - opening * 0.25,
                 );
                 positions.push(p.x, p.y, p.z);
               }
@@ -344,7 +357,7 @@ export function buildHumanCartoonFace(
                   (_: unknown, i: number): THREE.Vector3 =>
                     mouthPoint(i / 6 - 1, 0),
                 ),
-                extent.y * (0.015 - 0.007 * tighten),
+                lip,
               ),
             );
         },
