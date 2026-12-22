@@ -16,9 +16,7 @@ export namespace AutoMovieArchetypeSurfboard {
    *
    * It is one of the maker's three boards read, whole: the model given, or one
    * drawn from the seed. `deck` is its top, the surface the feet stand on and
-   * the chest lies on. `frontStance` and `rearStance` mark provisional foot
-   * sites at one fifth of the board's length to either side of the middle.
-   * `rail` is the carry grip on the `+X` edge. Both lower rail lines can be
+   * the chest lies on. The author gives the rider's places on it. `rail` is the carry grip on the `+X` edge. Both lower rail lines can be
    * sampled on a moving prop.
    *
    * @param params The board and any dimension the author fixes.
@@ -36,8 +34,7 @@ export namespace AutoMovieArchetypeSurfboard {
   }
 
   /**
-   * The boards read, Lost's Driver 2.0 by length: `5'10`, the default, `6'0`
-   * and `6'2`.
+   * The boards read, Lost's Driver 2.0 by length: `5'10`, `6'0` and `6'2`.
    */
   export type Model = "5'10" | "6'0" | "6'2";
 
@@ -45,9 +42,23 @@ export namespace AutoMovieArchetypeSurfboard {
    * The dimensions, metres unless stated:
    *
    * - `length`, `width`, `thickness`: the board's, its model's.
-   * - `mass`: kilograms, free.
+   * - `mass`: kilograms.
+   * - `frontFoot`, `rearFoot`: the middle of each foot's place, ahead of and
+   *   behind the board's middle.
+   * - `palmAhead`, `palmSpacing`: the two palms' places ahead of the middle, and
+   *   between their middles.
+   * - `proneBehind`: the middle of the trunk's place behind the board's middle.
    */
-  export type Dimension = "length" | "width" | "thickness" | "mass";
+  export type Dimension =
+    | "length"
+    | "width"
+    | "thickness"
+    | "mass"
+    | "frontFoot"
+    | "rearFoot"
+    | "palmAhead"
+    | "palmSpacing"
+    | "proneBehind";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -70,10 +81,11 @@ export namespace AutoMovieArchetypeSurfboard {
    * - `rail`: the `+X` edge at the board's middle and half its thickness, a
    *   handle whose `+X` runs along the edge and whose aperture is the
    *   thickness.
-   * - `prone`: the central deck patch used when mounting from water.
-   * - `leftPalm`, `rightPalm`: the opposing material patches for a surfer facing
-   *   the nose.
-   * - `frontStance`, `rearStance`: provisional deck sites for the feet.
+   * - `prone`: the deck patch the trunk lies on, `proneBehind` the middle.
+   * - `leftPalm`, `rightPalm`: the palms' deck patches for a surfer facing the
+   *   nose, `palmSpacing` apart and `palmAhead` of the middle.
+   * - `frontStance`, `rearStance`: the feet's deck patches, `frontFoot` ahead of
+   *   the middle and `rearFoot` behind it.
    * - `leftRail`, `rightRail`: the lower long edges for pose readings.
    */
   export type Affordance =
@@ -87,10 +99,11 @@ export namespace AutoMovieArchetypeSurfboard {
     | "leftRail"
     | "rightRail";
 
-  /** The parameters: the board, and the mass fixed to a value inside its band. */
-  export interface IParams {
+  /** The board, its measured mass and the rider's places on it. */
+  export interface IParams
+    extends Record<Exclude<Dimension, "length" | "width" | "thickness">, number> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
+
     /** Which board; drawn from the seed when absent. */
     model?: Model;
 

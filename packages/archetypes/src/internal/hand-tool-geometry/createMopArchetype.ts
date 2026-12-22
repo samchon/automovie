@@ -9,11 +9,7 @@ import { MOP_PAD } from "./MOP_PAD";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 
-/**
- * A mop standing on its pad. Besides the whole shaft it has one place for the
- * upper hand and one for the lower, at 0.73 and 0.53 of the clear shaft above
- * the pad.
- */
+/** A mop standing on its pad, with a place on its shaft for each hand. */
 export function createMopArchetype(
   params: AutoMovieArchetypeMop.IParams,
   seed?: number,
@@ -41,20 +37,20 @@ export function createMopArchetype(
     sites: [
       ...tool.sites,
       ...([
-        { id: "upperGrip", share: 0.73 },
-        { id: "lowerGrip", share: 0.53 },
+        { id: "upperGrip", height: { dimension: "upperGripHeight" } },
+        { id: "lowerGrip", height: { dimension: "lowerGripHeight" } },
       ] as const).map(
         ({
           id,
-          share,
+          height,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeMop.Affordance>, LongImplementDrawDimension> => ({
           id,
           kind: "handle",
           symmetry: "round",
           at: {
-            part: "shaft",
-            align: { y: { share } },
-            facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+            part: null,
+            offset: { y: height },
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
           grip: "power",
           aperture: shaftDiameter,

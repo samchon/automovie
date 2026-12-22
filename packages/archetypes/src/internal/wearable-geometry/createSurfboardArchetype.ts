@@ -3,6 +3,11 @@ import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/A
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
 
+const PLACE = {
+  minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+  source: "The rider's place on this board.",
+} as const;
+
 /**
  * A shortboard lying flat on the ground, its length along `Z` and its nose
  * toward `-Z`.
@@ -33,7 +38,20 @@ export function createSurfboardArchetype(
           minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
           source: "Weigh the finished item in kilograms.",
         },
+        frontFoot: PLACE,
+        rearFoot: PLACE,
+        palmAhead: PLACE,
+        palmSpacing: PLACE,
+        proneBehind: PLACE,
       },
+      constraints: [
+        { terms: { length: 0.4, frontFoot: -1 }, minimum: 0, reason: "The front foot's patch lies on the deck." },
+        { terms: { length: 0.4, rearFoot: -1 }, minimum: 0, reason: "The rear foot's patch lies on the deck." },
+        { terms: { length: 5 / 12, palmAhead: -1 }, minimum: 0, reason: "The palms' patches end before the nose." },
+        { terms: { width: 2 / 3, palmSpacing: -1 }, minimum: 0, reason: "The palms' patches lie inside the rails." },
+        { terms: { width: -1 / 3, palmSpacing: 1 }, minimum: 0, reason: "The palms' patches lie side by side." },
+        { terms: { length: 1 / 3, proneBehind: -1 }, minimum: 0, reason: "The trunk's patch lies on the deck." },
+      ],
       choices: {
         model: {
           value: params.model,
@@ -61,16 +79,15 @@ export function createSurfboardArchetype(
           { id: "deck", offset: {}, width, depth: length },
           {
             id: "prone",
-            offset: { z: { operator: "*", left: 1 / 12, right: length } },
+            offset: { z: { dimension: "proneBehind" } },
             width,
             depth: { operator: "*", left: 1 / 3, right: length },
           },
-          // The palms press inside the rails, ahead of the prone hips.
           {
             id: "leftPalm",
             offset: {
-              x: { operator: "*", left: -1 / 3, right: width },
-              z: { operator: "*", left: -1 / 6, right: length },
+              x: { operator: "*", left: -0.5, right: { dimension: "palmSpacing" } },
+              z: { operator: "*", left: -1, right: { dimension: "palmAhead" } },
             },
             width: { operator: "*", left: 1 / 3, right: width },
             depth: { operator: "*", left: 1 / 6, right: length },
@@ -78,21 +95,21 @@ export function createSurfboardArchetype(
           {
             id: "rightPalm",
             offset: {
-              x: { operator: "*", left: 1 / 3, right: width },
-              z: { operator: "*", left: -1 / 6, right: length },
+              x: { operator: "*", left: 0.5, right: { dimension: "palmSpacing" } },
+              z: { operator: "*", left: -1, right: { dimension: "palmAhead" } },
             },
             width: { operator: "*", left: 1 / 3, right: width },
             depth: { operator: "*", left: 1 / 6, right: length },
           },
           {
             id: "frontStance",
-            offset: { z: { operator: "*", left: -1 / 5, right: length } },
+            offset: { z: { operator: "*", left: -1, right: { dimension: "frontFoot" } } },
             width,
             depth: { operator: "*", left: 1 / 5, right: length },
           },
           {
             id: "rearStance",
-            offset: { z: { operator: "*", left: 1 / 5, right: length } },
+            offset: { z: { dimension: "rearFoot" } },
             width,
             depth: { operator: "*", left: 1 / 5, right: length },
           },

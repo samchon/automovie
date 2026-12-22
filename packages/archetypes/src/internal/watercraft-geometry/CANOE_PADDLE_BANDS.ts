@@ -7,7 +7,7 @@ import { CANOE_PADDLE_SOURCE } from "./CANOE_PADDLE_SOURCE";
 
 /** Fixed 56-inch model envelope, blade dimensions and product mass. */
 export const CANOE_PADDLE_BANDS: Readonly<
-  Record<AutoMovieArchetypeCanoePaddle.Dimension, IAutoMovieModelBand>
+  Record<Exclude<AutoMovieArchetypeCanoePaddle.Dimension, "gripSetback">, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     56 * AutoMovieArchetypeUnits.INCH,

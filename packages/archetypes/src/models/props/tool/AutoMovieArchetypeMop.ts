@@ -6,7 +6,7 @@ import { createMopArchetype } from "../../../internal/hand-tool-geometry/createM
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
   /**
-   * Mop with a wide pad and a two-hand shaft. Fixed `upperGrip` and `lowerGrip`
+   * Mop with a wide pad and a two-hand shaft. The `upperGrip` and `lowerGrip`
    * handles on the clear shaft take the two hands of a floor stroke.
    *
    * @param params Location and measured inputs for the selected implement.
@@ -33,19 +33,22 @@ export namespace AutoMovieArchetypeMop {
    *   two-hand grip round the `shaftDiameter`, framed at its middle with `+X`
    *   up the shaft and `+Y` toward `-Z`.
    * - `upperGrip`, `lowerGrip`: the two hands' places on the shaft for a floor
-   *   stroke, at 0.73 and 0.53 of the shaft's height above the pad. Each is a
-   *   handle a hand holds in a power grip, with `+X` up the shaft and `+Y`
+   *   stroke, at `upperGripHeight` and `lowerGripHeight` above the floor. Each
+   *   is a handle a hand holds in a power grip, with `+X` up the shaft and `+Y`
    *   toward `-Z`.
    *
    * Any turn about the shaft is the same grasp.
    */
   export type Affordance = "face" | "shaft" | "upperGrip" | "lowerGrip";
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "width" |  "length" | "mass" | "shaftDiameter";
+  /** The author's measurements, `mass` in kilograms and the rest in metres. */
+  export type Dimension =
+    | "width"
+    | "length"
+    | "mass"
+    | "shaftDiameter"
+    | "upperGripHeight"
+    | "lowerGripHeight";
 
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "mop" }>, "kind">;
 }

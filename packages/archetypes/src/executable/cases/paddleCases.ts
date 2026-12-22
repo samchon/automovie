@@ -32,7 +32,7 @@ function stands(
 /** The paddle and sculls whose sites the deleted tests placed by measure. */
 export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-paddle-2.4-m": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 35, column: 19 },  length: 2.4 }, 1),
+    create: () => AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 35, column: 19 }, length: 2.4, gripSpacing: 0.54 }, 1),
     promises: [
       {
         name: "a blade tip ends the 2.4 m paddle at each end",
@@ -46,24 +46,16 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-3,
       },
       {
-        name: `the left hand holds the shaft between the middle and the left tip; how far out ${ESTIMATE}`,
-        read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
-        least: 0,
-        most: { read: { type: "distance", from: { at: {} }, to: { site: "leftTip" }, along: "x" } },
-      },
-      {
-        name: "the right hand holds the mirror place on the other side",
-        read: { type: "distance", from: { at: {} }, to: { site: "rightGrip" }, along: "x" },
-        equals: {
-          read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
-          times: -1,
-        },
+        name: "the hands are the author's 0.54 m apart",
+        read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" },
+        equals: 0.54,
         within: 1e-9,
       },
+      stands("the left hand is half of that from the middle", "leftGrip", "x", 0.27),
     ],
   },
   "canoe-paddle-56-in": {
-    create: () => AutoMovieArchetypeCanoePaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 66, column: 19 }, }),
+    create: () => AutoMovieArchetypeCanoePaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 58, column: 19 }, gripSetback: 0.24 }),
     promises: [
       stands("the blade tip ends the 56 in paddle", "bladeTip", "x", -28 * IN),
       {
@@ -83,15 +75,15 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         most: { read: { type: "dimension", id: "bladeWidth" } },
       },
       {
-        name: `the lower hand holds the shaft above the blade's shoulder; how far ${ESTIMATE}`,
+        name: "the lower hand holds the shaft the author's 0.24 m above the blade's shoulder",
         read: {
           type: "distance",
           from: { parts: ["shaft"], align: { x: "min" } },
           to: { site: "shaftGrip" },
           along: "x",
         },
-        least: 0,
-        most: { read: { type: "extent", parts: ["shaft"], along: "x" } },
+        equals: 0.24,
+        within: 1e-9,
       },
       {
         name: "the T-grip crosses the top, its round flush with the paddle's end",
@@ -122,7 +114,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "double-scull-fixed-shell": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 125, column: 19 }, }),
+    create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 117, column: 19 } }),
     promises: [
       {
         name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,

@@ -46,16 +46,14 @@ describe("AutoMovieArchetypeMop", (): void => {
       const shaft = mop.affordances.find((site) => site.id === "shaft")!;
       assert.equal(shaft.grip, "two-hand");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
-      const heights: number[] = (["lowerGrip", "upperGrip"] as const).map((id): number => {
+      for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = mop.affordances.find((site) => site.id === id)!;
         assert.equal(grip.grip, "power", id);
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
-        assert.ok(Math.hypot(grip.frame.translation.x, grip.frame.translation.z) <= 1e-12, `${seed} ${id} on the axis`);
+        near(grip.frame.translation, { x: 0, y: LONG_TOOL_INPUTS.mop[`${id}Height`], z: 0 }, `${seed} ${id} on the axis at its authored height`);
         assert.ok(grip.frame.translation.y > pad, `${seed} ${id} above the pad`);
         near(requireArchetypeFixture(reader.read({ type: "direction", state: {}, from: { site: grip.id, axis: "y" } })).unit, { x: 0, y: 0, z: -1 }, `${seed} ${id} toward -Z`);
-        return grip.frame.translation.y;
-      });
-      assert.ok(heights[1]! > heights[0]!, `${seed} the upper hand above the lower`);
+      }
     }
   });
 });

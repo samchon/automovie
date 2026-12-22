@@ -57,21 +57,37 @@ describe("AutoMovieArchetypeBroom", (): void => {
       assert.equal(shaft.grip, "two-hand");
       assert.equal(shaft.symmetry, "round");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
-      const heights: number[] = (["lowerGrip", "upperGrip"] as const).map((id): number => {
+      for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = broom.affordances.find((site) => site.id === id)!;
         assert.equal(grip.grip, "power", id);
         assert.equal(grip.symmetry, "round", id);
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
-        assert.ok(Math.hypot(grip.frame.translation.x, grip.frame.translation.z) <= 1e-12, `${seed} ${id} on the axis`);
+        near(
+          grip.frame.translation,
+          { x: 0, y: LONG_TOOL_INPUTS.broom[`${id}Height`], z: 0 },
+          `${seed} ${id} on the axis at its authored height`,
+        );
         assert.ok(grip.frame.translation.y > head, `${seed} ${id} above the bristles`);
         near(
           requireArchetypeFixture(reader.read({ type: "direction", state: {}, from: { site: grip.id, axis: "y" } })).unit,
           { x: 0, y: 0, z: -1 },
           `${seed} ${id} toward -Z`,
         );
-        return grip.frame.translation.y;
-      });
-      assert.ok(heights[1]! > heights[0]!, `${seed} the upper hand above the lower`);
+      }
+    }
+  });
+
+  test("refuses hands that leave the clear shaft or change places", (): void => {
+    for (const [name, dimension, height] of [
+      ["upper above the shaft", "upperGripHeight", 1.56],
+      ["lower on the head", "lowerGripHeight", 0.08],
+      ["upper at the lower", "upperGripHeight", 0.86],
+    ] as const) {
+      const result = compiler.model.compile(
+        AutoMovieArchetypeBroom.create({ ...LONG_TOOL_INPUTS.broom, [dimension]: height }, 1),
+      );
+      assert.ok(!result.success, name);
+      assert.ok(result.errors.some(({ segments }) => segments.includes(dimension)), name);
     }
   });
 });

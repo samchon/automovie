@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /** A paddle's blade along X, from its shoulder on the shaft outward. */
 interface IBlade<D extends string> {
@@ -12,8 +14,8 @@ interface IBlade<D extends string> {
   /** The way the blade points along X. */
   direction: -1 | 1;
 
-  length: number;
-  width: number;
+  length: IAutoMovieModelDeclaration.IBind<number, D>;
+  width: IAutoMovieModelDeclaration.IBind<number, D>;
 
   /** The centre ridge's height over the blade's edges, metres. */
   ridge: number;
@@ -35,11 +37,15 @@ export function declarePaddleBlade<D extends string>({
   color,
 }: IBlade<D>): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
   const thickness: number = 0.009;
-  const outline = [
+  const outline: {
+    along: number;
+    half: IAutoMovieModelDeclaration.IBind<number, D>;
+    rise: number;
+  }[] = [
     { along: 0, half: 0.022, rise: 0 },
-    { along: 0.31, half: 0.5 * width, rise: ridge },
-    { along: 0.84, half: 0.47 * width, rise: ridge * 0.82 },
-    { along: 1, half: 0.33 * width, rise: ridge * 0.18 },
+    { along: 0.31, half: scaled(0.5, width), rise: ridge },
+    { along: 0.84, half: scaled(0.47, width), rise: ridge * 0.82 },
+    { along: 1, half: scaled(0.33, width), rise: ridge * 0.18 },
   ];
   return (
     [
@@ -51,15 +57,12 @@ export function declarePaddleBlade<D extends string>({
     shape: {
       type: "loft",
       outer: outline.map(({ along, half, rise }) => {
-        const x = {
-          operator: "+",
-          left: shoulder,
-          right: direction * along * length,
-        } as const;
+        const x = sum(shoulder, scaled(direction * along, length));
+        const z = scaled(sign, half);
         return [
           { x, y: rise, z: 0 },
-          { x, y: 0, z: sign * half },
-          { x, y: -thickness, z: sign * half },
+          { x, y: 0, z },
+          { x, y: -thickness, z },
           { x, y: rise - thickness, z: 0 },
         ];
       }),

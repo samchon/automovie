@@ -10,6 +10,8 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
 > = {
   length: "m",
   shaftDiameter: "m",
+  upperGripHeight: "m",
+  lowerGripHeight: "m",
   edge: "m",
   pollInset: "m",
   headLength: "m",

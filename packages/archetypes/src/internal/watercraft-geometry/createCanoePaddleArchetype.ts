@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -16,20 +19,36 @@ export function createCanoePaddleArchetype(
   AutoMovieArchetypeCanoePaddle.Affordance,
   AutoMovieArchetypeCanoePaddle.Dimension
 > {
+  const wood: string = "#b7854d";
+  const shaft: number = 0.0155;
+  const grip = { radius: 0.017, length: 0.11 };
+  const hold: number = 0.14;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeCanoePaddle.Dimension> = {
     family: "canoePaddle",
     units: CANOE_PADDLE_UNITS,
     seed,
     fixed: params,
     bands: CANOE_PADDLE_BANDS,
+    limits: {
+      gripSetback: {
+        minimum: hold / 2, maximum: "length", unit: "m", required: true,
+        source: "Measure from the blade's shoulder to the middle of the paddler's lower hand.",
+      },
+    },
+    constraints: [
+      {
+        terms: { length: 1, bladeLength: -1, gripSetback: -1 },
+        minimum: hold / 2 + 2 * grip.radius,
+        reason: "The lower hand holds the shaft below the T-grip.",
+      },
+    ],
   };
-  // Fixed blade and overall dimensions from the 56-inch reference.
-  const wood: string = "#b7854d";
-  const shaft: number = 0.0155;
-  const grip = { radius: 0.017, length: 0.11 };
-  const tip: number = -0.5 * CANOE_PADDLE_BANDS.length.minimum;
-  const shoulder: number = (tip + CANOE_PADDLE_BANDS.bladeLength.minimum);
-  const top: number = (0.5 * CANOE_PADDLE_BANDS.length.minimum - grip.radius);
+  const bladeLength = { dimension: "bladeLength" } as const;
+  const bladeWidth = { dimension: "bladeWidth" } as const;
+  const length = { dimension: "length" } as const;
+  const tip = scaled(-0.5, length);
+  const shoulder = sum(tip, bladeLength);
+  const top = difference(scaled(0.5, length), grip.radius);
   // The shaft's two ends, read in the model's axes.
   const throat = { part: "shaft", align: { y: "min" }, axes: "model" } as const;
   const crown = { part: "shaft", align: { y: "max" }, axes: "model" } as const;
@@ -65,8 +84,8 @@ export function createCanoePaddleArchetype(
         id: "blade",
         shoulder,
         direction: -1,
-        length: CANOE_PADDLE_BANDS.bladeLength.minimum,
-        width: CANOE_PADDLE_BANDS.bladeWidth.minimum,
+        length: bladeLength,
+        width: bladeWidth,
         ridge: 0.003,
         color: wood,
       }),
@@ -78,12 +97,12 @@ export function createCanoePaddleArchetype(
         symmetry: "round",
         at: {
           ...throat,
-          offset: { x: 0.24 },
+          offset: { x: { dimension: "gripSetback" } },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
         aperture: 2 * shaft,
-        length: 0.14,
+        length: hold,
       },
       {
         id: "topGrip",
@@ -105,7 +124,7 @@ export function createCanoePaddleArchetype(
           offset: { x: tip },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: 0.66 * CANOE_PADDLE_BANDS.bladeWidth.minimum,
+        width: scaled(0.66, bladeWidth),
         depth: 0.009,
       },
     ],

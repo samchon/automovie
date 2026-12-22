@@ -4,8 +4,8 @@ const location = { file: "src/executable/cases/internal/LONG_TOOL_INPUTS.ts", li
 
 /** Independent specimen measurements in metres and kilograms. */
 export const LONG_TOOL_INPUTS = {
-  broom: { kind: "broom", location, width: 0.3, length: 1.56, shaftDiameter: 0.025, mass: 0.7 },
-  mop: { kind: "mop", location, width: 0.3, length: 1.39, shaftDiameter: 0.025, mass: 0.7 },
+  broom: { kind: "broom", location, width: 0.3, length: 1.56, shaftDiameter: 0.025, upperGripHeight: 1.16, lowerGripHeight: 0.86, mass: 0.7 },
+  mop: { kind: "mop", location, width: 0.3, length: 1.39, shaftDiameter: 0.025, upperGripHeight: 1.02, lowerGripHeight: 0.75, mass: 0.7 },
   shovel: { kind: "shovel", location, width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3 },
   forestAxe: { kind: "forestAxe", location, pollInset: 0.02 },
   fishingRod: { kind: "fishingRod", location, shaftDiameter: 0.035 },

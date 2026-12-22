@@ -6,10 +6,18 @@ export type ILongImplementDrawParams = {
   [K in LongImplementDrawKind]: ILongImplementDrawKindParams<K> & Record<Inputs[K], number>;
 }[LongImplementDrawKind];
 
+type Swept =
+  | "length"
+  | "width"
+  | "shaftDiameter"
+  | "upperGripHeight"
+  | "lowerGripHeight"
+  | "mass";
+
 interface Inputs {
   forestAxe: "pollInset";
-  broom: "length" | "width" | "shaftDiameter" | "mass";
-  mop: "length" | "width" | "shaftDiameter" | "mass";
+  broom: Swept;
+  mop: Swept;
   shovel: "length" | "width" | "crossbar" | "shaftDiameter" | "mass";
   fishingRod: "shaftDiameter";
   sling: "loop" | "knot" | "mass";

@@ -14,12 +14,13 @@ export namespace AutoMovieArchetypeKayakPaddle {
   /**
    * Build a straight kayak paddle with two non-feathered blades.
    *
-   * Local `+X` points toward `leftTip`. Both hand grips sit on the shaft, 0.27
-   * m either side of its origin. `leftTip` and `rightTip` move with the chosen
-   * overall length.
+   * Local `+X` points toward `leftTip`. Both hand grips sit on the shaft, half
+   * the author's `gripSpacing` either side of its origin. `leftTip` and
+   * `rightTip` move with the chosen overall length.
    *
-   * @param params Optional scene ID and fixed values admitted by {@link BANDS}.
-   *   Overall length ranges from 2.2 to 2.6 m. Blade size and mass are fixed.
+   * @param params The hands' spacing, an optional scene ID and values admitted by
+   *   {@link BANDS}. Overall length ranges from 2.2 to 2.6 m. Blade size and
+   *   mass are fixed.
    * @param seed Required to draw an omitted length within its band.
    * @returns The model declaration with its authored contacts.
    */
@@ -33,13 +34,12 @@ export namespace AutoMovieArchetypeKayakPaddle {
     return createKayakPaddleArchetype(params, seed);
   }
 
-  /* The shaft dimensions, the two palm sites and the two wet blade edges. */
   /**
    * The affordance ids. The paddle lies along `X`, its shaft's middle at the
    * origin and its left blade toward `+X`:
    *
-   * - `leftGrip`, `rightGrip`: the hands' places on the shaft, 0.27 m to `+X` and
-   *   `-X`, each a 0.15 m handle held in a power grip round the 29 mm shaft,
+   * - `leftGrip`, `rightGrip`: the hands' places on the shaft, toward `+X` and
+   *   `-X` with `gripSpacing` between their middles, each a 0.15 m handle held in a power grip round the 29 mm shaft,
    *   its `+Y` up and its `+X` toward the middle; any turn about it is the same
    *   grasp.
    * - `leftTip`, `rightTip`: each blade's outer end at half the paddle's `length`
@@ -48,18 +48,31 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *   the water first.
    */
   export type Affordance = "leftGrip" | "rightGrip" | "leftTip" | "rightTip";
-  /** Overall length and blade dimensions in metres, mass in kilograms. */
-  export type Dimension = "length" | "bladeLength" | "bladeWidth" | "mass";
-  /** Optional scene ID and fixed values within each dimension's band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /**
+   * Overall length, blade dimensions and the distance between the hands in
+   * metres, mass in kilograms.
+   */
+  export type Dimension =
+    | "length"
+    | "bladeLength"
+    | "bladeWidth"
+    | "gripSpacing"
+    | "mass";
+  /** The hands' spacing, with an optional scene ID and values within the bands. */
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "gripSpacing">, number>
+  > {
     readonly location: IAutoMovieCompilerLocation;
+    /** Between the middles of the paddler's two hands, metres. */
+    readonly gripSpacing: number;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
   }
-  /** Units for the adjustable overall length, fixed blade size and mass. */
+  /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_PADDLE_UNITS;
   /** Adjustable straight-shaft length and fixed reference blade size and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    KAYAK_PADDLE_BANDS;
+  export const BANDS: Readonly<
+    Record<Exclude<Dimension, "gripSpacing">, IAutoMovieModelBand>
+  > = KAYAK_PADDLE_BANDS;
 }

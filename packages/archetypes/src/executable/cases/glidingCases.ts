@@ -157,6 +157,20 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "thickness" } },
         within: 1e-9,
       },
+      ...([
+        ["frontStance", "z", -SPORT_INPUTS.surfboard.frontFoot],
+        ["rearStance", "z", SPORT_INPUTS.surfboard.rearFoot],
+        ["leftPalm", "z", -SPORT_INPUTS.surfboard.palmAhead],
+        ["rightPalm", "z", -SPORT_INPUTS.surfboard.palmAhead],
+        ["leftPalm", "x", -SPORT_INPUTS.surfboard.palmSpacing / 2],
+        ["rightPalm", "x", SPORT_INPUTS.surfboard.palmSpacing / 2],
+        ["prone", "z", SPORT_INPUTS.surfboard.proneBehind],
+      ] as const).map(([site, along, equals]) => ({
+        name: `${site} stands where the author puts it along ${along}`,
+        read: { type: "distance", from: { at: {} }, to: { site }, along } as const,
+        equals,
+        within: 1e-9,
+      })),
     ],
   },
   "gliding-snowboard": {

@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { BROOM_HEAD } from "./BROOM_HEAD";
+import { MOP_PAD } from "./MOP_PAD";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
@@ -30,9 +32,16 @@ export function drawLongImplement(
     source: "Weigh the complete implement.",
   } as const;
   const ground = { length, mass, width: length, shaftDiameter: length };
+  // A swept tool's hands stand on the clear shaft above its head.
+  const swept = (head: number) => ({
+    ...ground,
+    length: { ...length, minimum: head },
+    upperGripHeight: { ...length, minimum: "lowerGripHeight", maximum: "length", open: "both" },
+    lowerGripHeight: { ...length, minimum: head },
+  } as const);
   const options: Record<LongImplementDrawKind, IAutoMovieModelOption<LongImplementDrawDimension>> = {
-    broom: { limits: { ...ground, length: { ...length, minimum: 0.08 } } },
-    mop: { limits: { ...ground, length: { ...length, minimum: 0.03 } } },
+    broom: { limits: swept(BROOM_HEAD) },
+    mop: { limits: swept(MOP_PAD) },
     shovel: { limits: {
       ...ground,
       length: { ...length, minimum: 0.39 },

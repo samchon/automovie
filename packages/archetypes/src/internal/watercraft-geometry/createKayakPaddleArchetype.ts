@@ -9,6 +9,9 @@ import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
 
+/** Length of the shaft each hand holds, metres. */
+const HOLD: number = 0.15;
+
 /** A straight kayak paddle with two non-feathered blades. */
 export function createKayakPaddleArchetype(
   params: AutoMovieArchetypeKayakPaddle.IParams,
@@ -23,14 +26,29 @@ export function createKayakPaddleArchetype(
     seed,
     fixed: params,
     bands: KAYAK_PADDLE_BANDS,
+    limits: {
+      gripSpacing: {
+        minimum: HOLD, maximum: "length", unit: "m", required: true,
+        source: "Measure between the middles of the paddler's two hands.",
+      },
+    },
+    constraints: [
+      {
+        terms: { length: 1, bladeLength: -2, gripSpacing: -1 },
+        minimum: HOLD,
+        reason: "Both hands hold the shaft between the blades.",
+      },
+    ],
   };
   const length = { dimension: "length" } as const;
+  const bladeLength = { dimension: "bladeLength" } as const;
+  const bladeWidth = { dimension: "bladeWidth" } as const;
   // The shaft's 29 mm diameter is authored.
   const diameter: number = 0.029;
   const shoulder = {
     operator: "-",
     left: { operator: "*", left: 0.5, right: length },
-    right: KAYAK_PADDLE_BANDS.bladeLength.minimum,
+    right: bladeLength,
   } as const;
   const sides = [
     ["left", 1],
@@ -58,8 +76,8 @@ export function createKayakPaddleArchetype(
           id: `${side}-blade`,
           shoulder: { operator: "*", left: sign, right: shoulder },
           direction: sign,
-          length: KAYAK_PADDLE_BANDS.bladeLength.minimum,
-          width: KAYAK_PADDLE_BANDS.bladeWidth.minimum,
+          length: bladeLength,
+          width: bladeWidth,
           ridge: 0.011,
           color: "#e3af2b",
         }),
@@ -76,7 +94,7 @@ export function createKayakPaddleArchetype(
           symmetry: "round",
           at: {
             part: null,
-            offset: { x: sign * 0.27 },
+            offset: { x: { operator: "*", left: sign / 2, right: { dimension: "gripSpacing" } } },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -sign, y: 0, z: 0 },
@@ -84,7 +102,7 @@ export function createKayakPaddleArchetype(
           },
           grip: "power",
           aperture: diameter,
-          length: 0.15,
+          length: HOLD,
         },
         {
           id: `${side}Tip`,
@@ -97,7 +115,7 @@ export function createKayakPaddleArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: 0.66 * KAYAK_PADDLE_BANDS.bladeWidth.minimum,
+          width: { operator: "*", left: 0.66, right: bladeWidth },
           depth: 0.009,
         },
       ],

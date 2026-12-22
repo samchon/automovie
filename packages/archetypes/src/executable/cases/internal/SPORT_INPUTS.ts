@@ -2,7 +2,7 @@
 export const SPORT_INPUTS = {
   fielder: { mass: 0.6, thickness: 0.07 },
   catcher: { mass: 0.8, thickness: 0.09, width: 0.18 },
-  surfboard: { mass: 3 },
+  surfboard: { mass: 3, frontFoot: 0.36, rearFoot: 0.36, palmAhead: 0.3, palmSpacing: 0.3, proneBehind: 0.15 },
   tableTennisTable: { mass: 130 },
   shuttlecock: { rootWidth: 0.0024, vaneThickness: 0.0007, vaneTipWidth: 0.011 },
   tennis: { thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
