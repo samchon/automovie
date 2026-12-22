@@ -9,6 +9,7 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
+  IAutoMovieColor,
   IAutoMovieConstructionRealization,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
@@ -59,6 +60,7 @@ import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
+import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
@@ -1095,7 +1097,7 @@ export function prepareHumanSkin(
       {
         id: "human.skin",
         name: "human.skin",
-        baseColor: { r: 0.85, g: 0.72, b: 0.64, a: 1, hex: null },
+        baseColor: SKIN_BASE,
         metallic: 0,
         roughness: 0.75,
         emissive: null,
@@ -1114,7 +1116,7 @@ export function prepareHumanSkin(
         baseColorTexture: null,
         doubleSided: false,
       },
-      ...(mouthMeshes.length === 0 ? [] : MOUTH_MATERIALS),
+      ...(mouthMeshes.length === 0 ? [] : HUMAN_MOUTH_MATERIALS),
     ],
   };
 
@@ -1251,55 +1253,22 @@ export function prepareHumanSkin(
 const LID_TARGETS: RegExp =
   /^(eye(Blink|Wide|Squint|Look(Up|Down|In|Out))|cheekSquint)(Left|Right)$/;
 
+/** Colour of the prepared skin before a wearer's pigment, linear RGB. ESTIMATE. */
+const SKIN_BASE: IAutoMovieColor = { r: 0.85, g: 0.72, b: 0.64, a: 1, hex: null };
+
+/** Colour of the gums, linear RGB. */
+const GUM: IAutoMovieColor = HUMAN_MOUTH_MATERIALS.find(
+  ({ id }): boolean => id === "human.gingiva",
+)!.baseColor;
+
 /**
  * Vertex tint that turns the skin material into oral mucosa, linear RGB.
  *
- * Own: chosen by eye so the tinted skin reads as the red-pink of the lining.
+ * ESTIMATE: the lining takes the measured colour of the gums, since no
+ * measurement of the lining itself was found.
  */
-const MUCOSA_TINT: readonly [number, number, number] = [0.78, 0.42, 0.45];
-
-/**
- * Enamel, gingiva and tongue materials of the mouth parts.
- *
- * Own: base colours and roughness chosen by eye toward a glossy near-white
- * enamel, a coral gum and a wet red-pink tongue; none is a measured
- * reflectance.
- */
-const MOUTH_MATERIALS: IAutoMovieModel["materials"] = [
-  {
-    id: "human.enamel",
-    name: "human.enamel",
-    baseColor: { r: 0.92, g: 0.9, b: 0.84, a: 1, hex: null },
-    metallic: 0,
-    roughness: 0.25,
-    emissive: null,
-    opacity: 1,
-    baseColorTexture: null,
-    doubleSided: false,
-  },
-  {
-    id: "human.gingiva",
-    name: "human.gingiva",
-    baseColor: { r: 0.78, g: 0.42, b: 0.44, a: 1, hex: null },
-    metallic: 0,
-    roughness: 0.4,
-    emissive: null,
-    opacity: 1,
-    baseColorTexture: null,
-    doubleSided: false,
-  },
-  {
-    id: "human.tongue",
-    name: "human.tongue",
-    baseColor: { r: 0.74, g: 0.38, b: 0.4, a: 1, hex: null },
-    metallic: 0,
-    roughness: 0.35,
-    emissive: null,
-    opacity: 1,
-    baseColorTexture: null,
-    doubleSided: false,
-  },
-];
+const MUCOSA_TINT: readonly [number, number, number] =
+  [GUM.r / SKIN_BASE.r, GUM.g / SKIN_BASE.g, GUM.b / SKIN_BASE.b];
 
 /** A jaw channel's slide of the lower mouth parts. */
 interface IMouthSlide {
