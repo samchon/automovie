@@ -76,6 +76,9 @@ export namespace IMotionFeatureCase {
     /** What moves over their actions, such as breath; nothing when absent. */
     layers?: IAutoMovieMotionPerformance.IPerformer["layers"];
 
+    /** How their face carries several tiers at once. Absent on a face where no two of them meet. */
+    face?: IAutoMovieMotionPerformance.IPerformer["face"];
+
     /** A survey case name or one person's complete, independently sourced declaration. */
     body: string | IAutoMovieHumanInput;
   }
