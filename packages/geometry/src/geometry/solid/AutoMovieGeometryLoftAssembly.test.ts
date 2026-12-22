@@ -130,6 +130,37 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   });
 
+  it("closes a wide blend, which is steeper than a distance", () => {
+    const balls: [AutoMovieVector3Tuple, number, number][] = [
+      [[-1.5, -0.3, -0.3], 2.4, 1.2], [[-2.3, 0.5, 5.2], 2.9, 0.6], [[5.7, -2.1, -1.3], 6.2, 1.2],
+    ];
+    expect(open(Assembly.mesh({
+      type: "union", radius: 7.9, children: balls.map((of, i) => part(`ball${i}`, ball(...of))),
+    }))).toBe(0);
+  });
+
+  it("turns a ring of sketches about the points they share", () => {
+    // Every sketch is half of a disk, from one pole along the skin to the other and back inside.
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 12 }, (_, k) => {
+      const turn: number = Math.PI * k / 6;
+      return [
+        ...Array.from({ length: 13 }, (_, j): AutoMovieVector3Tuple => {
+          const wide: number = j % 12 ? 10 * Math.sin(Math.PI * j / 12) : 0;
+          return [wide * Math.cos(turn), 10 * Math.cos(Math.PI * j / 12), wide * Math.sin(turn)];
+        }),
+        [0, -4, 0], [0, 4, 0],
+      ];
+    });
+    const mesh: Assembly.IMesh = Assembly.mesh(part("ball", { rows, corners: [0, 12], detail: 1.5 }));
+    expect(open(mesh)).toBe(0);
+    expect(volume(mesh) / sphere(10)).toBeCloseTo(1, 1);
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const [p, n]: number[][] = [mesh.positions, mesh.normals].map((of) => [...of.slice(v, v + 3)]);
+      expect(Math.abs(Math.hypot(...p!) - 10)).toBeLessThan(0.1);
+      expect(p!.reduce((sum, x, a) => sum + x * n![a]!, 0) / 10).toBeGreaterThan(0.99);
+    }
+  });
+
   it("does not swell where one part runs on in another", () => {
     const children: Assembly.INode[] = [part("a", ball([0, 0, 0], 10, 1.5)), part("b", ball([0, 0, 0], 10, 1.5))];
     const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });

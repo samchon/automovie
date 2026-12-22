@@ -14,7 +14,7 @@ import { weighCubicKnots } from "./weighCubicKnots";
  * A periodic cubic closes every sketch and a cubic runs through the sketches.
  * At an end the curve of one side runs over the tip point into the curve of the
  * opposite side, so the end is round. Without ends the sketches close into a
- * ring.
+ * ring. The sketches of a ring may share points, about which it then turns.
  */
 export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const { rows, corners = [], start, end } = sketch;
@@ -158,7 +158,39 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     }
   }
 
+  // Where all sketches of a ring share a point, the surface has no direction
+  // along the ring. Its normal there is the mean of those round it.
+  if (!tips) {
+    const shared: boolean[] = vs.map(([j, share]) => {
+      const meets = (k: number): boolean => rows.every((row) => gap(row[k % m]!, rows[0]![k % m]!) === 0);
+      return (share === 1 || meets(j)) && (share === 0 || meets(j + 1));
+    });
+    shared.forEach((pole, c) => {
+      if (!pole) return;
+      const corner: number = (vs[c]![0] + vs[c]![1]) % m;
+      const sum: number[] = [0, 0, 0];
+      for (const side of [-1, 1]) {
+        const beside: number = (c + side + wide) % wide;
+        // The other side of a corner has its own normal.
+        if (corners.includes(corner) && (side === 1) === (vs[c]![1] === 1)) continue;
+        if (!shared[beside]) for (let r = 0; r < us.length; ++r)
+          for (let a = 0; a < 3; ++a) sum[a]! += normals[3 * (r * wide + beside) + a]!;
+      }
+      const size: number = Math.hypot(...sum) || 1;
+      for (let r = 0; r < us.length; ++r) {
+        normals.set(sum.map((x) => x / size), 3 * (r * wide + c));
+        positions.copyWithin(3 * (r * wide + c), 3 * c, 3 * c + 3);
+      }
+    });
+  }
+
   const triangles: number[] = [];
+  /** Points that meet span no triangle. */
+  const span = (...ids: [number, number, number]): void => {
+    if (ids.some((a, i) => gap(place(a), place(ids[(i + 1) % 3]!)) === 0)) return;
+    triangles.push(...ids);
+  };
+  const place = (id: number): AutoMovieVector3Tuple => [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
   const at = (r: number, c: number): number => first + (r % us.length) * wide + c % wide;
   if (tips) for (const [tip, ring] of [[0, 0], [count - 1, us.length - 1]] as const) {
     const sum: number[] = [0, 0, 0];
@@ -170,12 +202,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     // Nothing lies between the two sides of a corner.
     if (vs[c]![1] === 1) continue;
     if (tips) {
-      triangles.push(0, at(0, c + 1), at(0, c));
-      triangles.push(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
+      span(0, at(0, c + 1), at(0, c));
+      span(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
     }
     for (let r = 1; r < us.length + (tips ? 0 : 1); ++r) {
-      triangles.push(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
-      triangles.push(at(r - 1, c), at(r, c + 1), at(r, c));
+      span(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
+      span(at(r - 1, c), at(r, c + 1), at(r, c));
     }
   }
   // Sketches may turn either way about their line. Normals point outwards.

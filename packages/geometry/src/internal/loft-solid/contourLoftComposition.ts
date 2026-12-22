@@ -19,7 +19,9 @@ const BESIDE: number = Math.sqrt(3) / 2 + 1;
  *
  * Dual contouring on an octree (Ju, Losasso, Schaefer and Warren 2002): every
  * smallest edge that crosses the surface makes a face between the cells around
- * it, so cells of different sizes meet without a crack. Two sheets that pass
+ * it, so cells of different sizes meet without a crack. A cell that looked too
+ * far from the surface comes back when such an edge lies on it, because a blend
+ * can be steeper than a distance. Two sheets that pass
  * through one cell have a vertex each, so every edge joins two faces. Vertices
  * settle on the smooth surface along its gradient.
  *
@@ -104,16 +106,22 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
 
   const divided: Map<number, Set<number>> = new Map();
   const leaves: Map<number, Map<number, ILoftCell>> = new Map();
+  /** Cells whose middle looks too far from the surface. */
+  const passed: Map<number, Map<number, ILoftCell>> = new Map();
   for (let size = span; size >= 1; size /= 2) {
     divided.set(size, new Set());
     leaves.set(size, new Map());
+    passed.set(size, new Map());
   }
   (function divide(around: ILoftComposition, x: number, y: number, z: number, size: number): void {
     if (x + size <= from0) return;
     // Half the diagonal and as much again: a blend is steeper than a distance.
     const reach: number = 1.5 * size * unit;
     const centre: ILoftComposition.IReading | null = read(around, x + size / 2, y + size / 2, z + size / 2, reach);
-    if (!centre || Math.abs(centre.distance) > reach) return;
+    if (!centre || Math.abs(centre.distance) > reach) {
+      passed.get(size)!.set(code(x, y, z), { corner: [x, y, z], size, near: around });
+      return;
+    }
     // Queries in the cell and beside it look two sizes far.
     const [cx, cy, cz] = [x, y, z].map((v, a) => origin[a]! + unit * (v + size / 2)) as [number, number, number];
     const near: ILoftComposition =
@@ -157,7 +165,7 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
     }
     leaves.get(size)!.set(code(x, y, z), { corner: [x, y, z], size, near });
   })(tree, 0, 0, 0, span);
-  const sizes: number[] = [...leaves.keys()].filter((size) => leaves.get(size)!.size).sort((a, b) => a - b);
+  const sizes: number[] = [...leaves.keys()].sort((a, b) => a - b);
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -203,47 +211,63 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
     return value;
   };
   const edges: ILoftCrossing[] = [];
-  const seen: Set<string> = new Set();
+  const seen: Set<number> = new Set();
   const twice = (v: number, size: number): number => Math.floor(v / size) * size;
-  for (const size of sizes)
-    for (const { corner, near } of leaves.get(size)!.values())
-      for (let axis = 0; axis < 3; ++axis)
-        for (let k = 0; k < 4; ++k) {
-          const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];
-          const from: [number, number, number] = [...corner];
-          from[b]! += k & 1 ? size : 0;
-          from[c]! += k & 2 ? size : 0;
-          const to: number[] = [...from];
-          to[axis]! += size;
-          const inside: boolean = height(near, ...from, size) < 0;
-          if (inside === height(near, to[0]!, to[1]!, to[2]!, size) < 0) continue;
-          const key: string = `${axis}:${code(...from)}`;
-          if (seen.has(key)) continue;
-          const around: ILoftCrossing["cells"][number][] = [];
-          let whole: boolean = true;
-          for (const [sb, sc] of [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]] as const) {
-            const probe: number[] = [...from];
-            probe[axis]! += size / 2;
-            probe[b]! += sb;
-            probe[c]! += sc;
-            const mirrored: boolean = probe[0]! < from0;
-            if (mirrored) probe[0] = span - probe[0]!;
-            for (const other of sizes) {
-              if (other < size) continue;
-              const place: number = code(twice(probe[0]!, other), twice(probe[1]!, other), twice(probe[2]!, other));
-              // Smaller cells beside it carry this edge in halves.
-              if (other === size && divided.get(size)!.has(place)) whole = false;
-              const cell: ILoftCell | undefined = leaves.get(other)!.get(place);
-              if (!cell) continue;
-              const id: number = number(cell);
-              if (!around.some((known) => known.cell === id && known.mirrored === mirrored)) around.push({ cell: id, mirrored });
-              break;
-            }
-          }
-          if (!whole) continue;
-          seen.add(key);
-          if (around.length > 2) edges.push({ cells: around, from, axis, size, inside });
+  const open: ILoftCell[] = sizes.flatMap((size) => [...leaves.get(size)!.values()]);
+  /** Write down an edge that crosses the surface, or the halves that smaller cells beside it give it. */
+  const cross = (near: ILoftComposition, from: [number, number, number], axis: number, size: number): void => {
+    const key: number = 3 * (code(...from) * 64 + Math.log2(size)) + axis;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];
+    const probes: { at: [number, number, number]; mirrored: boolean }[] =
+      ([[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]] as const).map(([sb, sc]) => {
+        const at: [number, number, number] = [...from];
+        at[axis]! += size / 2;
+        at[b]! += sb;
+        at[c]! += sc;
+        const mirrored: boolean = at[0] < from0;
+        if (mirrored) at[0] = span - at[0];
+        return { at, mirrored };
+      });
+    const place = ([x, y, z]: [number, number, number], other: number): number =>
+      code(twice(x, other), twice(y, other), twice(z, other));
+    const to: [number, number, number] = [...from];
+    if (probes.some(({ at }) => divided.get(size)!.has(place(at, size)))) {
+      to[axis]! += size / 2;
+      cross(near, from, axis, size / 2);
+      cross(near, to, axis, size / 2);
+      return;
+    }
+    to[axis]! += size;
+    const inside: boolean = height(near, ...from, size) < 0;
+    if (inside === height(near, ...to, size) < 0) return;
+    const around: ILoftCrossing["cells"][number][] = [];
+    for (const { at, mirrored } of probes)
+      for (const other of sizes) {
+        if (other < size) continue;
+        const spot: number = place(at, other);
+        let cell: ILoftCell | undefined = leaves.get(other)!.get(spot);
+        if (!cell && (cell = passed.get(other)!.get(spot))) {
+          leaves.get(other)!.set(spot, cell);
+          open.push(cell);
         }
+        if (!cell) continue;
+        const id: number = number(cell);
+        if (!around.some((known) => known.cell === id && known.mirrored === mirrored)) around.push({ cell: id, mirrored });
+        break;
+      }
+    if (around.length > 2) edges.push({ cells: around, from, axis, size, inside });
+  };
+  // A cell that comes back joins the end of the list, so its other edges follow.
+  for (const { corner, size, near } of open)
+    for (let axis = 0; axis < 3; ++axis)
+      for (let k = 0; k < 4; ++k) {
+        const from: [number, number, number] = [...corner];
+        from[(axis + 1) % 3]! += k & 1 ? size : 0;
+        from[(axis + 2) % 3]! += k & 2 ? size : 0;
+        cross(near, from, axis, size);
+      }
 
   // Every sheet of the surface in a cell has its own vertex.
   const { sheets, count } = groupLoftSheets(cells, edges, ({ near, size }, x, y, z) =>
