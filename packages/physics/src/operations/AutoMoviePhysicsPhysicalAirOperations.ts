@@ -10,6 +10,7 @@ import { readVerticalDragFall as internalReadVerticalDragFall } from "../interna
 import { resolvePlaneImpact as planeImpact } from "../internal/projectile-flight/resolvePlaneImpact";
 import { resolveSphereImpactResponse as sphereImpactResponse } from "../internal/projectile-flight/resolveSphereImpactResponse";
 import { resolveSweptSphereBounds as sweptSphereBounds } from "../internal/projectile-flight/resolveSweptSphereBounds";
+import { solveAimedLaunch as aimedLaunch } from "../internal/projectile-flight/solveAimedLaunch";
 import { solveBallFlight as flight } from "../internal/projectile-flight/solveBallFlight";
 import { solveBallisticLaunch as internalSolveBallisticLaunch } from "../internal/projectile-flight/solveBallisticLaunch";
 import { solveReboundFlight as rebound } from "../internal/projectile-flight/solveReboundFlight";
@@ -21,6 +22,7 @@ export namespace AutoMoviePhysicsPhysicalAirOperations {
   export type IBallisticLaunchResult = internalIBallisticLaunchResult;
   export const freeFallTime = fall;
   export const solveBallFlight = flight;
+  export const solveAimedLaunch = aimedLaunch;
   /** Solve closed-form ballistic launch duration and velocity (Drake `a09e1934`). */
   export const solveBallisticLaunch = internalSolveBallisticLaunch;
   export const solveReboundFlight = rebound;
