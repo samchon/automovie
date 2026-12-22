@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanFloor {
     return play("crawl", operation, {
       phases: [
         { name: "lower", event: false, length: lower },
-        { name: "down", length: cycle * count },
+        { name: "down", length: { type: "paced", amount: count, pace: { amount: 1, seconds: cycle } } },
         ...(rise === undefined ? [] : [{ name: "rising", length: rise }]),
       ],
       ...(manner === undefined ? {} : { manner }),
