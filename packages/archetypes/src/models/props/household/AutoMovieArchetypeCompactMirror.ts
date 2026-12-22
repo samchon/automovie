@@ -1,0 +1,138 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
+import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_MIRROR_UNITS";
+import { createClamshellCompact } from "../../../internal/compact-mirror/createClamshellCompact";
+import { createHandMirror } from "../../../internal/compact-mirror/createHandMirror";
+
+/** Declares a pocket compact mirror and a handled vanity mirror. */
+export namespace AutoMovieArchetypeCompactMirror {
+  /**
+   * Declare a handheld mirror standing on the floor at Y zero.
+   *
+   * The `clamshellCompact` kind is shut, hinged at its `-Z` edge, its mirror on
+   * the inside of the lid. The `handMirror` kind lies on its back, the glass
+   * facing up and the handle along `+Z`.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   that kind's authored dimensions.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeCompactMirror.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCompactMirror.Affordance,
+    AutoMovieArchetypeCompactMirror.Dimension
+  > {
+    return params.kind === "clamshellCompact"
+      ? createClamshellCompact(params, seed)
+      : createHandMirror(params, seed);
+  }
+
+  /**
+   * The two kinds of mirror:
+   *
+   * - `clamshellCompact`: a hinged pocket compact.
+   * - `handMirror`: a mirror on a handle.
+   */
+  export type Kind = "clamshellCompact" | "handMirror";
+
+  /**
+   * Places and controls:
+   *
+   * - `lidHinge`: a compact's lid hinge at its back edge.
+   * - `baseGrip`: a compact's pinch across its base.
+   * - `lidTab`: a compact's tab that lifts the lid.
+   * - `grip`: a hand mirror's handle.
+   * - `face`: the reflecting surface, `+Y` out of the glass.
+   */
+  export type Affordance =
+    | "lidHinge"
+    | "baseGrip"
+    | "lidTab"
+    | "grip"
+    | "face";
+
+  /** The compact's measurements, metres except `mass` in kilograms. */
+  export type CompactDimension = "diameter" | "thickness" | "mass";
+
+  /** The hand mirror's measurements, metres except `mass` in kilograms. */
+  export type HandMirrorDimension =
+    | "diameter"
+    | "thickness"
+    | "frameWidth"
+    | "handleLength"
+    | "handleWidth"
+    | "handleThickness"
+    | "mass";
+
+  /**
+   * Every measurement of either kind:
+   *
+   * - `diameter`: the round case or head.
+   * - `thickness`: the shut case or the head.
+   * - `frameWidth`: the hand mirror's frame around the glass.
+   * - `handleLength`, `handleWidth`, `handleThickness`: the handle.
+   * - `mass`: the whole mirror.
+   */
+  export type Dimension = CompactDimension | HandMirrorDimension;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    COMPACT_MIRROR_UNITS;
+
+  /** No kind has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { clamshellCompact: {}, handMirror: {} };
+
+  /** One authored layout of each kind; no product was measured for it. */
+  export interface IReference {
+    /** One authored layout of the compact. */
+    readonly clamshellCompact: Readonly<Record<CompactDimension, number>>;
+
+    /** One authored layout of the hand mirror. */
+    readonly handMirror: Readonly<Record<HandMirrorDimension, number>>;
+  }
+
+  /**
+   * One authored layout for each kind, for display and for callers without a
+   * measured specimen. Pass it, or your own, to {@link create}.
+   */
+  export const REFERENCE: IReference = COMPACT_MIRROR_REFERENCE;
+
+  /** Either kind's parameters. */
+  export type IParams = ICompactParams | IHandMirrorParams;
+
+  /** The pocket compact's parameters. */
+  export interface ICompactParams extends Record<CompactDimension, number> {
+    /** Selects the pocket compact. */
+    kind: "clamshellCompact";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `compactMirror`. */
+    id?: string;
+  }
+
+  /** The hand mirror's parameters. */
+  export interface IHandMirrorParams
+    extends Record<HandMirrorDimension, number> {
+    /** Selects the hand mirror. */
+    kind: "handMirror";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `compactMirror`. */
+    id?: string;
+  }
+}
