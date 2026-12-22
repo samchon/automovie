@@ -68,7 +68,7 @@ export function clearHumanHairStep(
       const ey: number = exit[1] - cy;
       const ez: number = exit[2] - cz;
       const eLen: number = Math.hypot(ex, ey, ez);
-      if (eLen === 0) return end;
+      if (eLen === 0) break;
       // The step passes this place part way along, so it needs that part of
       // the gap there to keep the whole of it at its end.
       const part: number = Math.min(1, Math.hypot(exit[0] - fx, exit[1] - fy, exit[2] - fz) / length);
@@ -76,7 +76,9 @@ export function clearHumanHairStep(
       const ay: number = exit[1] + (part * gap / eLen) * ey - fy;
       const az: number = exit[2] + (part * gap / eLen) * ez - fz;
       const aLen: number = Math.hypot(ax, ay, az);
-      if (aLen === 0) return end;
+      // A step into its own root's facet comes out where it starts. What is
+      // left between the two is rounding, which points nowhere.
+      if (aLen <= ROUNDING) break;
       const scale: number = length / aLen;
       end = [fx + scale * ax, fy + scale * ay, fz + scale * az];
       reached = 0;
@@ -301,6 +303,9 @@ function detour(
 
 /** Passes of clearing one step, the fairing passes of the ported source. */
 const PASSES: number = 4;
+
+/** Rounding of a contact in figure metres, whose last binary place is 2e-16. */
+const ROUNDING: number = 1e-12;
 
 /** Halvings of the turn from the aim to a direction found, to within two degrees of a right angle. */
 const TURNS: number = 6;

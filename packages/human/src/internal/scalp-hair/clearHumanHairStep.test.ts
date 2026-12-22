@@ -138,6 +138,25 @@ test("a step that leaves the skin beside its start turns by its gap over its len
   assert.ok(Vector.distance(end, to) < 0.55 * LENGTH);
 });
 
+test("a step into the skin it starts on turns out of it", (): void => {
+  const from: AutoMovieVector3Tuple = place(RADIUS, 0);
+  // The skin leaves the round head on a slope beside the start, so an end can
+  // keep its distance and lie behind the slope. The step comes out at its start.
+  const slope: AutoMovieVector3Tuple = [0.6 * 0.8, 0.6, 0.8 * 0.8];
+  for (const noise of [0, 1e-14]) {
+    const sloped: ICranium = {
+      ...SPHERE,
+      radius: () => RADIUS / 2,
+      obstruct: (start, end) => Vector.dot(slope, Vector.sub(end, start)) < 0
+        ? [start[0] + noise, start[1], start[2] - noise]
+        : null,
+    };
+    const end: AutoMovieVector3Tuple = clearHumanHairStep(sloped, from, place(RADIUS, -LENGTH), LENGTH, GAP);
+    assert.ok(Vector.dot(slope, Vector.sub(end, from)) >= 0, `${noise}`);
+    assert.ok(Math.abs(Vector.distance(end, from) - LENGTH) < 1e-12);
+  }
+});
+
 test("a detour turns no farther than the obstacle asks", (): void => {
   const from: AutoMovieVector3Tuple = place(0.104, 0);
   // Every step closer than 60 degrees to the one aimed at meets the fold.
