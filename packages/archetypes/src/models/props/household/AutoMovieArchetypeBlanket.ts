@@ -15,6 +15,11 @@ export namespace AutoMovieArchetypeBlanket {
    * Declare a blanket lying flat on the floor, its width along `X` and length
    * along `Z`, its top edge toward `-Z` and its left side toward `+X`.
    *
+   * The declaration holds the flat rest form. The textile law of a performance
+   * folds and drapes it: it reads the part `panel` and the dimensions `width`,
+   * `length`, `thickness` and `arealMass`, and the performance states the
+   * stiffness, the particles and what holds them.
+   *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements.
    * @param seed Optional seed recorded with the draw.
@@ -40,8 +45,6 @@ export namespace AutoMovieArchetypeBlanket {
    * - `centerDrape`: the middle of the top face, to lay over a body.
    * - `foldCenter`: the middle of a turned-down fold, a quarter length from
    *   the top edge.
-   *
-   * The declaration holds the flat panel; folding and draping are not stated.
    */
   export type Affordance =
     | "topEdgeLeft"

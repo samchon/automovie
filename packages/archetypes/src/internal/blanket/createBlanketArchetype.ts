@@ -1,75 +1,71 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelPoint,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import { mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { drawBlanket } from "./drawBlanket";
 
+type Affordance = AutoMovieArchetypeBlanket.Affordance;
 type Dimension = AutoMovieArchetypeBlanket.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** A thick textile panel lying flat, its top edge toward `-Z`. */
+/**
+ * The rounded rim of the textile, as shares of its thickness: the height from
+ * its middle layer and the inset from its sides there. Authored.
+ */
+const RIM = [
+  { up: 0.125, inset: 0 },
+  { up: 0.38, inset: 0.35 },
+  { up: 0.5, inset: 1 },
+] as const;
+
+/** Both directions along an axis. */
+const SIDES = [1, -1] as const;
+
+/** Colours of the textiles. */
+const COLOR: Readonly<Record<AutoMovieArchetypeBlanket.Kind, string>> = {
+  throw: "#7c5a43",
+  duvet: "#f1f1ee",
+  quilt: "#6e8f8a",
+};
+
+/** A textile panel lying flat, its top edge toward `-Z`. */
 export function createBlanketArchetype(
   params: AutoMovieArchetypeBlanket.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBlanket.Affordance,
-  AutoMovieArchetypeBlanket.Dimension
-> {
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const halfWidth = { operator: "/", left: width, right: 2 } as const;
-  const halfLength = { operator: "/", left: length, right: 2 } as const;
-  const edgeThickness = { operator: "/", left: thickness, right: 4 } as const;
-  const edge = { operator: "/", left: thickness, right: 8 } as const;
-  const negative = (value: Quantity) =>
-    ({ operator: "*", left: -1, right: value }) as const;
-  const shoulder = { operator: "-", left: halfLength, right: thickness } as const;
-  const section = (
-    x: Quantity,
-    half: Quantity,
-  ): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>[] => [
-    { x, y: negative(edge), z: negative(halfLength) },
-    { x, y: negative(half), z: negative(shoulder) },
-    { x, y: negative(half), z: shoulder },
-    { x, y: negative(edge), z: halfLength },
-    { x, y: edge, z: halfLength },
-    { x, y: half, z: shoulder },
-    { x, y: half, z: negative(shoulder) },
-    { x, y: edge, z: negative(halfLength) },
-  ];
-  const innerX = { operator: "-", left: halfWidth, right: thickness } as const;
-  const middle = { operator: "/", left: thickness, right: 2 } as const;
-  const top = { z: negative(halfLength), y: edge } as const;
-  const bottom = { z: halfLength, y: edge } as const;
+  const up = {
+    out: { x: 0, y: 1, z: 0 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
+
+  /** A pinch of the rim at a side along X and at the top or bottom edge. */
   const pinch = (
-    id: AutoMovieArchetypeBlanket.Affordance,
-    x: Quantity,
-    z: Quantity,
-    out: { x: number; y: number; z: number },
-    along: { x: number; y: number; z: number },
-  ) =>
-    ({
-      id,
-      kind: "handle",
-      symmetry: "none",
-      at: {
-        part: "panel",
-        axes: "model",
-        offset: { x, y: edge, z },
-        facing: { out, along },
+    id: Affordance,
+    x: 1 | 0 | -1,
+    z: 1 | -1,
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
+    id,
+    kind: "handle",
+    symmetry: "none",
+    at: {
+      part: "panel",
+      axes: "model",
+      offset: {
+        x: mul(0.5 * x, width),
+        y: mul(RIM[0].up, thickness),
+        z: mul(0.5 * z, length),
       },
-      grip: "precision",
-      aperture: edgeThickness,
-      length: thickness,
-    }) as const;
-  const up = { x: 0, y: 1, z: 0 };
-  const left = { x: 1, y: 0, z: 0 };
+      facing: up,
+    },
+    grip: "precision",
+    aperture: mul(2 * RIM[0].up, thickness),
+  });
   return {
     type: "model",
     location: params.location,
@@ -78,34 +74,51 @@ export function createBlanketArchetype(
     draw: drawBlanket(params, seed),
     parts: [
       {
+        // One solid, since the law that drapes a textile reads the frame of the
+        // single part called panel.
         id: "panel",
         shape: {
-          type: "loft",
-          outer: [
-            section(negative(halfWidth), edgeThickness),
-            section(negative(innerX), middle),
-            section(innerX, middle),
-            section(halfWidth, edgeThickness),
-          ],
+          type: "convex",
+          points: RIM.flatMap((rim) =>
+            SIDES.flatMap((x) =>
+              SIDES.flatMap((y) =>
+                SIDES.map((z) => ({
+                  x: mul(
+                    x,
+                    sub(mul<Dimension>(0.5, width), mul(rim.inset, thickness)),
+                  ),
+                  y: mul<Dimension>(y * rim.up, thickness),
+                  z: mul(
+                    z,
+                    sub(mul<Dimension>(0.5, length), mul(rim.inset, thickness)),
+                  ),
+                })),
+              ),
+            ),
+          ),
         },
         mass: {
           operator: "*",
-          left: { operator: "*", left: { dimension: "arealMass" }, right: width },
+          left: {
+            operator: "*",
+            left: { dimension: "arealMass" },
+            right: width,
+          },
           right: length,
         },
-        color: params.kind === "throw" ? "#7c5a43" : params.kind === "duvet" ? "#f1f1ee" : "#6e8f8a",
+        color: COLOR[params.kind],
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
     sites: [
-      pinch("topEdgeLeft", halfWidth, top.z, up, left),
-      pinch("topEdgeCenter", 0, top.z, up, left),
-      pinch("topEdgeRight", negative(halfWidth), top.z, up, left),
-      pinch("bottomEdge", 0, bottom.z, up, left),
-      pinch("bottomLeftCorner", halfWidth, bottom.z, up, left),
-      pinch("bottomRightCorner", negative(halfWidth), bottom.z, up, left),
+      pinch("topEdgeLeft", 1, -1),
+      pinch("topEdgeCenter", 0, -1),
+      pinch("topEdgeRight", -1, -1),
+      pinch("bottomEdge", 0, 1),
+      pinch("bottomLeftCorner", 1, 1),
+      pinch("bottomRightCorner", -1, 1),
       {
         id: "centerDrape",
         kind: "surface",
@@ -113,25 +126,23 @@ export function createBlanketArchetype(
           part: "panel",
           align: { x: "center", y: "max", z: "center" },
           axes: "model",
-          facing: { out: up, along: left },
+          facing: up,
         },
-        width: halfWidth,
-        depth: halfLength,
+        width: mul(0.5, width),
+        depth: mul(0.5, length),
       },
       {
         id: "foldCenter",
         kind: "surface",
         at: {
           part: "panel",
+          align: { x: "center", y: "max", z: "center" },
           axes: "model",
-          offset: {
-            y: middle,
-            z: negative({ operator: "/", left: length, right: 4 }),
-          },
-          facing: { out: up, along: left },
+          offset: { z: mul(-0.25, length) },
+          facing: up,
         },
-        width: halfWidth,
-        depth: edgeThickness,
+        width: mul(0.5, width),
+        depth: mul(0.1, length),
       },
     ],
     physics: { material: "fabric" },
