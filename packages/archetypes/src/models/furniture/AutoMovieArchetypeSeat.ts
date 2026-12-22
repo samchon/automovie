@@ -5,6 +5,7 @@ import type {
 
 import { CREATE_SEAT_UNITS } from "../../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../../internal/seat-geometry/SEAT_BANDS";
+import { addSeatArticulations } from "../../internal/seat-geometry/addSeatArticulations";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
@@ -37,7 +38,7 @@ export namespace AutoMovieArchetypeSeat {
     AutoMovieArchetypeSeat.Affordance,
     AutoMovieArchetypeSeat.Dimension
   > {
-    return createSeat(params, seed);
+    return addSeatArticulations(createSeat(params, seed), params);
   }
 
   /**
@@ -91,6 +92,18 @@ export namespace AutoMovieArchetypeSeat {
    *   names them as its footrests.
    * - `lie`: the whole sitting surface as a place to lie; the benches and the
    *   sofa.
+   * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
+   *   column) with 180 degrees of yaw each way and no stop where the ends meet;
+   *   it carries the seat, arms and arm posts, and the back through `recline`,
+   *   while the column and the five-star base stay fixed.
+   * - `recline`: an office chair's backrest hinge along `-X` at the lower rear
+   *   edge of the seat, riding `swivel`; its travel leans the back up to 25
+   *   degrees backward and carries the back.
+   * - `leftCornerSeat`, `rightCornerSeat`: on the sofa and armchair, seats at
+   *   the left (`+X`) and right (`-X`) ends between arm and back, facing
+   *   diagonally out of the corner.
+   * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
+   *   up, where an arm lies.
    */
   export type Affordance =
     | "seat"
@@ -101,7 +114,12 @@ export namespace AutoMovieArchetypeSeat {
     | "footrest"
     | "leftFootrest"
     | "rightFootrest"
-    | "lie";
+    | "lie"
+    | "swivel"
+    | "recline"
+    | "leftCornerSeat"
+    | "rightCornerSeat"
+    | "backTopDrape";
 
   /**
    * The free dimensions, metres unless stated:

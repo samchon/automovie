@@ -1,6 +1,8 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { AutoMovieArchetypeDoor } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeSeat } from "../../../models/furniture/AutoMovieArchetypeSeat";
+import { FURNITURE_INPUTS } from "../../cases/internal/FURNITURE_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "../capture-subjects/createStillArchetypeCaptureSubject";
@@ -20,14 +22,26 @@ export const buildingTopicCaptures: Readonly<
 > = {
   "door-hardware": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 23, column: 13 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 25, column: 13 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
       open: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 25, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 27, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { hinge: [70] },
       },
       turned: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 29, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 31, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { deadboltThumbturn: [DEADBOLT.turn] },
+      },
+    }),
+  seat: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      rest: AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 37, column: 13 }, kind: "office", ...FURNITURE_INPUTS.seat.office }, 31),
+      swivel: {
+        declaration: AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 39, column: 24 }, kind: "office", ...FURNITURE_INPUTS.seat.office, backHeight: 0.45 }, 31),
+        state: { swivel: [180] },
+      },
+      reclined: {
+        declaration: AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 43, column: 24 }, kind: "office", ...FURNITURE_INPUTS.seat.office, backHeight: 0.45 }, 31),
+        state: { recline: [25] },
       },
     }),
 };
