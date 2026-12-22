@@ -104,7 +104,7 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
           policy: { decisive: "ear" },
         },
         binding: {
-          timing: { phases, names: { end: "relax" } },
+          timing: { phases },
           groups: { work: parts },
         },
       }),
@@ -226,7 +226,7 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
           policy: { decisive: "pulled" },
         },
         binding: {
-          timing: { phases, names: { end: "relax" } },
+          timing: { phases },
           groups: { work: parts },
         },
       }),
