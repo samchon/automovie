@@ -52,12 +52,14 @@ export function socialDuet(): IAutoMovieMotionPerformance {
     AutoMovieMotionHumanSocial.whisper({
       ...murmur,
       partner: "ben",
+      ear: "left",
       offset: { position: { x: 0, y: 0.03, z: 0 }, rotation: UPRIGHT },
     }),
     AutoMovieMotionHumanSocial.whisperListen({
       ...murmur,
       toward: { type: "site", entity: "ana", site: "face" },
       angle: 8,
+      tilt: { toward: "right", degrees: 8 },
     }),
   ]);
 
@@ -88,9 +90,8 @@ export function socialDuet(): IAutoMovieMotionPerformance {
             },
           },
         },
-        site: "palmRight",
-        side: "left",
-        grip: "palmToPalm",
+        side: "right",
+        fingers: AutoMovieMotionHumanSocial.HAND_HOLDS.palmToPalm,
       }),
   );
 
