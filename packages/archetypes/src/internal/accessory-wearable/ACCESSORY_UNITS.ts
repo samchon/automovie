@@ -12,5 +12,6 @@ export const ACCESSORY_UNITS: Readonly<
   width: "m",
   buckleWidth: "m",
   thickness: "m",
+  pinTravel: "degrees",
   mass: "kg",
 };

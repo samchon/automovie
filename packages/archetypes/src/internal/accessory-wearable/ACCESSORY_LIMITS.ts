@@ -17,10 +17,20 @@ export const ACCESSORY_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeAccessoryWearable.Kind
 >["options"] = {
   belt: {
-    limits: authoredLimits(ACCESSORY_UNITS, {
-      length: "An open belt has a length.",
-      ...STRAP,
-    }),
+    limits: {
+      ...authoredLimits(ACCESSORY_UNITS, {
+        length: "An open belt has a length.",
+        ...STRAP,
+      }),
+      pinTravel: {
+        required: true,
+        minimum: 0,
+        maximum: 180,
+        open: "minimum",
+        unit: "degrees",
+        source: "A pin turned half round lies on the strap behind it.",
+      },
+    },
   },
   fastenedBelt: {
     limits: authoredLimits(ACCESSORY_UNITS, {

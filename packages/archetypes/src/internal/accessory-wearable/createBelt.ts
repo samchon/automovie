@@ -140,6 +140,21 @@ export function createBelt(
         child: { part: "keeper" },
       },
     ],
+    // The pin turns about the bar the strap is sewn round, its tip up and back.
+    joints: [
+      {
+        id: "pinHinge",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: east, y: thickness },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: quantity("pinTravel"),
+        carries: ["pin"],
+        rides: null,
+      },
+    ],
     sites: [
       {
         id: "buckle",

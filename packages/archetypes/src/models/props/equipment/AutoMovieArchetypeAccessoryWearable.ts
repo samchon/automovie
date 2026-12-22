@@ -45,6 +45,8 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    *
    * - `buckle`: the frame, pinched across its width.
    * - `pin`: the free end of the buckle's pin.
+   * - `pinHinge`: on the open belt, the turn that lifts the pin off the frame and
+   *   back over the strap.
    * - `tongueTip`: the strap's free end.
    * - `strapLoops`: the keeper, entered by the tongue.
    * - `waistWear`: the waist's place, inside the fastened belt or under the open
@@ -53,6 +55,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export type Affordance =
     | "buckle"
     | "pin"
+    | "pinHinge"
     | "tongueTip"
     | "strapLoops"
     | "waistWear";
@@ -61,10 +64,16 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export type StrapDimension = "width" | "buckleWidth" | "thickness" | "mass";
 
   /**
-   * Every measurement: an open belt adds its whole `length`, a fastened one the
-   * `breadth` and `depth` of the room inside it.
+   * Every measurement: an open belt adds its whole `length` and its pin's
+   * `pinTravel` in degrees, a fastened one the `breadth` and `depth` of the room
+   * inside it.
    */
-  export type Dimension = StrapDimension | "length" | "breadth" | "depth";
+  export type Dimension =
+    | StrapDimension
+    | "length"
+    | "pinTravel"
+    | "breadth"
+    | "depth";
 
   interface IBase extends Record<StrapDimension, number> {
     /** Source position of the authored model declaration. */
@@ -81,6 +90,9 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** From the tongue's tip to the buckle's far side, metres. */
     length: number;
+
+    /** How far the buckle's pin turns up from the frame, degrees. */
+    pinTravel: number;
   }
 
   /** The fastened belt's parameters. */
@@ -123,6 +135,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
       width: 0.035,
       buckleWidth: 0.05,
       thickness: 0.004,
+      pinTravel: 120,
       mass: 0.2,
     },
     fastenedBelt: {
