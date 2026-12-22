@@ -1,14 +1,13 @@
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
-type ISolidMeshIncidenceHalfedge = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceHalfedge;
-type ISolidMeshIncidenceState = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceState;
-const solidMeshIncidenceOrder = AutoMovieGeometrySolidMeshOperations.solidMeshIncidenceOrder;
-const solidMeshIncidenceTrace = AutoMovieGeometrySolidMeshOperations.solidMeshIncidenceTrace;
+import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge";
+import type { ISolidMeshIncidenceState } from "./ISolidMeshIncidenceState";
+import { solidMeshIncidenceOrder } from "./solidMeshIncidenceOrder";
+import { solidMeshIncidenceTrace } from "./solidMeshIncidenceTrace";
 
 /**
  * Add one segment to prepared incidence, tracing only the walks it changes.

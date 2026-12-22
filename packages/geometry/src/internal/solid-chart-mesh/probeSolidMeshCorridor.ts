@@ -1,5 +1,4 @@
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type {
   AutoMovieVector2Tuple,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
+import { solidMeshConstraintsMidpoint } from "../solid-mesh/solidMeshConstraintsMidpoint";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
 
@@ -15,7 +15,7 @@ const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
   AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
-/** Scalar point-to-segment distance matching `probeSolidMeshDistance` bitwise. */
+/** Distance from a point to a segment, without allocating. */
 function segmentDistance(
   px: number,
   py: number,
@@ -58,7 +58,7 @@ export function probeSolidMeshCorridor(
     stored[1] + edge.turn * (period ?? 0),
   ];
   const middle: Readonly<AutoMovieVector2Tuple> =
-    AutoMovieGeometrySolidMeshConstraints.midpoint(first, end);
+    solidMeshConstraintsMidpoint(first, end);
   const dx: number = end[0] - first[0];
   const dy: number = end[1] - first[1];
   const length: number = Math.hypot(dx, dy);

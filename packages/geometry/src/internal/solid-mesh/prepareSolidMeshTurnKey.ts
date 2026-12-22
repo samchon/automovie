@@ -1,5 +1,4 @@
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-const solidMeshConstraintsTurnKey = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsTurnKey;
+import { solidMeshConstraintsTurnKey } from "./solidMeshConstraintsTurnKey";
 
 /**
  * The largest vertex bound whose turn identities pack into one safe integer:

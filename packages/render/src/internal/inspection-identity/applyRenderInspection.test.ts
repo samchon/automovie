@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
-  IAutoMovieConstructionCurve,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
@@ -19,7 +17,6 @@ import {
 } from "../../index";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { readMarkPolyline } from "../test/render/readMarkPolyline";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { applyRenderInspection } from "./applyRenderInspection";
@@ -257,21 +254,22 @@ describe("selection", (): void => {
   test("selects objects and marks by one path grammar", (): void => {
     const hero: THREE.Mesh = InspectionScene.quad("hero");
     const stage: THREE.Scene = InspectionScene.scene(hero);
-    function ring(n: number, z: number) {
+    function ring(n: number, z: number): IAutoMovieMark {
       return {
-        id: `torso/section/${n}`,
-        kind: "section" as const,
-        part: "torso",
-        closed: true,
-        points: [0, 0, z, 1, 0, z, 0, 1, z],
+        path: `hero/torso/section/${n}`,
+        kind: "curve/section",
+        label: "section curve",
+        color: 0x59a0f4,
         flagged: false,
+        anchor: "hero",
+        shape: {
+          type: "polyline",
+          points: [0, 0, z, 1, 0, z, 0, 1, z],
+          closed: true,
+        },
       };
     }
-    const marks: IAutoMovieMark[] =
-      AutoMovieGeometryConstruction.markConstructionCurves(
-        [ring(0, 0), ring(1, 1), ring(2, 2)],
-        "hero",
-      );
+    const marks: IAutoMovieMark[] = [ring(0, 0), ring(1, 1), ring(2, 2)];
 
     // 1. One curve.
     const one: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
@@ -1296,123 +1294,62 @@ describe("xray", (): void => {
 
 describe("curves and defects", (): void => {
   /**
-   * Construction curves handed over as marks, and mesh defects the inspection
-   * measures itself, are drawn at the positions and in the colours the instrument
-   * drew them in before marks were one type.
+   * Curves handed over as marks, and mesh defects the inspection measures itself,
+   * are drawn at the positions and in the colours the instrument drew them in
+   * before marks were one type.
    *
    * Scenarios:
    *
-   * 1. `markConstructionCurves` turns a closed section ring, an open guide and a
-   *    flagged axis of a form built into `panel` into marks of kinds
-   *    `curve/section`, `curve/guide` and `curve/axis` at paths `panel/<id>`,
-   *    anchored to `panel`, sharing the curves' points, flagged where the curve
-   *    was.
-   * 2. Drawn under `marks=curve`, the ring's four sides, the guide's one segment and
-   *    the axis's one segment lie at the authored points carried by `panel`'s
-   *    placement, in blue `59a0f4`, green `59cb89` and the flag magenta, and the
-   *    legend counts one section curve, one guide curve and one flagged axis
-   *    curve.
-   * 3. A two-metre quad under `marks=defect/open` has four open edges, drawn as four
+   * 1. Drawn under `marks=curve`, a closed ring's four sides, an open guide's one
+   *    segment and a flagged axis's one segment, all anchored to `panel`, lie at the
+   *    authored points carried by `panel`'s placement, in blue `59a0f4`, green
+   *    `59cb89` and the flag magenta, and the legend counts one section curve, one
+   *    guide curve and one flagged axis curve.
+   * 2. A two-metre quad under `marks=defect/open` has four open edges, drawn as four
    *    segments on its boundary in red `ff3b30`, at paths `open/defect/open/0` to
    *    `3`, counted as four `open edge`.
-   * 4. After the quad's first vertex moves and `update` runs, the edge marks at that
+   * 3. After the quad's first vertex moves and `update` runs, the edge marks at that
    *    vertex follow it.
-   * 5. Only the asked kinds are measured: `defect/degenerate` on the same quad draws
+   * 4. Only the asked kinds are measured: `defect/degenerate` on the same quad draws
    *    nothing and adds no legend entry.
    *
    */
-  test("draws construction curves and measured mesh defects at their positions and colours", (): void => {
-    // 1. The producer.
-    function curve(
-      id: string,
-      kind: IAutoMovieConstructionCurve.Kind,
-      closed: boolean,
-      points: number[],
-      flagged: boolean = false,
-    ): IAutoMovieConstructionCurve {
-      return {
-        id,
-        kind,
-        part: "torso",
-        closed,
-        points,
-        flagged,
-      };
-    }
-    const ring: IAutoMovieConstructionCurve = curve(
-      "torso/section/0",
-      "section",
-      true,
-      [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
-    );
-    const guide: IAutoMovieConstructionCurve = curve(
-      "torso/guide/0",
-      "guide",
-      false,
-      [0, 0, 0, 0, 1, 0],
-    );
-    const axis: IAutoMovieConstructionCurve = curve(
-      "torso/axis",
-      "axis",
-      false,
-      [0, 0, -1, 0, 0, 1],
-      true,
-    );
-    const marks: IAutoMovieMark[] =
-      AutoMovieGeometryConstruction.markConstructionCurves(
-        [ring, guide, axis],
-        "panel",
-      );
-    assert.deepEqual(marks.map((mark: IAutoMovieMark) => [
-        mark.path,
-        mark.kind,
-        mark.label,
-        mark.color,
-        mark.flagged,
-        mark.anchor,
-        mark.shape.type,
-      ]),
-      [
-        [
-          "panel/torso/section/0",
-          "curve/section",
-          "section curve",
-          0x59a0f4,
-          false,
-          "panel",
-          "polyline",
-        ],
-        [
-          "panel/torso/guide/0",
-          "curve/guide",
-          "guide curve",
-          0x59cb89,
-          false,
-          "panel",
-          "polyline",
-        ],
-        [
-          "panel/torso/axis",
-          "curve/axis",
-          "axis curve",
-          0x00e5ff,
-          true,
-          "panel",
-          "polyline",
-        ],
-      ],
-    );
-    assert.ok(readMarkPolyline(marks[0]).points === ring.points &&
-        readMarkPolyline(marks[0]).closed &&
-        !readMarkPolyline(marks[1]).closed,
-    );
-    assert.deepEqual(AutoMovieGeometryConstruction.markConstructionCurves([guide], "").map(
-        (mark: IAutoMovieMark) => [mark.path, mark.anchor],
-      ),
-      [["torso/guide/0", ""]],
-    );
+  test("draws supplied curves and measured mesh defects at their positions and colours", (): void => {
+    const marks: IAutoMovieMark[] = [
+      {
+        path: "panel/torso/section/0",
+        kind: "curve/section",
+        label: "section curve",
+        color: 0x59a0f4,
+        flagged: false,
+        anchor: "panel",
+        shape: {
+          type: "polyline",
+          points: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
+          closed: true,
+        },
+      },
+      {
+        path: "panel/torso/guide/0",
+        kind: "curve/guide",
+        label: "guide curve",
+        color: 0x59cb89,
+        flagged: false,
+        anchor: "panel",
+        shape: { type: "polyline", points: [0, 0, 0, 0, 1, 0], closed: false },
+      },
+      {
+        path: "panel/torso/axis",
+        kind: "curve/axis",
+        label: "axis curve",
+        color: 0x00e5ff,
+        flagged: true,
+        anchor: "panel",
+        shape: { type: "polyline", points: [0, 0, -1, 0, 0, 1], closed: false },
+      },
+    ];
 
-    // 2. Drawn curves.
+    // 1. Drawn curves.
     const panel: THREE.Mesh = InspectionScene.quad("panel", 3);
     const form: THREE.Scene = InspectionScene.scene(panel);
     const curves: IAutoMovieRenderInspectionHandle =
@@ -1441,7 +1378,7 @@ describe("curves and defects", (): void => {
     ]);
     curves.restore();
 
-    // 3. Measured open edges.
+    // 2. Measured open edges.
     const open: THREE.Mesh = InspectionScene.quad("open");
     const torn: THREE.Scene = InspectionScene.scene(open);
     const edges: IAutoMovieRenderInspectionHandle =
@@ -1484,7 +1421,7 @@ describe("curves and defects", (): void => {
       ],
     );
 
-    // 4. The marks follow a moved vertex.
+    // 3. The marks follow a moved vertex.
     const position: THREE.BufferAttribute = open.geometry.getAttribute(
       "position",
     ) as THREE.BufferAttribute;
@@ -1503,7 +1440,7 @@ describe("curves and defects", (): void => {
     );
     edges.restore();
 
-    // 5. Only asked kinds.
+    // 4. Only asked kinds.
     const absent: IAutoMovieRenderInspectionHandle =
       AutoMovieRenderInspection.apply({
         scene: torn,

@@ -1,5 +1,4 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
+import { solidMeshConstraintsPairKey } from "../solid-mesh/solidMeshConstraintsPairKey";
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
@@ -246,7 +246,7 @@ export function legalizeSolidMesh(
       (pairs.get(pairKey(apartA, apartB)) ?? 0) !== 0 ||
       (hasOccupied &&
         occupied!.has(
-          AutoMovieGeometrySolidMeshConstraints.pairKey(apartA, apartB),
+          solidMeshConstraintsPairKey(apartA, apartB),
         ))
     )
       continue;
