@@ -3,6 +3,7 @@ import type { ViteUserConfig } from "vitest/config";
 
 import { bundledTests } from "./bundledTests";
 import { createUnitLedger } from "./createUnitLedger";
+import { fatalReportFlags } from "./fatalReportFlags";
 
 /**
  * Build the Vitest configuration for the package at `root`.
@@ -42,10 +43,6 @@ function recorded(folder: string): NonNullable<ViteUserConfig["test"]> {
   return {
     reporters: ["default", "github-actions", createUnitLedger(folder)],
     setupFiles: [path.join(__dirname, "setupHeapUse.ts")],
-    execArgv: [
-      "--report-on-fatalerror",
-      "--report-exclude-env",
-      `--report-directory=${folder}`,
-    ],
+    execArgv: fatalReportFlags(folder),
   };
 }

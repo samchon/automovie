@@ -56,8 +56,8 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     }));
     await ledger.onTestRunEnd?.(modules, [], "failed");
     assert.deepEqual(log, [
-      "Unit files: 0 passed, 1 failed, 0 skipped, 2 not run.",
-      "Unit tests: 2 passed, 1 failed, 0 skipped, 2 not run. A file that never loaded has no test names.",
+      "Test files: 0 passed, 1 failed, 0 skipped, 2 not run.",
+      "Tests: 2 passed, 1 failed, 0 skipped, 2 not run. A file that never loaded has no test names.",
       "failed: src/done.test.ts, 1 of 2 tests passed, heap peak 30 MiB, kept 10 MiB",
       "not run: src/died.test.ts, 1 of 3 tests passed, heap unknown",
       "not run: src/later.test.ts, 0 of 0 tests passed, heap unknown",

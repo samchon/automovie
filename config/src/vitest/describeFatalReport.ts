@@ -1,5 +1,5 @@
-import type { IFatalReport } from "./IFatalReport";
-import { mebibytes } from "./mebibytes";
+import type { IFatalReport } from "./IFatalReport.ts";
+import { mebibytes } from "./mebibytes.ts";
 
 /** Say why a worker died, what its heap held and where the script stood. */
 export function describeFatalReport(report: IFatalReport): string[] {

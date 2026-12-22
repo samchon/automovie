@@ -8,6 +8,9 @@ export interface IUnitRow {
   /** The test file, relative to its package. */
   file: string;
 
+  /** Vitest's identity of the test, which separates tests of one name. */
+  id?: string;
+
   /** The test's full name. */
   test?: string;
 
@@ -16,6 +19,9 @@ export interface IUnitRow {
 
   /** Elapsed milliseconds. */
   ms?: number;
+
+  /** Why a case failed. The unit suites leave it to Vitest's report. */
+  reason?: string;
 
   /** Heap use, unknown where the worker died. */
   heap?: IHeapUse;

@@ -2,11 +2,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Reporter, TestCase, TestModule, TestSpecification, Vitest } from "vitest/node";
 
-import type { IFatalReport } from "./IFatalReport";
-import type { IHeapUse } from "./IHeapUse";
 import type { IUnitRow } from "./IUnitRow";
+import { JsonLines } from "./JsonLines";
 import { describeFatalReport } from "./describeFatalReport";
 import { describeUnits } from "./describeUnits";
+import { heapOf } from "./heapOf";
+import { readFatalReports } from "./readFatalReports";
+import { relativeFile } from "./relativeFile";
 
 /**
  * Record every test as passed, failed, skipped or not run, also when a worker
@@ -24,7 +26,7 @@ export function createUnitLedger(folder: string): Reporter {
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
     rows.push(row);
-    fs.appendFileSync(path.join(folder, "units.jsonl"), `${JSON.stringify(row)}\n`);
+    JsonLines.append(path.join(folder, "units.jsonl"), row);
   }
   return {
     onInit(vitest: Vitest): void {
@@ -33,7 +35,7 @@ export function createUnitLedger(folder: string): Reporter {
     },
     onTestRunStart(specifications: readonly TestSpecification[]): void {
       for (const { moduleId, project } of specifications)
-        record({ file: relative(project.config.root, moduleId), state: "not run" });
+        record({ file: relativeFile(project.config.root, moduleId), state: "not run" });
     },
     onTestCaseResult: (test: TestCase): void => record(testRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(moduleRow(module)),
@@ -41,11 +43,8 @@ export function createUnitLedger(folder: string): Reporter {
       for (const module of modules)
         for (const test of module.children.allTests("pending")) record(testRow(test));
       for (const line of describeUnits(rows)) log(line);
-      for (const name of fs.readdirSync(folder))
-        if (/^report\..*\.json$/u.test(name)) {
-          const report: IFatalReport = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
-          for (const line of describeFatalReport(report)) log(line);
-        }
+      for (const report of readFatalReports(folder).values())
+        for (const line of describeFatalReport(report)) log(line);
     },
   };
 }
@@ -53,7 +52,8 @@ export function createUnitLedger(folder: string): Reporter {
 function testRow(test: TestCase): IUnitRow {
   const ms: number | undefined = test.diagnostic()?.duration;
   return {
-    file: relative(test.project.config.root, test.module.moduleId),
+    file: relativeFile(test.project.config.root, test.module.moduleId),
+    id: test.id,
     test: test.fullName,
     state: verdict(test.result().state),
     ...(ms === undefined ? {} : { ms }),
@@ -63,7 +63,7 @@ function testRow(test: TestCase): IUnitRow {
 
 function moduleRow(module: TestModule): IUnitRow {
   return {
-    file: relative(module.project.config.root, module.moduleId),
+    file: relativeFile(module.project.config.root, module.moduleId),
     state: verdict(module.state()),
     ms: module.diagnostic().duration,
     ...heapOf(module.meta()),
@@ -72,14 +72,4 @@ function moduleRow(module: TestModule): IUnitRow {
 
 function verdict(state: ReturnType<TestModule["state"]>): IUnitRow["state"] {
   return state === "pending" || state === "queued" ? "not run" : state;
-}
-
-/** The use that `setupHeapUse` left, absent when the worker died. */
-function heapOf(meta: object): { heap?: IHeapUse } {
-  const { heap }: { heap?: IHeapUse } = meta;
-  return heap === undefined ? {} : { heap };
-}
-
-function relative(root: string, file: string): string {
-  return path.relative(root, file).replaceAll("\\", "/");
 }

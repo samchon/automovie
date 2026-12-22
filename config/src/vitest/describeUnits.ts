@@ -1,8 +1,8 @@
-import type { IUnitRow } from "./IUnitRow";
-import { mebibytes } from "./mebibytes";
+import type { IUnitRow } from "./IUnitRow.ts";
+import { mebibytes } from "./mebibytes.ts";
 
 /**
- * Summarize a unit ledger: the count of each verdict, every file with its heap
+ * Summarize a ledger: the count of each verdict, every file with its heap
  * use, and the name of every test that did not pass.
  */
 export function describeUnits(rows: readonly IUnitRow[]): string[] {
@@ -14,13 +14,13 @@ export function describeUnits(rows: readonly IUnitRow[]): string[] {
       files.set(row.file, entry);
     }
     if (row.test === undefined) entry.row = row;
-    else entry.tests.set(row.test, row);
+    else entry.tests.set(row.id ?? row.test, row);
   }
   const all = [...files.values()];
   const tests: IUnitRow[] = all.flatMap((entry): IUnitRow[] => [...entry.tests.values()]);
   return [
-    `Unit files: ${count(all.map((entry): IUnitRow => entry.row))}.`,
-    `Unit tests: ${count(tests)}. A file that never loaded has no test names.`,
+    `Test files: ${count(all.map((entry): IUnitRow => entry.row))}.`,
+    `Tests: ${count(tests)}. A file that never loaded has no test names.`,
     ...all.map(({ row, tests: own }): string => {
       const passed: number = [...own.values()].filter(({ state }) => state === "passed").length;
       const heap: string = row.heap === undefined

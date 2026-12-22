@@ -100,16 +100,26 @@ jobs:
         with:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
+      - id: dependencies
+        run: pnpm install
       - name: Play every action and judge what it promises
         run: pnpm --filter @automovie/motions --fail-if-no-match test:cases
         env:
+          CASE_LEDGER: ${{ runner.temp }}/case-ledger
           MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Play every gallery scene simulation and judge its checks
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           $shard = [int]$env:SHARD + 1
           pnpm --filter @automovie/gallery --fail-if-no-match test:cases "--shard=$shard/$env:TOTAL"
         env:
+          CASE_LEDGER: ${{ runner.temp }}/case-ledger
           SHARD: ${{ matrix.shard }}
           TOTAL: ${{ strategy.job-total }}
+      - name: Save every case verdict and worker death
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: case-ledger-${{ matrix.shard }}
+          path: ${{ runner.temp }}/case-ledger
+          if-no-files-found: error
