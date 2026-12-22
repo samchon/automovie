@@ -58,6 +58,32 @@ describe("a boat's catalogue hulls", (): void => {
     );
   });
 
+  for (const [kind, draft] of [
+    ["rowboat", 5 * 0.0254],
+    ["canoe", 4 * 0.0254],
+    ["launch", 18 * 0.0254],
+  ] as const)
+    test(`stands a ${kind} at its cited draft and refuses another`, (): void => {
+      // A canoe's seat height is drawn; any value of its band leaves the draft alone.
+      const params = { location, kind, ...(kind === "canoe" && { seatHeight: 8 * 0.0254 }) };
+      const { affordances, dimensions } = requireArchetypeFixture(
+        compiler.model.compile(AutoMovieArchetypeBoat.create(params)),
+      ).model;
+      assert.ok(Math.abs(dimensions.draft! - draft) < 1e-12);
+      // The floorboards lie on the bottom board, whose underside is the keel.
+      const { bottom, floor } = AutoMovieArchetypeBoat.ESTIMATES;
+      const top = affordances.find(({ id }) => id === "floor")!.frame.translation.y;
+      assert.ok(
+        Math.abs(top - (bottom.thickness + floor.thickness - draft)) < 1e-9,
+        `floor top ${top}`,
+      );
+      const refused = compiler.model.compile(
+        AutoMovieArchetypeBoat.create({ ...params, draft: 2 }),
+      );
+      assert.ok(!refused.success, "admitted");
+      assert.ok(refused.errors.every(({ segments }) => segments.includes("draft")));
+    });
+
   test("records the named hull, and none for a launch", (): void => {
     const hull = (params: Omit<AutoMovieArchetypeBoat.IParams, "location">) =>
       requireArchetypeFixture(

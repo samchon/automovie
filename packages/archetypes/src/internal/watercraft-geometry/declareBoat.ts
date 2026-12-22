@@ -15,7 +15,6 @@ import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_OARS_AFT } from "./BOAT_OARS_AFT";
 import { BOAT_OARS_HEIGHT } from "./BOAT_OARS_HEIGHT";
 import { BOAT_RECIPE_CANOE } from "./BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_DRAFT } from "./BOAT_RECIPE_DRAFT";
 import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";
 import { BOAT_RECIPE_LAUNCH } from "./BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
@@ -79,8 +78,7 @@ export function declareBoat(
   const beam: Expr = { dimension: "beam" };
   const length: Expr = { dimension: "length" };
   const depth: Expr = { dimension: "depth" };
-  const keel: Expr =
-    kind === "rowboat" ? scale(-1, { dimension: "draft" }) : -BOAT_RECIPE_DRAFT[kind];
+  const keel: Expr = scale(-1, { dimension: "draft" });
   const gunwale: Expr = { operator: "+", left: keel, right: depth };
   const ends: Expr = kind === "canoe" ? { dimension: "endHeight" } : depth;
   // The transom's half-width, zero for a canoe's sharp stern.

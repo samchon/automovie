@@ -7,7 +7,6 @@ import type {
 
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_DRAFT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
 import { BOAT_RECIPE_ESTIMATES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ESTIMATES";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
@@ -150,19 +149,6 @@ export namespace AutoMovieArchetypeBoat {
   export const LOCK: number = BOAT_RECIPE_LOCK;
 
   /**
-   * A canoe's and a launch's draft, metres, a provisional value each: no source
-   * read gives a canoe's (searched for #3497: makers' and dealers'
-   * specification pages of Nova Craft, Wenonah, Old Town, Swift and Northstar
-   * canoes state length, beam, depth and capacity, not draft; Paddling
-   * Magazine's sizing guide gives freeboard under load, not draft); the launch
-   * takes the Royal Navy 32 ft cutter's 18 in
-   * (https://bmpt.org.uk/pnbpt_historic_boats/32-Ft-Naval-Cutter/index.htm), a
-   * boat of its size, since the Peake boat's is not given. A rowboat draws its
-   * own band.
-   */
-  export const DRAFT: Readonly<Record<Kind, number>> = BOAT_RECIPE_DRAFT;
-
-  /**
    * A rowboat's places no source read gives, each provisional: the forward
    * thwart's distance ahead of the rowing thwart, taken as the 32 in a
    * single-banked Navy boat's thwarts stand apart (USNI Proceedings, June
@@ -261,7 +247,8 @@ export namespace AutoMovieArchetypeBoat {
    *
    * - `length`, `beam`: overall.
    * - `depth`: the hull amidships, bottom to gunwale.
-   * - `draft`: a rowboat's bottom below the water.
+   * - `draft`: the hull's bottom below the waterline the model stands on: the
+   *   hull's own figure for a rowboat, its band for a canoe and a launch.
    * - `endHeight`: a canoe's bow and stern above its bottom.
    * - `seatHeight`: a canoe's seats above its bottom.
    * - `bladeLength`, `bladeWidth`: a rowboat's oar blades.

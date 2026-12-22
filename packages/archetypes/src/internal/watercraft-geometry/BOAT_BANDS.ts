@@ -25,6 +25,11 @@ export const BOAT_BANDS: Readonly<
 > = {
   rowboat: {},
   canoe: {
+    draft: AutoMovieArchetypeBand.metres(
+      4 * AutoMovieArchetypeUnits.INCH,
+      4 * AutoMovieArchetypeUnits.INCH,
+      "the makers' reference waterline, 4 in above the bottom, at which they state a canoe's waterline width; not a measured loaded draft (Old Town Saranac 160, 'Width at 4\" Waterline', https://oldtownwatercraft.johnsonoutdoors.com/us/shop/canoes/saranac-160-red; Wenonah Canak, https://wenonah.com/Retired/Canak.aspx)",
+    ),
     seatHeight: AutoMovieArchetypeBand.metres(
       7 * AutoMovieArchetypeUnits.INCH,
       9 * AutoMovieArchetypeUnits.INCH,
@@ -46,6 +51,11 @@ export const BOAT_BANDS: Readonly<
       42 * AutoMovieArchetypeUnits.INCH,
       42 * AutoMovieArchetypeUnits.INCH,
       LAUNCH,
+    ),
+    draft: AutoMovieArchetypeBand.metres(
+      18 * AutoMovieArchetypeUnits.INCH,
+      18 * AutoMovieArchetypeUnits.INCH,
+      "the Royal Navy 32 ft cutter, a boat of the Peake boat's size, whose own draft is not given: 18 in (https://bmpt.org.uk/pnbpt_historic_boats/32-Ft-Naval-Cutter/index.htm)",
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

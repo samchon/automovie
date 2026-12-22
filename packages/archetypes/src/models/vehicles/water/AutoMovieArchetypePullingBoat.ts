@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypePullingBoat {
 
   /**
    * The boats' shared dimensions. A pulling boat records its beam, depth,
-   * length and mass.
+   * draft, length and mass.
    */
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
@@ -39,9 +39,9 @@ export namespace AutoMovieArchetypePullingBoat {
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 
-  /** The model's source location, scene id and overrides of the length, beam, depth and mass. */
+  /** The model's source location, scene id and overrides of the length, beam, depth, draft and mass. */
   export type IParams = Pick<
     AutoMovieArchetypeBoat.IParams,
-    "location" | "id" | "length" | "beam" | "depth" | "mass"
+    "location" | "id" | "length" | "beam" | "depth" | "draft" | "mass"
   >;
 }

@@ -40,8 +40,8 @@ export namespace AutoMovieArchetypeCanoe {
     | "minnesotaII";
 
   /**
-   * Shared boat dimension keys. The canoe records beam, depth, end height,
-   * length, and seat height in metres, and mass in kilograms.
+   * Shared boat dimension keys. The canoe records beam, depth, draft, end
+   * height, length, and seat height in metres, and mass in kilograms.
    */
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
