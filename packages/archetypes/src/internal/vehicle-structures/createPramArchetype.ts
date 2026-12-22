@@ -26,6 +26,9 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
 /** Authored thickness of the bassinet's walls, metres. */
 const WALL: number = 0.02;
 
+/** Authored thickness of the brake's pedal, metres. */
+const PEDAL: number = 0.012;
+
 /** The bassinet's two sides, left at +X. */
 const SIDES = [
   { side: "Left", edge: "max", sign: 1 },
@@ -43,7 +46,7 @@ export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
-  const { location, id, ...fixed } = params;
+  const { location, id, brake, ...fixed } = params;
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const handleHeight = { dimension: "handleHeight" } as const;
@@ -217,8 +220,35 @@ export function createPramArchetype(
         },
         color: "#2c2f33",
       },
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              id: "brakeLever",
+              shape: {
+                type: "box" as const,
+                width: brake.pedalWidth,
+                height: PEDAL,
+                depth: brake.pedalLength,
+              },
+              color: "#2c2f33",
+            },
+          ]),
     ],
     connections: [
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              // The pedal reaches back from the middle of the rear axle.
+              parent: {
+                part: "backAxle",
+                ...UPRIGHT,
+                offset: { z: { operator: "*", left: -1, right: gripRadius } },
+              },
+              child: { part: "brakeLever", align: { z: "max" } },
+            } as const,
+          ]),
       {
         parent: {
           part: null,
@@ -230,7 +260,56 @@ export function createPramArchetype(
       },
       ...walls.connections,
     ],
+    ...(brake === undefined
+      ? {}
+      : {
+          joints: [
+            {
+              id: "brake",
+              kind: "hinge",
+              // Turned about the axle, the pedal's free end goes down.
+              at: {
+                part: "backAxle",
+                axes: "model",
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 0, z: -1 },
+                },
+              },
+              travel: brake.travel,
+              carries: ["brakeLever"],
+              rides: null,
+            },
+          ],
+        }),
     sites: [
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              id: "brakePedal",
+              kind: "surface",
+              at: {
+                part: "brakeLever",
+                align: { y: "max" },
+              },
+              width: brake.pedalWidth,
+              depth: brake.pedalLength,
+            } as const,
+          ]),
+      {
+        // Beside the middle, where a brake's pedal stands.
+        id: "axleStep",
+        kind: "surface",
+        at: {
+          part: "backAxle",
+          ...UPRIGHT,
+          offset: {
+            x: { operator: "*", left: 0.25, right: barLength },
+            y: gripRadius,
+          },
+        },
+      },
       {
         id: "handle",
         kind: "bar",

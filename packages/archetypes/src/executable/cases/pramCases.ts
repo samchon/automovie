@@ -44,4 +44,25 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
 export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   ...pram(1),
   ...pram(5),
+  "pram-brake-pressed": {
+    create: () =>
+      AutoMovieArchetypePram.create({
+        location: { file: "src/executable/cases/pramCases.ts", line: 50, column: 7 },
+        ...PRAM_INPUTS,
+        brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
+      }),
+    state: { brake: 25 },
+    promises: [
+      {
+        name: "the pressed pedal lies below the axle",
+        read: {
+          type: "distance",
+          from: { site: "brakePedal" },
+          to: { parts: ["backAxle"] },
+          along: "y",
+        },
+        least: 0.005,
+      },
+    ],
+  },
 };
