@@ -5,7 +5,7 @@ export interface IConstrainedOutcome {
   /**
    * `solved`: every row holds within the tolerance. `infeasible`: the violation
    * itself is stationary under the rows that hold, so no small change removes
-   * it. `undecided`: the trials or the penalty ran out first.
+   * it. `undecided`: the steps or the penalty ran out first.
    */
   readonly termination: "solved" | "infeasible" | "undecided";
   readonly point: Float64Array;
@@ -16,5 +16,8 @@ export interface IConstrainedOutcome {
    * penalty times its value, an inequality only while that sum is positive.
    */
   readonly held: readonly IConstrainedStart.IHeld[];
+  /** The points that the problem was read at to judge a step. */
   readonly trials: number;
+  /** The Newton steps taken. One trial takes one for each turn of its active rows. */
+  readonly steps: number;
 }

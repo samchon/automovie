@@ -132,11 +132,30 @@ describe("prepareConstrainedDescent", () => {
     assert.ok(trials < 200);
   });
 
-  it("says undecided when the trials run out", () => {
+  it("says undecided when the steps run out", () => {
     const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: reach(300, 300) }]));
-    const { termination, trials } = descend({ point: Float64Array.of(0.2, 0.4) }, 1);
+    const { termination, trials, steps } = descend({ point: Float64Array.of(0.2, 0.4) }, 1);
     assert.equal(termination, "undecided");
     assert.equal(trials, 1);
+    assert.equal(steps, 1);
+  });
+
+  it("counts every turn of the active rows against its budget", () => {
+    // Each share turns into a pressing bound on the way, and each turn solves the system anew.
+    const rows: readonly IRow[] = [
+      { kind: equal, at: (x) => [100 * (x.reduce((a, b) => a + b, 0) - 8), x.map(() => 100)] },
+      ...[0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((share, i): IRow => ({ kind: atMost,
+        at: (x) => [100 * (x[i]! - share), x.map((_, j) => i === j ? 100 : 0)] }))];
+    const run = (budget: number) => prepareConstrainedDescent(problem([8], [{ blocks: [0], rows }]))(
+      { point: new Float64Array(8) }, budget);
+    const free = run(1000);
+    assert.equal(free.termination, "solved");
+    assert.ok(free.steps > free.trials, `${free.steps}, ${free.trials}`);
+    for (const budget of [1, 2, 3, free.steps - 1]) {
+      const { steps, termination } = run(budget);
+      assert.ok(steps <= budget, `${steps} of ${budget}`);
+      assert.notEqual(termination, "infeasible");
+    }
   });
 
   it("carries a shared unknown through every key that reads it", () => {

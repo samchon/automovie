@@ -52,7 +52,6 @@ interface IBundle {
   readonly sums: readonly { readonly from: number; readonly size: number; readonly start: number; readonly weight: number }[];
   readonly carries: readonly ICarry[];
   readonly width: number;
-  readonly normal: Float64Array;
   readonly local: Float64Array;
   /** The curvature of its rows under their forces, null where every row counts as straight. */
   readonly bend: Float64Array | null;
@@ -156,11 +155,17 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
               way: p !== q && a.block === b.block ? "both" : same ? "same" : "turned" });
           }
     const columns = (): Float64Array => new Float64Array(width);
-    return { members, sums, carries, width, normal: new Float64Array(width * width), local: columns(),
+    return { members, sums, carries, width, local: columns(),
       bend: members.some((g) => groups[g]!.bend) ? new Float64Array(width * width) : null,
       moved: columns(), turned: columns(), swung: columns() };
   });
-  const used: Int32Array = new Int32Array(bundles.reduce((most, { width }) => Math.max(most, width), 0));
+  const widest: number = bundles.reduce((most, { width }) => Math.max(most, width), 0);
+  /** The normal matrix of the bundle at work. It is carried into the system and cleared before the next one. */
+  const normal: Float64Array = new Float64Array(widest * widest);
+  const used: Int32Array = new Int32Array(widest);
+  /** The Newton steps that the descent has taken, and those that it may take. */
+  let steps: number = 0;
+  let budget: number = 0;
   const costs: Float64Array = new Float64Array(count).fill(1);
   if (problem.weights) for (const [block, weight] of problem.weights.entries())
     costs.fill(weight, starts[block]!, starts[block]! + sizes[block]!);
@@ -247,7 +252,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       for (let i: number = 0; i < size; ++i) out[start + i]! += weight * local[from + i]!;
   }
   /** Add the square of a row to its bundle's normal matrix, or take it back. */
-  function square({ width, normal }: IBundle, g: number, r: number, sign: number): void {
+  function square({ width }: IBundle, g: number, r: number, sign: number): void {
     const { slopes } = groups[g]!;
     const weight: number = sign * weigh(g, r);
     let length: number = 0;
@@ -259,7 +264,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     }
   }
   /** Bring a bundle's normal matrix into the system, and clear it. */
-  function settleSquares({ width, normal, carries }: IBundle): void {
+  function settleSquares({ width, carries }: IBundle): void {
     const { values } = system;
     factored = false;
     for (const { row, column, height, width: size, offset, weight, way } of carries)
@@ -268,7 +273,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
         if (way !== "turned") for (let j: number = 0; j < size; ++j) values[offset + i * size + j]! += weight * normal[from + j]!;
         if (way !== "same") for (let j: number = 0; j < size; ++j) values[offset + j * height + i]! += weight * normal[from + j]!;
       }
-    normal.fill(0);
+    normal.fill(0, 0, width * width);
   }
   /** Fill the gradient of the model whose rows are given, with the rows that press now. */
   function descendFrom(point: Float64Array, shown: readonly Float64Array[]): void {
@@ -296,7 +301,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       for (let i: number = 0; i < size; ++i) system.values[from + i * size + i] = costs[starts[block]!]!;
     }
     for (const bundle of bundles) {
-      const { bend, normal, members } = bundle;
+      const { bend, members } = bundle;
       let any: boolean = false;
       for (const g of members) {
         const { kinds } = groups[g]!;
@@ -361,10 +366,12 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
    * step whose loss is lost in rounding is also the last.
    *
    * @param value The merit at the point.
-   * @returns Whether the model has a least on the way.
+   * @returns Whether the model has a least on the way and the steps sufficed to find it.
    */
   function plan(point: Float64Array, value: number): boolean {
     for (;;) {
+      if (steps >= budget) return false;
+      ++steps;
       if (!factored && system.factor(damping) >= 0) return false;
       factored = true;
       let slope: number = 0, bend: number = 0;
@@ -477,9 +484,12 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
    * Descend from a point.
    *
    * @param start The starting point, with what an earlier descent found.
-   * @param budget The trials the whole descent may spend.
+   * @param limit The Newton steps that the whole descent may take. Each solves the
+   *   system once and factors it at most once, so they bound the time.
    */
-  return function descend(start: IConstrainedStart, budget: number): IConstrainedOutcome {
+  return function descend(start: IConstrainedStart, limit: number): IConstrainedOutcome {
+    steps = 0;
+    budget = limit;
     let point: Float64Array = Float64Array.from(start.point);
     forces = groups.map(({ values }, g) => start.held?.[g]
       ? Float64Array.from(start.held[g].forces) : new Float64Array(values.length));
@@ -490,7 +500,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
     problem.read(point);
     weighForces(read, (g) => !!start.held?.[g]);
     const end = (termination: IConstrainedOutcome["termination"]): IConstrainedOutcome => ({
-      termination, point, violation: violation(), trials,
+      termination, point, violation: violation(), trials, steps,
       held: forces.map((list, g) => ({ forces: list, penalty: penalties[g]! })),
     });
     /** Take the point read last as the point of the next step. */
@@ -517,7 +527,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
           best.set(trial);
           weighForces(there, () => true);
         }
-        if (value - least >= foretold / 2 || corrections === CORRECTIONS || trials === budget) return least;
+        if (value - least >= foretold / 2 || corrections === CORRECTIONS || steps >= budget) return least;
         ++trials;
         correct();
         if (!plan(point, value)) return least;
@@ -532,7 +542,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       let shrink: number = 2;
       settle();
       while (largest(gradient) > STATIONARY) {
-        if (trials === budget) {
+        if (steps >= budget) {
           problem.read(point);
           return end(violation() <= FEASIBLE ? "solved" : "undecided");
         }
