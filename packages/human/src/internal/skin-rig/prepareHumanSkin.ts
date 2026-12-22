@@ -345,11 +345,11 @@ export function prepareHumanSkin(
     outWeights: weights,
   });
   // Vertices of the two sides answer for each other only on a symmetric rest.
-  const pairs: Int32Array = registered && reflectsHumanRest(restBones)
-    ? pairHumanSkinSides(positions)
+  const pairs: Int32Array = reflectsHumanRest(restBones)
+    ? pairHumanSkinSides(positions, micro)
     : new Int32Array(vertexCount).fill(-1);
   // The donor's shares stay as SOMA-X 01ab5b5 trained its correctives on them.
-  if (registered && registration !== null)
+  if (registration !== null)
     mirrorHumanSkinWeights(binding, pairs, boneIndices, weights);
   splitHumanMouthLining({
     positions,

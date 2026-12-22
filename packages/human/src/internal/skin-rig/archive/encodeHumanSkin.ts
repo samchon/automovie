@@ -83,6 +83,10 @@ export function encodeHumanSkin(
     for (const target of mesh.targets ?? [])
       if (target.normals !== null) morphNormals.add(target.normals);
   }
+  // A floor's points hold their few shares in full, which no mesh reads.
+  const floorWeights: Set<unknown> = new Set(
+    (prepared.skeleton.floors ?? []).flatMap(({ points }) => points.map(({ weights }) => weights)),
+  );
   const {
     coordinate: _coordinate,
     locate: _locate,
@@ -120,7 +124,7 @@ export function encodeHumanSkin(
     if (Object.is(value, -0)) return { negativeZero: true };
     if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return value;
     const baseType: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
-    if (baseType === null) return value;
+    if (baseType === null || floorWeights.has(value)) return value;
     const field: ArrayLike<number | null> = value as ArrayLike<number | null>;
     const planned: IPlannedTensor = planTensor(
       key,

@@ -12,7 +12,9 @@ const joints = (right: number): Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
   ]);
 /** A right vertex, its left reflection, one on the plane and one without a reflection. */
 const positions: number[] = [0.1, 0.5, 0.2, 0.1, 0.5, -0.2, 0.1, 0.8, 0, 0.3, 0.5, 0.2];
-const pairs: Int32Array = pairHumanSkinSides(positions);
+/** Every vertex on its own, without seam copies. */
+const alone = (positions: readonly number[]): number[] => Array.from({ length: positions.length / 3 }, (_, v) => v);
+const pairs: Int32Array = pairHumanSkinSides(positions, alone(positions));
 
 describe("pairHumanSkinSides", () => {
   it("pairs reflections, the plane with itself and nothing else", () => {
@@ -21,8 +23,16 @@ describe("pairHumanSkinSides", () => {
 
   it("leaves a place alone that two vertices share", () => {
     const left: number[] = positions.slice(3, 6);
-    expect(Array.from(pairHumanSkinSides([...positions, ...left]))).toEqual([-1, -1, 2, -1, -1]);
-    expect(Array.from(pairHumanSkinSides([...positions, ...left, ...left]))).toEqual([-1, -1, 2, -1, -1, -1]);
+    for (const [places, expected] of [
+      [[...positions, ...left], [-1, -1, 2, -1, -1]],
+      [[...positions, ...left, ...left], [-1, -1, 2, -1, -1, -1]],
+    ])
+      expect(Array.from(pairHumanSkinSides(places!, alone(places!)))).toEqual(expected);
+  });
+
+  it("gives seam copies the reflection of their first vertex", () => {
+    const seam: number[] = [...positions, ...positions.slice(3, 9)];
+    expect(Array.from(pairHumanSkinSides(seam, [0, 1, 2, 3, 1, 2]))).toEqual([1, 0, 2, -1, 0, 2]);
   });
 });
 

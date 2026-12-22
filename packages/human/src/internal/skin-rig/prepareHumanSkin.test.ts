@@ -664,11 +664,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       contact,
     };
     // Enclose the skeleton with a lateral face just beyond each hand.
-    // Project the middle finger onto it so the transfer has a nearby source
-    // with an outward normal. The remote corners still require inpainting.
-    const finger: IAutoMovieHumanSegmentFrame = frames.get("middle.middle")!;
-    const x: number = finger.origin[0] / 1000;
-    const y: number = finger.origin[1] / 1000;
+    // Project the elbow onto it so the transfer has a nearby source with an
+    // outward normal, where the corrective network moves the skin. The remote
+    // corners still require inpainting.
+    const elbow: IAutoMovieHumanSegmentFrame = frames.get("forearm")!;
+    const x: number = elbow.origin[0] / 1000;
+    const y: number = elbow.origin[1] / 1000;
     const mesh: IAutoMovieConstructionRealization.IMesh = {
       owners: ["trunk", "hand", "hand.mirror"],
       positions: [
@@ -759,7 +760,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(loaded.positions(), positions);
     loaded.dispose();
     assert.ok(positions.every(Number.isFinite));
-    // The left arm carries its hand sample at vertex 8.
+    // The left arm carries its elbow sample at vertex 8.
     assert.ok(Math.hypot(
       positions[24]! - x,
       positions[25]! - y,

@@ -1,13 +1,18 @@
 /**
  * Find every vertex's exact reflection across z = 0.
  *
+ * @param coincident First vertex of every vertex's seam copies. Copies are one
+ *   vertex and take the reflection of their first.
  * @returns The reflected vertex, the vertex itself on the plane, or -1 where
  *   the skin has no reflection or several vertices share a place.
  */
-export function pairHumanSkinSides(positions: ArrayLike<number>): Int32Array {
+export function pairHumanSkinSides(
+  positions: ArrayLike<number>, coincident: ArrayLike<number>,
+): Int32Array {
   const pairs: Int32Array = new Int32Array(positions.length / 3).fill(-1);
   const places: Map<string, [left: number, right: number]> = new Map();
   for (let v = 0; v < pairs.length; ++v) {
+    if (coincident[v] !== v) continue;
     const z: number = positions[3 * v + 2]!;
     if (z === 0) {
       pairs[v] = v;
@@ -25,5 +30,5 @@ export function pairHumanSkinSides(positions: ArrayLike<number>): Int32Array {
       pairs[left] = right;
       pairs[right] = left;
     }
-  return pairs;
+  return pairs.map((_, v) => pairs[coincident[v]!]!);
 }
