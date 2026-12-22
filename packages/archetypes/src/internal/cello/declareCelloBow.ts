@@ -130,6 +130,24 @@ export function declareCelloBow(
         aperture: thin,
         length: hairLength,
       },
+      ...(
+        [
+          ["hairFrog", "min"],
+          ["hairTip", "max"],
+        ] as const
+      ).map(
+        ([id, x]) =>
+          ({
+            id,
+            kind: "surface",
+            symmetry: "round",
+            at: {
+              part: "hair",
+              align: { x, y: "min" },
+              facing: { out: { x: 0, y: -1, z: 0 }, along: "x" },
+            },
+          }) as const,
+      ),
       {
         id: "tip",
         kind: "socket",

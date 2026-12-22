@@ -10,4 +10,4 @@ The outline and every fitting stand at authored shares of the body, the neck, th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cello cases keep each string clear of the fingerboard and the bow's hair clear of its stick. `AutoMovieArchetypeCello.test.ts` refuses the other kind's measures and a waist wider than the upper bout.
+The cello cases keep each string clear of the fingerboard and the bow's hair clear of its stick, with the two ends of the hair its length apart. `AutoMovieArchetypeCello.test.ts` refuses the other kind's measures and a waist wider than the upper bout.

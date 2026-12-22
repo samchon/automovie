@@ -80,6 +80,18 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       facingPromise("hair", "y", 180),
+      facingPromise("hairFrog", "y", 180),
+      facingPromise("hairTip", "y", 180),
+      {
+        name: "the hair's two ends lie its length apart, the frog's end behind",
+        read: {
+          type: "distance",
+          from: { site: "hairFrog" },
+          to: { site: "hairTip" },
+          along: "x",
+        },
+        equals: { read: { type: "size", site: "hair", of: "length" } },
+      },
       facingPromise("grip", "y", 0),
       ...placedAt("tip", { x: B.length / 2 }),
       partReaches("screw", "x", "min", -B.length / 2),

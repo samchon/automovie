@@ -33,7 +33,8 @@ export namespace AutoMovieArchetypeCello {
    * - Cello: `endpin`, the knee contacts `upperBoutLeft` and `upperBoutRight`,
    *   `chestContact`, `neck`, `fingerboard`, `bridge` and `string1` (the highest)
    *   to `string4`.
-   * - Bow: `grip`, `hair`, `tip`.
+   * - Bow: `grip`, `hair`, `tip`, and the ends of the hair's ribbon, `hairFrog`
+   *   and `hairTip`, facing out of the hair with `+X` from frog to tip.
    */
   export type Affordance =
     | "endpin"
@@ -49,6 +50,8 @@ export namespace AutoMovieArchetypeCello {
     | "string4"
     | "grip"
     | "hair"
+    | "hairFrog"
+    | "hairTip"
     | "tip";
 
   /** Sizes in metres and the mass in kilograms. */
