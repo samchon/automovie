@@ -394,8 +394,7 @@ export function prepareReach(
     while (low < high) {
       const mid = Math.floor((low + high) / 2);
       const stage = prepared[mid]!;
-      if (t > stage.end || (t === stage.end && limit !== "left" &&
-          t !== stage.start && prepared[mid + 1]?.start === t)) low = mid + 1;
+      if (t > stage.end || (t === stage.end && limit !== "left" && prepared[mid + 1]?.start === t)) low = mid + 1;
       else high = mid;
     }
     return low;
