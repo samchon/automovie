@@ -10,7 +10,7 @@ export function declareStageHammerHead(): IStageWeaponHead {
     parts: [
       {
         id: "ornament",
-        color: "#968ccc",
+        color: "#53575b",
         shape: {
           type: "box",
           width: scaled(0.24),

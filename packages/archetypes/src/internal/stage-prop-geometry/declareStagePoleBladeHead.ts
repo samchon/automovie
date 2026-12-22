@@ -45,7 +45,7 @@ export function declareStagePoleBladeHead(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
     return {
       id,
-      color: "#968ccc",
+      color: "#53575b",
       shape: {
         type: "extrusion",
         depth: scaled(2 * 0.012),

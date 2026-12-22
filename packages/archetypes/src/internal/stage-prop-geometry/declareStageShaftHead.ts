@@ -15,7 +15,7 @@ export function declareStageShaftHead(
     parts: [
       {
         id: "ornament",
-        color: "#968ccc",
+        color: "#53575b",
         shape: {
           type: "strut",
           radius: scaled(radius),
@@ -28,7 +28,7 @@ export function declareStageShaftHead(
         ? ([
             {
               id: "sideOrnament",
-              color: "#bca6df",
+              color: "#53575b",
               shape: {
                 type: "strut",
                 radius: scaled(0.058),

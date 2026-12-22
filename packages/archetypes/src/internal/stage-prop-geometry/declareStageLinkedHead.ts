@@ -20,7 +20,7 @@ export function declareStageLinkedHead(shaft: Measure): IStageWeaponHead {
     parts: [
       {
         id: "connector",
-        color: "#bca6df",
+        color: "#6b7075",
         shape: {
           type: "strut",
           radius: { operator: "*", left: 0.32, right: shaft },
@@ -30,7 +30,7 @@ export function declareStageLinkedHead(shaft: Measure): IStageWeaponHead {
       },
       {
         id: "ornament",
-        color: "#968ccc",
+        color: "#53575b",
         shape: { type: "sphere", radius: { operator: "*", left: 0.11, right: height } },
       },
     ],
