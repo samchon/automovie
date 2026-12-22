@@ -73,6 +73,6 @@ function owner({ binding, position }: IAutoMovieSoftAnchor): string {
   switch (binding.kind) {
     case "actor-bone": return `bone ${binding.actor} ${binding.bone}`;
     case "site": return `site ${binding.prop} ${binding.site}`;
-    default: return `node ${binding.node}`;
+    case "node": return `node ${binding.node}`;
   }
 }

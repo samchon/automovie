@@ -106,7 +106,7 @@ export function prepareGarmentWind(props: {
       stiffen: (add): void => {
         for (let f: number = 0; f < faces; ++f) {
           if (!hold[f]) continue;
-          block[0] = block[4] = block[8] = hold[f]! / 9;
+          for (let k: number = 0; k < 9; k += 4) block[k] = hold[f]! / 9;
           for (let i: number = 0; i < 3; ++i)
             for (let j: number = 0; j < 3; ++j) {
               const row: number = indices[3 * f + i]!;

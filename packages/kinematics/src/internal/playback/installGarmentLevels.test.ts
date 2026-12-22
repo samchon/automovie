@@ -65,9 +65,10 @@ test("a coarser solve is certified against the full one, over the garments as it
   assert.deepEqual(alone.drift, { mean: 0.25, p95: 0.25, maximum: 0.25 });
   assert.equal(alone.intersections, 0);
 
-  // The full vest would lie clear of the coat. The coarser one tilts through it.
+  // The full vest would lie clear of the coat. A corner of the coarser one reaches through the inside of it, where
+  // no edge of one garment meets an edge of the other.
   const tilted = garment("vest", 0, 0.25);
-  (tilted.domain as { rest: number[] }).rest[2] = 0.5;
+  (tilted.domain as { rest: number[] }).rest.splice(0, 3, 0.2, 0.2, 0.5);
   const crossed = certify(garment("coat", 0.25, undefined, garment("vest", 0)), garment("coat", 0.25, 0.125, tilted));
   assert.ok(typeof crossed !== "string", String(crossed));
   assert.ok(crossed.intersections > 0);

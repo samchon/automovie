@@ -40,8 +40,9 @@ export function coarsenGarment(
   }
   if (topology.masses.length >= full.masses.length)
     return refuseGeometry("mesh", "The spacing leaves as many particles as the garment has.", { path: "spacing", value: spacing });
+  const order = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
   const names = ({ rims }: IAutoMovieGarmentTopology): string[] =>
-    rims.map((rim) => [...new Set(rim.names)].sort().join(" ")).sort();
+    rims.map((rim) => [...new Set(rim.names)].sort(order).join(" ")).sort(order);
   const [kept, before] = [names(topology), names(full)];
   if (kept.length !== before.length || kept.some((name, i) => name !== before[i]) ||
     topology.rims.some(({ particles }) => particles.length < AROUND))

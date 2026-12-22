@@ -476,25 +476,14 @@ describe("replayGarment around two legs", () => {
         }
         assert.equal(Math.round(turn / (2 * Math.PI)), -1, `${step}: ${x} ${z}`);
       }
-      // None of it is drawn into the space between them. A loop pulled taut about both shoes lies on their convex
-      // hull, and a contact only pushes outward, so neither takes a point of the hem inside the hull. The check
-      // covers the balls of the shoes' radius about the lines from one shoe's axis to the other's at one share of
-      // their lengths. They fill the hull while the axes are parallel. Shoes that lean apart by the widest stride
-      // leave up to 6 mm of it unchecked halfway between them, the half length times the sine of the angle.
-      const axes = [1, 2].map((leg) => {
-        const { shapes: [, shoe] } = worn.solids[leg]!;
-        assert.ok(shoe?.kind === "capsule");
-        const place = Rigid.preparePoint(pose[leg]!);
-        const { position } = shoe.transform;
-        return [-1, 1].map((end) => place({ ...position, y: position.y + end * shoe.halfLength }));
-      });
-      const within = (share: number): number => Math.min(1, Math.max(0, share));
+      // None of it passes between them, so no edge of the hem crosses the line from one shoe to the other. The hem
+      // is longer than the way around both shoes, so its slack may still fold in toward that line.
+      const [from, to] = shoes;
+      const side = (a: { x: number; z: number }, b: { x: number; z: number }, c: { x: number; z: number }): number =>
+        Math.sign((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
       for (let i: number = 0; i < ROUND; ++i) {
-        const point = { x: frame[3 * i]!, y: frame[3 * i + 1]!, z: frame[3 * i + 2]! };
-        const [a, b] = axes.map(([low, high]) => V.addScaled(low!, V.subtract(high!, low!), within((point.y - low!.y) / (high!.y - low!.y))));
-        const across = V.subtract(b!, a!);
-        const near = V.addScaled(a!, across, within(V.dot(V.subtract(point, a!), across) / V.dot(across, across)));
-        assert.ok(V.distance(point, near) > SHOE, `${step} ${i}: ${V.distance(point, near)}`);
+        const [a, b] = [i, (i + 1) % ROUND].map((particle) => ({ x: frame[3 * particle]!, z: frame[3 * particle + 2]! }));
+        assert.ok(side(from!, to!, a!) === side(from!, to!, b!) || side(a!, b!, from!) === side(a!, b!, to!), `${step} ${i}`);
       }
       for (let i: number = 0; i < ROUND; ++i) left ||=Math.abs(frame[3 * i + 2]! - domain.rest[3 * i + 2]!) > 0.01;
     }
