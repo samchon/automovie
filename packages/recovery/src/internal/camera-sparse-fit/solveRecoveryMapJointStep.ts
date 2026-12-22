@@ -46,27 +46,36 @@ export function solveRecoveryMapJointStep(
     damping > 0
       ? solveRecoveryMapDesign(damped.rows, damped.right, 0, 0, budget)
       : qualified;
-  const cameraStep: number[] = solution.step.map(
-    (value: number, at: number): number => value / cameraScales[at]!,
-  );
-  const pointSteps: [number, number, number][] = damped.triangular.map(
-    (rows: number[][], at: number): [number, number, number] => {
-      const scaled: number[] = [0, 0, 0];
-      for (let row: number = 2; row >= 0; row--) {
-        let right: number = rows[row]![3 + cameraWidth]!;
-        for (let column: number = 0; column < cameraWidth; column++)
-          right -= rows[row]![3 + column]! * solution.step[column]!;
-        for (let column: number = row + 1; column < 3; column++)
-          right -= rows[row]![column]! * scaled[column]!;
-        scaled[row] = right / rows[row]![row]!;
-      }
-      return [
-        scaled[0]! / pointScales[at]![0]!,
-        scaled[1]! / pointScales[at]![1]!,
-        scaled[2]! / pointScales[at]![2]!,
-      ];
-    },
-  );
+  const solStep: readonly number[] = solution.step;
+  const cameraStep: number[] = new Array<number>(solStep.length);
+  for (let at: number = 0; at < solStep.length; at++)
+    cameraStep[at] = solStep[at]! / cameraScales[at]!;
+  const triCount: number = damped.triangular.length;
+  const pointSteps: [number, number, number][] = new Array<
+    [number, number, number]
+  >(triCount);
+  for (let at: number = 0; at < triCount; at++) {
+    const rows: number[][] = damped.triangular[at]!;
+    const r2: number[] = rows[2]!;
+    let right2: number = r2[3 + cameraWidth]!;
+    for (let column: number = 0; column < cameraWidth; column++)
+      right2 -= r2[3 + column]! * solStep[column]!;
+    const s2: number = right2 / r2[2]!;
+    const r1: number[] = rows[1]!;
+    let right1: number = r1[3 + cameraWidth]!;
+    for (let column: number = 0; column < cameraWidth; column++)
+      right1 -= r1[3 + column]! * solStep[column]!;
+    right1 -= r1[2]! * s2;
+    const s1: number = right1 / r1[1]!;
+    const r0: number[] = rows[0]!;
+    let right0: number = r0[3 + cameraWidth]!;
+    for (let column: number = 0; column < cameraWidth; column++)
+      right0 -= r0[3 + column]! * solStep[column]!;
+    right0 -= r0[1]! * s1 + r0[2]! * s2;
+    const s0: number = right0 / r0[0]!;
+    const pScale: readonly number[] = pointScales[at]!;
+    pointSteps[at] = [s0 / pScale[0]!, s1 / pScale[1]!, s2 / pScale[2]!];
+  }
   return {
     cameraStep,
     pointSteps,

@@ -97,16 +97,23 @@ export function assembleRecoveryMapCurvature(
         return null;
       const invPlusDisk: number = inverse + disk;
       const dim: number = count + 3;
+      const camScales: readonly number[] = scales.cameraScales;
       for (let axis: number = 0; axis < dim; axis++) {
         const j0a: number = jac0[axis]!;
         const j1a: number = jac1[axis]!;
         const h0a: number[] = hess0[axis]!;
         const h1a: number[] = hess1[axis]!;
         const firstResidual: number = r0 * j0a + r1 * j1a;
-        const firstScale: number =
-          axis < count
-            ? scales.cameraScales[start + axis]!
-            : pScales[axis - count]!;
+        const axisInCam: boolean = axis < count;
+        const firstScale: number = axisInCam
+          ? camScales[start + axis]!
+          : pScales[axis - count]!;
+        const camRow: number[] | undefined = axisInCam
+          ? camera[start + axis]
+          : undefined;
+        const pAxisRow: number[] | undefined = axisInCam
+          ? undefined
+          : pBlock[axis - count];
         for (let other: number = axis; other < dim; other++) {
           const j0b: number = jac0[other]!;
           const j1b: number = jac1[other]!;
@@ -116,19 +123,18 @@ export function assembleRecoveryMapCurvature(
             (invPlusDisk * j1a * j1b + invPlusDisk * r1 * h1a[other]!);
           const secondResidual: number = r0 * j0b + r1 * j1b;
           value -= robust * firstResidual * secondResidual;
-          const secondScale: number =
-            other < count
-              ? scales.cameraScales[start + other]!
-              : pScales[other - count]!;
+          const otherInCam: boolean = other < count;
+          const secondScale: number = otherInCam
+            ? camScales[start + other]!
+            : pScales[other - count]!;
           value = value / firstScale / secondScale;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(value) === Infinity) return null;
           let total: number;
-          if (other < count)
-            total = camera[start + axis]![start + other]! += value;
-          else if (axis < count)
+          if (otherInCam) total = camRow![start + other]! += value;
+          else if (axisInCam)
             total = pBlock[other - count]![3 + start + axis]! += value;
-          else total = pBlock[axis - count]![other - count]! += value;
+          else total = pAxisRow![other - count]! += value;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(total) === Infinity) return null;
         }

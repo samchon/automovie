@@ -96,6 +96,7 @@ export function linearizeRecoveryFeasibleMap(
           const deriv: number = camera[col]!;
           gradient[col] = gradient[col]! + (deriv * resAxis) / hypotenuse;
           values[entry] = values[entry]! + scaledRes * (deriv / maxErrPx);
+          camera[col] = deriv * weight;
         }
         const ptJac: number[] = projection.pointJacobian[axis]!;
         for (let k: number = 0; k < 3; k++) {
@@ -105,8 +106,6 @@ export function linearizeRecoveryFeasibleMap(
           gradient[gIdx] = gradient[gIdx]! + (deriv * resAxis) / hypotenuse;
           values[vIdx] = values[vIdx]! + scaledRes * (deriv / maxErrPx);
         }
-        for (let c: number = 0; c < cameraWidth; c++)
-          camera[c] = camera[c]! * weight;
         block.cameraRows.push(camera);
         block.pointRows.push([
           ptJac[0]! * weight,
@@ -119,14 +118,13 @@ export function linearizeRecoveryFeasibleMap(
     }
     blocks.push(block);
   }
+  const fullIndices: number[] = new Array<number>(width);
+  for (let axis: number = 0; axis < width; axis++) fullIndices[axis] = axis;
   return {
     blocks,
     rows: [
       {
-        indices: Array.from(
-          { length: width },
-          (_: unknown, axis: number): number => axis,
-        ),
+        indices: fullIndices,
         values: gradient,
         offset: 0,
       },

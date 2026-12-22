@@ -156,39 +156,41 @@ export function refineRecoveryCameraMap(
             intrinsics[view]!,
           );
         if (projected === null) return null;
-        const residual: number[] = projected.pixel.map(
-          (value: number, axis: number): number =>
-            value - observation.pixel[axis]!,
-        );
-        const norm: number = Math.hypot(...residual),
+        const r0: number = projected.pixel[0] - observation.pixel[0];
+        const r1: number = projected.pixel[1] - observation.pixel[1];
+        const norm: number = Math.hypot(r0, r1),
           hypotenuse: number = Math.hypot(1, norm / policy.lossScalePx),
           weight: number = 1 / Math.sqrt(hypotenuse);
         cost += norm * (norm / (hypotenuse + 1));
         squared += norm * norm;
+        const t0 = tangent[0]!;
+        const t1 = tangent[1]!;
+        const start: number = view === 1 ? 0 : 5 + 6 * (view - 2);
         for (let axis: number = 0; axis < 2; axis++) {
           const row: number[] = new Array<number>(cameraWidth).fill(0),
             local: number[] = projected.cameraJacobian[axis]!;
           if (view === 1) {
-            for (let column: number = 0; column < 3; column++)
-              row[column] = local[column]!;
-            for (let column: number = 0; column < 2; column++)
-              row[3 + column] = tangent[column]!.reduce(
-                (sum: number, value: number, at: number): number =>
-                  sum + value * local[3 + at]!,
-                0,
-              );
-          } else if (view >= 2)
+            row[0] = local[0]! * weight;
+            row[1] = local[1]! * weight;
+            row[2] = local[2]! * weight;
+            row[3] =
+              (t0[0] * local[3]! + t0[1] * local[4]! + t0[2] * local[5]!) *
+              weight;
+            row[4] =
+              (t1[0] * local[3]! + t1[1] * local[4]! + t1[2] * local[5]!) *
+              weight;
+          } else if (view >= 2) {
             for (let column: number = 0; column < 6; column++)
-              row[5 + 6 * (view - 2) + column] = local[column]!;
-          block.cameraRows.push(
-            row.map((value: number): number => value * weight),
-          );
-          block.pointRows.push(
-            projected.pointJacobian[axis]!.map(
-              (value: number): number => value * weight,
-            ),
-          );
-          block.right.push(-residual[axis]! * weight);
+              row[start + column] = local[column]! * weight;
+          }
+          const ptJac: number[] = projected.pointJacobian[axis]!;
+          block.cameraRows.push(row);
+          block.pointRows.push([
+            ptJac[0]! * weight,
+            ptJac[1]! * weight,
+            ptJac[2]! * weight,
+          ]);
+          block.right.push(-(axis === 0 ? r0 : r1) * weight);
         }
       }
       blocks.push(block);
@@ -239,39 +241,39 @@ export function refineRecoveryCameraMap(
     }
     charged = charge(256);
     if (charged?.success === false) return charged;
-    const trialPoses: IAutoMovieRecoveryMapPose[] = [
-      poses[0]!,
-      stepRecoveryMapSeedPose(
-        poses[1]!,
-        createRecoveryMapTangent(poses[1]!.translation),
-        solution.cameraStep.slice(0, 5),
-      ),
-      ...poses
-        .slice(2)
-        .map(
-          (
-            pose: IAutoMovieRecoveryMapPose,
-            at: number,
-          ): IAutoMovieRecoveryMapPose =>
-            stepRecoveryMapPose(
-              pose,
-              solution.cameraStep.slice(5 + 6 * at, 11 + 6 * at),
-            ),
-        ),
-    ];
-    const trialPoints: IAutoMovieRecoveryMapLandmark[] = landmarks.map(
-      (
-        landmark: IAutoMovieRecoveryMapLandmark,
-        at: number,
-      ): IAutoMovieRecoveryMapLandmark => ({
+    const trialPoses: IAutoMovieRecoveryMapPose[] =
+      new Array<IAutoMovieRecoveryMapPose>(poses.length);
+    trialPoses[0] = poses[0]!;
+    trialPoses[1] = stepRecoveryMapSeedPose(
+      poses[1]!,
+      createRecoveryMapTangent(poses[1]!.translation),
+      solution.cameraStep.slice(0, 5),
+    );
+    const poseStepScratch: number[] = [0, 0, 0, 0, 0, 0];
+    for (let at: number = 0; at + 2 < poses.length; at++) {
+      const off: number = 5 + 6 * at;
+      poseStepScratch[0] = solution.cameraStep[off]!;
+      poseStepScratch[1] = solution.cameraStep[off + 1]!;
+      poseStepScratch[2] = solution.cameraStep[off + 2]!;
+      poseStepScratch[3] = solution.cameraStep[off + 3]!;
+      poseStepScratch[4] = solution.cameraStep[off + 4]!;
+      poseStepScratch[5] = solution.cameraStep[off + 5]!;
+      trialPoses[at + 2] = stepRecoveryMapPose(poses[at + 2]!, poseStepScratch);
+    }
+    const trialPoints: IAutoMovieRecoveryMapLandmark[] =
+      new Array<IAutoMovieRecoveryMapLandmark>(landmarks.length);
+    for (let at: number = 0; at < landmarks.length; at++) {
+      const landmark: IAutoMovieRecoveryMapLandmark = landmarks[at]!;
+      const dp: [number, number, number] = solution.pointSteps[at]!;
+      trialPoints[at] = {
         ...landmark,
         point: [
-          landmark.point[0] + solution.pointSteps[at]![0],
-          landmark.point[1] + solution.pointSteps[at]![1],
-          landmark.point[2] + solution.pointSteps[at]![2],
+          landmark.point[0] + dp[0],
+          landmark.point[1] + dp[1],
+          landmark.point[2] + dp[2],
         ],
-      }),
-    );
+      };
+    }
     charged = charge(512);
     if (charged?.success === false) return charged;
     const trial: IAutoMovieRecoveryMapEvaluation | null = evaluate(
@@ -285,14 +287,14 @@ export function refineRecoveryCameraMap(
       current = trial;
       acceptedSteps++;
       damping /= 3;
-      const maximumStep: number = solution.pointSteps.reduce(
-        (maximum: number, point: [number, number, number]): number =>
-          Math.max(maximum, Math.hypot(...point)),
-        solution.cameraStep.reduce(
-          (norm: number, value: number): number => Math.hypot(norm, value),
-          0,
-        ),
-      );
+      let maximumStep: number = 0;
+      for (let k: number = 0; k < solution.cameraStep.length; k++)
+        maximumStep = Math.hypot(maximumStep, solution.cameraStep[k]!);
+      for (let k: number = 0; k < solution.pointSteps.length; k++) {
+        const pt: [number, number, number] = solution.pointSteps[k]!;
+        const pNorm: number = Math.hypot(pt[0], pt[1], pt[2]);
+        if (pNorm > maximumStep) maximumStep = pNorm;
+      }
       if (maximumStep <= 1e-8) {
         termination = "step";
         iterations++;
