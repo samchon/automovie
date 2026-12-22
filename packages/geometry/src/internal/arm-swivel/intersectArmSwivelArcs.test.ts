@@ -107,6 +107,8 @@ describe("intersectArmSwivelArcs", () => {
       { ...open, undecided: [{ joint: "leftUpperArm", from: 90, to: 130, boundDegrees: 1e-7 }] },
     ]);
     assert.equal(common.type, "undecided");
+    if (common.type === "undecided")
+      assert.deepEqual(common.arcs.map(({ from, to }) => [from, to]), [[100, 120]]);
   });
 
   test("returns a limit no swivel changes with its key", () => {

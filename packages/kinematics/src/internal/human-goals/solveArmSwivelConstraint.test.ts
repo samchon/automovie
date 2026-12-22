@@ -234,6 +234,35 @@ describe("solveArmSwivelConstraint", () => {
     assert.ok((hit?.depth ?? 0) <= Film.FILM_SELF - Film.FILM_REFINEMENT);
   });
 
+  it("takes the least swivel both keys admit, also within an arc about the pole that is narrower than the sampling", () => {
+    const { rig, owner, row } = makeRig();
+    const free = { min: -180, max: 180 };
+    const constraint = { flexion: free, abduction: free, twist: { min: -8, max: 8 } };
+    const skeleton: IAutoMovieSkeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((item) =>
+      item.bone === "rightUpperArm" ? { ...item, constraint } : item) };
+    const wrist: Frame = Rigid.bone(owner.bones![Index.rightHand]!);
+    const elbow = owner.bones![Index.rightLowerArm]!.worldPosition;
+    const run = (keys: readonly boolean[], offset: number) => solveArmSwivelConstraint({
+      rig: { ...rig, skeleton }, row, side: "right",
+      keys: keys.map((blocked, i) => ({
+        instant: { filmSecond: i / 2 }, owner, wrist: () => ({ success: true, value: { position: wrist.position } }),
+        ...(blocked ? { counterpart: {
+          geometry: { segments: [{ bone: "obstacle", shapes: [{ id: "obstacle", material: "solid", kind: "sphere" as const,
+            radius: 0.05, transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() } }] }], joints: [] },
+          frames: new Map([["obstacle", { position: V.add(elbow, { x: 0, y: offset, z: 0 }), rotation: Q.identity() }]]),
+        } } : {}),
+      })),
+    });
+    const clear = run([false, false], 0);
+    assert.ok(clear.success && clear.value.swivelDegrees === 0);
+    for (const keys of [[true, false], [false, true]]) {
+      const turned = run(keys, -0.07);
+      assert.ok(turned.success, JSON.stringify(turned));
+      assert.ok(Math.abs(turned.value.swivelDegrees) > 1 && Math.abs(turned.value.swivelDegrees) < 15,
+        `${turned.value.swivelDegrees}`);
+    }
+  });
+
   it("rotates the elbow pole smoothly without singularities across overhead, downward, forward, and lateral reaches (stereographic SEW)", () => {
     const { owner } = makeRig();
     const sh = owner.bones![Index.rightUpperArm]!.worldPosition;

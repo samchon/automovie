@@ -660,7 +660,7 @@ export function prepareReach(
             })
             : undefined;
           const deg = stSolved?.success ? stSolved.value.swivelDegrees : 0;
-          if (Math.abs(deg) > Film.FILM_REFINEMENT_ANGLE) anyNonZero = true;
+          if (deg !== 0) anyNonZero = true;
           perStage.push(deg);
         }
         if (anyNonZero) stageSwivels = perStage;

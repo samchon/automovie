@@ -133,10 +133,10 @@ test("G6 prepared limb spans perform zero prepareLimbFit and zero checkFit calls
   const countingBind: typeof prepareLimbFit = (r, limb) => {
     const inner = prepareLimbFit(r, limb);
     if (!inner) return null;
-    return (...args) => {
+    return Object.assign((...args: Parameters<typeof inner>) => {
       ++fitCalls;
       return inner(...args);
-    };
+    }, { swivels: inner.swivels });
   };
 
   const track: IGoalTrack = {

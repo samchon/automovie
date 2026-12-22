@@ -8,6 +8,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFreeReach } from "../human-action/prepareFreeReach";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { worksArm } from "../human-action/worksArm";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
 import { contactHands } from "../human-hand/contactHands";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
@@ -191,7 +192,8 @@ export function prepareGoals(
       const ownContactBone = ownSiteTarget && rig ? rig.sites.get(ownSiteTarget.site)?.bone : undefined;
       if (needsCollar && arrival !== undefined && release !== undefined &&
           track.value.start < arrival && arrival <= release && release < track.value.end) {
-        const assisted = prepareCollarReach(activeContext, track.value, part.props.side, arrival, release, ownContactBone);
+        const assisted = prepareCollarReach(activeContext, track.value, part.props.side, arrival, release, ownContactBone,
+          !worksArm(parts, part.props.side === "left" ? "right" : "left"));
         if (!assisted.success) return assisted;
         arms.push(assisted.value);
         handled = true;

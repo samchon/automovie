@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -22,6 +22,8 @@ import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 export function prepareCollarReach(
   context: IGoalContext, track: IGoalTrack, side: AutoMovieHumanSide, arrival: number, release: number,
   contactBone?: string,
+  /** Whether the other arm is free to hang while the trunk tilts. */
+  idle: boolean = false,
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = track;
   const instant = { filmSecond: arrival };
@@ -120,6 +122,9 @@ export function prepareCollarReach(
       const maxLateral = spineBend && chestBend
         ? Math.min(18, Math.abs(spineBend.min) + Math.abs(chestBend.min), spineBend.max + chestBend.max)
         : 0;
+      const other = side === "left" ? "right" as const : "left" as const;
+      const hanging = `${other}UpperArm` as const;
+      const raise = idle ? (rig.skeleton.bones.find((item) => item.bone === hanging)?.constraint ?? Range[hanging])?.abduction?.max : undefined;
       const applyTrunkPose = (owner: typeof actor, protract: number, lift: number, trunkTwist: number, trunkBend: number) => {
         const pose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
         if (protract === 0 && lift === 0 && trunkTwist === 0 && trunkBend === 0 && owner.bones) {
@@ -142,13 +147,23 @@ export function prepareCollarReach(
         const chestAbd = chestBend
           ? clamp((chestBase?.abduction ?? 0) + (trunkBend - (spineAbd - (spineBase?.abduction ?? 0))), chestBend.min, chestBend.max)
           : (chestBase?.abduction ?? 0);
+        // An idle arm is a pendulum about its shoulder. On the side the trunk
+        // tilts to it leaves the ribs and stays plumb; on the other the ribs
+        // carry it.
+        const plumb = raise !== undefined && (other === "right" ? trunkBend : -trunkBend) > 0;
+        const arm = pose.joints.find((item) => item.bone === hanging);
+        const neutral = AutoMovieHumanoidRestFrame[hanging];
         const adjusted = {
           ...pose,
           joints: [
             ...pose.joints.filter((item) =>
+              (!plumb || item.bone !== hanging) &&
               item.bone !== collar && item.bone !== "spine" && item.bone !== "chest" &&
               (!upperRange || item.bone !== "upperChest")),
             { bone: collar, flexion: protract, abduction: lift, twist: 0 },
+            ...(plumb ? [{ bone: hanging, flexion: arm?.flexion ?? neutral?.flexion?.neutral ?? 0,
+              twist: arm?.twist ?? neutral?.twist?.neutral ?? 0,
+              abduction: Math.min(raise, (arm?.abduction ?? neutral?.abduction?.neutral ?? 0) + Math.abs(trunkBend)) }] : []),
             {
               bone: "spine" as const,
               flexion: spineBase?.flexion ?? 0,
@@ -171,41 +186,27 @@ export function prepareCollarReach(
         };
         return { pose: adjusted, bones: resolve(adjusted) };
       };
-      const seeds: readonly [number, number][] = [
-        [0, 0],
-        [45, 0],
-        [-45, 0],
-        [45, 12],
-        [45, -12],
-        [-45, 12],
-        [-45, -12],
-      ];
-      for (const [twistSeed, bendSeed] of seeds) {
-        const clampedTwist = clamp(twistSeed, minTwist, maxTwist);
-        const clampedBend = clamp(bendSeed, -maxLateral, maxLateral);
-        const trunkSolved = solveArmSwivelConstraint({
-          rig,
-          row: reachRow,
-          side,
-          keys,
-          ...(contactBone ? { contactBone } : {}),
-          extra: {
-            seed: [0, 0, clampedTwist, clampedBend],
-            project: ([protract, lift, trunkTwist, trunkBend]) => [
-              clamp(protract!, flexion.min, flexion.max),
-              clamp(lift!, abduction.min, abduction.max),
-              clamp(trunkTwist!, minTwist, maxTwist),
-              clamp(trunkBend!, -maxLateral, maxLateral),
-            ],
-            applyPose: (owner, [protract, lift, trunkTwist, trunkBend]) =>
-              applyTrunkPose(owner, protract!, lift!, trunkTwist!, trunkBend!),
-          },
-        });
-        if (trunkSolved.success) {
-          solved = trunkSolved;
-          usedTrunk = true;
-          break;
-        }
+      const trunkSolved = solveArmSwivelConstraint({
+        rig,
+        row: reachRow,
+        side,
+        keys,
+        ...(contactBone ? { contactBone } : {}),
+        extra: {
+          seed: [0, 0, 0, 0],
+          project: ([protract, lift, trunkTwist, trunkBend]) => [
+            clamp(protract!, flexion.min, flexion.max),
+            clamp(lift!, abduction.min, abduction.max),
+            clamp(trunkTwist!, minTwist, maxTwist),
+            clamp(trunkBend!, -maxLateral, maxLateral),
+          ],
+          applyPose: (owner, [protract, lift, trunkTwist, trunkBend]) =>
+            applyTrunkPose(owner, protract!, lift!, trunkTwist!, trunkBend!),
+        },
+      });
+      if (trunkSolved.success) {
+        solved = trunkSolved;
+        usedTrunk = true;
       }
     }
   }
@@ -213,7 +214,8 @@ export function prepareCollarReach(
 
   const hasUpperChest = rig.skeleton.bones.some((item) => item.bone === "upperChest");
   const trunkBoneList: AutoMovieHumanoidBone[] = usedTrunk
-    ? (hasUpperChest ? ["spine", "chest", "upperChest"] : ["spine", "chest"])
+    ? [...(hasUpperChest ? ["spine", "chest", "upperChest"] as const : ["spine", "chest"] as const),
+      ...(idle ? [`${side === "left" ? "right" : "left"}UpperArm` as const] : [])]
     : [];
   const chain = new Set<string>([collar, ...trunkBoneList, `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
   const held = solved.value.keyPoses[0]!.pose.joints.filter((item) => chain.has(item.bone));

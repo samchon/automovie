@@ -113,13 +113,17 @@ export function prepareTrunk(
     set("chest", axis, total - first);
     return true;
   }
+  /** The clinical angle of a joint the entered pose leaves at rest. */
+  function neutral(bone: Bone, axis: "twist" | "flexion" | "abduction"): number {
+    return AutoMovieHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
+  }
   function set(bone: Bone, axis: "twist" | "flexion" | "abduction", value: number): void {
     const prior = entry.get(bone);
     const current = angles[bone];
     angles[bone] = [
-      axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? 0,
-      axis === "abduction" ? value : current?.[1] ?? prior?.abduction ?? 0,
-      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0,
+      axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? neutral(bone, "flexion"),
+      axis === "abduction" ? value : current?.[1] ?? prior?.abduction ?? neutral(bone, "abduction"),
+      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? neutral(bone, "twist"),
     ];
     if (!current) bones.push(bone);
   }
@@ -433,7 +437,7 @@ export function prepareTrunk(
                 const armMax = (armItem?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[arm] : undefined))?.abduction?.max;
                 if (armItem && armMax !== undefined) {
                   const prior = entry.get(arm);
-                  const baseAbd = prior?.abduction ?? 0;
+                  const baseAbd = prior?.abduction ?? neutral(arm, "abduction");
                   set(arm, "abduction", Math.min(armMax, baseAbd + Math.abs(lateralBend)));
                 }
               }
@@ -490,6 +494,16 @@ export function prepareTrunk(
     }
     if (angle !== pitch && !split("flexion", angle - pitch, lumbopelvicRhythm.lumbarOfSpinal))
       return fail("range", "The spine cannot supply the requested inclination.");
+    if (part.type === "trunkLean" && "hang" in part.props && angle !== 0) {
+      // An arm at rest is a pendulum about its shoulder: turning the trunk
+      // about the medio-lateral axis leaves it plumb, so the shoulder flexes
+      // by the inclination the trunk took.
+      const arm: Bone = part.props.hang === "left" ? "leftUpperArm" : "rightUpperArm";
+      const item = rig.skeleton?.bones.find((row) => row.bone === arm);
+      const flexion = (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[arm] : undefined))?.flexion;
+      const hung = (entry.get(arm)?.flexion ?? neutral(arm, "flexion")) + angle;
+      if (flexion) set(arm, "flexion", Math.min(flexion.max, Math.max(flexion.min, hung)));
+    }
     if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
         !split("twist", part.props.twistDeg * peak, 0.4))
       return fail("range", "The spine cannot supply the requested axial rotation.");

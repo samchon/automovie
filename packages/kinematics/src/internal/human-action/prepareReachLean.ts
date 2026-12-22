@@ -26,6 +26,7 @@ import { legSegmentLengths } from "./legSegmentLengths";
 import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { prepareTrunkShoulder } from "./prepareTrunkShoulder";
 import { trunkBalance } from "./trunkBalance";
+import { worksArm } from "./worksArm";
 
 function resolveFixed(
   target: Target,
@@ -58,7 +59,7 @@ export function prepareReachLean(
   fixed?: (id: string, site?: string) => Frame | undefined,
   frozen?: (id: string, site: string | undefined, until: number) => Frame | undefined,
   props?: IRetainedProps,
-): (Extract<IHumanAction.Part, { type: "trunkLean" }> & { props: { twistDeg?: number; bendDeg?: number } }) | undefined {
+): (Extract<IHumanAction.Part, { type: "trunkLean" }> & { props: { twistDeg?: number; bendDeg?: number; hang?: "left" | "right" } }) | undefined {
   const arm = action.parts.find((part) => part.type === "reachArm");
   const drive = !arm ? action.parts.find((part) => part.type === "gripDrive") : undefined;
   const grip = !arm && !drive ? action.parts.find((part) => part.type === "gripOn") : undefined;
@@ -535,7 +536,11 @@ export function prepareReachLean(
   }
   if (!Number.isFinite(turn)) return;
   const end = upright ?? back;
+  // The other arm hangs under gravity while the trunk tilts, unless a part
+  // of this action works with it.
+  const idle = side === "left" ? "right" : "left";
   return { type: "trunkLean", props: {
+    ...(worksArm(action.parts, idle) ? {} : { hang: idle }),
     start, end, toward: { type: "heading", azimuth: 0 }, share, angle: turn / Q.DEG2RAD,
     ...(shift !== undefined ? { shift } : {}),
     ...(twistDeg !== undefined ? { twistDeg } : {}),
