@@ -165,15 +165,17 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     }, PARAMS, BOTH);
     const [boxer, bra] = set.layers;
     assert.ok(boxer && bra);
-    // A 100 mm thigh drop gives a 10 mm rise from the 800 mm hip plane.
-    assert.deepEqual(boxer.support.at, { x: 0, y: 0.81, z: 0 });
-    assert.deepEqual(bra.support.at, { x: 0, y: 1, z: 0 });
+    // Both are placed about the same waist. The boxer's cut says how far below it is held.
+    for (const { support } of [boxer, bra]) assert.deepEqual(support.at, { x: 0, y: 1, z: 0 });
     const compiler = new AutoMovieCompiler();
     try {
       const cut = compiler.model.product(boxer.garment, { type: "cut" });
       assert.ok(cut.success, JSON.stringify(cut));
+      // A 100 mm thigh drop gives a 10 mm rise from the hips, 200 mm below the waist.
+      const level = cut.value.holds[0]!.level!;
+      assert.ok(Math.abs(level - (0.01 - 0.2)) < 1e-12);
       for (const placement of Object.values(cut.value.placements))
-        assert.equal(boxer.support.at.y + placement.translation.y, 0.8);
+        assert.ok(Math.abs(level + placement.translation.y + 0.2) < 1e-12);
     } finally {
       compiler.close();
     }

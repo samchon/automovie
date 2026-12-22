@@ -82,6 +82,9 @@ export function placeDressingLayers(
         refuse("unsupported", "Missing a registered support plane for each held opening.");
         continue;
       }
+      // The pieces stand about the centre of the held opening.
+      const { level } = cut.holds[0]!;
+      if (level !== undefined) origin = { ...origin, y: origin.y + level };
       if (!section) {
         const selected: Set<number> | undefined = vertices && new Set(vertices);
         section = prepareGarmentSection(selected

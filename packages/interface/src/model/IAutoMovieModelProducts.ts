@@ -354,7 +354,10 @@ export namespace IAutoMovieModelProducts {
 
   export interface ILayer {
     readonly id: string;
-    /** Layer origin in neutral wearer metres after resolving its landmark and offset. */
+    /**
+     * Layer origin in neutral wearer metres after resolving its landmark and
+     * offset, and the level of its held opening.
+     */
     readonly origin: IAutoMovieVector3;
     /** The material and the fit the layer was authored with. */
     readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch">;

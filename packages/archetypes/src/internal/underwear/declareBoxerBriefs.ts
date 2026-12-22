@@ -89,7 +89,14 @@ export function declareBoxerBriefs(
         ];
       }),
     ],
-    holds: [{ opening: "waist" }],
+    // The waistband sits one rise above the hips. Held at the anatomical waist,
+    // it would pull the gusset up through the wearer.
+    holds: [
+      {
+        opening: "waist",
+        level: of({ "measures.waistToUpperLeg": BRUCE_BLOCK.rise, hipLevel: 1 + BRUCE_BLOCK.rise }),
+      },
+    ],
     limits: [
       ...garmentLimits(
         "measures",
@@ -143,6 +150,7 @@ function figures(
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
     { id: "measures.upperLeg", value: measures.upperLeg },
+    { id: "measures.waistToUpperLeg", value: measures.waistToUpperLeg },
     {
       id: "hipLevel",
       value: { type: "product", values: [-1, measures.waistToHips] },
@@ -211,7 +219,7 @@ function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   const bent = { segments, allowance };
   const hem = { id: "hem", opening: `${side}.leg`, ...bent };
   const waist = { id: "waist", opening: "waist", ...bent };
-  // The support is now the held waistband. Keep the panels at their hip level.
+  // The pieces stand about the held waistband. Keep them at their hip level.
   const level: Coordinate = of({ height: -rise });
   return [
     {

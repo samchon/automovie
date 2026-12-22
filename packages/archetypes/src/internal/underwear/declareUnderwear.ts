@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
-import { BRUCE_BLOCK } from "./BRUCE_BLOCK";
 import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
 import { declareBoxerBriefs } from "./declareBoxerBriefs";
 import { declareBra } from "./declareBra";
@@ -42,7 +41,7 @@ export function declareUnderwear(
             name,
             color,
             garment: GARMENTS[name](location, params),
-            support: name === "boxerBriefs" ? boxerSupport(params) : params.support,
+            support: params.support,
           },
         ],
   );
@@ -56,14 +55,4 @@ export function declareUnderwear(
       ),
     },
   };
-}
-
-/**
- * The Bruce waistband sits one rise above the high hip. Holding it at the
- * anatomical waist instead pulls the gusset up through the wearer.
- */
-function boxerSupport({ measures, support }: Underwear.IParams): Underwear.IParams["support"] {
-  const { waistToHips, waistToUpperLeg } = measures;
-  const rise: number = (waistToUpperLeg - waistToHips) * BRUCE_BLOCK.rise;
-  return { ...support, at: { ...support.at, y: support.at.y - waistToHips + rise } };
 }

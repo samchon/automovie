@@ -42,7 +42,8 @@ const declaration: IAutoMovieGarmentDeclaration = {
     a: [{ panel: "front", edge: a!, from: 0, to: 1 }],
     b: [{ panel: "back", edge: b!, from: 1, to: 0 }],
   })),
-  holds: [{ opening: "waist" }],
+  // Worn a quarter of a metre below its support's point.
+  holds: [{ opening: "waist", level: -0.25 }],
 };
 
 /** An oval section of a limb: its centre, its half width and its depths before and behind. */
@@ -85,7 +86,7 @@ test("sew a held tube around a post and preserve its rest placement on display",
     wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
     layers: [{
       id: "tube", location, garment: declaration, color: "#124155",
-      at: { x: 0, y: 1, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
+      at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
     }],
   };
   const compiler = new AutoMovieCompiler();
