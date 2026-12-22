@@ -1,4 +1,8 @@
-import { AutoMovieMotionHumanOffice as Office, AutoMovieMotionHumanTech as Tech } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanOffice as Office,
+  AutoMovieMotionHumanService as Service,
+  AutoMovieMotionHumanTech as Tech,
+} from "@automovie/motions";
 
 import { bindMotionTemplate } from "../bindMotionTemplate";
 import type { MotionInventory } from "../MotionInventory";
@@ -19,6 +23,12 @@ export const workTopicInventory = {
       phoneCallToEar: "phoneCallToEar",
       earbudsAndHeadphones: "earbudsAndHeadphones",
     },
+    AutoMovieMotionHumanService: {
+      scanAndBagCheckout: "scanAndBagCheckout",
+      paymentAndReceiptExchange: "paymentAndReceiptExchange",
+      serveTrayAndTable: "serveTrayAndTable",
+      baristaAndBartend: "baristaAndBartend",
+    },
   },
   presets: [
     bindMotionTemplate("office", "openLaptop", Office.openCloseLaptop, "AutoMovieMotionHumanOffice.openCloseLaptop", { move: Office.LIDS.open }),
@@ -28,5 +38,7 @@ export const workTopicInventory = {
     bindMotionTemplate("office", "sign", Office.sketchAndFlipNotebook, "AutoMovieMotionHumanOffice.sketchAndFlipNotebook", Office.MARKS.sign),
     bindMotionTemplate("tech", "callAtEar", Tech.phoneCallToEar, "AutoMovieMotionHumanTech.phoneCallToEar", { along: Tech.ALONG.mouth }),
     bindMotionTemplate("tech", "callOnShoulder", Tech.phoneCallToEar, "AutoMovieMotionHumanTech.phoneCallToEar", { along: Tech.ALONG.shoulder }),
+    bindMotionTemplate("service", "trayHigh", Service.serveTrayAndTable, "AutoMovieMotionHumanService.serveTrayAndTable", { carry: Service.CARRY.high }),
+    bindMotionTemplate("service", "trayLow", Service.serveTrayAndTable, "AutoMovieMotionHumanService.serveTrayAndTable", { carry: Service.CARRY.low }),
   ],
 } as const satisfies MotionInventory.ITopic;
