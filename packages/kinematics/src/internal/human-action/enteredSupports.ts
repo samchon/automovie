@@ -53,6 +53,10 @@ export function enteredSupports(
     if (!incoming.some((c) => c.part === `${side}Foot` && (c.kind === "plant" || c.kind === "pivot") && bearsLoad(c)))
       return motionFailure("motion.entry", "base", side, "a bearing foot on entry",
         "The preceding support does not place weight on this foot.", ["require", "planted", index]);
+  for (const [index, bearing] of (required?.bearing ?? []).entries())
+    if (!incoming.some((c) => c.part === bearing.part && c.kind === bearing.kind && bearsLoad(c)))
+      return motionFailure("motion.entry", "base", bearing.part, "an entered load-bearing support",
+        "The preceding support does not carry this body part.", ["require", "bearing", index]);
   if (required?.stationary) {
     const failure = admitStationary(row, incoming, station);
     if (failure) return failure;

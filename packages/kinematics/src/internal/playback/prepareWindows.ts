@@ -218,7 +218,7 @@ function projected(
     velocity: V.add(state.velocity, V.cross(state.angularVelocity, V.subtract(root.position, state.position))),
     angularVelocity: state.angularVelocity, polygon: rig && actor.polygon ? projectPolygon(rig, root, bones) : null,
     frames: actor.frames.map((frame) => {
-      const local = rig && (frame.type === "joint" || frame.type === "site") && rigSite(rig, bones, frame.path[0]);
+      const local = rig && (frame.type === "joint" || frame.type === "site") && rigSite(rig, bones, frame.path[0], actor.motion?.pose.compression);
       const pose = world(local || fromWorld({ position: frame.world.translation, rotation: frame.world.rotation }));
       return { ...frame, world: Transform.of(pose.position, pose.rotation, frame.world.scale) };
     }),

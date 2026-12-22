@@ -164,6 +164,10 @@ export function prepareHumanTracks(
             part.type === "custodyPush" || part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
+        if (part.type === "bearingCompress") {
+          pending.add(part);
+          continue;
+        }
         if (part.type === "bearPerson" || part.type === "ride" || isMount(action, part) ||
             (part.type === "stand" && part.props.on !== undefined)) {
           carried = true;

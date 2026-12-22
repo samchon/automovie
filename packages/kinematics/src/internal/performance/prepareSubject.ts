@@ -169,6 +169,11 @@ export function prepareSubject(
     const supports = { ...action, parts: action.parts.filter((p) =>
       p.type !== "support" || (!isHanging(p) && !isBar(action, p))) };
     for (const name of supportSites(supports)) names.add(name);
+    for (const part of action.parts) {
+      if (part.type === "bearingCompress" && part.props.site.type === "site" &&
+          (part.props.site.entity === undefined || part.props.site.entity === id))
+        names.add(part.props.site.site);
+    }
     if (!action.aerial) continue;
     for (const part of action.parts) {
       if (part.type === "flightLand" || part.type === "flightTakeoff" || part.type === "flightFall" ||
@@ -416,10 +421,12 @@ export function prepareSubject(
   const seats = snapshot.props.flatMap(({ mate }) =>
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
-  if (human && (row.measures?.length || balance || seats.length || transfer)) {
+  const compress = ownActions.some((action) => action.parts.some((part) => part.type === "bearingCompress"));
+  if (human && (row.measures?.length || balance || seats.length || transfer || compress)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
     if (transfer) names.add("thighRadius");
+    if (compress) names.add("chestDepth");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {

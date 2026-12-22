@@ -108,7 +108,7 @@ export function selectWindow(
           }
           const name = frame.path.length === 1 ? frame.path[0]! : undefined;
           const local = name !== undefined && rig && actorBones && (frame.type === "joint" || frame.type === "site")
-            ? rigSite(rig, actorBones, name)
+            ? rigSite(rig, actorBones, name, actor.motion?.pose.compression)
             : undefined;
           if (!local)
             return motionFailure("motion.frame", "reference", frame.path.at(-1) ?? id,

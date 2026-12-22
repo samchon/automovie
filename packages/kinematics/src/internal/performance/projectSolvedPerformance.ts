@@ -524,7 +524,7 @@ export function projectSolvedPerformance(
                 frame.type === "joint" ? "link" : "site", frame.path[0]!, Math.min(instant.filmSecond, entity.stop));
               const bone = rig && actorBones && (frame.type === "joint" || frame.type === "site"
                 || (rig.human && frame.type === "display-site"))
-                ? rigSite(rig, actorBones, frame.path[0]) : undefined;
+                ? rigSite(rig, actorBones, frame.path[0], actor.motion?.pose.compression) : undefined;
               const posed = link ?? world(bone ?? relative);
               outFrames.push({ ...frame, world: Transform.of(posed.position, posed.rotation, scale) });
             }

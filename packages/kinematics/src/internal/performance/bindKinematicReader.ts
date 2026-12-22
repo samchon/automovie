@@ -33,6 +33,7 @@ import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { fitRiders } from "./fitRiders";
 import { isMount, prepareMount } from "../human-mount/prepareMount";
 import { prepareRide } from "../human-ride/prepareRide";
+import { prepareBearingCompress } from "../human-bearing/prepareBearingCompress";
 import { preparePersonBearing } from "../human-bearing/preparePersonBearing";
 import type { IRide } from "../human-ride/IRide";
 import type { RideRoot } from "../human-ride/RideRoot";
@@ -96,7 +97,7 @@ export function bindKinematicReader(
       if (!subject) return undefined;
       if (site === undefined) return selected?.root ?? subject.root;
       const rig = rigs.get(id);
-      const local = rig && subject.bones && rigSite(rig, subject.bones, site);
+      const local = rig && subject.bones && rigSite(rig, subject.bones, site, subject.motion?.pose.compression);
       if (local) return Rigid.prepareCompose(selected?.root ?? subject.root)(local);
       if (rig?.human) return undefined;
       const frame = subject.frames.find((item) => item.type === "site" && item.path.length === 1 && item.path[0] === site);
@@ -484,6 +485,11 @@ export function bindKinematicReader(
       const bearing = preparePersonBearing(timing.humans, context(fits), fits, contacts, consumed);
       if (!bearing.success) return bearing;
       fits = bearing.value;
+    }
+    if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "bearingCompress"))) {
+      const compressed = prepareBearingCompress(timing.humans, context(fits), fits, consumed);
+      if (!compressed.success) return compressed;
+      fits = compressed.value;
     }
     for (const part of pending) if (!consumed.has(part)) {
       const owner = timing.humans?.find((item) => item.parts.includes(part))?.row;

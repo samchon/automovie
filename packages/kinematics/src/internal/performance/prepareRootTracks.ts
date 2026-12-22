@@ -223,7 +223,7 @@ export function prepareRootTracks(
           frame.path[0]!, Math.min(filmSecond, entity.stop));
         const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site" ||
           (rig.human && frame.type === "display-site"))
-          ? rigSite(rig, state.bones, frame.path[0]) : undefined;
+          ? rigSite(rig, state.bones, frame.path[0], state.motion?.pose.compression) : undefined;
         const posed: Frame = link ?? world!(bone ?? relative);
         posedFrames[i] = { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }
