@@ -12,9 +12,10 @@ export interface ISeparationSet {
    *
    * @param placements One array a body: seven numbers a bone, the world place
    *   and then the quaternion.
+   * @param band Metres, one for all or one for each pair.
    * @param excludes Leaves a pair out of this call, such as a declared contact.
    */
-  near(placements: readonly Float64Array[], band: number, excludes?: (pair: ISeparationSet.IPair) => boolean): number[];
+  near(placements: readonly Float64Array[], band: number | Float64Array, excludes?: (pair: ISeparationSet.IPair) => boolean): number[];
   /** Read one pair, however far apart it is. */
   read(pair: number, placements: readonly Float64Array[], out: ISeparation): void;
 }
@@ -44,6 +45,10 @@ export namespace ISeparationSet {
     /** Index of the body. */
     readonly body: number;
     readonly bone: string;
+    /** Place of the bone in its body's placement. */
+    readonly index: number;
+    /** The part's farthest point from its bone's origin, metres. */
+    readonly reach: number;
   }
 
   export interface IPair {

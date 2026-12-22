@@ -10,7 +10,9 @@ import { prepareSeparationCore } from "./prepareSeparationCore";
 import { separateCores } from "./separateCores";
 import { separateFromHalfSpace } from "./separateFromHalfSpace";
 
-interface IPart extends ISeparationSet.IPart {
+interface IPart {
+  readonly name: ISeparationSet.IPart;
+  readonly body: number;
   /** First number of the bone in its body's placement. */
   readonly at: number;
   readonly cores: readonly ISeparationCore[];
@@ -18,7 +20,7 @@ interface IPart extends ISeparationSet.IPart {
   readonly planes: readonly Float64Array[];
   /** A sphere around the cores. */
   readonly centre: Float64Array;
-  readonly reach: number;
+  readonly around: number;
 }
 
 /**
@@ -34,8 +36,8 @@ interface IPart extends ISeparationSet.IPart {
 export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationSet {
   const parts: IPart[] = props.bodies.flatMap(({ bones, segments }, body) =>
     segments.filter(({ shapes }) => shapes.length > 0).map(({ bone, shapes }): IPart => {
-      const at: number = bones.indexOf(bone);
-      if (at < 0) throw new RangeError(`The placement of body ${body} has no bone ${bone}.`);
+      const index: number = bones.indexOf(bone);
+      if (index < 0) throw new RangeError(`The placement of body ${body} has no bone ${bone}.`);
       const cores: ISeparationCore[] = [];
       const planes: Float64Array[] = [];
       for (const shape of shapes)
@@ -46,9 +48,13 @@ export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationS
         } else cores.push(prepareSeparationCore(shape));
       const centre: Float64Array = new Float64Array(3);
       for (const core of cores) for (let k: number = 0; k < 3; ++k) centre[k]! += core.centre[k]! / cores.length;
+      let reach: number = planes.length ? Infinity : 0;
+      for (const { vertices, radius } of cores)
+        for (let o: number = 0; o < vertices.length; o += 3)
+          reach = Math.max(reach, Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!) + radius);
       return {
-        body, bone, at: 7 * at, cores, planes, centre,
-        reach: planes.length ? Infinity : cores.reduce((most, core) => Math.max(most, core.reach +
+        name: { body, bone, index, reach }, body, at: 7 * index, cores, planes, centre,
+        around: planes.length ? Infinity : cores.reduce((most, core) => Math.max(most, core.reach +
           Math.hypot(core.centre[0]! - centre[0]!, core.centre[1]! - centre[1]!, core.centre[2]! - centre[2]!)), 0),
       };
     }));
@@ -62,10 +68,10 @@ export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationS
       const second: IPart = parts[j]!;
       if (first.cores.length === 0 && second.cores.length === 0) continue;
       if (first.body === second.body &&
-        (first.bone === second.bone || apart[first.body]!.has(`${first.bone}/${second.bone}`))) continue;
-      const gap: number | null = props.gap(first, second);
+        (first.at === second.at || apart[first.body]!.has(`${first.name.bone}/${second.name.bone}`))) continue;
+      const gap: number | null = props.gap(first.name, second.name);
       if (gap === null) continue;
-      pairs.push({ first: { body: first.body, bone: first.bone }, second: { body: second.body, bone: second.bone }, gap });
+      pairs.push({ first: first.name, second: second.name, gap });
       firsts.push(i);
       seconds.push(j);
     }
@@ -132,11 +138,11 @@ export function prepareSeparationSet(props: ISeparationSet.IProps): ISeparationS
       for (let pair: number = 0; pair < pairs.length; ++pair) {
         const i: number = firsts[pair]!, j: number = seconds[pair]!;
         const first: IPart = parts[i]!, second: IPart = parts[j]!;
-        const bound: number = pairs[pair]!.gap + band;
+        const bound: number = pairs[pair]!.gap + (typeof band === "number" ? band : band[pair]!);
         const x: number = centres[3 * i]! - centres[3 * j]!;
         const y: number = centres[3 * i + 1]! - centres[3 * j + 1]!;
         const z: number = centres[3 * i + 2]! - centres[3 * j + 2]!;
-        if (Math.sqrt(x * x + y * y + z * z) - first.reach - second.reach >= bound) continue;
+        if (Math.sqrt(x * x + y * y + z * z) - first.around - second.around >= bound) continue;
         if (excludes?.(pairs[pair]!)) continue;
         if (closer(first, second, placements, bound)) list.push(pair);
       }
