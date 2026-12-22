@@ -11,6 +11,11 @@ import { HUMAN_POSE_TOE_CHANNELS } from "../pose-channels-data/HUMAN_POSE_TOE_CH
  * degrees and jaw limits use millimetres. A side placeholder expands to
  * anatomical left and right. A true final flag reflects the right-side sign
  * for a shared direction.
+ *
+ * `IAutoMovieHumanPose` names the source and grade of every bound at its field.
+ * Bounds with decimals are the sexes' mean of the CDC normal range of motion at
+ * ages 20 to 44 (Soucie et al. 2011). The rest are handbook norms and rig
+ * conventions, not one person's reach.
  */
 export const HUMAN_POSE_CHANNELS: readonly IAutoMovieHumanPoseChannels.Channel[] =
   ((): IAutoMovieHumanPoseChannels.Channel[] => {

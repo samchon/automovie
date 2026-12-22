@@ -530,17 +530,25 @@ interface IWorld {
 }
 
 /**
- * Clavicle share of Inman's scapulohumeral rhythm, degrees per elevated arm degree.
+ * Clavicle elevation per degree of arm elevation past the setting phase.
+ *
+ * ESTIMATE from Inman, Saunders and Abbott 1944 (J. Bone Joint Surg. 26:1-30):
+ * about 30 degrees of clavicle over the 150 that follow the first 30. Bone-pin
+ * studies measure a smaller clavicular share (Ludewig et al. 2009, J. Bone
+ * Joint Surg. Am. 91:378-389); this rig's clavicle also carries the scapula's.
  */
 const RHYTHM: number = 0.2;
 
 /**
- * Arm elevation below which the girdle stays still, degrees from downward vertical.
+ * Arm elevation below which the girdle stays still, degrees from downward
+ * vertical: the setting phase of Inman, Saunders and Abbott 1944.
  */
 const SETTING: number = 30;
 
 /**
- * Elevation interval over which the preserved rhythm takes up smoothly, degrees.
+ * Elevation interval over which the rhythm takes up smoothly, degrees.
+ * ESTIMATE: a third of the setting phase, so that the girdle starts without a
+ * jump in speed; no study states the shape of the onset.
  */
 const EASE: number = 10;
 

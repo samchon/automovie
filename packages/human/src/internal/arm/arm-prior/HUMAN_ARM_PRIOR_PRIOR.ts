@@ -22,6 +22,11 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
     lower: LOWER,
   },
   hand: {
+    // Buryanov and Kotiuk 2010 (Int. J. Morphol. 28(3), X-rays of 66 adults).
+    // `joints`, the PIP and DIP from the web over the web-to-tip length, are
+    // Table III's. `external`, each finger's web-to-tip length over the middle
+    // finger's, and `thumbProximal`, the proximal phalanx over the thumb's two
+    // phalanges and tip, follow from Table I's lengths.
     joints: [
       [0.4123, 0.722],
       [0.4057, 0.7368],
@@ -38,9 +43,9 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
     across: [Math.SQRT1_2, 0.5, -0.5],
     through: [0, -Math.SQRT1_2, -Math.SQRT1_2],
   },
-  // Hand length on stature is ANSUR II's (2012) regression, palm length its
-  // means' ratio of palm to hand length; the thumb over hand length is
-  // Greiner 1991's (docs/sources/ansur-ii.md, greiner-1991-hand.md).
+  // Hand length on stature is ANSUR II's regression, palm length its means'
+  // ratio of palm to hand length (Gordon et al. 2014, NATICK/TR-15/007); the
+  // thumb over hand length is Greiner 1991's (NATICK/TR-92/011).
   expected: [
     { length: [16.2, 0.1012], palm: 108.7 / 181.1, thumb: 0.351 },
     { length: [21.7, 0.0977], palm: 116.5 / 193.3, thumb: 0.359 },

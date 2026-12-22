@@ -63,7 +63,11 @@ export function humanCanonicalBodyDimensions(
     if (bone === "neck" || bone === "atlas")
       return girth(measures.neckCircumference);
     if (bone === "head") return headRadius;
+    // ESTIMATE without a source: about a mandibular ramus' half breadth. The
+    // figure draws no jaw part and no collider reads it.
     if (bone === "jaw") return 0.12 * headRadius;
+    // The adult globe is 24 mm across in either sex (Bekerman, Gottlieb and
+    // Vaiman 2014, J. Ophthalmol. 503645).
     if (part === "Eye") return 0.012;
     if (part === "Shoulder" || part === "Scapula" || part === "UpperArm")
       return girth(measures.axillaryArmCircumference);
@@ -73,6 +77,10 @@ export function humanCanonicalBodyDimensions(
     if (part === "LowerLeg") return girth(measures.calfCircumference);
     if (part === "Foot" || part === "Subtalar")
       return girth(measures.ankleCircumference);
+    // ESTIMATE without a source: the ball's section is wider than deep, so
+    // the depth the forefoot is drawn with takes less than the radius of a
+    // circle of the ball's girth. It sets the forefoot's height alone; its
+    // breadth is the measured ball's.
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
     const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
