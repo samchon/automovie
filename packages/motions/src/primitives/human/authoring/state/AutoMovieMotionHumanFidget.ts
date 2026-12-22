@@ -38,7 +38,11 @@ export namespace AutoMovieMotionHumanFidget {
     const { length, habits, ...bearing } = props;
     return carriedAttitude(length, {
       ...bearing,
-      moments: habits.map((habit) => ({ ...habit, after: drawnWait(habit.name, habit.after) })),
+      moments: habits.map((habit) => ({
+        ...habit,
+        after: drawnWait(habit.name, habit.after),
+        hold: typeof habit.hold === "number" ? habit.hold : drawnWait(`${habit.name}.hold`, habit.hold),
+      })),
     });
   }
 
@@ -52,10 +56,16 @@ export namespace AutoMovieMotionHumanFidget {
   }
 
   /** One habitual movement. */
-  export interface IHabit extends Omit<ICarriage.IMoment, "after"> {
+  export interface IHabit extends Omit<ICarriage.IMoment, "after" | "hold"> {
     /** The range of the wait before it. */
-    readonly after: drawnWait.IRange;
+    readonly after: IRange;
+
+    /** Seconds it stays, more than 0, or the range they are drawn from. */
+    readonly hold: number | IRange;
   }
+
+  /** The shortest and the longest time of something drawn. */
+  export type IRange = drawnWait.IRange;
 
   /** The clock and the operations of a wait full of habits. */
   export type IStaged = handPhrase.IPhrase;

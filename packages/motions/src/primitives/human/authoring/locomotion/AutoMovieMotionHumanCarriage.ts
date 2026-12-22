@@ -131,5 +131,35 @@ export namespace AutoMovieMotionHumanCarriage {
       { side: "left", fingers: "eased", at: { type: "site", site: "hipLeft" }, touch: true },
       { side: "right", fingers: "eased", at: { type: "site", site: "hipRight" }, touch: true },
     ],
+
+    /** Both palms on the back of the head, one on each side of its middle. */
+    behindHead: [
+      {
+        side: "left", touch: true,
+        at: { type: "place", name: "palmSection", side: "left", bone: "head", region: "headBack", lateral: 0.5, face: "back" },
+      },
+      {
+        side: "right", touch: true,
+        at: { type: "place", name: "palmSection", side: "right", bone: "head", region: "headBack", lateral: 0.5, face: "back" },
+      },
+    ],
+
+    /** Each palm on its thigh. */
+    thighs: [
+      { side: "left", fingers: "eased", at: { type: "site", site: "thighFrontLeft" }, touch: true },
+      { side: "right", fingers: "eased", at: { type: "site", site: "thighFrontRight" }, touch: true },
+    ],
+
+    /** Open and ready before the body, the palms down. */
+    ready: [
+      {
+        side: "left", fingers: "eased",
+        at: { out: 1.3, up: -0.75, ahead: 0.8, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+      },
+      {
+        side: "right", fingers: "eased",
+        at: { out: 1.3, up: -0.75, ahead: 0.8, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+      },
+    ],
   } as const satisfies Record<string, readonly Hand[]>;
 }

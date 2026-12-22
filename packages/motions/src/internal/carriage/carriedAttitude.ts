@@ -39,14 +39,20 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
   }
   const beats: Beat[] = [{ name: "carried", hands, approach: cut(settle) }];
   const passing: IAutoMovieMotionHumanOperand<string>[] = [];
-  for (const { name, after, rise, hold, fall, hands: busy = [], swings: strokes = [], ...moved } of moments) {
+  const names: Record<string, string> = {};
+  for (const { name, after, rise, hold, fall, hands: busy = [], strokes, swings: passed = [], ...moved } of moments) {
     const kept = hands.filter(({ side }) => busy.some((hand) => hand.side === side));
     const free = busy.filter(({ side }) => !hands.some((hand) => hand.side === side));
-    beats.push(
-      { name, hands: [], approach: cut(after) },
-      { name: `${name}Held`, hands: busy.filter((hand) => !free.includes(hand)), approach: cut(rise) },
-      { name: `${name}Leave`, hands: [], approach: cut(hold) },
-    );
+    beats.push({ name, hands: [], approach: cut(after) });
+    const held: Beat = {
+      name: `${name}Held`, hands: busy.filter((hand) => !free.includes(hand)), approach: cut(rise),
+    };
+    if (strokes === undefined)
+      beats.push(held, { name: `${name}Leave`, hands: [], approach: cut(hold) });
+    else {
+      beats.push({ ...held, repeat: { count: strokes, within: cut(hold) } });
+      names[`${name}HeldEnd`] = `${name}Leave`;
+    }
     // A hand that hangs free otherwise leaves its swing for this moment alone.
     if (free.length > 0)
       passing.push(...handPhrase({
@@ -57,7 +63,7 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
     beats.push({ name: `${name}End`, hands: kept, approach: cut(fall) });
     passing.push(...besides({
       ...moved, start: name, reached: `${name}Held`, leave: `${name}Leave`, end: `${name}End`,
-    }), ...repeated(strokes, `${name}Held`, `${name}Leave`));
+    }), ...repeated(passed, `${name}Held`, `${name}Leave`));
   }
   const leaving: Length = cut(release);
   const { clock, operations } = handPhrase({
@@ -65,7 +71,7 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
     retract: leaving,
   });
   return {
-    clock,
+    clock: { ...clock, ...(Object.keys(names).length === 0 ? {} : { names }) },
     operations: [
       ...operations,
       ...SIDES.flatMap((side) => {

@@ -185,10 +185,7 @@ export namespace AutoMovieMotionHumanGait {
       gait: { heels: 15, swing: 0.7, lift: 0.08, lean: 14, bob: { mean: -0.12, amplitude: 0 }, arms: { shoulder: 0, elbow: 0, swing: 0 } },
       carriage: {
         settle: 0.6, release: 0.6, face: CARRIAGE_FACES.alert, angles: { neck: [-6, 0, 0], head: [-6, 0, 0] },
-        hands: [
-          { side: "left", fingers: "eased", at: { out: 1.3, up: -0.75, ahead: 0.8, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } } },
-          { side: "right", fingers: "eased", at: { out: 1.3, up: -0.75, ahead: 0.8, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } } },
-        ],
+        hands: Carriage.HANDS.ready,
         swings: [{ angles: { neck: [0, 0, 12], head: [0, 0, 14] }, repeat: { count: 1, opposite: true } }],
       },
     },

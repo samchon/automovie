@@ -80,7 +80,7 @@ export namespace handPhrase {
   /** A phrase as its phases and what the hands do on them. */
   export interface IPhrase {
     /** The phases, from `prepare` through each beat to the return. */
-    readonly clock: IAutoMovieMotionHumanPhases.ISequence<string>;
+    readonly clock: IAutoMovieMotionHumanPhases.ISequence<string, string>;
 
     /** What the hands and their digits do, between `start` and `end`. */
     readonly operations: readonly IAutoMovieMotionHumanOperand<string>[];

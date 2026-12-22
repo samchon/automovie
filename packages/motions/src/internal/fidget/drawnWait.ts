@@ -3,19 +3,23 @@ import type { IAutoMovieMotionHumanQuantityBetween } from "@automovie/interface"
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 
 /**
- * A wait between two authored bounds that the compiler draws from the performer's
+ * Seconds between two authored bounds that the compiler draws from the performer's
  * seed, so two people with the same habit never fall into step.
+ *
+ * @param key What is drawn, unlike anything else drawn in the action.
+ * @param range The bounds.
+ * @returns The drawn seconds.
  */
-export function drawnWait(name: string, { minimum, maximum }: drawnWait.IRange): IAutoMovieMotionHumanQuantityBetween {
+export function drawnWait(key: string, { minimum, maximum }: drawnWait.IRange): IAutoMovieMotionHumanQuantityBetween {
   return AutoMovieMotionHumanVariation.between({
-    key: `fidget.${name}`, minimum, maximum,
-    source: { type: "provisional", missing: "how long people at rest wait between two habitual movements" },
+    key: `fidget.${key}`, minimum, maximum,
+    source: { type: "provisional", missing: "how the waits and the lengths of small habits spread" },
   });
 }
 
 /** Companion types of {@link drawnWait}. */
 export namespace drawnWait {
-  /** The shortest and the longest wait. */
+  /** The shortest and the longest time. */
   export interface IRange {
     /**
      * Seconds, more than 0.

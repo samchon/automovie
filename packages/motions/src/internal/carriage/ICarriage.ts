@@ -49,6 +49,9 @@ export namespace ICarriage {
   /** A hand at rest on a place or in the air. */
   export type Hand = Pick<IHandPhrase.IHand, "side" | "surface" | "at" | "touch" | "fingers">;
 
+  /** A hand that does something for a moment, and the far end of its strokes. */
+  export type Busy = Hand & Pick<IHandPhrase.IHand, "to" | "touchTo">;
+
   /** Angles that come and go. */
   export interface ISwing {
     /** Clinical degrees added at each joint at the far end of a swing. */
@@ -79,12 +82,8 @@ export namespace ICarriage {
      */
     readonly rise: number;
 
-    /**
-     * Seconds to stay.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly hold: number;
+    /** How long it stays, more than 0 seconds. */
+    readonly hold: IAutoMovieMotionHumanPhases.Length;
 
     /**
      * Seconds to go.
@@ -98,7 +97,16 @@ export namespace ICarriage {
      *
      * @maxItems 2
      */
-    readonly hands?: readonly Hand[];
+    readonly hands?: readonly Busy[];
+
+    /**
+     * How many strokes the hands with a far end make while the moment stays, such as
+     * a rub along an arm; none when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly strokes?: number;
 
     /** Movements that come and go while the moment stays, such as taps; none when absent. */
     readonly swings?: readonly ISwing[];

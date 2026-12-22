@@ -61,6 +61,25 @@ test("the swings of a moment last only while it stays, those of the carriage fro
   );
 });
 
+test("the strokes of a moment fill its stay, and it leaves as they are over", () => {
+  const { clock, operations } = carriedAttitude(10, {
+    settle: 0.5, release: 0.5, hands: [{ side: "left", at: UP }],
+    moments: [{
+      name: "rub", after: 1, rise: 0.5, hold: 2, fall: 0.5, strokes: 4,
+      hands: [{ side: "left", at: UP, to: { ...UP, up: 1 } }],
+    }],
+  });
+  assert.deepEqual(clock.phases.map(({ name, length }) => [name, seconds(length)]), [
+    ["prepare", 0.5], ["carried", 1], ["rub", 0.5], ["rubHeld", 2], ["rubHeldEnd", 0.5], ["rubEnd", 5], ["carriedEnd", 0.5],
+  ]);
+  assert.deepEqual(clock.names, { rubHeldEnd: "rubLeave" });
+  const [arm] = operations.flatMap((operation) => operation.type === "reachArm" ? [operation.props] : []);
+  assert.deepEqual(
+    arm!.stages.flatMap((stage) => stage.type === "stroke" ? [[stage.start, stage.end, stage.count]] : []),
+    [["rubHeld", "rubHeldEnd", 4]],
+  );
+});
+
 test("the face of a moment lies over that of the carriage", () => {
   const calm = { name: "calm", bases: [], channels: { mouthClose: 0.2 } } as const;
   const { operations } = carriedAttitude(10, {
