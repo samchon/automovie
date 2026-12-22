@@ -20,6 +20,7 @@ export function readRigidTopologyCache(
   readonly surface: () => ICollisionTriangleSurface;
   readonly hierarchy: () => ITriangleHierarchy;
   readonly components: () => Uint32Array;
+  readonly representatives: () => Float64Array;
   readonly edges: () => IDrawnEdges;
   readonly directedCycle: () => boolean;
 } {
@@ -33,15 +34,26 @@ export function readRigidTopologyCache(
     );
     return (entry.localSurface = { values, triangles: topology.triangles });
   }
+  function readComponents(): Uint32Array {
+    return (entry.localComponents ??= buildSurfaceComponents(
+      topology.triangles,
+      topology.positions.count,
+    ));
+  }
   return {
     surface: readLocalSurface,
     hierarchy: (): ITriangleHierarchy =>
       (entry.localHierarchy ??= buildTriangleHierarchy(readLocalSurface())),
-    components: (): Uint32Array =>
-      (entry.localComponents ??= buildSurfaceComponents(
-        topology.triangles,
-        topology.positions.count,
-      )),
+    components: readComponents,
+    representatives: (): Float64Array => {
+      if (entry.localRepresentatives !== undefined) return entry.localRepresentatives;
+      const components: Uint32Array = readComponents();
+      const points: Float64Array = new Float64Array(3 * components.length);
+      const point: THREE.Vector3 = new THREE.Vector3();
+      for (let i: number = 0; i < components.length; ++i)
+        point.fromBufferAttribute(topology.positions, components[i]!).toArray(points, 3 * i);
+      return (entry.localRepresentatives = points);
+    },
     edges: (): IDrawnEdges =>
       (entry.localEdges ??= buildDrawnEdges(topology.triangles)),
     directedCycle: (): boolean =>

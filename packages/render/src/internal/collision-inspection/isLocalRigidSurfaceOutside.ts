@@ -55,26 +55,25 @@ export function isLocalRigidSurfaceOutside(
     readRigidTopologyCache(moverTopology);
   const holderCache: ReturnType<typeof readRigidTopologyCache> =
     readRigidTopologyCache(holderTopology);
-  const components: Uint32Array = moverCache.components();
-  const moverSurface: ICollisionTriangleSurface = moverCache.surface();
+  // Hair is one surface of thousands of components, so their points lie side by side.
+  const points: Float64Array = moverCache.representatives();
+  const er: readonly number[] = rel.elements;
   const holderBounds: THREE.Box3 = holderTopology.bounds;
   let holderSurface: ICollisionTriangleSurface | undefined;
   let holderTree: IHierarchy | undefined;
 
-  for (let i: number = 0; i < components.length; ++i) {
-    const rep: number = components[i]!;
-    const pt: THREE.Vector3 = scratchPt.copy(
-      moverSurface.values[rep]!,
-    ).applyMatrix4(rel);
-    if (
-      pt.x < holderBounds.min.x ||
-      pt.x > holderBounds.max.x ||
-      pt.y < holderBounds.min.y ||
-      pt.y > holderBounds.max.y ||
-      pt.z < holderBounds.min.z ||
-      pt.z > holderBounds.max.z
-    )
-      continue;
+  for (let i: number = 0; i < points.length; i += 3) {
+    const px: number = points[i]!;
+    const py: number = points[i + 1]!;
+    const pz: number = points[i + 2]!;
+    // Both matrices are affine, so no point needs a division.
+    const x: number = er[0]! * px + er[4]! * py + er[8]! * pz + er[12]!;
+    if (x < holderBounds.min.x || x > holderBounds.max.x) continue;
+    const y: number = er[1]! * px + er[5]! * py + er[9]! * pz + er[13]!;
+    if (y < holderBounds.min.y || y > holderBounds.max.y) continue;
+    const z: number = er[2]! * px + er[6]! * py + er[10]! * pz + er[14]!;
+    if (z < holderBounds.min.z || z > holderBounds.max.z) continue;
+    const pt: THREE.Vector3 = scratchPt.set(x, y, z);
     if (
       !safeCoordinates(holderBounds.min) ||
       !safeCoordinates(holderBounds.max) ||

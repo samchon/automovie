@@ -11,6 +11,9 @@ export interface IRigidTopologyCache {
   localSurface?: ICollisionTriangleSurface;
   localHierarchy?: ITriangleHierarchy;
   localComponents?: Uint32Array;
+
+  /** `XYZ` of one vertex of each component. */
+  localRepresentatives?: Float64Array;
   localEdges?: IDrawnEdges;
   localDirectedCycle?: boolean;
 }
