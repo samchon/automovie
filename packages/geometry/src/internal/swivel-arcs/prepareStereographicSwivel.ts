@@ -8,6 +8,12 @@ import type { IStereographicSwivelJacobian } from "./IStereographicSwivelJacobia
 const DEGENERACY_RELATIVE_TOLERANCE: number = 1e-12;
 
 function vectorNorm(x: number, y: number, z: number): number {
+  const ax: number = x < 0 ? -x : x;
+  const ay: number = y < 0 ? -y : y;
+  const az: number = z < 0 ? -z : z;
+  const max: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
+  if (max === 0) return 0;
+  if (max > 1e-150 && max < 1e150) return Math.sqrt(x * x + y * y + z * z);
   return Math.hypot(x, y, z);
 }
 
