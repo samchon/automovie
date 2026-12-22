@@ -31,8 +31,11 @@ export function sketchHumanTooth(
   ): AutoMovieVector3Tuple[] =>
     outline.filter((_: unknown, i: number): boolean => i % 4 === 0)
       .map(([side, front]): AutoMovieVector3Tuple => crown.at(above, [side * scale, front * scale]));
+  // Three cells lie across the last sketch. The edge of an incisor is about a
+  // millimetre thick, and fewer cells there let its mesh miss the edge.
+  const fronts: number[] = crown.rows.at(-1)!.outline.map(([, front]): number => front);
   const body: AutoMovieGeometryLoftAssembly.INode = part(name, {
-    detail: DETAIL,
+    detail: Math.min(DETAIL, (Math.max(...fronts) - Math.min(...fronts)) / 3),
     start: crown.at(-HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
     end: crown.tip,
     rows: [
@@ -82,7 +85,7 @@ function part(
   return { type: "part", name, sketch, mirrored: false };
 }
 
-/** Finest cells of a tooth, mm: under half of the molar groove's breadth. */
+/** Largest finest cells of a tooth, mm: under half of the molar groove's breadth. */
 const DETAIL: number = 0.6;
 
 /** Places round a cutter: across it and up. */

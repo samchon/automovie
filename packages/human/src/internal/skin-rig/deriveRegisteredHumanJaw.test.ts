@@ -403,7 +403,16 @@ test("registered guidance turns about the working condyle", (): void => {
     };
   }
   input.lateral = { left: excursion(1), right: excursion(-1) };
-  input.protrusion = { rotation: [0, 0, 0, 1], slide: [6, -5, 0] };
+  // The lower edge comes forward under the upper one, half a millimetre below
+  // the line that would graze it. How steep that line is follows from the bite.
+  const cover: IAutoMovieHumanToothPlacement = mouth.teeth.find(
+    (t: IAutoMovieHumanToothPlacement): boolean => t.name === "upper.left.centralIncisor",
+  )!;
+  const overjet: number = cover.neck[0] + cover.axis[0] * cover.crown.height - reach;
+  const overbite: number = left.neck[1] + left.axis[1] * left.crown.height
+    - cover.neck[1] - cover.axis[1] * cover.crown.height;
+  assert.ok(overjet > 0 && overbite > 0);
+  input.protrusion = { rotation: [0, 0, 0, 1], slide: [6, -6 * overbite / overjet - 0.5, 0] };
   const jaw: IHumanJawRig = deriveRegisteredHumanJaw(mouth, input);
   const prepared: Pick<IAutoMovieHumanPreparedSkin, "jaw"> = { jaw: jaw.registration!.metric };
   assert.equal(AutoMovieHumanJawPose.read(prepared, { lateralExcursion: travel }).jawLeft, 1);
