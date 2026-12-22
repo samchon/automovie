@@ -29,6 +29,7 @@ import type {
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareArmPath } from "../human-action/prepareArmPath";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { digitChains } from "../human-hand/digitChains";
 import { openPalmThumb } from "../human-hand/openPalmThumb";
@@ -1212,15 +1213,43 @@ export function preparePartnerGrip(
         ? [{ filmSecond: departure + (withdrawSplit - departure) * 0.5 }, { filmSecond: withdrawSplit }]
         : []),
     ];
-    function targetWristAt(siteFrame: Frame, filmSecond: number, spinDeg: number, normalOffset: number = 0): Frame {
+    const handIdx = Index[`${side}Hand`];
+    const restWristAt = (instant: Reader.IInstant): Frame | undefined => {
+      const actor = context.base(row.performer, instant);
+      const w = actor?.bones?.[handIdx];
+      return actor && w ? Rigid.prepareCompose(actor.root)(Rigid.bone(w)) : undefined;
+    };
+    const beginRestWrist = restWristAt({ filmSecond: begin });
+    const endRestWrist = restWristAt({ filmSecond: end, side: "left" });
+    let approachRetract = 0;
+    let withdrawRetract = 0;
+    function targetWristAt(
+      siteFrame: Frame,
+      filmSecond: number,
+      spinDeg: number,
+      normalOffset: number = 0,
+      wRetract: number = withdrawRetract,
+      aRetract: number = approachRetract,
+    ): Frame {
       const contactWrist = wristFromSite(siteFrame, spinDeg, normalOffset);
       if (filmSecond >= arrival && filmSecond <= departure) return contactWrist;
       const outward = Q.rotateVector(siteFrame.rotation, up);
-      const fraction = filmSecond < arrival
+      const rawFraction = filmSecond < arrival
         ? clamp((arrival - filmSecond) / (arrival - approachSplit), 0, 1)
         : clamp((filmSecond - departure) / (withdrawSplit - departure), 0, 1);
+      const share = rest.share(rawFraction);
+      const retract = filmSecond < arrival ? aRetract : wRetract;
+      const restWrist = filmSecond < arrival ? beginRestWrist : endRestWrist;
+      if (retract > 0 && restWrist) {
+        const u = retract * share;
+        const basePos = V.prepareLerp(contactWrist.position, restWrist.position)(u);
+        return {
+          position: V.addScaled(basePos, outward, standoff * (1 + retract) * share),
+          rotation: Q.prepareSlerp(contactWrist.rotation, restWrist.rotation)(u),
+        };
+      }
       return {
-        position: V.addScaled(contactWrist.position, outward, standoff * rest.share(fraction)),
+        position: V.addScaled(contactWrist.position, outward, standoff * share),
         rotation: contactWrist.rotation,
       };
     }
@@ -1247,7 +1276,7 @@ export function preparePartnerGrip(
               normalIdx >= 0 ? extra[normalIdx]! : 0,
             ),
           }),
-          ...(t >= arrival && t <= departure ? { contact: site!.frame.position } : {}),
+          contact: site!.frame.position,
           counterpart: counterpartAt(context, partner!, instant),
         });
       }
@@ -1306,64 +1335,223 @@ export function preparePartnerGrip(
     let best = solved.value;
 
     // Interval certification: verify midpoints across [t_k, t_{k+1}] spans;
-    // subdivide and re-solve once if any interior instant violates ROM or clearance.
-    let activeInstants = [...decisive];
-    for (let depth = 0; depth < MAX_CERT_DEPTH; ++depth) {
-      const mids: Reader.IInstant[] = [];
-      for (let i = 0; i + 1 < activeInstants.length; ++i) {
-        const a = activeInstants[i]!.filmSecond;
-        const b = activeInstants[i + 1]!.filmSecond;
-        if (b - a > 1 / 240) mids.push({ filmSecond: a + (b - a) / 2 });
+    // subdivide and re-solve if any interior instant violates ROM or clearance.
+    const certifyActive = (
+      initial: typeof best,
+      initialInstants: readonly Reader.IInstant[],
+    ): IAutoMovieResult<{ readonly value: typeof best; readonly instants: Reader.IInstant[] }, IAutoMovieCompilerFinding, null> => {
+      let current = initial;
+      let instants = [...initialInstants].sort((a, b) => a.filmSecond - b.filmSecond);
+      for (let depth = 0; depth < MAX_CERT_DEPTH; ++depth) {
+        const mids: Reader.IInstant[] = [];
+        for (let i = 0; i + 1 < instants.length; ++i) {
+          const a = instants[i]!.filmSecond;
+          const b = instants[i + 1]!.filmSecond;
+          if (b - a > 1 / 240) mids.push({ filmSecond: a + (b - a) / 2 });
+        }
+        if (!mids.length) break;
+        const midKeys = buildSwivelKeys(mids);
+        if (!midKeys.success) return midKeys;
+        const snapshot = current;
+        const verify = solveArmSwivelConstraint({
+          rig,
+          row,
+          side,
+          keys: midKeys.value,
+          explicitPole: (instant, owner) => {
+            const applied = applyDirectPose(
+              owner,
+              cFlexIdx >= 0 ? snapshot.extra[cFlexIdx]! : 0,
+              cAbdIdx >= 0 ? snapshot.extra[cAbdIdx]! : 0,
+              trunkIdx >= 0 ? snapshot.extra[trunkIdx]! : 0,
+              1,
+            );
+            const g = goalFrame(context, targetSite, instant, owner);
+            if (!g.success) return g;
+            const w = targetWristAt(
+              g.value,
+              instant.filmSecond,
+              spinIdx >= 0 ? snapshot.extra[spinIdx]! : 0,
+              snapshot.extra[normalIdx] ?? 0,
+            );
+            const pole = rotateSwivelPole({ root: owner.root, bones: applied.bones }, side, w.position, snapshot.swivelDegrees);
+            return pole ? { success: true, value: pole } : motionFailure("motion.grip", "reference", side,
+              "a measurable elbow pole", "The grip lacks a posed elbow for interval verification.");
+          },
+          extra: {
+            seed: snapshot.extra,
+            project: () => [...snapshot.extra],
+            applyPose: (owner) => applyDirectPose(
+              owner,
+              cFlexIdx >= 0 ? snapshot.extra[cFlexIdx]! : 0,
+              cAbdIdx >= 0 ? snapshot.extra[cAbdIdx]! : 0,
+              trunkIdx >= 0 ? snapshot.extra[trunkIdx]! : 0,
+              1,
+            ),
+          },
+        });
+        if (verify.success) break;
+        const badTime = verify.errors[0]?.witness?.filmSecond;
+        if (badTime === undefined) break;
+        instants = [...instants, { filmSecond: badTime }]
+          .sort((a, b) => a.filmSecond - b.filmSecond);
+        const refined = runSolve(instants, snapshot.extra);
+        if (!refined.success) return refined;
+        current = refined.value;
       }
-      if (!mids.length) break;
-      const midKeys = buildSwivelKeys(mids);
-      if (!midKeys.success) return midKeys;
-      const snapshot = best;
-      const verify = solveArmSwivelConstraint({
-        rig,
-        row,
-        side,
-        keys: midKeys.value,
-        explicitPole: (instant, owner) => {
-          const applied = applyDirectPose(
-            owner,
-            cFlexIdx >= 0 ? snapshot.extra[cFlexIdx]! : 0,
-            cAbdIdx >= 0 ? snapshot.extra[cAbdIdx]! : 0,
-            trunkIdx >= 0 ? snapshot.extra[trunkIdx]! : 0,
-            1,
-          );
-          const g = goalFrame(context, targetSite, instant, owner);
-          if (!g.success) return g;
-          const w = targetWristAt(
-            g.value,
-            instant.filmSecond,
-            spinIdx >= 0 ? snapshot.extra[spinIdx]! : 0,
-            snapshot.extra[normalIdx] ?? 0,
-          );
-          const pole = rotateSwivelPole({ root: owner.root, bones: applied.bones }, side, w.position, snapshot.swivelDegrees);
-          return pole ? { success: true, value: pole } : motionFailure("motion.grip", "reference", side,
-            "a measurable elbow pole", "The grip lacks a posed elbow for interval verification.");
-        },
-        extra: {
-          seed: snapshot.extra,
-          project: () => [...snapshot.extra],
-          applyPose: (owner) => applyDirectPose(
-            owner,
-            cFlexIdx >= 0 ? snapshot.extra[cFlexIdx]! : 0,
-            cAbdIdx >= 0 ? snapshot.extra[cAbdIdx]! : 0,
-            trunkIdx >= 0 ? snapshot.extra[trunkIdx]! : 0,
-            1,
-          ),
-        },
-      });
-      if (verify.success) break;
-      const badTime = verify.errors[0]?.witness?.filmSecond;
-      if (badTime === undefined) break;
-      activeInstants = [...activeInstants, { filmSecond: badTime }]
-        .sort((a, b) => a.filmSecond - b.filmSecond);
-      const refined = runSolve(activeInstants, snapshot.extra);
-      if (!refined.success) return refined;
-      best = refined.value;
+      return { success: true, value: { value: current, instants } };
+    };
+
+    const initialCert = certifyActive(best, decisive);
+    if (!initialCert.success) return initialCert;
+    best = initialCert.value.value;
+    let activeInstants = initialCert.value.instants;
+
+    // Verify that both joint-space transition spans ([begin, approachSplit] and
+    // [withdrawSplit, end]) clear the partner's limbs; if either clips, escalate
+    // its standoff outward along the site normal and re-verify both active and
+    // transition spans.
+    const ownGeo = rig.geometry ?? rig.segments ?? rig.profile;
+    const directFit = prepareLimbFit(rig, `${side}Arm`);
+    if ((begin < approachSplit || withdrawSplit < end) && ownGeo && directFit && partner) {
+      const armBoneSet = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+      for (const chain of Object.values(digitChains(side))) {
+        for (const b of chain) armBoneSet.add(b);
+      }
+      const armGeo: IBodyGeometry = {
+        ...ownGeo,
+        segments: ownGeo.segments.filter((seg) => armBoneSet.has(seg.bone)),
+      };
+      const ownSlots = armGeo.segments.filter((seg) => seg.shapes.length)
+        .map(({ bone: b }) => ({ bone: b, index: Index[b as Bone] }));
+      const partnerGeo = context.rigs.get(partner)?.geometry ??
+        context.rigs.get(partner)?.segments ?? context.rigs.get(partner)?.profile;
+      const transitionPairCheck = partnerGeo ? preparePairs(armGeo, partnerGeo) : undefined;
+      const transitionClips = (
+        candidate: typeof best,
+        fromTime: number,
+        toTime: number,
+        isApproach: boolean,
+        reachDist: number,
+      ): boolean => {
+        if (!transitionPairCheck || toTime <= fromTime) return false;
+        const splitTime = isApproach ? toTime : fromTime;
+        const restTime = isApproach ? fromTime : toTime;
+        const sInst: Reader.IInstant = isApproach ? { filmSecond: splitTime } : { filmSecond: splitTime, side: "left" };
+        const rInst: Reader.IInstant = isApproach ? { filmSecond: restTime } : { filmSecond: restTime, side: "left" };
+        const sOwner = context.base(row.performer, sInst);
+        const rOwner = context.base(row.performer, rInst);
+        if (!sOwner?.bones || !rOwner?.bones) return false;
+        const gRes = goalFrame(context, targetSite, sInst, sOwner);
+        if (!gRes.success) return false;
+        const cSpin = spinIdx >= 0 ? candidate.extra[spinIdx]! : 0;
+        const cNorm = candidate.extra[normalIdx] ?? 0;
+        const cFlex = cFlexIdx >= 0 ? candidate.extra[cFlexIdx]! : 0;
+        const cAbd = cAbdIdx >= 0 ? candidate.extra[cAbdIdx]! : 0;
+        const cTrunk = trunkIdx >= 0 ? candidate.extra[trunkIdx]! : 0;
+        const applied = applyDirectPose(sOwner, cFlex, cAbd, cTrunk, 1);
+        const wrist = targetWristAt(
+          gRes.value,
+          splitTime,
+          cSpin,
+          cNorm,
+          isApproach ? withdrawRetract : reachDist,
+          isApproach ? reachDist : approachRetract,
+        );
+        const bend = rotateSwivelPole({ root: sOwner.root, bones: applied.bones }, side, wrist.position, candidate.swivelDegrees);
+        if (!bend) return true;
+        const fitted = directFit(sOwner.root, applied.pose, applied.bones, {
+          point: wrist.position, rotation: wrist.rotation, bend, contact: site.frame.position, reach: "exact",
+        }, row.action);
+        if (!fitted.success) return true;
+        const restPose = rOwner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
+        const uCollar = cFlex !== 0 || cAbd !== 0;
+        const uTrunk = cTrunk !== 0;
+        const fDigits = new Set<Bone>([...digits.bones, ...(uTrunk ? (["spine", "chest"] as const) : [])]);
+        const path = prepareArmPath(
+          side,
+          resolve,
+          fromTime,
+          toTime,
+          isApproach ? restPose : fitted.value.pose,
+          isApproach ? fitted.value.pose : restPose,
+          undefined,
+          false,
+          uCollar,
+          false,
+          fDigits,
+        );
+        const ownFrames = new Map<string, Frame>();
+        for (const frac of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+          const t = fromTime + (toTime - fromTime) * frac;
+          const inst: Reader.IInstant = isApproach ? { filmSecond: t } : { filmSecond: t, side: "left" };
+          const owner = context.base(row.performer, inst);
+          const cp = counterpartAt(context, partner, inst);
+          if (!owner?.bones || !cp) continue;
+          const base = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
+          const sample = path(t, base, owner.root);
+          const world = Rigid.prepareCompose(owner.root);
+          ownFrames.clear();
+          for (let i = 0; i < ownSlots.length; ++i) {
+            const slot = ownSlots[i]!;
+            const b = sample.bones[slot.index];
+            if (b) ownFrames.set(slot.bone, world(Rigid.bone(b)));
+          }
+          const depth = transitionPairCheck(ownFrames, cp.frames)?.depth ?? 0;
+          if (depth > clearanceLimit) return true;
+        }
+        return false;
+      };
+      let approachBad = begin < approachSplit && transitionClips(best, begin, approachSplit, true, approachRetract);
+      let withdrawBad = withdrawSplit < end && transitionClips(best, withdrawSplit, end, false, withdrawRetract);
+      if (approachBad || withdrawBad) {
+        const originalApproach = approachRetract;
+        const originalWithdraw = withdrawRetract;
+        const retracts = [0, 0.25, 0.45, 0.65, 0.8];
+        let aIdx = 0;
+        let wIdx = 0;
+        let solveInstants = activeInstants;
+        let hasApproachInstants = false;
+        let current = best;
+        let resolved = false;
+        while (approachBad || withdrawBad) {
+          if (approachBad) {
+            ++aIdx;
+            if (!hasApproachInstants) {
+              solveInstants = [
+                { filmSecond: approachSplit },
+                { filmSecond: approachSplit + (arrival - approachSplit) * 0.25 },
+                { filmSecond: approachSplit + (arrival - approachSplit) * 0.5 },
+                { filmSecond: approachSplit + (arrival - approachSplit) * 0.75 },
+                ...solveInstants,
+              ];
+              hasApproachInstants = true;
+            }
+          }
+          if (withdrawBad) ++wIdx;
+          if (aIdx >= retracts.length || wIdx >= retracts.length) break;
+          approachRetract = retracts[aIdx]!;
+          withdrawRetract = retracts[wIdx]!;
+          const retry = runSolve(solveInstants, current.extra);
+          if (!retry.success) continue;
+          const certified = certifyActive(retry.value, solveInstants);
+          if (!certified.success) continue;
+          current = certified.value.value;
+          solveInstants = certified.value.instants;
+          approachBad = begin < approachSplit && transitionClips(current, begin, approachSplit, true, approachRetract);
+          withdrawBad = withdrawSplit < end && transitionClips(current, withdrawSplit, end, false, withdrawRetract);
+          if (!approachBad && !withdrawBad) {
+            best = current;
+            activeInstants = solveInstants;
+            resolved = true;
+            break;
+          }
+        }
+        if (!resolved) {
+          approachRetract = originalApproach;
+          withdrawRetract = originalWithdraw;
+        }
+      }
     }
 
     const finalSwivel = best.swivelDegrees;
@@ -1398,10 +1586,10 @@ export function preparePartnerGrip(
           if (!siteRes.success) return siteRes;
           const pose = targetWristAt(siteRes.value, t, finalSpin, finalNormalOffset);
           const touch = t >= arrival && t <= departure;
-          const weight = t < arrival
-            ? rest.share(clamp((t - begin) / (arrival - begin), 0, 1))
-            : t > departure
-              ? 1 - rest.share(clamp((t - departure) / (end - departure), 0, 1))
+          const weight = t < approachSplit && approachSplit > begin
+            ? rest.share(clamp((t - begin) / (approachSplit - begin), 0, 1))
+            : t > withdrawSplit && end > withdrawSplit
+              ? 1 - rest.share(clamp((t - withdrawSplit) / (end - withdrawSplit), 0, 1))
               : 1;
           const applied = applyDirectPose(owner, finalCollarFlex, finalCollarAbd, finalTrunk, weight);
           const bend = rotateSwivelPole({ root: owner.root, bones: applied.bones }, side, pose.position, finalSwivel);
