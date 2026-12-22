@@ -23,6 +23,8 @@ export function createChopsticksArchetype(
   const fulcrum: number = length / 3;
   const tip: number = length - radius;
   const pivot: number = fulcrum - length / 2;
+  const gripLength: number = 0.06;
+  const indexLever: number = gripLength / 2;
   return {
     type: "model",
     location: params.location,
@@ -92,17 +94,18 @@ export function createChopsticksArchetype(
         },
         grip: "precision",
         aperture: 3 * diameter,
-        length: 0.06,
+        length: gripLength,
       },
       {
-        // The index pad on the upper stick where it is held, on its side away
-        // from the lower stick; it rides the stick's hinge.
+        // The index pad presses the upper stick ahead of the thumb fulcrum at
+        // the front of the grip span, on its side away from the lower stick, so
+        // rotating the pinch hinge moves it along a non-zero lever arc.
         id: "index",
         kind: "surface",
         at: {
           part: "upper",
           align: { x: "max" },
-          offset: { y: pivot },
+          offset: { y: pivot + indexLever },
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
       },

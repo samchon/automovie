@@ -21,6 +21,8 @@ const LOCATION = {
 const LENGTH: number = 0.24;
 const DIAMETER: number = 0.006;
 const SPREAD: number = 12;
+const GRIP_LENGTH: number = 0.06;
+const INDEX_LEVER: number = GRIP_LENGTH / 2;
 
 describe("AutoMovieArchetypeChopsticks", (): void => {
   test("lays the lower stick along +Z and holds it a third along its length", (): void => {
@@ -76,11 +78,17 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
     );
   });
 
-  test("gives the index pad a contact on the upper stick's surface a third along, riding the pinch hinge", (): void => {
+  test("gives the index pad a contact on the upper stick's surface ahead of the fulcrum, moving on the pinch hinge", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeChopsticks.create({ location: LOCATION }),
       ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, {
+        tables: ["extent", "pose"],
+        sites: [],
+      }),
     );
     const index = publication.model.affordances.find(({ id }) => id === "index");
     assert.ok(index !== undefined);
@@ -99,14 +107,15 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
       upper.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    // A third along the stick is a sixth of its length from its middle.
+    // The fulcrum lies a sixth of the stick's length behind its middle; the
+    // index pad sits half the grip span ahead of that fulcrum toward the tips.
     const station: number = AutoMovieGeometryVector3.dot(
       AutoMovieGeometryVector3.subtract(at, upper.transform.translation),
       along,
     );
     assert.ok(
-      Math.abs(Math.abs(station) - LENGTH / 6) <= 1e-9,
-      `a third along the upper stick: ${station}`,
+      Math.abs(station - (-LENGTH / 6 + INDEX_LEVER)) <= 1e-9,
+      `ahead of the fulcrum on the upper stick: ${station}`,
     );
     const axis: IAutoMovieVector3 = axisAt(publication.model.parts, at.z);
     assert.ok(
@@ -115,6 +124,21 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
       "on the upper stick's surface",
     );
     assert.ok(at.x > axis.x, "on the side away from the lower stick");
+    const posed = requireArchetypeFixture(
+      reader.read({ type: "pose", state: { pinch: [SPREAD] } }),
+    );
+    const closedIndex = posed.affordances.find(({ id }) => id === "index");
+    assert.ok(closedIndex !== undefined);
+    const travel: number = AutoMovieGeometryVector3.distance(
+      at,
+      closedIndex.frame.translation,
+    );
+    const expectedChord: number =
+      2 * INDEX_LEVER * Math.sin((SPREAD * Math.PI) / 360);
+    assert.ok(
+      Math.abs(travel - expectedChord) <= 1e-9,
+      `pinch travel ${travel} against chord ${expectedChord}`,
+    );
   });
 });
 

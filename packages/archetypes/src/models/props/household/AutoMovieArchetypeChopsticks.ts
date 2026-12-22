@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeChopsticks {
    * The upper stick pivots one third along its shaft around `+X`. It closes
    * through 12 degrees at `pinch`, when both rods meet at the fixed `tips`
    * socket. The grip stays one third along the lower stick. `index` is the
-   * index pad's contact on the upper stick where it is held, on its side away
-   * from the lower stick, riding `pinch`.
+   * index pad's contact on the upper stick ahead of the fulcrum at the front
+   * of the grip span, on its side away from the lower stick, riding `pinch`.
    *
    * @param params Source location and optional scene ID, defaulting to `chopsticks`.
    * @returns The chopsticks declaration with its grip, hinge, pad and tip contact.
