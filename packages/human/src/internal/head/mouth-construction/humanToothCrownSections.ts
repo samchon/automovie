@@ -13,12 +13,14 @@ import { humanCrownLawSketches } from "./humanCrownLawSketches";
  * A crown's frame and its sketches: the kind's law (`HUMAN_MOUTH_PRIOR_CROWN`)
  * on the tooth's width, depth and height.
  *
- * The crown is widest mesiodistally at its proximal contacts, Wheeler's
- * width being the distance between them (Moorrees et al. 1957). Below them the
+ * The crown's width is the greatest distance between its mesial and distal
+ * contact points, so the crown is widest at its contacts. Below them the
  * gingival embrasure opens: the width falls on the straight line from the
  * contacts to the cervical width.
  *
  * @param tooth The tooth's placement.
+ * @reference Rakhshan, Ghorbanyjavadpour and Ashoori 2022, Biomed Res Int
+ *   2022:8381436, doi:10.1155/2022/8381436: the definition of the width.
  */
 export function humanToothCrownSections(
   tooth: IAutoMovieHumanToothPlacement,
