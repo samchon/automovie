@@ -49,7 +49,7 @@ export function prepareHumanSkinSurface(
   try {
     return { success: true, value: registerHumanSurface({
       surface: buildHumanSurface(preset, joints), preset, joints, skeleton, bind,
-      sex: humanBodyAnatomySexOf(input.parameters),
+      sex: humanBodyAnatomySexOf(input.parameters), feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
   } catch (error) {

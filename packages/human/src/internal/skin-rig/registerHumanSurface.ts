@@ -1,9 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanSharedSkeleton,
+} from "@automovie/interface";
 
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { humanMalleolarLine } from "./humanMalleolarLine";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
 import { registerHumanEye } from "./registerHumanEye";
 import { registerHumanSkinFace } from "./registerHumanSkinFace";
@@ -26,9 +31,11 @@ export function registerHumanSurface(input: {
   /** Stations of the same skeleton in the posture of the surface. */
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   readonly sex: "female" | "male";
+  /** Measured feet. Without them the survey's proportions for the sex hold. */
+  readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw" | "mouthPieces">;
 }): IRegisteredHumanConstruction.IPacked {
-  const { surface, preset, joints, skeleton, bind, sex, options } = input;
+  const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
   const owners: string[] = humanSurfaceOwners(surface.parts);
   const drawn: Float64Array = new Float64Array(positions.length);
@@ -42,7 +49,9 @@ export function registerHumanSurface(input: {
     coordinates: settleHumanOpenings({ positions, indices, owners, coordinates: drawn }, [...POCKETS.keys(), "mouth.sac"]),
   };
 
-  const { frames, leftFrames } = registerHumanSkinFrames(bind);
+  const { frames, leftFrames } = registerHumanSkinFrames(bind, {
+    left: humanMalleolarLine(feet?.left, sex), right: humanMalleolarLine(feet?.right, sex),
+  });
   const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map(([pocket, name]) => {
     const [x, y, z] = (name.endsWith(".mirror") ? leftFrames : frames).get("eye")!.origin;
     const owner: number = owners.indexOf(pocket);
