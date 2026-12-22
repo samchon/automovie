@@ -30,7 +30,7 @@ import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
-import { prepareTakeFigurePlacements } from "./prepareTakeFigurePlacements";
+import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacements";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
@@ -310,7 +310,7 @@ export namespace TakeCompute {
           throw new Error(`Missing polygon bind for ${figure.subject}.`);
         return figure.bones.map(({ bone }) => bone);
       });
-      const resolveFigures = prepareTakeFigurePlacements(ready.figures);
+      const resolveFigures = prepareTakeFigurePlacementViews(ready.figures);
       // Custody spans are read once per preparation, independent of any rate.
       // A structured compiler refusal or thrown reader refuses the take cleanly.
       const attachmentResult =
@@ -359,12 +359,18 @@ export namespace TakeCompute {
           const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
           // Bind every display, textile and reader before timing the first frame.
           const sampledPerformers: Map<string, IAutoMoviePerformanceReader.ISubject> = new Map();
+          const combinedRow: (readonly SceneTrack.IPlacement[])[] =
+            readers.length === 0
+              ? []
+              : new Array<readonly SceneTrack.IPlacement[]>(
+                  ready.figures.length + readers.length,
+                );
           let prepared: number = timed ? performance.now() : 0;
           if (primary) enter?.("recording");
           sampling = true;
           const { orders, packed, packedMs, end } = SceneTrack.record(
             lastFrame + 1,
-            (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
+            (_frame: number, seconds: number): readonly (readonly SceneTrack.IPlacement[])[] => {
               const frameSample = ready.performance.read({ filmSecond: seconds });
               for (const warning of frameSample.warnings ?? [])
                 sample(PlaygroundConstraintRefusal.sampled(warning, "performance", seconds, ORIGIN));
@@ -375,10 +381,8 @@ export namespace TakeCompute {
               }
               textiles?.sample(seconds, frameSample.value.effects);
               if (oceans.size > 0) waterTimes.push(seconds);
-              const figurePlacements: SceneTrack.IPlacement[][] = resolveFigures(
-                frameSample.value.performers,
-                seconds,
-              );
+              const figurePlacements: readonly (readonly SceneTrack.IPlacement[])[] =
+                resolveFigures(frameSample.value.performers, seconds);
               if (readers.length === 0) return figurePlacements;
               sampledPerformers.clear();
               const perfList = frameSample.value.performers;
@@ -386,14 +390,11 @@ export namespace TakeCompute {
                 const performer = perfList[i]!;
                 sampledPerformers.set(performer.id, performer);
               }
-              const row: SceneTrack.IPlacement[][] = new Array<SceneTrack.IPlacement[]>(
-                figurePlacements.length + readers.length,
-              );
               for (let i: number = 0; i < figurePlacements.length; ++i)
-                row[i] = figurePlacements[i]!;
+                combinedRow[i] = figurePlacements[i]!;
               for (let i: number = 0; i < readers.length; ++i)
-                row[figurePlacements.length + i] = readers[i]!(seconds, sampledPerformers);
-              return row;
+                combinedRow[figurePlacements.length + i] = readers[i]!(seconds, sampledPerformers);
+              return combinedRow;
             },
             { subjects, time },
             figureOrders,
@@ -532,6 +533,8 @@ export namespace TakeCompute {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
       const ORIGIN = { x: 0, y: 0, z: 0 } as const;
+      const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
+      const EMPTY_TRAVELS: Record<string, number> = {};
       const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
       const isPerformer: boolean = ride?.movement !== undefined;
       const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
@@ -547,7 +550,7 @@ export namespace TakeCompute {
         }
         return res.value;
       };
-      const propStateAt = (filmSecond: number): Record<string, number> => {
+      const propStateAt = (filmSecond: number): Record<string, number> | null => {
         const res = performance.propPose(subject, { filmSecond });
         for (const warning of res.warnings ?? [])
           observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond, ORIGIN));
@@ -556,17 +559,28 @@ export namespace TakeCompute {
             observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond, ORIGIN));
           throw new Error(res.errors.map((error) => error.reason).join("\n"));
         }
-        const travels: Record<string, number> = {};
-        for (const [key, value] of Object.entries(res.value.travels))
-          if (value !== undefined) travels[key] = value;
+        const source = res.value.travels;
+        let travels: Record<string, number> | null = null;
+        for (const key in source) {
+          const value = source[key];
+          if (value !== undefined) {
+            travels ??= {};
+            travels[key] = value;
+          }
+        }
         return travels;
       };
       const performerTravels = (
         performer: IAutoMoviePerformanceReader.ISubject | undefined,
-      ): Record<string, number> => {
-        if (performer === undefined || poseAt !== undefined) return {};
+      ): Record<string, number> | null => {
+        if (performer === undefined || poseAt !== undefined || performer.travel.length === 0)
+          return null;
         const travels: Record<string, number> = {};
-        for (const { joint, value } of performer.travel) travels[joint] = value;
+        const list = performer.travel;
+        for (let i: number = 0; i < list.length; ++i) {
+          const entry = list[i]!;
+          travels[entry.joint] = entry.value;
+        }
         return travels;
       };
       const sourceModel: SceneArchetype.Model | null = models.get(subject) ?? null;
@@ -596,22 +610,17 @@ export namespace TakeCompute {
         const out: SceneTrack.IPlacement[] = [
           {
             bone: PROP,
-            position: { x: frame.position.x, y: frame.position.y, z: frame.position.z },
-            rotation: {
-              x: frame.rotation.x,
-              y: frame.rotation.y,
-              z: frame.rotation.z,
-              w: frame.rotation.w,
-            },
+            position: frame.position,
+            rotation: frame.rotation,
           },
         ];
         if (model !== null && moving.size !== 0) {
-          const state: Record<string, number> =
+          const state: Record<string, number> | null =
             sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
           let posed: SceneArchetype.Model;
           if (poseAt !== undefined) {
-            posed = poseAt(seconds, state);
-          } else if (Object.keys(state).length === 0) {
+            posed = poseAt(seconds, state ?? EMPTY_TRAVELS);
+          } else if (state === null) {
             posed = model;
           } else {
             const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> =
@@ -632,8 +641,8 @@ export namespace TakeCompute {
             const transform: IAutoMovieModelPart["transform"] = part.transform;
             out.push({
               bone: SceneTrack.PROP_PART + part.id,
-              position: transform?.translation ?? { x: 0, y: 0, z: 0 },
-              rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+              position: transform?.translation ?? ORIGIN,
+              rotation: transform?.rotation ?? IDENTITY_ROTATION,
             });
           }
         }

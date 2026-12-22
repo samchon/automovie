@@ -149,14 +149,14 @@ export namespace SceneTrack {
    */
   export function record(
     count: number,
-    read: (frame: number, seconds: number) => IPlacement[][],
+    read: (frame: number, seconds: number) => readonly (readonly IPlacement[])[],
     address: IFilmAddress,
     figures: readonly string[][],
     measure: boolean,
   ): IRecording {
     let previous: number = 0;
     let seconds: number = address.time(0);
-    const first: IPlacement[][] = read(0, seconds);
+    const first: readonly (readonly IPlacement[])[] = read(0, seconds);
     const orders: string[][] = [
       ...figures,
       ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
@@ -168,7 +168,7 @@ export namespace SceneTrack {
       const before: number = measure ? performance.now() : 0;
       previous = seconds;
       seconds = address.time(frame);
-      const pose: IPlacement[][] = read(frame, seconds);
+      const pose: readonly (readonly IPlacement[])[] = read(frame, seconds);
       if (measure) samplingMs += performance.now() - before;
       return pose;
     }, orders, { subjects: address.subjects, time: () => seconds });
@@ -472,10 +472,26 @@ export namespace SceneTrack {
     into: ITransform["rotation"],
   ): void {
     const s: number = ROTATION_SCALE;
-    const result: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareSlerp(
-      { x: v[a]! / s, y: v[a + 1]! / s, z: v[a + 2]! / s, w: v[a + 3]! / s },
-      { x: v[b]! / s, y: v[b + 1]! / s, z: v[b + 2]! / s, w: v[b + 3]! / s },
-    )(t);
+    const ax: number = v[a]!;
+    const ay: number = v[a + 1]!;
+    const az: number = v[a + 2]!;
+    const aw: number = v[a + 3]!;
+    const bx: number = v[b]!;
+    const by: number = v[b + 1]!;
+    const bz: number = v[b + 2]!;
+    const bw: number = v[b + 3]!;
+    const result: IAutoMovieQuaternion =
+      t === 0 || (ax === bx && ay === by && az === bz && aw === bw)
+        ? AutoMovieGeometryQuaternion.normalize({
+            x: ax / s,
+            y: ay / s,
+            z: az / s,
+            w: aw / s,
+          })
+        : AutoMovieGeometryQuaternion.prepareSlerp(
+            { x: ax / s, y: ay / s, z: az / s, w: aw / s },
+            { x: bx / s, y: by / s, z: bz / s, w: bw / s },
+          )(t);
     into.x = result.x;
     into.y = result.y;
     into.z = result.z;
