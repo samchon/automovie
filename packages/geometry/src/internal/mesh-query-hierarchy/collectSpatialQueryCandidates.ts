@@ -13,50 +13,131 @@ export function collectSpatialQueryCandidates<
 ): T[] {
   if (cell <= 0)
     throw new Error("Spatial candidate ordering needs a positive cell width.");
-  function cellOf(value: number): number {
-    return Math.floor(value / cell);
-  }
-  const coordinate: (value: number) => number =
-    population === "shared-cell" ? cellOf : (value: number): number => value;
-  const subjectLow: number[] = subject.low.map(coordinate);
-  const subjectHigh: number[] = subject.high.map(coordinate);
-  function overlaps(low: number[], high: number[]): boolean {
-    for (let axis: number = 0; axis < 3; axis++)
-      if (
-        coordinate(high[axis]!) < subjectLow[axis]! ||
-        coordinate(low[axis]!) > subjectHigh[axis]!
-      )
-        return false;
-    return true;
-  }
+  const sharedCell: boolean = population === "shared-cell";
+  const sLow0: number = sharedCell
+    ? Math.floor(subject.low[0]! / cell)
+    : subject.low[0]!;
+  const sLow1: number = sharedCell
+    ? Math.floor(subject.low[1]! / cell)
+    : subject.low[1]!;
+  const sLow2: number = sharedCell
+    ? Math.floor(subject.low[2]! / cell)
+    : subject.low[2]!;
+  const sHigh0: number = sharedCell
+    ? Math.floor(subject.high[0]! / cell)
+    : subject.high[0]!;
+  const sHigh1: number = sharedCell
+    ? Math.floor(subject.high[1]! / cell)
+    : subject.high[1]!;
+  const sHigh2: number = sharedCell
+    ? Math.floor(subject.high[2]! / cell)
+    : subject.high[2]!;
+
   const candidates: T[] = [];
   const pending: IAutoMovieMeshQueryHierarchy<T>[] = [hierarchy];
-  while (pending.length > 0) {
-    const node: IAutoMovieMeshQueryHierarchy<T> = pending.pop()!;
-    if (node.type !== "leaf" && node.type !== "branch")
-      throw new Error("Mesh query hierarchy needs a leaf or branch node.");
-    if (!overlaps(node.low, node.high)) continue;
-    if (node.type === "leaf") {
-      for (const entry of node.triangles)
-        if (overlaps(entry.low, entry.high)) candidates.push(entry);
-    } else pending.push(node.left, node.right);
-  }
-  if (candidates.length < 2) return candidates;
-  const floor: number[] =
-    population === "shared-cell" ? subjectLow : subjectLow.map(cellOf);
-  return candidates
-    .map((entry) => ({
-      entry,
-      cell: [0, 1, 2].map((axis) =>
-        Math.max(floor[axis]!, cellOf(entry.low[axis]!)),
-      ),
-    }))
-    .sort((a, b): number => {
-      for (let axis: number = 0; axis < 3; axis++) {
-        if (a.cell[axis]! < b.cell[axis]!) return -1;
-        if (a.cell[axis]! > b.cell[axis]!) return 1;
+  if (sharedCell) {
+    while (pending.length > 0) {
+      const node: IAutoMovieMeshQueryHierarchy<T> = pending.pop()!;
+      if (node.type !== "leaf" && node.type !== "branch")
+        throw new Error("Mesh query hierarchy needs a leaf or branch node.");
+      const nl: number[] = node.low;
+      const nh: number[] = node.high;
+      if (
+        Math.floor(nh[0]! / cell) < sLow0 ||
+        Math.floor(nl[0]! / cell) > sHigh0 ||
+        Math.floor(nh[1]! / cell) < sLow1 ||
+        Math.floor(nl[1]! / cell) > sHigh1 ||
+        Math.floor(nh[2]! / cell) < sLow2 ||
+        Math.floor(nl[2]! / cell) > sHigh2
+      )
+        continue;
+      if (node.type === "leaf") {
+        const tris: T[] = node.triangles;
+        for (let i: number = 0; i < tris.length; ++i) {
+          const entry: T = tris[i]!;
+          const el: number[] = entry.low;
+          const eh: number[] = entry.high;
+          if (
+            Math.floor(eh[0]! / cell) >= sLow0 &&
+            Math.floor(el[0]! / cell) <= sHigh0 &&
+            Math.floor(eh[1]! / cell) >= sLow1 &&
+            Math.floor(el[1]! / cell) <= sHigh1 &&
+            Math.floor(eh[2]! / cell) >= sLow2 &&
+            Math.floor(el[2]! / cell) <= sHigh2
+          )
+            candidates.push(entry);
+        }
+      } else {
+        pending.push(node.left, node.right);
       }
-      return a.entry.ordinal - b.entry.ordinal;
-    })
-    .map(({ entry }): T => entry);
+    }
+  } else {
+    while (pending.length > 0) {
+      const node: IAutoMovieMeshQueryHierarchy<T> = pending.pop()!;
+      if (node.type !== "leaf" && node.type !== "branch")
+        throw new Error("Mesh query hierarchy needs a leaf or branch node.");
+      const nl: number[] = node.low;
+      const nh: number[] = node.high;
+      if (
+        nh[0]! < sLow0 ||
+        nl[0]! > sHigh0 ||
+        nh[1]! < sLow1 ||
+        nl[1]! > sHigh1 ||
+        nh[2]! < sLow2 ||
+        nl[2]! > sHigh2
+      )
+        continue;
+      if (node.type === "leaf") {
+        const tris: T[] = node.triangles;
+        for (let i: number = 0; i < tris.length; ++i) {
+          const entry: T = tris[i]!;
+          const el: number[] = entry.low;
+          const eh: number[] = entry.high;
+          if (
+            eh[0]! >= sLow0 &&
+            el[0]! <= sHigh0 &&
+            eh[1]! >= sLow1 &&
+            el[1]! <= sHigh1 &&
+            eh[2]! >= sLow2 &&
+            el[2]! <= sHigh2
+          )
+            candidates.push(entry);
+        }
+      } else {
+        pending.push(node.left, node.right);
+      }
+    }
+  }
+  const len: number = candidates.length;
+  if (len < 2) return candidates;
+
+  const f0: number = sharedCell ? sLow0 : Math.floor(sLow0 / cell);
+  const f1: number = sharedCell ? sLow1 : Math.floor(sLow1 / cell);
+  const f2: number = sharedCell ? sLow2 : Math.floor(sLow2 / cell);
+  const c0: Float64Array = new Float64Array(len);
+  const c1: Float64Array = new Float64Array(len);
+  const c2: Float64Array = new Float64Array(len);
+  const order: number[] = new Array<number>(len);
+  for (let i: number = 0; i < len; ++i) {
+    const el: number[] = candidates[i]!.low;
+    const g0: number = Math.floor(el[0]! / cell);
+    const g1: number = Math.floor(el[1]! / cell);
+    const g2: number = Math.floor(el[2]! / cell);
+    c0[i] = g0 > f0 ? g0 : f0;
+    c1[i] = g1 > f1 ? g1 : f1;
+    c2[i] = g2 > f2 ? g2 : f2;
+    order[i] = i;
+  }
+  order.sort((a: number, b: number): number => {
+    if (c0[a]! < c0[b]!) return -1;
+    if (c0[a]! > c0[b]!) return 1;
+    if (c1[a]! < c1[b]!) return -1;
+    if (c1[a]! > c1[b]!) return 1;
+    if (c2[a]! < c2[b]!) return -1;
+    if (c2[a]! > c2[b]!) return 1;
+    return candidates[a]!.ordinal - candidates[b]!.ordinal;
+  });
+  const out: T[] = new Array<T>(len);
+  for (let i: number = 0; i < len; ++i) out[i] = candidates[order[i]!]!;
+  return out;
 }
