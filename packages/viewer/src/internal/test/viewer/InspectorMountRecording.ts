@@ -233,6 +233,9 @@ export namespace InspectorMountRecording {
     /** The instance delivered, once it arrives. */
     public instance: Instance | undefined;
 
+    /** Whether the instance arrives with its seeks held. */
+    public hold: boolean = false;
+
     /** The pending creation's resolver. */
     private settle_: ((instance: Instance) => void) | undefined;
 
@@ -258,6 +261,7 @@ export namespace InspectorMountRecording {
     /** Deliver the instance and let the mount take it. */
     public async arrive(): Promise<void> {
       this.instance = new Instance(this.duration_, this);
+      this.instance.hold = this.hold;
       this.settle_!(this.instance);
       await flush();
     }

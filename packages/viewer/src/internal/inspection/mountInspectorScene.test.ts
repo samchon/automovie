@@ -74,6 +74,36 @@ describe("scene mount lifecycle", () => {
     }
   });
 
+  test("starts at the first second of a request applied while the subject gets ready", async (): Promise<void> => {
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const subject = new InspectorMountRecording.Subject(2);
+    const report = new InspectorMountRecording.Report();
+    subject.hold = true;
+    const mounted = mountInspectorScene({
+      name: "recorded", subject, request, playhead, host, report,
+    });
+    try {
+      await subject.arrive();
+      const instance = subject.instance!;
+      assert.deepEqual(instance.seeks, [0.25]);
+      mounted.apply(readInspectorAddress("marks=contact&at=1"));
+      await instance.settle();
+      assert.deepEqual(instance.seeks, [0.25, 1]);
+      assert.equal(report.facts.length, 0);
+      // The same first second needs no further seek.
+      mounted.apply(readInspectorAddress("at=1"));
+      await instance.settle();
+      assert.deepEqual(instance.seeks, [0.25, 1]);
+      assert.equal(report.facts.length, 1);
+      assert.equal(playhead.getSnapshot().seconds, 1);
+      // The facts list the marks of that second, the contact among them.
+      assert.equal(report.facts[0]!.marks.length, 2);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
   test("draws only on change and renders again for a new canvas size", async (): Promise<void> => {
     const { host, subject, mounted } = await mountRecorded(request);
     try {

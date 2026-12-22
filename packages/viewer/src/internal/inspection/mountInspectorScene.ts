@@ -60,7 +60,8 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * Frames draw the playhead's second through the request's first view. The
  * instance is created at once and arrives later. On arrival the mount checks
  * its clock and raster, seeks it to the request's first second and waits until
- * it is ready there, lists its paths and that second's marks, applies the
+ * it is ready there, seeking again when a newer request starts at another
+ * second, lists its paths and that second's marks, applies the
  * newest request's inspection, sets the playhead's duration and second,
  * reports `ready` and schedules the first frame. When the scene refuses the
  * inspection, the mount applies the inspection of the request that asks for
@@ -159,23 +160,30 @@ export function mountInspectorScene(
    * releasing it if anything fails.
    */
   async function arrive(instance: IAutoMovieRenderDrawScene): Promise<void> {
-    let seconds: number;
+    let seconds: number = 0;
     try {
       assertInspectorRaster(props.name, instance);
-      const first: ReturnType<typeof firstSecond> = firstSecond(
-        wanted,
-        instance,
-      );
-      if (!first.success) {
-        if (!disposed)
-          report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
-        instance.dispose();
-        return;
-      }
       playhead.setDuration(instance.durationSeconds);
-      playhead.seek(first.value);
-      seconds = playhead.getSnapshot().seconds;
-      await instance.seek(seconds);
+      let sought: number | undefined;
+      let request: IAutoMovieCapturePlanRequest;
+      // A request applied while the subject gets ready moves its first second.
+      do {
+        request = wanted;
+        const first: ReturnType<typeof firstSecond> = firstSecond(
+          request,
+          instance,
+        );
+        if (!first.success) {
+          report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
+          instance.dispose();
+          return;
+        }
+        if (first.value === sought) continue;
+        sought = first.value;
+        playhead.seek(sought);
+        seconds = playhead.getSnapshot().seconds;
+        await instance.seek(seconds);
+      } while (!disposed && wanted !== request);
     } catch (error) {
       if (!disposed) report.error(messageOfInspectorError(error));
       instance.dispose();
@@ -434,8 +442,9 @@ export function mountInspectorScene(
         readsInspectorPlacedScene(instance) &&
         (changesObservedScene(now.applied.inspection) ||
           changesObservedScene(wanted.inspection) ||
-          writeInspectorInspection(wanted) !==
-            writeInspectorInspection(now.applied))
+          (wanted.inspection !== now.applied.inspection &&
+            writeInspectorInspection(wanted) !==
+              writeInspectorInspection(now.applied)))
       ) {
         now.inspection.restore();
         if (installInspection(now, wanted, snapshot.seconds))
