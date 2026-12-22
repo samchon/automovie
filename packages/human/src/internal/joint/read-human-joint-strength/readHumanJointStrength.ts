@@ -1,13 +1,14 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
 import type { IHumanJointStrength } from "./IHumanJointStrength";
 import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
-import { READ_HUMAN_JOINT_STRENGTH_AGE } from "./READ_HUMAN_JOINT_STRENGTH_AGE";
 
 /**
  * Read the measured strength model for one clinical joint channel. Both
  * directions return torque magnitudes in newton-metres. Sided bones share the
- * same coefficient rows for their anatomical segment.
+ * same coefficient rows for their anatomical segment. A body states no age, so
+ * the models take the mean age of the survey its other defaults come from.
  *
  * @param person Sex branch, stature in metres and body mass in kilograms.
  * @param bone The humanoid bone that the joint moves.
@@ -31,7 +32,10 @@ export function readHumanJointStrength(
       : HARBO[name]!.female;
     return Math.max(
       0,
-      intercept + age * READ_HUMAN_JOINT_STRENGTH_AGE + height * person.height + mass * person.mass,
+      intercept +
+        age * HUMAN_BODY_ANATOMY_MEAN_AGE[person.male ? 1 : 0] +
+        height * person.height +
+        mass * person.mass,
     );
   }
   return { toMaximum: torque(motions[0]), toMinimum: torque(motions[1]) };
@@ -120,7 +124,7 @@ const HARBO: Readonly<Record<string, IMotion>> = {
  * men, aged 30 +- 8 years and 70.6 +- 11.8 kg, belt-stabilised. The cohort
  * pools both sexes and gives no age or stature term, so a person's torque is
  * the cohort mean times body mass whatever the sex, at the cohort's age
- * rather than `AGE`.
+ * rather than the survey's.
  */
 const MCNABB: Readonly<Record<string, number>> = {
   hipAbduction: 1.29,

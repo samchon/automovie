@@ -5,11 +5,12 @@ import { readHumanJointStrength } from "./readHumanJointStrength";
 describe("readHumanJointStrength", () => {
   test("places shoulder torques on their clinical directions and sex branches", () => {
     const sample = { male: true, height: 1.8, mass: 80 };
-    // Harbo's abduction and adduction regressions at 40 years, 1.8 m and 80 kg.
+    // Harbo's abduction and adduction regressions at 1.8 m, 80 kg and ANSUR
+    // 1988's mean ages, 27.2 years for men and 26.2 for women.
     const male = readHumanJointStrength(sample, "leftUpperArm", "abduction");
     assert(male);
-    assert(Math.abs(male.toMaximum - 63.6) < 1e-12);
-    assert(Math.abs(male.toMinimum - 84.7) < 1e-12);
+    assert(Math.abs(male.toMaximum - 66.672) < 1e-12);
+    assert(Math.abs(male.toMinimum - 85.468) < 1e-12);
     assert.deepEqual(
       readHumanJointStrength(sample, "rightUpperArm", "abduction"),
       male,
@@ -20,8 +21,8 @@ describe("readHumanJointStrength", () => {
       "abduction",
     );
     assert(female);
-    assert(Math.abs(female.toMaximum - 49.6) < 1e-12);
-    assert(Math.abs(female.toMinimum - 55.9) < 1e-12);
+    assert(Math.abs(female.toMaximum - 52.498) < 1e-12);
+    assert(Math.abs(female.toMinimum - 57.97) < 1e-12);
   });
 
   test("uses hip torque per kilogram and reports an unsupported channel", () => {
@@ -43,6 +44,6 @@ describe("readHumanJointStrength", () => {
     );
     assert(result);
     assert.equal(result.toMaximum, 0);
-    assert(Math.abs(result.toMinimum - 96.9) < 1e-12);
+    assert(Math.abs(result.toMinimum - 106.116) < 1e-12);
   });
 });
