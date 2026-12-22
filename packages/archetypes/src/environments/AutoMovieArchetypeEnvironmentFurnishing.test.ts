@@ -24,8 +24,17 @@ const LIVING_INPUTS = {
   sofa: FURNITURE_INPUTS.seat.sofa,
   armchair: FURNITURE_INPUTS.seat.armchair,
   bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
+  tableGap: 0.45,
+} as const;
+const KITCHEN_INPUTS = {
+  counterLength: 1.8,
+  counterMass: 65,
+  counterHeight: 0.914,
+  cooks: 1,
 } as const;
 const BEDROOM_INPUTS = {
+  bed: "double",
+  chestGap: 0.1,
   bedThickness: FURNITURE_INPUTS.bed.double.thickness,
   bedMass: FURNITURE_INPUTS.bed.double.mass,
   wardrobe: FURNITURE_INPUTS.storage.wardrobe,
@@ -58,7 +67,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   test("each kit stands the roles its documentation names", (): void => {
     assert.deepEqual(
       roles(
-        AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 34, column: 9 }, { ...LAYOUT, counterLength: 1.8, counterMass: 65 }, 1),
+        AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 34, column: 9 }, { ...LAYOUT, ...KITCHEN_INPUTS }, 1),
       ),
       ["refrigerator", "counter-1", "range", "counter-2"],
     );
@@ -91,7 +100,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         1,
       ),
       bedroom: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 66, column: 16 }, { ...LAYOUT, ...BEDROOM_INPUTS }, 1),
-      kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 67, column: 16 }, { ...LAYOUT, counterLength: 1.8, counterMass: 65 }, 1),
+      kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 67, column: 16 }, { ...LAYOUT, ...KITCHEN_INPUTS }, 1),
       living: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 68, column: 15 }, { ...LAYOUT, ...LIVING_INPUTS }, 1),
     })) {
       const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 83, column: 22 },
@@ -593,7 +602,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     const kits: [string, (overrides: Record<string, typeof at>) => Kit, string[]][] = [
       [
         "kitchen",
-        (overrides) => AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 569, column: 24 }, { counterLength: 1.8, counterMass: 65,  ...LAYOUT, overrides }),
+        (overrides) => AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 569, column: 24 }, { ...KITCHEN_INPUTS,  ...LAYOUT, overrides }),
         ["refrigerator", "counter-1", "range", "counter-2"],
       ],
       [

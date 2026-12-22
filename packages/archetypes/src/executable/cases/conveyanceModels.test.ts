@@ -123,7 +123,7 @@ describe("an escalator's moving tread", (): void => {
   test("is one 0.4 m step under its origin, a handrail grip 0.1 m outside each edge", (): void => {
     const shared = { ...frame, width: 1, handrail: 0.9 };
     const escalator = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 126, column: 7 },  ...shared, rise: 4 }, 6),
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 126, column: 7 },  ...shared, incline: 30, speed: 0.5, rise: 4 }, 6),
     )).model;
     const publication = requireArchetypeFixture(transport.model.compile(
       AutoMovieArchetypeEscalator.tread({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 129, column: 7 },  ...shared, mass: 15 }),
@@ -184,7 +184,7 @@ describe("an escalator", (): void => {
       [0.75, 4, 4, 2.6, 2],
     ] as const) {
       const { dimensions } = requireArchetypeFixture(transport.model.compile(
-        AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 187, column: 9 },  ...frame, speed, rise }, 6),
+        AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 187, column: 9 },  ...frame, incline: 30, speed, rise }, 6),
       )).model;
       assert.deepEqual(
         [dimensions.level, dimensions.upperRadius, dimensions.lowerRadius],
@@ -196,7 +196,7 @@ describe("an escalator", (): void => {
 
   test("lands below the comb at the floor and above at the rise", (): void => {
     const escalator = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 199, column: 7 },  ...frame, rise: 4.5 }, 6),
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 199, column: 7 },  ...frame, incline: 30, speed: 0.5, rise: 4.5 }, 6),
     )).model;
     const lower = escalator.affordances.find(({ id }) => id === "lowerLanding")!.frame.translation;
     const upper = escalator.affordances.find(({ id }) => id === "upperLanding")!.frame.translation;
@@ -209,7 +209,7 @@ describe("an escalator", (): void => {
 
   test("refuses 35 degrees above a 6 m rise or 0.5 m/s", (): void => {
     for (const params of [
-      { incline: 35, rise: 7 },
+      { incline: 35, rise: 7, speed: 0.5 },
       { incline: 35, rise: 4, speed: 0.65 },
     ] as const) {
       const refused = transport.model.compile(

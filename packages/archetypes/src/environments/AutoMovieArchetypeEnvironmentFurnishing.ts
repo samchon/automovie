@@ -9,8 +9,6 @@ import type {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { BEDROOM_CHEST_GAP } from "../internal/room-furnishing/BEDROOM_CHEST_GAP";
-import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_TABLE_GAP";
 import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
@@ -71,17 +69,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly desks: number;
   }
 
-  /**
-   * The default gap in metres between the wardrobe and the chest: an authored
-   * layout default.
-   */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP: number =
-    BEDROOM_CHEST_GAP;
-
   /** The room layout, the bed size and the wardrobe-to-chest gap. */
   export interface IBedroomKitParams extends IAutoMovieFurnishingLayout {
-    /** The household bed size. The default is `"double"`. */
-    readonly bed?: "single" | "double";
+    /** The household bed size. */
+    readonly bed: "single" | "double";
     /** Authored mattress thickness in metres. */
     readonly bedThickness: number;
     /** Assembled bed mass in kilograms. */
@@ -99,10 +90,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
     /**
      * Gap in metres between the wardrobe's and the chest's boxes along the `+z`
-     * wall. The default is
-     * {@link AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP}.
+     * wall.
      */
-    readonly chestGap?: number;
+    readonly chestGap: number;
   }
 
   /** The room layout and its ordered pieces. */
@@ -134,19 +124,12 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly counterMass: number;
     /**
      * Installed worktop height in metres, shared by both counters and the
-     * freestanding range. Defaults to the counter table band's standard height.
+     * freestanding range.
      */
-    readonly counterHeight?: number;
-    /** One or two cooks, choosing the NKBA work aisle. The default is 1. */
-    readonly cooks?: 1 | 2;
+    readonly counterHeight: number;
+    /** One or two cooks, choosing the NKBA work aisle. */
+    readonly cooks: 1 | 2;
   }
-
-  /**
-   * The default clear floor in metres between the sofa's and the coffee table's
-   * front faces: an authored layout default, not a published clearance.
-   */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP: number =
-    LIVING_ROOM_TABLE_GAP;
 
   /** The room layout and the sofa-to-table gap. */
   export interface ILivingRoomKitParams extends IAutoMovieFurnishingLayout {
@@ -170,10 +153,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly bookcaseMass: number;
     /**
      * Clear floor in metres between the sofa's and the coffee table's front
-     * faces, and between the table and the armchairs. The default is
-     * {@link AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP}.
+     * faces, and between the table and the armchairs.
      */
-    readonly tableGap?: number;
+    readonly tableGap: number;
   }
 
   /**

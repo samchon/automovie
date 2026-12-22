@@ -9,7 +9,6 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
-import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
 
@@ -34,7 +33,7 @@ export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const bed: IAutoMovieModelDeclaration = createPlatformBedArchetype({ location, kind: params.bed ?? "double", thickness: params.bedThickness, mass: params.bedMass }, seed);
+  const bed: IAutoMovieModelDeclaration = createPlatformBedArchetype({ location, kind: params.bed, thickness: params.bedThickness, mass: params.bedMass }, seed);
   const wardrobe: IAutoMovieModelDeclaration = createHingedCabinetArchetype({ location, kind: "wardrobe", ...params.wardrobe }, seed);
   const chest: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "chest", ...params.chest }, seed);
   const front: IAutoMovieEnvironmentFreeSpace = {
@@ -43,7 +42,6 @@ export function createBedroomKit(
     depth: ROOM_CLEARANCES.clearFloor.depth,
     width: ROOM_CLEARANCES.clearFloor.width!,
   };
-  const gap: number = params.chestGap ?? BEDROOM_CHEST_GAP;
   return declareFurnishing(params,
     [
       {
@@ -74,7 +72,7 @@ export function createBedroomKit(
       {
         id: "chest",
         model: chest,
-        relation: { type: "next", piece: "wardrobe", gap, minimumGap: 0 },
+        relation: { type: "next", piece: "wardrobe", gap: params.chestGap, minimumGap: 0 },
         clear: [front],
       },
     ],

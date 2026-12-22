@@ -9,7 +9,6 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { createSeat } from "../seat-geometry/createSeat";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { declareFurnishing } from "./declareFurnishing";
 
 /**
@@ -34,7 +33,7 @@ export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const gap: number = params.tableGap ?? LIVING_ROOM_TABLE_GAP;
+  const gap: number = params.tableGap;
   const sofa: IAutoMovieModelDeclaration = createSeat({ location, kind: "sofa", ...params.sofa }, seed);
   const coffee: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "coffee", height: params.coffeeHeight, mass: params.coffeeMass }, seed);
   const armchair: IAutoMovieModelDeclaration = createSeat({ location, kind: "armchair", ...params.armchair }, seed);

@@ -4,7 +4,6 @@ import type {
   IAutoMovieEnvironmentPiece,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
@@ -37,13 +36,12 @@ export function createKitchenKit(
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
   const aisle: number = (
-    (params.cooks ?? 1) === 1
+    params.cooks === 1
       ? ROOM_CLEARANCES.workAisle
       : ROOM_CLEARANCES.sharedWorkAisle
   ).depth;
   const refrigerator: IAutoMovieModelDeclaration = createRefrigeratorArchetype({ location }, seed);
-  const counterHeight: number =
-    params.counterHeight ?? TABLE_BANDS.counter.height!.minimum;
+  const { counterHeight } = params;
   const counter = createTableArchetype(
     { location, kind: "counter", length: params.counterLength, height: counterHeight, mass: params.counterMass },
     seed,

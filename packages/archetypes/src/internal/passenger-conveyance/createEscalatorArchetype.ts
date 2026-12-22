@@ -22,7 +22,7 @@ export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
-  const { incline = 30, speed = 0.5, plate, landing, railOffset, railDiameter } = params;
+  const { incline, speed, plate, landing, railOffset, railDiameter } = params;
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
   const upper = { dimension: "upperRadius" } as const;

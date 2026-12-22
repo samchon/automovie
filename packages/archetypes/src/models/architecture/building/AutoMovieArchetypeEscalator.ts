@@ -128,14 +128,14 @@ export namespace AutoMovieArchetypeEscalator {
     /** Storey rise in metres. */
     rise: number;
 
-    /** Inclination in degrees; 30 when absent. */
-    incline?: Incline;
+    /** Inclination in degrees. */
+    incline: Incline;
 
     /**
      * The step band speed in m/s the escalator is built for, which decides its
-     * transitions; 0.5 when absent.
+     * transitions.
      */
-    speed?: Speed;
+    speed: Speed;
   }
 
   /** Units recorded in the model's draw provenance. */
