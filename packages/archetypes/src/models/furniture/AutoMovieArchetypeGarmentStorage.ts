@@ -15,9 +15,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
   /**
    * Declare a clothes hanger or a garment rack in its rest pose.
    *
-   * A clothes hanger stands upright with its trouser bar along `X` on the
-   * floor and its hook above the shoulders. A garment rack stands on two feet
-   * with its rail along `X` between two upright posts.
+   * A clothes hanger stands upright over the origin with its trouser bar along
+   * `X` at height zero and its hook above the shoulders; the curl opens toward
+   * `-X`. A garment rack stands on two feet with its rail along `X` between two
+   * upright posts.
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
@@ -55,12 +56,18 @@ export namespace AutoMovieArchetypeGarmentStorage {
     | "leftPost"
     | "rightPost";
 
-  /** Measurements of a clothes hanger, in metres. */
+  /**
+   * Measurements of a clothes hanger, in metres: the arms' span `width`, the
+   * overall `height`, the arms' depth `thickness` along Z, the `stock` of the
+   * arm tips and trouser bar, the hook's height above the arms' joint, and its
+   * wire diameter and curl radius.
+   */
   export type ClothesHangerDimension =
     | "width"
     | "height"
     | "thickness"
     | "stock"
+    | "hookHeight"
     | "hookWire"
     | "hookRadius";
 

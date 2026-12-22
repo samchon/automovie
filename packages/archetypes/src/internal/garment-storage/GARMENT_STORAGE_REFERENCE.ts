@@ -3,20 +3,27 @@ import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/Au
 /** One authored layout for each garment storage kind, without a measured product. */
 export const GARMENT_STORAGE_REFERENCE: Readonly<{
   clothesHanger: Readonly<
-    Record<AutoMovieArchetypeGarmentStorage.ClothesHangerDimension | "mass", number>
+    Record<
+      AutoMovieArchetypeGarmentStorage.ClothesHangerDimension | "mass",
+      number
+    >
   >;
   garmentRack: Readonly<
-    Record<AutoMovieArchetypeGarmentStorage.GarmentRackDimension | "mass", number>
+    Record<
+      AutoMovieArchetypeGarmentStorage.GarmentRackDimension | "mass",
+      number
+    >
   >;
 }> = {
   clothesHanger: {
-    width: 0.42,
-    height: 0.22,
-    thickness: 0.012,
-    stock: 0.014,
+    width: 0.44,
+    height: 0.23,
+    thickness: 0.014,
+    stock: 0.012,
+    hookHeight: 0.1,
     hookWire: 0.004,
     hookRadius: 0.024,
-    mass: 0.08,
+    mass: 0.13,
   },
   garmentRack: {
     width: 1.2,

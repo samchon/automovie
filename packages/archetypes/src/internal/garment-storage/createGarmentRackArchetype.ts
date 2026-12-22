@@ -1,116 +1,101 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
-/** A steel-tube garment rack: two upright posts on feet, a top rail and a lower rail. */
+type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
+type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** A steel-tube garment rack: two posts on feet, a hanging rail and a lower rail. */
 export function createGarmentRackArchetype(
   params: AutoMovieArchetypeGarmentStorage.IGarmentRackParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeGarmentStorage.Affordance,
-  AutoMovieArchetypeGarmentStorage.Dimension
-> {
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
   const postDiameter = { dimension: "postDiameter" } as const;
   const railDiameter = { dimension: "railDiameter" } as const;
   const lowerRailHeight = { dimension: "lowerRailHeight" } as const;
-  const mass = { dimension: "mass" } as const;
-  const halfWidth = { operator: "/", left: width, right: 2 } as const;
-  const halfDepth = { operator: "/", left: depth, right: 2 } as const;
-  const halfPost = { operator: "/", left: postDiameter, right: 2 } as const;
-  const halfRail = { operator: "/", left: railDiameter, right: 2 } as const;
-  const postX = { operator: "-", left: halfWidth, right: halfPost } as const;
-  const leftX = postX;
-  const rightX = { operator: "*", left: -1, right: postX } as const;
-  const railY = { operator: "-", left: height, right: halfRail } as const;
-  const footY = halfPost;
-  const postTop = railY;
-  const railFree = {
-    operator: "-",
-    left: { operator: "-", left: width, right: postDiameter },
-    right: postDiameter,
-  } as const;
-  const postFree = {
-    operator: "-",
-    left: { operator: "-", left: height, right: railDiameter },
-    right: postDiameter,
-  } as const;
+  const postRadius = mul(0.5, postDiameter);
+  const railRadius = mul(0.5, railDiameter);
+  const postX = sub(mul(0.5, width), postRadius);
+  const footZ = sub(mul(0.5, depth), postRadius);
+  // The rails end on the posts' axes, the upper one in their domed heads.
+  const railY = sub(height, postRadius);
+
+  const rail = (
+    id: string,
+    y: typeof railY | typeof lowerRailHeight,
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: {
+      type: "strut",
+      radius: railRadius,
+      from: { part: null, offset: { x: mul(-1, postX), y } },
+      to: { part: null, offset: { x: postX, y } },
+    },
+    color: "#8a8f96",
+  });
+  const post = (
+    side: "left" | "right",
+    x: typeof postX,
+  ): readonly Node<IAutoMovieModelElement>[] => [
+    {
+      id: `post-${side}`,
+      shape: {
+        type: "strut",
+        radius: postRadius,
+        round: true,
+        from: { part: null, offset: { x, y: postRadius } },
+        to: { part: null, offset: { x, y: railY } },
+      },
+      color: "#55595f",
+    },
+    {
+      id: `foot-${side}`,
+      shape: {
+        type: "strut",
+        radius: postRadius,
+        round: true,
+        from: { part: null, offset: { x, y: postRadius, z: mul(-1, footZ) } },
+        to: { part: null, offset: { x, y: postRadius, z: footZ } },
+      },
+      color: "#55595f",
+    },
+  ];
+  const postGrip = (
+    id: "leftPost" | "rightPost",
+    part: string,
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
+    id,
+    kind: "bar",
+    symmetry: "round",
+    at: {
+      part,
+      axes: "model",
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+    },
+    radius: postRadius,
+    length: sub(height, mul(2, postDiameter)),
+  });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "garmentStorage",
     name: "garment rack",
-    draw: drawGarmentStorage("garmentRack", params, seed),
+    draw: drawGarmentStorage(params, seed),
     parts: [
-      {
-        id: "post-left",
-        shape: {
-          type: "strut",
-          radius: halfPost,
-          from: { part: null, offset: { x: leftX, y: footY } },
-          to: { part: null, offset: { x: leftX, y: postTop } },
-        },
-        color: "#55595f",
-      },
-      {
-        id: "post-right",
-        shape: {
-          type: "strut",
-          radius: halfPost,
-          from: { part: null, offset: { x: rightX, y: footY } },
-          to: { part: null, offset: { x: rightX, y: postTop } },
-        },
-        color: "#55595f",
-      },
-      {
-        id: "rail",
-        shape: {
-          type: "strut",
-          radius: halfRail,
-          from: { part: null, offset: { x: rightX, y: railY } },
-          to: { part: null, offset: { x: leftX, y: railY } },
-        },
-        color: "#8a8f96",
-      },
-      {
-        id: "lower-rail",
-        shape: {
-          type: "strut",
-          radius: halfRail,
-          from: { part: null, offset: { x: rightX, y: lowerRailHeight } },
-          to: { part: null, offset: { x: leftX, y: lowerRailHeight } },
-        },
-        color: "#8a8f96",
-      },
-      {
-        id: "foot-left",
-        shape: {
-          type: "strut",
-          radius: halfPost,
-          from: {
-            part: null,
-            offset: { x: leftX, y: footY, z: { operator: "*", left: -1, right: halfDepth } },
-          },
-          to: { part: null, offset: { x: leftX, y: footY, z: halfDepth } },
-        },
-        color: "#55595f",
-      },
-      {
-        id: "foot-right",
-        shape: {
-          type: "strut",
-          radius: halfPost,
-          from: {
-            part: null,
-            offset: { x: rightX, y: footY, z: { operator: "*", left: -1, right: halfDepth } },
-          },
-          to: { part: null, offset: { x: rightX, y: footY, z: halfDepth } },
-        },
-        color: "#55595f",
-      },
+      ...post("left", postX),
+      ...post("right", mul(-1, postX)),
+      rail("rail", railY),
+      rail("lower-rail", lowerRailHeight),
     ],
     stands: true,
     sites: [
@@ -123,32 +108,12 @@ export function createGarmentRackArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        radius: halfRail,
-        length: railFree,
+        radius: railRadius,
+        length: sub(width, mul(2, postDiameter)),
       },
-      {
-        id: "leftPost",
-        kind: "bar",
-        symmetry: "round",
-        at: {
-          part: "post-left",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        radius: halfPost,
-        length: postFree,
-      },
-      {
-        id: "rightPost",
-        kind: "bar",
-        symmetry: "round",
-        at: {
-          part: "post-right",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        radius: halfPost,
-        length: postFree,
-      },
+      postGrip("leftPost", "post-left"),
+      postGrip("rightPost", "post-right"),
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

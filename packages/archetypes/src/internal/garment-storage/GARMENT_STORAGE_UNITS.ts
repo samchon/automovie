@@ -10,6 +10,7 @@ export const GARMENT_STORAGE_UNITS: Readonly<
   height: "m",
   thickness: "m",
   stock: "m",
+  hookHeight: "m",
   hookWire: "m",
   hookRadius: "m",
   depth: "m",
