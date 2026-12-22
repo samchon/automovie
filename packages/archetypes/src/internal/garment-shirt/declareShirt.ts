@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -190,7 +189,7 @@ function figures(
     { id: "back.neck", value: below(torso, 1, backDrop) },
     {
       id: "slopeTurn",
-      value: below(180, 1, params.slope ?? FREESEWING_BODY.shoulderSlope),
+      value: below(180, 1, params.slope),
     },
     {
       id: "deeper",
@@ -526,7 +525,7 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
         ]),
     {
       path: "slope",
-      value: params.slope ?? 0,
+      value: params.slope,
       minimum: 0,
       below: 90,
       reason: "a shoulder falls from the neck",

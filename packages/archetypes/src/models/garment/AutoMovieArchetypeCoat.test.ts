@@ -21,6 +21,7 @@ const TORSO: AutoMovieArchetypeCoat.IBase = {
   density: 0.3,
   torso: 0.75,
   depth: 0.22,
+  slope: 13,
   halfNeck: 0.08,
   frontDrop: 0.08,
   backDrop: 0.02,

@@ -35,7 +35,10 @@ export const BIBI_BLOCK = {
    */
   underarm: 1 - 0.02 - 0.05 / 2,
 
-  /** Waist to the underbust line, of the neck to the waist (`shared.mjs` 64, 98). */
+  /**
+   * Where the source ends a bodice cut without a measured underbust: this far above
+   * the waist, of the neck to the waist (`shared.mjs` 64, 98).
+   */
   underbust: 1 / 6,
 
   /** Least level of the hem, of the underarm's (`shared.mjs` 496-499). */

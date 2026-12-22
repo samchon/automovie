@@ -21,6 +21,7 @@ const TORSO: AutoMovieArchetypeHoodie.IBase = {
   density: 0.3,
   torso: 0.7,
   depth: 0.22,
+  slope: 13,
   halfNeck: 0.1,
   frontDrop: 0.13,
   backDrop: 0.02,

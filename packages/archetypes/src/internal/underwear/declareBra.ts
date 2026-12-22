@@ -2,7 +2,6 @@ import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
-import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
@@ -108,7 +107,7 @@ export function declareBra(
       ),
       {
         path: "measures.shoulderSlope",
-        value: params.measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope,
+        value: params.measures.shoulderSlope,
         minimum: 0,
         below: 90,
         reason: "a shoulder falls from the neck",
@@ -176,7 +175,7 @@ function figures(
     { id: "measures.chest", value: sectionGirth(measures.chest) },
     { id: "measures.waist", value: sectionGirth(measures.waist) },
     { id: "measures.neck", value: measures.neck },
-    { id: "slopeAngle", value: measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope },
+    { id: "slopeAngle", value: measures.shoulderSlope },
     // The pieces are placed by it: the high point of the shoulder above the waist.
     { id: "waistBack", value: hpsToWaistBack },
     { id: "bustLevel", value: hpsToBust },

@@ -36,6 +36,7 @@ function params(
     density: 0.12,
     torso: 0.7,
     depth: 0.2,
+    slope: 13,
     halfNeck: 0.08,
     frontDrop: 0.08,
     backDrop: 0.02,
@@ -60,6 +61,14 @@ describe("AutoMovieArchetypeShirt", (): void => {
     ));
     assert.ok(small.success && large.success);
     assert.notDeepEqual(small.value, large.value);
+  });
+
+  it("cuts the shoulder at the measured slope", (): void => {
+    for (const slope of [0, 13, 25]) {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 69, column: 30 }, params({ slope })));
+      assert.ok(cut.success, JSON.stringify(cut));
+      assert.equal(cut.value.solution.slopeTurn, 180 - slope);
+    }
   });
 
   it("repeats the same cut for the same measures", (): void => {

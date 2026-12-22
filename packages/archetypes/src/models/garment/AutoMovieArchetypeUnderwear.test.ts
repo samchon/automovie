@@ -68,6 +68,7 @@ const PARAMS: AutoMovieArchetypeUnderwear.IParams = {
     chest: 1.0,
     neck: 0.38,
     shoulderToShoulder: 0.42,
+    shoulderSlope: 20,
     hpsToBust: 0.28,
     hpsToWaistBack: 0.42,
     waistToArmpit: 0.2,
@@ -200,6 +201,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
         assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * (1 / 1.18) : 0.3 - 0.2);
         assert.equal(upper.value.solution.chestWidth, (fitted ? 1 / 1.3 : 1.02) / 4);
+        assert.equal(upper.value.solution.slopeAngle, 20);
         assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * (fitted ? 1 / 1.3 : 1));
         assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * (fitted ? 0.15 : 0.1));
         assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1.1 : 0.955));

@@ -111,12 +111,8 @@ export namespace AutoMovieArchetypeShirt {
      * chest it also shapes the armhole's hollow.
      */
     readonly depth: number;
-    /**
-     * Degrees the shoulder falls from the neck to its tip, below 90.
-     *
-     * @default 13
-     */
-    readonly slope?: number;
+    /** Measured degrees the shoulder falls from the neck to its tip, below 90. */
+    readonly slope: number;
     readonly halfNeck: number;
     /** Neck depth at centre front, below the shoulder's tip. */
     readonly frontDrop: number;

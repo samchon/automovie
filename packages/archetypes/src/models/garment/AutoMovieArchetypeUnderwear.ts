@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Between the tips of the shoulders. */
     readonly shoulderToShoulder: number;
 
-    /** Degrees a shoulder falls from the neck. Defaults to 13. */
-    readonly shoulderSlope?: number;
+    /** Degrees a shoulder falls from the neck. */
+    readonly shoulderSlope: number;
 
     /** High point of the shoulder down to the bust line. */
     readonly hpsToBust: number;
@@ -49,8 +49,9 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly waistToArmpit: number;
 
     /**
-     * Waist up to the line where a bra's band sits, below the breasts. Defaults to
-     * a sixth of `hpsToWaistBack`.
+     * Waist up to the line where a bra's band sits, below the breasts. Absent, the
+     * block is cut to its own line, a sixth of `hpsToWaistBack` above the waist, as
+     * FreeSewing's `bibi` cuts it.
      */
     readonly waistToUnderbust?: number;
 

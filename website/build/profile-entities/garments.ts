@@ -56,6 +56,7 @@ function shirtCut(cuff: number = 0.28): IAutoMovieGarmentCut {
     allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
     torso: 0.625,
     depth: 0.21,
+    slope: 13,
     frontDrop: 0.125,
     backDrop: 0.03,
     halfNeck: 0.09,
