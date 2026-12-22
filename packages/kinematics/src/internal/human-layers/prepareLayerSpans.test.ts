@@ -42,7 +42,20 @@ function refused(layers: readonly IAutoMovieMotionHumanLayer.IInput[]): string {
 describe("prepareLayerSpans", () => {
   test("a layer given alone or for the whole film runs over the whole film", () => {
     for (const input of [eyes, { type: "wholeFilm", layer: eyes } as const])
-      assert.deepEqual(place([input]), [{ index: 0, layer: eyes, start: 0, end: 20, fade: 0 }]);
+      assert.deepEqual(place([input]), [{ index: 0, layer: eyes, start: 0, end: 20, fade: 0, onsets: [] }]);
+  });
+
+  test("a display starts at an instant of an action or of an earlier layer", () => {
+    const laugh = { name: "laugh", duration: 1, amplitude: 1, pulses: [] };
+    const [, laughs] = place([
+      { type: "scheduled", layer: eyes, fade: 0.5, start: 5, end: 9, anchor: "watch" },
+      { type: "scheduled", fade: 1, end: 18, layer: { type: "affect", displays: [
+        { ...laugh, time: 3 }, { ...laugh, time: { of: "watch", event: "full" } }, { ...laugh, time: { of: "wave", offset: 0.25 } },
+      ] } },
+    ]);
+    assert.deepEqual(window(laughs), [0, 18]);
+    assert.deepEqual(laughs!.onsets, [3, 5.5, 3.25]);
+    assert.equal(refused([{ type: "affect", displays: [{ ...laugh, time: { of: "jump" } }] }]), "reference");
   });
 
   test("a window reads film seconds, actions, cues and the anchors of earlier layers", () => {

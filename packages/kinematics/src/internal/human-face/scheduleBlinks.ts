@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCounterRandomOperations as Draw,
+  AutoMovieGeometryRandom as Random,
+} from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { IBlink } from "./IBlink";
@@ -73,9 +76,8 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
     const gaps: IAutoMovieRandom = random.stream("gap");
     const shape: IAutoMovieRandom = random.stream("shape");
     const mean: number = Math.log(60 / rate - BLINK_SECONDS) - LOG_VARIANCE / 2;
-    // Box and Muller 1958, Ann. Math. Stat. 29:610.
     function normal(i: number): number {
-      return Math.sqrt(-2 * Math.log(1 - gaps.float(2 * i))) * Math.cos(2 * Math.PI * gaps.float(2 * i + 1));
+      return Draw.drawNormal(1 - gaps.float(2 * i), gaps.float(2 * i + 1))[0];
     }
     // The window opens inside a running gap. Longer gaps are met more often, by
     // their length, and the opening lies anywhere in the one it meets.

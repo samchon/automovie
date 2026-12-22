@@ -13,4 +13,7 @@ export interface ILayerSpan {
 
   /** Seconds over which it comes in after `start` and goes out before `end`. */
   readonly fade: number;
+
+  /** The film seconds at which the displays of an affect layer start, in their order. */
+  readonly onsets: readonly number[];
 }
