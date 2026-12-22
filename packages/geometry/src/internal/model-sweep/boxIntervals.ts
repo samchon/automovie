@@ -35,27 +35,71 @@ export function boxIntervals(
     const center: Polynomial = terms.shift()!;
     let radii: Polynomial[] = [[MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO]];
     for (const p of terms) {
-      if (p.every((v: F): boolean => v.numerator === 0n)) continue;
+      if (p[0].numerator === 0n && p[1].numerator === 0n && p[2].numerator === 0n) continue;
       // A quadratic's Bernstein coefficients bound it on the whole
       // quadrant. Branch only for projections whose sign is unresolved.
-      const signs: bigint[] = controls(p);
-      const choices: bigint[] = signs.every((v: bigint): boolean => v >= 0n) ? [1n]
-        : signs.every((v: bigint): boolean => v <= 0n) ? [-1n] : [1n, -1n];
-      radii = radii.flatMap((r: Polynomial): Polynomial[] => choices.map((s: bigint): Polynomial =>
-        [add(r[0], scale(p[0], s)), add(r[1], scale(p[1], s)), add(r[2], scale(p[2], s))]));
+      const s0: bigint = p[0].numerator;
+      const s1: bigint = controlMid(p[0], p[1]);
+      const s2: bigint = controlEnd(p[0], p[1], p[2]);
+      if (s0 >= 0n && s1 >= 0n && s2 >= 0n) {
+        for (let k: number = 0; k < radii.length; ++k) {
+          const r: Polynomial = radii[k]!;
+          radii[k] = [
+            p[0].numerator === 0n ? r[0] : add(r[0], p[0]),
+            p[1].numerator === 0n ? r[1] : add(r[1], p[1]),
+            p[2].numerator === 0n ? r[2] : add(r[2], p[2]),
+          ];
+        }
+      } else if (s0 <= 0n && s1 <= 0n && s2 <= 0n) {
+        const n0: F = scale(p[0], -1n);
+        const n1: F = scale(p[1], -1n);
+        const n2: F = scale(p[2], -1n);
+        for (let k: number = 0; k < radii.length; ++k) {
+          const r: Polynomial = radii[k]!;
+          radii[k] = [
+            n0.numerator === 0n ? r[0] : add(r[0], n0),
+            n1.numerator === 0n ? r[1] : add(r[1], n1),
+            n2.numerator === 0n ? r[2] : add(r[2], n2),
+          ];
+        }
+      } else {
+        const n0: F = scale(p[0], -1n);
+        const n1: F = scale(p[1], -1n);
+        const n2: F = scale(p[2], -1n);
+        const nextRadii: Polynomial[] = new Array<Polynomial>(2 * radii.length);
+        for (let k: number = 0; k < radii.length; ++k) {
+          const r: Polynomial = radii[k]!;
+          nextRadii[2 * k] = [
+            p[0].numerator === 0n ? r[0] : add(r[0], p[0]),
+            p[1].numerator === 0n ? r[1] : add(r[1], p[1]),
+            p[2].numerator === 0n ? r[2] : add(r[2], p[2]),
+          ];
+          nextRadii[2 * k + 1] = [
+            n0.numerator === 0n ? r[0] : add(r[0], n0),
+            n1.numerator === 0n ? r[1] : add(r[1], n1),
+            n2.numerator === 0n ? r[2] : add(r[2], n2),
+          ];
+        }
+        radii = nextRadii;
+      }
     }
     for (const direction of [1n, -1n]) {
+      const c0: F = direction === 1n ? center[0] : scale(center[0], -1n);
+      const c1: F = direction === 1n ? center[1] : scale(center[1], -1n);
+      const c2: F = direction === 1n ? center[2] : scale(center[2], -1n);
       const allowed: Span[] = [];
-      for (const r of radii) {
-        const p: Polynomial = [sub(scale(center[0], direction), r[0]),
-          sub(scale(center[1], direction), r[1]), sub(scale(center[2], direction), r[2])];
-        const signs: bigint[] = controls(p);
-        if (signs.every((v: bigint): boolean => v <= 0n)) {
+      for (let k: number = 0; k < radii.length; ++k) {
+        const r: Polynomial = radii[k]!;
+        const p: Polynomial = [sub(c0, r[0]), sub(c1, r[1]), sub(c2, r[2])];
+        const s0: bigint = p[0].numerator;
+        const s1: bigint = controlMid(p[0], p[1]);
+        const s2: bigint = controlEnd(p[0], p[1], p[2]);
+        if (s0 <= 0n && s1 <= 0n && s2 <= 0n) {
           allowed.length = 0;
           allowed.push([zero, one]);
           break;
         }
-        if (!signs.every((v: bigint): boolean => v > 0n)) allowed.push(...nonpositive(p));
+        if (!(s0 > 0n && s1 > 0n && s2 > 0n)) allowed.push(...nonpositive(p));
       }
       if (!allowed.length) return [];
       allowed.sort((a: Span, b: Span): number => compare(a[0], b[0]));
@@ -74,8 +118,40 @@ export function boxIntervals(
   }
   return feasible;
 
-  function controls([a, b, c]: Polynomial): bigint[] {
-    return [a.numerator, add(scale(a, 2n), b).numerator, add(add(a, b), c).numerator];
+  // Exact signs of 2a + b and a + b + c for positive-denominator fractions without GCD reduction.
+  function controlMid(a: F, b: F): bigint {
+    if (a.numerator === 0n) return b.numerator;
+    if (b.numerator === 0n) return a.numerator;
+    if (a.denominator === b.denominator) return 2n * a.numerator + b.numerator;
+    return 2n * a.numerator * b.denominator + b.numerator * a.denominator;
+  }
+
+  function controlEnd(a: F, b: F, c: F): bigint {
+    if (c.numerator === 0n) {
+      if (a.numerator === 0n) return b.numerator;
+      if (b.numerator === 0n) return a.numerator;
+      if (a.denominator === b.denominator) return a.numerator + b.numerator;
+      return a.numerator * b.denominator + b.numerator * a.denominator;
+    }
+    if (a.numerator === 0n) {
+      if (b.numerator === 0n) return c.numerator;
+      if (b.denominator === c.denominator) return b.numerator + c.numerator;
+      return b.numerator * c.denominator + c.numerator * b.denominator;
+    }
+    if (b.numerator === 0n) {
+      if (a.denominator === c.denominator) return a.numerator + c.numerator;
+      return a.numerator * c.denominator + c.numerator * a.denominator;
+    }
+    const abNum: bigint =
+      a.denominator === b.denominator
+        ? a.numerator + b.numerator
+        : a.numerator * b.denominator + b.numerator * a.denominator;
+    const abDen: bigint =
+      a.denominator === b.denominator
+        ? a.denominator
+        : a.denominator * b.denominator;
+    if (abDen === c.denominator) return abNum + c.numerator;
+    return abNum * c.denominator + c.numerator * abDen;
   }
 
   function nonpositive(p: Polynomial): Span[] {
