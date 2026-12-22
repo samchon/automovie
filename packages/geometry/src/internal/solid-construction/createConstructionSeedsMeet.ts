@@ -65,8 +65,16 @@ export function createConstructionSeedsMeet(
   }
   let p: ISolidSurfaceJet1 = initialPart.value;
   let h: ISolidSurfaceJet1 = initialHost.value;
-  let f: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(p.p, h.p);
+  const f: AutoMovieVector3Tuple = [
+    p.p[0] - h.p[0],
+    p.p[1] - h.p[1],
+    p.p[2] - h.p[2],
+  ];
   let gap: number = AutoMovieGeometrySolidVector.norm(f);
+  const negHu: AutoMovieVector3Tuple = [0, 0, 0];
+  const negHv: AutoMovieVector3Tuple = [0, 0, 0];
+  const negF: AutoMovieVector3Tuple = [0, 0, 0];
+  const residual: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < CONSTRUCTION_SEEDS_STEPS; k++) {
     if (gap <= tolerance) {
       if (trace !== undefined)
@@ -81,11 +89,20 @@ export function createConstructionSeedsMeet(
         });
       return { success: true, value: x };
     }
+    negHu[0] = -h.u[0];
+    negHu[1] = -h.u[1];
+    negHu[2] = -h.u[2];
+    negHv[0] = -h.v[0];
+    negHv[1] = -h.v[1];
+    negHv[2] = -h.v[2];
+    negF[0] = -f[0];
+    negF[1] = -f[1];
+    negF[2] = -f[2];
     const dx: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
       p.u,
-      AutoMovieGeometrySolidVector.scale(h.u, -1),
-      AutoMovieGeometrySolidVector.scale(h.v, -1),
-      AutoMovieGeometrySolidVector.scale(f, -1),
+      negHu,
+      negHv,
+      negF,
     );
     if (dx === null) {
       if (trace !== undefined)
@@ -167,10 +184,9 @@ export function createConstructionSeedsMeet(
         acceptedHostJet = hostRead.value;
         hostPos = acceptedHostJet.p;
       }
-      const residual: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
-        partPos,
-        hostPos,
-      );
+      residual[0] = partPos[0] - hostPos[0];
+      residual[1] = partPos[1] - hostPos[1];
+      residual[2] = partPos[2] - hostPos[2];
       const distance: number = AutoMovieGeometrySolidVector.norm(residual);
       if (
         distance >
@@ -181,7 +197,9 @@ export function createConstructionSeedsMeet(
       // Only compute D1 tangents once an Armijo step is accepted and needs another Newton step.
       if (distance <= tolerance) {
         x = next;
-        f = residual;
+        f[0] = residual[0];
+        f[1] = residual[1];
+        f[2] = residual[2];
         gap = distance;
         moved = true;
         if (trace !== undefined)
@@ -225,7 +243,9 @@ export function createConstructionSeedsMeet(
       x = next;
       p = acceptedPartJet;
       h = acceptedHostJet;
-      f = residual;
+      f[0] = residual[0];
+      f[1] = residual[1];
+      f[2] = residual[2];
       gap = distance;
       moved = true;
       if (trace !== undefined)

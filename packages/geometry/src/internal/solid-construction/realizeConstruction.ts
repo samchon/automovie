@@ -1278,15 +1278,47 @@ export function realizeConstruction(
             point = sampled.value;
           }
           const positions: number[] = body.mesh.positions;
+          const p0: number = point[0];
+          const p1: number = point[1];
+          const p2: number = point[2];
+          const vertexCount: number = positions.length / 3;
           let nearest: number = -1;
-          let distance: number = Infinity;
-          for (let v: number = 0; 3 * v < positions.length; v++) {
-            const d: number = Math.hypot(
-              positions[3 * v]! - point[0],
-              positions[3 * v + 1]! - point[1],
-              positions[3 * v + 2]! - point[2],
-            );
-            if (d < distance) [nearest, distance] = [v, d];
+          let bestDistSq: number = Infinity;
+          let overflowed: boolean = false;
+          for (let v: number = 0; v < vertexCount; ++v) {
+            const off: number = 3 * v;
+            const dx: number = positions[off]! - p0;
+            const dy: number = positions[off + 1]! - p1;
+            const dz: number = positions[off + 2]! - p2;
+            const d2: number = dx * dx + dy * dy + dz * dz;
+            if (
+              d2 === Infinity ||
+              (d2 === 0 && (dx !== 0 || dy !== 0 || dz !== 0))
+            ) {
+              overflowed = true;
+              break;
+            }
+            if (d2 < bestDistSq) {
+              bestDistSq = d2;
+              nearest = v;
+            }
+          }
+          let distance: number = Math.sqrt(bestDistSq);
+          if (overflowed) {
+            nearest = -1;
+            distance = Infinity;
+            for (let v: number = 0; v < vertexCount; ++v) {
+              const off: number = 3 * v;
+              const d: number = Math.hypot(
+                positions[off]! - p0,
+                positions[off + 1]! - p1,
+                positions[off + 2]! - p2,
+              );
+              if (d < distance) {
+                nearest = v;
+                distance = d;
+              }
+            }
           }
           if (distance > radius) {
             report(
