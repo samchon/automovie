@@ -13,6 +13,9 @@
     "prepack": "node ../../scripts/copy-package-files.ts",
     "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
     "capture:polygon": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/polygonSubjects.ts",
+    "capture:shape": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/shapeSubjects.ts",
+    "print:shape": "ttsx --no-plugins --noCheck src/executable/printHumanLoftPreset.ts",
+    "time:shape": "ttsx --no-plugins --noCheck src/executable/timeHumanLoft.ts",
     "inspect": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
     "inspect:polygon": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/polygonSubjects.ts"
   },

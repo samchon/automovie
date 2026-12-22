@@ -60,6 +60,11 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         .toBeLessThan(0.1);
   });
 
+  it("reads the signed distance of a part", () => {
+    const read = Assembly.prepareDistance(ball([1, 2, 3], 10, 1.5));
+    for (const far of [8, 10, 13]) expect(Math.abs(read([1 + far, 2, 3]) - (far - 10))).toBeLessThan(0.1);
+  });
+
   it("joins a part with its reflection into one closed body", () => {
     const sketch: Assembly.ISketch = ball([6, 0, 0], 10, 1.5);
     const mesh: Assembly.IMesh = Assembly.mesh({
@@ -177,6 +182,63 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       far = Math.max(far, Math.hypot(x, z));
     }
     expect(far).toBeGreaterThan(6.8);
+  });
+
+  it("drops sketches and points that the loft through the others holds", () => {
+    // A bent tube of growing width, drawn far denser than its curves need.
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 41 }, (_, i) => Array.from({ length: 48 }, (__, j) => {
+      const [level, turn] = [i / 40, Math.PI * j / 24];
+      const wide: number = 12 + 5 * level + 3 * Math.sin(5 * level);
+      return [20 * level * level + wide * Math.cos(turn), 80 * level, 0.7 * wide * Math.sin(turn)];
+    }));
+    const sketch: Assembly.ISketch = { detail: 2, rows, start: [0, -6, 0], end: [20, 86, 0] };
+    const kept = Assembly.reduce(sketch, 0.1);
+    expect(kept.rows.length).toBeLessThan(16);
+    expect(kept.points.length).toBeLessThan(20);
+    expect(kept.points.length % 2).toBe(0);
+    const mesh: Assembly.IMesh = Assembly.mesh(part("tube", {
+      ...sketch, rows: kept.places,
+    }));
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const [x, y, z] = [mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!];
+      if (y < 4 || y > 76) continue;
+      const level: number = y / 80;
+      const wide: number = 12 + 5 * level + 3 * Math.sin(5 * level);
+      expect(Math.abs(Math.hypot(x - 20 * level * level, z / 0.7) - wide)).toBeLessThan(0.35);
+    }
+  });
+
+  it("drops reflected points in pairs and keeps pinned ones", () => {
+    const rows: AutoMovieVector3Tuple[][] = [0, 5, 10, 15, 20].map((y) => Array.from({ length: 40 }, (_, j) =>
+      [10 * Math.sin(Math.PI * j / 20), y, 14 * Math.cos(Math.PI * j / 20)]));
+    const { points } = Assembly.reduce(
+      { detail: 2, rows, start: [0, -4, 0], end: [0, 24, 0] }, 0.1, { mirror: "points", pinned: [7] });
+    expect(points.length).toBeLessThan(20);
+    expect(points).toContain(7);
+    for (const j of points) expect(points).toContain((40 - j) % 40);
+  });
+
+  it("spends no sketch on points that slide along the skin", () => {
+    // The points swing round a plain tube of radius 40 by up to 2 millimetres.
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 41 }, (_, i) => Array.from({ length: 48 }, (__, j) => {
+      const turn: number = Math.PI * j / 24 + 0.05 * Math.sin(i);
+      return [40 * Math.cos(turn), 5 * i, 40 * Math.sin(turn)];
+    }));
+    const kept = Assembly.reduce({ detail: 5.6, rows, start: [0, -20, 0], end: [0, 220, 0] }, 0.35);
+    expect(kept.rows.length).toBeLessThan(14);
+    for (const row of kept.places) for (const [x, , z] of row) expect(Math.abs(Math.hypot(x, z) - 40)).toBeLessThan(0.7);
+  });
+
+  it("keeps the widest and narrowest sketches and the ends of their axes", () => {
+    // Widest at sketch 11 and narrowest at sketch 33 of an ellipse.
+    const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 45 }, (_, i) => Array.from({ length: 48 }, (__, j) => {
+      const [wide, turn] = [20 + 6 * Math.sin(Math.PI * i / 22), Math.PI * j / 24];
+      return [wide * Math.cos(turn), 3 * i, 0.7 * wide * Math.sin(turn)];
+    }));
+    const kept = Assembly.reduce(
+      { detail: 2, rows, start: [0, -8, 0], end: [0, 140, 0] }, 0.5, { prominence: 2 });
+    expect(kept.rows).toEqual(expect.arrayContaining([11, 33]));
+    expect(kept.points).toEqual(expect.arrayContaining([0, 12, 24, 36]));
   });
 
   it("closes sketches without ends into a ring", () => {
