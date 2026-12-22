@@ -1,4 +1,5 @@
 import type {
+  AutoMovieExpressionPreset,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMovieJointPose,
@@ -27,9 +28,16 @@ export function prepareResolveLookAt(
     const expression: IAutoMovieExpression | null = sample.expression;
     if (expression === null) return sample;
 
-    const preset: IGazePreset | undefined = GAZE_PRESETS.find(
-      (entry: IGazePreset): boolean => entry.preset === expression.preset,
-    );
+    const { leaving } = expression;
+    const shown: readonly { preset: IGazePreset; intensity: number }[] = [
+      expression,
+      ...(leaving ? [leaving] : []),
+    ].flatMap(({ preset: name, intensity }) => {
+      const preset: IGazePreset | undefined = GAZE_PRESETS.find(
+        (entry: IGazePreset): boolean => entry.preset === name,
+      );
+      return preset ? [{ preset, intensity: clampUnitInterval(intensity) }] : [];
+    });
 
     // Each channel's own listed weight, the last one listed, at its place.
     const listed: (number | undefined)[] = [];
@@ -39,17 +47,16 @@ export function prepareResolveLookAt(
       if (place < 0) unlisted.push(channel);
       else listed[place] = channel.weight;
     }
-    if (preset === undefined && listed.length === 0) return sample;
+    if (shown.length === 0 && listed.length === 0) return sample;
 
-    const intensity: number = clampUnitInterval(expression.intensity);
-    // A listed channel holds its own weight; another holds the preset's.
+    // A listed channel holds its own weight; another holds the presets'.
     function weight(place: number): number {
       const own: number | undefined = listed[place];
       if (own !== undefined) return clampUnitInterval(own);
-      const factor: number | undefined = preset?.factors[place];
-      return factor === undefined
-        ? 0
-        : Math.max(0, clampUnitInterval(intensity * factor));
+      let sum: number = 0;
+      for (const { preset, intensity } of shown)
+        sum += intensity * (preset.factors[place] ?? 0);
+      return clampUnitInterval(sum);
     }
 
     function flexion(eye: IEyeChannels): number {
@@ -100,11 +107,16 @@ export function prepareResolveLookAt(
           twist: addTurn(null, turn.twist),
         });
 
+    // The eyes have taken the gaze presets over, so the face keeps the others.
+    function gazes(name: AutoMovieExpressionPreset): boolean {
+      return GAZE_PRESETS.some((entry: IGazePreset): boolean => entry.preset === name);
+    }
     return {
       pose: { ...sample.pose, joints },
       expression: {
-        preset: preset === undefined ? expression.preset : "neutral",
+        preset: gazes(expression.preset) ? "neutral" : expression.preset,
         intensity: expression.intensity,
+        ...(leaving && !gazes(leaving.preset) && { leaving }),
         blendshapes: expression.blendshapes === null ? null : unlisted,
       },
     };

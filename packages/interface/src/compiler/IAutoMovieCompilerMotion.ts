@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
   IAutoMovieClip,
   IAutoMovieCompiledEffect,
@@ -1036,12 +1037,18 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly lookAt?: IAutoMovieLookAt;
     /** Route speech through the model's dedicated viseme targets. */
     readonly visemeTargets?: boolean;
+    /**
+     * The channels past ARKit's 52 that this face has shapes of its own for.
+     * Absent: none. A channel without a shape plays on its neighbours, as
+     * `AutoMovieFacialControlChannel` states for each.
+     */
+    readonly facialChannels?: readonly AutoMovieFacialControlChannel[];
   }
 
   /** Expand a preset and channel overrides, then apply the requested speech routing. */
   export interface IExpression extends Pick<
     IAutoMovieCompilerMotion.IRig,
-    "expressionJoints" | "visemeJoints" | "visemeTargets"
+    "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels"
   > {
     /** Null leaves the expression neutral before speech. */
     readonly expression: IAutoMovieExpression | null;
@@ -1063,6 +1070,8 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly helpers: readonly IAutoMovieTransform[];
     /** Final expression and speech weights by display channel. */
     readonly weights: ReadonlyMap<string, number>;
+    /** The expression's channels that this face can show in no way. */
+    readonly unmapped: readonly AutoMovieFacialControlChannel[];
   }
 
   /** Retain the topology across reads and changes of the playing clip. */

@@ -34,10 +34,7 @@ export function prepareHumanExpression(
     const { weights, joints } = channels(expression, speech);
     const pose: IAutoMoviePose = add(input.pose, joints);
     const sample: IAutoMovieMotionSample = gaze(pose === input.pose ? input : { pose, expression });
-    if (expression && sample.expression !== expression) {
-      for (const name of Gaze.GAZE_CHANNELS) weights.delete(name);
-      if (expression.preset !== sample.expression?.preset) weights.delete(expression.preset);
-    }
+    Gaze.dropGazeWeights(weights, expression, sample.expression);
     return { sample, weights };
   };
 }

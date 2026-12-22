@@ -32,6 +32,13 @@ describe("validateExpression", (): void => {
     ]);
   });
 
+  test("the strength of a leaving preset is held to the same range", (): void => {
+    const { items } = validateExpression({
+      expression: { preset: "happy", intensity: 0.5, leaving: { preset: "sad", intensity: -0.5 }, blendshapes: null },
+    });
+    assert.deepEqual(items.map(({ kind, path }) => [kind, path]), [["range", "$input.leaving.intensity"]]);
+  });
+
   test("a supplied sink receives the findings and is returned", (): void => {
     const appended: string[] = [];
     const sink: IAutoMovieViolationAppendRangeSink = {

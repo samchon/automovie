@@ -6,6 +6,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
 import { applySceneExpression } from "./applySceneExpression";
+import { buildImportedModel } from "./buildImportedModel";
 import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 
 describe("applySceneExpression", (): void => {
@@ -104,6 +105,27 @@ describe("applySceneExpression", (): void => {
     // jawOpen reaches JawOpen, browInnerUp resets, an unknown name keeps its
     // value and an index past the influences is not written.
     assert.deepEqual(mesh.morphTargetInfluences, [0.4, 0, 0.5]);
+  });
+
+  test("plays an extra channel on the mesh's own target, or on its neighbour where the mesh has none", (): void => {
+    const raised: IAutoMovieExpression = {
+      preset: "neutral", intensity: 1, blendshapes: [{ channel: "browInnerUpLeft", weight: 0.8 }],
+    };
+    function face(dictionary: Record<string, number>): [IAutoMovieRenderModelObject, THREE.Mesh] {
+      const mesh: THREE.Mesh = new THREE.Mesh();
+      mesh.morphTargetDictionary = dictionary;
+      mesh.morphTargetInfluences = [0, 0];
+      return [buildImportedModel({ object: new THREE.Group().add(mesh), bones: {} }), mesh];
+    }
+    const [shaped, own] = face({ browInnerUp: 0, BrowInnerUpLeft: 1 });
+    applySceneExpression(shaped, raised);
+    assert.deepEqual(own.morphTargetInfluences, [0, 0.8]);
+    applySceneExpression(shaped, null);
+    assert.deepEqual(own.morphTargetInfluences, [0, 0]);
+
+    const [plain, base] = face({ browInnerUp: 0, jawOpen: 1 });
+    applySceneExpression(plain, raised);
+    assert.deepEqual(base.morphTargetInfluences, [0.4, 0]);
   });
 
   test("starts a new pose for a skinned mesh, whose bounds follow its morphs", (): void => {

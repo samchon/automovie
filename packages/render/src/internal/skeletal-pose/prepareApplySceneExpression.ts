@@ -65,6 +65,7 @@ export function prepareApplySceneExpression(
       expression,
       ...(visemes === undefined ? {} : { visemes }),
       visemeTargets: target.visemeTargets === true,
+      ...(target.facialChannels && { facialChannels: target.facialChannels }),
       ...(target.expressionJoints && { expressionJoints: target.expressionJoints }),
       ...(target.visemeJoints && { visemeJoints: target.visemeJoints }),
     });

@@ -63,6 +63,7 @@ import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
+import { readModelFacialChannels } from "./readModelFacialChannels";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
@@ -582,6 +583,7 @@ export function prepareSceneModel(
           ? {}
           : { visemeJoints: model.visemeJoints }),
         ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
+        facialChannels: readModelFacialChannels(model),
       };
 
       const poseWriter: IRebindableApplyPose | null =

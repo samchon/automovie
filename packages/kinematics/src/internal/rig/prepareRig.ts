@@ -28,18 +28,15 @@ export function prepareRig(input: Motion.IRig): ReturnType<Motion["prepareRig"]>
 
     function read({ pose, expression = null, visemes }: Motion.IRigPose): ReturnType<Motion.IRigReader["read"]> {
       return constraintResult("$input.pose", () => {
-        const { weights, joints } = channels(expression, visemes);
+        const { weights, joints, unmapped } = channels(expression, visemes);
         const turned = gaze({ expression, pose: add ? add(pose, joints) : pose });
-        if (expression && expression !== turned.expression) {
-          for (const channel of Gaze.GAZE_CHANNELS) weights.delete(channel);
-          if (turned.expression?.preset !== expression.preset) weights.delete(expression.preset);
-        }
+        Gaze.dropGazeWeights(weights, expression, turned.expression);
         const applied = follow(limit ? limit(turned.pose) : turned.pose);
         const bones = resolve(applied);
         return {
           pose: structuredClone(applied),
           expression: structuredClone(turned.expression),
-          bones, helpers: structuredClone(locals(applied, bones)), weights,
+          bones, helpers: structuredClone(locals(applied, bones)), weights, unmapped,
         };
       });
     }

@@ -1,51 +1,65 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExpression } from "@automovie/interface";
 
 import { prepareInterpolateExpression } from "./prepareInterpolateExpression";
 
+const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({});
+
+/** The face's channel weights over the segment, both ends included. */
+function play(
+  a: IAutoMovieExpression | null,
+  b: IAutoMovieExpression | null,
+  channel: string,
+): number[] {
+  const read: ReturnType<typeof prepareInterpolateExpression> = prepareInterpolateExpression(a, b);
+  return Array.from({ length: 101 }, (_, i): number => expand(read(i / 100)).weights.get(channel) ?? 0);
+}
+
+function shown(expression: IAutoMovieExpression | null, channel: string): number {
+  return expand(expression).weights.get(channel) ?? 0;
+}
+
+const happy: IAutoMovieExpression = { preset: "happy", intensity: 0.8, blendshapes: null };
+const angry: IAutoMovieExpression = { preset: "angry", intensity: 0.5, blendshapes: null };
+const surprised: IAutoMovieExpression = {
+  preset: "surprised", intensity: 1, blendshapes: [{ channel: "jawOpen", weight: 0.2 }],
+};
+
 describe("prepareInterpolateExpression", () => {
-  test("binds intensity at preparation and admits a changed key on the next preparation", () => {
-    let reads: number = 0;
-    let intensity: number = 1;
-    const key: IAutoMovieExpression = {
-      preset: "happy",
-      get intensity(): number {
-        ++reads;
-        return intensity;
-      },
-      blendshapes: null,
+  test("carries every channel in a line from the one face to the other", () => {
+    const calm: IAutoMovieExpression = {
+      preset: "neutral", intensity: 1, blendshapes: [{ channel: "jawOpen", weight: 0.6 }],
     };
-    const first: ReturnType<typeof prepareInterpolateExpression> =
-      prepareInterpolateExpression(key, null);
-    intensity = 0.5;
-    const second: ReturnType<typeof prepareInterpolateExpression> =
-      prepareInterpolateExpression(key, null);
-    assert.ok(nclose(first(0.75)!.intensity, 0.25, 1e-15));
-    assert.ok(nclose(second(0.5)!.intensity, 0.25, 1e-15));
-    assert.ok(nclose(first(0.25)!.intensity, 0.75, 1e-15));
-    assert.equal(reads, 2);
+    const faces: readonly (IAutoMovieExpression | null)[] = [happy, angry, surprised, calm, null];
+    for (const a of faces) for (const b of faces)
+      for (const channel of ["mouthSmileLeft", "browDownLeft", "browInnerUp", "jawOpen"]) {
+        const [from, to] = [shown(a, channel), shown(b, channel)];
+        for (const [i, weight] of play(a, b, channel).entries())
+          assert.ok(
+            nclose(weight, from + (to - from) * i / 100, 1e-12),
+            `${a?.preset} to ${b?.preset}, ${channel} at ${i / 100}: ${weight}`,
+          );
+      }
   });
 
-  const happy: IAutoMovieExpression = { preset: "happy", intensity: 0.8, blendshapes: null };
+  test("starts an override from what its preset already shows on the channel", () => {
+    const wide: IAutoMovieExpression = { ...surprised, blendshapes: null };
+    const jaw: number[] = play(wide, surprised, "jawOpen");
+    assert.ok(nclose(jaw[0]!, 0.75, 1e-12));
+    assert.ok(nclose(jaw[50]!, (0.75 + 0.2) / 2, 1e-12));
+    assert.ok(nclose(jaw[100]!, 0.2, 1e-12));
+  });
 
-  test("ramps an expression in from neutral and out to it", () => {
-    assert.deepEqual(prepareInterpolateExpression(null, happy)(0.25), {
-      preset: "happy",
-      intensity: 0.2,
-      blendshapes: null,
+  test("names the coming preset and the one it takes over from", () => {
+    assert.deepEqual(prepareInterpolateExpression(happy, angry)(0.25), {
+      preset: "angry", intensity: 0.125, leaving: { preset: "happy", intensity: 0.8 * 0.75 }, blendshapes: null,
     });
-    const fading = prepareInterpolateExpression(happy, null)(0.25)!;
-    assert.equal(fading.preset, "happy");
-    assert.ok(Math.abs(fading.intensity - 0.6) <= 1e-15);
-  });
-
-  test("switches presets at the midpoint instead of blending them", () => {
-    const angry: IAutoMovieExpression = { preset: "angry", intensity: 0.5, blendshapes: null };
-    const read = prepareInterpolateExpression(happy, angry);
-    assert.equal(read(0.49), happy);
-    assert.equal(read(0.5), angry);
+    assert.deepEqual(prepareInterpolateExpression(null, happy)(0.25), {
+      preset: "happy", intensity: 0.2, blendshapes: null,
+    });
   });
 
   test("leaves the expression unset when neither side has one", () => {

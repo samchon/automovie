@@ -4,6 +4,7 @@ export type * from "./AutoMovieFacialControlChannel";
 export type * from "./AutoMovieFacialRegion";
 export type * from "./IAutoMovieBlendshapeChannel";
 export type * from "./IAutoMovieExpression";
+export type * from "./IAutoMovieExpressionLeaving";
 export type * from "./IAutoMovieExpressionRecipe";
 export type * from "./IAutoMovieExpressionRecipePreset";
 export type * from "./IAutoMovieExpressionRecipeUse";

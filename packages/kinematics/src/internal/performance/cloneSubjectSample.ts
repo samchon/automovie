@@ -76,7 +76,10 @@ function cloneExpression(expr: IAutoMovieExpression): IAutoMovieExpression {
       blendshapes[i] = { channel: b.channel, weight: b.weight };
     }
   }
-  return { preset: expr.preset, intensity: expr.intensity, blendshapes };
+  return {
+    preset: expr.preset, intensity: expr.intensity, blendshapes,
+    ...(expr.leaving && { leaving: { preset: expr.leaving.preset, intensity: expr.leaving.intensity } }),
+  };
 }
 
 function cloneMotion(motion: IAutoMovieMotionSample): IAutoMovieMotionSample {
