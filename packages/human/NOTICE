@@ -206,7 +206,8 @@ Version 2.0.
 (https://github.com/rin-23/RobustSkinWeightsTransferCode, revision a60263c).
 
   Files: internal/body-weights/prepareHumanBodyWeightSlotQuery,
-  inpaintHumanBodyWeights, smoothHumanBodyWeights and transferHumanBodyWeights
+  inpaintHumanBodyWeights, smoothHumanBodyWeights, transferHumanBodyWeights and
+  transferHumanTemplateVertices
   From: src/utils.py and src/sphere_to_plane_transfer.py
 
 MIT License
@@ -274,6 +275,11 @@ models, textures or measured data.
   Files: internal/scalp-hair/plantHumanHairRoots, growHumanHair and
   createHumanHairRandom
   From: crates/body-render/src/pages/head_hair.rs
+
+  Files: internal/eyelashes/HUMAN_LASH_LAW, prepareHumanLashRow,
+  prepareHumanLashAnchor, prepareHumanLashMesh, readHumanLashFrame and
+  sampleHumanLashShafts
+  From: crates/procedural/src/brows.rs and brows/surface.rs
 
 MIT License
 
