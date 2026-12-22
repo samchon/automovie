@@ -23,6 +23,10 @@ import type { IHumanLashSurface } from "./IHumanLashSurface";
  * published stations stand in for them: the skin reaches up to the anterior
  * station, the lining starts at the posterior one and the strip lies between.
  *
+ * A pocket cut straight from the skin has no strip. The skin's last vertices
+ * before the pocket then form the anterior margin, and the pocket's first ones
+ * the posterior.
+ *
  * @param surface Rest skin and its charts.
  * @param centres Rest globe centre of each eye, or undefined without an eye.
  * @returns Each eye's margins, medial to lateral, or its located faults.
@@ -39,12 +43,14 @@ export function deriveHumanLashMargins(
   const strips: ReadonlySet<string> = new Set(
     [...pockets].map((pocket: string): string => humanEyelidPortBand(pocket)),
   );
-  // Owner kind: 0 outer skin, 1 lining, 2 strip.
-  const kinds: Uint8Array = Uint8Array.from(owners, (owner: string): number =>
-    strips.has(owner) ? 2 : pockets.has(owner) ? 1 : 0,
-  );
   const stations: ({ readonly anterior: number; readonly posterior: number } | undefined)[] = owners.map(
     (owner: string): (typeof stations)[number] => lidMargins?.[owner],
+  );
+  const cut: boolean = owners.every((owner: string, index: number): boolean =>
+    !strips.has(owner) && stations[index] === undefined);
+  // Owner kind: 0 outer skin, 1 lining, 2 strip or a pocket without one.
+  const kinds: Uint8Array = Uint8Array.from(owners, (owner: string): number =>
+    strips.has(owner) || (cut && pockets.has(owner)) ? 2 : pockets.has(owner) ? 1 : 0,
   );
   const count: number = positions.length / 3;
   function kind(vertex: number): number {

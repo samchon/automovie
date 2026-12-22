@@ -319,14 +319,39 @@ test("faults are located per side, in order, and invalid lengths read nothing", 
   assert.ok(!left.success);
   assert.deepEqual(left.value.map((set: IHumanLashSet): Side => set.side), ["left"]);
 
-  const portless: IHumanLashOutcome = prepareHumanEyelashes(eyes({ port: false }).skin)(pair(10, 10));
-  assert.deepEqual(portless, {
+  const { skin }: IEyes = eyes({ port: false });
+  const sealed: IHumanLashOutcome = prepareHumanEyelashes({
+    ...skin, coordinates: new Float64Array(skin.coordinates.length),
+  })(pair(10, 10));
+  assert.deepEqual(sealed, {
     success: false,
     value: [],
     diagnostics: (["left", "right"] as const).map((side: Side): IHumanLashDiagnostic => ({
       side, row: null, path: `$skin.eyelid.${side}.anterior`, vertex: null, reason: "the eye has no eyelid port",
     })),
   });
+});
+
+test("a pocket cut straight from the skin grows its lashes on the skin's side of the rim", (): void => {
+  const { skin, rest, centres }: IEyes = eyes({ port: false });
+  const cut: IHumanLashSkin = {
+    ...skin,
+    // No owner is named for a strip.
+    owners: ["head.mass", "eye.pocket", "eyelid.right", "eye.pocket.mirror", "eyelid.left"],
+  };
+  const outcome: IHumanLashOutcome = prepareHumanEyelashes(cut)(pair(10, 10));
+  assert.ok(outcome.success);
+  assert.equal(outcome.value.length, 2);
+  for (const set of outcome.value) {
+    // The pocket holds the first loop of each eye and the skin the second.
+    const first: number = set.side === "left" ? 0 : 7 * LOOP;
+    for (const root of roots(set)) {
+      for (const vertex of root.edge) assert.equal(Math.floor((vertex - first) / LOOP), 1);
+      for (const vertex of [...root.posterior, root.shelf]) assert.equal(Math.floor((vertex - first) / LOOP), 0);
+      const height: number = point(rest, root.edge[1])[1] - centres[set.side][1];
+      assert.ok(root.row === "upper" ? height > 0 : height < 0);
+    }
+  }
 });
 
 test("a generated lid's one chart grows the same lashes through its published stations", (): void => {
