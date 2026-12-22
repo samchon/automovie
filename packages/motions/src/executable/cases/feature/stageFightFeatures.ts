@@ -8,6 +8,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { captureBody } from "../captureBody";
 import { requireValue } from "../requireValue";
@@ -175,7 +176,16 @@ function clear(
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
     ],
-    get composition() { return [staged.blow("a", name), AutoMovieMotionHumanChain.subject("b")]; },
+    get composition() {
+      return [
+        staged.blow("a", name),
+        AutoMovieMotionHumanChain.subject("b").play({
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 180, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 2 }),
+        }),
+      ];
+    },
     promises: [
       {
         type: "apart",
