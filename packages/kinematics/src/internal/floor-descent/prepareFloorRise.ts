@@ -118,8 +118,8 @@ export function prepareFloorRise(
   }
   const entered: Joints.Angles = {};
   for (const { bone, flexion, abduction, twist } of joints) {
-    const [a, b, c]: readonly number[] = neutral[bone] as readonly number[];
-    entered[bone] = [flexion ?? a!, abduction ?? b!, twist ?? c!];
+    const [a, b, c] = neutral[bone] as readonly [number, number, number];
+    entered[bone] = [flexion ?? a, abduction ?? b, twist ?? c];
   }
   function isFree({ balance = props.balance }: NonNullable<Support<string>["props"]["keys"]>[number]): boolean {
     return balance === "free";

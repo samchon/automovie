@@ -9,7 +9,7 @@ export function readFatalReports(folder: string): Map<string, IFatalReport> {
     fs
       .readdirSync(folder)
       .filter((name: string): boolean => /^report\..*\.json$/u.test(name))
-      .sort()
+      .sort((a: string, b: string): number => (a < b ? -1 : 1))
       .map((name: string): [string, IFatalReport] => [
         name,
         JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")),

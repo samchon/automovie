@@ -36,7 +36,8 @@ export function rollContacts(
   const pieces = edges.slice(1).map((edge: number, i: number) => {
     const middle: number = (edges[i]! + edge) / 2;
     const rest: number = middle - Math.floor(middle / TURN) * TURN;
-    return { from: edges[i]!, to: edge, part: (spans.find((span): boolean => rest <= span.end) ?? spans.at(-1)!).point.part };
+    const own: number = spans.findIndex((span): boolean => rest <= span.end);
+    return { from: edges[i]!, to: edge, part: spans.at(own)!.point.part };
   });
   function when(angle: number): number {
     if (angle === from) return start;

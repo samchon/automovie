@@ -118,7 +118,7 @@ export function planWalk(props: {
     const steps: IGaitStep[] = timeSteps(prints, prints.map((print: IGaitFootprint, k: number): number =>
       beat ? beat.period : print.length / speed * factors[k]!), gait.swing, 0);
     // The first landing waits for the first beat after the weight shift.
-    const landed: number = (steps.find((step: IGaitStep): boolean => step.side === beat?.foot) ?? steps[0]!).land;
+    const landed: number = steps[Math.max(0, steps.findIndex((step: IGaitStep): boolean => step.side === beat?.foot))]!.land;
     return settleSteps({ entry, body, steps, heading: arrive(steps), ...(beat && { earliest: (shift: number): number =>
       beat.second + Math.max(0, Math.ceil((shift + landed - beat.second) / beat.period),
         beat.foot ? 0 : -Infinity) * beat.period - landed }) });

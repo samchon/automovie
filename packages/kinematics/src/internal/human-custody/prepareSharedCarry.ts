@@ -351,7 +351,7 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
         at: ({ filmSecond }) => blend(goal(filmSecond), rested, back(filmSecond)) });
     }
     // The carriers meet on one path of the load, so none of them may leave it.
-    holds.push({ index: attachments[i] ?? attachments[last]!, performer, prop, grips: [grip],
+    holds.push({ index: attachments[i in attachments ? i : last]!, performer, prop, grips: [grip],
       requiredUntil: Math.min(end, leaves),
       paths: [{ action, start, stop: leaves, kept: [{ start, end: Math.min(end, leaves) }], at: (second) => read(second) }] });
   }

@@ -51,7 +51,7 @@ export function prepareFlatPalms(
     const after: number | undefined = windows[next]?.start;
     const before: number | undefined = next < 0 ? windows.at(-1)!.end : windows[next - 1]?.end;
     const middle: number = after !== undefined && before !== undefined ? (before + after) / 2 : after === undefined ? end : start;
-    const near: number = second > middle || before === undefined ? after ?? before! : before;
+    const near: number = after !== undefined && (second > middle || before === undefined) ? after : before!;
     return Ease.smootherstep((second - middle) / (near - middle));
   }
   function read(second: number): readonly IAutoMovieJointPose[] {

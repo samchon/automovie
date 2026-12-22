@@ -527,7 +527,8 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
         }
         low = damped;
         damp(Math.max(10 * damped, 1e-3 * Math.sqrt(slope) / region));
-        raised = needed = damped;
+        raised = damped;
+        needed = damped;
         continue;
       }
       let square: number = 0;
@@ -654,7 +655,9 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       let value: number = merit(point, read);
       settle();
       region = farthest;
-      damped = needed = floor = 0;
+      damped = 0;
+      needed = 0;
+      floor = 0;
       while (gradient.some((value, i) => Math.abs(value) > STATIONARY * costs[i]!)) {
         const length: number = steps < budget ? planWithin(point, value) : 0;
         if (length === 0) {

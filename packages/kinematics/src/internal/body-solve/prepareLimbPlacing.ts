@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryDenseLinearAlgebraOperations as Dense,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -15,7 +16,7 @@ import { turnVector } from "./turnVector";
 
 const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 /** Metres and radians that count as nothing: a few hundred roundings of a place some metres off. */
-const EXACT: number = 2 ** -42;
+const EXACT: number = Math3.pow(2, -42);
 /** What a limb may still miss where rounding keeps it from coming nearer. */
 const CLOSE: number = 1e-9;
 

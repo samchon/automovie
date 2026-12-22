@@ -183,7 +183,7 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
           ? (spot: IAutoMovieVector3): number => look.at(spot, clock(marks[k]! + V.horizontalDistance(at, spot))) : undefined;
         const turned: boolean = Math.max(weigh(at), weigh(to)) > 0;
         const along: number = V.heading(V.subtract(to, at));
-        return { to, room: passage?.legs[k]!.room ?? room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
+        return { to, room: passage?.legs[k]?.room ?? room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
           facing: !turned ? own : (spot: IAutoMovieVector3): number => {
             const usual: number = own?.(spot) ?? along;
             return usual + weigh(spot) * Math3.shortestDegrees(passage!.heading - usual);

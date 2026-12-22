@@ -18,6 +18,7 @@ export function declaredBearing(effector: Base.ISupportEffector, at?: IAutoMovie
     case "knee": return { part: `${effector.side}LowerLeg`, site, kind: "bear", at };
     case "pelvis": return { part: "seat", site, kind: "seat", at };
     case "back": case "chest": return { part: effector.type, site, kind: "lie", at };
-    default: return undefined;
+    case "elbow": case "forearm": case "head": case "held":
+    case "implied": case "region": case "shin": case "worn": return undefined;
   }
 }
