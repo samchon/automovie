@@ -110,9 +110,34 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       retract: 0.35,
     });
     const prep = paced.clock.phases[0]?.length;
-    assert.ok(typeof prep === "object" && prep.type === "transport");
-    assert.deepEqual(prep.pace, pace);
+    assert.ok(typeof prep === "object" && prep.type === "longest");
+    for (const travel of prep.of) assert.ok(typeof travel === "object" && travel.type === "transport" && travel.pace === pace);
     assert.equal(paced.clock.phases[3]?.length, 0.35);
+  });
+
+  test("a gesture of both hands lasts until the farther hand arrives", (): void => {
+    const near: IAutoMovieMotionFrameTarget = { type: "site", site: "chest" };
+    const both = { hold: 0.4, count: 3, cycle: 0.5 };
+    for (const [stroke, targets] of [
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "palmsUp", left: near, right: SITE, hold: 0.4 }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "shrug", left: near, right: SITE, hold: 0.4, angles: {} }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "palmsTogether", site: SITE, hold: 0.4 }), [SITE, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({
+        kind: "cheer", from: { left: near, right: SITE }, to: { left: SITE, right: near }, ...both,
+      }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "clap", site: SITE, apart: 0.1, ...both }), null],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "rubHands", site: SITE, slide: 0.05, ...both }), null],
+    ] as const) {
+      const travel = stroke.clock.phases[0]?.length;
+      assert.ok(typeof travel === "object" && travel.type === "longest");
+      const reaches = travel.of.map((one) => {
+        assert.ok(typeof one === "object" && one.type === "transport" && typeof one.reach === "object" &&
+          one.reach.type === "effector");
+        return one.reach;
+      });
+      assert.deepEqual(reaches.map(({ side }) => side), ["left", "right"]);
+      if (targets) assert.deepEqual(reaches.map(({ target }) => target), targets);
+    }
   });
 
   test("fistPump mirrors authored lateral placement and neutral fist facing on left and right sides across bodies", (): void => {
@@ -205,7 +230,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     const retract = stroke.clock.phases[3]?.length;
     assert.ok(typeof prep === "object" && prep.type === "transport");
     assert.ok(typeof retract === "object" && retract.type === "transport");
-    assert.equal(stroke.clock.phases[1]?.length, 0.8);
+    assert.deepEqual(stroke.clock.phases[1]?.length, { type: "paced", amount: 2, pace: { amount: 1, seconds: 0.4 } });
     assert.equal(stroke.clock.phases[2]?.length, 0.3);
   });
 
@@ -227,7 +252,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
         drop: 0.45,
       },
     });
-    assert.equal(stroke.clock.phases[1]?.length, 0);
+    assert.deepEqual(stroke.clock.phases[1]?.length, { type: "paced", amount: 0, pace: { amount: 1, seconds: 0.35 } });
     const action = AutoMovieMotionHumanEveryday.gesture(stroke);
     const prepared = motionSession().motion.author.prepare({
       type: "performance",

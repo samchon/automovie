@@ -853,7 +853,7 @@ export namespace AutoMovieMotionHumanBase {
           },
           {
             name: "settled",
-            length: cycle * gait.count,
+            length: { type: "paced", amount: gait.count, pace: { amount: 1, seconds: cycle } },
           },
         ],
       },

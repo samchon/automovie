@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanHandShape,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanPhasesTransport,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanReach,
@@ -103,12 +104,12 @@ export namespace AutoMovieMotionHumanGesture {
       case "touchFace":
         return prepareFace(props, props.region, 0);
       case "pushGlasses":
-        return prepareFace(props, "noseBridge", props.cycle * props.count);
+        return prepareFace(props, "noseBridge", repeated(props));
       case "scratchHead":
         return prepareFace(
           props,
           props.side === "left" ? "templeLeft" : "templeRight",
-          props.cycle * props.count,
+          repeated(props),
         );
       case "raiseHand":
       case "stopPalm":
@@ -197,18 +198,45 @@ export namespace AutoMovieMotionHumanGesture {
     };
   }
 
+  /** The measured travel of each of two hands to its own target. */
+  function travels(
+    { left, right }: IPair,
+    surface: Surface,
+  ): readonly IAutoMovieMotionHumanPhasesTransport[] {
+    return [travel("left", left, surface), travel("right", right, surface)];
+  }
+
+  /** The length of a travel that ends when the last hand arrives. */
+  function arrival(
+    authored: IAutoMovieMotionHumanReachTiming | undefined,
+    measured: readonly IAutoMovieMotionHumanPhasesTransport[],
+  ): IAutoMovieMotionHumanPhases.Length {
+    return typeof authored === "number"
+      ? authored
+      : { type: "longest", of: measured.map((one) => reachLength(authored, one)) };
+  }
+
+  /** The length of a stated number of repetitions, each `cycle` seconds. */
+  function repeated(
+    { count, cycle }: { count: number; cycle: number },
+  ): IAutoMovieMotionHumanPhasesPaced {
+    return { type: "paced", amount: count, pace: { amount: 1, seconds: cycle } };
+  }
+
   /** The four phases of a gesture whose hands travel to their first place. */
   function travelClock(
     props: { approach?: IAutoMovieMotionHumanReachTiming; retract?: IAutoMovieMotionHumanReachTiming },
-    measured: IAutoMovieMotionHumanPhasesTransport,
-    stroke: number,
+    measured: IAutoMovieMotionHumanPhasesTransport | readonly IAutoMovieMotionHumanPhasesTransport[],
+    stroke: 0 | IAutoMovieMotionHumanPhasesPaced,
     hold: number,
     manner: IAutoMovieMotionManner | undefined,
   ): IAutoMovieMotionHumanPhases.ISequence<IAutoMovieMotionHumanGesture.Phase> {
-    const prepare: IAutoMovieMotionHumanPhases.Length = reachLength(props.approach, measured);
+    const length = (authored: IAutoMovieMotionHumanReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
+      "reach" in measured ? reachLength(authored, measured) : arrival(authored, measured);
+    const prepare: IAutoMovieMotionHumanPhases.Length = length(props.approach);
     const retract: IAutoMovieMotionHumanPhases.Length = props.retract === undefined
       ? prepare
-      : reachLength(props.retract, measured);
+      : length(props.retract);
     return {
       phases: [
         { name: "prepare", length: prepare, ...(typeof prepare === "number" ? { fixed: true } : {}) },
@@ -363,7 +391,7 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareFace(
     props: IAutoMovieMotionHumanGesture.IHands & { side: AutoMovieHumanSide },
     region: IAutoMovieMotionHumanGestureStroke.FaceRegion,
-    stroke: number,
+    stroke: 0 | IAutoMovieMotionHumanPhasesPaced,
   ): Stroke {
     const { side, hold, manner } = props;
     return {
@@ -398,11 +426,11 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareOneHandStroke(
     props: IAutoMovieMotionHumanGesture.IOneHandRepeated & IBetween,
   ): Stroke {
-    const { side, count, cycle, hold, manner } = props;
+    const { side, count, hold, manner } = props;
     const from = turnedTarget(side, props.from, props.turn);
     const to = turnedTarget(side, props.to, props.turn);
     return {
-      clock: travelClock(props, travel(side, from, "palm"), cycle * count, hold, manner),
+      clock: travelClock(props, travel(side, from, "palm"), repeated(props), hold, manner),
       operations: [
         AutoMovieMotionHumanReach.arm<Instant>({
           side,
@@ -416,14 +444,14 @@ export namespace AutoMovieMotionHumanGesture {
 
   function preparePalmsUp(props: IAutoMovieMotionHumanGesture.ITwoHands & IPair): Stroke {
     return {
-      clock: travelClock(props, travel("left", props.left, "palm"), 0, props.hold, props.manner),
+      clock: travelClock(props, travels(props, "palm"), 0, props.hold, props.manner),
       operations: [bothHeld(props, "palm"), ...emblems(["left", "right"], props.shape)],
     };
   }
 
   function prepareShrug(props: IAutoMovieMotionHumanGesture.ITwoHands & IPair & IJoints): Stroke {
     return {
-      clock: travelClock(props, travel("left", props.left, "palm"), 0, props.hold, props.manner),
+      clock: travelClock(props, travels(props, "palm"), 0, props.hold, props.manner),
       operations: [
         attitude(props.angles),
         bothHeld(props, "palm"),
@@ -455,11 +483,11 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareClap(
     props: Extract<Props, { kind: "clap" }>,
   ): Stroke {
-    const { site, apart, count, cycle, hold, manner } = props;
+    const { site, apart, count, hold, manner } = props;
     const from: IPair = { left: facing(site, apart, 0, "left"), right: facing(site, -apart, 0, "right") };
     const to: IPair = { left: facing(site, 0, 0, "left"), right: facing(site, 0, 0, "right") };
     return {
-      clock: travelClock(props, travel("left", from.left, "palm"), cycle * count, hold, manner),
+      clock: travelClock(props, travels(from, "palm"), repeated(props), hold, manner),
       operations: [bothStrokes(from, to, count, "palm"), ...emblems(["left", "right"], props.shape)],
     };
   }
@@ -467,11 +495,11 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareRubHands(
     props: Extract<Props, { kind: "rubHands" }>,
   ): Stroke {
-    const { site, slide, count, cycle, hold, manner } = props;
+    const { site, slide, count, hold, manner } = props;
     const from: IPair = { left: facing(site, 0, slide, "left"), right: facing(site, 0, -slide, "right") };
     const to: IPair = { left: facing(site, 0, -slide, "left"), right: facing(site, 0, slide, "right") };
     return {
-      clock: travelClock(props, travel("left", from.left, "palm"), cycle * count, hold, manner),
+      clock: travelClock(props, travels(from, "palm"), repeated(props), hold, manner),
       operations: [bothStrokes(from, to, count, "palm"), ...emblems(["left", "right"], props.shape)],
     };
   }
@@ -479,10 +507,10 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareCheer(
     props: Extract<Props, { kind: "cheer" }>,
   ): Stroke {
-    const { from, to, count, cycle, hold, manner, shape } = props;
+    const { from, to, count, hold, manner, shape } = props;
     const surface: Surface = shape === undefined ? "fist" : "palm";
     return {
-      clock: travelClock(props, travel("left", from.left, surface), cycle * count, hold, manner),
+      clock: travelClock(props, travels(from, surface), repeated(props), hold, manner),
       operations: [
         bothStrokes(from, to, count, surface),
         ...(shape === undefined ? [fist("left"), fist("right")] : emblems(["left", "right"], shape)),
@@ -528,12 +556,12 @@ export namespace AutoMovieMotionHumanGesture {
     angles: IAutoMovieMotionHumanPose.Angles,
     opposite: boolean,
   ): Stroke {
-    const { count, cycle, keep, hold, manner } = props;
+    const { count, keep, hold, manner } = props;
     return {
       clock: {
         phases: [
           { name: "prepare", length: 0 },
-          { name: "strokeStart", length: cycle * count },
+          { name: "strokeStart", length: repeated(props) },
           { name: "strokeEnd", length: hold, still: true },
           { name: "retract", length: 0 },
         ],
@@ -583,7 +611,7 @@ export namespace AutoMovieMotionHumanGesture {
 
   function preparePalmsTogether(props: IAutoMovieMotionHumanGesture.IPalmsTogether): Stroke {
     return {
-      clock: travelClock(props, travel("left", props.site, "palm"), 0, props.hold, props.manner),
+      clock: travelClock(props, travels({ left: props.site, right: props.site }, "palm"), 0, props.hold, props.manner),
       operations: [AutoMovieMotionHumanReach.meet<Instant>({
         contact: "palms",
         site: props.site,
@@ -594,7 +622,7 @@ export namespace AutoMovieMotionHumanGesture {
 
   /** Build a fist-pump stroke with neutral inward-palm facing and side-mirrored lateral placement. */
   function prepareFistPump(props: IAutoMovieMotionHumanGesture.IFistPump): Stroke {
-    const { side, count, cycle, hold, pump } = props;
+    const { side, count, hold, pump } = props;
     const sign: number = side === "left" ? 1 : -1;
     // Neutral fist orientation: palm normal (+Z) faces inward toward midline
     // while the knuckle axis (+Y) pitches with the forearm from raised at the
@@ -638,7 +666,7 @@ export namespace AutoMovieMotionHumanGesture {
       facing: bottomFacing,
     };
     return {
-      clock: travelClock(props, travel(side, top, "fist"), cycle * count, hold, props.manner),
+      clock: travelClock(props, travel(side, top, "fist"), repeated(props), hold, props.manner),
       operations: [
         AutoMovieMotionHumanReach.arm<Instant>({
           side,
