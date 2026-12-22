@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerRequest, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IBodyMaterial } from "../body-solve/IBodyMaterial";
 import type { IBodySolution } from "../body-solve/IBodySolution";
@@ -25,6 +29,11 @@ export interface IKinematicBinding {
   readonly request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">;
   /** The measured body of a performer. Without one no limb can be helped by the rest of the body. */
   measured?(id: string): IBodyMaterial | null;
+  /**
+   * Where a solved cloth shows one of its places. It is null where the cloth does
+   * not show it, and undefined for a place that is not on a cloth.
+   */
+  cloth?(prop: string, site: string, instant: Reader.IInstant): IAutoMovieRigidTransform | null | undefined;
   /**
    * Give the solution of bodies that change together, by the search or from what
    * is known already. The search is called without it.

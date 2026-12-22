@@ -11,7 +11,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { sameRelease } from "../performance/sameRelease";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { playedMeeting } from "../human-intercept/playedMeeting";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IFloor } from "./IFloor";
@@ -54,6 +55,7 @@ export function preparePaths(
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
+  const meetings = new Map<NonNullable<IHumanAction["intercept"]>, number>();
   const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const release of relays.length ? [...releases.values(), ...relays] : releases.values()) {
@@ -103,16 +105,27 @@ export function preparePaths(
       continue;
     }
     let caught: number | undefined = landing?.caught ?? release.caught;
-    for (const { intercept } of timing.humans ?? []) {
+    for (const { intercept, row: receiving } of timing.humans ?? []) {
       if (!intercept) continue;
       const { against, prop: object } = intercept.part.props;
       if (object !== prop || against.performer !== performer || against.action !== action) continue;
       if (caught !== undefined)
         return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
           "More than one receiver claims this flight.");
-      if (intercept.release && !sameRelease(intercept.release, event, launch.value, intercept))
-        return motionFailure("motion.intercept", "timing", prop, "a release that still leads to the placed meeting",
-          "What follows the throw changes its launch, so the prop is not at the meeting at its time.");
+      const { clock } = intercept;
+      const meeting: number | null = intercept.release ? playedMeeting(intercept.release, event, launch.value, intercept) : clock.caught;
+      if (meeting === null)
+        return motionFailure("motion.intercept", "timing", prop, "a release that still leads to a meeting within the catch",
+          "What follows the throw changes its launch, so the prop does not meet the hands between the approach and the end of the give.");
+      // Whoever waits for this instant would keep the time of the earlier launch.
+      // The catch itself holds no other part that could: its request admits none.
+      const bound = meeting === clock.caught ? undefined : timing.waits?.find((wait) =>
+        wait.performer === intercept.performer && wait.action === intercept.action && (wait.name === null
+          ? receiving.decisive === clock.caught
+          : receiving.instants.some((mark) => mark.name === wait.name && mark.filmSecond === clock.caught)));
+      if (bound)
+        return motionFailure("motion.intercept", "conflict", bound.waiter, "a time taken from the release or from the end of the catch",
+          "What follows the throw moves the meeting, and this takes its time from it.");
       if (!intercept.release) {
         const { after } = intercept.part.props;
         if (typeof after !== "number" || !(after > 0) || time + after !== intercept.clock.caught)
@@ -122,7 +135,8 @@ export function preparePaths(
       if (body.value.body?.drag && typeof intercept.part.props.after !== "number")
         return motionFailure("motion.intercept", "service", prop, "a timed reception under drag",
           "The crossing clock assumes constant horizontal velocity.", ["after"]);
-      caught = intercept.clock.caught;
+      caught = meeting;
+      meetings.set(intercept, meeting);
     }
     // Stop at an authored strike as well. The incoming left limit
     // supplies the measured ball frame for the next launch.
@@ -201,7 +215,7 @@ export function preparePaths(
   }
   if (errors.length) return { success: false, errors, value: null };
   return { success: true, value: {
-    releases: receipts, launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
+    releases: receipts, launches, meetings, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
     read(instant) {
       const flights: Reader.IFlight[] = [];
       for (const { prop, time, trajectory, caught } of paths)

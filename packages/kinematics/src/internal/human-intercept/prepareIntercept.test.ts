@@ -23,9 +23,11 @@ import { test } from "vitest";
 
 import { release } from "../audit/release";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
+import type { IInstantWait } from "../performance/IInstantWait";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { bindKinematicReader } from "../performance/bindKinematicReader";
+import { instantWaits } from "../performance/instantWaits";
 import { interceptPrefix } from "../performance/interceptPrefix";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
@@ -334,6 +336,7 @@ test("the actual release clocks one receiver and transfers the ball at the right
     facts: { stations: [], measures: [], releases: [{ action: "delivery", event: release, launch: fact.launch }] },
   }], []);
   assert.ok(schedule.success);
+  assert.deepEqual(schedule.value.waits, []);
   const catchRow = schedule.value.humans![0]!;
   assert.equal(catchRow.row.decisive, 2.5);
   assert.equal(catchRow.row.interval.end, 2.625);
@@ -404,6 +407,62 @@ test("the actual release clocks one receiver and transfers the ball at the right
   assert.ok(incoming.value.flights[0]!.state.position.z < 2);
   const caught = delayed.value.read({ filmSecond: 2.5, side: "right" });
   assert.ok(caught.success && caught.value.flights.length === 0);
+  // The catch was placed for the first throw. The hands go to the ball of the
+  // throw that is really made, wherever it is at the stated delay.
+  const higher: Vector = { ...launch.velocity, y: launch.velocity.y + 1 / 16 };
+  const later = bindKinematicReader({ ...full, timing: { ...full.timing, humans: [{ row, parts: [{ type: "custodyLaunch",
+    props: { time: "go", sides: ["right"], prop: "ball", aim: { type: "velocity", velocity: higher } } }] }, timed] } }, demand, source);
+  assert.ok(later.success);
+  const flying = later.value.read({ filmSecond: 2.5, side: "left" });
+  const taken = later.value.read({ filmSecond: 2.5, side: "right" });
+  const held = later.value.prop("ball", { filmSecond: 2.5, side: "right" });
+  assert.ok(flying.success && taken.success && held.success);
+  assert.ok(vclose(flying.value.flights[0]!.state.position, { x: 0, y: 1 + 1 / 32, z: 2 }, 1e-12));
+  assert.ok(vclose(held.value.position, flying.value.flights[0]!.state.position, 1e-12));
+  const catcher = taken.value.performers[0]!;
+  for (const [site, x] of [["palmLeft", -0.125], ["palmRight", 0.125]] as const) {
+    const palm = Rigid.prepareCompose(catcher.root)(rigSite(rig, catcher.bones!, site)!);
+    assert.ok(vclose(palm.position, { x, y: 1 + 1 / 32, z: 1.75 }, 1e-12));
+  }
+  // A catch at a stated plane goes to the crossing of the throw that is really
+  // made. One is faster, the other is a lob that falls steeper than it crosses.
+  function thrown(velocity: Vector, waits: readonly IInstantWait[] = [], ...others: Reader.IAction[]) {
+    return bindKinematicReader({ ...full, timing: { ...full.timing, waits, actions: [...full.timing.actions, ...others],
+      humans: [{ row, parts: [{ type: "custodyLaunch",
+        props: { time: "go", sides: ["right"], prop: "ball", aim: { type: "velocity", velocity } } }] }, catchRow] } }, demand, source);
+  }
+  for (const [across, fallen] of [[2.5, 0], [1.75, 0.25]] as const) {
+    const seconds: number = 1 / across;
+    const velocity: Vector = { x: 0, y: Gravity.STANDARD * seconds / 2 - fallen / seconds, z: across };
+    const met = thrown(velocity);
+    assert.ok(met.success, met.success ? undefined : JSON.stringify(met.errors));
+    const catching = met.value.actions.find((item) => item.action === "catch")!;
+    const caught: number = catching.decisive!;
+    assert.ok(nclose(caught, 2 + seconds, 1e-12));
+    assert.deepEqual(catching.instants.filter((i) => ["caught", "secured", "held"].includes(i.name)).map((i) => i.filmSecond),
+      [caught, 2.625, 2.625]);
+    assert.equal(met.value.custody.find((hold) => hold.carrier === "b")!.interval.start, caught);
+    const arriving = met.value.read({ filmSecond: caught, side: "left" });
+    const holding = met.value.read({ filmSecond: caught, side: "right" });
+    assert.ok(arriving.success && holding.success && holding.value.flights.length === 0);
+    const { position, rotation } = arriving.value.flights[0]!.state;
+    const centre: Vector = Rigid.preparePoint({ position, rotation: rotation! })(launch.sphere!.centre);
+    assert.ok(vclose(centre, { x: 0, y: 1 - fallen, z: 1.75 }, 1e-12));
+    const taker = holding.value.performers[0]!;
+    for (const [site, x] of [["palmLeft", -0.125], ["palmRight", 0.125]] as const)
+      assert.ok(vclose(Rigid.prepareCompose(taker.root)(rigSite(rig, taker.bones!, site)!).position, { ...centre, x }, 1e-12));
+    // What takes its time from the placed meeting would now miss it, at any
+    // offset. The same second stated by itself keeps its place.
+    for (const [name, offset, stands] of [
+      ["caught", 0, false], ["contact", 0.2, false], [null, 0.2, false], ["secured", -0.125, true], [undefined, 0, true],
+    ] as const) {
+      const start: number = (name === "secured" ? 2.625 : 2.5) + offset;
+      const waits = name === undefined ? [] : instantWaits("cheer", { type: "instant", performer: "b", anchor: "catch", name, offset });
+      const cheer = thrown(velocity, waits, { ...settled, performer: "a", action: "cheer", entry: start, interval: { start, end: 3 } });
+      assert.equal(cheer.success, stands);
+      if (!cheer.success) assert.deepEqual([cheer.errors[0]!.kind, cheer.errors[0]!.value], ["conflict", "cheer"]);
+    }
+  }
   const reader = ready.value;
   assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
     [["a", 0, 2], ["b", 2.5, 3]]);

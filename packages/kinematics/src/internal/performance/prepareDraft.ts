@@ -9,6 +9,7 @@ import type {
 import type { ICustodyPlan } from "../human-custody/ICustodyPlan";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IInterceptPlan } from "../human-intercept/IInterceptPlan";
+import { moveMeetings } from "../human-intercept/moveMeetings";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import { cloneSubjectSample } from "./cloneSubjectSample";
 import type { IKinematicBinding } from "./IKinematicBinding";
@@ -65,9 +66,10 @@ export function prepareDraft(props: {
       ? [...timing.interactions, ...flights.interactions].sort((a, b) => a.filmSecond - b.filmSecond)
       : timing.interactions;
     const fracture = preparePropFracture(snapshot, interactions, request);
+    const { actions, events } = moveMeetings(timing, flights?.meetings);
     return preparePerformanceReader({
-      actions: timing.actions.filter((row) => complete || ids.has(row.performer)),
-      events: timing.events.filter((event) => complete || ids.has(event.performer)),
+      actions: actions.filter((row) => complete || ids.has(row.performer)),
+      events: events.filter((event) => complete || ids.has(event.performer)),
       cues: timing.cues, interactions,
       footfalls: footfalls.filter((row) => ids.has(row.performer)), custody, contacts, simulations,
     }, complete ? timing.interval : demand.interval ?? timing.interval, (instant) => {
@@ -204,6 +206,8 @@ export function prepareDraft(props: {
       props: { ...material, placed: held.placed,
         carrier(id, site, instant, chosen) {
           if (byId.has(id)) return fittedCarrier(id, site, instant, chosen);
+          const place = site === undefined ? undefined : binding.cloth?.(id, site, instant);
+          if (place !== undefined) return place ?? undefined;
           const direct = resolvePropSite(id, site, instant);
           if (direct) return direct;
           whole ??= prior();

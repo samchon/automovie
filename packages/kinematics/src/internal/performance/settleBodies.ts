@@ -29,6 +29,7 @@ import { prepareFingerOverlay } from "../human-layers/prepareFingerOverlay";
 import { prepareHeldLook } from "../human-layers/prepareHeldLook";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
+import { mergeFlights } from "../projectile-flight/mergeFlights";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import type { IKinematicBinding } from "./IKinematicBinding";
@@ -140,7 +141,7 @@ export function settleBodies({ references, binding, reads, layers, face }: {
     const impacts = prepareImpacts(snapshot, incoming, request, locators);
     if (!impacts.success) return stop(impacts);
     contacts.push(...impacts.value.contacts);
-    paths = paths ? joinFlights([paths, impacts.value]) : impacts.value;
+    paths = paths ? mergeFlights([paths, impacts.value]) : impacts.value;
   }
   if (!requests.length || snapshot.releaseOnly) return publish(undefined, contacts, []);
 
@@ -150,7 +151,9 @@ export function settleBodies({ references, binding, reads, layers, face }: {
   const receiving: IGoalTrack[] = [];
   const occupied = mergeGrips(grips, arms);
   const drops: IPreparedFlights[] = [];
-  for (const reception of requests) {
+  for (const placed of requests) {
+    const met: number = paths?.meetings?.get(placed) ?? placed.clock.caught;
+    const reception = { ...placed, clock: { ...placed.clock, approach: met - placed.start, caught: met } };
     const relay = reception.release && relays?.get(reception.release.event.id);
     const caught = { ...reception, terminal: relay?.time ?? terminal };
     const plan = prepareIntercept(snapshot, incoming, caught, relay);
@@ -173,7 +176,7 @@ export function settleBodies({ references, binding, reads, layers, face }: {
     catches.set(`${reception.performer.length}:${reception.performer}:${reception.action.length}:${reception.action}:${reception.clock.caught}`, plan.value);
     receiving.push(...plan.value.arms);
   }
-  if (drops.length) paths = joinFlights(paths ? [paths, ...drops] : drops);
+  if (drops.length) paths = mergeFlights(paths ? [paths, ...drops] : drops);
   const received = prepareGoalFits(receiving, rigs, terminal, bind);
   if (!received.success) return stop(received);
   const caught = new Map<string, ApplyGoals>();
@@ -260,16 +263,6 @@ export function settleBodies({ references, binding, reads, layers, face }: {
     const reader = draft.reader(state(fits, published), { selected: true, flights: paths, catches });
     return errors.length ? { success: false, value: reader, errors } : { success: true, value: reader };
   }
-}
-
-/** Show the paths of several launches as one. */
-function joinFlights(batches: readonly IPreparedFlights[]): IPreparedFlights {
-  return {
-    releases: new Map(batches.flatMap((batch) => [...batch.releases])),
-    launches: batches.flatMap((batch) => batch.launches),
-    interactions: batches.flatMap((batch) => batch.interactions).sort((a, b) => a.filmSecond - b.filmSecond),
-    read: (instant) => batches.flatMap((batch) => batch.read(instant)),
-  };
 }
 
 /** Turn the fingers of these performers after everything that already moves them. */

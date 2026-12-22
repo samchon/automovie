@@ -8,6 +8,7 @@ export function mergeFlights(batches: readonly IPreparedFlights[]): IPreparedFli
     releases: new Map(batches.flatMap(({ releases }) => [...releases])),
     launches: batches.flatMap(({ launches }) => launches),
     interactions: batches.flatMap(({ interactions }) => interactions).sort((a, b) => a.filmSecond - b.filmSecond),
+    meetings: new Map(batches.flatMap(({ meetings }) => [...meetings ?? []])),
     read: (instant) => batches.flatMap((batch) => batch.read(instant)),
   };
 }

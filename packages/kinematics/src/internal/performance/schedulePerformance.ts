@@ -26,7 +26,9 @@ import { motionFinding } from "../motion/motionFinding";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import type { IInstantWait } from "./IInstantWait";
 import { indexBeatCues } from "./indexBeatCues";
+import { instantWaits } from "./instantWaits";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { deliverCues } from "./deliverCues";
 import { namedEntities } from "./namedEntities";
@@ -615,8 +617,16 @@ export function schedulePerformance(
     }
   }
   events.sort((a, b) => a.filmSecond - b.filmSecond);
+  // Only a catch timed by a crossing can still move, with the launch that is really played.
+  const waits: IInstantWait[] | undefined = !humans.some(({ intercept }) => intercept?.release) ? undefined : [
+    ...calls.flatMap(({ performer, action, program }) => [
+      ...instantWaits(action.id, [action.at, action.until, action.pins, action.bindings, program.commands]),
+      ...(action.pins ?? []).map(({ name }) => ({ waiter: action.id, performer, action: action.id, name })),
+    ]),
+    ...speech.flatMap(({ track }) => instantWaits(track.line, track.start)),
+  ];
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
-    humans, entities, tracks, ...(lines.length && { speech: lines }), calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    ...(waits && { waits }), humans, entities, tracks, ...(lines.length && { speech: lines }), calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }
