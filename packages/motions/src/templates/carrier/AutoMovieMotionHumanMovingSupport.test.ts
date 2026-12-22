@@ -36,7 +36,7 @@ test("a rigid ride identifies its missing carrier", () => {
 
 test("boarding retains both live foot targets and refuses the missing deck", () => {
   const transfer = Deck.supportTransfer({
-    approach: 0.2, transfer: 0.2, settle: 0.2, lead: "left",
+    approach: 0.2, transfer: 0.2, settle: 0.3, lead: "left",
     onto: {
       left: { type: "site", entity: "deck", site: "leftFoot" },
       right: { type: "site", entity: "deck", site: "rightFoot" },
@@ -46,6 +46,10 @@ test("boarding retains both live foot targets and refuses the missing deck", () 
   assert.ok(board?.type === "board");
   assert.equal(board.props.time, "lead");
   assert.equal(board.props.end, "boarded");
-  assert.equal(transfer.binding?.interrupts?.rideMovingSupport?.[0]?.window.start, "boarded");
+  // A ride may cut in while the body still settles, so the cut decays its motion.
+  const cut = transfer.binding?.interrupts?.rideMovingSupport?.[0];
+  assert.equal(cut?.window.start, "boarded");
+  assert.equal(cut?.kind, "inertialize");
+  assert.equal(cut?.blend, 0.3);
   missingDeck(transfer);
 });
