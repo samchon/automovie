@@ -4,6 +4,7 @@ import {
   AutoMovieArchetypeLandingMat,
 } from "@automovie/archetypes";
 
+import { AutoMovieMotionHumanPace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -75,7 +76,7 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
               { x: -2.1, y: 0, z: -0.86 },
               { x: -1.35, y: 0, z: -0.28 },
             ],
-            pace: "run",
+            pace: AutoMovieMotionHumanPace.RUN,
           }),
         })
         .until({

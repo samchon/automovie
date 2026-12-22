@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -588,8 +588,8 @@ function scene(
 
 const WARM_UP: SceneBuild.Composition = scene("warm-up", [
   person("jo", "m1", -2.4, 0, 0, [
-    { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
-    { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
+    { name: "run", params: { to: to(-2.4, 4), pace: AutoMovieMotionHumanPace.JOG } },
+    { name: "run", params: { to: to(-2.4, 0.5), pace: AutoMovieMotionHumanPace.JOG } },
     buttKicks(4),
     highKnees(4),
   ]),

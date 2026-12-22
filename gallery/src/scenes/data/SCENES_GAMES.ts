@@ -1,5 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import type {
   AutoMovieHumanSide,
@@ -1280,7 +1280,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         bounceBeats(4),
         act("stand", { hold: 0.9 }),
-        act("run", { to: to(0, 1), pace: "sprint" }),
+        act("run", { to: to(0, 1), pace: Pace.SPRINT }),
         act(
           "kickRight",
           {
@@ -1328,7 +1328,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 4.5 }),
         act(
           "run",
-          { to: to(2.2, 7), pace: "sprint" },
+          { to: to(2.2, 7), pace: Pace.SPRINT },
           { sync: { of: "pen-kick", event: "start" }, until: { type: "event", event: "leftHeelStrike2" } },
         ),
         act("slidingTackle", {
@@ -1552,7 +1552,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           {
             to: to(-0.62, 0.3),
             via: [to(-3.2, -1.25), to(-2.1, -0.86), to(-1.35, -0.28)],
-            pace: "run",
+            pace: Pace.RUN,
           },
           { until: { type: "event", event: "rightHeelStrike2" } },
         ),
@@ -1581,7 +1581,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
         }),
         act("athletics", { ...SPRINT_START, hold: 1 }),
-        act("run", { to: to(1, 4), pace: "sprint" }),
+        act("run", { to: to(1, 4), pace: Pace.SPRINT }),
         act("stand", { hold: 2 }),
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
         act("look", {
@@ -1876,7 +1876,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "th" },
         ),
-        act("run", { to: to(0, 1.6), pace: "jog" }),
+        act("run", { to: to(0, 1.6), pace: Pace.JOG }),
         act("gestureBeckon"),
         ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),

@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -100,6 +101,7 @@ export function locomotionFeatures(cane?: {
         location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 89, column: 9 },
         ...AutoMovieMotionHumanLocomotion.crouchWalk({
           target: world(AHEAD),
+          pace: AutoMovieMotionHumanPace.SLOW,
           pelvis: -0.15,
           seconds: 6,
         }),

@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
 import type {
   AutoMovieMotionHumanCarrying,
   AutoMovieMotionHumanExpression,
@@ -1663,9 +1664,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("xen", "m2", 2.4, -3, 0, [
         // Strides: runs built up down the lane and back.
-        act("run", { to: to(2.4, 4) }),
+        act("run", { to: to(2.4, 4), pace: AutoMovieMotionHumanPace.RUN }),
         buttKicks(4),
-        act("run", { to: to(2.4, -3) }),
+        act("run", { to: to(2.4, -3), pace: AutoMovieMotionHumanPace.RUN }),
         act("aSkip", {
           pairs: 3, lead: "right", dip: 30, knee: [80, 85], arms: [45, -22, 90],
           timing: { drive: 0.15, push: 0.13, flight: 0.19, absorb: 0.13, return: 0.15 },
@@ -1721,8 +1722,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("pushPull", {
           prop: "sled",
           way: "push",
-          // The moderate setting requests 222.5 N of horizontal effort.
-          load: "moderate",
+          force: AutoMovieMotionHumanPropActs.FORCES.MODERATE,
           to: to(-1, 0.2),
           left: "left",
           right: "right",

@@ -29,7 +29,7 @@ const FORMATION: IAutoMovieMotionHumanFormation = {
   frame: { kind: "fixed", at: { x: 0, y: 0, z: 0 }, heading: 0 },
 };
 
-const PACE: IAutoMovieMotionSpacingPace = { gait: "walk", seed: "pace" };
+const PACE: IAutoMovieMotionSpacingPace = { froude: 0.25, seed: "pace" };
 const WALKERS: readonly IAutoMovieMotionSpacingWalker[] = [
   { subject: "team.0" },
   { subject: "team.1" },
@@ -73,7 +73,6 @@ describe("AutoMovieMotionHumanGroup", () => {
     });
     assert.deepEqual(crowded.map(({ subject }) => subject), ["team.0", "team.1"]);
     assert.equal(crowded[0]!.group.spacing.type, "avoiding");
-    assert.deepEqual(crowded[0]!.group.spacing.pace, { seed: PACE.seed, froude: 0.25 });
 
     const wide: IAutoMovieMotionHumanFormation = {
       ...FORMATION,

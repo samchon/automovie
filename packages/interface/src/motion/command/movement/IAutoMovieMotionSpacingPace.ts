@@ -1,12 +1,16 @@
 import type { IAutoMovieMotionHumanAttributeEffects } from "../../human/law/IAutoMovieMotionHumanAttributeEffects";
 
 /**
- * How fast the members of a group want to go: their gait's speed at their own
- * leg length, varied from person to person.
+ * How fast the members of a group want to go: one Froude number at their own leg
+ * length, varied from person to person.
  */
 export interface IAutoMovieMotionSpacingPace {
-  /** The gait whose normal speed they vary. */
-  readonly gait: "walk" | "run";
+  /**
+   * The speed they vary, squared, over gravity and each member's hip height.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly froude: number;
 
   /** How desired speeds spread over people; every one wants the same when absent. */
   readonly spread?: IAutoMovieMotionSpacingPace.ISpread;
@@ -37,7 +41,7 @@ export namespace IAutoMovieMotionSpacingPace {
     readonly mean: number;
 
     /**
-     * The least share of the gait's speed a draw may give.
+     * The least share of that speed a draw may give.
      *
      * @minimum 0
      * @maximum 1

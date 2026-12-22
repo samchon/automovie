@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
-import { AutoMovieMotionHumanMeeting } from "@automovie/motions";
+import { AutoMovieMotionHumanMeeting, AutoMovieMotionHumanProxemics } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
@@ -208,7 +208,7 @@ const MEETING: SceneBuild.Composition = {
         },
         {
           name: "approach",
-          params: { target: at("ben", "face"), at: "social" },
+          params: { target: at("ben", "face"), at: AutoMovieMotionHumanProxemics.SOCIAL },
         },
         { name: "stand", params: { hold: 3 } },
         {

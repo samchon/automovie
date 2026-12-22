@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 
 /**
  * Going through a doorway: travel that lines up with a named opening of one of
@@ -32,10 +32,9 @@ export namespace IAutoMovieMotionHumanTravelDoor {
     mode?: Mode;
 
     /**
-     * The standing gait's walk pace (`IAutoMovieMotionHumanWalkParams.pace`
-     * gives the speeds); `normal` upright and `slow` for duck and squeeze when
+     * The standing gait's walking speed; the body's own preferred walk when
      * absent. The crawl ignores it.
      */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
+    pace?: IAutoMovieMotionHumanPace;
   }
 }

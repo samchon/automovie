@@ -16,11 +16,9 @@ import type {
   IAutoMovieMotionMovementGroup,
   IAutoMovieMotionSpacingAdvancing,
   IAutoMovieMotionSpacingAvoiding,
-  IAutoMovieMotionSpacingPace,
   IAutoMovieMotionSpacingReforming,
 } from "@automovie/interface";
 
-import { travelPace } from "../../../../internal/play/travelPace";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
@@ -202,11 +200,9 @@ export namespace AutoMovieMotionHumanGroup {
 
   /** Keep all declared goals, obstacles and social groups in a single avoid query. */
   export function crowd(
-    props: Omit<IAutoMovieMotionSpacingAvoiding, "type" | "pace"> & { pace: IAutoMovieMotionSpacingPace },
+    props: Omit<IAutoMovieMotionSpacingAvoiding, "type">,
   ): readonly IAutoMovieMotionHumanFormationMember[] {
-    const { gait, ...pace } = props.pace;
-    const { froude } = travelPace(gait === "walk" ? "normal" : gait);
-    return members({ type: "avoiding", ...props, pace: { ...pace, froude } });
+    return members({ type: "avoiding", ...props });
   }
 
   /** Advance each follower to the preceding place when the head exits. */

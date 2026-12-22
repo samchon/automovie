@@ -565,7 +565,7 @@ export namespace IAutoMovieMotionEquine {
     /** The furrows, in film order. */
     furrows: readonly Pick<
       IAutoMovieMotionMovementDrawn.IWork,
-      "start" | "end" | "depth"
+      "start" | "end" | "depth" | "entry"
     >[];
   }
 }

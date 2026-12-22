@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanSwim,
@@ -216,7 +216,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
       enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
     }),
   ]],
-  ["crouchWalk", [act("crouchWalk", { target: floor(2), pelvis: -0.05, seconds: 4.5 })]],
+  ["crouchWalk", [act("crouchWalk", { target: floor(2), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4.5 })]],
   ["burpee", [workoutBurpee(0)]],
   ["frontSalto", [act("frontSalto", { ...tuck, to: floor(1.2) }), landing]],
   ["backSalto", [act("backSalto", { ...tuck, to: floor(-0.7) }), landing]],
@@ -228,7 +228,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     feet: "both", push: 0.2, velocity: { x: 2.35, y: 1.2, z: 0.14 }, friction: 0.55, settle: 0.62,
   })]],
   ["slidingTackle", [
-    act("run", { to: SceneBuild.to(0, 3), pace: "sprint" }, {
+    act("run", { to: SceneBuild.to(0, 3), pace: AutoMovieMotionHumanPace.SPRINT }, {
       until: { type: "event", event: "leftHeelStrike1" },
     }),
     act("slidingTackle", {

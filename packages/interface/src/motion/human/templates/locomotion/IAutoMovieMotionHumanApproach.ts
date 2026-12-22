@@ -1,9 +1,8 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanEffort } from "../interaction/IAutoMovieMotionHumanEffort";
-import type { IAutoMovieMotionHumanProxemics } from "../interaction/IAutoMovieMotionHumanProxemics";
 
 /**
  * Walking up to a person, a prop or a point and stopping at an interpersonal
@@ -65,11 +64,11 @@ export namespace IAutoMovieMotionHumanApproach {
     target: IAutoMovieMotionTarget;
 
     /**
-     * The gap from the performer's chest to the target, metres or a named band
-     * ({@link IAutoMovieMotionHumanProxemics.Band} gives the metres of each
-     * band); `personal` when absent.
+     * The gap from the performer's chest to the target, metres.
+     *
+     * @minimum 0
      */
-    at?: IAutoMovieMotionHumanProxemics.Band | number;
+    at: number;
 
     /**
      * Where around a person target to stop, in that person's own frame:
@@ -79,11 +78,10 @@ export namespace IAutoMovieMotionHumanApproach {
     from?: "front" | "left" | "right" | "behind";
 
     /**
-     * The walk's pace (`IAutoMovieMotionHumanWalkParams.pace` gives the
-     * speeds); `normal` when absent. An approach never runs: for a charge or a
-     * chase use `run` or `sprint`.
+     * The walk's speed; the body's own preferred walk when absent. For a charge
+     * or a chase use `run` or `sprint`.
      */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
+    pace?: IAutoMovieMotionHumanPace;
 
     /**
      * Movement quality: Flow shortens the step by `0.15 flow`, Weight and Flow

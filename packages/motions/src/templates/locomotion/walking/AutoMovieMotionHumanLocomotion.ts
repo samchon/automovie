@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieVector3,
@@ -319,15 +318,12 @@ export namespace AutoMovieMotionHumanLocomotion {
   export interface ICrouchWalk
     extends
       IWindow,
-      Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "via" | "arrivalFacing"> {
+      Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "via" | "arrivalFacing" | "pace"> {
     /**
      * Mean pelvis displacement during the gait, negative, in hip heights.
      * @exclusiveMaximum 0
      */
     pelvis: number;
-
-    /** A walking pace, slow when omitted. */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
   }
 
   /** A route with one timed intermediate stop before the final destination. */
@@ -402,9 +398,9 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   /** Hold the requested pelvis height throughout a lowered walk. */
   export function crouchWalk(props: ICrouchWalk): Play {
-    const { seconds, wait, hold, pelvis, pace, ...route } = props;
+    const { seconds, wait, hold, pelvis, ...route } = props;
     return windowed("crouchWalk", { seconds, wait, hold }, AutoMovieMotionHumanBase.travel({
-      ...route, pace: pace ?? "slow", gait: { bob: { mean: pelvis, amplitude: 0 } },
+      ...route, gait: { bob: { mean: pelvis, amplitude: 0 } },
       start: "move", end: "hold",
     }));
   }

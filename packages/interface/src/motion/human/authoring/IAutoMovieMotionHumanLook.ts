@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionGazeAlternation } from "../../command/IAutoMovieMotionGazeAlternation";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
@@ -297,6 +298,35 @@ export namespace IAutoMovieMotionHumanLook {
     trunk: number;
   }
 
+  /** How a person divides a turn between a face and looks away from it. */
+  export interface IGlanceHabit {
+    /** The division while they speak. */
+    speaking: IGlanceShare;
+
+    /** The division while they listen. */
+    listening: IGlanceShare;
+  }
+
+  /** One division of a turn. */
+  export interface IGlanceShare {
+    /**
+     * Mean seconds of a look at the face.
+     *
+     * @exclusiveMinimum 0
+     */
+    face: number;
+
+    /**
+     * Mean seconds of a look away.
+     *
+     * @exclusiveMinimum 0
+     */
+    away: number;
+
+    /** The relative weights of the directions looked away to. */
+    directions: IAutoMovieMotionGazeAlternation.IAside["directions"];
+  }
+
   /** One person's glances through a conversation with one partner. */
   export interface IGlances {
     /** The person whose gaze it is. */
@@ -304,6 +334,9 @@ export namespace IAutoMovieMotionHumanLook {
 
     /** The partner they talk with. */
     partner: string;
+
+    /** How the person divides their looks. */
+    habit: IGlanceHabit;
 
     /** The speaking turns, ordered by nonnegative film seconds. */
     turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
@@ -313,6 +346,9 @@ export namespace IAutoMovieMotionHumanLook {
   export interface IGroupGlances {
     /** The person whose gaze it is. */
     subject: string;
+
+    /** How the person divides their looks. */
+    habit: IGlanceHabit;
 
     /** The speaking turns, ordered by nonnegative film seconds, without overlap. */
     turns: readonly IAutoMovieMotionHumanConversation.IGroupTurn[];

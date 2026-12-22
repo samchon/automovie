@@ -120,6 +120,7 @@ describe("AutoMovieMotionHumanStep", () => {
       const operation = Step.cross<"ready" | "leave" | "land" | "start" | "end">({
         side,
         by: 0.15,
+        lift: 0.015,
         start: "start",
         leave: "leave",
         time: "land",
@@ -184,18 +185,14 @@ describe("AutoMovieMotionHumanStep", () => {
       { name: "arrived", length: Step.climbing(climb, { start: "arrived" }), fixed: true },
     ]);
 
-    const walk = Step.prepareWalk({ to: { x: 0, y: 0, z: 1.2 }, face: 90, pace: "slow" });
+    const walk = Step.prepareWalk({ to: { x: 0, y: 0, z: 1.2 }, face: 90, pace: { speed: 0.8, hipHeight: 0.9 } });
     assert.equal(walk.operation.type, "travel");
-    assert.deepEqual(walk.operation.props.pace, { speed: 0.82, hipHeight: 0.93 });
-    const run = Step.prepareWalk({ to: { x: 0, y: 0, z: 5 }, pace: "run" });
-    assert.deepEqual(run.operation.props.pace, { froude: 1.3, duty: 0.35 });
     assert.deepEqual(walk.operation.props.arrivalFacing, { type: "yaw", yaw: 90 });
     admit(walk.operation, walk.clock.phases);
 
     const approached = Step.approach({
       target: { kind: "point", at: { x: 0, y: 0.9, z: 2 }, frame: "world" },
       at: 0.5,
-      pace: "normal",
     });
     assert.equal(approached.operation.type, "travel");
     assert.equal(approached.operation.props.gap?.distance, 0.5);

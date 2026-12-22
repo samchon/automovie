@@ -62,22 +62,34 @@ export namespace AutoMovieMotionHumanLook {
   }
 
   /**
+   * The looks Acarturk et al. measured for speakers and listeners face to face
+   * (2021, J Eye Mov Res 14(1):1, Tables 3 and 5).
+   */
+  export const CONVERSATION: IAutoMovieMotionHumanLook.IGlanceHabit = {
+    speaking: {
+      face: 1.82,
+      away: 0.83,
+      directions: { right: 0.39, left: 0.19, down: 0.2, diagonal: 0.19, up: 0.03 },
+    },
+    listening: { face: 3.89, away: 0.29, directions: { diagonal: 1 } },
+  };
+
+  /**
    * Alternate looks at one partner's face and looks away through a conversation.
    *
-   * The mean lengths and the directions of looks away are those Acarturk et al.
-   * measured for speakers and listeners (2021, J Eye Mov Res 14(1):1, Tables 3
-   * and 5). A turn opens on the face, as speakers look up at a turn's end
-   * (Kendon 1967).
+   * A turn opens on the face, as speakers look up at a turn's end (Kendon 1967).
    *
-   * @param props The person, the partner and the turns.
+   * @param props The person, the partner, the habit, such as `CONVERSATION`, and
+   *   the turns.
    * @returns The gaze on the film clock.
    */
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
   ): IAutoMovieMotionGazeAlternation {
-    const { subject, partner, turns }: typeof props = props;
+    const { subject, partner, habit, turns }: typeof props = props;
     return groupGlances({
       subject,
+      habit,
       turns: turns.map((turn) => ({ ...turn, addressee: partner })),
     });
   }
@@ -86,54 +98,35 @@ export namespace AutoMovieMotionHumanLook {
    * Direct one person's gaze through a group conversation.
    *
    * The speaker looks at whom they address, and everyone else at the speaker
-   * (Auer 2018; Holler and Kendrick 2015). The habit is that of `glances`.
+   * (Auer 2018; Holler and Kendrick 2015).
    *
-   * @param props The person and the turns with their addressees.
+   * @param props The person, the habit and the turns with their addressees.
    * @returns The gaze on the film clock.
    */
   export function groupGlances(
     props: IAutoMovieMotionHumanLook.IGroupGlances,
   ): IAutoMovieMotionGazeAlternation {
-    const { subject, turns }: typeof props = props;
+    const { subject, habit, turns }: typeof props = props;
     return {
       type: "gazeAlternation",
       subject,
-      spans: turns.map(({ speaker, addressee, start, end, anchor }) => ({
-        start,
-        end,
-        anchor,
-        dwells:
-          speaker === subject
-            ? [
-                {
-                  target: { kind: "person", subject: addressee, region: "face" },
-                  mean: 1.82,
-                },
-                {
-                  target: {
-                    kind: "aside",
-                    directions: {
-                      right: 0.39,
-                      left: 0.19,
-                      down: 0.2,
-                      diagonal: 0.19,
-                      up: 0.03,
-                    },
-                  },
-                  mean: 0.83,
-                },
-              ]
-            : [
-                {
-                  target: { kind: "person", subject: speaker, region: "face" },
-                  mean: 3.89,
-                },
-                {
-                  target: { kind: "aside", directions: { diagonal: 1 } },
-                  mean: 0.29,
-                },
-              ],
-      })),
+      spans: turns.map(({ speaker, addressee, start, end, anchor }) => {
+        const speaks: boolean = speaker === subject;
+        const { face, away, directions }: IAutoMovieMotionHumanLook.IGlanceShare =
+          speaks ? habit.speaking : habit.listening;
+        return {
+          start,
+          end,
+          anchor,
+          dwells: [
+            {
+              target: { kind: "person", subject: speaks ? addressee : speaker, region: "face" },
+              mean: face,
+            },
+            { target: { kind: "aside", directions }, mean: away },
+          ],
+        };
+      }),
     };
   }
 }

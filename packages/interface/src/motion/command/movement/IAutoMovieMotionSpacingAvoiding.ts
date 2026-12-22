@@ -27,10 +27,7 @@ export interface IAutoMovieMotionSpacingAvoiding {
   readonly members: readonly IAutoMovieMotionSpacingAvoiding.IMember[];
 
   /** How fast they want to go. */
-  readonly pace: Omit<IAutoMovieMotionSpacingPace, "gait"> & {
-    /** Squared reference speed divided by gravity and hip height. */
-    readonly froude: number;
-  };
+  readonly pace: IAutoMovieMotionSpacingPace;
 
   /** The film second they set out. */
   readonly start: number;

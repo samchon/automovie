@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanPace as Pace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
+import { AutoMovieMotionHumanProxemics as Proxemics } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanProxemics";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Routes whose clock runs from the same travel operation that places the feet. */
@@ -28,39 +30,39 @@ export namespace AutoMovieMotionHumanGait {
     return travel("tiptoe", AutoMovieMotionHumanStep.prepareWalk(props));
   }
 
-  /** A slow walk with the performer's authored stride and swing. */
+  /** Walk at `Pace.SLOW` with the performer's authored stride and swing. */
   export function stroll(props: IStrideRow): IPlay {
-    return travel("stroll", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "slow" }));
+    return travel("stroll", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.SLOW }));
   }
 
-  /** A fast walk that retains a walking support pattern. */
+  /** Walk at `Pace.FAST`, which keeps a walking support pattern. */
   export function hurry(props: IStrideRow): IPlay {
-    return travel("hurry", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "fast" }));
+    return travel("hurry", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.FAST }));
   }
 
-  /** Author the shortened step and reduced swing independently. */
+  /** Walk at `Pace.SLOW` on the shortened step and reduced swing stated. */
   export function trudge(props: IStrideRow): IPlay {
-    return travel("trudge", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "slow" }));
+    return travel("trudge", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.SLOW }));
   }
 
-  /** Carry the authored elbow bend and arm swing at a normal pace. */
+  /** Walk at `Pace.NORMAL` with the authored elbow bend and arm swing. */
   export function swagger(props: ICarriageRow): IPlay {
-    return travel("swagger", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "normal" }));
+    return travel("swagger", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.NORMAL }));
   }
 
-  /** Take the route at a jog. */
+  /** Take the route at `Pace.JOG`. */
   export function jog(props: IRunRow): IPlay {
-    return travel("jog", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "jog" }), "run");
+    return travel("jog", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.JOG }), "run");
   }
 
-  /** Take the route at a sprint. */
+  /** Take the route at `Pace.SPRINT`. */
   export function sprint(props: IRunRow): IPlay {
-    return travel("sprint", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: "sprint" }), "run");
+    return travel("sprint", AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: Pace.SPRINT }), "run");
   }
 
   /** Run to the destination, respecting any intermediate floor points. */
   export function run(props: IAutoMovieMotionHumanRun.IParams): IPlay {
-    return travel("run", AutoMovieMotionHumanStep.prepareWalk({ pace: "run", ...props }), "run");
+    return travel("run", AutoMovieMotionHumanStep.prepareWalk(props), "run");
   }
 
   /** Close the requested distance to the named target. */
@@ -68,24 +70,24 @@ export namespace AutoMovieMotionHumanGait {
     return travel("approach", AutoMovieMotionHumanStep.approach(props));
   }
 
-  /** Match pace from behind at social distance. */
+  /** Match pace from behind at `Proxemics.SOCIAL`. */
   export function follow(props: IPursuit): IPlay {
     return travel("follow", AutoMovieMotionHumanStep.approach({
-      ...props, from: "behind", at: "social", track: "pace",
+      ...props, from: "behind", at: Proxemics.SOCIAL, track: "pace",
     }));
   }
 
-  /** Match pace on the target's left at personal distance. */
+  /** Match pace on the target's left at `Proxemics.PERSONAL`. */
   export function escort(props: IPursuit): IPlay {
     return travel("escort", AutoMovieMotionHumanStep.approach({
-      ...props, from: "left", at: "personal", track: "pace",
+      ...props, from: "left", at: Proxemics.PERSONAL, track: "pace",
     }));
   }
 
-  /** Stop face to face in front of the target. */
+  /** Stop in front of the target at `Proxemics.FACE_TO_FACE`. */
   export function confront(props: IPursuit): IPlay {
     return travel("confront", AutoMovieMotionHumanStep.approach({
-      ...props, from: "front", at: "faceToFace",
+      ...props, from: "front", at: Proxemics.FACE_TO_FACE,
     }));
   }
 

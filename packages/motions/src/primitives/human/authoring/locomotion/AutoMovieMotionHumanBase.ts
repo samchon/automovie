@@ -44,9 +44,6 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
-import { travelPace } from "../../../../internal/play/travelPace";
-
-
 /**
  * Declares what carries the body.
  *
@@ -709,24 +706,7 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartTravel<Instant> {
-    const { gap, pace, ...rest } = props;
-    // Murtagh et al. (2021) reference walks.
-    const route = pace === undefined ? rest : { ...rest, pace:
-      pace === "slow" || pace === "fast" ? { speed: pace === "slow" ? 0.82 : 1.72, hipHeight: 0.93 }
-        : travelPace(pace) };
-    if (!gap) return { type: "travel", props: route };
-    // The named staging distances follow the bands documented by HumanProxemics.
-    function distance(value: IAutoMovieMotionHumanBase.IGap["distance"]): number | IAutoMovieMotionHumanBase.IArmReach {
-      switch (value) {
-        case "intimate": return 0.3;
-        case "faceToFace": return 0.6;
-        case "personal": return 1;
-        case "fighting": return 1.5;
-        case "social": return 1.6;
-        default: return value;
-      }
-    }
-    return { type: "travel", props: { ...route, gap: { ...gap, distance: distance(gap.distance) } } };
+    return { type: "travel", props };
   }
 
   /**

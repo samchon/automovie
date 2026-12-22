@@ -181,7 +181,6 @@ export type * from "./IAutoMovieMotionHumanStationedPerformer";
 export type * from "./IAutoMovieMotionHumanPropFracture";
 export type * from "./IAutoMovieMotionHumanPropOutcome";
 export type * from "./IAutoMovieMotionHumanPropReader";
-export type * from "./IAutoMovieMotionHumanProxemics";
 export type * from "./IAutoMovieMotionHumanPulses";
 export type * from "./IAutoMovieMotionHumanPursuit";
 export type * from "./IAutoMovieMotionHumanPushPull";

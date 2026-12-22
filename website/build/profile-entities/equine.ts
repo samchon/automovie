@@ -519,14 +519,19 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     );
   },
   "AutoMovieMotionEquineRide.jump": riddenFigure(
-    AutoMovieMotionEquineRide.jump({ distance: 3, height: 0.8, spread: 1, clearance: 0.05, gather: 0.05, landing: 0.05 }),
+    AutoMovieMotionEquineRide.jump({
+      ...AutoMovieMotionEquineRide.JUMP_FORM,
+      distance: 3, height: 0.8, spread: 1, clearance: 0.05, gather: 0.05, landing: 0.05,
+    }),
   ),
   "AutoMovieMotionEquineRide.lame": () => {
     const horse = horseWalk("lame");
     return posed(
       {
         ...AutoMovieMotionLegged.move({ ...horse.subject, trajectory: horse.route }),
-        lameness: AutoMovieMotionEquineRide.lame({ limb: "leftFore", excursion: 0.024 }),
+        lameness: AutoMovieMotionEquineRide.lame({
+          limb: "leftFore", excursion: 0.024, withers: AutoMovieMotionEquineRide.WITHERS_COMPENSATION,
+        }),
       },
       [horse.model],
     );
@@ -544,7 +549,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
         leader,
         site: "leftDraft",
         length: 2,
-        furrows: [{ start: 1, end: 2, depth: 0.15 }],
+        furrows: [{ start: 1, end: 2, depth: 0.15, entry: 0.6 }],
       }),
       [horse.model, plough],
     );

@@ -28,6 +28,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "../action/IAutoMovieMotionH
 import type { IAutoMovieMotionHumanTrunk } from "../body/IAutoMovieMotionHumanTrunk";
 import type { IAutoMovieMotionHumanContactTravel } from "../contact/IAutoMovieMotionHumanContactTravel";
 import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
@@ -54,7 +55,6 @@ import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAu
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGetUp } from "../templates/interaction/IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionHumanProxemics } from "../templates/interaction/IAutoMovieMotionHumanProxemics";
 import type { IAutoMovieMotionHumanRopeTraverseRope } from "../templates/interaction/IAutoMovieMotionHumanRopeTraverseRope";
 import type { IAutoMovieMotionHumanCrabWalk } from "../templates/locomotion/IAutoMovieMotionHumanCrabWalk";
 import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
@@ -628,12 +628,10 @@ export namespace IAutoMovieMotionHumanBase {
     steps?: IAutoMovieMotionHumanWalkParams.ISteps;
 
     /**
-     * The pace: a walking pace (`slow`, `normal`, `fast`) walks and a running
-     * pace (`jog`, `run`, `sprint`) runs. Use `normal` when both pace and steps are absent.
+     * The speed; one with a `duty` below half runs. The body's own preferred
+     * walk, where a metre costs it least, when both pace and steps are absent.
      */
-    pace?:
-      | IAutoMovieMotionHumanGait.WalkPace
-      | IAutoMovieMotionHumanGait.RunPace;
+    pace?: IAutoMovieMotionHumanPace;
 
     /**
      * Where the chest faces while walking: along the `path`, the entry heading
@@ -702,10 +700,10 @@ export namespace IAutoMovieMotionHumanBase {
   /** The floor distance a route leaves between the chest and its target. */
   export interface IGap {
     /**
-     * Horizontal metres from the front of the chest, a named proxemics band
-     * resolved by `@automovie/motions`, or an explicit measured arm-reach law.
+     * Horizontal metres from the front of the chest, or an explicit measured
+     * arm-reach law.
      */
-    distance: IAutoMovieMotionHumanProxemics.Band | number | IArmReach;
+    distance: number | IArmReach;
 
     /**
      * Where around a person to stop, in that person's own frame; along the line
@@ -729,11 +727,6 @@ export namespace IAutoMovieMotionHumanBase {
      * @maximum 1
      */
     readonly dropShare: number;
-  }
-
-  /** Approach after the declaration has resolved any named distance. */
-  export interface ITravelGap extends IGap {
-    distance: number | IArmReach;
   }
 
   /**

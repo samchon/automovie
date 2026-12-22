@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
@@ -181,7 +181,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("crouchWalk", {
     version: 3, seed: "crouchWalk",
     performers: [person("a", "f2", 1, -2.5, 0, [
-      act("crouchWalk", { target: floor(0.8, -0.6), pelvis: -0.05, seconds: 4 }),
+      act("crouchWalk", { target: floor(0.8, -0.6), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4 }),
     ])],
     mutuals: [],
   });

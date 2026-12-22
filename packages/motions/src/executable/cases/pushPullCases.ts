@@ -97,11 +97,11 @@ function capture(
   const { prop, shapes } = apparatus(measure, row, mass, sled);
   const press: boolean = row === "press";
   const params: AutoMovieMotionHumanPropActs.IPushPull = row === "press"
-    ? { prop: SLED, way: "push", load: "light", moves: false, duration: DURATION, set, recover }
+    ? { prop: SLED, way: "push", force: AutoMovieMotionHumanPropActs.FORCES.LIGHT, moves: false, duration: DURATION, set, recover }
     : {
         prop: SLED,
         way: row,
-        load: "light",
+        force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
         to: { x: 0, y: 0, z: row === "pull" ? -TRAVEL : TRAVEL },
         steps: need(stage.steps, "Travelling push/pull/drag cases need authored walk step timing."),
         set,

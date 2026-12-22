@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanGroup } from "../authoring/IAutoMovieMotionHumanGroup";
 import type { IAutoMovieMotionHumanHandrimStroke } from "../hand/IAutoMovieMotionHumanHandrimStroke";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanPunch } from "../templates/activity/IAutoMovieMotionHumanPunch";
 import type { IAutoMovieMotionHumanStageProp } from "../templates/activity/IAutoMovieMotionHumanStageProp";
 import type { IAutoMovieMotionHumanRide } from "../templates/carrier/IAutoMovieMotionHumanRide";
@@ -214,8 +214,8 @@ export namespace IAutoMovieMotionHumanScene {
     /** The floor point beyond the passage where this actor stops. */
     exit: IAutoMovieVector3;
 
-    /** The gait; `normal` when absent. */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
+    /** The walk's speed; the body's own preferred walk when absent. */
+    pace?: IAutoMovieMotionHumanPace;
   }
 
   /** How a listener answers being addressed at a cue. */

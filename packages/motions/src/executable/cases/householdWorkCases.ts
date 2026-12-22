@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPace } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -549,7 +550,7 @@ export function* householdWorkCases(
             location: LOCATION,
             ...AutoMovieMotionHumanTasks.carryWorkLoad({
               ...baseParams,
-              route: { target: level(x, 0, distance), pace: "slow" },
+              route: { target: level(x, 0, distance), pace: AutoMovieMotionHumanPace.SLOW },
             }),
           }),
         ),

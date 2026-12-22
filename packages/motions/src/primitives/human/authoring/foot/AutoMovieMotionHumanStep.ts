@@ -67,8 +67,10 @@ export namespace AutoMovieMotionHumanStep {
   /**
    * Step one foot behind and across the other, as a curtsy begins.
    *
-   * @param props The stepping foot, the metres it passes the other's line and the
-   *   instants.
+   * A level walk clears the floor by about 0.015 m (Killeen et al. 2017).
+   *
+   * @param props The stepping foot, the metres it passes the other's line and
+   *   rises, and the instants.
    * @returns The crossed stance, its toe behind the other heel.
    */
   export function cross<Instant extends string>(
@@ -77,8 +79,7 @@ export namespace AutoMovieMotionHumanStep {
     return AutoMovieMotionHumanBase.footwork({
       start: props.start,
       end: props.time,
-      // Level walking clearance in metres, Killeen et al. 2017, Results.
-      lift: 0.015,
+      lift: props.lift,
       weight: [
         {
           time: props.leave,
@@ -145,8 +146,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The travel on a clock as long as it takes.
    */
   export function prepareWalk(
-    props: Omit<IAutoMovieMotionHumanWalkParams, "pace"> &
-      Pick<IAutoMovieMotionHumanBase.IRoute, "pace" | "gait" | "within">,
+    props: IAutoMovieMotionHumanWalkParams & Pick<IAutoMovieMotionHumanBase.IRoute, "gait" | "within">,
   ): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartTravel<"start" | "end">
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanStep {
     return declareTimedTravel(
       AutoMovieMotionHumanBase.travel({
         target: props.target,
-        gap: { distance: props.at ?? "personal", from: props.from },
+        gap: { distance: props.at, from: props.from },
         track: props.track,
         avoid: props.avoid === undefined ? undefined : { subjects: props.avoid },
         pace: props.pace,

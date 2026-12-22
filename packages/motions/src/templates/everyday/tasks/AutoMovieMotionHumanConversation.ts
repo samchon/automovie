@@ -10,11 +10,11 @@ export namespace AutoMovieMotionHumanConversation {
   /**
    * Looks at one partner and away through their shared turns.
    *
-   * Each turn opens on the partner's face. Listening rests there longer than
-   * speaking does. Give a turn an anchor to keep its looks when other turns
-   * change.
+   * Each turn opens on the partner's face. Give a turn an anchor to keep its
+   * looks when other turns change.
    *
-   * @param props The participant, the partner and the turns in film order.
+   * @param props The participant, the partner, the habit of looking, such as
+   *   `AutoMovieMotionHumanLook.CONVERSATION`, and the turns in film order.
    * @returns The participant's gaze on the film clock.
    */
   export function gaze(
@@ -29,7 +29,8 @@ export namespace AutoMovieMotionHumanConversation {
    * The speaker looks at the addressee and everyone else at the speaker. Split a
    * continuous utterance into turns when the speaker changes addressee.
    *
-   * @param props The participant and the turns with their addressees.
+   * @param props The participant, the habit of looking and the turns with their
+   *   addressees.
    * @returns The participant's gaze on the film clock.
    */
   export function groupGaze(

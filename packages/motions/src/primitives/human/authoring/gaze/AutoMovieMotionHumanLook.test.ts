@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionGazeAlternation,
+  IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -25,11 +26,11 @@ const location: IAutoMovieCompilerLocation = {
   column: 3,
 };
 
-/** Whether a dwell looks aside, its directions' shares summing to one. */
-function whole(target: IAutoMovieMotionGazeAlternation.IDwell["target"]): boolean {
-  return target.kind === "aside"
-    && Math.abs(Object.values(target.directions).reduce((sum, value) => sum + value, 0) - 1) < 1e-12;
-}
+/** A habit whose every number differs, so a swapped field shows. */
+const HABIT: IAutoMovieMotionHumanLook.IGlanceHabit = {
+  speaking: { face: 2, away: 1, directions: { left: 3, up: 1 } },
+  listening: { face: 4, away: 0.5, directions: { diagonal: 1 } },
+};
 
 describe("AutoMovieMotionHumanLook", () => {
   test("glances names the partner as every turn's addressee through groupGlances", () => {
@@ -40,10 +41,12 @@ describe("AutoMovieMotionHumanLook", () => {
     const direct = AutoMovieMotionHumanLook.glances({
       subject: "a",
       partner: "partner",
+      habit: HABIT,
       turns: [...turns],
     });
     const grouped = AutoMovieMotionHumanLook.groupGlances({
       subject: "a",
+      habit: HABIT,
       turns: turns.map((turn) => ({ ...turn, addressee: "partner" })),
     });
     assert.deepEqual(direct, grouped);
@@ -62,20 +65,18 @@ describe("AutoMovieMotionHumanLook", () => {
     ] as const;
     const gaze: IAutoMovieMotionGazeAlternation = AutoMovieMotionHumanLook.groupGlances({
       subject: "a",
+      habit: HABIT,
       turns: [...turns],
     });
     assert.equal(gaze.spans.length, 2);
-    const speaker = gaze.spans[0]!;
-    const listener = gaze.spans[1]!;
-    assert.deepEqual(speaker.dwells, [
-      { target: { kind: "person", subject: "b", region: "face" }, mean: 1.82 },
-      { target: { kind: "aside", directions: { right: 0.39, left: 0.19, down: 0.2, diagonal: 0.19, up: 0.03 } }, mean: 0.83 },
+    assert.deepEqual(gaze.spans[0]!.dwells, [
+      { target: { kind: "person", subject: "b", region: "face" }, mean: 2 },
+      { target: { kind: "aside", directions: { left: 3, up: 1 } }, mean: 1 },
     ]);
-    assert.deepEqual(listener.dwells, [
-      { target: { kind: "person", subject: "b", region: "face" }, mean: 3.89 },
-      { target: { kind: "aside", directions: { diagonal: 1 } }, mean: 0.29 },
+    assert.deepEqual(gaze.spans[1]!.dwells, [
+      { target: { kind: "person", subject: "b", region: "face" }, mean: 4 },
+      { target: { kind: "aside", directions: { diagonal: 1 } }, mean: 0.5 },
     ]);
-    assert.ok([speaker, listener].every(({ dwells }) => whole(dwells[1]!.target)));
   });
 
   test("glances and groupGlances turn each person's eyes to the face they look at as a turn opens, the speaker's to the addressee and the listener's to the speaker, for any body", (): void => {
@@ -84,8 +85,13 @@ describe("AutoMovieMotionHumanLook", () => {
       { speaker: "b", addressee: "a", start: 3, end: 5 },
     ] as const;
     const gazes = [
-      AutoMovieMotionHumanLook.glances({ subject: "a", partner: "b", turns: turns.map(({ speaker, start, end }) => ({ speaker, start, end })) }),
-      AutoMovieMotionHumanLook.groupGlances({ subject: "b", turns: [...turns] }),
+      AutoMovieMotionHumanLook.glances({
+        subject: "a", partner: "b", habit: AutoMovieMotionHumanLook.CONVERSATION,
+        turns: turns.map(({ speaker, start, end }) => ({ speaker, start, end })),
+      }),
+      AutoMovieMotionHumanLook.groupGlances({
+        subject: "b", habit: AutoMovieMotionHumanLook.CONVERSATION, turns: [...turns],
+      }),
     ];
     const clock: readonly playHumanOperand.IPhase[] = [
       { name: "wait", length: 0.75 },

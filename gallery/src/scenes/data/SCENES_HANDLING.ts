@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
@@ -127,7 +128,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT],
         }),
-        act("run", { to: to(0, 0.04), pace: "jog", face: 0 }),
+        act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],

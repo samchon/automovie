@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
@@ -67,7 +68,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       person("lou", "m1", 3, 1.5, 270, [
         act(
           "walk",
-          { to: to(-3, 1.5), pace: "slow" },
+          { to: to(-3, 1.5), pace: Pace.SLOW },
           { over: [act("gesture", galleryGestureStroke({ kind: "wave" }))] },
         ),
       ]),
@@ -90,13 +91,13 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("walk", { to: to(3, 0) }, {
           until: { type: "share", ratio: 0.5 },
         }),
-        act("run", { to: to(-3, -1), pace: "jog" }),
+        act("run", { to: to(-3, -1), pace: Pace.JOG }),
         act("look", { target: faceOf("noa"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("walk", { to: to(-3, -4.2) }),
       ]),
       person("noa", "f2", 3, 2, 270, [
-        act("run", { to: to(-3, 2), pace: "jog" }, {
+        act("run", { to: to(-3, 2), pace: Pace.JOG }, {
           until: { type: "share", ratio: 0.4 },
         }),
         act("walk", { to: to(0, 4) }),
@@ -110,7 +111,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         }),
         act("look", { target: faceOf("max"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
-        act("run", { to: to(-3.5, 4), pace: "jog" }),
+        act("run", { to: to(-3.5, 4), pace: Pace.JOG }),
       ]),
     ],
   ),
@@ -181,7 +182,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("walk", {
           to: to(-0.5, 0),
           via: [to(-1.75, 0.15)],
-          pace: "slow",
+          pace: Pace.SLOW,
           width: 0.25,
           unevenness: 3,
         }),
@@ -194,7 +195,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("walk", {
           to: to(1.5, -0.3),
           via: [to(0.5, 0)],
-          pace: "slow",
+          pace: Pace.SLOW,
           width: 0.25,
           unevenness: 3,
         }),
@@ -204,7 +205,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         // A limp spares the right leg, stood on briefly at each step.
         act("walk", {
           to: to(-1, 0.8),
-          pace: "slow",
+          pace: Pace.SLOW,
           limp: { side: "right", share: 0.15 },
         }),
         act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
@@ -212,7 +213,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
         act("walk", {
           to: to(1.5, 0.6),
-          pace: "slow",
+          pace: Pace.SLOW,
           limp: { side: "right", share: 0.15 },
         }),
         act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),

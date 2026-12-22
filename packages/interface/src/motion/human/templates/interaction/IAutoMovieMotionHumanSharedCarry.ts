@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoM
 import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
@@ -161,8 +161,8 @@ export namespace IAutoMovieMotionHumanSharedCarry {
      */
     via?: readonly IAutoMovieVector3[];
 
-    /** The carriers' walking gait; ormal when absent. */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
+    /** The carriers' walking speed; their own preferred walk when absent. */
+    pace?: IAutoMovieMotionHumanPace;
   }
 
   /** A prepared prop span and its two timed material roles. */

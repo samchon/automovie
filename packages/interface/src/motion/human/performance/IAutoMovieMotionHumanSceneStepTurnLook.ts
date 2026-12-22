@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanScene } from "./IAutoMovieMotionHumanScene";
 
 /**
@@ -17,6 +17,6 @@ export interface IAutoMovieMotionHumanSceneStepTurnLook
   /** The heading to end on, degrees about +Y. */
   face: number;
 
-  /** The turning gait; `normal` when absent. */
-  pace?: IAutoMovieMotionHumanGait.WalkPace;
+  /** The turn's walking speed; the body's own preferred walk when absent. */
+  pace?: IAutoMovieMotionHumanPace;
 }

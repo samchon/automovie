@@ -20,7 +20,7 @@ export namespace IAutoMovieMotionHumanPushPull {
   /** Parameters: a load moved to a place, or one pressed where it stands. */
   export type IParams = ITravel | IPress;
 
-  /** The load, its handles and its level. */
+  /** The load, its handles and its resistance. */
   export interface ILoad {
     /** The subject id of the load. */
     prop: string;
@@ -32,11 +32,12 @@ export namespace IAutoMovieMotionHumanPushPull {
     right?: string;
 
     /**
-     * The load's level; `moderate` when absent. It is the resistance Lett and
-     * McGill (2006) measured at that level: `light` 45.5 N, `moderate` 222.5 N
-     * and `heavy` 400.5 N.
+     * The resistance both hands work against, newtons along the direction of
+     * travel or pressure.
+     *
+     * @exclusiveMinimum 0
      */
-    load?: "light" | "moderate" | "heavy";
+    force: number;
   }
 
   /** A load moved along the floor. */

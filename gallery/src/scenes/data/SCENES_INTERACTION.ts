@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanSupport } from "@automovie/interface";
+import { AutoMovieMotionHumanPropActs } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
@@ -130,7 +131,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           way: "push",
           left: "left",
           right: "right",
-          load: "light",
+          force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
           moves: false,
           set: 0.45,
           recover: 0.45,
@@ -149,7 +150,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           left: "left",
           right: "right",
           // 400.5 N exceeds the other published body's 0.6-body-weight traction.
-          load: "moderate",
+          force: AutoMovieMotionHumanPropActs.FORCES.MODERATE,
           moves: false,
           set: 0.45,
           recover: 0.45,
@@ -163,7 +164,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           way: "pull",
           left: "left",
           right: "right",
-          load: "light",
+          force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
           moves: false,
           set: 0.45,
           recover: 0.45,
@@ -199,7 +200,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           way: "drag",
           left: "right",
           right: "left",
-          load: "light",
+          force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
           set: 0.45,
           recover: 0.45,
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },

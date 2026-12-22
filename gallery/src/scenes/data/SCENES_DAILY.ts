@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanSeatedTransitions,
@@ -1176,7 +1177,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           to: to(0, -0.595),
           face: 0,
           facing: { type: "yaw", yaw: 0 },
-          pace: "slow",
+          pace: AutoMovieMotionHumanPace.SLOW,
           armSwing: 0,
         }),
         act("stand", { hold: 0.5, sway: 0 }, { anchor: "farewell-apart" }),

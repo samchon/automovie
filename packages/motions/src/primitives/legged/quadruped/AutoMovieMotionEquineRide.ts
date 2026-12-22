@@ -70,30 +70,46 @@ export namespace AutoMovieMotionEquineRide {
     return { type: "facing", ...window, heading: { pivot: `${side}Hind` } };
   }
 
+  /** The posture of a horse in the flight of its leap. */
+  export interface IJumpForm extends Pick<IAutoMovieMotionLeggedFigure.ILeap, "shortening" | "pitchRate"> {
+    /** Degrees each carpus folds at the height of the flight. */
+    carpus: number;
+  }
+
+  /**
+   * The form measured over competition fences.
+   *
+   * The carpus folds to the mean of the trailing and the leading forelimb's
+   * maxima, 128.3 and 130.7 degrees, and the hind legs shorten by 0.4 m at
+   * 1.553 m of height (St George et al. 2021, doi:10.3390/ani11020414, Table 1).
+   * The trunk turns nose down at 110.38 degrees a second (Clayton et al. 2021,
+   * doi:10.1016/j.jevs.2021.103698, Table 1).
+   */
+  export const JUMP_FORM: IJumpForm = {
+    carpus: (128.3 + 130.7) / 2,
+    shortening: 0.4 / 1.553,
+    pitchRate: 110.38,
+  };
+
   /**
    * Jump an obstacle out of the canter.
    *
-   * The carpus folds to 129.5 degrees, the mean of the trailing and the leading
-   * forelimb's maxima, and the hind legs shorten by 0.4 m at 1.553 m of height
-   * (St George et al. 2021, doi:10.3390/ani11020414, Table 1). The trunk turns
-   * nose down at 110.38 degrees a second, and the longest flight measured over
-   * Olympic fences is 0.73 s (Clayton et al. 2021,
-   * doi:10.1016/j.jevs.2021.103698, Table 1). The FEI Jumping Rules admit 1.70 m
-   * of height, 2 m of spread and 4 m of water.
+   * The longest flight measured over Olympic fences is 0.73 s (Clayton et al.
+   * 2021, doi:10.1016/j.jevs.2021.103698, Table 1). The FEI Jumping Rules admit
+   * 1.70 m of height, 2 m of spread and 4 m of water.
    */
   export function jump(
-    props: IAutoMovieMotionEquine.IJump & Pick<IAutoMovieMotionLeggedFigure.ILeap, "gather" | "landing">,
+    props: IAutoMovieMotionEquine.IJump & IJumpForm &
+      Pick<IAutoMovieMotionLeggedFigure.ILeap, "gather" | "landing">,
   ): IAutoMovieMotionLeggedFigure.ILeap {
-    const fold: number = (128.3 + 130.7) / 2;
+    const { carpus, ...leap } = props;
     return {
       type: "leap",
-      ...props,
+      ...leap,
       turns: {
-        leftForeCannon: [fold, 0, 0],
-        rightForeCannon: [fold, 0, 0],
+        leftForeCannon: [carpus, 0, 0],
+        rightForeCannon: [carpus, 0, 0],
       },
-      shortening: 0.4 / 1.553,
-      pitchRate: 110.38,
     };
   }
 
@@ -278,29 +294,34 @@ export namespace AutoMovieMotionEquineRide {
   }
 
   /**
+   * Metres the withers' asymmetry changes with each metre of the pelvis's, in
+   * trotting horses with a lame hind limb (Rhodin et al. 2018, Equine Vet J
+   * 50:818, https://pmc.ncbi.nlm.nih.gov/articles/PMC6175082/).
+   */
+  export const WITHERS_COMPENSATION: number = -0.55;
+
+  /**
    * Limp at the walk or trot, sparing one limb: the `lameness` of its legged
    * movement.
    *
    * Subtle lameness stands at the thresholds of a clinical examination, 6 mm of
    * difference between the head's two lowest points and 3 mm between the
-   * pelvis's. The withers move 0.55 mm the other way for each millimetre of the
-   * pelvis's (Rhodin et al. 2018, Equine Vet J 50:818,
-   * https://pmc.ncbi.nlm.nih.gov/articles/PMC6175082/). Supply the observed
-   * excursion in metres and any compensating nod of the head.
+   * pelvis's. Supply the observed excursion in metres, the withers' answer to
+   * the pelvis and any compensating nod of the head.
    */
   export function lame(
-    props: Pick<IAutoMovieMotionLeggedLameness, "limb"> & {
+    props: Pick<IAutoMovieMotionLeggedLameness, "limb" | "withers"> & {
       excursion: number;
       nod?: number;
     },
   ): IAutoMovieMotionLeggedLameness {
-    const { limb, excursion, nod } = props;
+    const { limb, excursion, nod, withers } = props;
     const fore: boolean = limb === "leftFore" || limb === "rightFore";
     return {
       limb,
       head: fore ? excursion : nod ?? 0,
       pelvis: fore ? 0 : excursion,
-      withers: -0.55,
+      withers,
     };
   }
 
@@ -308,8 +329,8 @@ export namespace AutoMovieMotionEquineRide {
    * Draw a walking plough, its furrows cut and its headlands crossed with the
    * share out of the ground.
    *
-   * The share cuts from the furrow's start and the plough levels out after a
-   * couple of feet. At the end the ploughman presses the handles down and it
+   * The share cuts from the furrow's start and the plough levels out over the
+   * furrow's `entry`, a couple of feet. At the end the ploughman presses the handles down and it
    * comes out (Castle, "Learning to Plough", Small Farmer's Journal 43-1). It is
    * then laid over to the right and rides on the share and the right handle
    * through the turn (Rice, "How to Plow with Draft Horses", Rural Heritage).
@@ -330,7 +351,6 @@ export namespace AutoMovieMotionEquineRide {
       works: furrows.map((furrow) => ({
         ...furrow,
         site: "share",
-        entry: 2 * 0.3048,
       })),
     };
   }
