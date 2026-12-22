@@ -969,8 +969,8 @@ export function prepareHumanSkin(
       ),
     };
   });
-  // The lining, the band behind the rim and the oral sac, is mucosa: its
-  // vertices tint the skin material and every other vertex stays white.
+  // The lining (`HUMAN_MOUTH_LINING_OWNERS`) is mucosa: its vertices tint the
+  // skin material and every other vertex stays white.
   if (emitSubStage !== undefined) {
     let mouthVertices: number = 0;
     let tongueVertices: number = 0;
@@ -1198,7 +1198,7 @@ export function prepareHumanSkin(
     tongueRest !== undefined &&
     tongueMesh !== undefined &&
     tongueMesh.skin?.strain !== undefined &&
-    mesh.owners.includes("mouth.sac")
+    mesh.owners.some((name) => name.startsWith("mouth."))
   ) {
     const tTongueContacts: number =
       emitSubStage === undefined ? 0 : performance.now();

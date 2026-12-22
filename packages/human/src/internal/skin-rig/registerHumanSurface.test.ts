@@ -7,6 +7,7 @@ import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
+import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
 import { registerHumanSurface } from "./registerHumanSurface";
@@ -16,7 +17,7 @@ test("every part takes one owner per side and an unknown or one-sided part is re
     humanSurfaceOwners(["trunk", "globe", "globe.right", "bigtoe", "bigtoe.right", "bigtoeNail", "bigtoeNail.right"]),
     ["trunk", "eye.pocket.mirror", "eye.pocket", "toe.left.1", "toe.right.1", "toe.left.1.nail", "toe.right.1.nail"],
   );
-  assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.sac", "mouth.sac"]);
+  assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.slit", "mouth.sac"]);
   assert.deepEqual(
     humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right", "earScalp", "earScalp.right"]),
     [
@@ -42,8 +43,10 @@ test("every part of a whole body has an owner", (): void => {
     "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
-  // A chart is read by its owner's name. Only the mouth's two parts share one.
-  assert.equal(new Set(owners).size, parts.length - 1);
+  // A chart is read by its owner's name, so no two parts share one.
+  assert.equal(new Set(owners).size, parts.length);
+  // The slit and the cavity are one mouth.
+  assert.deepEqual(parts.filter((_, i) => HUMAN_MOUTH_LINING_OWNERS.has(owners[i]!)), ["lipSlit", "mouth.sac"]);
   // The hair and the skin read the whole head and both whole ears.
   assert.deepEqual(
     [...resolveHumanHeadCharts(owners)].map((i) => parts[i]).sort(),
@@ -96,10 +99,9 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   });
   assert.equal(built.mesh.positions, positions);
   assert.equal(built.mesh.indices, indices);
-  // Both parts of the mouth carry the number of its one owner.
-  assert.equal(new Set(built.mesh.owners).size, built.mesh.owners.length);
-  for (const row of [17, 19])
-    assert.equal(built.mesh.owners[built.mesh.coordinates[3 * (row * size + 5)]!], "mouth.sac");
+  // Each part of the mouth keeps its own owner.
+  for (const [row, owner] of [[17, "mouth.slit"], [19, "mouth.sac"]] as const)
+    assert.equal(built.mesh.owners[built.mesh.coordinates[3 * (row * size + 5)]!], owner);
   assert.deepEqual([...built.mesh.coordinates.subarray(1, 3)], [0.25, Math.PI / 2]);
   const { eyePieces, faceLandmarks, revision, contact } = built.options;
   assert.deepEqual([revision, contact], ["synthetic", false]);

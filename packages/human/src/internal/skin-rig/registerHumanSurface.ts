@@ -7,6 +7,7 @@ import type {
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanMalleolarLine } from "./humanMalleolarLine";
@@ -38,19 +39,19 @@ export function registerHumanSurface(input: {
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
-  // The rig finds an owner by its name, so the mouth's two parts share one number.
-  const names: string[] = humanSurfaceOwners(surface.parts);
-  const owners: string[] = [...new Set(names)];
-  const numbers: number[] = names.map((name) => owners.indexOf(name));
+  const owners: string[] = humanSurfaceOwners(surface.parts);
   const drawn: Float64Array = new Float64Array(positions.length);
   for (let v = 0; v < surface.owners.length; ++v) {
-    drawn[3 * v] = numbers[surface.owners[v]!]!;
+    drawn[3 * v] = surface.owners[v]!;
     drawn[3 * v + 1] = charts[2 * v]!;
     drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
   }
   const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
     positions, indices, owners,
-    coordinates: settleHumanOpenings({ positions, indices, owners, coordinates: drawn }, [...POCKETS.keys(), "mouth.sac"]),
+    coordinates: settleHumanOpenings(
+      { positions, indices, owners, coordinates: drawn },
+      [...[...POCKETS.keys()].map((pocket) => [pocket]), [...HUMAN_MOUTH_LINING_OWNERS]],
+    ),
   };
 
   const { frames, leftFrames } = registerHumanSkinFrames(bind, {

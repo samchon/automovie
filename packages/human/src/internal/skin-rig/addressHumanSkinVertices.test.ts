@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
+import { addressHumanSkinVertices } from "./addressHumanSkinVertices";
+import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
+
+const SIZE: number = 24;
+const { positions, indices } = createHumanClosedGrid(SIZE);
+const at = (row: number, column: number): number => row * SIZE + column;
+const TURN: number = 2 * Math.PI;
+
+/** Rows of a chart that runs with the height and turns with the lateral place. */
+function rows(station: (row: number) => number, phase: (column: number) => number): Float64Array {
+  return Float64Array.from({ length: 3 * SIZE * SIZE }, (_, i) => {
+    const v: number = Math.floor(i / 3);
+    return [0, station(Math.floor(v / SIZE)), phase(v % SIZE)][i % 3]!;
+  });
+}
+
+/** Address the vertices anew as one surface. */
+function address(coordinates: Float64Array, changed: readonly number[], labels: Int32Array = new Int32Array(SIZE * SIZE)): Float64Array {
+  const next: Float64Array = coordinates.slice();
+  addressHumanSkinVertices({ positions, indices }, labels, new Set(changed), next);
+  return next;
+}
+
+/** Distance of two angles within half a turn. */
+function apart(a: number, b: number): number {
+  return Math.abs(a - b - TURN * Math.round((a - b) / TURN));
+}
+
+describe("addresses of vertices that changed their part", (): void => {
+  const chart: Float64Array = rows((row) => 0.1 + 0.03 * row, (column) => 0.2 * column);
+  const block: number[] = [8, 9, 10].flatMap((row) => [8, 9, 10].map((column) => at(row, column)));
+
+  test("a linear chart runs on into a hole of any size and no two addresses are equal", (): void => {
+    const next: Float64Array = address(chart, block);
+    chart.forEach((value, i) => assert.ok(Math.abs(next[i]! - value) <= 1e-12, `entry ${i}`));
+    const locate = prepareLocateHumanSkinPoint({ coordinates: next, owners: ["skin"], indices });
+    for (const v of block) {
+      const { vertices, weights } = locate({ owner: "skin", station: next[3 * v + 1]!, phase: next[3 * v + 2]! });
+      assert.equal(vertices[weights.indexOf(1)], v);
+    }
+  });
+
+  test("a phase runs on across the seam", (): void => {
+    // The seam lies between columns 9 and 10.
+    const seam: Float64Array = rows((row) => 0.03 * row, (column) => (0.2 * (column - 10) + TURN) % TURN);
+    const next: Float64Array = address(seam, [at(9, 9), at(9, 10)]);
+    for (const v of [at(9, 9), at(9, 10)]) {
+      assert.ok(apart(next[3 * v + 2]!, seam[3 * v + 2]!) <= 1e-12);
+      assert.ok(next[3 * v + 2]! >= 0 && next[3 * v + 2]! <= TURN);
+    }
+  });
+
+  test("a vertex takes the part beside it and never one of another surface or across two parts", (): void => {
+    // Column 9 and on is a second part and row 12 and on another surface.
+    const parts: Float64Array = chart.slice();
+    const labels: Int32Array = new Int32Array(SIZE * SIZE);
+    for (let v = 0; v < labels.length; ++v) {
+      if (v % SIZE >= 9) parts[3 * v] = 1;
+      if (v >= 12 * SIZE) [parts[3 * v], labels[v]] = [2, 1];
+    }
+    const changed: number[] = [at(11, 4), at(11, 14)];
+    for (const v of changed) parts[3 * v] = 2;
+    const next: Float64Array = address(parts, changed, labels);
+    assert.deepEqual(changed.map((v) => next[3 * v]), [0, 1]);
+  });
+
+  test("a vertex past an end of the chart stays inside it", (): void => {
+    // The chart ends at row 10, where the surface ends too. Row 11 joins it.
+    const labels: Int32Array = Int32Array.from({ length: SIZE * SIZE }, (_, v) => Number(v >= 12 * SIZE || v < SIZE));
+    const ended: Float64Array = rows((row) => Math.min(1, row / 10), (column) => 0.2 * column);
+    const changed: number[] = Array.from({ length: SIZE }, (_, column) => at(11, column));
+    const next: Float64Array = address(ended, changed, labels);
+    for (const v of changed) assert.ok(next[3 * v + 1]! > 0.9 && next[3 * v + 1]! < 1, `station ${next[3 * v + 1]}`);
+    assert.equal(new Set(changed.map((v) => `${next[3 * v + 1]} ${next[3 * v + 2]}`)).size, SIZE);
+  });
+
+  test("a surface without a whole settled triangle is refused", (): void => {
+    const every: number[] = Array.from({ length: SIZE * SIZE }, (_, v) => v);
+    assert.throws(() => address(chart, every), /all its vertices/u);
+  });
+});

@@ -22,9 +22,10 @@ function block(row: number, column: number): boolean {
   return row >= 6 && row <= 12 && column >= 6 && column <= 14;
 }
 
-/** Rows whose owner is the label, station the vertex and phase zero. */
+/** Rows whose owner is the label, station the share of the vertex's number and phase zero. */
 function rows(labels: Int32Array): Float64Array {
-  return Float64Array.from({ length: 3 * labels.length }, (_, i) => [labels[Math.floor(i / 3)]!, Math.floor(i / 3), 0][i % 3]!);
+  return Float64Array.from({ length: 3 * labels.length }, (_, i) =>
+    [labels[Math.floor(i / 3)]!, Math.floor(i / 3) / labels.length, 0][i % 3]!);
 }
 
 describe("openings of a closed skin", (): void => {
@@ -60,9 +61,11 @@ describe("openings of a closed skin", (): void => {
       const labels: Int32Array = paint((row, column) =>
         Math.hypot(row - 11, column - 11) + 2 * Math.sin(13 * seed * row + 7 * column) < 7);
       const settled: Float64Array = settleHumanOpenings(
-        { positions, indices, coordinates: rows(labels), owners: ["trunk", "mouth.sac"] }, ["mouth.sac"],
+        { positions, indices, coordinates: rows(labels), owners: ["trunk", "mouth.sac"] }, [["mouth.sac"]],
       );
       assert.equal(settled[3 * at(11, 11)], 1, `seed ${seed}`);
+      const stations: number[] = Array.from({ length: labels.length }, (_, v) => settled[3 * v + 1]!);
+      assert.equal(new Set(stations).size, labels.length, `seed ${seed}: every address names one vertex`);
       for (const side of [0, 1]) {
         const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => settled[3 * v] === side);
         splitHumanOpeningRim(positions, links, [...links.keys()]);
@@ -70,30 +73,31 @@ describe("openings of a closed skin", (): void => {
     }
   });
 
-  test("a changed vertex takes the whole row of its closest settled neighbour", (): void => {
+  test("a changed vertex joins the opening at an address of its own and the drawn rows stay", (): void => {
     const labels: Int32Array = paint((row, column) => block(row, column) && !(row === 9 && column === 9));
     const drawn: Float64Array = rows(labels);
-    const near: Float64Array = positions.slice();
-    near[3 * at(9, 10) + 2] = 0.0092;
     const settled: Float64Array = settleHumanOpenings(
-      { positions: near, indices, coordinates: drawn, owners: ["trunk", "eye.pocket"] }, ["eye.pocket"],
+      { positions, indices, coordinates: drawn, owners: ["trunk", "eye.pocket"] }, [["eye.pocket"]],
     );
     const v: number = 3 * at(9, 9);
-    assert.deepEqual([...settled.subarray(v, v + 3)], [1, at(9, 10), 0]);
+    assert.equal(settled[v], 1);
+    // The chart is linear over the grid, so it runs on to the vertex's own share.
+    assert.ok(Math.abs(settled[v + 1]! - at(9, 9) / labels.length) <= 1e-12);
     assert.equal(drawn[v], 0);
   });
 
-  test("two parts with one owner are one opening and keep their own rows", (): void => {
+  test("two parts of one opening share its rim and keep their own rows", (): void => {
     const halves: Int32Array = paint(block).map((label, v) => (label && v % SIZE > 9 ? 2 : label));
     const settled: Float64Array = settleHumanOpenings(
-      { positions, indices, coordinates: rows(halves), owners: ["trunk", "mouth.sac", "mouth.sac"] }, ["mouth.sac"],
+      { positions, indices, coordinates: rows(halves), owners: ["trunk", "mouth.slit", "mouth.sac"] },
+      [["mouth.slit", "mouth.sac"]],
     );
     assert.deepEqual(settled, rows(halves));
   });
 
   test("an opening without a surface is refused", (): void => {
     assert.throws(() => settleHumanOpenings(
-      { positions, indices, coordinates: rows(paint(block)), owners: ["trunk", "mouth.sac"] }, ["mouth.sac", "eye.pocket"],
+      { positions, indices, coordinates: rows(paint(block)), owners: ["trunk", "mouth.sac"] }, [["mouth.sac"], ["eye.pocket"]],
     ), /eye\.pocket/u);
   });
 });
