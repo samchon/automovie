@@ -60,6 +60,19 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("neckDrape", "y", 0),
       ...placedAt("chestpiece", { x: 0, y: 0, z: S.stemLength }),
       partReaches("chest", "y", "max", S.chestThickness),
+      facingPromise("chestGrip", "y", 0),
+      ...placedAt("chestGrip", { x: 0, z: S.stemLength }),
+      {
+        name: "the fingers hold the chestpiece above the patient's skin",
+        read: {
+          type: "distance",
+          from: { site: "chestpiece" },
+          to: { site: "chestGrip" },
+          along: "y",
+        },
+        least: S.chestThickness / 2,
+        most: S.chestThickness,
+      },
       {
         name: "the ear tips stand their spread apart",
         read: {

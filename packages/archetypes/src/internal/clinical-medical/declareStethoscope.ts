@@ -43,6 +43,8 @@ export function declareStethoscope(
   const earSpread = quantity<Dimension>("earSpread");
   const earDiameter = quantity<Dimension>("earDiameter");
   const radius = scaled(0.5, tubeDiameter);
+  // The chestpiece narrows here between the bell and the diaphragm.
+  const neck = scaled(0.28, chestDiameter);
   const stemEnd = {
     y: radius,
     z: difference(stemLength, chestDiameter),
@@ -79,8 +81,8 @@ export function declareStethoscope(
           stations: [
             { y: 0, outer: scaled(0.5, chestDiameter) },
             { y: scaled(0.25, chestThickness), outer: scaled(0.5, chestDiameter) },
-            { y: scaled(0.4, chestThickness), outer: scaled(0.28, chestDiameter) },
-            { y: scaled(0.7, chestThickness), outer: scaled(0.28, chestDiameter) },
+            { y: scaled(0.4, chestThickness), outer: neck },
+            { y: scaled(0.7, chestThickness), outer: neck },
             {
               y: scaled(0.95, chestThickness),
               outer: scaled(0.38, chestDiameter),
@@ -180,6 +182,18 @@ export function declareStethoscope(
         },
         width: chestDiameter,
         depth: chestDiameter,
+      },
+      {
+        // Fingers close round the neck between the bell and the diaphragm.
+        id: "chestGrip",
+        kind: "handle",
+        at: {
+          part: "chest",
+          align: { y: "min" },
+          offset: { y: scaled(0.55, chestThickness) },
+        },
+        grip: "precision",
+        aperture: scaled(2, neck),
       },
       ...EARS.map(({ id }) => ({
         id,

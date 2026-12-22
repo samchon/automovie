@@ -35,7 +35,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "stretcher";
 
   /**
-   * - Stethoscope: `chestpiece`, `leftEarpiece`, `rightEarpiece`, `neckDrape`.
+   * - Stethoscope: `chestpiece`, the face of the diaphragm; `chestGrip`, the
+   *   neck above it that the fingers hold; `leftEarpiece`, `rightEarpiece`,
+   *   `neckDrape`.
    * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capGrip`, and the
    *   `plunger` and `cap` sliders.
    * - Thermometer: `grip`, `probeTip`, `display` and the `button`.
@@ -45,6 +47,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
    */
   export type Affordance =
     | "chestpiece"
+    | "chestGrip"
     | "leftEarpiece"
     | "rightEarpiece"
     | "neckDrape"
