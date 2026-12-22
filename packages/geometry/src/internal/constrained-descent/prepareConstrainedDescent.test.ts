@@ -92,6 +92,32 @@ describe("prepareConstrainedDescent", () => {
     assert.ok(trials < 40, `${trials}`);
   });
 
+  it("sees the met rows that a step would break", () => {
+    // Eight straight shares of one sum, each under its own steep bound. Every
+    // model is exact here, so a round takes no more than its first steps.
+    const shares: readonly number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 2, 2];
+    const descend = prepareConstrainedDescent(problem([8], [{ blocks: [0], rows: [
+      { kind: equal, at: (x) => [100 * (x.reduce((a, b) => a + b, 0) - 4), x.map(() => 100)] },
+      ...shares.map((share, i): IRow => ({ kind: atMost, at: (x) => [100 * (x[i]! - share), x.map((_, j) => i === j ? 100 : 0)] })),
+    ] }]));
+    const { termination, point, trials } = descend(new Float64Array(8), 100);
+    assert.equal(termination, "solved");
+    // The bounded six stand at their bounds and the free two share the rest.
+    [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.95, 0.95].forEach((value, i) => assert.ok(Math.abs(point[i]! - value) < 1e-3, `${point}`));
+    assert.ok(trials <= 10, `${trials}`);
+  });
+
+  it("ends where an inequality rests at its bound with nothing pressing it", () => {
+    const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: [
+      { kind: equal, at: ([x = 0, y = 0]) => [100 * (x + y - 2), [100, 100]] },
+      { kind: atMost, at: ([x = 0, y = 0]) => [100 * (x - y), [100, -100]] },
+      { kind: atMost, at: ([x = 0, y = 0]) => [100 * (y - x), [-100, 100]] },
+    ] }]));
+    const { termination, point } = descend(new Float64Array(2), 50);
+    assert.equal(termination, "solved");
+    for (const value of point) assert.ok(Math.abs(value - 1) < 1e-3, `${point}`);
+  });
+
   it("proves an unreachable place infeasible and names the rows that oppose", () => {
     const descend = prepareConstrainedDescent(problem([2], [{ blocks: [0], rows: reach(700, 0) }]));
     const { termination, violation, trials } = descend(Float64Array.of(0.3, 0.2), 200);
