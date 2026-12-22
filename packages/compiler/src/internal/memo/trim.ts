@@ -51,18 +51,12 @@ export function trim(request: IRequest): void {
     const memo: IMemo | undefined = store.memos.get(id);
     if (memo?.value && memo.untracked) evict(memo);
   }
-  // Evict entries that cannot fit alone before displacing reusable working-set entries.
+  // Evict newly admitted entries that cannot fit alone before displacing reusable working-set entries.
+  // Existing residents already passed this check on admission because store.capacity is immutable.
   if (store.bytes > store.capacity) {
     for (const memo of request.admitted) {
       if (memo.value && store.memos.get(memo.id) === memo && ownBytes(memo) > store.capacity)
         evict(memo);
-    }
-    if (store.bytes > store.capacity) {
-      const oversized: IMemo[] = [];
-      for (const memo of store.memos.values()) {
-        if (memo.value && ownBytes(memo) > store.capacity) oversized.push(memo);
-      }
-      for (const memo of oversized) evict(memo);
     }
     // Sweep existing SIEVE residents before admitting newly created memos (deferred admission).
     while (store.bytes > store.capacity) {
