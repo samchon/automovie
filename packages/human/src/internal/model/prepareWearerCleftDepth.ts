@@ -5,6 +5,11 @@ interface IPoint2 {
   readonly z: number;
 }
 
+interface ISagittalPoint {
+  readonly y: number;
+  readonly s: number;
+}
+
 interface IHullLoop {
   readonly loop: readonly IPoint2[];
   readonly hull: readonly IPoint2[];
@@ -16,14 +21,21 @@ interface IHullLoop {
 
 /**
  * Measure a posed skin triangle's local concavity depth `d_cleft >= 0` along
- * its outward normal against the 2D convex hull (taut-membrane envelope) of
- * the wearer's own closed horizontal body contour at that height.
+ * its outward normal against the 2D taut-membrane convex envelope of the
+ * wearer's own torso wall: `max(d_horizontal, d_vertical)`.
  *
- * Convex, flat, and open surfaces identically yield `0`, keeping the declared
- * standoff slab unchanged everywhere outside genuine anatomical valleys
- * (intermammary cleft, gluteal cleft, inguinal crease). Tracing only the single
- * connected closed contour containing the face prevents bridging across arms or
- * across the inter-thigh gap below the crotch.
+ * - `d_horizontal`: 2D convex hull of the single connected closed horizontal
+ *   (XZ) body contour containing the face (intermammary cleft, gluteal cleft,
+ *   inguinal crease; never bridges across arms or inter-thigh gap).
+ * - `d_vertical`: 1D upper convex envelope of the same anterior (`[waist,
+ *   chest]`) or posterior (`[seat, waist]`) torso wall in the vertical
+ *   sagittal slice (XY at fixed Z inside the torso span between shoulders;
+ *   captures the inframammary fold underneath the breast overhang and lumbar
+ *   lordosis without ever bridging chin, neck, arms, or front-to-back).
+ *
+ * Convex, cylindrical, spherical, flat, and open surfaces identically yield
+ * `0`, keeping the declared standoff slab unchanged everywhere outside genuine
+ * anatomical concavities.
  */
 export function prepareWearerCleftDepth(
   skin: ArrayLike<number>,
@@ -41,13 +53,27 @@ export function prepareWearerCleftDepth(
   const shY: number = hasTorsoBand ? 0.5 * (shL!.y + shR!.y) : Infinity;
   const bandMinY: number = hasTorsoBand ? hipY - 0.3 : -Infinity;
   const bandMaxY: number = hasTorsoBand ? shY + 0.05 : Infinity;
+  const torsoSpan: number = hasTorsoBand ? shY - hipY : 0;
+  // Same-wall sagittal vertical limits strictly below neck/clavicle and inside shoulders.
+  const antMinY: number = hasTorsoBand ? hipY + 0.35 * torsoSpan : -Infinity;
+  const antMaxY: number = hasTorsoBand ? hipY + 0.85 * torsoSpan : Infinity;
+  const postMinY: number = hasTorsoBand ? hipY - 0.1 : -Infinity;
+  const postMaxY: number = hasTorsoBand ? hipY + 0.45 * torsoSpan : Infinity;
+  const midZ: number = hasTorsoBand ? 0.5 * (shL!.z + shR!.z) : 0;
+  const halfTorsoZ: number = hasTorsoBand
+    ? 0.42 * Math.abs(shL!.z - shR!.z)
+    : Infinity;
 
   // Bucket posed skin triangles by 1 cm vertical slabs once per coverage call.
   const bins: Map<number, number[]> = new Map();
+  const zBins: Map<number, number[]> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
-    const y0: number = skin[3 * indices[i]! + 1]!;
-    const y1: number = skin[3 * indices[i + 1]! + 1]!;
-    const y2: number = skin[3 * indices[i + 2]! + 1]!;
+    const i0: number = 3 * indices[i]!;
+    const i1: number = 3 * indices[i + 1]!;
+    const i2: number = 3 * indices[i + 2]!;
+    const y0: number = skin[i0 + 1]!;
+    const y1: number = skin[i1 + 1]!;
+    const y2: number = skin[i2 + 1]!;
     const lo: number = Math.min(y0, y1, y2);
     const hi: number = Math.max(y0, y1, y2);
     if (hi < bandMinY || lo > bandMaxY || lo === hi) continue;
@@ -61,10 +87,27 @@ export function prepareWearerCleftDepth(
       }
       list.push(i);
     }
+    const z0: number = skin[i0 + 2]!;
+    const z1: number = skin[i1 + 2]!;
+    const z2: number = skin[i2 + 2]!;
+    const zlo: number = Math.min(z0, z1, z2);
+    const zhi: number = Math.max(z0, z1, z2);
+    if (zhi < midZ - halfTorsoZ || zlo > midZ + halfTorsoZ || zlo === zhi) continue;
+    const zb0: number = Math.floor(zlo / binSize);
+    const zb1: number = Math.floor(zhi / binSize);
+    for (let zb: number = zb0; zb <= zb1; ++zb) {
+      let list: number[] | undefined = zBins.get(zb);
+      if (list === undefined) {
+        list = [];
+        zBins.set(zb, list);
+      }
+      list.push(i);
+    }
   }
 
-  // Per-call local slice cache keyed by 1 mm height integer (no module state).
+  // Per-call local slice caches (no module state).
   const slices: Map<number, readonly IHullLoop[]> = new Map();
+  const sagittalSlices: Map<string, readonly ISagittalPoint[]> = new Map();
 
   function sliceAt(yKey: number): readonly IHullLoop[] {
     const cached: readonly IHullLoop[] | undefined = slices.get(yKey);
@@ -181,6 +224,211 @@ export function prepareWearerCleftDepth(
     return loops;
   }
 
+  function sagittalAt(
+    zKey: number,
+    sign: 1 | -1,
+    minY: number,
+    maxY: number,
+  ): readonly ISagittalPoint[] {
+    const cacheKey: string = `${sign > 0 ? "a" : "p"}:${zKey}`;
+    const cached: readonly ISagittalPoint[] | undefined =
+      sagittalSlices.get(cacheKey);
+    if (cached !== undefined) return cached;
+    const z: number = zKey / 1000;
+    const tris: number[] | undefined = zBins.get(Math.floor(z / binSize));
+    if (tris === undefined || tris.length < 3) {
+      sagittalSlices.set(cacheKey, []);
+      return [];
+    }
+    const pts: ISagittalPoint[] = [];
+    for (let t: number = 0; t < tris.length; ++t) {
+      const base: number = tris[t]!;
+      const i0: number = 3 * indices[base]!;
+      const i1: number = 3 * indices[base + 1]!;
+      const i2: number = 3 * indices[base + 2]!;
+      const y0: number = skin[i0 + 1]!;
+      const y1: number = skin[i1 + 1]!;
+      const y2: number = skin[i2 + 1]!;
+      if (Math.max(y0, y1, y2) < minY || Math.min(y0, y1, y2) > maxY) continue;
+      const z0: number = skin[i0 + 2]!;
+      const z1: number = skin[i1 + 2]!;
+      const z2: number = skin[i2 + 2]!;
+      const a0: boolean = z0 >= z;
+      const a1: boolean = z1 >= z;
+      const a2: boolean = z2 >= z;
+      const above: number = (a0 ? 1 : 0) + (a1 ? 1 : 0) + (a2 ? 1 : 0);
+      if (above === 0 || above === 3) continue;
+      // Restrict strictly to the same torso wall (anterior nx > 0 or posterior nx < 0).
+      const x0: number = skin[i0]!;
+      const x1: number = skin[i1]!;
+      const x2: number = skin[i2]!;
+      const ux: number = x1 - x0;
+      const uy: number = y1 - y0;
+      const uz: number = z1 - z0;
+      const vx: number = x2 - x0;
+      const vy: number = y2 - y0;
+      const vz: number = z2 - z0;
+      const tnx: number = uy * vz - uz * vy;
+      const tny: number = uz * vx - ux * vz;
+      const tnz: number = ux * vy - uy * vx;
+      const tLen: number = Math.hypot(tnx, tny, tnz);
+      if (tLen <= 0 || sign * tnx <= 0.35 * tLen) continue;
+
+      let solo: number;
+      let pairA: number;
+      let pairB: number;
+      if ((a0 && above === 1) || (!a0 && above === 2)) {
+        solo = i0;
+        pairA = i1;
+        pairB = i2;
+      } else if ((a1 && above === 1) || (!a1 && above === 2)) {
+        solo = i1;
+        pairA = i2;
+        pairB = i0;
+      } else {
+        solo = i2;
+        pairA = i0;
+        pairB = i1;
+      }
+      const zs: number = skin[solo + 2]!;
+      const za: number = skin[pairA + 2]!;
+      const zb: number = skin[pairB + 2]!;
+      const ta: number = (z - zs) / (za - zs);
+      const tb: number = (z - zs) / (zb - zs);
+      const ay: number = skin[solo + 1]! + ta * (skin[pairA + 1]! - skin[solo + 1]!);
+      const ax: number = skin[solo]! + ta * (skin[pairA]! - skin[solo]!);
+      const by: number = skin[solo + 1]! + tb * (skin[pairB + 1]! - skin[solo + 1]!);
+      const bx: number = skin[solo]! + tb * (skin[pairB]! - skin[solo]!);
+      if (ay >= minY && ay <= maxY) pts.push({ y: ay, s: sign * ax });
+      if (by >= minY && by <= maxY) pts.push({ y: by, s: sign * bx });
+    }
+    const envelope: readonly ISagittalPoint[] = upperEnvelope1D(pts);
+    sagittalSlices.set(cacheKey, envelope);
+    return envelope;
+  }
+
+  function horizontalDepth(
+    cx: number,
+    cy: number,
+    cz: number,
+    uxN: number,
+    uyN: number,
+    uzN: number,
+  ): number {
+    const nXZ: number = Math.hypot(uxN, uzN);
+    if (nXZ < 1e-3) return 0;
+    const yKey: number = Math.round(cy * 1000);
+    const loops: readonly IHullLoop[] = sliceAt(yKey);
+    if (loops.length === 0) return 0;
+
+    // Project (cx, cz) onto the exact slice plane y = yKey / 1000 along the
+    // triangle's tangent plane so sloped convex surfaces (spheres, cones,
+    // breasts) never pick up false positive depth from 1 mm height rounding.
+    const dx: number = uxN / nXZ;
+    const dz: number = uzN / nXZ;
+    const dySlice: number = yKey / 1000 - cy;
+    const shift: number = -(uyN / nXZ) * dySlice;
+    const px: number = cx + shift * dx;
+    const pz: number = cz + shift * dz;
+
+    // Select the unique closed contour loop closest to this skin triangle
+    // (isolates torso from arms and separates left/right thighs below crotch).
+    let chosen: IHullLoop | undefined;
+    let bestDist2: number = 0.008 * 0.008;
+    for (const item of loops) {
+      if (
+        px < item.minX - 0.008 ||
+        px > item.maxX + 0.008 ||
+        pz < item.minZ - 0.008 ||
+        pz > item.maxZ + 0.008
+      )
+        continue;
+      const d2: number = minDistSqToLoop(px, pz, item.loop);
+      if (d2 < bestDist2) {
+        bestDist2 = d2;
+        chosen = item;
+      }
+    }
+    if (chosen === undefined) return 0;
+
+    // Shoot horizontal ray along outward normal (dx, dz) from projected point
+    // to exit the CCW convex hull; convex/flat points lie on/outside the hull
+    // and immediately yield 0.
+    const hull: readonly IPoint2[] = chosen.hull;
+    let tExit: number = Infinity;
+    for (let k: number = 0; k < hull.length; ++k) {
+      const a: IPoint2 = hull[k]!;
+      const b: IPoint2 = hull[(k + 1) % hull.length]!;
+      // For CCW hull in (x, z), outward normal of edge a->b is (b.z - a.z, -(b.x - a.x)).
+      const enx: number = b.z - a.z;
+      const enz: number = -(b.x - a.x);
+      const margin: number = (a.x - px) * enx + (a.z - pz) * enz;
+      if (margin <= 0) return 0;
+      const denom: number = dx * enx + dz * enz;
+      if (denom > 0) {
+        const t: number = margin / denom;
+        if (t < tExit) tExit = t;
+      }
+    }
+    if (tExit <= 1e-4 || tExit === Infinity) return 0;
+    return tExit / Math.max(nXZ, 0.5);
+  }
+
+  function verticalDepth(
+    cx: number,
+    cy: number,
+    cz: number,
+    uxN: number,
+    uyN: number,
+    uzN: number,
+  ): number {
+    if (Math.abs(cz - midZ) > halfTorsoZ) return 0;
+    const sign: 1 | -1 | 0 = uxN > 0.35 ? 1 : uxN < -0.35 ? -1 : 0;
+    if (sign === 0) return 0;
+    const minY: number = sign > 0 ? antMinY : postMinY;
+    const maxY: number = sign > 0 ? antMaxY : postMaxY;
+    if (cy <= minY || cy >= maxY) return 0;
+    const nXY: number = Math.hypot(uxN, uyN);
+    if (nXY < 1e-3) return 0;
+    const zKey: number = Math.round(cz * 1000);
+    const hull: readonly ISagittalPoint[] = sagittalAt(
+      zKey,
+      sign,
+      minY,
+      maxY,
+    );
+    if (hull.length < 2) return 0;
+    if (cy <= hull[0]!.y || cy >= hull[hull.length - 1]!.y) return 0;
+    // Project the triangle centroid onto the exact slice plane z = zKey / 1000
+    // along its tangent plane. On any convex surface (cylinder, sphere, plane)
+    // the tangent plane lies outside the surface, so margin <= 0 identically.
+    const dzSlice: number = zKey / 1000 - cz;
+    const cs: number = sign * (cx - (uzN / uxN) * dzSlice);
+    const ds: number = (sign * uxN) / nXY;
+    const dy: number = uyN / nXY;
+    if (ds <= 1e-3) return 0;
+
+    // Convex, cylindrical, spherical, and flat walls sit on/outside the upper
+    // envelope (every edge half-space margin <= 0) and immediately return 0.
+    let tExit: number = Infinity;
+    for (let k: number = 0; k + 1 < hull.length; ++k) {
+      const a: ISagittalPoint = hull[k]!;
+      const b: ISagittalPoint = hull[k + 1]!;
+      // Upper envelope in (y, s) with increasing y: outward normal is (-(b.s - a.s), b.y - a.y).
+      const eny: number = -(b.s - a.s);
+      const ens: number = b.y - a.y;
+      const margin: number = (a.y - cy) * eny + (a.s - cs) * ens;
+      if (margin <= 0) return 0;
+      const denom: number = dy * eny + ds * ens;
+      if (denom > 0) {
+        const t: number = margin / denom;
+        if (t < tExit) tExit = t;
+      }
+    }
+    if (tExit <= 1e-4 || tExit === Infinity) return 0;
+    return tExit / Math.max(nXY, 0.5);
+  }
+
   return function cleftDepth(face: readonly number[]): number {
     const cx: number = (face[0]! + face[3]! + face[6]!) / 3;
     const cy: number = (face[1]! + face[4]! + face[7]!) / 3;
@@ -197,56 +445,40 @@ export function prepareWearerCleftDepth(
     const nLen: number = Math.hypot(nx, ny, nz);
     if (nLen <= 0) return 0;
     const uxN: number = nx / nLen;
+    const uyN: number = ny / nLen;
     const uzN: number = nz / nLen;
-    const nXZ: number = Math.hypot(uxN, uzN);
-    if (nXZ < 1e-3) return 0;
-
-    const loops: readonly IHullLoop[] = sliceAt(Math.round(cy * 1000));
-    if (loops.length === 0) return 0;
-
-    // Select the unique closed contour loop closest to this skin triangle
-    // (isolates torso from arms and separates left/right thighs below crotch).
-    let chosen: IHullLoop | undefined;
-    let bestDist2: number = 0.008 * 0.008;
-    for (const item of loops) {
-      if (
-        cx < item.minX - 0.008 ||
-        cx > item.maxX + 0.008 ||
-        cz < item.minZ - 0.008 ||
-        cz > item.maxZ + 0.008
-      )
-        continue;
-      const d2: number = minDistSqToLoop(cx, cz, item.loop);
-      if (d2 < bestDist2) {
-        bestDist2 = d2;
-        chosen = item;
-      }
-    }
-    if (chosen === undefined) return 0;
-
-    // Shoot horizontal ray along outward normal (dx, dz) from centroid to exit
-    // the CCW convex hull; convex/flat points lie on the hull and yield 0.
-    const dx: number = uxN / nXZ;
-    const dz: number = uzN / nXZ;
-    const hull: readonly IPoint2[] = chosen.hull;
-    let tExit: number = Infinity;
-    for (let k: number = 0; k < hull.length; ++k) {
-      const a: IPoint2 = hull[k]!;
-      const b: IPoint2 = hull[(k + 1) % hull.length]!;
-      // For CCW hull in (x, z), outward normal of edge a->b is (b.z - a.z, -(b.x - a.x)).
-      const enx: number = b.z - a.z;
-      const enz: number = -(b.x - a.x);
-      const margin: number = (a.x - cx) * enx + (a.z - cz) * enz;
-      if (margin <= 0) return 0;
-      const denom: number = dx * enx + dz * enz;
-      if (denom > 0) {
-        const t: number = margin / denom;
-        if (t < tExit) tExit = t;
-      }
-    }
-    if (tExit <= 1e-4 || tExit === Infinity) return 0;
-    return tExit / Math.max(nXZ, 0.5);
+    return Math.max(
+      horizontalDepth(cx, cy, cz, uxN, uyN, uzN),
+      verticalDepth(cx, cy, cz, uxN, uyN, uzN),
+    );
   };
+}
+
+/** Upper convex envelope of 1D points `(y, s)` maximizing `s` over `y`. */
+function upperEnvelope1D(points: readonly ISagittalPoint[]): ISagittalPoint[] {
+  if (points.length < 2) return [];
+  const sorted: ISagittalPoint[] = points
+    .slice()
+    .sort((a, b) => (a.y !== b.y ? a.y - b.y : b.s - a.s));
+  const hull: ISagittalPoint[] = [];
+  for (const p of sorted) {
+    if (hull.length > 0 && Math.abs(p.y - hull[hull.length - 1]!.y) <= 1e-7) {
+      if (p.s > hull[hull.length - 1]!.s) hull[hull.length - 1] = p;
+      continue;
+    }
+    while (hull.length >= 2) {
+      const o: ISagittalPoint = hull[hull.length - 2]!;
+      const a: ISagittalPoint = hull[hull.length - 1]!;
+      // Keep strict clockwise (concave-down) turn in (y, s): cross <= 0 pops a.
+      if ((a.y - o.y) * (p.s - o.s) - (a.s - o.s) * (p.y - o.y) >= 0) {
+        hull.pop();
+      } else {
+        break;
+      }
+    }
+    hull.push(p);
+  }
+  return hull;
 }
 
 function convexHull2D(points: readonly IPoint2[]): IPoint2[] {
