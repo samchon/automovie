@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /** The four corner grips of a piece of furniture two or more people lift. */
-export type LiftSite =
+type LiftSite =
   | "frontLeftLift"
   | "frontRightLift"
   | "rearLeftLift"
