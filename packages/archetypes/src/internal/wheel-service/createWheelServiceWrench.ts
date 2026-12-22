@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { difference } from "../authored-measures/difference";
+import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
@@ -47,7 +49,17 @@ export function createWheelServiceWrench(
           type: "strut",
           radius: 0.011,
           from: { part: "socket-back", align: { y: "max" } },
-          to: { part: null, offset: { x: size.wrenchReach } },
+          // From the wheel's seat, the bar stands off the tyre's outward face
+          // and the drive bears on the fastener's.
+          to: {
+            part: null,
+            offset: {
+              x: difference<"mass">(
+                sum(size.width, size.barStandoff),
+                sum(sum(size.pilotLength, size.fastenerStem), size.fastenerHead),
+              ),
+            },
+          },
         },
         color: "#a0a8b1",
         surface: "steel",

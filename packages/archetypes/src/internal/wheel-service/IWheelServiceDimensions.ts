@@ -15,9 +15,7 @@ export interface IWheelServiceDimensions {
   readonly fastenerHead: number;
   readonly socketClearance: number;
   readonly socketOuterRadius: number;
-  /** The wrench's drive to its cranked bar's axis. */
-  readonly wrenchReach: number;
+  /** The tyre's outward face to the axis of the wrench's bar, both mated. */
+  readonly barStandoff: number;
   readonly jackRise: number;
-  /** The jack's rack without its saddle. */
-  readonly rackLength: number;
 }

@@ -17,7 +17,6 @@ export const WHEEL_SERVICE_SIZE: IWheelServiceDimensions = {
   fastenerHead: 0.023,
   socketClearance: 0.001,
   socketOuterRadius: 0.033,
-  wrenchReach: 0.156,
+  barStandoff: 0.045,
   jackRise: 0.08,
-  rackLength: 0.17,
 };

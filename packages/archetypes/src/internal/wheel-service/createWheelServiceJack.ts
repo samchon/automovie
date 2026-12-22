@@ -1,12 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { difference } from "../authored-measures/difference";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-const HOUSING = { color: "#ad3827", surface: "steel" } as const;
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, "mass">;
+
+const HOUSING ={ color: "#ad3827", surface: "steel" } as const;
 const STEEL = { color: "#777f88", surface: "steel" } as const;
 
 /** A rack in a square guide, raised by a crank on its pinion. */
@@ -22,7 +25,7 @@ export function createWheelServiceJack(
   const rackBottom: number = 0.034;
   const reach: number = 0.112;
   const handle: number = 0.083;
-  const boxes: IBoxRow[] = [
+  const boxes: Row[] = [
     {
       id: "base",
       size: [0.24, 0.02, 0.2],
@@ -30,7 +33,7 @@ export function createWheelServiceJack(
       by: { y: "min" },
       ...HOUSING,
     },
-    ...([-1, 1] as const).flatMap((side): IBoxRow[] => [
+    ...([-1, 1] as const).flatMap((side): Row[] => [
       {
         id: `guide-x-${side}`,
         size: [wall, guide, opening + 2 * wall],
@@ -55,21 +58,18 @@ export function createWheelServiceJack(
       },
     ]),
     {
-      id: "rack",
-      size: [0.044, size.rackLength, 0.044],
-      on: { part: null, offset: { y: rackBottom } },
-      by: { y: "min" },
-      ...STEEL,
-    },
-    {
+      // Its top bears on the carrier's underside, both on one floor.
       id: "saddle",
       size: [saddle, saddleThickness, saddle],
-      on: { part: "rack", align: { y: "max" } },
-      by: { y: "min" },
+      on: {
+        part: null,
+        offset: { y: difference<"mass">(size.radius, size.carrierDrop) },
+      },
+      by: { y: "max" },
       ...STEEL,
     },
   ];
-  const { parts, connections } = declareBoxes(boxes);
+  const { parts, connections } = declareBoxes<"mass">(boxes);
   return declareWheelServicePart<AutoMovieArchetypeWheelService.JackAffordance>({
     family: "serviceJack",
     name: "rack jack",
@@ -77,6 +77,16 @@ export function createWheelServiceJack(
     rests: "steel",
     parts: [
       ...parts,
+      {
+        id: "rack",
+        shape: {
+          type: "strut",
+          section: { width: 0.044, depth: 0.044 },
+          from: { part: null, offset: { y: rackBottom } },
+          to: { part: "saddle", align: { y: "min" } },
+        },
+        ...STEEL,
+      },
       ...declareBars([
         {
           id: "pinion-shaft",

@@ -48,7 +48,7 @@ A hexagonal socket, an extension and a cranked bar form one rigid tool with a dr
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Reach of the extension is an authored 156 mm in the shared table, which leaves the bar outside the tyre. The bore is the head's radius with 1 mm to spare.
+Reach of the extension is a declared sum: the wheel's width and 45 mm of authored room, less the pilot and the fastener. The engine evaluates it. The bore is the head's radius with 1 mm to spare.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -62,7 +62,7 @@ A rack slides up a square guide while the crank turns, through one ratio between
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rack is an authored 170 mm long and carries its saddle on top. The lift per degree is the stated 80 mm rise over 360°.
+The saddle's top is declared at the wheel's radius less the carrier's drop, and the rack is a bar from its foot to the saddle's underside, so no length is written for it. The lift per degree is the stated 80 mm rise over 360°.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
