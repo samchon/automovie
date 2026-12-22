@@ -65,8 +65,10 @@ export function playgroundTrousers(
           colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
           selfCollision: true,
           solver: {
-            fixedStepDuration: 1 / 120,
-            maxSteps: 7200,
+            // The shortest sewn edge on the fitted trouser mesh is ~7.5 mm;
+            // 240 Hz keeps the XPBD travel number dt*referenceSpeed/l_min <= 1.
+            fixedStepDuration: 1 / 240,
+            maxSteps: 14400,
             iterations: 10,
             referenceSpeed: 1,
             gravity: AutoMovieGeometryGravity.down(),
@@ -92,7 +94,9 @@ export namespace playgroundTrousers {
    * Development Process", Polymers 17(15) 2013, 2025, doi 10.3390/polym17152013:
    * density and thickness of table 1, and of table 4 the stiffnesses whose
    * simulated trousers came closest to the sewn ones. Bending is the mean of
-   * warp and weft. The study gives no damping.
+   * warp and weft. The study gives no damping. The indexed XPBD edge and
+   * dihedral compliances invert the mean warp/weft extensional stiffness and
+   * Grinspun equilateral-mesh hinge stiffness (`2 sqrt(3) * bending`).
    */
   export const FABRIC: IAutoMovieGarmentFabric = {
     id: "cotton-elastane-twill",
@@ -103,6 +107,10 @@ export namespace playgroundTrousers {
     shear: 89.21,
     bending: 3.6145e-6,
     damping: 0,
+    indexed: {
+      stretchCompliance: 2 / (691.472 + 425.985),
+      dihedralCompliance: 1 / (2 * Math.sqrt(3) * 3.6145e-6),
+    },
   };
 
   /**

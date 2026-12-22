@@ -63,6 +63,14 @@ describe("playgroundTrousers", (): void => {
           assert.equal(worn.value.soft.cloth.layer, garment.subject);
           assert.equal(worn.value.soft.cloth.band.joint, "hips");
           assert.equal(worn.value.soft.cloth.band.depth, playgroundTrousers.BAND);
+          const dressing = worn.value.soft.cloth.dressing;
+          assert.equal(dressing.type, "dressing");
+          if (dressing.type === "dressing") {
+            const layer = dressing.layers[0];
+            assert.ok(layer?.fabric.indexed !== undefined);
+            assert.ok(layer.fabric.indexed.stretchCompliance > 0);
+            assert.ok((layer.fabric.indexed.dihedralCompliance ?? 0) > 0);
+          }
         }
       }
     }
