@@ -47,6 +47,20 @@ test("a hand kept by the carriage goes out for a moment and back, and a free one
   ]);
 });
 
+test("the swings of a moment last only while it stays, those of the carriage from its first to its last", () => {
+  const angles = { rightIndexProximal: [20, 0, 0] } as const;
+  const { operations } = carriedAttitude(10, {
+    settle: 0.5, release: 0.5, swings: [{ angles, repeat: { count: 6 } }],
+    moments: [{ name: "tap", after: 1, rise: 0.2, hold: 1, fall: 0.2, swings: [{ angles, repeat: { count: 3 } }] }],
+  });
+  assert.deepEqual(
+    operations.flatMap((operation) => operation.type === "add"
+      ? [[operation.props.start, operation.props.end, operation.props.repeat?.count]]
+      : []),
+    [["carried", "carriedEnd", 6], ["tapHeld", "tapLeave", 3]],
+  );
+});
+
 test("the face of a moment lies over that of the carriage", () => {
   const calm = { name: "calm", bases: [], channels: { mouthClose: 0.2 } } as const;
   const { operations } = carriedAttitude(10, {

@@ -67,12 +67,8 @@ export namespace IHandPhrase {
     /** Strokes between `at` and `to`, or the time of a traced path; none when absent. */
     readonly repeat?: IRepeat | IRepeatWithin;
 
-    /**
-     * Seconds the hands stay after the beat; none when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly hold?: number;
+    /** How long the hands stay after the beat, longer than 0 seconds; not at all when absent. */
+    readonly hold?: IAutoMovieMotionHumanPhases.Length;
   }
 
   /** The strokes of one beat. */

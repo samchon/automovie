@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
  * @returns The operations.
  */
 export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOperand<string>[] {
-  const { start = "start", end = "end", reached, leave, angles, lean, face, priority, gaze } = props;
+  const { start = "start", end = "end", reached, leave, angles, lean, shift, face, priority, gaze } = props;
   const window = {
     start,
     end,
@@ -31,7 +31,14 @@ export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOp
   return [
     ...(angles === undefined ? [] : [AutoMovieMotionHumanPose.add<string>({ ...window, angles })]),
     ...(lean === undefined ? [] : [AutoMovieMotionHumanTrunk.lean<string>({
-      ...window, toward: { type: "heading", azimuth: 0 }, angle: lean, share: "hips",
+      ...window,
+      ...(typeof lean === "number"
+        ? { toward: { type: "heading", azimuth: 0 }, angle: lean }
+        : { toward: { type: "heading", azimuth: lean.azimuth }, angle: lean.degrees }),
+      share: "hips",
+    })]),
+    ...(shift === undefined ? [] : [AutoMovieMotionHumanTrunk.lean<string>({
+      ...window, toward: { type: "heading", azimuth: shift.azimuth }, shift: shift.metres,
     })]),
     ...(face === undefined ? [] : [AutoMovieMotionHumanFaceAct.express<string>({
       target: face, intensity: 1, onset: start, hold: reached, offset: leave, end,
@@ -50,8 +57,17 @@ export namespace besides {
     /** Clinical degrees added at each joint. */
     readonly angles?: IAutoMovieMotionHumanPose.Angles;
 
-    /** Degrees the trunk leans ahead from the hips. */
-    readonly lean?: number;
+    /**
+     * Degrees the trunk leans from the hips: ahead when a number, else along an
+     * azimuth in degrees from the facing, positive to the performer's left.
+     */
+    readonly lean?: number | { readonly degrees: number; readonly azimuth: number };
+
+    /**
+     * Metres the hips travel over the planted feet with the trunk upright, along an
+     * azimuth read like that of `lean`.
+     */
+    readonly shift?: { readonly metres: number; readonly azimuth: number };
 
     /** The face at its fullest. */
     readonly face?: IAutoMovieExpressionRecipe;

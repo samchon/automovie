@@ -1,4 +1,6 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPose } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPose,
+} from "@automovie/interface";
 
 import type { IHandPhrase } from "../gesture/IHandPhrase";
 import type { besides } from "../gesture/besides";
@@ -65,11 +67,10 @@ export namespace ICarriage {
     readonly name: string;
 
     /**
-     * Seconds after the carriage is reached, or after the moment before is over.
-     *
-     * @exclusiveMinimum 0
+     * How long after the carriage is reached, or after the moment before is over,
+     * more than 0 seconds.
      */
-    readonly after: number;
+    readonly after: IAutoMovieMotionHumanPhases.Length;
 
     /**
      * Seconds to come.
@@ -98,5 +99,8 @@ export namespace ICarriage {
      * @maxItems 2
      */
     readonly hands?: readonly Hand[];
+
+    /** Movements that come and go while the moment stays, such as taps; none when absent. */
+    readonly swings?: readonly ISwing[];
   }
 }

@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import type { IHandPhrase } from "../gesture/IHandPhrase";
 import { besides } from "../gesture/besides";
 import { handPhrase } from "../gesture/handPhrase";
 import { handDigits } from "../hand/handDigits";
 import type { ICarriage } from "./ICarriage";
+import { repeated } from "./repeated";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -32,14 +32,14 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
   const { hands = [], digits = {}, swings = [], moments = [], settle, release, ...body } = carriage;
   let left: Length = whole;
   /** Cut the next seconds out of what is left of the whole. */
-  function cut(lead: number): Length {
+  function cut(lead: Length): Length {
     const of: Length = left;
     left = { type: "split", of, lead, exact: true, take: "rest" };
     return { type: "split", of, lead, exact: true, take: "lead" };
   }
   const beats: Beat[] = [{ name: "carried", hands, approach: cut(settle) }];
   const passing: IAutoMovieMotionHumanOperand<string>[] = [];
-  for (const { name, after, rise, hold, fall, hands: busy = [], ...moved } of moments) {
+  for (const { name, after, rise, hold, fall, hands: busy = [], swings: strokes = [], ...moved } of moments) {
     const kept = hands.filter(({ side }) => busy.some((hand) => hand.side === side));
     const free = busy.filter(({ side }) => !hands.some((hand) => hand.side === side));
     beats.push(
@@ -57,7 +57,7 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
     beats.push({ name: `${name}End`, hands: kept, approach: cut(fall) });
     passing.push(...besides({
       ...moved, start: name, reached: `${name}Held`, leave: `${name}Leave`, end: `${name}End`,
-    }));
+    }), ...repeated(strokes, `${name}Held`, `${name}Leave`));
   }
   const leaving: Length = cut(release);
   const { clock, operations } = handPhrase({
@@ -78,9 +78,7 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
         })];
       }),
       ...besides({ ...body, reached: "carried", leave: "carriedEnd", priority: "base" }),
-      ...swings.map(({ angles, repeat }) => AutoMovieMotionHumanPose.add<string>({
-        start: "carried", end: "carriedEnd", angles, repeat,
-      })),
+      ...repeated(swings, "carried", "carriedEnd"),
       ...passing,
     ],
   };
