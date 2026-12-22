@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConicOperations as Conic } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
@@ -51,7 +50,7 @@ import { HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH } from "./HUMAN_BODY_ANATOMY_T
 import { HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE } from "./HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE";
 import { HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE } from "./HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE";
 import { HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST } from "./HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST";
-import { HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY } from "./HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY";
+import { HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM } from "./HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
 
@@ -81,8 +80,10 @@ export function humanBodyAnatomyPrepare(
   const stature: number = given.stature ?? HUMAN_BODY_ANATOMY_STATURE[k];
 
   // A tape or length is the person's, else its survey line on stature; the
-  // top hip girth, which no survey takes, lies at ISO 8559-1 5.3.12's level
-  // midway between the waist and hip levels and takes the girths' mean.
+  // top hip girth, which no survey takes, is an ESTIMATE: ISO 8559-1 5.3.12
+  // puts its level midway between the waist and hip levels, and the girth is
+  // taken as linear between them, so it is the girths' mean. A high iliac
+  // crest or a low belly makes the real girth larger.
   function tape(name: IAutoMovieHumanBodyAnthropometry.TapeControl): number {
     return given[HUMAN_BODY_ANATOMY_TAPE_FIELD[name]] ??
       line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[name], stature);
@@ -108,11 +109,11 @@ export function humanBodyAnatomyPrepare(
     const observed = given[fields.girth];
     sections[level] = width !== undefined || thickness !== undefined ||
       (level === "waist" && measuredWaistHeight !== undefined);
-    // At two measured calipers, estimate an omitted tape on their
-    // ellipse. A stature regression can lie inside the enclosing box
-    // yet below the shortest contour supported by the native section.
+    // Two measured calipers tell more about an omitted tape than stature
+    // does. The survey's breadth and depth lines on the girth add up to one
+    // line, and the tape is the girth at which it gives the measured sum.
     const estimate: number = observed ?? (width !== undefined && thickness !== undefined
-      ? Conic.ellipsePerimeterRamanujan1(width / 2, thickness / 2)
+      ? (width + thickness - breadth[k].a - depth[k].a) / (breadth[k].b + depth[k].b)
       : line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[control], stature));
     return humanBodyBoxPlace(
       {
@@ -143,26 +144,24 @@ export function humanBodyAnatomyPrepare(
     HUMAN_BODY_BREADTHS_HIP_BREADTH_ON_HIP,
     HUMAN_BODY_BREADTHS_BUTTOCK_DEPTH_ON_HIP,
   );
-  // Perry's stylion ellipse proposes missing skin calipers. The tape and
-  // either measured caliper constrain those defaults at the same section.
-  // The bony bistyloid breadth is a separate observation.
-  const circularity: number = HUMAN_BODY_ANATOMY_WRIST_CIRCULARITY;
+  // The wrist's skin calipers are surveyed as shares of the forearm tape.
+  // The survey's forearm and wrist tapes at the person's stature carry them
+  // to the wrist tape, and the tape and either measured caliper constrain the
+  // result at the same section. The bony bistyloid breadth is a separate
+  // observation.
+  const wristTape: number = line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.wrist, stature);
+  const forearmOnWrist: number =
+    line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.forearm, stature) / wristTape;
   const wristGirth: number | undefined = given.wristCircumference;
-  let perimeter: number | undefined;
-  function wristPerimeter(): number {
-    perimeter ??=
-      Conic.ellipsePerimeterRamanujan1(1, circularity);
-    return perimeter;
-  }
   const wrist: IAutoMovieHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
     {
       breadth: given.wristSkinBreadth,
       depth: given.wristDepth,
       girth: wristGirth,
     },
-    wristGirth ?? line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.wrist, stature),
-    (g: number): number => (2 * g) / wristPerimeter(),
-    (g: number): number => (2 * circularity * g) / wristPerimeter(),
+    wristGirth ?? wristTape,
+    (g: number): number => HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM.breadth * forearmOnWrist * g,
+    (g: number): number => HUMAN_BODY_ANATOMY_WRIST_ON_FOREARM.depth * forearmOnWrist * g,
   );
   const waist: number = natural.girth;
   const hip: number = pelvis.girth;
@@ -299,9 +298,10 @@ export function humanBodyAnatomyPrepare(
     elbowCircumference: t.elbow,
     forearmCircumference: t.forearm,
     wristCircumference: t.wrist,
-    // Legacy approximation only. Perry et al. 2021 normalize CS2 at 0.2
-    // radiale-stylion by an elbow-crease tape. The observed maximum relaxed
-    // forearm girth is a different site and cannot certify that section.
+    // ESTIMATE. The half axes a fifth of the way from radiale to stylion, as
+    // shares of the forearm tape, are published (Perry et al. 2021, Front.
+    // Robot. AI 8:576783, Table 3, supination, six subjects). Their tape lies
+    // at the elbow crease; the largest relaxed forearm girth stands for it.
     forearmBreadth: given.forearmBreadth ?? 2 * 0.1749 * t.forearm,
     forearmDepth: given.forearmDepth ?? 2 * 0.1365 * t.forearm,
     wristSkinBreadth: wrist.breadth,

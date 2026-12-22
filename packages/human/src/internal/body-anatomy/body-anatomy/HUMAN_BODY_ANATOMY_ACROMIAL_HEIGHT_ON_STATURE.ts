@@ -1,6 +1,9 @@
 import type { IAutoMovieAffineCoefficients } from "@automovie/interface";
 
-/** Acromial height on stature, mm; ANSUR II, R2 0.94 and 0.93 (`docs/sources/ansur-ii.md`). */
+/**
+ * Acromial height on stature, mm; ANSUR II (Gordon et al. 2014,
+ * NATICK/TR-15/007), R2 0.94 and 0.93.
+ */
 export const HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE: readonly [
   IAutoMovieAffineCoefficients,
   IAutoMovieAffineCoefficients,
