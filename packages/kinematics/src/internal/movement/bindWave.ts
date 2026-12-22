@@ -91,7 +91,7 @@ export function bindWave(
   }
   const pose = (time: number): IAutoMovieMotionPose => plan.pose(time, hinges);
   return { type: "movement", occurrence, value: { success: true, value: { bodies: [{
-    start, end, entity: structuredClone(entity), cycles: [], instants: [], root: plan.root, pose,
+    start, end, entity, cycles: [], instants: [], root: plan.root, pose,
     frame: (type, name, time) => rig.frame(pose(time), type, name), rate: () => null,
   }] } } };
 }

@@ -49,7 +49,7 @@ export function bindEntity(
   const course = source.type === "entity" ? source.course : undefined;
   const airborne = course?.type === "trajectory" ? inputs.trajectory ?? clock.banked : undefined;
   const bank = airborne && bindBank(airborne);
-  const entity = model ? structuredClone(model) : undefined;
+  const entity = model ?? undefined;
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
     if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
       return null;
@@ -274,7 +274,7 @@ export function bindEntity(
       radians: throwMove.shape.at(throwMove.end - throwMove.start).rate * Q.DEG2RAD },
   } : {};
   return {
-    ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    ...launch, start, end, pose, root, entity,
     skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
     cycles: [...(clock.cycles ?? []), ...(wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []))],
     instants: instants.map((row) => ({ ...row })),

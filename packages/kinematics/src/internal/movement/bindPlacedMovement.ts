@@ -25,6 +25,6 @@ export function bindPlacedMovement(
         "Select one complete placed entity movement with an unnamed output.")] } };
   const { body } = row;
   return { type: "movement", occurrence, value: { success: true,
-    value: { bodies: [{ ...body, entity: structuredClone(body.entity),
+    value: { bodies: [{ ...body,
       cycles: body.cycles.map((cycle) => ({ ...cycle })), instants: structuredClone(body.instants) }] } } };
 }

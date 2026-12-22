@@ -271,7 +271,7 @@ export function prepareStandingBody(
   const root = (t: number) => flight(t)?.root(t) ?? state(t).root;
   const skin = prepareLeggedSkin(source, start, end, root, performance);
   return {
-    start, end, entity: structuredClone(entity), cycles: [], pose, skin,
+    start, end, entity, cycles: [], pose, skin,
     instants: keys.map((key, i) => ({ name: key.posture + (i + 1), time: key.time })),
     root, rate: () => null,
     frame: (type, id, time) => rig.frame(pose(time), type, id),
