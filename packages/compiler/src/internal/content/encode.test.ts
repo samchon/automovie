@@ -65,3 +65,15 @@ test("encode detects depth-1 and depth-2 cycles while admitting shared diamond s
     nested: [{ ref: { tag: "diamond", values: [1, 2, 3] } }],
   }));
 });
+
+test("decode round-trips every short string length 0..16 including lone surrogates", (): void => {
+  const samples: string[] = [];
+  for (let len: number = 0; len <= 16; ++len) {
+    let text: string = "";
+    for (let i: number = 0; i < len; ++i)
+      text += i % 3 === 0 ? "\ud800" : String.fromCharCode(0x61 + i);
+    samples.push(text);
+  }
+  const decoded = decode(encode(samples).bytes) as string[];
+  assert.deepEqual(decoded, samples);
+});

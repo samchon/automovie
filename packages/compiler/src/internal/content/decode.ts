@@ -24,25 +24,46 @@ export function decode(bytes: Uint8Array): unknown {
     const size: number = count();
     const start: number = take(size * 2);
     if (size === 0) return "";
+    if (size <= 8) {
+      const c0: number = bytes[start]! | (bytes[start + 1]! << 8);
+      if (size === 1) return String.fromCharCode(c0);
+      const c1: number = bytes[start + 2]! | (bytes[start + 3]! << 8);
+      if (size === 2) return String.fromCharCode(c0, c1);
+      const c2: number = bytes[start + 4]! | (bytes[start + 5]! << 8);
+      if (size === 3) return String.fromCharCode(c0, c1, c2);
+      const c3: number = bytes[start + 6]! | (bytes[start + 7]! << 8);
+      if (size === 4) return String.fromCharCode(c0, c1, c2, c3);
+      const c4: number = bytes[start + 8]! | (bytes[start + 9]! << 8);
+      if (size === 5) return String.fromCharCode(c0, c1, c2, c3, c4);
+      const c5: number = bytes[start + 10]! | (bytes[start + 11]! << 8);
+      if (size === 6) return String.fromCharCode(c0, c1, c2, c3, c4, c5);
+      const c6: number = bytes[start + 12]! | (bytes[start + 13]! << 8);
+      if (size === 7) return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6);
+      const c7: number = bytes[start + 14]! | (bytes[start + 15]! << 8);
+      return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7);
+    }
     if (size <= TEXT_CHUNK_SIZE) {
-      const codes: number[] = scratch ?? (scratch = new Array<number>(TEXT_CHUNK_SIZE));
+      const codes: number[] = new Array<number>(size);
       let p: number = start;
       for (let i: number = 0; i < size; ++i, p += 2)
         codes[i] = bytes[p]! | (bytes[p + 1]! << 8);
-      codes.length = size;
       return String.fromCharCode(...codes);
     }
-    const codes: number[] = scratch ?? (scratch = new Array<number>(TEXT_CHUNK_SIZE));
+    const fullChunk: number[] = scratch ?? (scratch = new Array<number>(TEXT_CHUNK_SIZE));
     let result: string = "";
     let p: number = start;
     let remaining: number = size;
-    while (remaining > 0) {
-      const chunk: number = remaining < TEXT_CHUNK_SIZE ? remaining : TEXT_CHUNK_SIZE;
-      for (let i: number = 0; i < chunk; ++i, p += 2)
-        codes[i] = bytes[p]! | (bytes[p + 1]! << 8);
-      codes.length = chunk;
-      result += String.fromCharCode(...codes);
-      remaining -= chunk;
+    while (remaining >= TEXT_CHUNK_SIZE) {
+      for (let i: number = 0; i < TEXT_CHUNK_SIZE; ++i, p += 2)
+        fullChunk[i] = bytes[p]! | (bytes[p + 1]! << 8);
+      result += String.fromCharCode(...fullChunk);
+      remaining -= TEXT_CHUNK_SIZE;
+    }
+    if (remaining > 0) {
+      const tail: number[] = new Array<number>(remaining);
+      for (let i: number = 0; i < remaining; ++i, p += 2)
+        tail[i] = bytes[p]! | (bytes[p + 1]! << 8);
+      result += String.fromCharCode(...tail);
     }
     return result;
   }

@@ -35,6 +35,15 @@ function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
   return copy as T;
 }
 
+function cloneKeyEntry(
+  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  values: WeakMap<object, IIntern>,
+): IAutoMovieCompilerRegistry.IKey<unknown> {
+  if (key.occurrence === undefined && (key.input === null || typeof key.input !== "object"))
+    return { type: key.type, input: key.input };
+  return cloneKey(key, values);
+}
+
 function emitObserve(
   request: IRequest,
   query: IQuery,
@@ -69,9 +78,16 @@ function isMemoValid(
     } else {
       const child: IMemo = store.memos.get(read.id)!;
       // Shared branches can reuse verification, but each parent has its own change threshold.
-      const current: IMemo = child.verified === forest.revision && !request.stack.has(child.id)
-        ? child
-        : evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+      let current: IMemo;
+      if (child.verified === forest.revision && !request.stack.has(child.id)) {
+        current = child;
+      } else if (store.enabled && !store.observe && !child.untracked
+          && forest.modified[child.durability] <= child.verified && !request.stack.has(child.id)) {
+        child.verified = forest.revision;
+        current = child;
+      } else {
+        current = evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+      }
       if (current.untracked || current.changed > memo.verified) return false;
     }
   }
@@ -155,7 +171,7 @@ export function evaluate(
     }
     let frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
     const resolved: IAutoMovieCompilerRegistry.IKey<unknown> = old ? old.key : normalize ? normalize() : key;
-    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? cloneKey(resolved, store.values);
+    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? cloneKeyEntry(resolved, store.values);
     const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
     if (restored && store.enabled) {
       if (store.observe) emitObserve(request, query, key, "reuse");
