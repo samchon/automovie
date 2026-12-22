@@ -47,7 +47,6 @@ describe("AutoMovieArchetypeSock", (): void => {
     const refused: readonly (readonly [string, Partial<AutoMovieArchetypeSock.IParams>])[] = [
       ["$.length", { length: 0.1 }],
       ["$.ankleHeight", { ankleHeight: 0.1 }],
-      ["$.ankleHeight", { ankleHeight: 0.115 }],
       ["$.ankleHeight", { ankleHeight: 0.26 }],
       ["$.cuff", { cuff: 0 }],
       ["$.segments", { segments: 1 }],
@@ -57,5 +56,12 @@ describe("AutoMovieArchetypeSock", (): void => {
       assert.ok(!sock.success, path);
       assert.ok(sock.errors.some((error) => error.path === path), JSON.stringify(sock.errors));
     }
+  });
+
+  it("refuses a turn into the leg that is tighter than its seam", (): void => {
+    // The turn is 5 mm long and high, and its cut line would lie 5 mm inside it.
+    const sock = cut({ ankleHeight: 0.115 });
+    assert.ok(!sock.success);
+    assert.ok(sock.errors.some((error) => error.path.startsWith("$.pieces")), JSON.stringify(sock.errors));
   });
 });

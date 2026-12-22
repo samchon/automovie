@@ -152,11 +152,9 @@ function limits(params: Sock.IParams): readonly IAutoMovieGarmentLimit[] {
     {
       path: "ankleHeight",
       value: ankleHeight,
-      // A quadratic turn with two equal legs is rounded to at least a leg over
-      // the square root of two, and its seam lies inside it.
-      above: foot / 2 + Math.SQRT2 * params.allowance.seam,
+      above: foot / 2,
       below: height,
-      reason: "the leg turns up from the instep below the cuff, wider than its seam",
+      reason: "the leg turns up from the instep below the cuff",
     },
     {
       path: "segments",
