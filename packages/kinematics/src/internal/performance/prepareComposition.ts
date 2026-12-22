@@ -96,6 +96,9 @@ export function prepareComposition(
     if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
   }
   const { binding } = input;
+  for (const field of ["loop", "mirror"] as const)
+    if (binding?.[field]) return motionFailure("motion.action", "service", field, "a field the engine plays",
+      `The binding has an unsupported "${field}".`, ["binding", field]);
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
     : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;

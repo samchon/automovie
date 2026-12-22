@@ -289,6 +289,22 @@ describe("Human action placement", () => {
     );
     assert.equal(freed.law.parts.length, 2);
     assert.equal(played(AutoMovieMotionHumanChain.subject("a", location).play(freed)).length, 1);
+
+    // Whichever inputs a side rule picks carry the mirror and the repeats.
+    const loop = {
+      count: 3,
+      closure: "spread",
+      root: {
+        heading: { motion: "stripped", origin: "preserveStart" },
+        height: { motion: "stripped", origin: "preserveStart" },
+        ground: { motion: "baked", origin: "preserveStart" },
+      },
+    } as const;
+    const sided = { by: { type: "dominant", limb: "hand" }, left: {}, right: {} } as const;
+    const image = AutoMovieMotionHumanChain.modify({ ...still, binding: { sided } }, { loop, mirror: true });
+    assert.deepEqual(image.binding, {
+      sided: { ...sided, left: { loop, mirror: true }, right: { loop, mirror: true } }, loop, mirror: true,
+    });
   });
 
   test("both partners join after the later exit, including a delayed start", () => {

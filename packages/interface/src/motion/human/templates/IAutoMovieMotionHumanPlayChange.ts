@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanLoop } from "../../command/IAutoMovieMotionHumanLoop";
 import type { IAutoMovieMotionHumanPartAdd } from "../../command/IAutoMovieMotionHumanPartAdd";
 import type { IAutoMovieMotionHumanPartExpression } from "../../command/IAutoMovieMotionHumanPartExpression";
 import type { IAutoMovieMotionHumanPartLookAt } from "../../command/IAutoMovieMotionHumanPartLookAt";
@@ -33,4 +34,14 @@ export interface IAutoMovieMotionHumanPlayChange {
    * None when absent.
    */
   readonly keepFree?: readonly AutoMovieMotionHumanChannelClaim[];
+
+  /** Repeats of the whole play. It keeps its own when absent. */
+  readonly loop?: IAutoMovieMotionHumanLoop;
+
+  /**
+   * Play the left-right mirror image, with every other change to the play
+   * mirrored too, whether made in this call or in another. The play keeps the
+   * sides it has when absent.
+   */
+  readonly mirror?: true;
 }

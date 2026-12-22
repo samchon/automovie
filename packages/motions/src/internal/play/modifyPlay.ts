@@ -14,7 +14,7 @@ export function modifyPlay(
   play: IAutoMovieMotionHumanPlay,
   change: IAutoMovieMotionHumanPlayChange,
 ): IAutoMovieMotionHumanPlay {
-  const { face, gaze, posture, manner, keepFree = [] } = change;
+  const { face, gaze, posture, manner, keepFree = [], loop, mirror } = change;
   const { law } = play;
   const added: IAutoMovieMotionHumanOperand<string>[] = [
     ...(posture === undefined ? [] : [{ type: "add" as const, props: posture }]),
@@ -39,6 +39,8 @@ export function modifyPlay(
         timing: { ...timing, manner: { ...timing.manner, ...manner } },
       }),
       ...(yields === undefined ? {} : { yields: [...new Set([...yields, ...keepFree])] }),
+      ...(loop === undefined ? {} : { loop }),
+      ...(mirror === undefined ? {} : { mirror }),
     };
   }
 
