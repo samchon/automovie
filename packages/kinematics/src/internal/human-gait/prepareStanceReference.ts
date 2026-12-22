@@ -73,19 +73,19 @@ export function prepareStanceReference(props: {
 }): IStanceReference {
   const { performer, entry, feet, plans } = props;
   const start: number = plans[0]!.start;
-  const last: IStancePlan = plans.at(-1)!;
-  const end: number = last.start + last.plan.seconds;
   /** A plan ends exactly where the next one starts, though their sums may round apart. */
   function closing(k: number): number {
-    const { start: from, plan } = plans[k]!;
+    const { start: from, plan, film: exact } = plans[k]!;
     const next: number | undefined = plans[k + 1]?.start;
-    return next === undefined ? from + plan.seconds : Math.min(next, from + plan.seconds);
+    const until: number = exact?.(plan.seconds) ?? from + plan.seconds;
+    return next === undefined ? until : Math.min(next, until);
   }
   function film(k: number, second: number): number {
-    const { start: from, plan } = plans[k]!;
-    return second >= plan.seconds ? closing(k) : from + second;
+    const { start: from, plan, film: exact } = plans[k]!;
+    return second >= plan.seconds ? closing(k) : exact?.(second) ?? from + second;
   }
 
+  const end: number = closing(plans.length - 1);
   const stretches: IStretch[] = [];
   let arrived: IGaitMotion = { ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 };
   for (const [k, { start: from, plan, frame }] of plans.entries()) {

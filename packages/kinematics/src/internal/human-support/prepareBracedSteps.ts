@@ -62,7 +62,7 @@ export function prepareBracedSteps(
   steps.sort((a, b) => times.get(a.time)! - times.get(b.time)!);
   const guide = prepareBearingCourse(input, parts, props.contacts, retained);
   if (!guide.success) return guide;
-  const track = prepareFootwork(input, { start: "start", end: "end", steps, lift }, undefined, guide.value);
+  const track = prepareFootwork(input, { start: "start", end: "end", steps, lift }, guide.value);
   if (track.success && guide.value) retained?.bearingCourses?.set(row, guide.value);
   return track;
 }

@@ -29,6 +29,7 @@ function measure(side: number): IStanceFoot {
     ankle: { position: { x: 0, y: 0.08, z: -0.08 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     heel: { x: 0, y: 0, z: -0.13 },
     ball: { x: 0, y: 0, z: 0.06 },
+    toe: { x: 0, y: 0, z: 0.14 },
     breadth: 0.1,
     hip: { x: 0.09 * side, y: -0.02, z: -0.03 },
   };

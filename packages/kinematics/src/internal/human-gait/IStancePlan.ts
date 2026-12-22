@@ -22,6 +22,9 @@ export interface IStancePlan {
   /** The world frame of the prop that the plan is given in. The world's own when absent. */
   frame?: IAutoMovieRigidTransform;
 
+  /** The film second of a second of the plan, where it is known more exactly than by their sum. */
+  film?: (second: number) => number | undefined;
+
   /** What a contact bears on. The ground at its place when absent. */
   support?: (contact: IGaitContact) => Reader.IContact["support"];
 }

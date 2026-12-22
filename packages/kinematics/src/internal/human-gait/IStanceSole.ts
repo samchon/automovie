@@ -7,6 +7,9 @@ export interface IStanceSole {
 
   bears: boolean;
 
+  /** Whether it moves over the support while it bears. */
+  slides: boolean;
+
   /** The sole's point that is down or lands next, in the ankle's frame. */
   point: IAutoMovieVector3;
 

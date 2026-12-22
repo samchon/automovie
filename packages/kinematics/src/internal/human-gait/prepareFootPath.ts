@@ -21,6 +21,22 @@ import { placeLevel } from "./placeLevel";
 
 const LEG_SECONDS: number = LEG_MOTION * TIME_UNIT;
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** How a swinging foot gives way to the foot that stands. */
+interface IPass {
+  /** What its way lies further out while it passes. */
+  aside: IAutoMovieVector3;
+
+  /** The shares of its time to go aside and to come back. */
+  out: number;
+  back: number;
+
+  /** The share after which it advances, and the share that this takes. */
+  wait: number;
+  span: number;
+}
+const STRAIGHT: IPass = { aside: ORIGIN, out: 1, back: 1, wait: 0, span: 1 };
 
 /** Bearings that follow each other at once, between two swings. */
 interface IStance {
@@ -54,9 +70,9 @@ interface ITilted {
  * A foot that bears keeps its place. It leaves over its ball and lands on its
  * heel where the body passes over it, each at the angle that its leg has there,
  * so the ankle stays neutral; a foot that moves backward does the reverse. In the
- * air it keeps its place beside the root and goes from the one it has at the
- * start to the one it lands in, so it goes round with a body that turns, and
- * bows out by a foot's breadth where the other foot stands in its way. It moves
+ * air it goes from its place beside the body at the start to the one it lands in,
+ * so it goes round with a body that turns. Where the other foot stands in its way,
+ * it moves aside by a foot's breadth before both overlap and back after. It moves
  * level only while it is clear of the floor.
  *
  * @param props.bearings Ordered by their start and never overlapping.
@@ -136,12 +152,11 @@ export function prepareFootPath(props: {
   }
   function beside(sole: IAutoMovieRigidTransform, second: number): IAutoMovieRigidTransform {
     const { position, heading }: IGaitMotion = root(second);
-    return Rigid.prepareRelative(placeLevel(position, heading, { x: 0, y: 0, z: 0 }))(sole);
+    return Rigid.prepareRelative(placeLevel(position, heading, ORIGIN))(sole);
   }
-  function carried(relative: IAutoMovieRigidTransform, second: number, height: number): IAutoMovieRigidTransform {
+  function carried(relative: IAutoMovieRigidTransform, second: number): IAutoMovieRigidTransform {
     const { position, heading }: IGaitMotion = root(second);
-    const sole: IAutoMovieRigidTransform = Rigid.prepareCompose(placeLevel(position, heading, { x: 0, y: 0, z: 0 }))(relative);
-    return { ...sole, position: { ...sole.position, y: height } };
+    return Rigid.prepareCompose(placeLevel(position, heading, ORIGIN))(relative);
   }
 
   interface ISwing {
@@ -153,32 +168,43 @@ export function prepareFootPath(props: {
     before?: IStance;
     after?: IStance;
 
-    /** The frames beside the root that it leaves and lands in, and the bow between them. */
-    from: IAutoMovieRigidTransform;
-    to: IAutoMovieRigidTransform;
-    bow: IAutoMovieVector3;
+    /** The sole at a share of its way, and how it gives way to the other foot. */
+    way: (share: number) => IAutoMovieRigidTransform;
+    pass: IPass;
 
     /** The height that it leaves and how much higher it lands. */
     floor: number;
     rise: number;
   }
-  /** What a straight way past the bearing foot lacks to a foot's breadth, to the own side. */
-  function bowOut(from: IAutoMovieRigidTransform, to: IAutoMovieRigidTransform, middle: number): IAutoMovieVector3 {
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  /** Give way where the straight way leads less than a foot's breadth past the bearing foot. */
+  function passBy(way: ISwing["way"], from: number, to: number): IPass {
+    const middle: number = (from + to) / 2;
     const bearing: IFootBearing | undefined = other.find((one: IFootBearing): boolean =>
       one.start <= middle && middle < one.end);
-    const way: IAutoMovieVector3 = { ...V.subtract(to.position, from.position), y: 0 };
-    const length: number = V.length(way);
-    if (!bearing || length === 0) return still;
-    const apart: IAutoMovieVector3 = V.subtract(
-      beside(pivotSole(beyond, bearing, root, middle), middle).position, from.position);
-    const along: number = V.dot(apart, way) / length;
-    // The bearing foot may lie beyond an end of the way.
-    const aside: number = foot.breadth ** 2 - (along - Math3.clamp(along, 0, length)) ** 2;
-    const side: number = Math.sign(way.z < 0 ? -foot.hip.x : foot.hip.x);
-    const across: IAutoMovieVector3 = { x: side * way.z / length, y: 0, z: -side * way.x / length };
-    const over: number = V.dot(apart, across);
-    return over ** 2 < aside ? V.scale(across, Math.sqrt(aside) + over) : still;
+    const chord: IAutoMovieVector3 = { ...V.subtract(way(1).position, way(0).position), y: 0 };
+    const length: number = V.length(chord);
+    if (!bearing || length === 0) return STRAIGHT;
+    const stands: IAutoMovieVector3 = pivotSole(beyond, bearing, root, middle).position;
+    const before: number = V.dot(V.subtract(stands, way(0).position), chord) / length;
+    const after: number = V.dot(V.subtract(way(1).position, stands), chord) / length;
+    if (before <= 0 || after <= 0) return STRAIGHT;
+    // The foot gives way to its own side of the body.
+    const { heading }: IGaitMotion = root(middle);
+    const { x, z }: IAutoMovieVector3 = placeLevel(ORIGIN, -heading, chord).position;
+    const side: number = Math.sign(z < 0 ? -foot.hip.x : foot.hip.x) / length;
+    const across: IAutoMovieVector3 = placeLevel(ORIGIN, heading, { x: side * z, y: 0, z: -side * x }).position;
+    const over: number = V.dot(V.subtract(stands, way(0.5).position), across);
+    if (over ** 2 >= foot.breadth ** 2) return STRAIGHT;
+    const aside: number = foot.breadth + over;
+    // It is aside while the feet overlap in length. Where the way leaves too
+    // little time for that, it waits, so that it moves aside as fast as it advances.
+    const overlap: number = foot.toe.z - foot.heel.z;
+    const free: number = whenAt(Math.max(0, before - overlap) / length);
+    const freed: number = whenAt(Math.max(0, after - overlap) / length);
+    const even: number = aside / (2 * aside + length);
+    const out: number = Math.max(free, even), back: number = Math.max(freed, even);
+    const span: number = (1 - out - back) / (1 - free - freed);
+    return { aside: V.scale(across, aside), out, back, wait: out - free * span, span };
   }
   const swings: ISwing[] = [];
   const seams: readonly (IStance | undefined)[] = [undefined, ...stances, undefined];
@@ -190,44 +216,56 @@ export function prepareFootPath(props: {
     const left: IAutoMovieRigidTransform = before ? place(before.last, before.end) : entry;
     const landed: IAutoMovieRigidTransform = after ? place(after.first, after.start) : left;
     const relative: IAutoMovieRigidTransform = beside(left, from);
+    function goAlong(share: number): IAutoMovieRigidTransform {
+      return carried(relative, from + (to - from) * share);
+    }
+    // It goes round with the body that turns, and straight with one that does not.
+    const first: IGaitMotion = root(from), last: IGaitMotion = root(to);
+    const lands: IAutoMovieRigidTransform = beside(landed, to);
+    const path: (share: number) => IAutoMovieVector3 = V.prepareLerp(first.position, last.position);
+    function goTo(share: number): IAutoMovieRigidTransform {
+      return Rigid.prepareCompose(placeLevel(path(share), first.heading + (last.heading - first.heading) * share, ORIGIN))(
+        between(relative, lands, share));
+    }
     swings.push({
       start: from, end: to, lift: bearings[(before ? before.last : after?.first) ?? -1]?.lift ?? 0,
-      ...(before && { before }), ...(after && { after }), from: relative, floor: left.position.y,
-      rise: landed.position.y - left.position.y,
-      ...(after ? { to: beside(landed, to), bow: bowOut(relative, beside(landed, to), (from + to) / 2) }
-        : { to: relative, bow: { x: 0, y: 0, z: 0 } }),
+      ...(before && { before }), ...(after && { after }), floor: left.position.y, rise: landed.position.y - left.position.y,
+      ...(after ? { way: goTo, pass: passBy(goTo, from, to) } : { way: goAlong, pass: STRAIGHT }),
     });
   }
 
   function fly(swing: ISwing, second: number): ITilted {
-    const { before, after, from, to, lift, bow, floor, rise } = swing;
+    const { before, after, way, lift, pass, floor, rise } = swing;
+    function level(share: number, height: number, aside: number = 0): IAutoMovieRigidTransform {
+      const { position, rotation }: IAutoMovieRigidTransform = way(share);
+      return { rotation, position: { ...V.addScaled(position, pass.aside, aside), y: height } };
+    }
     const span: number = swing.end - swing.start;
     const left: number = before?.left ?? 0, landed: number = after?.landed ?? 0;
     // The share of a half swing at which the foot is clear of the floor.
     const wait: number = lift > FOOT_BEARING ? 1 - Math.sqrt(1 - Math.sqrt(1 - Math.sqrt(1 - FOOT_BEARING / lift))) : 0;
     if (after) {
       const share: number = (second - swing.start) / span;
-      const move: number = Ease.smoothstep(Math3.clamp((share - wait / 2) / (1 - wait), 0, 1));
+      const clear: number = Math3.clamp((share - wait / 2) / (1 - wait), 0, 1);
+      const move: number = Ease.smoothstep(Math3.clamp((clear - pass.wait) / pass.span, 0, 1));
+      const aside: number = Ease.smootherstep(Math.min(1, clear / pass.out)) * Ease.smootherstep(Math.min(1, (1 - clear) / pass.back));
       const roll: number = Ease.smootherstep(share);
       // It climbs before it goes forward and goes down after.
       const climb: number = Ease.smootherstep(Math3.clamp(rise > 0 ? 2 * share : 2 * share - 1, 0, 1));
-      const time: number = swing.start + span * move;
-      const { position, rotation }: IAutoMovieRigidTransform = between(from, to, move);
-      const relative: IAutoMovieRigidTransform = { rotation, position: V.addScaled(position, bow, arch(4 * move * (1 - move))) };
       return {
-        level: carried(relative, time, floor + rise * climb + lift * arch(4 * share * (1 - share))),
+        level: level(move, floor + rise * climb + lift * arch(4 * share * (1 - share)), aside),
         tilt: left + (landed - left) * roll,
         point: V.prepareLerp(pivot(left), pivot(landed))(roll),
         toes: Math.max(0, left) * (1 - roll) + Math.max(0, landed) * roll,
       };
     }
     // A foot that does not land goes along with the root.
-    if (!before) return { level: carried(from, second, floor), tilt: 0, point: foot.ball, toes: 0 };
+    if (!before) return { level: level((second - swing.start) / span, floor), tilt: 0, point: foot.ball, toes: 0 };
     const away: number = Math.min(1, (second - swing.start) / LEG_SECONDS);
     const move: number = Ease.smootherstep(Math3.clamp((away - wait) / (1 - wait), 0, 1));
     const rest: number = left * (1 - Ease.smootherstep(away));
     return {
-      level: carried(from, swing.start + (second - swing.start) * move, floor + lift * arch(away * (2 - away))),
+      level: level((second - swing.start) / span * move, floor + lift * arch(away * (2 - away))),
       tilt: rest, point: pivot(left), toes: Math.max(0, rest),
     };
   }
@@ -241,6 +279,11 @@ export function prepareFootPath(props: {
       : second > stance.rise ? stance.left * Ease.smootherstep((second - stance.rise) / (stance.end - stance.rise)) : 0;
     return { level: place(k, second), tilt, toes: Math.max(0, tilt),
       point: pivot(settling ? stance.landed : stance.left) };
+  }
+
+  function slides(stance: IStance, second: number, limit: boolean): boolean {
+    return bearings.slice(stance.first, stance.last + 1).some(({ start: from, slide }: IFootBearing): boolean =>
+      slide > 0 && (limit ? from < second && second <= from + slide : from <= second && second < from + slide));
   }
 
   const starts: Float64Array = Float64Array.from(stances, (stance: IStance): number => stance.start);
@@ -259,7 +302,7 @@ export function prepareFootPath(props: {
     const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle(X)(tilt);
     const sole: IAutoMovieRigidTransform = Rigid.prepareCompose(level)({
       rotation, position: V.subtract(point, Q.rotateVector(rotation, point)) });
-    return { ankle: Rigid.prepareCompose(sole)(foot.ankle), bears, toes,
+    return { ankle: Rigid.prepareCompose(sole)(foot.ankle), bears, slides: bears && slides(stance!, time, limit), toes,
       point: toSole(tilt === 0 ? { x: 0, y: 0, z: 0 } : point) };
   }
 
@@ -268,6 +311,8 @@ export function prepareFootPath(props: {
     [swing.start, (swing.start + swing.end) / 2, swing.end]));
   for (const stance of stances) for (let k: number = stance.first; k <= stance.last; ++k) {
     const bearing: IFootBearing = bearings[k]!;
+    // An entered foot that slides at once bears where it stood for no time.
+    if (bearing.start === bearing.end && k < stance.last) continue;
     const cuts: number[] = [...new Set([bearing.start, bearing.start + bearing.slide, stance.flat, stance.rise, bearing.end])]
       .filter((second: number): boolean => second >= bearing.start && second <= bearing.end)
       .sort((a: number, b: number): number => a - b);
@@ -285,7 +330,12 @@ export function prepareFootPath(props: {
   return { read, phases, keys: [...keys] };
 }
 
-/** The share of a swing's height or bow over the parabola of its time, left and met at rest. */
+/** The share of the time at which a way eased by `smoothstep` has come to a share of its length. */
+function whenAt(share: number): number {
+  return 0.5 - Math.sin(Math.asin(1 - 2 * share) / 3);
+}
+
+/** The share of a swing's height over the parabola of its time, left and met at rest. */
 function arch(parabola: number): number {
   return parabola ** 2 * (2 - parabola ** 2);
 }

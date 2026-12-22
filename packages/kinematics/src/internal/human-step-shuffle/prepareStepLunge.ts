@@ -73,6 +73,5 @@ export function prepareStepLunge(
     });
   }
   const lift: number | undefined = levelStepLift(row);
-  return prepareFootwork({ ...input, times }, { start: "lungeStart", end: "lungeEnd", steps, lift },
-    { type: "stepLunge", props });
+  return prepareFootwork({ ...input, times }, { start: "lungeStart", end: "lungeEnd", steps, lift });
 }

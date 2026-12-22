@@ -7,6 +7,7 @@ export interface IStanceFoot {
 
   heel: IAutoMovieVector3;
   ball: IAutoMovieVector3;
+  toe: IAutoMovieVector3;
 
   /** The foot's breadth, metres. */
   breadth: number;
