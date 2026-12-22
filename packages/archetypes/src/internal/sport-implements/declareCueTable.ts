@@ -26,7 +26,8 @@ export function declareCueTable(
   const mass = { dimension: "mass" } as const;
   const cloth: string = "#3b6e3b";
   const wood: string = "#5a3a22";
-  const corner: number = CUE_TABLE_MOUTH.setback;
+  // The mouth lies at 45 degrees across the square corner.
+  const corner: number = CUE_TABLE_MOUTH.corner * Math.SQRT1_2;
   const side: number = CUE_TABLE_MOUTH.side;
   // The bed lies 9 cm deep in the cabinet, an authored depth no rule states.
   const drop: number = 0.09;
