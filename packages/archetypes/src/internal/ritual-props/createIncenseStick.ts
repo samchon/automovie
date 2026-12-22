@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
-import { add, mul } from "../hobby-geometry/hobbyGeometry";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";

@@ -5,20 +5,42 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
-import { add, mul } from "../hobby-geometry/hobbyGeometry";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { RITUAL_PROPS_BANDS } from "./RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
 type Affordance = AutoMovieArchetypeRitualProps.Affordance;
 type Dimension = AutoMovieArchetypeRitualProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
 const BRONZE: string = "#8a6d3b";
 
-/** The floor's radius and the rim's radius as shares of the widest radius. */
-const FOOT_RING: number = 0.85;
-const LIP: number = 0.92;
+/** The floor's radius as a share of the widest radius. */
+const FLOOR: number = 0.72;
+
+/** How far each foot stands from the axis, as a share of the diameter. */
+const STANCE: number = 0.27;
+
+/** The wall round the ash: shares of the ash's depth and the widest radius. */
+const ROUND_ASH: readonly (readonly [up: number, out: number])[] = [
+  [0, FLOOR],
+  [0.35, 0.9],
+  [0.7, 0.98],
+  [1, 1],
+];
+
+/** The wall above the ash: shares of the way to the rim and of the radius. */
+const ROUND_MOUTH: readonly (readonly [up: number, out: number])[] = [
+  [0.5, 0.98],
+  [1, 0.91],
+];
+
+/** The relative density of loose ash to bronze. */
+const ASH_DENSITY: number = 0.07;
 
 /** A bronze bowl on three feet, filled with ash where a stick is planted. */
 export function createIncenseBurner(
@@ -28,22 +50,26 @@ export function createIncenseBurner(
   const { kind: _kind, location, id, ...fixed } = params;
   const diameter = { dimension: "diameter" } as const;
   const height = { dimension: "height" } as const;
-  const bore = { dimension: "bore" } as const;
+  const wall = { dimension: "wallThickness" } as const;
   const floor = { dimension: "floorThickness" } as const;
   const ash = { dimension: "ashDepth" } as const;
   const footHeight = { dimension: "footHeight" } as const;
   const footDiameter = { dimension: "footDiameter" } as const;
   const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, diameter);
-  const boreRadius = mul(0.5, bore);
-  const floorTop = add(footHeight, floor);
-  const top = add(footHeight, height);
+  const radius = scaled(0.5, diameter);
+  const floorTop = sum(footHeight, floor);
+  const ashTop = sum(floorTop, ash);
+  const top = sum(footHeight, height);
+  const inner = (out: number): Value => difference(scaled(out, radius), wall);
+  const inAsh = (up: number): Value => sum(floorTop, scaled(up, ash));
+  const toRim = (up: number): Value =>
+    sum(scaled(1 - up, ashTop), scaled(up, top));
 
   const foot = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
     shape: {
       type: "cylinder",
-      radius: mul(0.5, footDiameter),
+      radius: scaled(0.5, footDiameter),
       height: footHeight,
     },
     color: BRONZE,
@@ -56,7 +82,7 @@ export function createIncenseBurner(
       part: "floor",
       align: { y: "min" },
       turn: { y: turn },
-      reach: { x: mul(0.3, diameter) },
+      reach: { x: scaled(STANCE, diameter) },
     },
     child: { part: name, align: { y: "max" } },
   });
@@ -77,9 +103,9 @@ export function createIncenseBurner(
       },
       constraints: [
         {
-          terms: { diameter: FOOT_RING, bore: -1 },
+          terms: { diameter: FLOOR, wallThickness: -2 },
           minimum: 0,
-          reason: "The bowl keeps a wall round its bore.",
+          reason: "The wall leaves room for ash above the floor.",
         },
         {
           terms: { height: 1, floorThickness: -1, ashDepth: -1 },
@@ -87,9 +113,9 @@ export function createIncenseBurner(
           reason: "The ash stays inside the bowl.",
         },
         {
-          terms: { diameter: 0.4, footDiameter: -1 },
+          terms: { diameter: FLOOR - 2 * STANCE, footDiameter: -1 },
           minimum: 0,
-          reason: "The three feet stand apart under the floor.",
+          reason: "The three feet stand under the floor.",
         },
       ],
     },
@@ -100,8 +126,8 @@ export function createIncenseBurner(
           type: "tube",
           segments: 32,
           stations: [
-            { y: footHeight, outer: mul(FOOT_RING, radius) },
-            { y: floorTop, outer: mul(FOOT_RING, radius) },
+            { y: footHeight, outer: scaled(FLOOR, radius) },
+            { y: floorTop, outer: scaled(FLOOR, radius) },
           ],
         },
         color: BRONZE,
@@ -112,17 +138,16 @@ export function createIncenseBurner(
           type: "tube",
           segments: 32,
           stations: [
-            {
-              y: floorTop,
-              outer: mul(FOOT_RING, radius),
-              inner: boreRadius,
-            },
-            {
-              y: add(footHeight, mul(0.55, height)),
-              outer: radius,
-              inner: boreRadius,
-            },
-            { y: top, outer: mul(LIP, radius), inner: boreRadius },
+            ...ROUND_ASH.map(([up, out]) => ({
+              y: inAsh(up),
+              outer: scaled(out, radius),
+              inner: inner(out),
+            })),
+            ...ROUND_MOUTH.map(([up, out]) => ({
+              y: toRim(up),
+              outer: scaled(out, radius),
+              inner: inner(out),
+            })),
           ],
         },
         color: BRONZE,
@@ -132,12 +157,13 @@ export function createIncenseBurner(
         shape: {
           type: "tube",
           segments: 32,
-          stations: [
-            { y: floorTop, outer: boreRadius },
-            { y: add(floorTop, ash), outer: boreRadius },
-          ],
+          stations: ROUND_ASH.map(([up, out]) => ({
+            y: inAsh(up),
+            outer: inner(out),
+          })),
         },
         color: "#b7b2a8",
+        density: ASH_DENSITY,
       },
       foot("footA"),
       foot("footB"),
@@ -150,6 +176,7 @@ export function createIncenseBurner(
         kind: "socket",
         direction: "along",
         at: { part: "ash", align: { y: "max" } },
+        depth: ash,
       },
     ],
     stands: true,

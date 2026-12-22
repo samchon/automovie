@@ -53,7 +53,8 @@ export namespace AutoMovieArchetypeRitualProps {
    *   measured from its `-Z` end.
    * - `grip`: the stick's bare end, a round precision grip.
    * - `tip`: the glowing end of the stick, facing `+Y`.
-   * - `ashSocket`: the top of the burner's ash, where a stick is planted.
+   * - `ashSocket`: the top of the burner's ash, where a stick is planted up to
+   *   the ash's depth.
    */
   export type Affordance =
     | "seatSurface"
@@ -91,7 +92,7 @@ export namespace AutoMovieArchetypeRitualProps {
   export type IncenseBurnerDimension =
     | "diameter"
     | "height"
-    | "bore"
+    | "wallThickness"
     | "floorThickness"
     | "ashDepth"
     | "footHeight"

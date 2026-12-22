@@ -19,7 +19,7 @@ export const RITUAL_PROPS_UNITS: Readonly<
   coreDiameter: "m",
   coatedDiameter: "m",
   bareLength: "m",
-  bore: "m",
+  wallThickness: "m",
   floorThickness: "m",
   ashDepth: "m",
   footHeight: "m",
