@@ -722,6 +722,27 @@ test("an inclined cast stops at the first forward plane or sphere", (): void => 
   assert.ok(Math.abs(translation.z + 1 / Math.tan(55 * Math.PI / 180)) < 1e-12);
 });
 
+test("the weight borne on a support while the model hangs on an axis divides its mass", (): void => {
+  const block = (id: string): IModelInput["parts"][number] =>
+    ({ id, shape: { type: "box", width: 1, depth: 1, height: 1 } });
+  const seat = (part: string, z: number): IModelInput["connections"][number] =>
+    ({ parent: { part: null, offset: { z } }, child: { part } });
+  const gun: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [block("breech"), block("chase")], connections: [seat("breech", -1), seat("chase", 1)],
+    // 2 kg borne 2 m behind the axis holds 10 kg whose centre lies 0.4 m behind it.
+    // The support's own height adds no moment to a vertical force.
+    physics: { mass: 10, material: "wood", balance: { against: ["breech"], at: {
+      about: { part: null }, support: { part: null, offset: { y: -0.7, z: -2 } }, bears: 2,
+    } } } };
+  const { masses, properties } = compile(gun).model;
+  assert.ok(Math.abs(properties!.centerOfMass.z + 0.4) < 1e-12);
+  assert.ok(Math.abs(masses.breech! - 7) < 1e-12);
+  // 6 kg there puts the centre 1.2 m behind, outside both blocks' centres.
+  assert.throws(() => compile({ ...gun, physics: { ...gun.physics!, balance: { against: ["breech"], at: {
+    about: { part: null }, support: { part: null, offset: { z: -2 } }, bears: 6,
+  } } } }), /Balance plane cannot separate/);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],
@@ -1156,6 +1177,19 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
   assert.equal(large.key, rock(1, seed.toUpperCase()).key);
   assert.notEqual(large.key, rock(1, "0000000000000000").key);
   assert.throws(() => rock(1, "3ff"));
+});
+
+test("a hollow ball turns as a shell of the same mass, and only a sphere is a shell", (): void => {
+  const at = (shape: IModelInput["parts"][number]["shape"], physics: IModelInput["physics"]): IModelInput =>
+    ({ ...panel, joints: [], sites: [], connections: [], physics, parts: [{ id: "ball", shape, hollow: true }] });
+  const physics: IModelInput["physics"] = { mass: 0.6, material: "composite" };
+  const { mass, inertia } = compile(at({ type: "sphere", radius: 0.12 }, physics)).model.properties!;
+  assert.equal(mass, 0.6);
+  // 2/3 of 0.6 kg times 0.12 m squared.
+  for (const moment of [inertia.xx, inertia.yy, inertia.zz]) assert.ok(Math.abs(moment - 0.00576) < 1e-15);
+  assert.throws(() => compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)), /hollow part ball/);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.12 }, { density: 80, material: "composite" })),
+    /needs its own mass or share/);
 });
 
 test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {

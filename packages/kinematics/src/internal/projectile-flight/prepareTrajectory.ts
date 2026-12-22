@@ -53,7 +53,7 @@ export function prepareTrajectory(
   let origin: Vector = offset ? V.add(launch.point, offset) : launch.point;
   let velocity: Vector = launch.velocity;
   let angular: Vector = carried?.angular ?? zero;
-  let gyration: number | undefined = body.body?.contact?.gyration;
+  let gyration: number | undefined;
   const friction: Map<string, number> = new Map();
   for (;;) {
     const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };

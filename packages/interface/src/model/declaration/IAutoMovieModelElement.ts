@@ -79,6 +79,14 @@ export interface IAutoMovieModelElement {
    */
   share?: number;
 
+  /**
+   * All its mass lies on its surface, as an inflated ball's does: a thin shell,
+   * whose moment of inertia is larger than a solid's. Absent, the mass fills the
+   * shape. Beside other parts it states its own `mass` or `share`, since its
+   * volume weighs nothing. Only a `sphere` takes it.
+   */
+  hollow?: true;
+
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;
 

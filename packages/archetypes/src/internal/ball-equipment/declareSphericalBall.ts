@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipme
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { SPHERICAL_BALL_CONTACTS } from "./SPHERICAL_BALL_CONTACTS";
 import { SPHERICAL_BALL_HARD } from "./SPHERICAL_BALL_HARD";
+import { SPHERICAL_BALL_HOLLOW } from "./SPHERICAL_BALL_HOLLOW";
 import { declareBallSites } from "./declareBallSites";
 
 /** A sphere resting on the floor. */
@@ -33,6 +34,7 @@ export function declareSphericalBall(
         id: "ball",
         color: BALL_BUILD_COLORS[kind],
         shape: { type: "sphere", radius },
+        ...(SPHERICAL_BALL_HOLLOW.includes(kind) ? { hollow: true as const } : {}),
       },
     ],
     connections: [
@@ -49,7 +51,7 @@ export function declareSphericalBall(
         : { restitution: params.restitution }),
       ...(params.rolling === undefined
         ? {}
-        : { outcome: { ...contact?.outcome, rolling: params.rolling } }),
+        : { outcome: { rolling: params.rolling } }),
     },
   };
 }
