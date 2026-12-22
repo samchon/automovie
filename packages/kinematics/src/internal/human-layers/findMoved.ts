@@ -7,8 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** The longest time between two looks at the pose, seconds. No action is over sooner. */
-const STEP: number = 0.25;
+import { FRAMES } from "../body-solve/FRAMES";
 
 /** Degrees, metres and quaternion units that rounding may move a part that stands still. */
 const ROUNDING: number = 1e-6;
@@ -20,6 +19,10 @@ const LEG: RegExp = /^hips$|(?:Leg|Foot|Toes)$/;
  * Find the spans over which the actions move each of these bones, and those
  * over which they move the pelvis or a leg.
  *
+ * The pose is read at every frame of the film and at every event, the seconds at
+ * which the body solve reads it too. A part that no two of these show apart
+ * stands still in the film.
+ *
  * @param events Seconds at which an action or a goal starts or ends.
  * @param read The performer as the actions state them, null where they are absent.
  */
@@ -29,11 +32,9 @@ export function findMoved(
   events: readonly number[],
   read: (instant: Reader.IInstant) => Reader.ISubject | null,
 ): { readonly bones: ReadonlyMap<Bone, readonly IAutoMovieMotionInterval[]>; readonly pelvis: readonly IAutoMovieMotionInterval[] } {
-  const count: number = Math.max(1, Math.ceil((end - start) / STEP));
-  const seconds: readonly number[] = [...new Set([
-    ...Array.from({ length: count + 1 }, (_, i) => start + (end - start) * i / count),
-    ...events.filter((second) => second > start && second < end),
-  ])].sort((a, b) => a - b);
+  const looks: Set<number> = new Set([start, end, ...events.filter((second) => second > start && second < end)]);
+  for (let frame: number = Math.ceil(start * FRAMES); frame / FRAMES < end; ++frame) looks.add(frame / FRAMES);
+  const seconds: readonly number[] = [...looks].sort((a, b) => a - b);
   const moved: Map<Bone, IAutoMovieMotionInterval[]> = new Map(bones.map((bone) => [bone, []]));
   const pelvis: IAutoMovieMotionInterval[] = [];
   let before: Reader.ISubject | null = null;
