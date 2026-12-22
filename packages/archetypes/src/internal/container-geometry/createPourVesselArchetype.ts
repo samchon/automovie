@@ -151,69 +151,6 @@ export function createPourVesselArchetype(
     })),
   });
 
-  const rimPoint = (
-    angle: number,
-    radius: Quantity,
-    y: Quantity,
-  ): IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, Dimension> => {
-    const radians: number = (angle * Math.PI) / 180;
-    const c: number = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians);
-    const s: number = angle % 180 === 0 ? 0 : Math.sin(radians);
-    return { x: scaled(radius, c), y, z: scaled(radius, s) };
-  };
-  const spoutShare = (angle: number): number =>
-    SPOUT.find((item) => item.angle === angle)?.share ?? 0;
-  const spoutArc: readonly number[] = [45, 67.5, 90, 112.5, 135];
-  const baseInside: Quantity = subtracted(base, wall);
-  const spoutWedges: IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelElement,
-    Dimension
-  >[] =
-    form.spout === 0
-      ? []
-      : spoutArc.slice(0, -1).flatMap((a, i) => {
-          const b: number = spoutArc[i + 1]!;
-          const lipOuter = (angle: number): Quantity =>
-            added(rim, scaled(spout, spoutShare(angle)));
-          const lipInner = (angle: number): Quantity =>
-            added(inside, scaled(spout, spoutShare(angle)));
-          const o0 = rimPoint(a, base, 0);
-          const o1 = rimPoint(b, base, 0);
-          const o2 = rimPoint(b, lipOuter(b), lipped);
-          const o3 = rimPoint(a, lipOuter(a), lipped);
-          const i0 = rimPoint(a, baseInside, 0);
-          const i1 = rimPoint(b, baseInside, 0);
-          const i2 = rimPoint(b, lipInner(b), lipped);
-          const i3 = rimPoint(a, lipInner(a), lipped);
-          return [
-            {
-              id: `spout-${i}-a`,
-              shape: { type: "convex" as const, points: [o0, o1, o2, i0, i1, i2] },
-              color,
-            },
-            {
-              id: `spout-${i}-b`,
-              shape: { type: "convex" as const, points: [o0, o2, o3, i0, i2, i3] },
-              color,
-            },
-          ];
-        });
-  const wallArc = { from: 135, to: 405 } as const;
-  const wallOuter =
-    form.spout === 0
-      ? [foot(base), lip(rim)]
-      : [
-          { y: 0, radius: base, segments: 12, arc: wallArc },
-          { y: lipped, radius: rim, segments: 12, arc: wallArc },
-        ];
-  const wallInner =
-    form.spout === 0
-      ? [foot(baseInside), lip(inside)]
-      : [
-          { y: 0, radius: baseInside, segments: 12, arc: wallArc },
-          { y: lipped, radius: inside, segments: 12, arc: wallArc },
-        ];
-
   return {
     type: "model",
     location: params.location,
@@ -247,13 +184,12 @@ export function createPourVesselArchetype(
         id: "wall",
         shape: {
           type: "loft",
-          closed: form.spout === 0,
-          outer: wallOuter,
-          inner: wallInner,
+          closed: true,
+          outer: [foot(base), lip(rim)],
+          inner: [foot(subtracted(base, wall)), lip(inside)],
         },
         color,
       },
-      ...spoutWedges,
       ...MOUNTS.map(
         (
           mount,
@@ -302,10 +238,6 @@ export function createPourVesselArchetype(
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       { parent: { part: "floor", align: { y: "max" } }, child: { part: "wall" } },
-      ...spoutWedges.map(({ id }) => ({
-        parent: { part: "floor", align: { y: "max" as const } },
-        child: { part: id },
-      })),
     ],
     sites: [
       {

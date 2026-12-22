@@ -36,33 +36,18 @@ export function createDoubleScullArchetype(
   const beam = DOUBLE_SCULL_BANDS.beam.minimum;
   const oarLength = DOUBLE_SCULL_BANDS.oarLength.minimum;
   const mass = { dimension: "mass" } as const;
-  // Station, half-width at the chine and keel. The footwells lie open between
-  // the third and the fourth.
+  // Station, half-width at the chine, keel and chine height. The chine sweeps up
+  // with the keel at the ends. The footwells lie open between the third and the
+  // fourth.
   const aft = [
-    [-0.5 * length, 0.004, 0.072],
-    [
-      -0.37 * length,
-      0.19 * beam,
-      -0.055,
-    ],
-    [
-      -0.22 * length,
-      0.5 * beam,
-      DOUBLE_SCULL_FLOOR,
-    ],
+    [-0.5 * length, 0.004, 0.072, 0.1],
+    [-0.37 * length, 0.19 * beam, -0.055, 0],
+    [-0.22 * length, 0.5 * beam, DOUBLE_SCULL_FLOOR, 0],
   ] as const;
   const fore = [
-    [
-      0.22 * length,
-      0.5 * beam,
-      DOUBLE_SCULL_FLOOR,
-    ],
-    [
-      0.38 * length,
-      0.28 * beam,
-      -0.055,
-    ],
-    [0.5 * length, 0.004, 0.072],
+    [0.22 * length, 0.5 * beam, DOUBLE_SCULL_FLOOR, 0],
+    [0.38 * length, 0.28 * beam, -0.055, 0],
+    [0.5 * length, 0.004, 0.072, 0.1],
   ] as const;
   const stations = [
     declareSculler("bow", 0.83, oarLength),
@@ -76,19 +61,19 @@ export function createDoubleScullArchetype(
     draw,
     runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
-      ...declareHullWall(
+      declareHullWall(
         "shell",
         DOUBLE_SCULL_PAINT,
-        [...aft, ...fore].map(([z, half, keel]) => ({
+        [...aft, ...fore].map(([z, half, keel, chine]) => ({
           z,
           outer: [
             [1.1 * half, DOUBLE_SCULL_RIM],
-            [half, 0],
+            [half, chine],
             [0.57 * half, keel],
           ],
           inner: [
             [0.92 * 1.1 * half, DOUBLE_SCULL_RIM],
-            [0.92 * half, DOUBLE_SCULL_WALL],
+            [0.92 * half, chine + DOUBLE_SCULL_WALL],
             [
               0.92 * 0.57 * half,
               (keel + DOUBLE_SCULL_WALL),

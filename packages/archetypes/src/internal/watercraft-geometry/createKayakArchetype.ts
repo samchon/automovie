@@ -96,7 +96,7 @@ export function createKayakArchetype(
     name: "sit-inside kayak",
     draw,
     parts: [
-      ...declareHullWall(
+      declareHullWall(
         "side",
         KAYAK_PAINT,
         stations.map(([z, half, keel]) => {
