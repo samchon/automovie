@@ -1132,7 +1132,8 @@ export namespace MotionInventory {
   /** Every bound name with the inputs a scene writes for it. */
   export type IActionEntry = PublicEntry | PresetEntry;
 
-  const actions: readonly IBinding[] = [...publicActions, ...presets];
+  /** Every binding in the order it is declared, each under a name of its own. */
+  export const actions: readonly IBinding[] = [...publicActions, ...presets];
   export const templates: ReadonlyMap<string, IBinding> = new Map(
     actions.map((binding) => [binding.name, binding]),
   );

@@ -39,6 +39,12 @@ describe("MotionInventory.templates", () => {
     assert.deepEqual(wrong, []);
   });
 
+  // A name bound twice would play whichever template was declared last.
+  test("binds no name twice", () => {
+    const names: string[] = MotionInventory.actions.map(({ name }) => name);
+    assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
+  });
+
   test("each template and set of fixed inputs has one gallery name", () => {
     const variants: Map<string, MotionInventory.IBinding[]> = new Map();
     for (const binding of MotionInventory.templates.values()) {

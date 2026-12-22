@@ -6,7 +6,7 @@ import {
   SceneTake,
   UNSTAGED_ENTITY_LAWS,
 } from "@automovie/gallery";
-import { type checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { type checkSceneTakes, motionFixtures, sceneChecks } from "@automovie/gallery/checks";
 import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
@@ -14,6 +14,7 @@ import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/di
 import { profileCompilerFixtures } from "./profileCompilerFixtures";
 import { profileEntityFixtures } from "./profileEntityFixtures";
 import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
+import { humanPlan } from "./profile-human/stage";
 import { profileActingFixtures } from "./profileActingFixtures";
 import { profileActivityFixtures } from "./profileActivityFixtures";
 import { profileFixtures } from "./profileFixtures";
@@ -122,6 +123,20 @@ function inventory(): IProfileJob[] {
       for (const motion of motions) covered.add(motion);
       jobs.push({ id: "human:" + name, motions, actionCount, fps: FILM_FPS, composition: null, prepare });
     }
+  // The gallery's own staging of an action; one with props needs them built beside the performers.
+  for (const [id, { performers, props }] of motionFixtures()) {
+    const composition: IPlaygroundComposition = { version: 3, seed: id, performers, mutuals: [] };
+    if (!props.length) {
+      add("motion:" + id, composition);
+      continue;
+    }
+    const { motions, actionCount } = names(composition, canonical);
+    for (const name of motions) covered.add(name);
+    jobs.push({
+      id: "motion:" + id, motions, actionCount, fps: FILM_FPS, composition: null,
+      prepare: humanPlan(performers, props).prepare,
+    });
+  }
   for (const [id, prepare] of profileEntityFixtures()) {
     const name: string = id.split(":", 1)[0]!;
     covered.add(name);

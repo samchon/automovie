@@ -129,7 +129,7 @@ export const workTopicInventory = {
     bindMotionTemplate("habit", "brightBlinded", Habit.shieldEyes, "AutoMovieMotionHumanHabit.shieldEyes", Habit.SHADES.brightBlinded),
     bindMotionTemplate("habit", "coverEars", Habit.coverEars, "AutoMovieMotionHumanHabit.coverEars", Habit.LOUD_NOISE),
     bindMotionTemplate("habit", "pinchNose", Habit.pinchNose, "AutoMovieMotionHumanHabit.pinchNose", Habit.STENCH),
-    bindMotionTemplate("habit", "gaspShock", Habit.coverMouth, "AutoMovieMotionHumanHabit.coverMouth", Habit.GASPS.shock),
+    bindMotionTemplate("habit", "coverMouthShock", Habit.coverMouth, "AutoMovieMotionHumanHabit.coverMouth", Habit.GASPS.shock),
     bindMotionTemplate("habit", "gaspHorror", Habit.coverMouth, "AutoMovieMotionHumanHabit.coverMouth", Habit.GASPS.horror),
     bindMotionTemplate("habit", "gaspGiggle", Habit.coverMouth, "AutoMovieMotionHumanHabit.coverMouth", Habit.GASPS.giggle),
     bindMotionTemplate("habit", "gaspDisgust", Habit.coverMouth, "AutoMovieMotionHumanHabit.coverMouth", Habit.GASPS.disgust),
