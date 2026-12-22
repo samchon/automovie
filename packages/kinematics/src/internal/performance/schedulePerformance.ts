@@ -121,7 +121,7 @@ export function schedulePerformance(
    * not place the action. A departure that pins align can still move and stays
    * a dependency on the placed action. */
   function openedAt(at: Extract<Performance.ICue, { type: "instant" }>): number | undefined {
-    if (at.name !== "start" || at.calls.length || at.iterations.length) return undefined;
+    if (at.name !== "start" || at.calls?.length || at.iterations?.length) return undefined;
     const target = index.get(at.performer)?.get(at.anchor);
     if (!target || done.has(target) || (target.action.at === undefined && target.action.pins?.length))
       return undefined;

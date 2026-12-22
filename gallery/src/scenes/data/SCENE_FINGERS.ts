@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPlay, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanInstrumentPassage, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanFingerActs } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -27,7 +27,7 @@ const READY: IAutoMovieVector3 = { x: -0.035, y: 0.025, z: 0.025 };
 const SCREEN = { type: "site", entity: "phone", site: "screen" } as const satisfies IAutoMovieMotionFrameTargetSite;
 
 /** A short two-note pattern on the stock guitar's third and second strings. */
-const GUITAR: IAutoMovieMotionHumanPlay & { duration: number } = {
+const GUITAR: IAutoMovieMotionHumanInstrumentPassage & { duration: number } = {
   instrument: {
     type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 20, stop: "left", sound: "strum",
     strings: [64, 59, 55, 50, 45, 40].map((pitch, index) => ({ site: `string${index + 1}`, pitch })),

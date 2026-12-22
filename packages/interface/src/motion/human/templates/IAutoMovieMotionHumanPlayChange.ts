@@ -1,0 +1,36 @@
+import type { IAutoMovieMotionHumanPartAdd } from "../../command/IAutoMovieMotionHumanPartAdd";
+import type { IAutoMovieMotionHumanPartExpression } from "../../command/IAutoMovieMotionHumanPartExpression";
+import type { IAutoMovieMotionHumanPartLookAt } from "../../command/IAutoMovieMotionHumanPartLookAt";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { AutoMovieMotionHumanChannelClaim } from "../performance/AutoMovieMotionHumanChannelClaim";
+
+/**
+ * What a production changes in a play that a template returned.
+ *
+ * Every instant is one of the play's own, or `start` or `end`. A change adds to
+ * the declaration and removes nothing, so the compiler refuses a face, a gaze
+ * or a posture that meets a part of the play on one channel.
+ */
+export interface IAutoMovieMotionHumanPlayChange {
+  /** An expression shown on the play's clock. None when absent. */
+  readonly face?: IAutoMovieMotionHumanPartExpression["props"];
+
+  /** What the eyes and the head follow on the play's clock. None when absent. */
+  readonly gaze?: IAutoMovieMotionHumanPartLookAt["props"];
+
+  /** Joint angles added to the play's poses. None when absent. */
+  readonly posture?: IAutoMovieMotionHumanPartAdd["props"];
+
+  /**
+   * Members that replace the same members of the play's manner. The play keeps
+   * its own when absent. Give every role of a mutual act the same change,
+   * because the roles share one clock.
+   */
+  readonly manner?: IAutoMovieMotionManner;
+
+  /**
+   * Channels the play gives up to an overlay, besides those it already yields.
+   * None when absent.
+   */
+  readonly keepFree?: readonly AutoMovieMotionHumanChannelClaim[];
+}

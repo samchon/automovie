@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieChain";
 export type * from "./IAutoMovieChainFitScore";
 export type * from "./IAutoMovieMotionJointTiming";
 export type * from "./IAutoMoviePlantChain";

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanInstrumentPassage,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCustodyPlace,
@@ -428,8 +429,8 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** Time the approach through the first sounding contact of the same score. */
   export function play(
-    props: IAutoMovieMotionHumanPlay & { duration: number },
-  ): IPlay {
+    props: IAutoMovieMotionHumanInstrumentPassage & { duration: number },
+  ): IAutoMovieMotionHumanPlay {
     const { duration, pedal, support, ...passage } = props;
     const voice = AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "play", end: "end" });
     const work: IAutoMovieMotionHumanOperand[] = [];
@@ -509,7 +510,7 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** An open-string passage on a staged harp. */
   export interface IHarp extends Omit<
-    IAutoMovieMotionHumanPlay,
+    IAutoMovieMotionHumanInstrumentPassage,
     "instrument" | "pedal"
   > {
     /** Independently supported harp with `string<MIDI number>` sites. */

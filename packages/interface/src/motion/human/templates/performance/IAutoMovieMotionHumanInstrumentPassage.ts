@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHuman
  * Play notes on an instrument's keys, strings or fingerboard: a melody, a
  * chord or a whole score on a piano, a harp, a guitar or a cello.
  */
-export interface IAutoMovieMotionHumanPlay extends IAutoMovieMotionHumanHand.IMeasureVoice {
+export interface IAutoMovieMotionHumanInstrumentPassage extends IAutoMovieMotionHumanHand.IMeasureVoice {
   /**
    * End in action seconds, after the last note releases. When absent, the
    * action ends a brief phase after the release, leaving room to lift.
@@ -23,11 +23,11 @@ export interface IAutoMovieMotionHumanPlay extends IAutoMovieMotionHumanHand.IMe
   strums?: readonly IAutoMovieMotionHumanHand.IVoiceStrum[];
 
   /** A fretted instrument already supported by the player's body. */
-  support?: IAutoMovieMotionHumanPlay.ISupport;
+  support?: IAutoMovieMotionHumanInstrumentPassage.ISupport;
 }
 
 /** Body supports for a fretted score. */
-export namespace IAutoMovieMotionHumanPlay {
+export namespace IAutoMovieMotionHumanInstrumentPassage {
   /** The guitar rides a seated thigh or a separately modeled shoulder strap. */
   export type ISupport = ILap | IStrap;
 

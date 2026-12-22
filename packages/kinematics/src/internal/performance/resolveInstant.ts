@@ -36,8 +36,9 @@ export function resolveInstant(
       break;
     }
     case "instant": {
-      const iterLen = cue.iterations.length;
-      const callsLen = cue.calls.length;
+      const { calls = [], iterations = [] } = cue;
+      const iterLen = iterations.length;
+      const callsLen = calls.length;
       let rows: Reader.IAction[] = [];
       for (let i = 0; i < data.actions.length; ++i) {
         const row = data.actions[i]!;
@@ -46,7 +47,7 @@ export function resolveInstant(
             row.occurrence.path.length !== callsLen + 1) continue;
         let sameCalls = true;
         for (let j = 0; j < callsLen; ++j) {
-          if (cue.calls[j] !== row.occurrence.path[j]) {
+          if (calls[j] !== row.occurrence.path[j]) {
             sameCalls = false;
             break;
           }
@@ -66,7 +67,7 @@ export function resolveInstant(
       }
       for (let i = 0; i < iterLen; ++i) {
         if (!rows.length) return null;
-        const selector = cue.iterations[i]!;
+        const selector = iterations[i]!;
         let ordinal: number = rows[0]!.occurrence.iterations[i]!;
         if (typeof selector === "number") ordinal = selector;
         else for (let r = 0; r < rows.length; ++r) {
@@ -98,6 +99,9 @@ export function resolveInstant(
       capture?.(row);
       break;
     }
+    // A performance with spoken lines is refused before its instants are read.
+    case "speech":
+      return null;
   }
   if (at === undefined) return null;
   const value: number = at + (cue.offset ?? 0);

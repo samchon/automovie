@@ -16,13 +16,12 @@ export namespace AutoMovieMotionComposition {
   /**
    * Normalize a part without copying an existing composition node.
    *
-   * A tagged chain contributes its node, a composition contributes itself, and
-   * a plain intent receives one intent wrapper. No schedule is resolved.
+   * A composition contributes itself and a plain intent receives one intent
+   * wrapper. No schedule is resolved.
    */
   export function of(part: IAutoMovieComposition.IPart): IAutoMovieComposition {
     // A bare intent is the one untagged member of the part union.
-    if (!("type" in part)) return intent(part);
-    return part.type === "chain" ? part.node : part;
+    return "type" in part ? part : intent(part);
   }
 
   /**
