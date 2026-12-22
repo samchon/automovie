@@ -55,7 +55,11 @@ export function groupLoftSheets(
 
   const parent: Int32Array = new Int32Array(total);
   const find = (corner: number): number => {
-    while (parent[corner] !== corner) corner = parent[corner] = parent[parent[corner]!]!;
+    while (parent[corner] !== corner) {
+      const above: number = parent[parent[corner]!]!;
+      parent[corner] = above;
+      corner = above;
+    }
     return corner;
   };
   for (let busy: boolean = true; busy;) {
@@ -74,7 +78,8 @@ export function groupLoftSheets(
         lines.add(side.ends[i]!.corners.map(find).join());
       if (lines.size === side.ends.length / 2) continue;
       side.ends.push(side.ends.shift()!);
-      side.turned = busy = true;
+      side.turned = true;
+      busy = true;
       for (const cell of side.cells) touched.add(cell);
     }
   }

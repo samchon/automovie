@@ -11,7 +11,11 @@ export function keepOuterSkin(surface: IHumanSurface): IHumanSurface {
   const { positions: p, normals, owners, charts, indices } = surface;
   const parent: Int32Array = Int32Array.from(owners, (_, v) => v);
   const find = (v: number): number => {
-    while (parent[v] !== v) v = parent[v] = parent[parent[v]!]!;
+    while (parent[v] !== v) {
+      const above: number = parent[parent[v]!]!;
+      parent[v] = above;
+      v = above;
+    }
     return v;
   };
   for (let t = 0; t < indices.length; t += 3)
