@@ -1,0 +1,18 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+
+/** Units of every hand fan measurement. */
+export const HAND_FAN_UNITS: Readonly<
+  Record<AutoMovieArchetypeHandFan.Dimension, AutoMovieModelUnit>
+> = {
+  radius: "m",
+  ribWidth: "m",
+  leafWidth: "m",
+  thickness: "m",
+  openAngle: "degrees",
+  handleLength: "m",
+  handleDiameter: "m",
+  bladeRadius: "m",
+  mass: "kg",
+};
