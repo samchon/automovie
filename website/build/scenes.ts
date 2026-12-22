@@ -239,10 +239,7 @@ async function main(): Promise<void> {
     if (verdict.failure !== null)
       failed.push(`FAIL ${job.id}: ${verdict.failure}`);
   }
-  const orderedRemaining: ISceneJob.ITake[] = orderBakeJobs(
-    remaining,
-    (job: ISceneJob.ITake): string => job.take.id,
-  );
+  const orderedRemaining: ISceneJob.ITake[] = orderBakeJobs(remaining);
   const jobs: ISceneJob[] = [
     ...sceneChecks.CHECKS.flatMap(
       (

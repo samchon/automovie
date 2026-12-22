@@ -3,18 +3,16 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
 /**
  * Order bake or scene-check jobs for one resident SIEVE-bounded compiler:
  *
- * 1. Schedule heavy draped-garment and multi-mount scenes early (LPT ordering)
- *    so long jobs never stall the tail of a budgeted CI queue.
+ * 1. Schedule structurally heavy compositions early (LPT ordering) — draped
+ *    sewn-garment scenes first, then large mounted/gait ensembles — so long
+ *    jobs never stall the tail of a budgeted CI queue.
  * 2. Group jobs within each tier by their sorted distinct performer body-set
  *    signature so consecutive jobs reuse compiled human bodies in the resident
  *    SIEVE memo cache, preserving original relative order within each bucket.
  */
 export function orderBakeJobs<
-  Job extends { readonly id: string; readonly composition: IPlaygroundComposition },
->(
-  jobs: readonly Job[],
-  sceneIdOf: (job: Job) => string = defaultSceneId,
-): Job[] {
+  Job extends { readonly composition: IPlaygroundComposition },
+>(jobs: readonly Job[]): Job[] {
   const indexed: {
     readonly job: Job;
     readonly tier: number;
@@ -25,7 +23,7 @@ export function orderBakeJobs<
     const job: Job = jobs[index]!;
     indexed[index] = {
       job,
-      tier: heavyTier(job.composition, sceneIdOf(job)),
+      tier: heavyTier(job.composition),
       bodies: bodySignature(job.composition),
       index,
     };
@@ -40,21 +38,24 @@ export function orderBakeJobs<
   return ordered;
 }
 
-/** Extract the scene id from a bake (`scene <id>`) or scene-check (`<id> "<label>"`) job id. */
-function defaultSceneId(job: { readonly id: string }): string {
-  const trimmed: string = job.id.startsWith("scene ") ? job.id.slice(6) : job.id;
-  const space: number = trimmed.indexOf(" ");
-  return space === -1 ? trimmed : trimmed.slice(0, space);
-}
-
-/** Lower tier runs earlier: draped garments first, cavalry squadron next, then normal jobs. */
-function heavyTier(composition: IPlaygroundComposition, sceneId: string): number {
-  if (
-    sceneId === "entity-trouser-bend" ||
-    (composition.garments !== undefined && composition.garments.length > 0)
-  )
+/**
+ * Structural LPT tier derived solely from composition contents:
+ * - 0: compositions with draped sewn garments,
+ * - 1: large ensembles with gait-driven mounts (>= 4 performers),
+ * - 2: all other compositions.
+ */
+function heavyTier(composition: IPlaygroundComposition): number {
+  if (composition.garments !== undefined && composition.garments.length > 0)
     return 0;
-  if (sceneId === "cavalry-charge") return 1;
+  if (
+    composition.performers.length >= 4 &&
+    composition.objects !== undefined &&
+    composition.objects.some(
+      (object: IPlaygroundComposition.IObject): boolean =>
+        object.gait !== undefined,
+    )
+  )
+    return 1;
   return 2;
 }
 

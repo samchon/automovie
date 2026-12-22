@@ -12,7 +12,7 @@ interface IStubJob {
 function stub(
   id: string,
   bodies: readonly string[],
-  hasGarment: boolean = false,
+  options?: { readonly garment?: boolean; readonly gaitMount?: boolean },
 ): IStubJob {
   return {
     id,
@@ -29,65 +29,73 @@ function stub(
         actions: [],
       })),
       mutuals: [],
-      ...(hasGarment
+      ...(options?.garment
         ? { garments: [{ subject: "trousers", kind: "trousers", wearer: "p0" }] }
+        : {}),
+      ...(options?.gaitMount
+        ? {
+            objects: [{
+              subject: "mount",
+              producer: "createHorse",
+              x: 0,
+              z: 0,
+              yaw: 0,
+              gait: { type: "equine", reference: 1.6 },
+            }],
+          }
         : {}),
     },
   };
 }
 
 describe("orderBakeJobs", (): void => {
-  test("schedules heavy garment and cavalry scenes early and groups remaining jobs by body set", (): void => {
+  test("schedules draped-garment and multi-mount compositions early and groups by body set", (): void => {
     const input: readonly IStubJob[] = [
-      stub('scene-m1-a "default"', ["m1"]),
-      stub('scene-f1-a "default"', ["f1"]),
-      stub('scene-pair-a "default"', ["m1", "f1"]),
-      stub('cavalry-charge "default"', ["m1", "f1", "m1", "f1"]),
-      stub('scene-m1-b "default"', ["m1", "m1"]),
-      stub('entity-ocean "default"', []),
-      stub('entity-trouser-bend "default"', ["f1"], true),
-      stub('scene-pair-b "default"', ["f1", "m1"]),
-      stub('entity-trouser-bend "body swap"', ["m2"], true),
-      stub('scene-f1-b "default"', ["f1"]),
+      stub("solo-m1-a", ["m1"]),
+      stub("solo-f1-a", ["f1"]),
+      stub("pair-a", ["m1", "f1"]),
+      stub("mounted-ensemble", ["m1", "f1", "m1", "f1"], { gaitMount: true }),
+      stub("solo-m1-b", ["m1", "m1"]),
+      stub("actorless-study", []),
+      stub("draped-f1", ["f1"], { garment: true }),
+      stub("pair-b", ["f1", "m1"]),
+      stub("draped-m2", ["m2"], { garment: true }),
+      stub("solo-f1-b", ["f1"]),
+      stub("single-rider", ["f1"], { gaitMount: true }),
     ];
 
     const ordered: IStubJob[] = orderBakeJobs(input);
     assert.deepEqual(
       ordered.map(({ id }): string => id),
       [
-        // Tier 0: draped-garment scenes, grouped by body set.
-        'entity-trouser-bend "default"',
-        'entity-trouser-bend "body swap"',
-        // Tier 1: cavalry-charge squadron.
-        'cavalry-charge "default"',
-        // Tier 2: remaining scenes grouped by sorted distinct body set, stable within bucket.
-        'entity-ocean "default"',
-        'scene-f1-a "default"',
-        'scene-f1-b "default"',
-        'scene-pair-a "default"',
-        'scene-pair-b "default"',
-        'scene-m1-a "default"',
-        'scene-m1-b "default"',
+        // Tier 0: draped-garment compositions, grouped by body set.
+        "draped-f1",
+        "draped-m2",
+        // Tier 1: large ensembles with gait-driven mounts (>= 4 performers).
+        "mounted-ensemble",
+        // Tier 2: remaining compositions grouped by sorted distinct body set, stable within bucket.
+        "actorless-study",
+        "solo-f1-a",
+        "solo-f1-b",
+        "single-rider",
+        "pair-a",
+        "pair-b",
+        "solo-m1-a",
+        "solo-m1-b",
       ],
     );
   });
 
-  test("extracts scene ids from bake-prefixed job ids", (): void => {
+  test("preserves relative order across identical body-set signatures regardless of job id", (): void => {
     const input: readonly IStubJob[] = [
-      stub("motion stand", ["m1"]),
-      stub("scene cavalry-charge", ["m1", "f1"]),
-      stub("scene entity-trouser-bend", ["f1"]),
-      stub("scene greeting", ["m1"]),
+      stub("z-first", ["m1"]),
+      stub("a-second", ["m1"]),
+      stub("m-third", ["m1"]),
     ];
     const ordered: IStubJob[] = orderBakeJobs(input);
     assert.deepEqual(
       ordered.map(({ id }): string => id),
-      [
-        "scene entity-trouser-bend",
-        "scene cavalry-charge",
-        "motion stand",
-        "scene greeting",
-      ],
+      ["z-first", "a-second", "m-third"],
     );
   });
 });
