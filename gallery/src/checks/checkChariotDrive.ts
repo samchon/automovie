@@ -10,14 +10,13 @@ import { SCENE_CHARIOT_DRIVE } from "../scenes/data/SCENE_CHARIOT_DRIVE";
 import { FILM_FPS } from "../takes/FILM_FPS";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
-import { requireSceneResult } from "./requireSceneResult";
 
 /** Check the driver, team and both wheel paths at every film frame. */
 export const checkChariotDrive: checkSceneTakes.IReader = {
   scene: SCENE_CHARIOT_DRIVE.id,
   takes: checkSceneTakes.list([SCENE_CHARIOT_DRIVE.id]).map(({ index }) => index),
   read({ composition, performance }): void {
-    const deck = readPerformance.site(performance, "chariot", "floor");
+    const deck = readPerformance.sitePoint(performance, "chariot", "floor");
     const wheels = readPerformance.state(performance, "chariot");
     const driver = composition.performers.find(({ subject }) => subject === "driver");
     assert(driver);
@@ -27,13 +26,13 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
     );
     const horses = ["near", "off"].map((id: string) => readPerformance.prop(performance, id));
     const origins: number[] = horses.map((horse) => horse(0).position.z);
-    const start: IAutoMovieVector3 = requireSceneResult(deck(0)).position;
+    const start: IAutoMovieVector3 = deck(0);
     const plants: IAutoMovieVector3[] = [];
     // Carter 161 has 97 cm wheels and a 107 by 50 cm deck.
     const radius: number = 0.97 / 2;
     for (let frame: number = 0; frame <= performance.interval.end * FILM_FPS; ++frame) {
       const time: number = frame / FILM_FPS;
-      const floor: IAutoMovieVector3 = requireSceneResult(deck(time)).position;
+      const floor: IAutoMovieVector3 = deck(time);
       const travel: number = floor.z - start.z;
       const braking: number = Math.min(1, Math.max(0, time - 4.5));
       const expected: number = 0.8 * Math.min(time, 5.5) - 0.4 * braking ** 2;
@@ -79,7 +78,7 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
     assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
     assert.deepEqual(report.value.findings, []);
     for (const time of [5.5, performance.interval.end])
-      assert(Math.abs(requireSceneResult(deck(time)).position.z - start.z - 4) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      assert(Math.abs(deck(time).z - start.z - 4) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         "the chariot stops four metres from its starting mark");
   },
 };

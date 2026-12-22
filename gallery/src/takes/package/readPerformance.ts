@@ -36,7 +36,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 export namespace readPerformance {
   /** Read one sample on the performance clock, throwing on compiler failure. */
   export function sample(
-    performance: IAutoMoviePerformanceReader,
+    performance: Pick<IAutoMoviePerformanceReader, "read">,
     filmSecond: number,
     side?: IAutoMoviePerformanceReader.IInstant["side"],
   ): IAutoMoviePerformanceReader.ISample {
@@ -50,7 +50,7 @@ export namespace readPerformance {
 
   /** Read one subject row from the sample at `filmSecond`. */
   export function subject(
-    performance: IAutoMoviePerformanceReader,
+    performance: Pick<IAutoMoviePerformanceReader, "read">,
     id: string,
     filmSecond: number,
     side?: IAutoMoviePerformanceReader.IInstant["side"],
@@ -103,12 +103,29 @@ export namespace readPerformance {
     };
   }
 
-  /** Read a prop's world root or named site transform at any film second. */
+  /**
+   * Whether a placed object performs its own movement, as a driven vehicle or a
+   * ridden animal does. The performance casts it as a performer, so its root
+   * and joints are in its subject row and it is no prop.
+   */
+  function moves(
+    performance: Pick<IAutoMoviePerformanceReader, "actions">,
+    id: string,
+  ): boolean {
+    return performance.actions.some(({ performer }) => performer === id);
+  }
+
+  /**
+   * Read a placed object's world root, or a named site of a prop, at any film
+   * second. A moving object's root comes from its subject row.
+   */
   export function prop(
-    performance: Pick<IAutoMoviePerformanceReader, "prop">,
+    performance: Pick<IAutoMoviePerformanceReader, "actions" | "prop" | "read">,
     id: string,
     site?: string,
   ): (filmSecond: number) => IAutoMovieRigidTransform {
+    if (site === undefined && moves(performance, id))
+      return (filmSecond: number) => subject(performance, id, filmSecond).root;
     return (filmSecond: number): IAutoMovieRigidTransform => {
       const result = performance.prop(id, { filmSecond }, site);
       if (!result.success)
@@ -126,11 +143,28 @@ export namespace readPerformance {
     return (filmSecond: number) => performance.prop(id, { filmSecond }, name);
   }
 
-  /** Read a prop's driven articulation travels at any film second. */
+  /** Read the world point of a named model site on an object that performs its own movement. */
+  export function sitePoint(
+    performance: IAutoMoviePerformanceReader,
+    performer: string,
+    name: string,
+  ): (filmSecond: number) => IAutoMovieVector3 {
+    const read = aim(performance, performer, { kind: "prop", subject: performer, point: name });
+    return (filmSecond: number): IAutoMovieVector3 => read(filmSecond).point;
+  }
+
+  /**
+   * Read a placed object's driven articulation travels at any film second. A
+   * moving object's joints come from its subject row.
+   */
   export function state(
-    performance: Pick<IAutoMoviePerformanceReader, "propPose">,
+    performance: Pick<IAutoMoviePerformanceReader, "actions" | "propPose" | "read">,
     id: string,
   ): (filmSecond: number) => Record<string, number> {
+    if (moves(performance, id))
+      return (filmSecond: number) => Object.fromEntries(
+        subject(performance, id, filmSecond).travel.map(({ joint, value }) => [joint, value]),
+      );
     return (filmSecond: number): Record<string, number> => {
       const result = performance.propPose(id, { filmSecond });
       if (!result.success)
