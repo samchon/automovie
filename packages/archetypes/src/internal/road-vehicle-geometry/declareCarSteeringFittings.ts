@@ -24,14 +24,21 @@ const TIP: number = 0.04;
 /** The column shroud's width and depth, and its two ends, metres. */
 const SHROUD = { width: 0.17, depth: 0.1, from: -0.22, to: -0.1 } as const;
 
+/** How far a start button goes in, metres; its back stays off the shroud. */
+const START: number = 0.003;
+
 /** The ignition's radius, its place on the shroud and its face, metres. */
 const IGNITION = { radius: 0.018, x: -0.06, z: -0.028, face: -0.07 } as const;
 
 /**
  * What a cockpit adds at the steering wheel: a hub with the horn pad, and on
- * the column a turn-signal stalk and a shroud with the ignition.
+ * the column a turn-signal stalk and a shroud with the ignition: a key's
+ * cylinder to turn, or a start button to press in its place.
  */
-export function declareCarSteeringFittings(): Required<ICarGroup> {
+export function declareCarSteeringFittings(
+  start: "key" | "button",
+): Required<ICarGroup> {
+  const starter = start === "key" ? "ignition-cylinder" : "start-button";
   const along = (y: number, x: number = 0, z: number = 0) => ({
     ...RIM,
     offset: { x, y, z },
@@ -61,9 +68,13 @@ export function declareCarSteeringFittings(): Required<ICarGroup> {
           ...CAR_LOOKS.dark,
         },
         {
-          id: "ignition-cylinder",
+          id: starter,
           radius: IGNITION.radius,
-          from: along(SHROUD.to, IGNITION.x, IGNITION.z),
+          from: along(
+            start === "key" ? SHROUD.to : SHROUD.to + START,
+            IGNITION.x,
+            IGNITION.z,
+          ),
           to: along(IGNITION.face, IGNITION.x, IGNITION.z),
           ...CAR_LOOKS.metal,
         },
@@ -98,15 +109,24 @@ export function declareCarSteeringFittings(): Required<ICarGroup> {
         carries: ["turn-stalk"],
         rides: null,
       },
-      {
-        id: "ignition",
-        kind: "knob",
-        at: { part: "ignition-cylinder", align: { y: "max" } },
-        travel: 90,
-        carries: ["ignition-cylinder"],
-        rides: null,
-        aperture: 2 * IGNITION.radius,
-      },
+      start === "key"
+        ? {
+            id: "ignition",
+            kind: "knob",
+            at: { part: starter, align: { y: "max" } },
+            travel: 90,
+            carries: [starter],
+            rides: null,
+            aperture: 2 * IGNITION.radius,
+          }
+        : {
+            id: "startButton",
+            kind: "button",
+            at: { part: starter, align: { y: "max" } },
+            travel: START,
+            carries: [starter],
+            rides: null,
+          },
     ],
     sites: [
       {

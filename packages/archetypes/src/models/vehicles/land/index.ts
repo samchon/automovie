@@ -9,6 +9,7 @@ export * from "./AutoMovieArchetypeLimber";
 export * from "./AutoMovieArchetypeMotorcycle";
 export * from "./AutoMovieArchetypePram";
 export * from "./AutoMovieArchetypeRickshaw";
+export * from "./AutoMovieArchetypeSeatbeltTongue";
 export * from "./AutoMovieArchetypeShoppingTrolley";
 export * from "./AutoMovieArchetypeTransitBus";
 export * from "./AutoMovieArchetypeWagon";

@@ -1,0 +1,83 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { SEATBELT_TONGUE_REFERENCE } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
+import { SEATBELT_TONGUE_UNITS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_UNITS";
+import { createSeatbeltTongueArchetype } from "../../../internal/seatbelt-tongue/createSeatbeltTongueArchetype";
+
+/** Declares the tongue of a car's seat belt. */
+export namespace AutoMovieArchetypeSeatbeltTongue {
+  /**
+   * Declare the metal tongue a hand carries from its rest to a buckle.
+   *
+   * The plate stands in the X-Y plane with its blade down. The origin is the
+   * shoulder that stops on the buckle's mouth. In a car with a cockpit, mount
+   * `slot` on `<seat>SeatbeltTongue` while the belt is stowed and `tip` on
+   * `<seat>SeatbeltBuckle` once it is latched. The webbing is not part of this
+   * model: a movement line runs through `slot`.
+   *
+   * @param params Source location, optional scene ID and the measurements.
+   * @param seed Compiler seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeSeatbeltTongue.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeSeatbeltTongue.Affordance,
+    AutoMovieArchetypeSeatbeltTongue.Dimension
+  > {
+    return createSeatbeltTongueArchetype(params, seed);
+  }
+
+  /**
+   * Places on the tongue:
+   *
+   * - `grip`: the moulded head between thumb and finger, `+Y` out of its face
+   *   and `+X` up toward the slot.
+   * - `slot`: the middle of the opening the webbing runs through, `+Y` out of
+   *   the plate and `+X` away from the blade.
+   * - `tip`: the shoulder over the blade, which meets a buckle's mouth, `+Y`
+   *   away from the blade and `+X` through the plate.
+   */
+  export type Affordance = "grip" | "slot" | "tip";
+
+  /**
+   * The measurements, metres except `mass` in kilograms: the head's `width`,
+   * the plate's `thickness`, the slot's, the blade's and the grip's sizes, and
+   * the `mass` of the whole tongue.
+   */
+  export type Dimension =
+    | "width"
+    | "thickness"
+    | "slotWidth"
+    | "slotHeight"
+    | "bladeWidth"
+    | "bladeLength"
+    | "gripHeight"
+    | "gripThickness"
+    | "mass";
+
+  /** Source location, optional scene ID and the measurements. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `seatbeltTongue`. */
+    id?: string;
+  }
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SEATBELT_TONGUE_UNITS;
+
+  /**
+   * One authored tongue whose blade fits the buckles of
+   * `AutoMovieArchetypeCar`. No tongue was measured.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> =
+    SEATBELT_TONGUE_REFERENCE;
+}

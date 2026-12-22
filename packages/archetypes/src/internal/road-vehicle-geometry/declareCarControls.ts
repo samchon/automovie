@@ -67,7 +67,9 @@ export function declareCarControls(
             : []),
         ];
   const fittings =
-    cockpit === undefined ? undefined : declareCarSteeringFittings();
+    cockpit === undefined
+      ? undefined
+      : declareCarSteeringFittings(cockpit.start ?? "key");
   const stems =
     cockpit === undefined
       ? undefined
@@ -209,6 +211,18 @@ export function declareCarControls(
           ...rim,
           offset: { x: spoke },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        aperture: 0.03,
+      },
+      {
+        id: "topSteeringGrip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          ...rim,
+          offset: { z: radius },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power",
         aperture: 0.03,

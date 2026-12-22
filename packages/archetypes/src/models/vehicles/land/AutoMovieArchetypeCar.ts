@@ -283,21 +283,26 @@ export namespace AutoMovieArchetypeCar {
    * - `turnSignalStalk`: the stalk to the left of the column, turning about it;
    *   a positive travel moves its tip down, a negative one up. `turnSignalGrip`
    *   is its tip between the fingers.
-   * - `ignition`: the knob on the column's right side, a positive travel turning
-   *   it counterclockwise as the driver sees it.
+   * - `ignition`: the key's knob on the column's right side, a positive travel
+   *   turning it counterclockwise as the driver sees it; with `start: "button"`
+   *   the `startButton` pressed in its place.
    * - `gearSelector`: the gear lever's hinge on the console, a positive travel
    *   moving it forward; `gearKnob` is its knob under the palm.
    * - `parkingBrake`: the lever's hinge on the console, a positive travel
-   *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it.
+   *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it. With
+   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead.
    * - `rearviewMirror`, `driverSideMirror`, `passengerSideMirror`: the glasses,
    *   `+Y` out of each toward the rear.
    * - `driverInteriorDoorLatch` and the rest, one per side door: the lever
    *   inside the door, pulled into the cabin by the fingers behind it, riding
    *   the door.
    * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
-   *   `...SeatbeltTongue`, the tongue that hangs on the stowed webbing below,
-   *   and `...SeatbeltBuckle`, the buckle's mouth at the seat's other edge; the
-   *   rear bench has a left and a right belt, and a van only the front pair.
+   *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
+   *   `...SeatbeltTongue`, the place below the guide where the `slot` of an
+   *   `AutoMovieArchetypeSeatbeltTongue` rests, `...SeatbeltBuckle`, the mouth
+   *   at the seat's other edge that takes its `tip`, and `...SeatbeltRelease`,
+   *   the button beside the mouth; the rear bench has a left and a right belt,
+   *   and a van only the front pair. The webbing is no part of the car.
    */
   export type Affordance = CarAffordance;
 

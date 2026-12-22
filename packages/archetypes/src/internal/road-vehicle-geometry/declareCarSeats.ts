@@ -103,14 +103,27 @@ export function declareCarSeats(
             travel: l.d.recline,
           }))
         : [],
-    sites: rows.map(({ id, name, width, holds }) => ({
-      id,
-      kind: "seat",
-      at: { part: `cushion-${name}`, align: { y: "max", z: "max" } },
-      depth: DEPTH,
-      width,
-      back: CAR_RECIPE_BACK_HEIGHT,
-      ...holds,
-    })),
+    sites: [
+      ...rows.map(({ id, name, width, holds }) => ({
+        id,
+        kind: "seat" as const,
+        at: {
+          part: `cushion-${name}`,
+          align: { y: "max" as const, z: "max" as const },
+        },
+        depth: DEPTH,
+        width,
+        back: CAR_RECIPE_BACK_HEIGHT,
+        ...holds,
+      })),
+      {
+        // A reversing driver lays a hand here.
+        id: "passengerSeatBackTop",
+        kind: "surface",
+        at: { part: "backrest-passenger", align: { y: "max" } },
+        width: seats[1].width,
+        depth: CAR_RECIPE_BACK_DEPTH,
+      },
+    ],
   };
 }

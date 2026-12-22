@@ -9,6 +9,7 @@ import { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieAr
 import { AutoMovieArchetypeTransitBus } from "../../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeWheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeRailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { seatbeltTongueCases } from "../../cases/seatbeltTongueCases";
 import { CAR_INPUTS } from "../../cases/internal/CAR_INPUTS";
 import { FURNITURE_INPUTS } from "../../cases/internal/FURNITURE_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -82,6 +83,10 @@ export const buildingTopicCaptures: Readonly<
         declaration: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 81, column: 22 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual" } }, 7),
         state: { driverDoor: [60], gearSelector: [15], parkingBrake: [30], turnSignalStalk: [10] },
       },
+    }),
+  "seatbelt-tongue": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      rest: seatbeltTongueCases["seatbelt-tongue"]!.create(),
     }),
   "wheelchair-transfer": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {

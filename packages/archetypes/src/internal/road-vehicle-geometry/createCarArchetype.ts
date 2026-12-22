@@ -148,7 +148,10 @@ export function createCarArchetype(
     declareCarControls(layout, params.cockpit),
     ...(params.cockpit === undefined
       ? []
-      : [declareCarCabin(layout), declareCarBelts(layout)]),
+      : [
+          declareCarCabin(layout, params.cockpit.parkingBrake ?? "lever"),
+          declareCarBelts(layout),
+        ]),
   ];
   return {
     type: "model",

@@ -47,28 +47,46 @@ const pickup = (): ReturnType<IArchetypeCase["create"]> =>
     7,
   );
 
-/** The stowed belts stay on the body, free of the seat and the door. */
+/** What holds each belt stays on the body, free of the seat and the door. */
 const belts = (
   seats: Readonly<Record<string, string>>,
 ): IArchetypePromise[] =>
-  Object.entries(seats).flatMap(([belt, seat]): IArchetypePromise[] => [
+  Object.entries(seats).flatMap(([belt, seat]): IArchetypePromise[] => {
+    // The sites write a belt's name in one word.
+    const id: string = belt.replace(/-(\w)/, (_, letter: string) =>
+      letter.toUpperCase(),
+    );
+    const held = ["reel", "guide", "anchor"].map(
+      (part) => `belt-${part}-${belt}`,
+    );
+    return [
     {
       name: `the ${belt} belt hangs beside its seat, not through it`,
       read: {
         type: "gap",
-        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        from: held,
         to: [`backrest-${seat}`, `cushion-${seat}`],
       },
-      least: 0.02,
+      least: 0.002,
     },
     {
       name: `the ${belt} belt hangs clear of its door`,
       read: {
         type: "gap",
-        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        from: held,
         to: [`door-${belt}`],
       },
-      least: 0.02,
+      least: 0.002,
+    },
+    {
+      name: `the stowed ${belt} webbing has a free way past the seat and door`,
+      read: {
+        type: "crossings",
+        from: { site: `${id}SeatbeltAnchor` },
+        to: { site: `${id}SeatbeltTongue` },
+        parts: [`backrest-${seat}`, `cushion-${seat}`, `door-${belt}`],
+      },
+      equals: 0,
     },
     {
       name: `the ${belt} buckle opens above its cushion`,
@@ -80,7 +98,18 @@ const belts = (
       },
       least: 0.04,
     },
-  ]);
+    {
+      name: `the ${belt} buckle is open where the tongue goes in`,
+      read: {
+        type: "crossings",
+        from: { site: `${id}SeatbeltBuckle`, offset: { y: 0.02 } },
+        to: { site: `${id}SeatbeltBuckle`, offset: { y: -0.02 } },
+        parts: [`belt-buckle-${belt}`, `belt-button-${belt}`],
+      },
+      equals: 0,
+    },
+  ];
+  });
 
 /** Every control of the manual cockpit, which the ends of travel hold for. */
 const CONTROLS = [
@@ -290,6 +319,33 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: -0.5,
       },
+    ],
+  },
+  "car-cockpit-buttons-pressed": {
+    create: () =>
+      AutoMovieArchetypeCar.create(
+        {
+          location: { file: FILE, line: 12, column: 3 },
+          ...CAR_INPUTS.sedan,
+          kind: "sedan",
+          model: "corolla",
+          cockpit: {
+            transmission: "automatic",
+            start: "button",
+            parkingBrake: "button",
+          },
+        },
+        7,
+      ),
+    state: travelEndState({
+      startButton: "travel",
+      parkingBrakeButton: "travel",
+      driverSeatbeltRelease: "travel",
+    }),
+    promises: [
+      travelPromise("startButton"),
+      travelPromise("parkingBrakeButton"),
+      travelPromise("driverSeatbeltRelease"),
     ],
   },
   "car-parking-brake-past-its-stop": {
