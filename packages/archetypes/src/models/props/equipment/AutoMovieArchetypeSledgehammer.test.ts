@@ -42,6 +42,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
             location: LOCATION,
+            kind: "sledgehammer",
             length,
             head,
             headMass,
@@ -72,6 +73,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     const refused = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
         location: LOCATION,
+        kind: "sledgehammer",
         length: 0.9,
         head: 0.2,
         headMass: 4.5,
@@ -80,12 +82,8 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     );
     assert.equal(refused.success, false);
     assert.ok(
-      refused.errors.some(({ segments }) =>
-        segments.some((segment) =>
-          ["mass", "headMass", "length", "constraints"].includes(
-            String(segment),
-          ),
-        ),
+      refused.errors.some(({ reason }) =>
+        /handle weighs .* less than 800 kg\/m3/.test(reason),
       ),
     );
     assert.doesNotThrow((): unknown =>
@@ -93,6 +91,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
             location: LOCATION,
+            kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
             headMass: 4.5,
@@ -109,6 +108,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         AutoMovieArchetypeSledgehammer.create(
           {
             location: LOCATION,
+            kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
             headMass: 3.5,

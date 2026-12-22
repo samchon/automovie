@@ -7,17 +7,17 @@ import type {
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
 
-/** Constructs the sledgehammer archetype from its recipe. */
+/** A sledgehammer or a pickaxe, swung in two hands. */
 export namespace AutoMovieArchetypeSledgehammer {
   /**
-   * A sledgehammer or a pickaxe: a heavy head on a long handle, swung in two
-   * hands. As the forest axe's, its head lies at the origin with the handle up
-   * `+Y`; `face` is the striking face toward `+Z` (a pick's point), and `shaft`
-   * the handle the two hands hold, the lead hand sliding along it.
+   * Declares a tool standing on its head at the origin.
    *
-   * @param params The kind and its authored sizes and masses.
-   * @param seed The draw's seed; no dimension is left to draw.
-   * @returns The model declaration.
+   * The handle rises along `+Y` and the head strikes toward `+Z`. A whole mass
+   * that leaves the handle lighter than hickory of its volume is refused.
+   *
+   * @param params The kind with its sizes and masses, all of which the author
+   *   states.
+   * @param seed Decides nothing here, since no size is left to draw.
    */
   export function create(
     params: AutoMovieArchetypeSledgehammer.IParams,
@@ -29,9 +29,8 @@ export namespace AutoMovieArchetypeSledgehammer {
     return createSledgehammerArchetype(params, seed);
   }
 
-  /* The sledgehammer's kinds, dimensions and contacts. */
   /**
-   * The kinds:
+   * The kinds.
    *
    * - `sledgehammer`: a blunt sledgehammer with a flat face.
    * - `pickaxe`: a pickaxe whose point strikes.
@@ -66,11 +65,11 @@ export namespace AutoMovieArchetypeSledgehammer {
     /** Scene subject id. */
     id?: string;
 
-    /** Defaults to `sledgehammer`. */
-    kind?: "sledgehammer";
+    /** Selects the blunt head. */
+    kind: "sledgehammer";
   }
 
-  /** Pickaxe parameters (fixed 56 cm pick head). */
+  /** Pickaxe parameters; its pick head is 56 cm long. */
   export interface IPickaxeParams
     extends Record<Exclude<Dimension, "head">, number> {
     /** Where the production declares this model. */

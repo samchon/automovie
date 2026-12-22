@@ -1,32 +1,15 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { SLEDGEHAMMER_HANDLE_DENSITY } from "./SLEDGEHAMMER_HANDLE_DENSITY";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
-import { SLEDGEHAMMER_HANDLE_WEIGHT } from "./SLEDGEHAMMER_HANDLE_WEIGHT";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
 
 type Dimension = AutoMovieArchetypeSledgehammer.Dimension;
 
 /** The height of the head, above which the handle stands, metres. */
 const EYE: number = 0.08;
-
-function limit(
-  unit: "m" | "kg",
-  minimum: number,
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
 
 /**
  * A sledgehammer or a pickaxe standing on its head, the handle up `+Y` and the
@@ -39,8 +22,7 @@ export function createSledgehammerArchetype(
   AutoMovieArchetypeSledgehammer.Affordance,
   Dimension
 > {
-  const kind: AutoMovieArchetypeSledgehammer.Kind =
-    params.kind ?? "sledgehammer";
+  const { kind } = params;
   const pick: boolean = kind === "pickaxe";
   return {
     type: "model",
@@ -53,13 +35,15 @@ export function createSledgehammerArchetype(
       seed,
       fixed: params,
       limits: {
-        length: limit(
-          "m",
-          EYE,
-          "Supply overall tool length above the head in metres.",
-        ),
-        headMass: limit("kg", 0, "Supply striking head mass in kilograms."),
-        mass: limit("kg", 0, "Supply complete tool mass in kilograms."),
+        length: {
+          ...authoredLimit<Dimension>(
+            "m",
+            "The tool's overall length, its handle standing out of the head.",
+          ),
+          minimum: EYE,
+        },
+        headMass: authoredLimit("kg", "The striking head's mass."),
+        mass: authoredLimit("kg", "The whole tool's mass."),
       },
       choices: {
         kind: {
@@ -67,24 +51,13 @@ export function createSledgehammerArchetype(
           options: {
             sledgehammer: {
               limits: {
-                head: limit(
-                  "m",
-                  0,
-                  "Supply sledgehammer head length along Z in metres.",
-                ),
+                head: authoredLimit("m", "The head's length along Z."),
               },
             },
             pickaxe: {},
           },
         },
       },
-      constraints: [
-        {
-          terms: { mass: 1, headMass: -1, length: -SLEDGEHAMMER_HANDLE_WEIGHT },
-          minimum: -SLEDGEHAMMER_HANDLE_WEIGHT * EYE,
-          reason: "the whole weighs at least its head and its hickory handle",
-        },
-      ],
     },
     parts: [
       {
@@ -110,6 +83,7 @@ export function createSledgehammerArchetype(
           to: { part: null, offset: { y: { dimension: "length" } } },
         },
         color: "#b98d5b",
+        leastDensity: SLEDGEHAMMER_HANDLE_DENSITY,
       },
     ],
     connections: [
