@@ -28,4 +28,7 @@ export interface IHumanFaceUnitsRegion {
 
   /** The rims' vertices beside the binding. */
   rims: number[];
+
+  /** Lip of each skin vertex beside the mouth: +1 upper, -1 lower, 0 elsewhere. */
+  lipSides: Int8Array;
 }

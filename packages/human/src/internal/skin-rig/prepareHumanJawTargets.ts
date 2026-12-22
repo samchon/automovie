@@ -538,7 +538,7 @@ export function prepareHumanJawTargets(
   let oralTransferApplies: number = 0;
   let shapeCalls: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
-  const { liningField, rimSides, mouth, lipContact }: typeof input = input;
+  const { liningField, rimSides, lipSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
   let bound: Float64Array = jawWeights;
   const jawWeightSlots: { slotOf: Int32Array; count: number } =
@@ -840,7 +840,7 @@ export function prepareHumanJawTargets(
     const active: boolean = channel === open || speech;
     if (active && paths === undefined)
       paths = mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot)
+        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);

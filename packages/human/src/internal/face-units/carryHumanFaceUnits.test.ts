@@ -92,6 +92,7 @@ describe("carryHumanFaceUnits", (): void => {
       boneIndices: new Uint8Array(16),
       weights: Array.from({ length: 4 }, (): number[] => [1, 0, 0, 0]).flat(),
       rimSides: new Int8Array(4),
+      coincident: Int32Array.of(0, 1, 2, 3),
       lipContact: (): number => faceLandmarks.stomion[1]!,
       landmarks: faceLandmarks,
     });
@@ -123,6 +124,7 @@ describe("carryHumanFaceUnits", (): void => {
       boneIndices: new Uint8Array(28),
       weights: Array.from({ length: 7 }, (): number[] => [1, 0, 0, 0]).flat(),
       rimSides: new Int8Array(7),
+      coincident: Int32Array.of(0, 1, 2, 3, 4, 4, 6),
       lipContact: (): number => faceLandmarks.stomion[1]!,
       landmarks: faceLandmarks,
     });

@@ -31,7 +31,9 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * Inputs use metres except for the mouth's dimensions in millimetres.
  * Include all skin in the path, even on the fixed maxilla. Write the
- * residual before the free lining follows its own rim.
+ * residual before the free lining follows its own rim. `near` names the lip of
+ * a vertex off the rims. A vertex that it leaves out takes the side of the
+ * contact line it lies on.
  */
 export function prepareHumanLipOpening(
   mouth: IAutoMovieHumanOralAnatomy,
@@ -41,6 +43,7 @@ export function prepareHumanLipOpening(
   lining: Uint8Array,
   include: (v: number) => void,
   pivot: readonly number[] = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
+  near: Int8Array = sides,
 ): (
   motion: IHumanJawRig.IMotion,
   carried: Float64Array,
@@ -120,7 +123,8 @@ export function prepareHumanLipOpening(
     if (radial >= 1) continue;
     const contact: number = lipContact(z);
     const h: number = y - contact;
-    const upper: boolean = sides[v] === 0 ? h >= 0 : sides[v] === 1;
+    const side: number = sides[v] !== 0 ? sides[v]! : near[v]!;
+    const upper: boolean = side === 0 ? h >= 0 : side === 1;
     const height: number = upper ? mouth.upper : mouth.lower;
     const end: number = upper ? high - contact : contact - low;
     const offset: number = Math.abs(h);

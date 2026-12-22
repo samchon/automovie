@@ -211,4 +211,28 @@ describe("prepareHumanLipOpening", (): void => {
     assert.equal(pivotReads, pivotAfter);
     assert.equal(contactCalls, contactAfter);
   });
+
+  test("a vertex off the rims moves with the lip it belongs to, not with the side of the contact line", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const [x, y]: [number, number] = [mouth.front / 1000, mouth.stomion / 1000];
+    // Two corners, both centres and a vertex of the lower lip half a millimetre over the contact line.
+    const positions: number[] = [x, y, -0.024, x, y, 0.024, x, y, 0, x, y, 0, x, y + 0.0005, 0];
+    const sides: Int8Array = Int8Array.of(1, 1, 1, -1, 0);
+    const motion: IHumanJawRig.IMotion = {
+      channel: "viseme_aa", flexion: 0, abduction: 0, twist: 0,
+      rotation: [0, 0, 0, 1], residual: [0, 0, 0], incisorShift: [-0.004, -0.01, 0],
+    } as IHumanJawRig.IMotion;
+    const carried: Float64Array = new Float64Array(positions.length);
+    carried.set([-0.004, -0.01, 0], 9);
+    const moved = (near?: Int8Array): number => {
+      const soft: Float64Array = new Float64Array(positions.length);
+      const rest: number[] = positions.slice(12);
+      prepareHumanLipOpening(
+        mouth, sides, (): number => mouth.stomion, positions, new Uint8Array(5), (): void => {}, undefined, near,
+      )(motion, carried)(4, rest, rest, soft);
+      return soft[13]!;
+    };
+    assert.ok(Math.abs(moved(Int8Array.of(1, 1, 1, -1, -1)) + 0.01) <= 1e-12);
+    assert.ok(Math.abs(moved()) <= 1e-12);
+  });
 });

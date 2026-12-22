@@ -17,6 +17,7 @@ import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
+import { spreadHumanRimSides } from "./spreadHumanRimSides";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
 
 /**
@@ -35,8 +36,9 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * lips' rims instead (`followHumanMouthRims`). Beside the slit, in Farkas'
  * lips from the subnasale's height to the sublabiale's, between the cheilia
  * and in front of the tragia, a vertex names its lip: a rim vertex by the
- * lining it starts (`readHumanMouthRimSides`), another by the side of the
- * realized cut it lies on (`prepareHumanLipContact`). Beside an eye,
+ * lining it starts (`readHumanMouthRimSides`), another by its nearest rim along
+ * the skin (`spreadHumanRimSides`), or on a skin without rims by the side of the
+ * contact line it lies on. Beside an eye,
  * within the farther canthus's distance of its globe centre, a vertex
  * names its lid by the side it lies on of the plane through the canthi
  * and the globe centre.
@@ -46,7 +48,7 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * an algorithm only).
  *
  * @param input The skin, its weights, the fitted slit, the side of each
- *   rim vertex and the face's landmarks.
+ *   rim vertex, each vertex's first coincident copy and the face's landmarks.
  * @returns The region bound to the face.
  */
 export function prepareHumanFaceUnitRegion(input: {
@@ -59,6 +61,7 @@ export function prepareHumanFaceUnitRegion(input: {
   boneIndices: ArrayLike<number>;
   weights: ArrayLike<number>;
   rimSides: Int8Array;
+  coincident: ArrayLike<number>;
   lipContact: (z: number) => number;
   landmarks: IAutoMovieHumanFaceLandmarks;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
@@ -215,6 +218,13 @@ export function prepareHumanFaceUnitRegion(input: {
   const pNeg1: number = planeNeg[1]!;
   const pNeg2: number = planeNeg[2]!;
   const pNeg3: number = planeNeg[3]!;
+  const besideMouth = (x: number, y: number, z: number): boolean =>
+    x >= tragionX && Math.abs(z) <= cheilionZ && y >= sublabialeY && y <= subnasaleY;
+  const lipSides: Int8Array = spreadHumanRimSides(
+    inPositions, input.indices, inRimSides, input.coincident,
+    (v: number): boolean => ownerLining[inCoords[3 * v]!] === 0 &&
+      besideMouth(inPositions[3 * v]!, inPositions[3 * v + 1]!, inPositions[3 * v + 2]!),
+  );
   for (let v: number = 0; v < vertexCount; ++v) {
     let hasHead: boolean = false;
     const bOff: number = stride * v;
@@ -242,14 +252,10 @@ export function prepareHumanFaceUnitRegion(input: {
     let c: number = 0;
     const rim: number = inRimSides[v]!;
     if (rim !== 0) rims.push(v);
-    if (
-      x >= tragionX &&
-      Math.abs(z) <= cheilionZ &&
-      y >= sublabialeY &&
-      y <= subnasaleY
-    ) {
+    if (besideMouth(x, y, z)) {
+      const near: number = rim !== 0 ? rim : lipSides[v]!;
       const side: number =
-        rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
+        near !== 0 ? near : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
     if (z >= 0) {
@@ -370,5 +376,6 @@ export function prepareHumanFaceUnitRegion(input: {
     binding,
     lining,
     rims,
+    lipSides,
   };
 }
