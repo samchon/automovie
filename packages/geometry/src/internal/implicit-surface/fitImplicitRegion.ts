@@ -64,26 +64,36 @@ export function fitImplicitRegion(
   if (kept.length < 4) return null;
 
   // Farthest-point sampling, from the vertex farthest from the vertices' mean,
-  // so the field follows from the surface and not from its numbering. Pack kept
-  // positions into a flat Float64Array so inner passes avoid polymorphic
-  // ArrayLike reads.
+  // so the field follows from the surface and not from its numbering. A
+  // symmetric surface holds many vertices at one distance. Distances closer
+  // than their rounding count as equal and the first vertex takes them, so the
+  // same surface moved elsewhere keeps its samples. Pack kept positions into a
+  // flat Float64Array so inner passes avoid polymorphic ArrayLike reads.
   const keptCount: number = kept.length;
   const keptPos: Float64Array = new Float64Array(3 * keptCount);
   const middle: number[] = [0, 0, 0];
+  let scale: number = 0;
   for (let at: number = 0; at < keptCount; ++at)
     for (let k: number = 0; k < 3; ++k) {
       const place: number = positions[3 * kept[at]! + k]!;
       keptPos[3 * at + k] = place;
       middle[k] = middle[k]! + place / keptCount;
+      scale = Math.max(scale, Math.abs(place));
     }
+  // The mean's rounding: one unit of the largest coordinate per addition, on
+  // three axes and both compared distances.
+  const slack: number = 4 * keptCount * Number.EPSILON * scale;
   let lastIdx: number = 0;
   let farthest: number = -1;
   for (let at: number = 0; at < keptCount; ++at) {
     const distance: number = Math.hypot(
       keptPos[3 * at]! - middle[0]!, keptPos[3 * at + 1]! - middle[1]!, keptPos[3 * at + 2]! - middle[2]!,
     );
-    if (distance > farthest) [farthest, lastIdx] = [distance, at];
+    if (distance > farthest + slack) [farthest, lastIdx] = [distance, at];
   }
+  // A squared distance's rounding: twice the distance, at most twice the reach
+  // from the mean, times the coordinates' rounding on both compared sides.
+  const slack2: number = 16 * Number.EPSILON * scale * farthest;
   const chosen: number[] = [kept[lastIdx]!];
   const nearest: Float64Array = new Float64Array(keptCount).fill(Infinity);
   const sampleLimit: number = Math.min(samples, keptCount);
@@ -106,7 +116,7 @@ export function fitImplicitRegion(
         cur = distance2;
         nearest[at] = cur;
       }
-      if (cur > reach) {
+      if (cur > reach + slack2) {
         reach = cur;
         farthestIdx = at;
       }
