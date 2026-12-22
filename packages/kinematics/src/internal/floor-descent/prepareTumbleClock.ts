@@ -27,7 +27,7 @@ export function prepareTumbleClock(
     return motionFailure("motion.tumble", "parameter", axis,
       "a grounded transverse turn with a tuck and a standing recovery", reason, ["props"]);
   }
-  if (!rig?.resolve || !rig.skeleton || !rig.geometry || !entry)
+  if (!rig?.resolve || !rig.skeleton || !(rig.geometry ?? rig.segments) || !entry)
     return refuse("The rolling body needs a measured standing origin, skeleton and solids.");
   if (axis !== "transverse" || slope || on || !risen || !posture || typeof turns !== "number" ||
       !Number.isSafeInteger(turns) || !turns)
