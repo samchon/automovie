@@ -78,7 +78,7 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
       swing: releaseSwing,
       recover: 0.4,
     })],
-    ["tennis", act("juggle", { props: ["ball"], pattern: "1", height: 0.9, throws: 1, prepare: 1.5, perform: 1.2 })],
+    ["tennis", act("juggle", { props: ["ball"], pattern: "1", height: 0.9, dwell: 0.75, throws: 1, prepare: 1.5, perform: 1.2 })],
     ["basketball", act("dribble", {
       ball: "ball", hand: "right", count: 3, period: 0.6, contact: 0.25,
       palm: { x: -0.25, y: 0.1, z: 0.25 }, stroke: 0.12,

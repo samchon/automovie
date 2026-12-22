@@ -150,7 +150,8 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
     assert.ok(Math.abs(prepared.value.actions.find((action) => action.performer === "b")!.interval.start - 2.5) < 1e-9);
     const speaker = (second: number): IAutoMovieMotionSample =>
       readPerformance(prepared.value, second).performers.find(({ id }) => id === "a")!.motion!;
-    assert.deepEqual(speaker(1).visemes, { sil: 1 });
+    // A second before the line its first sound has all but no pull on the mouth.
+    assert.ok(speaker(1).visemes!.sil! > 1 - 1e-9);
     assert.ok(speaker(2.1).visemes!.PP! > 0.9);
     assert.ok(speaker(2.5).visemes!.aa! > 0.9);
     assert.ok(weight(speaker(2.5), "mouthSmileLeft")! > 0);

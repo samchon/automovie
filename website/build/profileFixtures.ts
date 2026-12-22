@@ -325,10 +325,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   ] as const) solo(act(name, blowBase(trunk)));
   for (const name of ["armada", "spinningHookKick"] as const)
     solo(act(name, spinBlow(trunk)));
-  solo(act("jumpingSideKick", {
-    ...blowTiming(trunk),
-    contacts: standingSupport("right"),
-  }));
+  const { delivery: _delivery, ...kick } = blowTiming(trunk);
+  solo(act("jumpingSideKick", { ...kick, feet: "both", apex: 0.44, absorb: 0.25 }));
   for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, blowBase(close)));
   solo(act("stagePalmStrike", { hand: "right", at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 5 }));
   solo(act("stageHeadbutt", { at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 4 }));
