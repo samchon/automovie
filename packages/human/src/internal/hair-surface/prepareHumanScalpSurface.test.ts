@@ -49,7 +49,7 @@ test("skin contacts agree with independent ray-box intersections and original bo
     const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, (): number => Math.PI / 2);
     for (const a of [0, 0.45, 1.8, 3.25, 5.9])
       for (const fraction of [0, 0.15, 0.66, 1]) {
-        const sample: ReturnType<IHumanScalpBinding["sample"]> = surface.sample(a, fraction);
+        const sample: NonNullable<ReturnType<IHumanScalpBinding["sample"]>> = surface.sample(a, fraction)!;
         const elevation: number = fraction * Math.PI / 2;
         const ray: AutoMovieVector3Tuple = [
           Math.cos(elevation) * Math.cos(a), Math.sin(elevation), Math.cos(elevation) * Math.sin(a),
@@ -86,7 +86,27 @@ test("a posterior head pivot does not bias the comb toward the back of the skull
   };
   const surface: IHumanScalpBinding = prepareHumanScalpSurface(shifted, (): number => Math.PI / 2, 0);
   assert.deepEqual(surface.origin, [0, 0, 0]);
-  assert.deepEqual(surface.sample(0, 1).position, [0, 1, 0]);
+  assert.deepEqual(surface.sample(0, 1)!.position, [0, 1, 0]);
+});
+
+test("a ray that meets an ear has no root, and one beside it keeps its own", (): void => {
+  const skin: ReturnType<typeof cube> = cube(1);
+  const bare: IHumanScalpBinding = prepareHumanScalpSurface(skin, (): number => Math.PI / 2);
+  // One corner of the front face belongs to an ear, which takes the triangle
+  // below the diagonal. The one above it stays on the wall.
+  const eared: ReturnType<typeof cube> = { ...skin, owners: ["trunk", "auricle.right"] };
+  const coordinates: Float64Array = Float64Array.from(skin.coordinates);
+  coordinates[3 * 2] = 1;
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(
+    { ...eared, coordinates, bodyMesh: { ...skin.bodyMesh, indices: skin.bodyMesh.indices!.slice(3) } },
+    (_: number, trace): number => {
+      assert.equal(trace(0.3, 1.5), null);
+      assert.ok(trace(-0.3, 1.2) !== null);
+      return Math.PI / 2;
+    },
+  );
+  assert.equal(surface.sample(0.3, 0.02), null);
+  assert.deepEqual(surface.sample(-0.3, 0.3), bare.sample(-0.3, 0.3));
 });
 
 test("meridians wrap to one unsigned representative and retain their original neutral geometry", (): void => {

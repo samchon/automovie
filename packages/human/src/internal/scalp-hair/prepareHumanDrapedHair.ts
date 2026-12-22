@@ -225,8 +225,7 @@ export function prepareHumanDrapedHair(
   }
   const guides: number = roots.length + flats.length;
   const rootNormals: Float64Array = new Float64Array(3 * guides);
-  for (let i: number = 0; i < guides; ++i)
-    rootNormals.set((roots[i] ?? flats[i - roots.length]!).normal, 3 * i);
+  [...roots, ...flats].forEach(({ normal }: IRoot, i: number): void => rootNormals.set(normal, 3 * i));
   const strands: IHumanHairStrands = {
     points: Float64Array.from(points),
     starts: Uint32Array.from(starts),

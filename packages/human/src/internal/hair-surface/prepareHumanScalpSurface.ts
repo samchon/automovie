@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
+import { HUMAN_EAR_OWNERS } from "./HUMAN_EAR_OWNERS";
 import type { IHumanScalpBinding } from "./IHumanScalpBinding";
 import type { IHumanScalpTrace } from "./IHumanScalpTrace";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
@@ -17,7 +18,8 @@ import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
  * Intersect a star-shaped cranial patch with a meridian fan in neutral figure
  * metres. The cranium supplies the sagittal origin and the eye centres the
  * horizontal plane and midline. Only triangles on the head wall supply
- * roots. Neither the ears nor the orbital inserts participate.
+ * roots. The ears cover the wall they stand on, so a ray that meets one has no
+ * root. The orbital inserts do not participate.
  *
  * @param skin Immutable prepared rest body in the +X anterior, +Y up frame.
  * @param boundary Hairline polar angle from +Y at each azimuth, given the skin
@@ -75,19 +77,26 @@ export function prepareHumanScalpSurface(
     }
     return id;
   }
+  // Wall, ear or neither, by owner.
+  const kinds: Uint8Array = Uint8Array.from(skin.owners, (owner: string, index: number): number =>
+    charts.has(index) ? WALL : HUMAN_EAR_OWNERS.has(owner) ? EAR : 0,
+  );
+  const wall: boolean[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    if (!charts.has(skin.coordinates[3 * a]!) ||
-        !charts.has(skin.coordinates[3 * b]!) ||
-        !charts.has(skin.coordinates[3 * c]!)) continue;
+    const ka: number = kinds[skin.coordinates[3 * a]!]!;
+    const kb: number = kinds[skin.coordinates[3 * b]!]!;
+    const kc: number = kinds[skin.coordinates[3 * c]!]!;
+    if (ka === 0 || kb === 0 || kc === 0) continue;
     if (positions[3 * a + 1]! < floor &&
         positions[3 * b + 1]! < floor &&
         positions[3 * c + 1]! < floor) continue;
     faces.push(corner(a), corner(b), corner(c));
+    wall.push(ka === WALL && kb === WALL && kc === WALL);
   }
-  if (faces.length === 0)
+  if (!wall.includes(true))
     throw new Error("Scalp has no eligible head triangles.");
   const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
     {
@@ -111,7 +120,7 @@ export function prepareHumanScalpSurface(
     const dz: number = sine * Math.sin(azimuth);
     const hit: IAutoMovieDetailedMeshRayHit | null =
       caster.nearestDetailed(origin, [dx, dy, dz], Infinity);
-    if (hit === null || hit.distance <= 0) return null;
+    if (hit === null || hit.distance <= 0 || !wall[hit.triangle]) return null;
     const py: number = oy + hit.distance * dy;
     return py < floor
       ? null
@@ -146,6 +155,7 @@ export function prepareHumanScalpSurface(
       caster.nearestDetailed(origin, [dirX, dirY, dirZ], Infinity);
     if (hit === null || hit.distance <= 0)
       throw new Error(`Missing cranial contact at (${azimuth}, ${fraction}).`);
+    if (!wall[hit.triangle]) return null;
     const i: number = 3 * hit.triangle;
     const a: number = faces[i]!;
     const b: number = faces[i + 1]!;
@@ -208,3 +218,9 @@ export function prepareHumanScalpSurface(
     };
   }
 }
+
+/** A surface that can carry a root. */
+const WALL: number = 1;
+
+/** A surface that covers the wall under it. */
+const EAR: number = 2;

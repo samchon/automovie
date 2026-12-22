@@ -69,9 +69,12 @@ export function clearHumanHairStep(
       const ez: number = exit[2] - cz;
       const eLen: number = Math.hypot(ex, ey, ez);
       if (eLen === 0) return end;
-      const ax: number = exit[0] + (gap / eLen) * ex - fx;
-      const ay: number = exit[1] + (gap / eLen) * ey - fy;
-      const az: number = exit[2] + (gap / eLen) * ez - fz;
+      // The step passes this place part way along, so it needs that part of
+      // the gap there to keep the whole of it at its end.
+      const part: number = Math.min(1, Math.hypot(exit[0] - fx, exit[1] - fy, exit[2] - fz) / length);
+      const ax: number = exit[0] + (part * gap / eLen) * ex - fx;
+      const ay: number = exit[1] + (part * gap / eLen) * ey - fy;
+      const az: number = exit[2] + (part * gap / eLen) * ez - fz;
       const aLen: number = Math.hypot(ax, ay, az);
       if (aLen === 0) return end;
       const scale: number = length / aLen;
@@ -240,29 +243,9 @@ function detour(
         const alongZ: number = dz / dLen;
         const score: number = alongX * aim[0] + alongY * aim[1] + alongZ * aim[2];
         if (space === gap && score <= alignment) continue;
-        const candX: number = fx + length * alongX;
-        const candY: number = fy + length * alongY;
-        const candZ: number = fz + length * alongZ;
-        if (
-          incoming !== undefined &&
-          incoming[0] * (candX - fx) +
-            incoming[1] * (candY - fy) +
-            incoming[2] * (candZ - fz) <=
-            foldLimit
-        )
-          continue;
-        const candidate: AutoMovieVector3Tuple = [candX, candY, candZ];
-        if (cranium.obstruct(from, candidate) !== null) continue;
-        const rx: number = candX - cx;
-        const ry: number = candY - cy;
-        const rz: number = candZ - cz;
-        const rLen: number = Math.hypot(rx, ry, rz);
-        if (rLen === 0) continue;
-        const available: number = Math.min(
-          gap,
-          rLen - (cranium.radius([rx / rLen, ry / rLen, rz / rLen]) ?? 0),
-        );
-        if (available < space || (available === space && score <= alignment)) continue;
+        const candidate: AutoMovieVector3Tuple = [alongX, alongY, alongZ];
+        const available: number | null = clearance(candidate);
+        if (available === null || available < space || (available === space && score <= alignment)) continue;
         best = candidate;
         space = available;
         alignment = score;
@@ -272,10 +255,54 @@ function detour(
   if (best === null && incoming !== undefined)
     return detour(cranium, from, aim, up, length, gap);
   if (best === null) throw new Error("No clear direction found for a hair step.");
-  return best;
+
+  // The octant found stands up to 45 degrees off what is needed, which draws a
+  // hook. Turn back toward the aim as far as that clearance allows.
+  const aimLen: number = Math.hypot(aim[0], aim[1], aim[2]);
+  let turned: AutoMovieVector3Tuple = best;
+  if (aimLen > 0) {
+    let blocked: number = 0;
+    let free: number = 1;
+    for (let step: number = 0; step < TURNS; ++step) {
+      const t: number = (blocked + free) / 2;
+      const x: number = (1 - t) * aim[0] / aimLen + t * best[0];
+      const y: number = (1 - t) * aim[1] / aimLen + t * best[1];
+      const z: number = (1 - t) * aim[2] / aimLen + t * best[2];
+      const norm: number = Math.hypot(x, y, z);
+      const direction: AutoMovieVector3Tuple | null = norm > 0 ? [x / norm, y / norm, z / norm] : null;
+      if (direction !== null && (clearance(direction) ?? -Infinity) >= space) {
+        free = t;
+        turned = direction;
+      } else blocked = t;
+    }
+  }
+  return [fx + length * turned[0], fy + length * turned[1], fz + length * turned[2]];
+
+  /** Distance a step along a unit direction keeps, at most the gap, or null if it cannot be taken. */
+  function clearance(direction: AutoMovieVector3Tuple): number | null {
+    if (
+      incoming !== undefined &&
+      length * (incoming[0] * direction[0] + incoming[1] * direction[1] + incoming[2] * direction[2]) <=
+        foldLimit
+    )
+      return null;
+    const end: AutoMovieVector3Tuple = [
+      fx + length * direction[0], fy + length * direction[1], fz + length * direction[2],
+    ];
+    if (cranium.obstruct(from, end) !== null) return null;
+    const rx: number = end[0] - cx;
+    const ry: number = end[1] - cy;
+    const rz: number = end[2] - cz;
+    const rLen: number = Math.hypot(rx, ry, rz);
+    if (rLen === 0) return null;
+    return Math.min(gap, rLen - (cranium.radius([rx / rLen, ry / rLen, rz / rLen]) ?? 0));
+  }
 }
 
 /** Passes of clearing one step, the fairing passes of the ported source. */
 const PASSES: number = 4;
+
+/** Halvings of the turn from the aim to a direction found, to within two degrees of a right angle. */
+const TURNS: number = 6;
 
 const TAN_PI_8: number = Math.tan(Math.PI / 8);

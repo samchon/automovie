@@ -15,7 +15,7 @@ import type { IHumanScalpSite } from "./IHumanScalpSite";
  * @param sectors Cells of the azimuth quadrature.
  * @param boundary Hairline polar extent from the superior pole for each
  *   azimuth, radians.
- * @param visit Called once per site, in order.
+ * @param visit Called once per site, in order. A site under an ear is left out.
  */
 export function visitHumanScalpSites(
   surface: IHumanScalpSurface,
@@ -57,9 +57,7 @@ export function visitHumanScalpSites(
     const polar: number = 2 *
       Math.asin(Math.sqrt((i + 0.5) / count) * Math.sin(limit / 2));
     const radius: number = polar / limit;
-    visit(
-      { azimuth, polar, radius, sample: surface.sample(azimuth, 1 - radius) },
-      i,
-    );
+    const sample: ReturnType<IHumanScalpSurface["sample"]> = surface.sample(azimuth, 1 - radius);
+    if (sample !== null) visit({ azimuth, polar, radius, sample }, i);
   }
 }

@@ -392,7 +392,7 @@ test("a cut samples each root once and refuses a replaced head", (): void => {
   let generation: object = {};
   const live: IHumanScalpSurface = {
     get generation(): object { return generation; },
-    sample(azimuth: number, fraction: number): IHumanScalpSample {
+    sample(azimuth: number, fraction: number): IHumanScalpSample | null {
       ++reads;
       return surface.sample(azimuth, fraction);
     },
@@ -410,11 +410,29 @@ test("a cut samples each root once and refuses a replaced head", (): void => {
   generation = {};
   assert.throws((): IAutoMovieMesh => hair.create(), /Stale/u);
   const { sample }: IHumanScalpSurface = live;
-  Object.assign(live, { sample(azimuth: number, fraction: number): IHumanScalpSample {
+  Object.assign(live, { sample(azimuth: number, fraction: number): IHumanScalpSample | null {
     generation = {};
     return sample(azimuth, fraction);
   } });
   assert.throws(cut, /Stale/u);
+});
+
+test("no guide grows under an ear, and the others keep their roots", (): void => {
+  const { cranium, surface }: ReturnType<typeof sphere> = sphere(0.1);
+  function cut(sample: IHumanScalpSurface["sample"]): AutoMovieVector3Tuple[] {
+    return guides(prepareHumanDrapedHair(
+      { generation: surface.generation, sample }, cranium, { style: "crop", length: 18, curl: "I" },
+      { count: 200, sectors: 32, width: 0.018, boundary: (): number => Math.PI / 2 },
+    )).map((guide: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple => guide[0]!);
+  }
+  const all: AutoMovieVector3Tuple[] = cut(surface.sample);
+  const eared: AutoMovieVector3Tuple[] = cut((azimuth: number, fraction: number): IHumanScalpSample | null =>
+    azimuth > 1.4 && azimuth < 1.8 ? null : surface.sample(azimuth, fraction));
+  assert.ok(eared.length > 0 && eared.length < all.length);
+  assert.deepEqual(eared, all.filter(([x, , z]: AutoMovieVector3Tuple): boolean => {
+    const azimuth: number = Math.atan2(z, x);
+    return !(azimuth > 1.4 && azimuth < 1.8);
+  }));
 });
 
 test("shaving and refused fields never read the head", (): void => {

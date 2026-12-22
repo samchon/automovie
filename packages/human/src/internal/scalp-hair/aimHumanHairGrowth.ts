@@ -38,14 +38,15 @@ export function aimHumanHairGrowth(
     [-1, WHORL],
     [swirl, Vector.cross(place, WHORL)],
   ]);
-  return level([
+  const grown: AutoMovieVector3Tuple | null = level([
     stream[0] * cranium.depth,
     stream[1] * cranium.height,
     stream[2] * cranium.breadth,
-  ], normal) ??
-    // The whorl itself has no stream.
-    level([-1, 0, 0], normal) ??
-    level([0, -1, 0], normal)!;
+  ], normal);
+  if (grown !== null) return grown;
+  // The whorl itself has no stream. One of two crossed directions lies off the normal.
+  const back: AutoMovieVector3Tuple | null = level([-1, 0, 0], normal);
+  return back !== null ? back : level([0, -1, 0], normal)!;
 }
 
 /** Unit part of a direction along the skin, or null for a normal direction. */

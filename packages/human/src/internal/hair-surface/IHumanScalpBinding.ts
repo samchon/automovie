@@ -16,5 +16,5 @@ export interface IHumanScalpBinding extends IHumanScalpSurface {
 
   /** Contact and original body triangle for independent pose checks. */
   readonly sample: (azimuth: number, fraction: number) =>
-    IHumanScalpSample & { readonly contact: IAutoMovieHumanSkinPoint };
+    (IHumanScalpSample & { readonly contact: IAutoMovieHumanSkinPoint }) | null;
 }

@@ -118,9 +118,39 @@ test("a step through an ear turns toward the far side of it", (): void => {
   const from: AutoMovieVector3Tuple = place(0.1035, 0);
   const end: AutoMovieVector3Tuple = clearHumanHairStep(eared, from, place(0.1035, 0.005), LENGTH, GAP);
   const out: AutoMovieVector3Tuple = Vector.unit(Vector.sub(exit, CENTRE))!;
-  const aim: AutoMovieVector3Tuple = Vector.unit(Vector.sub(Vector.combine([[1, exit], [GAP, out]]), from))!;
+  // The exit is met part way along, where the step needs that part of the gap.
+  const part: number = Vector.distance(exit, from) / LENGTH;
+  assert.ok(part < 1);
+  const aim: AutoMovieVector3Tuple = Vector.unit(Vector.sub(Vector.combine([[1, exit], [part * GAP, out]]), from))!;
   assert.ok(Vector.distance(end, Vector.combine([[1, from], [LENGTH, aim]])) < 1e-12);
   assert.equal(calls, 2);
+});
+
+test("a step that leaves the skin beside its start turns by its gap over its length alone", (): void => {
+  const from: AutoMovieVector3Tuple = place(0.1035, 0);
+  const to: AutoMovieVector3Tuple = place(0.1035, 0.005);
+  let calls: number = 0;
+  const grazing: ICranium = {
+    ...SPHERE, obstruct: () => ++calls === 1 ? place(0.1035, 1e-5) : null,
+  };
+  const end: AutoMovieVector3Tuple = clearHumanHairStep(grazing, from, to, LENGTH, GAP);
+  // The whole gap added at the exit would stand the step on its root.
+  assert.ok(Vector.distance(end, to) < 0.55 * LENGTH);
+});
+
+test("a detour turns no farther than the obstacle asks", (): void => {
+  const from: AutoMovieVector3Tuple = place(0.104, 0);
+  // Every step closer than 60 degrees to the one aimed at meets the fold.
+  const least: number = Math.PI / 3;
+  const to: AutoMovieVector3Tuple = place(0.109, 0);
+  const folded: ICranium = {
+    ...SPHERE,
+    obstruct: (_, end) => (end[1] - from[1]) / LENGTH > Math.cos(least) ? place(0.106, 0) : null,
+  };
+  const end: AutoMovieVector3Tuple = clearHumanHairStep(folded, from, to, LENGTH, GAP);
+  const turn: number = Math.acos((end[1] - from[1]) / LENGTH);
+  // The octant alone would lie at a right angle.
+  assert.ok(turn >= least && turn < least + Math.PI / 90, `${turn * 180 / Math.PI} degrees`);
 });
 
 test("a step under an overhang clears the segment even when its end is outside", (): void => {
