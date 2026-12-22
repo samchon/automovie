@@ -35,12 +35,13 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:cases": "vitest run --config vitest.cases.config.ts",
+    "test:cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/run-cases.ts",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check",
     "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
     "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
+    "node:person": "ttsx --no-plugins --noCheck src/executable/motionPerson.ts",
     "node:props": "ttsx --no-plugins --noCheck src/executable/motionProps.ts",
     "node:resolve": "ttsx --no-plugins --noCheck src/executable/motionResolve.ts"
   },
