@@ -75,9 +75,17 @@ describe("buildSoftBodyObject", (): void => {
     assert.equal(geometry.getIndex(), index);
     assert.deepEqual(Array.from(position.array), [5, 0, 0, 6, 0, 0, 5, 0, 1]);
     assert.equal(position.version, version + 1);
-    assert.equal(index.version, indexVersion + 1);
+    // The same triangles and chart are not uploaded again.
+    assert.deepEqual([index.version, (geometry.getAttribute("uv") as THREE.BufferAttribute).version], [indexVersion, 0]);
     assert.deepEqual(geometry.boundingSphere?.center.toArray(), [5.5, 0, 0.5]);
     assert.deepEqual([body.object.userData.step, body.object.userData.status], [2, "rest"]);
+    const next: IAutoMovieSoftBodySurface = triangle(3, 5);
+    body.update({
+      surface: { ...next, mesh: { ...next.mesh, indices: [0, 1, 2], uvs: [0.1, 0, 1, 0, 0, 1] } }, status: "rest",
+    });
+    assert.deepEqual([...index.array], [0, 1, 2]);
+    assert.equal(index.version, indexVersion + 1);
+    assert.equal(geometry.getAttribute("uv").getX(0), Math.fround(0.1));
   });
 
   test("swaps in a new geometry when index width crosses the Uint16 primitive-restart threshold", (): void => {

@@ -115,11 +115,15 @@ export function buildSoftBodyObject(
           position.needsUpdate = true;
           normal.array.set(rawNormals);
           normal.needsUpdate = true;
-          uv.array.set(rawUvs);
-          uv.needsUpdate = true;
-          if (rawIndices !== null && indexLength !== 0)
+          // A cloth keeps its triangles and chart, so readers of their versions reuse what they derived.
+          if (!holds(uv.array, rawUvs)) {
+            uv.array.set(rawUvs);
+            uv.needsUpdate = true;
+          }
+          if (rawIndices !== null && !holds(previousIndex.array, rawIndices)) {
             previousIndex.array.set(rawIndices);
-          previousIndex.needsUpdate = true;
+            previousIndex.needsUpdate = true;
+          }
           geometry.boundingSphere = softBodyBoundingSphere(surface);
           metadata(frame);
         } catch (error) {
@@ -158,4 +162,10 @@ export function buildSoftBodyObject(
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
+}
+
+/** Whether a buffer already has these values, as it stores them. */
+function holds(buffer: THREE.TypedArray, values: readonly number[]): boolean {
+  const single: boolean = isFloat32Array(buffer);
+  return values.every((value, i): boolean => buffer[i] === (single ? Math.fround(value) : value));
 }

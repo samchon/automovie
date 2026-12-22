@@ -87,18 +87,28 @@ export function preparePlayCloth(
     previous = state;
   }
 
+  /** The two latest readings, because a check of the motion goes back one frame and returns. */
+  let latest: { readonly seconds: number; readonly frames: readonly IAutoMovieRenderSoftPropFrame[] }[] = [];
   return (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] => {
+    const known: (typeof latest)[number] | undefined = latest.find((one): boolean => one.seconds === seconds);
+    if (known !== undefined) return known.frames;
+    const frames: readonly IAutoMovieRenderSoftPropFrame[] = read(seconds);
+    latest = [{ seconds, frames }, ...latest.slice(0, 1)];
+    return frames;
+  };
+
+  function read(seconds: number): readonly IAutoMovieRenderSoftPropFrame[] {
     const step: number = Math.min(last, Math.max(0, Math.floor((seconds - activeStart) / interval)));
     while (chosen.length <= step) choose();
     const second: number = filmSecond(seconds);
     return dressed.flatMap(({ wearer, opened }, i): readonly IAutoMovieRenderSoftPropFrame[] => {
       const level: number = chosen[step]![i]!;
-      let read: ReturnType<typeof garmentCapture> | undefined = opened.get(level);
-      if (read === undefined) {
-        read = garmentCapture(wearer.levels[level]!.layers());
-        opened.set(level, read);
+      let surfaces: ReturnType<typeof garmentCapture> | undefined = opened.get(level);
+      if (surfaces === undefined) {
+        surfaces = garmentCapture(wearer.levels[level]!.layers());
+        opened.set(level, surfaces);
       }
-      return read(second);
+      return surfaces(second);
     });
-  };
+  }
 }

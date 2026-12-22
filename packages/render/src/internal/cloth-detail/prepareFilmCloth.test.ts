@@ -133,8 +133,13 @@ describe("prepareFilmCloth", (): void => {
     assert.deepEqual(reads, { shots: 0, cameras: 5, positions: 5, surfaces: 1 });
     read(3.5);
     assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 2 });
+    // A check of the motion goes one frame back and returns, which reads nothing again.
     read(0.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 3 });
+    read(3.5);
+    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 2 });
+    read(1);
+    read(0.5);
+    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 4 });
   });
 
   test("reads the surface at the exact second within its choice's level, and at the film's end", (): void => {
