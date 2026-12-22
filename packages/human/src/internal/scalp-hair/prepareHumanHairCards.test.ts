@@ -49,6 +49,23 @@ test("a card clears a neighbouring fold throughout its camera width range", (): 
   }
 });
 
+test("a card is fitted alike alone and among thousands of strips", (): void => {
+  const points: number[] = [0, 0.001, 0, 0, 0.01, 0, 0, 0.02, 0];
+  /** The same guide, repeated. */
+  function repeat(count: number): IHumanHairStrands {
+    return {
+      points: Float64Array.from({ length: 9 * count }, (_: unknown, i: number): number => points[i % 9]!),
+      starts: Uint32Array.from({ length: count + 1 }, (_: unknown, i: number): number => 3 * i),
+      normals: Float64Array.from({ length: 3 * count }, (_: unknown, i: number): number => i % 3 === 0 ? 1 : 0),
+    };
+  }
+  const alone: number[] = prepareHumanHairCards(repeat(1), 0.018, null, FOLD)().positions;
+  assert.notDeepEqual(alone, emitHumanHairCards(repeat(1), 0.018, null, true).positions);
+  const many: number[] = prepareHumanHairCards(repeat(1500), 0.018, null, FOLD)().positions;
+  assert.equal(many.length, 1500 * alone.length);
+  assert.ok(many.every((value: number, i: number): boolean => value === alone[i % alone.length]));
+});
+
 test("shrinking a grazing root row preserves full width on a clear following row", (): void => {
   // A small fold grazes row 0 at y = 0.001 while staying below the diagonal to row 1 at y = 0.02.
   const lowFold: IAutoMovieMesh = {

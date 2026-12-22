@@ -67,11 +67,20 @@ function fit(p: number[], indices: number[], head: Crossing): Float64Array {
     starts[row] = 1;
   }
 
-  // Test a list of strips for crossings against the head: the float64 convex
-  // hull at WIDEST plus the actual float32-rounded strip at 1x and WIDEST.
+  // Find the strips that cross the head. The query builds an object for every
+  // triangle it is given, and a tight curl has over a million. A strip crosses
+  // on its own, so blocks give the same strips and hold few objects at a time.
   function measureStrips(rows: readonly number[], current: Float64Array): Set<number> {
+    const bad: Set<number> = new Set();
+    for (let from: number = 0; from < rows.length; from += BLOCK)
+      measureBlock(rows.slice(from, from + BLOCK), current, bad);
+    return bad;
+  }
+
+  // Test one block of strips against the head: the float64 convex hull at
+  // WIDEST plus the actual float32-rounded strip at 1x and WIDEST.
+  function measureBlock(rows: readonly number[], current: Float64Array, bad: Set<number>): void {
     const count: number = rows.length;
-    if (count === 0) return new Set();
     const positions: number[] = new Array<number>(36 * count);
     const faces: number[] = new Array<number>(24 * count);
     const wideDelta: number = WIDEST - 1;
@@ -190,10 +199,8 @@ function fit(p: number[], indices: number[], head: Crossing): Float64Array {
     const hits: IAutoMovieMeshCrossing[] = head.measure({
       positions, indices: faces, skin: null, normals: null, uvs: null,
     });
-    const bad: Set<number> = new Set();
     for (let i: number = 0; i < hits.length; ++i)
       bad.add(rows[Math.floor(hits[i]!.triangle / 8)]!);
-    return bad;
   }
 
   // Determine which end(s) of each crossing strip actually intersect the head
@@ -469,6 +476,9 @@ function fit(p: number[], indices: number[], head: Crossing): Float64Array {
   }
   return scales;
 }
+
+/** Strips tested at a time. It bounds memory and changes no result. */
+const BLOCK: number = 1024;
 
 /** Largest relative displacement of the camera's width morph. */
 const WIDEST: number = readHumanHairDetail(Infinity).width;
