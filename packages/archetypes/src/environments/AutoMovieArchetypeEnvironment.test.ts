@@ -68,8 +68,8 @@ function prepare() {
                     bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },
                   },
                   openings: [
-                    { id: "inner", kind: "door", between: { from: "living", to: "bedroom" } },
-                    { id: "front", kind: "door", between: { from: "living", to: null }, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
+                    { id: "inner", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: "bedroom" } },
+                    { id: "front", kind: "door", door: { hinge: "right", hardware: "lever" }, between: { from: "living", to: null }, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
                   ],
                 },
               ],

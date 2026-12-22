@@ -807,8 +807,8 @@ export function archetypeCaptureCatalog(): Readonly<
         1,
       );
       return createStillArchetypeCaptureSubject(compiler, {
-        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
-        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  kind: "sliding",
+        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  kind: "hinged", hinge: "right", hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
+        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  hinge: "right", kind: "sliding",
         }, 31), state: {
           slide: [0.6],
         } },

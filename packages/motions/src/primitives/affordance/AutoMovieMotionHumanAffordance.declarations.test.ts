@@ -10,6 +10,9 @@ import { AutoMovieMotionHumanAffordance } from "./AutoMovieMotionHumanAffordance
 test("the same moving door site controls the reach and grip", () => {
   const compiler = motionSession();
   const door = AutoMovieArchetypeDoor.create({
+    kind: "hinged",
+    hinge: "right",
+    hardware: "lever",
     id: "door",
     location: { file: "AutoMovieMotionHumanAffordance.declarations.test.ts", line: 12, column: 16 },
   }, 1);

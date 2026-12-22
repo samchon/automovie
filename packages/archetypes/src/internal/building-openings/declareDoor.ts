@@ -26,11 +26,6 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
  */
 export function declareDoor(
   params: AutoMovieArchetypeDoor.IParams,
-  picks: Readonly<{
-    kind: AutoMovieArchetypeDoor.Kind;
-    hinge: "left" | "right";
-    hardware: AutoMovieArchetypeDoor.Hardware;
-  }>,
   draw: IAutoMovieModelDraw<DoorDrawDimension>,
   joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
@@ -39,9 +34,8 @@ export function declareDoor(
 > {
   type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
   type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
-  const { id = "door", location } = params;
-  const { kind, hinge } = picks;
-  const hardware = kind === "sliding" ? undefined : picks.hardware;
+  const { id = "door", location, kind, hinge } = params;
+  const hardware = kind === "sliding" ? undefined : params.hardware;
   const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;

@@ -39,6 +39,7 @@ const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
         {
           id: "door",
           kind: "door",
+          door: { hinge: "right", hardware: "lever" },
           between: { from: "hall", to: "study" },
           open: 90,
         },
@@ -172,6 +173,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
             {
               id: "door",
               kind: "door",
+              door: { hinge: "right", hardware: "lever" },
               between: { from: "hall", to: "office" },
               ...door,
             },
@@ -448,6 +450,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
             {
               id: "door",
               kind: "door" as const,
+              door: { hinge: "right" as const, hardware: "lever" as const },
               between: { from: "hall", to: null },
               edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
             },
@@ -463,7 +466,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
           openings: [
             {
               ...base.levels[0]!.openings[0]!,
-              door: { hardware: "lever" as const, latchTurn: -1 },
+              door: { hinge: "right" as const, hardware: "lever" as const, latchTurn: -1 },
             },
           ],
         },

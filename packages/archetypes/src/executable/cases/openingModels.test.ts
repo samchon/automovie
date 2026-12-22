@@ -95,14 +95,14 @@ function point(
 describe("a door", (): void => {
   test("slides on a slider or swings on a hinge, its clear opening off-centre by half the leaf", (): void => {
     const sliding = requireArchetypeFixture(compiler.model.product(
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 96, column: 7 },  kind: "sliding", latchBackset: "2-3/4in" }, 31),
+      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 96, column: 7 },  hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
       { type: "affordances" },
     ));
     assert.equal(sliding.find(({ id }) => id === "slide")?.kind, "slider");
     for (const [hinge, sign] of [["right", -1], ["left", 1]] as const) {
       const sites = requireArchetypeFixture(compiler.model.product(
         AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 102, column: 9 },
-          kind: "hinged",
+          hardware: "lever", kind: "hinged",
           hinge,
           nominalWidth: "3ft0in",
           nominalHeight: "6ft8in",
@@ -125,7 +125,7 @@ describe("a door", (): void => {
   test("resists opening with its carried inertia, which grows with mass while friction does not", (): void => {
     const [light, heavy] = [25, 45].map((mass: number) => {
       const publication = requireArchetypeFixture(compiler.model.compile(
-        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 126, column: 9 },  mass }, 31),
+        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 126, column: 9 },  kind: "hinged", hinge: "right", hardware: "lever", mass }, 31),
       ));
       const hinge = requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }))
         .find(({ id }) => id === "hinge");
@@ -164,7 +164,7 @@ describe("a door", (): void => {
 
   test("refuses a sliding door's hinge resistance", (): void => {
     const sliding = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 165, column: 7 },  kind: "sliding", latchBackset: "2-3/4in" }, 31),
+      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 165, column: 7 },  hinge: "right", kind: "sliding", latchBackset: "2-3/4in" }, 31),
     ));
     const slide = requireArchetypeFixture(compiler.model.product(sliding, { type: "joints" }))
       .find(({ id }) => id === "slide");

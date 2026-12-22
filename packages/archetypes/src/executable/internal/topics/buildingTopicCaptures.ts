@@ -31,13 +31,13 @@ export const buildingTopicCaptures: Readonly<
 > = {
   "door-hardware": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 33, column: 13 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 33, column: 13 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
       open: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 35, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 35, column: 22 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { hinge: [70] },
       },
       turned: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 39, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 39, column: 22 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { deadboltThumbturn: [DEADBOLT.turn] },
       },
     }),

@@ -27,7 +27,7 @@ function bottle(fill: number) {
 }
 
 function door() {
-  return impact(AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 29, column: 17 },  kind: "hinged" }, 31));
+  return impact(AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 29, column: 17 },  hinge: "right", hardware: "lever", kind: "hinged" }, 31));
 }
 
 function strike({ reader }: ReturnType<typeof impact>, energy: number, z = 2) {

@@ -11,7 +11,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hinged-clear-opening": {
     create: () =>
       AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingCases.ts", line: 12, column: 7 },
-        kind: "hinged",
+        hardware: "lever", kind: "hinged",
         hinge: "left",
         nominalWidth: "3ft0in",
         nominalHeight: "6ft8in",

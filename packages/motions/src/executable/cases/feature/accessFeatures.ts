@@ -24,7 +24,7 @@ const CLOSE = 0.002;
 /** A shut door whose outside and lock are before the performer. */
 function door(): IAutoMovieMotionPerformance.IProp {
   return fixture("door", AutoMovieArchetypeDoor.create({
-    location: LOCATION, id: "door", hardware: "lever",
+    location: LOCATION, kind: "hinged", hinge: "right", id: "door", hardware: "lever",
     deadbolt: { rise: 0.08, cylinderDiameter: 0.022, cylinderProjection: 0.008, thumbturnLength: 0.045, turn: 90 },
   }, 31), at(-0.55, 0, 0.55, 180));
 }

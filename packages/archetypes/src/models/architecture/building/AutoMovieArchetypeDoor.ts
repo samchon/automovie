@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeDoor {
     AutoMovieArchetypeDoor.Affordance,
     DoorDrawDimension
   > {
-    return createDoorArchetype(params, seed);
+    return createDoorArchetype(params, seed, "hinge");
   }
 
   /**
@@ -219,19 +219,19 @@ export namespace AutoMovieArchetypeDoor {
     deadbolt?: IDeadbolt;
   }
 
-  /** A hinged leaf with a lever, the default hardware. */
+  /** A hinged leaf with a lever. */
   export interface ILeverParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
-    /** Lever hardware; the default when absent. */
-    hardware?: "lever";
+    /** Lever hardware. */
+    hardware: "lever";
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
   export interface IKnobParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
     /** Knob hardware. */
     hardware: "knob";
@@ -248,8 +248,8 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
   export interface IPlateParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
     /** Push plate and pull bar hardware. */
     hardware: "plate";
@@ -268,7 +268,7 @@ export namespace AutoMovieArchetypeDoor {
     /** A sliding door. */
     kind: "sliding";
 
-    /** A sliding leaf has no hinged hardware. */
+    /** A sliding leaf has a pull bar on each face and no hinged hardware. */
     hardware?: never;
 
     /** A sliding leaf has no lever style. */
@@ -277,6 +277,15 @@ export namespace AutoMovieArchetypeDoor {
     /** A sliding leaf has no deadbolt. */
     deadbolt?: never;
   }
+
+  /**
+   * One authored choice of side and hardware for display: a lever door whose
+   * hinges are on the right. A sliding door reads only the side.
+   */
+  export const REFERENCE: Readonly<Pick<ILeverParams, "hinge" | "hardware">> = {
+    hinge: "right",
+    hardware: "lever",
+  };
 
   /** The band of each free dimension, by hardware, and for a sliding door. */
   export const BANDS: Readonly<
@@ -321,21 +330,11 @@ export namespace AutoMovieArchetypeDoor {
     /** A lever's style; drawn from the seed when absent. */
     lever?: Lever;
 
-    /** Which door; hinged when absent. */
-    kind?: Kind;
-
     /**
      * The side the hinges are on, or a sliding leaf runs toward, as seen by
-     * someone on the `+Z` side facing the door: `left` is `-X`. Right when
-     * absent.
+     * someone on the `+Z` side facing the door: `left` is `-X`.
      */
-    hinge?: "left" | "right";
-
-    /**
-     * A hinged door's hardware; a lever when absent. A sliding door has a pull
-     * bar on each face and refuses this parameter.
-     */
-    hardware?: Hardware;
+    hinge: "left" | "right";
 
     /** The model's id, unique in a scene; `door` when absent. */
     id?: string;

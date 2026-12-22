@@ -1457,7 +1457,7 @@ function heavyHaul(): IScene {
     const cargo = ArchetypeRegistry.build("createBox", { ...crate, load }, undefined, compiler);
     const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
     // Use the upper end of the door model's mass and opening force bands.
-    const doorParams = { mass: 45, force: 22.2 };
+    const doorParams = { hinge: "right", hardware: "lever", mass: 45, force: 22.2 } as const;
     const declaration = AutoMovieArchetypeDoor.create({
       kind: "hinged", ...doorParams, id: "door",
       location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },

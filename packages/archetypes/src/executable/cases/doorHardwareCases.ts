@@ -30,6 +30,8 @@ const lever = (
   AutoMovieArchetypeDoor.create(
     {
       location: { file: FILE, line: 30, column: 3 },
+      kind: "hinged",
+      hinge: "right",
       hardware: "lever",
       deadbolt: { ...DEADBOLT, ...change },
     },
@@ -42,6 +44,8 @@ const plate = (
   AutoMovieArchetypeDoor.create(
     {
       location: { file: FILE, line: 42, column: 3 },
+      kind: "hinged",
+      hinge: "right",
       hardware: "plate",
       backset: 0.09,
       deadbolt: { ...PLATE_DEADBOLT, ...change },
@@ -169,6 +173,8 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeDoor.create(
         {
           location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "right",
           hardware: "knob",
           grip: 0.055,
           projection: 0.065,
@@ -181,7 +187,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hardware-sliding": {
     create: () =>
       AutoMovieArchetypeDoor.create(
-        { location: { file: FILE, line: 30, column: 3 }, kind: "sliding" },
+        { location: { file: FILE, line: 30, column: 3 }, hinge: "right", kind: "sliding" },
         31,
       ),
     promises: [knockPanelClears(["pull-bar"])],

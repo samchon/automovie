@@ -21,7 +21,7 @@ const identity = {
 
 function door() {
   return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeDoor.create({ location: { file, line: 22, column: 5 }, kind: "hinged" }, 3),
+    AutoMovieArchetypeDoor.create({ location: { file, line: 22, column: 5 }, hinge: "right", hardware: "lever", kind: "hinged" }, 3),
   ));
 }
 

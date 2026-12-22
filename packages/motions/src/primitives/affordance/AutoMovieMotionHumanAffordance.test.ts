@@ -15,7 +15,7 @@ const location: IAutoMovieCompilerLocation = {
 /** openDoor reaches the door's handle, closes on it and keeps it through the hold. */
 test("openDoor declares a handle grip on the door and admits the program through the compiler", (): void => {
   const compiler = motionSession();
-  const door = AutoMovieArchetypeDoor.create({ id: "door", location }, 1);
+  const door = AutoMovieArchetypeDoor.create({ kind: "hinged", hinge: "right", hardware: "lever", id: "door", location }, 1);
   const compiledDoor = compiler.model.compile(door);
   if (!compiledDoor.success) assert.fail(JSON.stringify(compiledDoor.errors));
 

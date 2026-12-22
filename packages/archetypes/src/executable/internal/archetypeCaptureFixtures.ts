@@ -49,12 +49,12 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
 export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCaptureSubjectFactory>> {
   return {
     doors: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
-      "door-lever-right": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 46, column: 27 },  hardware: "lever" }, 31),
+      "door-lever-right": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 46, column: 27 },  kind: "hinged", hinge: "right", hardware: "lever" }, 31),
       "door-knob-left": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 47, column: 25 },
-        hinge: "left",
+        kind: "hinged", hinge: "left",
         hardware: "knob", grip: 0.052, projection: 0.065, latchTurn: 45,
       }, 31),
-      "door-plate-right": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 51, column: 27 },  hardware: "plate", backset: 0.09 }, 31),
+      "door-plate-right": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 51, column: 27 },  kind: "hinged", hinge: "right", hardware: "plate", backset: 0.09 }, 31),
       "door-sliding-left": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 52, column: 28 },
         kind: "sliding",
         hinge: "left",

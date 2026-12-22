@@ -223,6 +223,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "entrance",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "hall", to: null },
                     edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
                     offset: -0.8,
@@ -240,6 +241,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "service",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "hall", to: "kitchen" },
                     open: 90,
                   },
@@ -259,11 +261,13 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "bedroom-door",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "landing", to: "bedroom" },
                   },
                   {
                     id: "study-door",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "landing", to: "study" },
                     // The wall's +X points away from the filing cabinet.
                     offset: 1.3,

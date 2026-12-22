@@ -304,7 +304,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
       ]),
     ],
-    [object("door", "createDoor", "hinged", 0, 1)],
+    [object("door", "createDoor", "hinged", 0, 1, 0, 0, { hinge: "right", hardware: "lever" })],
   ),
   scene(
     {

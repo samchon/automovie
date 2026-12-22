@@ -11,8 +11,8 @@ import { declareDoor } from "./declareDoor";
 /** Declare a framed door with a moving leaf and its hardware. */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams,
-  seed?: number,
-  joint: "leaf" | "hinge" = "hinge",
+  seed: number | undefined,
+  joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
@@ -22,7 +22,7 @@ export function createDoorArchetype(
     AutoMovieArchetypeDoor.Backset
   > = { value: params.latchBackset, options: DOOR_SIZES.backset };
   const { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
-  const { kind = "hinged", hinge = "right", hardware = "lever", deadbolt } = params;
+  const { kind, hinge, hardware, deadbolt } = params;
   const bands = (kit: keyof typeof DOOR_BANDS) => {
     const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[kit];
     return {
@@ -99,7 +99,7 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(deadbolt === undefined
+    ...(kind === "sliding" || deadbolt === undefined
       ? {}
       : {
           constraints: constrainDoorDeadbolt(hardware),
@@ -173,5 +173,5 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, { kind, hinge, hardware }, draw, joint);
+  return declareDoor(params, draw, joint);
 }

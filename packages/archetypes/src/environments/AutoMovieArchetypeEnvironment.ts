@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeEnvironment {
      * Nominal leaf and hardware choices; this producer owns placement identity
      * and hinge kind.
      */
-    readonly door?: IBuildingDoorOptions;
+    readonly door: IBuildingDoorOptions;
     /**
      * Degrees the leaf stands open about its hinge, below 180 and within the
      * hinge's travel. Absent, it stands closed.
