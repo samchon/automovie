@@ -4,6 +4,7 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
+import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import type { IHumanScalpTrace } from "../hair-surface/IHumanScalpTrace";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_HAIRLINE } from "./HUMAN_HAIRLINE";
@@ -175,7 +176,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
 
   const isEar: Uint8Array = Uint8Array.from(
     skin.owners,
-    (owner: string): number => (EARS.has(owner) ? 1 : 0),
+    (owner: string): number => (HUMAN_EAR_OWNERS.has(owner) ? 1 : 0),
   );
   const coordinates: ArrayLike<number> = skin.coordinates;
   const backs: number[] = [];
@@ -239,6 +240,3 @@ const STRIDE: number = Math.PI / 180;
 
 /** The head joint and the joints it carries. */
 const HEAD: RegExp = /^(head|jaw|tongue\w*|(left|right)(Eye|UpperLid|LowerLid))$/u;
-
-/** Ear surfaces of the generated and the native head. */
-const EARS: ReadonlySet<string> = new Set(["auricle.left", "auricle.right", "ear", "ear.mirror"]);

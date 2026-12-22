@@ -18,6 +18,8 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { HUMAN_HAIR_CARD } from "../../../internal/hair-material/HUMAN_HAIR_CARD";
+import { HUMAN_HAIR_BASE } from "../../../internal/scalp-hair/HUMAN_HAIR_BASE";
+import { allotHumanHairCards } from "../../../internal/scalp-hair/allotHumanHairCards";
 import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
 import { HUMAN_APPEARANCE_LOOKS } from "./HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
@@ -176,18 +178,38 @@ function brows(instance: IAutoMovieRenderModelInstance): THREE.Mesh<THREE.Buffer
   );
 }
 
-/** Roots of every full cut. */
-const GUIDES: number = 1601;
+/**
+ * First corner of every card of a straight 18 mm cut and the corner past the
+ * last. A row has two corners. The flat cards follow the combed ones.
+ */
+const FIRSTS: number[] = ((): number[] => {
+  const { count, steps, base }: ReturnType<typeof allotHumanHairCards> = allotHumanHairCards(crop);
+  const firsts: number[] = [0];
+  for (let card: number = 0; card < count + base.count; ++card)
+    firsts.push(firsts[card]! + 2 * ((card < count ? steps : HUMAN_HAIR_BASE.steps) + 1));
+  return firsts;
+})();
+
+const GUIDES: number = FIRSTS.length - 1;
+
+const CORNERS: number = FIRSTS.at(-1)!;
 
 /**
- * Corners and index entries of one straight guide's card, whose 19 steps each
- * take two triangles.
+ * Eight float32 a corner and one uint32 an index entry. Two triangles join two
+ * rows of a card.
  */
-const CORNERS: number = 2 * 20;
-const ENTRIES: number = 6 * 19;
+const BYTES: number = CORNERS * 8 * 4 + 6 * (CORNERS / 2 - GUIDES) * 4;
 
-/** Eight float32 a corner and one uint16 an index entry. */
-const BYTES: number = GUIDES * (CORNERS * 8 * 4 + ENTRIES * 2);
+/** Cards of a geometry in the order in which its draw range shows them. */
+function listed(geometry: THREE.BufferGeometry): number[] {
+  const owners: number[] = [];
+  for (let card: number = 0; card < GUIDES; ++card)
+    while (owners.length < FIRSTS[card + 1]!) owners.push(card);
+  const count: number = Math.min(geometry.index!.count, geometry.drawRange.count);
+  return Array.from(geometry.index!.array).slice(0, count)
+    .map((corner: number): number => owners[corner]!)
+    .filter((card: number, i: number, all: number[]): boolean => i === 0 || card !== all[i - 1]);
+}
 
 /**
  * Largest distance from a card's root to the same barycentric point of the
@@ -198,7 +220,8 @@ function misregistration(figure: IFigure, hair: THREE.Mesh): number {
   const corners: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     hair.geometry.getAttribute("position");
   let worst: number = 0;
-  for (let i: number = 0; i < corners.count; i += CORNERS) {
+  assert.equal(corners.count, CORNERS);
+  for (const i of FIRSTS.slice(0, -1)) {
     const root: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(corners, i)
       .add(new THREE.Vector3().fromBufferAttribute(corners, i + 1)).multiplyScalar(0.5);
     let expected: THREE.Vector3 | undefined;
@@ -491,13 +514,8 @@ test("distance thins nested guides and widens them without a new cut, and full d
     const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const indices: number[] = Array.from(geometry.index!.array);
-    /** First corner of each drawn card, its guide's identity. */
-    function guides(): number[] {
-      const count: number = Math.min(geometry.index!.count, geometry.drawRange.count);
-      return Array.from(geometry.index!.array).slice(0, count)
-        .filter((_: number, i: number): boolean => i % ENTRIES === 0)
-        .map((corner: number): number => corner / CORNERS);
-    }
+    const guides = (): number[] => listed(geometry);
+    const half: number = Math.floor(GUIDES / 2);
     const plain: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
       mesh.getVertexPosition(i, new THREE.Vector3()));
 
@@ -507,11 +525,11 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.deepEqual(Array.from(geometry.index!.array), indices);
     mount.apply({ hair: crop }, 5);
     const far: number[] = guides();
-    assert.equal(far.length, 800);
+    assert.equal(far.length, half);
     mount.apply({ hair: crop }, 3);
     const middle: number[] = guides();
-    assert.equal(middle.length, 1200);
-    assert.deepEqual(middle.slice(0, 800), far);
+    assert.equal(middle.length, Math.floor(0.75 * GUIDES));
+    assert.deepEqual(middle.slice(0, half), far);
     mount.apply({ hair: crop }, 5);
     const wide: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
       mesh.getVertexPosition(i, new THREE.Vector3()));
@@ -520,7 +538,7 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.ok(Math.abs(wide[0]!.distanceTo(wide[1]!) - 2 * plain[0]!.distanceTo(plain[1]!)) < 1e-6);
     assert.ok(wide[0]!.add(wide[1]!).distanceTo(plain[0]!.clone().add(plain[1]!)) < 1e-6);
     // Three float32 per corner join the resident bytes.
-    assert.equal(mount.profile.hair.bytes, BYTES + GUIDES * CORNERS * 12);
+    assert.equal(mount.profile.hair.bytes, BYTES + CORNERS * 12);
 
     // A dye keeps the distance, and returning to full detail draws every card.
     mount.apply({ hair: { ...crop, color: "red" } }, 5);
@@ -534,7 +552,7 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.throws((): void => mount.apply({ hair: crop }, NaN), /camera distance/u);
     // A new cut takes the distance at once.
     mount.apply({ hair: { ...crop, style: "short" } }, 5);
-    assert.equal(mesh.geometry.drawRange.count, 800 * ENTRIES);
+    assert.equal(listed(mesh.geometry).length, half);
   } finally {
     mount.dispose();
     instance.dispose();
@@ -559,7 +577,8 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     // The hem hangs 250 mm under the vertex. A card's half width of 9 mm may
     // tilt below it.
     assert.ok(box.min.y <= -0.125 + 1e-6 && box.min.y >= -0.134 - 1e-6);
-    assert.equal(mount.profile.hair.guides, GUIDES);
+    // Long hair takes fewer, longer cards of the same budget.
+    assert.ok(mount.profile.hair.guides > 0 && mount.profile.hair.guides < GUIDES);
 
     mount.apply({ hair: { ...crop, hairline: "mShaped" } });
     const receded: number[] = Array.from(drawn(head).geometry.getAttribute("position").array);

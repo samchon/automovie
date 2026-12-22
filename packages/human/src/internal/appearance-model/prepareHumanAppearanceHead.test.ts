@@ -21,6 +21,7 @@ import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
+import { allotHumanHairCards } from "../scalp-hair/allotHumanHairCards";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
@@ -70,7 +71,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
   ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    assert.equal(hair.guides, 1601);
+    const cards: ReturnType<typeof allotHumanHairCards> = allotHumanHairCards({ ...CROP, ...edit });
+    assert.equal(hair.guides, cards.count + cards.base.count);
     assert.deepEqual(
       prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.create().positions,
       hair.create().positions,

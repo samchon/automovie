@@ -14,7 +14,7 @@ import { readHumanHairDetail } from "./readHumanHairDetail";
  * factors survive the first delivery. Later callers get independent meshes.
  *
  * @param strands Cleared guides.
- * @param width Full nominal card width in metres.
+ * @param width Full nominal card width in metres, one for all or one per guide.
  * @param hem Level of a straight bob, in figure metres.
  * @param skin Triangulated head and ears, when present.
  * @param volumeCentre Optional cranial centre for volumetric normal transfer
@@ -22,7 +22,7 @@ import { readHumanHairDetail } from "./readHumanHairDetail";
  */
 export function prepareHumanHairCards(
   strands: IHumanHairStrands,
-  width: number,
+  width: number | Float64Array,
   hem: number | null,
   skin: IAutoMovieMesh | undefined,
   volumeCentre?: AutoMovieVector3Tuple,

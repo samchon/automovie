@@ -1,9 +1,13 @@
-import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanHairComb } from "./IHumanHairComb";
 import type { IHumanHairFlow } from "./IHumanHairFlow";
+import { aimHumanHairGrowth } from "./aimHumanHairGrowth";
 import { clearHumanHairStep } from "./clearHumanHairStep";
 import { launchHumanHair } from "./launchHumanHair";
 
@@ -18,9 +22,10 @@ import { launchHumanHair } from "./launchHumanHair";
  * parting. The author's test keeps every strand on its root and outside the
  * head.
  *
- * Two things differ. The generated skin replaces the author's ellipsoid, so a
- * step also clears the ears. And each step keeps its exact length after a push,
- * as `generate_length_locked_combed_guides` in length_matrix_comb.py does.
+ * Three things differ. The generated skin replaces the author's ellipsoid, so a
+ * step also clears the ears. Each step keeps its exact length after a push, as
+ * `generate_length_locked_combed_guides` in length_matrix_comb.py does. And
+ * standing hair starts along the growth of `aimHumanHairGrowth`.
  *
  * @param cranium Head the guide stays outside.
  * @param flow Styled parting, sweep, spikes and loft.
@@ -48,37 +53,18 @@ export function combHumanHair(
     : 1;
   const points: number[] = [...position];
   let last: AutoMovieVector3Tuple = [...position];
-  let heading: AutoMovieVector3Tuple = launchHumanHair(
-    cranium,
-    flow,
-    position,
-    normal,
-  );
-  // A standing lock needs a footprint even when the launch points straight
-  // out. Keep the sides and crown flowing back-and-down [-0.97, -0.24, 0] so
-  // temple cards lie broad-side in crown view, while lifting the anterior
-  // forehead component smoothly to +0.30 so its source singularity stays below
-  // the forehead hairline on the lower face.
+  let heading: AutoMovieVector3Tuple;
   if (flow.spike > 0) {
-    const frontLift: number = smooth((normal[0] - 0.35) / 0.45);
-    const aim: AutoMovieVector3Tuple = Vector.combine([
-      [1, [-0.97 + 0.02 * frontLift, -0.24 + 0.54 * frontLift, 0]],
-      [0.15, heading],
-    ]);
-    const projected: AutoMovieVector3Tuple = Vector.sub(
-      aim,
-      Vector.scale(normal, Vector.dot(aim, normal)),
-    );
-    const tangent: AutoMovieVector3Tuple =
-      Vector.unit(projected) ??
-      Vector.unit(Vector.sub([0, -1, 0], Vector.scale(normal, -normal[1]))) ??
-      heading;
+    // A standing lock needs a footprint, so it starts along the growth and
+    // rises by its clearance.
+    const growth: AutoMovieVector3Tuple = aimHumanHairGrowth(cranium, position, normal);
     const yaw: number = 0.28 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
     heading = Vector.combine([
-      [Math.cos(yaw), tangent],
-      [Math.sin(yaw), Vector.cross(normal, tangent)],
+      [Math.cos(yaw), growth],
+      [Math.sin(yaw), Vector.cross(normal, growth)],
     ]);
-  } else if (mean < 0.035) {
+  } else heading = launchHumanHair(cranium, flow, position, normal);
+  if (flow.spike === 0 && mean < 0.035) {
     // Stagger short swept guides slightly about the scalp normal so adjacent
     // cards interlock instead of opening parallel lanes from oblique angles.
     const outDot: number =
@@ -110,14 +96,21 @@ export function combHumanHair(
     centre,
     flow.spike > 0 ? 0.16 : 0.34,
   );
-  const spikeFactor: number = flow.spike / Math.hypot(1, flow.spike);
+  // Neighbouring standing locks rise unequally, so their tips form no shell.
+  const spikeFactor: number = flow.spike / Math.hypot(1, flow.spike) *
+    (0.7 + 0.3 * ((comb.index * SQRT3) % 1));
+  // The source turns 0.38 of the way to its aim at each of 19 steps. Another
+  // step count keeps the same turn over the same length.
+  const hold: number = AutoMovieGeometryMath.pow(0.62, 19 / steps);
   const loftScale: number = flow.spike > 0
     ? flow.loft / Math.max(0.04, mean)
     : (flow.loft * Math.min(1, mean / 0.045)) / Math.max(0.04, mean);
   const faceX: number = centre[0] + 0.55 * depth;
   const faceY: number = centre[1] + 0.4 * height;
   for (let k: number = 1; k <= comb.extent; ++k) {
-    const incoming: AutoMovieVector3Tuple | undefined = k === 1 ? undefined : heading;
+    // The first step has to leave the root's own facet, or it could cut a sharp
+    // turn of the skin beside the root.
+    const incoming: AutoMovieVector3Tuple = k === 1 ? normal : heading;
     const share: number = k / steps;
     const fall: number = (1 - 0.78 * flow.spike) *
       (0.18 + 0.62 * Math.min(1, 1.5 * share));
@@ -139,9 +132,9 @@ export function combHumanHair(
     const ux: number = bLen > 0 ? bx / bLen : heading[0];
     const uy: number = bLen > 0 ? by / bLen : heading[1];
     const uz: number = bLen > 0 ? bz / bLen : heading[2];
-    const hx: number = 0.62 * heading[0] + 0.38 * ux;
-    const hy: number = 0.62 * heading[1] + 0.38 * uy;
-    const hz: number = 0.62 * heading[2] + 0.38 * uz;
+    const hx: number = hold * heading[0] + (1 - hold) * ux;
+    const hy: number = hold * heading[1] + (1 - hold) * uy;
+    const hz: number = hold * heading[2] + (1 - hold) * uz;
     const hLen: number = Math.hypot(hx, hy, hz);
     if (hLen > 0) heading = [hx / hLen, hy / hLen, hz / hLen];
     const gap: number = breadth * (0.03 + 0.04 * Math.min(1, 2 * share)) +
@@ -219,6 +212,8 @@ function cellHash(x: number, y: number, z: number, seed: number): number {
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+const SQRT3: number = Math.sqrt(3);
 
 function smooth(value: number): number {
   const t: number = Math.min(1, Math.max(0, value));

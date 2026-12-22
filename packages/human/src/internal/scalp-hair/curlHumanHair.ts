@@ -29,6 +29,8 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * @param helix Class helix.
  * @param phase Turn at the root, radians.
  * @param total Length of axis whose first quarter eases the helix in, metres.
+ * @param normal Unit outward skin normal at the root, which the first step leaves
+ *   along.
  * @returns Wound points from root to tip, three numbers each.
  */
 export function curlHumanHair(
@@ -37,6 +39,7 @@ export function curlHumanHair(
   helix: IHumanHairHelix,
   phase: number,
   total: number,
+  normal?: AutoMovieVector3Tuple,
 ): number[] {
   const gap: number = 0.025 * cranium.breadth;
   const cx: number = cranium.centre[0];
@@ -122,7 +125,7 @@ export function curlHumanHair(
     }
     const wound: AutoMovieVector3Tuple = [wx, wy, wz];
     const stepLen: number = Math.hypot(wx - last[0], wy - last[1], wz - last[2]);
-    last = clearHumanHairStep(cranium, last, wound, stepLen, gap, 0);
+    last = clearHumanHairStep(cranium, last, wound, stepLen, gap, 0, k === 1 ? normal : undefined);
     result.push(last[0], last[1], last[2]);
   }
   return result;

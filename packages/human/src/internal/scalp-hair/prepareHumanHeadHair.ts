@@ -9,6 +9,7 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import { prepareHumanScalpSurface } from "../hair-surface/prepareHumanScalpSurface";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
+import { allotHumanHairCards } from "./allotHumanHairCards";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
@@ -17,8 +18,7 @@ import { prepareHumanHairline } from "./prepareHumanHairline";
 /**
  * Cut one authored hair on a generated head, for every consumer of it.
  *
- * ESTIMATE: 1,601 cards 18 mm wide over 128 azimuth cells, the allocation whose
- * coverage the crop pilot inspected.
+ * ESTIMATE: 128 azimuth cells, whose coverage the crop pilot inspected.
  *
  * The indexes of the head live only during the call. The guides outlive them.
  *
@@ -55,7 +55,7 @@ export function prepareHumanHeadHair(
     },
     cranium,
     hair,
-    { count: 1601, sectors: 128, width: 0.018, boundary: binding.extent },
+    { ...allotHumanHairCards(hair), sectors: 128, boundary: binding.extent },
   );
   binding = undefined;
   return result;

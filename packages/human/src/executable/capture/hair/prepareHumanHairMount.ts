@@ -55,7 +55,7 @@ export function prepareHumanHairMount(
       camera === null ? { density: 1, width: 1 } : readHumanHairDetail(camera);
     if (shown.ends === null) {
       if (density === 1) return;
-      shown.ends = detailHumanHair(geometry, shown.crop);
+      shown.ends = detailHumanHair(geometry);
       shown.bytes += geometry.morphAttributes.position![0]!.array.byteLength;
     }
     geometry.setDrawRange(

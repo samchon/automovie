@@ -26,7 +26,7 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * The comb checks the strip against indexed skin after laying it out.
  *
  * @param strands Guides in figure metres.
- * @param width Full width of a card, metres.
+ * @param width Full width of a card, metres, one for all or one per guide.
  * @param hem Hem of a straight bob in figure metres.
  * @param indexed Whether these cards will meet triangulated skin.
  * @param volumeCentre Optional cranial centre for volumetric normal transfer
@@ -35,7 +35,7 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  */
 export function emitHumanHairCards(
   strands: IHumanHairStrands,
-  width: number,
+  width: number | Float64Array,
   hem: number | null = null,
   indexed: boolean = false,
   volumeCentre?: AutoMovieVector3Tuple,
@@ -49,7 +49,6 @@ export function emitHumanHairCards(
     ? null
     : Array.from({ length: LAYERS }, (): number[] => []);
   const vEnd: number = hem === null ? 1 : HEM;
-  const vSpan: number = vEnd - ROOT;
   const uLeft: number = texel(0.03, HUMAN_HAIR_CARD.width);
   const uRight: number = texel(0.97, HUMAN_HAIR_CARD.width);
   const arcs: number[] = [];
@@ -92,6 +91,8 @@ export function emitHumanHairCards(
           points[f3 + 2]! - volumeCentre[2],
         );
     const totalArc: number = arcs[count - 1]!;
+    const nominal: number = typeof width === "number" ? width : width[guide]!;
+    const feather: number = Math.min(FEATHER, 0.25 * totalArc);
     let previousHeight: number = 0;
     for (let k: number = 0; k < count; ++k) {
       const p3: number = 3 * (first + k);
@@ -119,7 +120,7 @@ export function emitHumanHairCards(
         direct(Vector.cross(along, Math.abs(along[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
       facing = Vector.cross(lateral, along);
       const v: number = arcs[k]! / totalArc;
-      const across: number = width *
+      const across: number = nominal *
         (0.8 + 0.2 * ramp(v / 0.23)) *
         (1 - 0.66 * ramp((v - 0.54) / 0.46));
       if (hem !== null) {
@@ -168,7 +169,12 @@ export function emitHumanHairCards(
         shaded[0], shaded[1], shaded[2],
         shaded[0], shaded[1], shaded[2],
       );
-      const vTex: number = texel(ROOT + vSpan * v, HUMAN_HAIR_CARD.height);
+      const vTex: number = texel(
+        arcs[k]! < feather
+          ? ROOT + (GROWN - ROOT) * arcs[k]! / feather
+          : GROWN + (vEnd - GROWN) * (arcs[k]! - feather) / (totalArc - feather),
+        HUMAN_HAIR_CARD.height,
+      );
       uvs.push(uLeft, vTex, uRight, vTex);
       if (k > 0) {
         const low: number = base + 2 * k - 2;
@@ -199,7 +205,14 @@ export function emitHumanHairCards(
 
 // Retain the last third of the staggered starts for a feathered hairline.
 const FIBRES: ReturnType<typeof listHumanCardStrands> = listHumanCardStrands();
-const ROOT: number = (2 / 3) * Math.max(...FIBRES.map(({ root }): number => root));
+const GROWN: number = Math.max(...FIBRES.map(({ root }): number => root));
+const ROOT: number = (2 / 3) * GROWN;
+
+/**
+ * ESTIMATE: hair over which the staggered starts spread, metres. A share of the
+ * length would leave short hair with a cut root edge.
+ */
+const FEATHER: number = 0.004;
 
 /** Height-layered emission buckets (`SamG-Coder/HumanGenProc@63a1591eea`, `head_hair.rs:236`, MIT). */
 const LAYERS: number = 40;

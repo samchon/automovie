@@ -5,6 +5,7 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanBobRoot } from "./IHumanBobRoot";
 import { clearHumanHairStep } from "./clearHumanHairStep";
 import { measureHumanBobHair } from "./measureHumanBobHair";
+import { prepareHumanHairOutline } from "./prepareHumanHairOutline";
 import { readHumanBobRoot } from "./readHumanBobRoot";
 
 /**
@@ -23,6 +24,11 @@ import { readHumanBobRoot } from "./readHumanBobRoot";
  * taken here. The generated skin, ears included, stands for its collision
  * trees, so no mask is needed. A level cut then trims each guide at the hem, as
  * the contract of the bob asks, instead of ending it at its estimated length.
+ *
+ * The source lifts hair to its full loft at the first step, which parts the
+ * crown in a furrow. Here the clearance grows from the root. A guide also stays
+ * on the same share of the outline of `prepareHumanHairOutline` as its root, so
+ * hair hangs over the ear as one curtain.
  *
  * @param cranium Head the guides stay outside.
  * @param roots Every root of the cut on the skin, figure metres.
@@ -91,21 +97,44 @@ export function prepareHumanBobComb(
   function length(root: IHumanBobRoot): number {
     return measureHumanBobHair(root, drop, skull, measureSpace);
   }
+  const outline: (direction: AutoMovieVector3Tuple) => number =
+    prepareHumanHairOutline(cranium, roots, hem);
+
+  /** Share of the outline's distance at which a root lies, 1 at most. */
+  function place(position: AutoMovieVector3Tuple): number {
+    const x: number = position[0] - cranium.centre[0];
+    const y: number = position[1] - cranium.centre[1];
+    const z: number = position[2] - cranium.centre[2];
+    const away: number = Math.hypot(x, y, z);
+    return Math.min(1, away / outline([x / away, y / away, z / away]));
+  }
+
   /**
    * Keep the end of one fixed step in the comb's frame clear of the head.
    *
+   * @param inside Share of the outline that the end stays outside.
    * @param least Clearance below which the end moves out to the gap.
    */
   function clear(
     from: AutoMovieVector3Tuple,
     to: AutoMovieVector3Tuple,
     step: number,
+    inside: number,
     gap: number,
     least: number = gap,
     root?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
     const cleared: AutoMovieVector3Tuple = clearHumanHairStep(
-      cranium,
+      {
+        centre: cranium.centre,
+        obstruct: cranium.obstruct,
+        radius(direction: AutoMovieVector3Tuple): number | null {
+          const skin: number | null = cranium.radius(direction);
+          const hung: number = inside * outline(direction);
+          // The outline is open below, where only the skin holds hair out.
+          return hung === Infinity ? skin : Math.max(skin ?? 0, hung);
+        },
+      },
       [cx - from[1], cy + from[2], cz - from[0]],
       [cx - to[1], cy + to[2], cz - to[0]],
       step,
@@ -127,6 +156,16 @@ export function prepareHumanBobComb(
       const { layer, side, exit }: IHumanBobRoot = root;
       const rootLen: number = length(root);
       const step: number = rootLen / steps;
+      const own: number = place(position);
+      /** Share of the outline at a step. The bevel turns the tips in under it. */
+      function hold(k: number): number {
+        return own * (1 - 0.05 * clamp((k / steps - 0.7) / 0.3));
+      }
+      /** Growth of the clearance along the hair, 0 at the root. */
+      function rise(k: number): number {
+        const x: number = clamp(k * step / LOFTED);
+        return x * x * (3 - 2 * x);
+      }
       const outX: number = -normal[2];
       const outY: number = -normal[0];
       const outZ: number = normal[1];
@@ -138,9 +177,9 @@ export function prepareHumanBobComb(
         : 0;
       const start: number = Math.max(1e-4, Math.hypot(last[0], last[1]));
       const beginTurn: number = 0.55 * begin * Math.sign(turn) / start;
-      let hx: number = 0.55 * outX - beginTurn * last[1];
-      let hy: number = 0.55 * outY + beginTurn * last[0];
-      let hz: number = 0.55 * outZ - 0.25 * (1 - begin);
+      let hx: number = 0.2 * outX - beginTurn * last[1];
+      let hy: number = 0.2 * outY + beginTurn * last[0];
+      let hz: number = 0.2 * outZ - 0.25 * (1 - begin);
       const hInitLen: number = Math.hypot(hx, hy, hz);
       if (hInitLen > 0) {
         hx /= hInitLen;
@@ -230,14 +269,16 @@ export function prepareHumanBobComb(
           ny = ly + invRd * rdy;
           nz = lz + invRd * rdz;
         }
-        const gap: number = 0.0035 + layerLoft * (1 - 0.55 * share) +
-          (ny < -0.048 && Math.abs(nx) < 0.062 && nz < 0.042 ? 0.006 : 0);
+        const gap: number = ROOTED + rise(k) * (0.0035 - ROOTED +
+          layerLoft * (1 - 0.55 * share) +
+          (ny < -0.048 && Math.abs(nx) < 0.062 && nz < 0.042 ? 0.006 : 0));
         // A step can enter the root's own facet immediately and come back
         // out through its neighbour. Require departure into the exterior.
         const next: AutoMovieVector3Tuple = clear(
           last,
           [nx, ny, nz],
           step,
+          hold(k),
           gap,
           gap,
           k === 1 ? normal : undefined,
@@ -286,8 +327,9 @@ export function prepareHumanBobComb(
             prev,
             [prev[0] + invRd * rdx, prev[1] + invRd * rdy, prev[2] + invRd * rdz],
             step,
-            0.0032,
-            0.0028,
+            hold(k),
+            ROOTED + rise(k) * (0.0032 - ROOTED),
+            0.875 * ROOTED + rise(k) * (0.0028 - 0.875 * ROOTED),
             k === 1 ? normal : undefined,
           );
         }
@@ -307,7 +349,7 @@ export function prepareHumanBobComb(
           const end: AutoMovieVector3Tuple = dLen > 0 && dz < 0
             ? [from[0] + (step / dLen) * dx, from[1] + (step / dLen) * dy, from[2] + (step / dLen) * dz]
             : [from[0], from[1], from[2] - step];
-          guide.push(clear(from, end, step, 0.0032, 0.0028));
+          guide.push(clear(from, end, step, hold(k), 0.0032, 0.0028));
         }
         const to: AutoMovieVector3Tuple = guide[k]!;
         if (to[2] > drop) {
@@ -330,6 +372,12 @@ const DEGREE: number = Math.PI / 180;
 
 /** Fairing passes of the source. */
 const PASSES: number = 4;
+
+/** ESTIMATE: clearance at the first point of a guide, metres. */
+const ROOTED: number = 0.0012;
+
+/** ESTIMATE: arc over which the clearance reaches its full loft, metres. */
+const LOFTED: number = 0.045;
 
 function bell(value: number): number {
   return Math.exp(-value * value);
