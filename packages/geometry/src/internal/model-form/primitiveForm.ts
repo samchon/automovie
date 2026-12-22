@@ -16,8 +16,11 @@ export function primitiveForm(
   shape: Exclude<IAutoMoviePrimitiveShape, { type: "plane" }>,
   frame: IAutoMovieTransform = identity(),
 ): IModelForm {
-  const local: IAutoMovieTransform = identity();
-  const transform: IAutoMovieRigidTransform = { position: local.translation, rotation: local.rotation };
+  const localRotation = { x: 0, y: 0, z: 0, w: 1 };
+  const transform: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: localRotation,
+  };
   const base: IAutoMoviePhysicalShape.IBase = { id: "", material: "", transform };
   const centroid: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let solid: IAutoMoviePhysicalShape;
@@ -46,9 +49,12 @@ export function primitiveForm(
       let radial: number;
       let axial: number;
       const positions: number[] = tessellate(shape).positions;
-      const points: IAutoMovieVector3[] = [];
-      for (let i: number = 0; i < positions.length; i += 3)
-        points.push({ x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! });
+      const pointCount: number = positions.length / 3;
+      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(pointCount);
+      for (let j: number = 0; j < pointCount; ++j) {
+        const i: number = 3 * j;
+        points[j] = { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
+      }
       const hull = buildPhysicalHullFaces(points);
       solid = { ...base, kind: "hull", points: hull.vertices, hull };
       if (shape.type === "cone") {
@@ -73,5 +79,5 @@ export function primitiveForm(
   )
     throw new RangeError("Primitive moments out of range");
   return { geometry: { type: "primitive", shape }, frame, solid, centroid, unit, volume,
-    inertiaRotation: local.rotation };
+    inertiaRotation: localRotation };
 }
