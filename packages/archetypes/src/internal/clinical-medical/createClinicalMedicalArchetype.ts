@@ -5,6 +5,7 @@ import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { CLINICAL_UNITS } from "./CLINICAL_UNITS";
 import { declareBandageRoll } from "./declareBandageRoll";
 import { declareMedicalThermometer } from "./declareMedicalThermometer";
+import { declareNeedleCap } from "./declareNeedleCap";
 import { declareStethoscope } from "./declareStethoscope";
 import { declareStretcher } from "./declareStretcher";
 import { declareSyringe } from "./declareSyringe";
@@ -28,10 +29,10 @@ const KINDS = {
     "flangeDiameter",
     "needleLength",
     "needleDiameter",
-    "capLength",
     "stroke",
     "mass",
   ],
+  needleCap: ["barrelDiameter", "needleLength", "capLength", "mass"],
   medicalThermometer: [
     "length",
     "width",
@@ -63,7 +64,7 @@ const KINDS = {
   Record<AutoMovieArchetypeClinicalMedical.Kind, readonly Dimension[]>
 >;
 
-/** A stethoscope, syringe, thermometer, bandage roll or stretcher. */
+/** A stethoscope, syringe, needle cap, thermometer, bandage roll or stretcher. */
 export function createClinicalMedicalArchetype(
   params: AutoMovieArchetypeClinicalMedical.IParams,
   seed?: number,
@@ -161,6 +162,8 @@ export function createClinicalMedicalArchetype(
       return declareStethoscope(params, draw);
     case "syringe":
       return declareSyringe(params, draw);
+    case "needleCap":
+      return declareNeedleCap(params, draw);
     case "medicalThermometer":
       return declareMedicalThermometer(params, draw);
     case "bandageRoll":

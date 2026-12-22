@@ -16,9 +16,16 @@ export const MAKEUP_ITEM_REFERENCE: AutoMovieArchetypeMakeupItem.IReference = {
     bristleDiameter: 0.03,
     mass: 0.02,
   },
-  mascaraWand: {
+  mascaraTube: {
     tubeLength: 0.105,
     tubeDiameter: 0.022,
+    wallThickness: 0.0018,
+    capLength: 0.03,
+    capDiameter: 0.02,
+    mass: 0.018,
+  },
+  mascaraWand: {
+    tubeLength: 0.105,
     wallThickness: 0.0018,
     capLength: 0.03,
     capDiameter: 0.02,
@@ -26,6 +33,6 @@ export const MAKEUP_ITEM_REFERENCE: AutoMovieArchetypeMakeupItem.IReference = {
     stemDiameter: 0.0025,
     brushLength: 0.028,
     brushDiameter: 0.009,
-    mass: 0.025,
+    mass: 0.007,
   },
 };

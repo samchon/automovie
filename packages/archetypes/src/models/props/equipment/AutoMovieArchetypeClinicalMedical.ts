@@ -11,8 +11,8 @@ import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNIT
 /** Declares the equipment of a clinical examination and first aid. */
 export namespace AutoMovieArchetypeClinicalMedical {
   /**
-   * Declare a stethoscope, syringe, thermometer, bandage roll or stretcher
-   * lying on height zero.
+   * Declare a stethoscope, syringe, needle cap, thermometer, bandage roll or
+   * stretcher lying on height zero.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -26,10 +26,11 @@ export namespace AutoMovieArchetypeClinicalMedical {
     return createClinicalMedicalArchetype(params, seed);
   }
 
-  /** The kind of equipment. */
+  /** The kind of equipment. A syringe comes without its needle cap. */
   export type Kind =
     | "stethoscope"
     | "syringe"
+    | "needleCap"
     | "medicalThermometer"
     | "bandageRoll"
     | "stretcher";
@@ -38,8 +39,10 @@ export namespace AutoMovieArchetypeClinicalMedical {
    * - Stethoscope: `chestpiece`, the face of the diaphragm; `chestGrip`, the
    *   neck above it that the fingers hold; `leftEarpiece`, `rightEarpiece`,
    *   `neckDrape`.
-   * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capGrip`, and the
-   *   `plunger` and `cap` sliders.
+   * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capSeat` on the hub, and the
+   *   `plunger` slider.
+   * - Needle cap: `grip` and `seat`, the rim of its open end. The cap is on when
+   *   its `seat` coincides with the syringe's `capSeat`.
    * - Thermometer: `grip`, `probeTip`, `display` and the `button`.
    * - Bandage roll: `rollCore`, `tailEnd`.
    * - Stretcher: `leftHeadHandle`, `rightHeadHandle`, `leftFootHandle`,
@@ -54,9 +57,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "barrelGrip"
     | "flange"
     | "needleTip"
-    | "capGrip"
+    | "capSeat"
+    | "seat"
     | "plunger"
-    | "cap"
     | "grip"
     | "probeTip"
     | "display"
@@ -69,7 +72,10 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "rightFootHandle"
     | "bedSurface";
 
-  /** Sizes and travels in metres and the mass in kilograms. */
+  /**
+   * Sizes and travels in metres and the mass in kilograms. A needle cap takes the
+   * `barrelDiameter` and `needleLength` of the syringe it fits.
+   */
   export type Dimension =
     | "chestDiameter"
     | "chestThickness"
@@ -118,6 +124,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
   > = {
     stethoscope: {},
     syringe: {},
+    needleCap: {},
     medicalThermometer: {},
     bandageRoll: {},
     stretcher: {},
@@ -141,9 +148,14 @@ export namespace AutoMovieArchetypeClinicalMedical {
       flangeDiameter: 0.03,
       needleLength: 0.025,
       needleDiameter: 0.0008,
-      capLength: 0.036,
       stroke: 0.05,
-      mass: 0.012,
+      mass: 0.011,
+    },
+    needleCap: {
+      barrelDiameter: 0.016,
+      needleLength: 0.025,
+      capLength: 0.036,
+      mass: 0.001,
     },
     medicalThermometer: {
       length: 0.11,

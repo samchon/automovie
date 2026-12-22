@@ -6,7 +6,12 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { AutoMovieArchetypePresentationTools } from "./AutoMovieArchetypePresentationTools";
 
 const { REFERENCE } = AutoMovieArchetypePresentationTools;
-const KINDS = ["whiteboardMarker", "boardEraser", "laserPointer"] as const;
+const KINDS = [
+  "whiteboardMarker",
+  "whiteboardMarkerCap",
+  "boardEraser",
+  "laserPointer",
+] as const;
 
 const tool = (
   kind: AutoMovieArchetypePresentationTools.Kind,
@@ -17,7 +22,7 @@ const tool = (
   AutoMovieArchetypePresentationTools.create({
     location: {
       file: "src/models/props/instrument/AutoMovieArchetypePresentationTools.test.ts",
-      line: 17,
+      line: 22,
       column: 3,
     },
     kind,
@@ -38,7 +43,7 @@ describe("AutoMovieArchetypePresentationTools", (): void => {
   });
 
   test("refuses a cap too short for the tip", (): void => {
-    const marker = { ...REFERENCE.whiteboardMarker, capLength: 0.009 };
-    assert.ok(!compiles(tool("whiteboardMarker", marker)));
+    const cap = { ...REFERENCE.whiteboardMarkerCap, capLength: 0.009 };
+    assert.ok(!compiles(tool("whiteboardMarkerCap", cap)));
   });
 });

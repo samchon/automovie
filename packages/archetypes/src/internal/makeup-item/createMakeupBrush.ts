@@ -54,6 +54,7 @@ export function createMakeupBrush(
                 mass: "The brush has a positive mass.",
               }),
             },
+            mascaraTube: {},
             mascaraWand: {},
           },
         },

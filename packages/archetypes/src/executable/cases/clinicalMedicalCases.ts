@@ -12,6 +12,7 @@ import { travelEndState } from "./internal/travelEndState";
 const {
   stethoscope: S,
   syringe: Y,
+  needleCap: N,
   medicalThermometer: T,
   bandageRoll: B,
   stretcher: C,
@@ -24,7 +25,7 @@ type Changes = Partial<
 
 const equipment = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 26, column: 3 },
+    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 27, column: 3 },
     kind,
     ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
     ...changes,
@@ -93,16 +94,16 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("needleTip", "x", 0),
       ...placedAt("needleTip", { x: NEEDLE_TIP, z: 0 }),
       partReaches("seal", "x", "max", BARREL_FRONT),
-      partReaches("needleCapEnd", "x", "max", CAP_START + Y.capLength),
+      facingPromise("capSeat", "x", 0),
+      ...placedAt("capSeat", { x: CAP_START, z: 0 }),
       {
-        name: "the needle ends inside its cap",
+        name: "nothing stands before the needle",
         read: {
-          type: "distance",
-          from: { parts: ["needle"], align: { x: "max" } },
-          to: { parts: ["needleCapEnd"], align: { x: "max" } },
-          along: "x",
+          type: "crossings",
+          from: { site: "needleTip", offset: { y: 0.0005 } },
+          to: { site: "needleTip", offset: { y: 0.1 } },
         },
-        least: 0.001,
+        equals: 0,
       },
       {
         name: "a thumb finds the rest behind the flange",
@@ -128,18 +129,30 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "clinicalMedical-syringe-uncapped": {
-    create: () => equipment("syringe"),
-    state: travelEndState("cap"),
+  "clinicalMedical-needle-cap": {
+    create: () => equipment("needleCap"),
     promises: [
-      ...placedAt("needleTip", { x: NEEDLE_TIP }),
-      ...placedAt("capGrip", {
-        x: CAP_START + Y.capLength + (Y.capLength - 0.1 * BARREL_RADIUS) / 2,
-      }),
+      RESTING_PROMISE,
+      facingPromise("grip", "y", 0),
+      facingPromise("seat", "x", 0),
+      ...placedAt("seat", { x: -N.capLength / 2 }),
       {
-        name: "the pulled cap leaves the needle bare",
-        read: { type: "gap", from: ["needle"], to: ["needleCap"] },
-        least: 0.001,
+        name: "the cap is open over the whole needle",
+        read: {
+          type: "crossings",
+          from: { site: "seat", offset: { y: -0.01 } },
+          to: { site: "seat", offset: { y: NEEDLE_TIP - CAP_START } },
+        },
+        equals: 0,
+      },
+      {
+        name: "the cap is closed before the needle's point",
+        read: {
+          type: "crossings",
+          from: { site: "seat" },
+          to: { site: "seat", offset: { y: 2 * N.capLength } },
+        },
+        least: 1,
       },
     ],
   },
@@ -224,7 +237,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     "The ear tubes spread from the yoke.",
   ),
   "clinicalMedical-short-cap": refusal(
-    "syringe",
+    "needleCap",
     { capLength: 0.01 },
     "The cap covers the needle and its hub.",
   ),

@@ -24,9 +24,8 @@ const ALONG = { z: -90 } as const;
 const MARKS = [-0.2, -0.05, 0.1, 0.25, 0.4] as const;
 
 /**
- * A syringe lying along `+X` on its flange, its needle at that end in a hub
- * under a pull-off cap, the plunger drawing back toward `-X`. The plunger rests
- * pushed home.
+ * A syringe lying along `+X` on its flange, its bare needle at that end in a hub,
+ * the plunger drawing back toward `-X`. The plunger rests pushed home.
  */
 export function declareSyringe(
   params: AutoMovieArchetypeClinicalMedical.IParams,
@@ -40,7 +39,6 @@ export function declareSyringe(
   const flangeDiameter = quantity<Dimension>("flangeDiameter");
   const needleLength = quantity<Dimension>("needleLength");
   const needleDiameter = quantity<Dimension>("needleDiameter");
-  const capLength = quantity<Dimension>("capLength");
   const radius = scaled(0.5, barrelDiameter);
   const bore = scaled(0.85, radius);
   const front = scaled(0.5, barrelLength);
@@ -51,8 +49,6 @@ export function declareSyringe(
   const sealX = difference(front, plate);
   const rodX = difference(sealX, rodLength);
   const ahead = (radii: number) => sum(front, scaled(radii, radius));
-  const capX = ahead(0.4);
-  const capEnd = scaled(0.1, radius);
   const lay = (part: string, x: typeof front | typeof sealX) =>
     placeAt<Dimension>(part, { x, y: axisY }, undefined, ALONG);
   return {
@@ -89,14 +85,6 @@ export function declareSyringe(
       },
       roundPart("hub", scaled(0.3, radius), radius, "#2f6fb0"),
       roundPart("needle", scaled(0.5, needleDiameter), needleLength, "#b9bcc2"),
-      roundPart(
-        "needleCap",
-        scaled(0.45, radius),
-        difference(capLength, capEnd),
-        "#e27a2c",
-        scaled(0.34, radius),
-      ),
-      roundPart("needleCapEnd", scaled(0.45, radius), capEnd, "#e27a2c"),
       boxPart(
         "rod",
         rodLength,
@@ -123,8 +111,6 @@ export function declareSyringe(
       lay("shoulder", front),
       lay("hub", ahead(0.3)),
       lay("needle", ahead(1.3)),
-      lay("needleCap", capX),
-      lay("needleCapEnd", sum(capX, difference(capLength, capEnd))),
       lay("seal", sealX),
       placeAt("rod", { x: rodX, y: axisY }, { x: "min" }),
       placeAt("rodRib", { x: rodX, y: axisY }, { x: "min" }),
@@ -141,18 +127,6 @@ export function declareSyringe(
         },
         travel: quantity<Dimension>("stroke"),
         carries: ["rod", "rodRib", "seal", "thumbRest"],
-        rides: null,
-      },
-      {
-        id: "cap",
-        kind: "slider",
-        at: {
-          part: "needleCap",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        travel: capLength,
-        carries: ["needleCap", "needleCapEnd"],
         rides: null,
       },
     ],
@@ -197,19 +171,13 @@ export function declareSyringe(
         },
       },
       {
-        id: "capGrip",
-        kind: "handle",
-        symmetry: "round",
+        id: "capSeat",
+        kind: "socket",
         at: {
-          part: "needleCap",
-          axes: "model",
-          align: { y: "center" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: null,
+          offset: { x: ahead(0.4), y: axisY },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        rides: "cap",
-        grip: "precision",
-        aperture: scaled(0.9, radius),
-        length: capLength,
       },
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },

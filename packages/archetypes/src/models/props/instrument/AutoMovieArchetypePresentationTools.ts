@@ -11,7 +11,7 @@ import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENT
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {
   /**
-   * Declare a marker, eraser or laser pointer lying on height zero.
+   * Declare a marker, marker cap, eraser or laser pointer lying on height zero.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -25,25 +25,38 @@ export namespace AutoMovieArchetypePresentationTools {
     return createPresentationToolsArchetype(params, seed);
   }
 
-  /** A whiteboard marker, a board eraser or a laser pointer. */
-  export type Kind = "whiteboardMarker" | "boardEraser" | "laserPointer";
+  /**
+   * A whiteboard marker without its cap, the cap, a board eraser or a laser
+   * pointer.
+   */
+  export type Kind =
+    | "whiteboardMarker"
+    | "whiteboardMarkerCap"
+    | "boardEraser"
+    | "laserPointer";
 
   /**
-   * - Marker: `grip`, `tip`, `capGrip`, and the `cap` slider that pulls the cap
-   *   off along `+X`.
+   * - Marker: `grip`, `tip`, and `frontSeat` and `rearSeat`, where the cap goes on
+   *   over the tip or over the other end.
+   * - Marker cap: `grip` and `seat`, the rim of its open end. The cap is on when
+   *   its `seat` coincides with a seat of the marker.
    * - Eraser: `grip`, `feltFace`.
    * - Laser pointer: `grip`, `emitterAxis`, and the `thumbButton` button.
    */
   export type Affordance =
     | "grip"
     | "tip"
-    | "capGrip"
-    | "cap"
+    | "frontSeat"
+    | "rearSeat"
+    | "seat"
     | "feltFace"
     | "emitterAxis"
     | "thumbButton";
 
-  /** Sizes and button travel in metres and the mass in kilograms. */
+  /**
+   * Sizes and button travel in metres and the mass in kilograms. A cap takes the
+   * `diameter` and `tipLength` of the marker it fits.
+   */
   export type Dimension =
     | "length"
     | "diameter"
@@ -70,7 +83,12 @@ export namespace AutoMovieArchetypePresentationTools {
   /** No dimension is sampled; every one is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { whiteboardMarker: {}, boardEraser: {}, laserPointer: {} };
+  > = {
+    whiteboardMarker: {},
+    whiteboardMarkerCap: {},
+    boardEraser: {},
+    laserPointer: {},
+  };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
   export const REFERENCE = {
@@ -78,8 +96,13 @@ export namespace AutoMovieArchetypePresentationTools {
       length: 0.11,
       diameter: 0.018,
       tipLength: 0.008,
+      mass: 0.016,
+    },
+    whiteboardMarkerCap: {
+      diameter: 0.018,
+      tipLength: 0.008,
       capLength: 0.03,
-      mass: 0.02,
+      mass: 0.004,
     },
     boardEraser: {
       length: 0.14,

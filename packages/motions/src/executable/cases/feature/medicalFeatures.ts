@@ -47,11 +47,7 @@ export function medicalFeatures(): readonly IMotionFeatureCase[] {
       ...EXAMINED, syringe: "syringe", tip: "needleTip", region: "deltoidLeft", injectSeconds: 1.5,
       swab: { seconds: 1.2, strokes: 3, strokeMetres: 0.03, clearSeconds: 0.6 },
     }), ["swab", "swabbed", "inject", "relax"], {
-      ...EXAMINATION,
-      // The cap is off the needle, drawn its whole length.
-      props: () => [instrument("syringe", "syringe", "barrelGrip", {
-        cap: AutoMovieArchetypeClinicalMedical.REFERENCE.syringe.capLength,
-      })],
+      ...EXAMINATION, props: () => [instrument("syringe", "syringe", "barrelGrip")],
     }),
     one("medical-faint-drop", () => faint(2), ["sway", "drop", "seated"]),
     one("medical-wall-slump", () => Medical.faintAndCollapse({
@@ -108,11 +104,10 @@ function instrument(
   id: string,
   kind: "medicalThermometer" | "stethoscope" | "syringe",
   site: string,
-  travels?: Readonly<Record<string, number>>,
 ): IAutoMovieMotionPerformance.IProp {
   return inHand(id, AutoMovieArchetypeClinicalMedical.create({
     location: LOCATION, kind, ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
-  }), "right", site, travels);
+  }), "right", site);
 }
 
 function one(

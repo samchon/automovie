@@ -174,10 +174,9 @@ export function care(cases: HumanCases): void {
     ...TIMING, syringe: "syringe", tip: "needleTip", patient: "b", region: "deltoidLeft",
     hand: "right", injectSeconds: 1.5,
     swab: { seconds: 1.2, strokes: 3, strokeMetres: 0.03, clearSeconds: 0.6 },
-    // The cap is off the needle, drawn its whole length.
-  }), () => [{ ...inHand("syringe", "createClinicalMedical", "barrelGrip", "right", {
+  }), () => [inHand("syringe", "createClinicalMedical", "barrelGrip", "right", {
     kind: "syringe", ...AutoMovieArchetypeClinicalMedical.REFERENCE.syringe,
-  }), travels: { cap: AutoMovieArchetypeClinicalMedical.REFERENCE.syringe.capLength } }], [], patient());
+  })], [], patient());
 
   function faint(holdSeconds: number): SceneBuild.Action {
     return act("faintAndCollapse", {

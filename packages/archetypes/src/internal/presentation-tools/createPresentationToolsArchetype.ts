@@ -6,10 +6,11 @@ import { PRESENTATION_UNITS } from "./PRESENTATION_UNITS";
 import { declareBoardEraser } from "./declareBoardEraser";
 import { declareLaserPointer } from "./declareLaserPointer";
 import { declareWhiteboardMarker } from "./declareWhiteboardMarker";
+import { declareWhiteboardMarkerCap } from "./declareWhiteboardMarkerCap";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
-/** A whiteboard marker, a board eraser or a laser pointer. */
+/** A whiteboard marker, its cap, a board eraser or a laser pointer. */
 export function createPresentationToolsArchetype(
   params: AutoMovieArchetypePresentationTools.IParams,
   seed?: number,
@@ -24,7 +25,8 @@ export function createPresentationToolsArchetype(
     "presentationTools",
     PRESENTATION_UNITS,
     {
-      whiteboardMarker: ["length", "diameter", "tipLength", "capLength", "mass"],
+      whiteboardMarker: ["length", "diameter", "tipLength", "mass"],
+      whiteboardMarkerCap: ["diameter", "tipLength", "capLength", "mass"],
       boardEraser: ["length", "width", "bodyHeight", "feltThickness", "mass"],
       laserPointer: [
         "length",
@@ -38,6 +40,11 @@ export function createPresentationToolsArchetype(
     params,
     seed,
     [
+      {
+        terms: { length: 1, tipLength: -2 },
+        minimum: 0,
+        reason: "The barrel is longer than its plug.",
+      },
       {
         terms: { capLength: 1, tipLength: -1.25 },
         minimum: 0,
@@ -55,8 +62,14 @@ export function createPresentationToolsArchetype(
       },
     ],
   );
-  if (params.kind === "whiteboardMarker")
-    return declareWhiteboardMarker(params, draw);
-  if (params.kind === "boardEraser") return declareBoardEraser(params, draw);
-  return declareLaserPointer(params, draw);
+  switch (params.kind) {
+    case "whiteboardMarker":
+      return declareWhiteboardMarker(params, draw);
+    case "whiteboardMarkerCap":
+      return declareWhiteboardMarkerCap(params, draw);
+    case "boardEraser":
+      return declareBoardEraser(params, draw);
+    case "laserPointer":
+      return declareLaserPointer(params, draw);
+  }
 }

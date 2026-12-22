@@ -78,13 +78,12 @@ export const householdTopicCaptures: Readonly<
   },
   "makeup-item": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
     const compact = makeupItemCases["makeup-item-compact-shut"]!.create();
-    const mascara = makeupItemCases["makeup-item-mascara-standing"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
       compactMirror: compact,
       compactMirrorOpen: atTravelEnd(compact, "lid"),
       makeupBrush: makeupItemCases["makeup-item-brush"]!.create(),
-      mascaraWand: mascara,
-      mascaraWandDrawn: atTravelEnd(mascara, "wand"),
+      mascaraTube: makeupItemCases["makeup-item-mascara-tube"]!.create(),
+      mascaraWand: makeupItemCases["makeup-item-mascara-wand"]!.create(),
     });
   },
   "kitchen-utensil": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
@@ -156,11 +155,10 @@ export const householdTopicCaptures: Readonly<
     });
   },
   "bar-hospitality": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
-    const shaker = barHospitalityCases["bar-hospitality-shaker-shut"]!.create();
     const espresso = barHospitalityCases["bar-hospitality-espresso"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
-      cocktailShaker: shaker,
-      cocktailShakerOpen: atTravelEnd(shaker, "cap"),
+      cocktailShaker: barHospitalityCases["bar-hospitality-shaker"]!.create(),
+      shakerCap: barHospitalityCases["bar-hospitality-shaker-cap"]!.create(),
       espressoMachine: espresso,
       espressoMachineUnlocked: atTravelEnds(espresso, ["portafilter", "steamWand", "brewButton", "tamperLift"]),
     });

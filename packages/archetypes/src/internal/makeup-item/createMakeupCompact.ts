@@ -44,6 +44,7 @@ export function createMakeupCompact(
               }),
             },
             makeupBrush: {},
+            mascaraTube: {},
             mascaraWand: {},
           },
         },

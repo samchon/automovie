@@ -9,6 +9,7 @@ import { travelEndState } from "./internal/travelEndState";
 
 const {
   whiteboardMarker: M,
+  whiteboardMarkerCap: P,
   boardEraser: E,
   laserPointer: L,
 } = AutoMovieArchetypePresentationTools.REFERENCE;
@@ -20,7 +21,7 @@ type Changes = Partial<
 
 const tool = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypePresentationTools.create({
-    location: { file: "src/executable/cases/presentationToolsCases.ts", line: 22, column: 3 },
+    location: { file: "src/executable/cases/presentationToolsCases.ts", line: 23, column: 3 },
     kind,
     ...AutoMovieArchetypePresentationTools.REFERENCE[kind],
     ...changes,
@@ -44,28 +45,46 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
         RESTING_PROMISE,
         facingPromise("tip", "x", 0),
         ...placedAt("tip", { x: M.length / 2 + M.tipLength }),
-        partReaches("cap", "x", "min", M.length / 2),
+        facingPromise("frontSeat", "x", 0),
+        facingPromise("rearSeat", "x", 180),
+        ...placedAt("frontSeat", { x: M.length / 2 }),
+        ...placedAt("rearSeat", { x: M.tipLength - M.length / 2 }),
+        partReaches("plug", "x", "min", -M.length / 2),
         {
-          name: "the capped tip touches no part of the cap",
-          read: { type: "gap", from: ["tip"], to: ["cap", "capEnd"] },
-          least: 0.001,
+          name: "nothing stands before the tip",
+          read: {
+            type: "crossings",
+            from: { site: "tip", offset: { y: 0.0005 } },
+            to: { site: "tip", offset: { y: 0.1 } },
+          },
+          equals: 0,
         },
       ],
     },
-    "presentationTools-marker-uncapped": {
-      create: () => tool("whiteboardMarker"),
-      state: travelEndState("cap"),
+    "presentationTools-marker-cap": {
+      create: () => tool("whiteboardMarkerCap"),
       promises: [
-        partReaches("cap", "x", "min", M.length / 2 + M.capLength),
+        RESTING_PROMISE,
+        facingPromise("grip", "y", 0),
+        facingPromise("seat", "x", 0),
+        ...placedAt("seat", { x: -P.capLength / 2 }),
         {
-          name: "the drawn cap clears the tip",
+          name: "the cap is open over the whole tip",
           read: {
-            type: "distance",
-            from: { site: "tip" },
-            to: { parts: ["cap"], align: { x: "min" } },
-            along: "x",
+            type: "crossings",
+            from: { site: "seat", offset: { y: -0.01 } },
+            to: { site: "seat", offset: { y: P.tipLength } },
           },
-          least: 0.001,
+          equals: 0,
+        },
+        {
+          name: "the cap is closed at its other end",
+          read: {
+            type: "crossings",
+            from: { site: "seat" },
+            to: { site: "seat", offset: { y: 2 * P.capLength } },
+          },
+          least: 1,
         },
       ],
     },
@@ -128,8 +147,13 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
         },
       ],
     },
-    "presentationTools-short-cap": refusal(
+    "presentationTools-short-marker": refusal(
       "whiteboardMarker",
+      { length: 0.015 },
+      "The barrel is longer than its plug.",
+    ),
+    "presentationTools-short-cap": refusal(
+      "whiteboardMarkerCap",
       { capLength: 0.009 },
       "The cap closes over the tip.",
     ),

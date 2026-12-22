@@ -8,6 +8,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -180,6 +181,19 @@ export function createEarbudCase(
         grip: "precision",
         aperture: caseDepth,
         length: halfWidth,
+      },
+      {
+        // The flat front of the lid, between its bevelled corners.
+        id: "lidPad",
+        kind: "surface",
+        at: {
+          part: null,
+          offset: { y: scaled(0.5, sum(seam, roof)), z: halfDepth },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: difference(caseWidth, scaled(2, corner)),
+        depth: difference(roof, seam),
+        rides: "lid",
       },
       ...POCKETS.map(
         ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({

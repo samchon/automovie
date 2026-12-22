@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,8 +17,8 @@ type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 const LYING = { z: -90 } as const;
 
 /**
- * A marker lying along `+X`, its felt tip in a neck at that end under a hollow
- * cap. The cap pulls off along `+X`, past the tip's end.
+ * A marker lying along `+X`, its bare felt tip in a neck at that end and a plug
+ * at the other, each narrow enough for the cap.
  */
 export function declareWhiteboardMarker(
   params: AutoMovieArchetypePresentationTools.IParams,
@@ -29,15 +30,11 @@ export function declareWhiteboardMarker(
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const tipLength = quantity<Dimension>("tipLength");
-  const capLength = quantity<Dimension>("capLength");
   const radius = scaled(0.5, diameter);
   const front = scaled(0.5, length);
+  const back = scaled(-0.5, length);
+  const shoulder = sum(back, tipLength);
   const neck = scaled(0.4, tipLength);
-  const capEnd = scaled(0.12, diameter);
-  const across = {
-    out: { x: 0, y: 1, z: 0 },
-    along: { x: 1, y: 0, z: 0 },
-  } as const;
   return {
     type: "model",
     location: params.location,
@@ -46,7 +43,8 @@ export function declareWhiteboardMarker(
     draw,
     stands: true,
     parts: [
-      roundPart("barrel", radius, length, "#e8e9ec"),
+      roundPart("barrel", radius, difference(length, tipLength), "#e8e9ec"),
+      roundPart("plug", scaled(0.7, radius), tipLength, "#e8e9ec"),
       roundPart("neck", scaled(0.7, radius), neck, "#2b2d31"),
       {
         id: "tip",
@@ -63,25 +61,12 @@ export function declareWhiteboardMarker(
         },
         color: "#1f4fa8",
       },
-      roundPart("cap", radius, capLength, "#1f4fa8", scaled(0.8, radius)),
-      roundPart("capEnd", radius, capEnd, "#1f4fa8"),
     ],
     connections: [
-      placeAt("barrel", { x: scaled(-1, front) }, undefined, LYING),
+      placeAt("barrel", { x: shoulder }, undefined, LYING),
+      placeAt("plug", { x: back }, undefined, LYING),
       placeAt("neck", { x: front }, undefined, LYING),
       placeAt("tip", { x: sum(front, neck) }, undefined, LYING),
-      placeAt("cap", { x: front }, undefined, LYING),
-      placeAt("capEnd", { x: sum(front, capLength) }, undefined, LYING),
-    ],
-    joints: [
-      {
-        id: "cap",
-        kind: "slider",
-        at: { part: "cap", axes: "model", facing: across },
-        travel: capLength,
-        carries: ["cap", "capEnd"],
-        rides: null,
-      },
     ],
     sites: [
       {
@@ -92,7 +77,7 @@ export function declareWhiteboardMarker(
           part: "barrel",
           axes: "model",
           align: { y: "center" },
-          facing: across,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
         aperture: diameter,
@@ -112,19 +97,24 @@ export function declareWhiteboardMarker(
         depth: scaled(0.5, radius),
       },
       {
-        id: "capGrip",
-        kind: "handle",
-        symmetry: "round",
+        id: "frontSeat",
+        kind: "socket",
         at: {
-          part: "cap",
+          part: "barrel",
           axes: "model",
-          align: { y: "center" },
-          facing: across,
+          align: { y: "max" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        rides: "cap",
-        grip: "precision",
-        aperture: diameter,
-        length: scaled(0.8, capLength),
+      },
+      {
+        id: "rearSeat",
+        kind: "socket",
+        at: {
+          part: "barrel",
+          axes: "model",
+          align: { y: "min" },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
       },
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },

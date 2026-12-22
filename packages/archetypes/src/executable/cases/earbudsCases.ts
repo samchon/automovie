@@ -66,6 +66,18 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "caseWidth"),
       spanPromise("y", "caseHeight"),
       spanPromise("z", "caseDepth"),
+      facingPromise("lidPad", "z", 0),
+      {
+        name: "a thumb's pad finds the lid's front",
+        read: {
+          type: "distance",
+          from: { site: "lidPad" },
+          to: { parts: ["lidWall"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
       {
         name: "nothing closes the pocket between its mouth and its floor",
         read: {
@@ -83,6 +95,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { lid: REFERENCE.chargingCase.lidAngle },
     promises: [
       travelPromise("lid"),
+      facingPromise("lidPad", "z", REFERENCE.chargingCase.lidAngle),
       {
         name: "the open lid stands behind the pockets",
         read: {

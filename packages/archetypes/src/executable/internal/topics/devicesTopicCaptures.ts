@@ -164,11 +164,10 @@ export const devicesTopicCaptures: Readonly<
     });
   },
   "presentation-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
-    const marker = presentationToolsCases["presentationTools-marker"]!.create();
     const pointer = presentationToolsCases["presentationTools-pointer"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
-      marker,
-      uncapped: atTravelEnd(marker, "cap"),
+      marker: presentationToolsCases["presentationTools-marker"]!.create(),
+      markerCap: presentationToolsCases["presentationTools-marker-cap"]!.create(),
       eraser: presentationToolsCases["presentationTools-eraser"]!.create(),
       pointer,
       pointerPressed: atTravelEnd(pointer, "thumbButton"),
@@ -215,7 +214,7 @@ export const devicesTopicCaptures: Readonly<
       stethoscope: clinicalMedicalCases["clinicalMedical-stethoscope"]!.create(),
       syringe,
       drawn: atTravelEnd(syringe, "plunger"),
-      uncapped: atTravelEnd(syringe, "cap"),
+      needleCap: clinicalMedicalCases["clinicalMedical-needle-cap"]!.create(),
       thermometer,
       thermometerPressed: atTravelEnd(thermometer, "button"),
       bandage: clinicalMedicalCases["clinicalMedical-bandage"]!.create(),

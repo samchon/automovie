@@ -82,6 +82,7 @@ export function createEspressoMachine(
           value: "espressoMachine",
           options: {
             cocktailShaker: {},
+            shakerCap: {},
             espressoMachine: {
               limits: authoredLimits(BAR_HOSPITALITY_UNITS, {
                 width: "The machine has a positive width.",

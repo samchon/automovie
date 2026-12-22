@@ -35,23 +35,24 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the brush lies toward the front", read: { type: "angle", from: { site: "tip", axis: "y" }, to: "z" }, most: 5 },
     ],
   },
-  "makeup-item-mascara-standing": {
-    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 39, column: 19 }, kind: "mascaraWand", ...R.mascaraWand }, 1),
+  "makeup-item-mascara-tube": {
+    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 39, column: 19 }, kind: "mascaraTube", ...R.mascaraTube }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("wandTip", "y", 180), spanPromise("x", "tubeDiameter", ["tube"]),
-      { name: "the tube and cap make the whole height", read: { type: "extent", along: "y" }, equals: { read: { type: "dimension", id: "tubeLength" }, plus: { read: { type: "dimension", id: "capLength" } } } },
-      { name: "the brush hangs clear of the tube", read: { type: "gap", from: ["brush"], to: ["tube", "tubeBottom"] }, least: 0.001 },
-      { name: "the cap's skirt covers the neck", read: { type: "distance", from: { parts: ["neck"], align: { y: "max" } }, to: { parts: ["capSkirt"], align: { y: "max" } }, along: "y" }, least: 0.001 },
-      { name: "the neck is open for the brush", read: { type: "crossings", from: { at: { y: 0.1 } }, to: { at: { y: 0.13 } }, parts: ["tube", "shoulder", "neck"] }, equals: 0 },
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("wandSeat", "y", 0), spanPromise("x", "tubeDiameter", ["tube"]),
+      { name: "the wand's cap lands at the tube's length", read: { type: "distance", from: { at: {} }, to: { site: "wandSeat" }, along: "y" }, equals: { read: { type: "dimension", id: "tubeLength" } } },
+      { name: "the neck is open for the brush", read: { type: "crossings", from: { site: "wandSeat", offset: { y: -0.09 } }, to: { site: "wandSeat", offset: { y: 0.05 } } }, equals: 0 },
     ],
   },
-  "makeup-item-mascara-drawn": {
-    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 49, column: 19 }, kind: "mascaraWand", ...R.mascaraWand }, 1),
-    state: travelEndState("wand"),
+  "makeup-item-mascara-wand": {
+    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 47, column: 19 }, kind: "mascaraWand", ...R.mascaraWand }, 1),
     promises: [
-      RESTING_PROMISE,
-      { name: "the brush has left the neck", read: { type: "distance", from: { parts: ["neck"], align: { y: "max" } }, to: { site: "wandTip" }, along: "y" }, least: -1e-9 },
-      { name: "the hand on the cap has the wand", read: { type: "distance", from: { site: "wandTip" }, to: { site: "capGrip" }, along: "y" }, equals: { read: { type: "extent", parts: ["stem", "brush"], along: "y" } } },
+      RESTING_PROMISE, MASS_PROMISE,
+      { name: "the cap lies on the table", read: { type: "extent", parts: ["capSkirt"], along: "y", end: "min" }, most: 1e-4 },
+      { name: "the brush lies on the table", read: { type: "extent", parts: ["brush"], along: "y", end: "min" }, most: 1e-4 },
+      { name: "the brush points along the cap", read: { type: "angle", from: { site: "wandTip", axis: "y" }, to: { site: "capGrip", axis: "x" } }, equals: 0, within: 1e-5 },
+      { name: "the cap's rim faces away from the brush", read: { type: "angle", from: { site: "seat", axis: "y" }, to: { site: "wandTip", axis: "y" } }, equals: 180, within: 1e-5 },
+      { name: "the rod and brush reach beyond the rim", read: { type: "distance", from: { site: "seat" }, to: { site: "wandTip" } }, equals: { read: { type: "dimension", id: "stemLength" }, plus: { read: { type: "dimension", id: "brushLength" } } }, within: 1e-9 },
+      { name: "the skirt is open round the rod", read: { type: "gap", from: ["stem"], to: ["capSkirt"] }, least: 0.001 },
     ],
   },
   "makeup-item-bristle-thinner-than-ferrule": {
@@ -67,7 +68,7 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: "The rod and brush fit inside the shut tube.",
   },
   "makeup-item-mascara-cap-wider-than-tube": {
-    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 70, column: 19 }, kind: "mascaraWand", ...R.mascaraWand, capDiameter: 0.024 }, 1),
+    create: () => AutoMovieArchetypeMakeupItem.create({ location: { file: "src/executable/cases/makeupItemCases.ts", line: 70, column: 19 }, kind: "mascaraTube", ...R.mascaraTube, capDiameter: 0.024 }, 1),
     refused: "The cap stands on the tube's shoulder.",
   },
   "makeup-item-mascara-brush-wider-than-neck": {

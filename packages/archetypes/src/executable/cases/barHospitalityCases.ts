@@ -4,28 +4,28 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import { refusalCases } from "./internal/refusalCases";
+
 const R = AutoMovieArchetypeBarHospitality.REFERENCE;
 
 /** What a bartender and a barista need of their tools. */
 export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
-  "bar-hospitality-shaker-shut": {
+  "bar-hospitality-shaker": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 15, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]), facingPromise("pourMouth", "y", 0), facingPromise("strainerTop", "y", 0),
       { name: "the tin is closed at its foot", read: { type: "crossings", from: { site: "tinGrip" }, to: { at: { y: -0.01 } } }, least: 1 },
-      { name: "the shut cap covers the mouth", read: { type: "crossings", from: { site: "pourMouth" }, to: { site: "pourMouth", offset: { y: 0.05 } } }, least: 1 },
+      { name: "the drink runs from the tin out through the strainer", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "pourMouth", offset: { y: 0.1 } } }, equals: 0 },
+      { name: "the cap's seat lies at the foot of the neck", read: { type: "distance", from: { site: "capSeat" }, to: { parts: ["neck"], align: { y: "min" } }, along: "y" }, equals: 0, within: 1e-9 },
     ],
   },
-  "bar-hospitality-shaker-open": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 23, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
-    state: travelEndState("cap"),
+  "bar-hospitality-shaker-cap": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 24, column: 19 }, kind: "shakerCap", ...R.shakerCap }, 1),
     promises: [
-      travelPromise("cap"),
-      { name: "the lifted cap clears the neck", read: { type: "distance", from: { parts: ["neck"], align: { y: "max" } }, to: { parts: ["capWall"], align: { y: "min" } }, along: "y" }, least: 0 },
-      { name: "the drink runs from the tin out through the strainer", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "pourMouth" } }, equals: 0 },
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "capHeight", ["wall"]), facingPromise("seat", "y", 0), facingPromise("grip", "z", 0),
+      { name: "the neck fits in the cap", read: { type: "crossings", from: { site: "seat", offset: { y: -0.001 } }, to: { site: "seat", offset: { y: R.shakerCap.neckHeight } } }, equals: 0 },
+      { name: "the cap is closed over the neck", read: { type: "crossings", from: { site: "seat" }, to: { site: "seat", offset: { y: 0.05 } } }, least: 1 },
     ],
   },
   "bar-hospitality-espresso": {
@@ -49,7 +49,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bar-hospitality-cap-shorter-than-neck": {
-    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 52, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, capHeight: 0.01 }, 1),
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 53, column: 19 }, kind: "shakerCap", ...R.shakerCap, capHeight: 0.01 }, 1),
     refused: "The cap's straight wall covers the neck.",
   },
   "bar-hospitality-neck-wider-than-tin": {

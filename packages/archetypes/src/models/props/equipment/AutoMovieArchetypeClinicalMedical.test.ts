@@ -9,6 +9,7 @@ const { REFERENCE } = AutoMovieArchetypeClinicalMedical;
 const KINDS = [
   "stethoscope",
   "syringe",
+  "needleCap",
   "medicalThermometer",
   "bandageRoll",
   "stretcher",
@@ -23,7 +24,7 @@ const equipment = (
   AutoMovieArchetypeClinicalMedical.create({
     location: {
       file: "src/models/props/equipment/AutoMovieArchetypeClinicalMedical.test.ts",
-      line: 23,
+      line: 24,
       column: 3,
     },
     kind,
@@ -44,7 +45,7 @@ describe("AutoMovieArchetypeClinicalMedical", (): void => {
   });
 
   test("refuses a cap shorter than the needle", (): void => {
-    const syringe = { ...REFERENCE.syringe, capLength: 0.01 };
-    assert.ok(!compiles(equipment("syringe", syringe)));
+    const cap = { ...REFERENCE.needleCap, capLength: 0.01 };
+    assert.ok(!compiles(equipment("needleCap", cap)));
   });
 });

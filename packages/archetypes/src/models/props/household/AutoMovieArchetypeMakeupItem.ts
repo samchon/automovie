@@ -9,16 +9,18 @@ import { MAKEUP_ITEM_REFERENCE } from "../../../internal/makeup-item/MAKEUP_ITEM
 import { MAKEUP_ITEM_UNITS } from "../../../internal/makeup-item/MAKEUP_ITEM_UNITS";
 import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBrush";
 import { createMakeupCompact } from "../../../internal/makeup-item/createMakeupCompact";
+import { createMascaraTube } from "../../../internal/makeup-item/createMascaraTube";
 import { createMascaraWand } from "../../../internal/makeup-item/createMascaraWand";
 
-/** Declares a powder compact, a makeup brush and a mascara. */
+/** Declares a powder compact, a makeup brush, and a mascara tube and its wand. */
 export namespace AutoMovieArchetypeMakeupItem {
   /**
    * Declare a grooming item resting on the floor at Y zero.
    *
    * The `compactMirror` kind is a shut powder compact with a mirrored lid; the
    * `makeupBrush` kind lies along `+Z` on its butt and its bristles; the
-   * `mascaraWand` kind stands on its tube with the wand screwed in.
+   * `mascaraTube` kind stands open on its foot; the `mascaraWand` kind lies along
+   * `+Z` on its cap and its brush.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -37,19 +39,26 @@ export namespace AutoMovieArchetypeMakeupItem {
         return createMakeupCompact(params, seed);
       case "makeupBrush":
         return createMakeupBrush(params, seed);
+      case "mascaraTube":
+        return createMascaraTube(params, seed);
       case "mascaraWand":
         return createMascaraWand(params, seed);
     }
   }
 
   /**
-   * The three kinds of item:
+   * The four kinds of item:
    *
    * - `compactMirror`: a powder compact with a mirrored lid.
    * - `makeupBrush`: a brush with a soft head.
-   * - `mascaraWand`: a mascara tube and its wand.
+   * - `mascaraTube`: an open mascara tube.
+   * - `mascaraWand`: the capped brush that closes the tube.
    */
-  export type Kind = "compactMirror" | "makeupBrush" | "mascaraWand";
+  export type Kind =
+    | "compactMirror"
+    | "makeupBrush"
+    | "mascaraTube"
+    | "mascaraWand";
 
   /**
    * Places and controls:
@@ -57,8 +66,11 @@ export namespace AutoMovieArchetypeMakeupItem {
    * - `lid`: a compact's lid hinge; `grip`, `mirrorFace`, `pan` and `lidTab`:
    *   the hold across its base from below, mirror, powder and opening tab.
    * - `grip`: a brush's precision hold on its handle; `tip`: its bristle tips.
-   * - `wand`: a mascara's wand sliding up clear of the tube's neck; `tubeBody`,
-   *   `capGrip` and `wandTip`: the tube, the cap and the brush's end.
+   * - `tubeBody`, `wandSeat`: a mascara tube's hold and the shoulder round its
+   *   neck.
+   * - `capGrip`, `wandTip`, `seat`: a mascara wand's cap, the end of its brush and
+   *   the rim of its cap. The wand closes the tube when its `seat` coincides with
+   *   the tube's `wandSeat`.
    */
   export type Affordance =
     | "lid"
@@ -67,8 +79,9 @@ export namespace AutoMovieArchetypeMakeupItem {
     | "pan"
     | "lidTab"
     | "tip"
-    | "wand"
     | "tubeBody"
+    | "wandSeat"
+    | "seat"
     | "capGrip"
     | "wandTip";
 
@@ -85,10 +98,24 @@ export namespace AutoMovieArchetypeMakeupItem {
     | "bristleDiameter"
     | "mass";
 
-  /** The mascara's measurements, metres except `mass` in kilograms. */
-  export type MascaraDimension =
+  /**
+   * The mascara tube's measurements, metres except `mass` in kilograms.
+   * `capLength` and `capDiameter` are those of the wand it takes.
+   */
+  export type MascaraTubeDimension =
     | "tubeLength"
     | "tubeDiameter"
+    | "wallThickness"
+    | "capLength"
+    | "capDiameter"
+    | "mass";
+
+  /**
+   * The mascara wand's measurements, metres except `mass` in kilograms.
+   * `tubeLength` and `wallThickness` are those of the tube it closes.
+   */
+  export type MascaraWandDimension =
+    | "tubeLength"
     | "wallThickness"
     | "capLength"
     | "capDiameter"
@@ -110,7 +137,11 @@ export namespace AutoMovieArchetypeMakeupItem {
    * - `stemLength`, `stemDiameter`, `brushLength`, `brushDiameter`: the wand.
    * - `mass`: the whole item.
    */
-  export type Dimension = CompactDimension | BrushDimension | MascaraDimension;
+  export type Dimension =
+    | CompactDimension
+    | BrushDimension
+    | MascaraTubeDimension
+    | MascaraWandDimension;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -119,7 +150,12 @@ export namespace AutoMovieArchetypeMakeupItem {
   /** No kind has a measured range; every value is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { compactMirror: {}, makeupBrush: {}, mascaraWand: {} };
+  > = {
+    compactMirror: {},
+    makeupBrush: {},
+    mascaraTube: {},
+    mascaraWand: {},
+  };
 
   /** One authored layout of each kind; no product was measured for it. */
   export interface IReference {
@@ -129,8 +165,11 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** One authored brush. */
     readonly makeupBrush: Readonly<Record<BrushDimension, number>>;
 
-    /** One authored mascara. */
-    readonly mascaraWand: Readonly<Record<MascaraDimension, number>>;
+    /** One authored mascara tube. */
+    readonly mascaraTube: Readonly<Record<MascaraTubeDimension, number>>;
+
+    /** The wand of that tube. */
+    readonly mascaraWand: Readonly<Record<MascaraWandDimension, number>>;
   }
 
   /**
@@ -140,7 +179,11 @@ export namespace AutoMovieArchetypeMakeupItem {
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
 
   /** Any kind's parameters. */
-  export type IParams = ICompactParams | IBrushParams | IMascaraParams;
+  export type IParams =
+    | ICompactParams
+    | IBrushParams
+    | IMascaraTubeParams
+    | IMascaraWandParams;
 
   /** The compact's parameters. */
   export interface ICompactParams extends Record<CompactDimension, number> {
@@ -166,9 +209,23 @@ export namespace AutoMovieArchetypeMakeupItem {
     id?: string;
   }
 
-  /** The mascara's parameters. */
-  export interface IMascaraParams extends Record<MascaraDimension, number> {
-    /** Selects the mascara. */
+  /** The mascara tube's parameters. */
+  export interface IMascaraTubeParams
+    extends Record<MascaraTubeDimension, number> {
+    /** Selects the mascara tube. */
+    kind: "mascaraTube";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `makeupItem`. */
+    id?: string;
+  }
+
+  /** The mascara wand's parameters. */
+  export interface IMascaraWandParams
+    extends Record<MascaraWandDimension, number> {
+    /** Selects the mascara wand. */
     kind: "mascaraWand";
 
     /** Source position of the authored model declaration. */
