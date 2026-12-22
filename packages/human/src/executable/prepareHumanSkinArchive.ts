@@ -1,11 +1,16 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
+import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
+import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
+import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
+import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
 
 /**
  * Prepare the realistic skin of one captured person for the local cache host.
@@ -13,11 +18,22 @@ import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
  * The compiler resolves the person's shape, skeleton and bind from the spec's
  * parameters. The archive carries the identity of the spec, which the host
  * compares with the page's request before it publishes the bytes.
+ *
+ * With `AUTOMOVIE_HUMAN_SKIN_PROFILE` at 1 it reports the time of each binding
+ * stage and the steepest weight steps. `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE`
+ * adds the time of the shape, the surface, the bind and the encoding.
  */
 export function prepareHumanSkinArchive(input: unknown): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
   const { revision, skeletonId, parameters, piecesChord, jaw, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
+  const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
+  const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
+  const subStages: IHumanSkinSubStageProfile[] = [];
+  const observer: Pick<IPrepareHumanSkinOptions, "onSubStage"> = profiled
+    ? { onSubStage: (entry) => { subStages.push(entry); } }
+    : {};
+  const start: number = performance.now();
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const preparation = compiler.model.product({
@@ -26,16 +42,48 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
     }, { type: "skinPreparation" });
     if (!preparation.success)
       throw new Error(JSON.stringify(preparation.errors), { cause: preparation.errors });
+    const resolved: number = performance.now();
     const surface = prepareHumanSkinSurface({ ...preparation.value, ...(jaw && { jaw }) });
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
+    const constructed: number = performance.now();
     const identity: string = digestHumanSkinSpec(spec);
     const { prepared } = bindRegisteredHumanSkin({
-      ...surface.value, options: { ...surface.value.options, revision, ...(skeletonId && { skeletonId }) },
+      ...surface.value,
+      options: { ...surface.value.options, revision, ...(skeletonId && { skeletonId }), ...observer },
     }, identity);
+    const bound: number = performance.now();
     // The cache host accepts up to one GiB per archive.
-    return { identity, archive: encodeHumanSkin(prepared, identity, AutoMovieGeometryMath.pow(1024, 3), { includeCoordinates }) };
+    const archive: Uint8Array = encodeHumanSkin(
+      prepared, identity, AutoMovieGeometryMath.pow(1024, 3), { includeCoordinates, ...observer },
+    );
+    if (construction)
+      report("construction.profile", {
+        resolve: resolved - start, surface: constructed - resolved,
+        bind: bound - constructed, encode: performance.now() - bound,
+      });
+    if (profiled) {
+      const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
+      report("skin.profile", {
+        vertices: mesh.positions.length / 3,
+        bytes: archive.byteLength,
+        stages: prepared.stages,
+        subStages,
+        weightSteps: mesh.skin ? measureHumanWeightSteps({
+          positions: mesh.positions, indices: mesh.indices, skin: mesh.skin,
+        }).slice(0, REPORTED_STEPS) : [],
+      });
+    }
+    return { identity, archive };
   } finally {
     compiler.close();
   }
 }
+
+/** Write one profile to standard error, which the cache host forwards. */
+function report(phase: string, profile: object): void {
+  console.error("human.skin.stage " + JSON.stringify({ phase, profile }));
+}
+
+/** Pairs of joints that the profile lists, enough for every joint of both hands. */
+const REPORTED_STEPS: number = 48;
