@@ -66,8 +66,45 @@
  *
  * Each grip's `aperture` is its leaf's thickness and its `length` a door
  * handle's.
+ *
+ * `leftSteeringGrip` is the rim's left side and `bonnetPerch` the front edge
+ * of the bonnet to perch on, both on every car. A car with a `cockpit` adds
+ * the pedals `brakePedal` and, with a manual gearbox, `clutchPedal`; the
+ * `hornPad` button, the `ignition` knob and the `turnSignalStalk` hinge; the
+ * `gearSelector` and `parkingBrake` hinges with the grips `gearKnob` and
+ * `parkingBrakeGrip`; the `rearviewMirror`, `driverSideMirror` and
+ * `passengerSideMirror` faces; per side door an `...InteriorDoorLatch`
+ * trigger; and per seat a `...SeatbeltAnchor`, `...SeatbeltTongue` and
+ * `...SeatbeltBuckle`.
  */
 export type CarAffordance =
+  | "leftSteeringGrip"
+  | "bonnetPerch"
+  | "brakePedal"
+  | "clutchPedal"
+  | "hornPad"
+  | "ignition"
+  | "turnSignalStalk"
+  | "gearSelector"
+  | "gearKnob"
+  | "parkingBrake"
+  | "parkingBrakeGrip"
+  | "rearviewMirror"
+  | "driverSideMirror"
+  | "passengerSideMirror"
+  | "driverInteriorDoorLatch"
+  | "passengerInteriorDoorLatch"
+  | "rearLeftInteriorDoorLatch"
+  | "rearRightInteriorDoorLatch"
+  | "driverSeatbeltAnchor"
+  | "driverSeatbeltTongue"
+  | "driverSeatbeltBuckle"
+  | "passengerSeatbeltAnchor"
+  | "passengerSeatbeltTongue"
+  | "passengerSeatbeltBuckle"
+  | "rearSeatbeltAnchor"
+  | "rearSeatbeltTongue"
+  | "rearSeatbeltBuckle"
   | "driverDoor"
   | "passengerDoor"
   | "rearLeftDoor"

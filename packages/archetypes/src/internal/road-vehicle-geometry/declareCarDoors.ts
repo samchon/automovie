@@ -59,9 +59,9 @@ interface IDoor {
  * The hinged doors with their handles and sliding windows, and a van's sliding
  * door on its kerb side.
  */
-export function declareCarDoors(l: ICarLayout): ICarGroup {
+export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
   const groups: ICarGroup[] = [
-    ...doors(l).map((door) => hinged(l, door)),
+    ...doors(l).map((door) => hinged(l, door, cockpit)),
     ...(l.kind === "van" ? [sliding(l)] : []),
   ];
   return {
@@ -128,6 +128,7 @@ function doors(l: ICarLayout): IDoor[] {
 function hinged(
   l: ICarLayout,
   { role, name, sign, hinge, end, span, behind }: IDoor,
+  cockpit: boolean,
 ): ICarGroup {
   const { half, floor, belt, top } = l;
   const x: Bind<number> = { operator: "*", left: sign, right: half };
@@ -216,10 +217,59 @@ function hinged(
     align: bar ? { z: "max" } : { y: "min" },
   };
   const lid: IAutoMovieModelAnchor["align"] = bar ? { z: "min" } : { y: "max" };
+  // The inside latch near the rear edge, and a front door's outside mirror.
+  const front = role === "driver" || role === "passenger";
+  const latch = `door-latch-${name}`;
+  const mirror = `door-mirror-${name}`;
+  const inner: Bind<number> = {
+    operator: "*",
+    left: sign,
+    right: { operator: "-", left: half, right: 0.028 },
+  };
+  const latchY: Bind<number> = { operator: "-", left: height, right: 0.18 };
+  const outer: Bind<number> = {
+    operator: "*",
+    left: sign,
+    right: { operator: "+", left: half, right: 0.14 },
+  };
+  const fittings = cockpit
+    ? declareBoxes<CarDimension>([
+        {
+          id: latch,
+          size: [0.012, 0.025, 0.09],
+          on: shiftCarAnchor(end, { x: inner, y: latchY, z: 0.14 }),
+          ...CAR_LOOKS.metal,
+        },
+        ...(front
+          ? [
+              {
+                id: mirror,
+                size: [0.16, 0.11, 0.07] as const,
+                on: shiftCarAnchor(hinge, { x: outer, y: height, z: -0.12 }),
+                by: { y: "min" } as const,
+                ...CAR_LOOKS.glass,
+              },
+            ]
+          : []),
+      ])
+    : { parts: [], connections: [] };
+  const mirrorStem = cockpit && front
+    ? declareBars<CarDimension>([
+        {
+          id: `${mirror}-stem`,
+          radius: 0.015,
+          from: shiftCarAnchor(hinge, { x, y: height, z: -0.12 }),
+          to: shiftCarAnchor(hinge, { x: outer, y: height, z: -0.12 }),
+          ...CAR_LOOKS.door,
+        },
+      ])
+    : [];
   return {
     parts: [
       ...parts,
       ...slab,
+      ...fittings.parts,
+      ...mirrorStem,
       ...declareBars<CarDimension>([
         {
           id: handle,
@@ -253,8 +303,24 @@ function hinged(
           : []),
       ]),
     ],
-    connections,
+    connections: [...connections, ...fittings.connections],
     joints: [
+      ...(cockpit
+        ? [
+            {
+              id: `${role}InteriorDoorLatch` as const,
+              kind: "trigger" as const,
+              at: {
+                part: latch,
+                ...upright,
+                facing: { out, along: AHEAD },
+              },
+              carries: [latch],
+              rides: `${role}Door` as const,
+              travel: 0.02,
+            },
+          ]
+        : []),
       {
         id: `${role}Door`,
         kind: "hinge",
@@ -264,7 +330,11 @@ function hinged(
           ...upright,
           facing: { out: { x: 0, y: -sign, z: 0 }, along: AFT },
         },
-        carries: [leaf, handle],
+        carries: [
+          leaf,
+          handle,
+          ...(cockpit && front ? [mirror, `${mirror}-stem`] : []),
+        ],
         rides: null,
         travel: l.d.doorSwing,
       },
@@ -284,6 +354,22 @@ function hinged(
       },
     ],
     sites: [
+      ...(cockpit && front
+        ? [
+            {
+              id: `${role}SideMirror` as const,
+              kind: "surface" as const,
+              at: {
+                part: mirror,
+                align: { z: "min" as const },
+                ...upright,
+                facing: { out: AFT, along: { x: -1, y: 0, z: 0 } },
+              },
+              width: 0.16,
+              depth: 0.11,
+            },
+          ]
+        : []),
       {
         id: `${role}DoorHandle`,
         kind: "handle",

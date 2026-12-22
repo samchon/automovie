@@ -28,6 +28,7 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "../../../internal/road-vehicle-geometry
 import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
+import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
 
 /** The canonical producer and authoring contract for cars. */
@@ -465,5 +466,12 @@ export namespace AutoMovieArchetypeCar {
 
     /** The model's id, unique in a scene; `car` when absent. */
     id?: string;
+
+    /**
+     * Adds the brake, gear selector, parking brake, ignition, turn-signal
+     * stalk, horn, mirrors, inside door latches and belts, with the clutch for
+     * a manual gearbox. Absent, the car has only its wheel and accelerator.
+     */
+    cockpit?: ICarCockpit;
   }
 }

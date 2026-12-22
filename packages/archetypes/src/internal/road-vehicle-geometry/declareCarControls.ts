@@ -10,6 +10,7 @@ import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
 import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
 import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
+import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
@@ -18,10 +19,14 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * The steering wheel on its column, the accelerator under the driver's right
- * foot, and the front soles' rests on the cabin floor. The brake, the gear
- * lever, the mirror and the belt grip are not built until a source places them.
+ * foot, and the front soles' rests on the cabin floor. A cockpit adds the
+ * brake and clutch pedals, the horn pad, the ignition and the turn-signal
+ * stalk.
  */
-export function declareCarControls(l: ICarLayout): ICarGroup {
+export function declareCarControls(
+  l: ICarLayout,
+  cockpit?: ICarCockpit,
+): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const rim = { part: "steering-rim" };
   const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
@@ -42,6 +47,23 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
     },
   };
   const sole = (x: Bind<number>) => shiftCarAnchor(heel, { x });
+  // The brake sits under the occupant's centreline, the clutch across from
+  // the accelerator.
+  const pedals =
+    cockpit === undefined
+      ? []
+      : [
+          { id: "brakePedal" as const, part: "pedal-brake", offset: 0 },
+          ...(cockpit.transmission === "manual"
+            ? [
+                {
+                  id: "clutchPedal" as const,
+                  part: "pedal-clutch",
+                  offset: CAR_RECIPE_FOOT,
+                },
+              ]
+            : []),
+        ];
   return {
     parts: [
       {
@@ -70,12 +92,47 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
           to: { ...rim, offset: { x: radius } },
           ...CAR_LOOKS.metal,
         },
+        ...(cockpit === undefined
+          ? []
+          : [
+              {
+                id: "turn-stalk",
+                radius: 0.007,
+                from: { ...rim, offset: { y: -0.06 } },
+                to: { ...rim, offset: { x: 0.14, y: -0.06 } },
+                ...CAR_LOOKS.dark,
+              },
+              {
+                id: "horn-pad",
+                radius: 0.06,
+                from: { ...rim, offset: { y: 0.008 } },
+                to: { ...rim, offset: { y: 0.028 } },
+                ...CAR_LOOKS.dark,
+              },
+              {
+                id: "ignition-cylinder",
+                radius: 0.018,
+                from: { ...rim, offset: { x: -0.05, y: -0.12 } },
+                to: { ...rim, offset: { x: -0.05, y: -0.08 } },
+                ...CAR_LOOKS.metal,
+              },
+            ]),
       ]),
       {
         id: "pedal-accelerator",
         shape: { type: "box", width: 0.05, height: 0.01, depth: 0.08 },
         ...CAR_LOOKS.dark,
       },
+      ...pedals.map(({ part }) => ({
+        id: part,
+        shape: {
+          type: "box" as const,
+          width: 0.07,
+          height: 0.01,
+          depth: 0.06,
+        },
+        ...CAR_LOOKS.dark,
+      })),
     ],
     connections: [
       {
@@ -99,6 +156,14 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         },
         child: { part: "pedal-accelerator" },
       },
+      ...pedals.map(({ part, offset }) => ({
+        parent: {
+          ...sole({ operator: "+", left: l.driver, right: offset }),
+          turn: { x: lean },
+          reach: { z: CAR_RECIPE_BALL },
+        },
+        child: { part },
+      })),
     ],
     joints: [
       {
@@ -122,6 +187,49 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         depth: 0.08,
         travel: pedalTravel,
       },
+      ...pedals.map(
+        ({ id, part }) =>
+          ({
+            id,
+            kind: "pedal",
+            at: { part, align: { y: "max" } },
+            carries: [part],
+            rides: null,
+            width: 0.07,
+            depth: 0.06,
+            travel: pedalTravel,
+          }) as const,
+      ),
+      ...(cockpit === undefined
+        ? []
+        : ([
+            {
+              id: "hornPad",
+              kind: "button",
+              at: { part: "horn-pad", align: { y: "max" } },
+              carries: ["horn-pad"],
+              rides: "wheel",
+              travel: 0.005,
+            },
+            {
+              id: "turnSignalStalk",
+              kind: "hinge",
+              at: { ...rim, offset: { y: -0.06 } },
+              travel: 10,
+              reverse: 10,
+              carries: ["turn-stalk"],
+              rides: null,
+            },
+            {
+              id: "ignition",
+              kind: "knob",
+              at: { part: "ignition-cylinder", align: { y: "max" } },
+              travel: 90,
+              carries: ["ignition-cylinder"],
+              rides: null,
+              aperture: 0.036,
+            },
+          ] as const)),
     ],
     sites: [
       {
@@ -131,6 +239,18 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         at: {
           ...rim,
           offset: { x: spoke },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        aperture: 0.03,
+      },
+      {
+        id: "leftSteeringGrip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          ...rim,
+          offset: { x: radius },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
