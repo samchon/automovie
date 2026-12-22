@@ -36,8 +36,10 @@ export interface IAutoMovieMotionHumanInterruptRow {
   keep?: readonly ("stanceFoot" | "guard" | "grip")[];
 
   /**
-   * Offset decay time of an inertialized transition, seconds. When absent, the
-   * row meets a rule of the other action that states any.
+   * Offset decay time of an inertialized or phase transition, seconds. Zero
+   * stops the movement of the source dead. When absent, the row meets a rule of
+   * the other action that states any. When neither states any, a cut before the
+   * end of the source is refused.
    */
   blend?: number;
 

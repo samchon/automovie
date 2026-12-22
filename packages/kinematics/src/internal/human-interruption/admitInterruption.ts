@@ -102,12 +102,16 @@ export function admitInterruption(
       return refuse("service", exit.entry, "a transition at the successor's opening",
         "An internal entry requires the successor's resolved phase clock.");
     const keep: ICutDecay["keep"] = [...new Set([...exit.keep ?? [], ...met.keep ?? []])];
-    // A redirected movement keeps the time of its own units. At the end of the
-    // source nothing of it is left to go on beneath the new one.
-    if (exit.kind === "redirect") return { success: true, value: cut < end ? { seconds: null, keep } : null };
-    const blend: number | undefined = exit.blend ?? met.blend;
+    const blend: number | undefined = exit.kind === "redirect" ? undefined : exit.blend ?? met.blend;
     if (blend !== undefined && blend < 0)
       return refuse("range", blend, "a decay of zero or more seconds", "The transition decays over a negative time.");
+    // At the end of the source nothing of its movement is left to go over.
+    if (cut === end && blend === undefined) return { success: true, value: null };
+    // A redirected movement keeps the time of its own units.
+    if (exit.kind === "redirect") return { success: true, value: { seconds: null, keep } };
+    if (blend === undefined)
+      return refuse("parameter", key.action, "a blend in the rule of either action",
+        `The movement is cut at ${cut} s before its end at ${end} s, and neither rule states in how many seconds it dies away.`);
     return { success: true, value: blend ? { seconds: blend, keep } : null };
   }
   return refuse("constraint", cut, "compatible transition and entry rules",

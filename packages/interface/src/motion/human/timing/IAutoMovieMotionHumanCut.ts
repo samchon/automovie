@@ -33,7 +33,8 @@ export namespace IAutoMovieMotionHumanCut {
 
     /**
      * The blend: seconds (0 or more), or a named blend the scene gives its
-     * seconds to; whatever the successor accepts when absent.
+     * seconds to; what the successor's rule states when absent. A cut before
+     * the end of the action that neither rule gives seconds is refused.
      */
     blend?: number | Blend;
   }

@@ -30,7 +30,9 @@ type Schedule = ReturnType<typeof schedulePerformance>;
 const clock: ReturnType<typeof registerPhaseClock> = registerPhaseClock({
   register: (definition) => definition.execute,
 });
-const anytime: Rule = { kind: "inertialize", window: { start: 0, end: 1 }, entry: 0 };
+/** A cut that leaves the seconds in which the movement dies away to the other rule. */
+const silent: Rule = { kind: "inertialize", window: { start: 0, end: 1 }, entry: 0 };
+const anytime: Rule = { ...silent, blend: 0.25 };
 const landing: Rule = { ...anytime, window: { start: "trailContact", end: 1 } };
 const contact: IAutoMovieMotionActionCue = {
   type: "instant", performer: "a", anchor: "cross", calls: [], iterations: [], name: "trailContact",
@@ -177,17 +179,21 @@ test("the seconds and the kept parts that either rule states reach the interrupt
     assert.equal(result.value.humans![1]!.carry, undefined);
     return result.value.humans![0]!.carry;
   };
-  assert.equal(carry(anytime, anytime), undefined);
-  assert.deepEqual(carry({ ...anytime, blend: 0.25 }, anytime), { seconds: 0.25, keep: [] });
-  assert.deepEqual(carry({ ...anytime, keep: ["grip"] }, { ...anytime, blend: 0.25, keep: ["guard", "grip"] }),
+  assert.deepEqual(carry(anytime, silent), { seconds: 0.25, keep: [] });
+  assert.deepEqual(carry({ ...silent, keep: ["grip"] }, { ...anytime, keep: ["guard", "grip"] }),
     { seconds: 0.25, keep: ["grip", "guard"] });
-  assert.equal(carry({ ...anytime, blend: 0 }, anytime), undefined);
-  // At the end of the source nothing of its movement is left to go on beneath a redirected one.
-  const redirect: Rule = { ...anytime, kind: "redirect" };
+  // Zero seconds are an order for a dead stop. Without any, the movement would stop dead and nobody would say so.
+  assert.equal(carry({ ...silent, blend: 0 }, silent), undefined);
+  for (const kind of ["inertialize", "phase"] as const)
+    refused(cut({ ...silent, kind }, { ...silent, kind }), "interruptedBy", "parameter");
+  // At the end of the source nothing of its movement is left to die away.
+  assert.equal(carry(silent, silent, { type: "share", ratio: 1 }), undefined);
+  // Neither does any of it go on beneath a redirected one.
+  const redirect: Rule = { ...silent, kind: "redirect" };
   assert.equal(carry(redirect, redirect, { type: "share", ratio: 1 }), undefined);
   // Before that the rest of it goes on, and a cycle that is entered at its opening enters like any other.
   assert.deepEqual(carry(redirect, { ...redirect, keep: ["guard"] }), { seconds: null, keep: ["guard"] });
-  const phase: Rule = { ...anytime, kind: "phase" };
+  const phase: Rule = { ...silent, kind: "phase" };
   assert.deepEqual(carry({ ...phase, blend: 0.25 }, phase), { seconds: 0.25, keep: [] });
   refused(schedule([crossing(contact, { interrupts: { any: [{ ...anytime, blend: -1 }] } }), play("next", "stand", {})]),
     "interruptedBy", "range");
