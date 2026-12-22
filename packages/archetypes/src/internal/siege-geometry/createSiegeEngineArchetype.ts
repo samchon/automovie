@@ -1,27 +1,15 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SIEGE_ENGINE_UNITS } from "../stage-mechanisms/SIEGE_ENGINE_UNITS";
 import { SIEGE_BANDS } from "./SIEGE_BANDS";
 import { declareSiegeEngine } from "./declareSiegeEngine";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
-
-const positiveLimit = (
-  unit: AutoMovieModelUnit,
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a trebuchet or a mangonel. */
 export function createSiegeEngineArchetype(
@@ -49,12 +37,12 @@ export function createSiegeEngineArchetype(
   const sharedLimits = (
     kind: AutoMovieArchetypeSiegeEngine.Kind,
   ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
-    release: positiveLimit("degrees", `Author-supplied ${kind} release angle`),
-    armMass: positiveLimit("kg", `Author-supplied ${kind} beam mass`),
-    frameWidth: positiveLimit("m", `Author-supplied ${kind} frame width`),
-    winchRadius: positiveLimit("m", `Author-supplied ${kind} winch radius`),
-    winchRatio: positiveLimit("", `Author-supplied ${kind} winch ratio`),
-    mass: positiveLimit("kg", `Author-supplied ${kind} total mass`),
+    release: authoredLimit("degrees", `Author-supplied ${kind} release angle`),
+    armMass: authoredLimit("kg", `Author-supplied ${kind} beam mass`),
+    frameWidth: authoredLimit("m", `Author-supplied ${kind} frame width`),
+    winchRadius: authoredLimit("m", `Author-supplied ${kind} winch radius`),
+    winchRatio: authoredLimit("", `Author-supplied ${kind} winch ratio`),
+    mass: authoredLimit("kg", `Author-supplied ${kind} total mass`),
   });
 
   const hasReverse: boolean =
@@ -86,7 +74,7 @@ export function createSiegeEngineArchetype(
               bands: SIEGE_BANDS.mangonel,
               limits: {
                 ...sharedLimits("mangonel"),
-                counterweight: positiveLimit(
+                counterweight: authoredLimit(
                   "kg",
                   "Author-supplied mangonel equivalent crew haul mass",
                 ),

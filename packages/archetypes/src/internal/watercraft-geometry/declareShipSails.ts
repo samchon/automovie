@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
@@ -16,18 +18,6 @@ type ShipAnchor = IAutoMovieModelDeclaration.IBind<
   IAutoMovieModelAnchor,
   Dimension
 >;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
-const add = (left: Expr, right: Expr): Expr => ({
-  operator: "+",
-  left,
-  right,
-});
 
 /**
  * Three masts from aft to fore, each with two yards and the filled sail that
@@ -50,8 +40,8 @@ export function declareShipSails(): IAutoMovieModelDeclaration.INode<
       [0.25, 1.45],
     ] as const
   ).flatMap(([share, beams], mast) => {
-    const z: Expr = scale(share, length);
-    const height: Expr = scale(beams, beam);
+    const z: Expr = scaled(share, length);
+    const height: Expr = scaled(beams, beam);
     const at = (x: Expr, y: Expr): ShipAnchor => ({
       part: null,
       offset: { x, y, z },
@@ -62,7 +52,7 @@ export function declareShipSails(): IAutoMovieModelDeclaration.INode<
           id: `mast-${mast}`,
           radius: 0.12,
           from: at(0, freeboard),
-          to: at(0, add(freeboard, height)),
+          to: at(0, sum(freeboard, height)),
           ...spar,
         },
       ]),
@@ -73,10 +63,10 @@ export function declareShipSails(): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelElement,
           Dimension
         >[] => {
-          const y: Expr = add(freeboard, scale(0.57 + tier * 0.31, height));
+          const y: Expr = sum(freeboard, scaled(0.57 + tier * 0.31, height));
           const halfFactor: number = (0.95 - tier * 0.26) / 2;
-          const half: Expr = scale(halfFactor, beam);
-          const negHalf: Expr = scale(-halfFactor, beam);
+          const half: Expr = scaled(halfFactor, beam);
+          const negHalf: Expr = scaled(-halfFactor, beam);
           return [
             ...declareBars<Dimension>([
               {
@@ -96,15 +86,15 @@ export function declareShipSails(): IAutoMovieModelDeclaration.INode<
                   [
                     [half, y, z],
                     [
-                      scale(0.86 * halfFactor, beam),
-                      { operator: "-", left: y, right: scale(0.24, height) },
-                      add(z, 0.38),
+                      scaled(0.86 * halfFactor, beam),
+                      { operator: "-", left: y, right: scaled(0.24, height) },
+                      sum(z, 0.38),
                     ],
                   ] as const
                 ).map(([x, up, fore]) => {
-                  const left: Expr = scale(-1, x);
+                  const left: Expr = scaled(-1, x);
                   const front: Expr = { operator: "-", left: fore, right: 0.035 };
-                  const back: Expr = add(fore, 0.035);
+                  const back: Expr = sum(fore, 0.035);
                   return [
                     { x: left, y: up, z: front },
                     { x, y: up, z: front },

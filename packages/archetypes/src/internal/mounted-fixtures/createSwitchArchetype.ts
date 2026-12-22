@@ -4,23 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 import { declareSwitch } from "./declareSwitch";
 
 type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 const BUTTON_MINIMUM: IAutoMovieModelLimit<Dimension> = {
   minimum: 0.019,
@@ -55,10 +44,10 @@ export function createSwitchArchetype(
           rocker: {
             bands: SWITCH_BANDS.rocker,
             limits: {
-              size: positiveLimit("m", "Author-supplied rocker face height"),
-              width: positiveLimit("m", "Author-supplied rocker face width"),
-              travel: positiveLimit("m", "Author-supplied rocker press travel"),
-              mass: positiveLimit("kg", "Author-supplied rocker switch mass"),
+              size: authoredLimit("m", "Author-supplied rocker face height"),
+              width: authoredLimit("m", "Author-supplied rocker face width"),
+              travel: authoredLimit("m", "Author-supplied rocker press travel"),
+              mass: authoredLimit("kg", "Author-supplied rocker switch mass"),
             },
           },
           button: {
@@ -66,8 +55,8 @@ export function createSwitchArchetype(
             limits: {
               size: BUTTON_MINIMUM,
               width: BUTTON_MINIMUM,
-              travel: positiveLimit("m", "Author-supplied call button travel"),
-              mass: positiveLimit("kg", "Author-supplied call button mass"),
+              travel: authoredLimit("m", "Author-supplied call button travel"),
+              mass: authoredLimit("kg", "Author-supplied call button mass"),
             },
           },
         },

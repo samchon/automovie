@@ -1,26 +1,10 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
 type Dimension = AutoMovieArchetypeSwimFin.Dimension;
-
-function limit(
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
 
 /** One rubber swimming fin: a full foot pocket with the blade ahead of the toes. */
 export function createSwimFinArchetype(
@@ -43,9 +27,9 @@ export function createSwimFinArchetype(
       seed,
       fixed: params,
       limits: {
-        length: limit("m", "Supply swim fin blade length in metres."),
-        width: limit("m", "Supply swim fin blade width in metres."),
-        mass: limit("kg", "Supply single swim fin mass in kilograms."),
+        length: authoredLimit("m", "Supply swim fin blade length in metres."),
+        width: authoredLimit("m", "Supply swim fin blade width in metres."),
+        mass: authoredLimit("kg", "Supply single swim fin mass in kilograms."),
       },
     },
     parts: [

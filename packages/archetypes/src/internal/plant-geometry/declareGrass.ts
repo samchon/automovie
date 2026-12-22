@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import { scaled } from "../authored-measures/scaled";
 import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
 
 type Dimension = AutoMovieArchetypeGrass.Dimension;
@@ -12,12 +13,6 @@ type Expr =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
 
 /**
  * Leaf blades that lean out from the crown's edge and narrow to their tips, and
@@ -43,17 +38,17 @@ export function declareGrass(
   const width: Expr = { dimension: "width" };
   const blade: Expr = { dimension: "blade" };
   const bladeWidth: Expr = { dimension: "bladeWidth" };
-  const crown: Expr = scale(0.5 * share, width);
+  const crown: Expr = scaled(0.5 * share, width);
   const footFactor: number = 0.25 * share;
-  const foot: Expr = scale(footFactor, width);
-  const half: Expr = scale(0.5, bladeWidth);
-  const mirrored: Expr = scale(-0.5, bladeWidth);
-  const shoulder: Expr = scale(1 - raceme, height);
-  const lean: Expr = scale(
+  const foot: Expr = scaled(footFactor, width);
+  const half: Expr = scaled(0.5, bladeWidth);
+  const mirrored: Expr = scaled(-0.5, bladeWidth);
+  const shoulder: Expr = scaled(1 - raceme, height);
+  const lean: Expr = scaled(
     footFactor + (1 - raceme) * (0.5 - footFactor),
     width,
   );
-  const tip: Expr = scale(0.5, width);
+  const tip: Expr = scaled(0.5, width);
   return {
     type: "model",
     location,

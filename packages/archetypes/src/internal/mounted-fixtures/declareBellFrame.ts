@@ -7,6 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
 type Quantity =
@@ -14,36 +18,7 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /**
  * Four posts on a plinth that runs forward as a step, side beams and a
@@ -61,18 +36,18 @@ export function declareBellFrame(
   const wood: string = "#674d3a";
   const bronze: string = "#7c6546";
   const lip: string = "#4f4636";
-  const post: Quantity = scaled(width, 0.09);
+  const post: Quantity = scaled(0.09, width);
   const plinth: number = 0.22;
   const step: number = 0.38;
-  const eave: Quantity = subtracted(height, scaled(width, 0.26));
-  const overhang: Quantity = added(scaled(width, 0.5), post);
-  const inner: Quantity = subtracted(width, scaled(post, 2));
+  const eave: Quantity = difference(height, scaled(0.26, width));
+  const overhang: Quantity = sum(scaled(0.5, width), post);
+  const inner: Quantity = difference(width, scaled(2, post));
   const bell: Quantity = {
     operator: "min",
-    left: scaled(inner, 0.32),
-    right: scaled(depth, 0.32),
+    left: scaled(0.32, inner),
+    right: scaled(0.32, depth),
   };
-  const times = (factor: number): Quantity => scaled(bell, factor);
+  const times = (factor: number): Quantity => scaled(factor, bell);
   const waist: Quantity = times(0.62);
   const flare: Quantity = times(0.65);
 
@@ -98,7 +73,7 @@ export function declareBellFrame(
           type: "box",
           width,
           height: plinth,
-          depth: added(depth, step),
+          depth: sum(depth, step),
         },
       },
       ...sides.flatMap(
@@ -120,7 +95,7 @@ export function declareBellFrame(
               shape: {
                 type: "box",
                 width: post,
-                height: subtracted(eave, plinth),
+                height: difference(eave, plinth),
                 depth: post,
               },
             }),
@@ -132,7 +107,7 @@ export function declareBellFrame(
               type: "box",
               width: post,
               height: post,
-              depth: subtracted(depth, scaled(post, 2)),
+              depth: difference(depth, scaled(2, post)),
             },
           },
         ],
@@ -153,11 +128,11 @@ export function declareBellFrame(
         shape: {
           type: "extrusion",
           outer: [
-            { x: scaled(overhang, -1), y: 0 },
+            { x: scaled(-1, overhang), y: 0 },
             { x: overhang, y: 0 },
-            { x: 0, y: subtracted(height, eave) },
+            { x: 0, y: difference(height, eave) },
           ],
-          depth: added(depth, scaled(post, 2)),
+          depth: sum(depth, scaled(2, post)),
         },
       },
       {
@@ -167,7 +142,7 @@ export function declareBellFrame(
           type: "tube",
           stations: [
             { y: 0, outer: waist },
-            { y: subtracted(times(1.6), flare), outer: times(0.37) },
+            { y: difference(times(1.6), flare), outer: times(0.37) },
           ],
           segments: 12,
         },
@@ -199,7 +174,7 @@ export function declareBellFrame(
       {
         parent: {
           part: null,
-          offset: { z: scaled(depth, -0.5) },
+          offset: { z: scaled(-0.5, depth) },
         },
         child: { part: "plinth", align: { y: "min", z: "min" } },
       },

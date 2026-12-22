@@ -1,25 +1,11 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { PELL_UNITS } from "./PELL_UNITS";
 import { declarePell } from "./declarePell";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a pell. */
 export function createPellArchetype(
@@ -36,9 +22,9 @@ export function createPellArchetype(
     seed,
     fixed,
     limits: {
-      height: positiveLimit("m", "Author-supplied pell height"),
-      diameter: positiveLimit("m", "Author-supplied pell diameter"),
-      mass: positiveLimit("kg", "Author-supplied pell mass"),
+      height: authoredLimit("m", "Author-supplied pell height"),
+      diameter: authoredLimit("m", "Author-supplied pell diameter"),
+      mass: authoredLimit("kg", "Author-supplied pell mass"),
     },
   });
 }

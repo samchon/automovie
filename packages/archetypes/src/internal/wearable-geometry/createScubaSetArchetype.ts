@@ -1,26 +1,10 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
 type Dimension = AutoMovieArchetypeScubaSet.Dimension;
-
-function limit(
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
 
 /** A scuba cylinder on a buoyancy jacket, with its first-stage regulator. */
 export function createScubaSetArchetype(
@@ -42,9 +26,9 @@ export function createScubaSetArchetype(
       seed,
       fixed: params,
       limits: {
-        length: limit("m", "Supply scuba cylinder length in metres."),
-        diameter: limit("m", "Supply scuba cylinder diameter in metres."),
-        mass: limit("kg", "Supply scuba set mass in kilograms."),
+        length: authoredLimit("m", "Supply scuba cylinder length in metres."),
+        diameter: authoredLimit("m", "Supply scuba cylinder diameter in metres."),
+        mass: authoredLimit("kg", "Supply scuba set mass in kilograms."),
       },
     },
     parts: [

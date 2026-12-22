@@ -5,6 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 
@@ -75,36 +79,7 @@ const MOUNTS = [
   { id: "high", side: 1 },
 ] as const;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /** An open ceramic cup or spouted pitcher with a loop handle at its back. */
 export function createPourVesselArchetype(
@@ -123,14 +98,14 @@ export function createPourVesselArchetype(
   const form: IPourVesselForm = FORMS[kind];
   const { color, wall, floor, bar, loop, opening } = form;
   const height: Quantity = dim("height");
-  const rim: Quantity = scaled(dim("diameter"), 0.5);
-  const base: Quantity = scaled(rim, BASE);
-  const spout: Quantity = scaled(rim, form.spout);
-  const back: Quantity = subtracted(scaled(rim, -1), opening + bar);
+  const rim: Quantity = scaled(0.5, dim("diameter"));
+  const base: Quantity = scaled(BASE, rim);
+  const spout: Quantity = scaled(form.spout, rim);
+  const back: Quantity = difference(scaled(-1, rim), opening + bar);
   const rise: number = loop * 0.5 + bar;
-  const middle: Quantity = scaled(height, 0.5);
-  const lipped: Quantity = subtracted(height, floor);
-  const inside: Quantity = subtracted(rim, wall);
+  const middle: Quantity = scaled(0.5, height);
+  const lipped: Quantity = difference(height, floor);
+  const inside: Quantity = difference(rim, wall);
 
   const foot = (
     radius: Quantity,
@@ -147,7 +122,7 @@ export function createPourVesselArchetype(
     segments: FACETS,
     at: SPOUT.map(({ angle, share }) => ({
       angle,
-      radius: added(radius, scaled(spout, share)),
+      radius: sum(radius, scaled(share, spout)),
     })),
   });
 
@@ -186,7 +161,7 @@ export function createPourVesselArchetype(
           type: "loft",
           closed: true,
           outer: [foot(base), lip(rim)],
-          inner: [foot(subtracted(base, wall)), lip(inside)],
+          inner: [foot(difference(base, wall)), lip(inside)],
         },
         color,
       },
@@ -197,7 +172,7 @@ export function createPourVesselArchetype(
           IAutoMovieModelElement,
           Dimension
         > => {
-          const y: Quantity = added(middle, mount.side * rise);
+          const y: Quantity = sum(middle, mount.side * rise);
           return {
             id: `handle-${mount.id}`,
             shape: {
@@ -207,7 +182,7 @@ export function createPourVesselArchetype(
               from: {
                 part: "wall",
                 cast: {
-                  from: { part: "wall", offset: { y: subtracted(y, floor) } },
+                  from: { part: "wall", offset: { y: difference(y, floor) } },
                   toward: { x: 0, y: 0, z: -1 },
                   stop: "exit",
                 },
@@ -228,9 +203,9 @@ export function createPourVesselArchetype(
           round: true,
           from: {
             part: null,
-            offset: { y: subtracted(middle, rise), z: back },
+            offset: { y: difference(middle, rise), z: back },
           },
-          to: { part: null, offset: { y: added(middle, rise), z: back } },
+          to: { part: null, offset: { y: sum(middle, rise), z: back } },
         },
         color,
       },
@@ -267,7 +242,7 @@ export function createPourVesselArchetype(
           part: null,
           offset: {
             y: height,
-            z: kind === "pitcher" ? added(rim, spout) : inside,
+            z: kind === "pitcher" ? sum(rim, spout) : inside,
           },
         },
       },

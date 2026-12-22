@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { scaled } from "../authored-measures/scaled";
 import { SHIELD_BOARD } from "./SHIELD_BOARD";
 import { SHIELD_BOSS } from "./SHIELD_BOSS";
 import { SHIELD_GRIP } from "./SHIELD_GRIP";
@@ -15,15 +16,6 @@ type Quantity =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
 
 /**
  * A round board facing `+Z` with a boss on its front and a grip bar against its
@@ -36,7 +28,7 @@ export function declareShield(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShield.Affordance, Dimension> {
   const strapped: boolean = params.kind === "strapped";
   const diameter: Quantity = { dimension: "diameter" };
-  const radius: Quantity = scaled(diameter, 0.5);
+  const radius: Quantity = scaled(0.5, diameter);
   const bar: number = SHIELD_GRIP / 2;
   const front = { part: "board", align: { y: "max" } } as const;
   const back = {
@@ -44,15 +36,15 @@ export function declareShield(
     align: { y: "min" },
     axes: "model",
   } as const;
-  const strapX: Quantity = scaled(diameter, -0.19);
-  const strapHalf: Quantity = scaled(diameter, 0.095);
+  const strapX: Quantity = scaled(-0.19, diameter);
+  const strapHalf: Quantity = scaled(0.095, diameter);
   const loops = [
-    { id: "strap-low", end: "min", y: scaled(strapHalf, -1) },
+    { id: "strap-low", end: "min", y: scaled(-1, strapHalf) },
     { id: "strap-high", end: "max", y: strapHalf },
   ] as const;
   const facing = { out: { x: 0, y: 0, z: 1 } } as const;
   const grip = strapped
-    ? { x: scaled(diameter, 0.225), along: { x: 0, y: 1, z: 0 } }
+    ? { x: scaled(0.225, diameter), along: { x: 0, y: 1, z: 0 } }
     : { x: 0 as Quantity, along: { x: 1, y: 0, z: 0 } };
   const behind = { x: 0, y: 0, z: -1 } as const;
   return {
@@ -93,7 +85,7 @@ export function declareShield(
               shape: {
                 type: "cylinder" as const,
                 radius: bar,
-                height: scaled(strapHalf, 2),
+                height: scaled(2, strapHalf),
               },
             },
             ...loops.map(
@@ -216,7 +208,7 @@ export function declareShield(
                 at: {
                   part: "board",
                   axes: "model",
-                  offset: { x: scaled(radius, mark.side) },
+                  offset: { x: scaled(mark.side, radius) },
                   facing: {
                     out: { x: mark.side, y: 0, z: 0 },
                     along: { x: 0, y: 1, z: 0 },

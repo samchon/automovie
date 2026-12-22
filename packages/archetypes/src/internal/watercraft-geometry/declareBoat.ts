@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { scaled } from "../authored-measures/scaled";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
@@ -37,12 +38,6 @@ type BoatAnchor = IAutoMovieModelDeclaration.IBind<
   Dimension
 >;
 type BoatBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
 
 /** One seat across the boat. */
 interface IThwart {
@@ -78,12 +73,12 @@ export function declareBoat(
   const beam: Expr = { dimension: "beam" };
   const length: Expr = { dimension: "length" };
   const depth: Expr = { dimension: "depth" };
-  const keel: Expr = scale(-1, { dimension: "draft" });
+  const keel: Expr = scaled(-1, { dimension: "draft" });
   const gunwale: Expr = { operator: "+", left: keel, right: depth };
   const ends: Expr = kind === "canoe" ? { dimension: "endHeight" } : depth;
   // The transom's half-width, zero for a canoe's sharp stern.
   const stern: Expr =
-    kind === "canoe" ? 0 : scale(BOAT_RECIPE_TRANSOM / 2, beam);
+    kind === "canoe" ? 0 : scaled(BOAT_RECIPE_TRANSOM / 2, beam);
   const aft: string = kind === "canoe" ? "sternpost" : "transom";
   const paint = { color: BOAT_HULL_PAINT };
   const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
@@ -125,24 +120,24 @@ export function declareBoat(
     rowboat: (): Expr => ({
       operator: "-",
       left: { operator: "+", left: gunwale, right: BOAT_RECIPE_LOCK },
-      right: scale(BOAT_OARS_HEIGHT, beam),
+      right: scaled(BOAT_OARS_HEIGHT, beam),
     }),
   }[kind]();
-  const breadth: Expr = kind === "canoe" ? 0 : scale(BOAT_RECIPE_TRANSOM, beam);
-  const port: Expr = scale(0.5, beam);
-  const bow: Expr = scale(0.5, length);
-  const aftEnd: Expr = scale(-0.5, length);
-  const quarter: Expr = scale(0.125, length);
-  const negQuarter: Expr = scale(-0.125, length);
+  const breadth: Expr = kind === "canoe" ? 0 : scaled(BOAT_RECIPE_TRANSOM, beam);
+  const port: Expr = scaled(0.5, beam);
+  const bow: Expr = scaled(0.5, length);
+  const aftEnd: Expr = scaled(-0.5, length);
+  const quarter: Expr = scaled(0.125, length);
+  const negQuarter: Expr = scaled(-0.125, length);
   const thwarts: readonly IThwart[] = seating(kind, breadth);
   const oars: BoatOars = kind === "rowboat" ? declareBoatOars() : { parts: [] };
   const boxes = declareBoxes<Dimension>([
     {
       id: "bottom",
       size: [
-        scale(bottom.beam, beam),
+        scaled(bottom.beam, beam),
         bottom.thickness,
-        scale(bottom.length, length),
+        scaled(bottom.length, length),
       ],
       on: foot(0, 0),
       by: { y: "min" },
@@ -166,9 +161,9 @@ export function declareBoat(
     {
       id: "floor",
       size: [
-        scale(floor.beam, beam),
+        scaled(floor.beam, beam),
         floor.thickness,
-        scale(floor.length, length),
+        scaled(floor.length, length),
       ],
       on: { part: "bottom", align: { y: "max" } },
       by: { y: "min" },
@@ -215,8 +210,8 @@ export function declareBoat(
           IAutoMovieModelElement,
           Dimension
         >[] => {
-          const halfBeam: Expr = scale(0.5 * sign, beam);
-          const halfStern: Expr = kind === "canoe" ? 0 : scale(sign, stern);
+          const halfBeam: Expr = scaled(0.5 * sign, beam);
+          const halfStern: Expr = kind === "canoe" ? 0 : scaled(sign, stern);
           return [
             panel(`side-${side}-aft`, [halfStern, aftEnd], [halfBeam, 0]),
             panel(`side-${side}-fore`, [halfBeam, 0], [0, bow]),
@@ -248,8 +243,8 @@ export function declareBoat(
         id: "floor",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
-        width: scale(floor.beam, beam),
-        depth: scale(floor.length, length),
+        width: scaled(floor.beam, beam),
+        depth: scaled(floor.length, length),
       },
       {
         id: "gunwale",
@@ -262,7 +257,7 @@ export function declareBoat(
         },
         grip: "power",
         aperture: BOAT_RECIPE_RAIL,
-        length: scale(0.25, length),
+        length: scaled(0.25, length),
       },
       {
         id: "bow",
@@ -325,13 +320,13 @@ function seating(
         {
           id: "thwart0",
           edge: BOAT_RECIPE_CANOE.bow,
-          width: scale(seats.canoeBow, beam),
+          width: scaled(seats.canoeBow, beam),
           faces: "bow",
         },
         {
           id: "thwart1",
           edge: -BOAT_RECIPE_CANOE.stern,
-          width: scale(seats.canoeStern, beam),
+          width: scaled(seats.canoeStern, beam),
           faces: "bow",
         },
       ];
@@ -349,29 +344,29 @@ function seating(
         ...(seat === undefined
           ? { centred: true as const }
           : { after: { seat, gap } }),
-        width: scale(seats.launch, beam),
+        width: scaled(seats.launch, beam),
         faces: "stern",
       }));
     case "rowboat":
       return [
         {
           id: "thwart0",
-          edge: scale(BOAT_OARS_AFT, beam),
-          width: scale(seats.rowing, beam),
+          edge: scaled(BOAT_OARS_AFT, beam),
+          width: scaled(seats.rowing, beam),
           faces: "stern",
           works: true,
         },
         {
           id: "thwart1",
           after: { seat: "thwart0", gap: BOAT_RECIPE_ROWBOAT.forward },
-          width: scale(seats.forward, beam),
+          width: scaled(seats.forward, beam),
           faces: "stern",
         },
         {
           id: "sternSeat",
           edge: {
             operator: "+",
-            left: scale(-0.5, length),
+            left: scaled(-0.5, length),
             right: BOAT_RECIPE_ROWBOAT.stern,
           },
           width: transom,

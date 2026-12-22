@@ -9,6 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { LOADING_TOWER_BOARDING } from "./LOADING_TOWER_BOARDING";
+import { LOADING_TOWER_THICKNESS } from "./LOADING_TOWER_THICKNESS";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 type Quantity =
@@ -16,36 +22,7 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /**
  * A timber box on fixed wheels with an open rear at boarding height, an upper
@@ -66,14 +43,14 @@ export function declareLoadingTower(
   const timber: string = "#71503a";
   const floor: string = "#906b4a";
   const trim: string = "#4b3930";
-  const thickness: number = 0.12;
-  const boarding: number = 0.35;
-  const opening = { width: scaled(width, 0.56), height: 2.05 } as const;
-  const jamb: Quantity = scaled(width, 0.22);
-  const lower: Quantity = subtracted(platformHeight, boarding);
-  const inside: Quantity = subtracted(width, 2 * thickness);
-  const rear: Quantity = scaled(depth, -0.5);
-  const front: Quantity = scaled(depth, 0.5);
+  const thickness: number = LOADING_TOWER_THICKNESS;
+  const boarding: number = LOADING_TOWER_BOARDING;
+  const opening = { width: scaled(0.56, width), height: 2.05 } as const;
+  const jamb: Quantity = scaled(0.22, width);
+  const lower: Quantity = difference(platformHeight, boarding);
+  const inside: Quantity = difference(width, 2 * thickness);
+  const rear: Quantity = scaled(-0.5, depth);
+  const front: Quantity = scaled(0.5, depth);
   const wheel: number = 0.44;
 
   const slabs = [
@@ -103,8 +80,8 @@ export function declareLoadingTower(
     },
   ] as const;
   const sides = [
-    { side: "left", x: "min", at: scaled(width, -0.5), out: -1 },
-    { side: "right", x: "max", at: scaled(width, 0.5), out: 1 },
+    { side: "left", x: "min", at: scaled(-0.5, width), out: -1 },
+    { side: "right", x: "max", at: scaled(0.5, width), out: 1 },
   ] as const;
 
   const parts: IAutoMovieModelDeclaration.INode<
@@ -181,7 +158,7 @@ export function declareLoadingTower(
       parent: {
         part: null,
         offset: {
-          y: added(platformHeight, opening.height),
+          y: sum(platformHeight, opening.height),
           z: front,
         },
       },
@@ -243,8 +220,8 @@ export function declareLoadingTower(
       },
     );
     for (const { end, z } of [
-      { end: "rear", z: scaled(depth, -0.25) },
-      { end: "front", z: scaled(depth, 0.25) },
+      { end: "rear", z: scaled(-0.25, depth) },
+      { end: "front", z: scaled(0.25, depth) },
     ] as const) {
       // Shallow scenic wheel faces stand on the ground outside the side walls.
       const axle = (
@@ -252,7 +229,7 @@ export function declareLoadingTower(
       ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
         part: null,
         offset: {
-          x: added(scaled(width, out * 0.5), out * reach),
+          x: sum(scaled(out * 0.5, width), out * reach),
           y: wheel,
           z,
         },

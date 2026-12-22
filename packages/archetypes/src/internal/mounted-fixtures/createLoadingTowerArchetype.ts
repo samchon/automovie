@@ -1,26 +1,13 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { LOADING_TOWER_BOARDING } from "./LOADING_TOWER_BOARDING";
+import { LOADING_TOWER_THICKNESS } from "./LOADING_TOWER_THICKNESS";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-  minimum: number = 0,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a fictional timber loading tower. */
 export function createLoadingTowerArchetype(
@@ -44,18 +31,23 @@ export function createLoadingTowerArchetype(
     seed,
     fixed,
     limits: {
-      width: positiveLimit("m", "Author-supplied loading tower width", 0.24),
-      depth: positiveLimit("m", "Author-supplied loading tower depth"),
-      platformHeight: positiveLimit(
-        "m",
-        "Author-supplied loading tower platform height above boarding",
-        0.35,
-      ),
-      gangwayDepth: positiveLimit(
+      width: {
+        ...authoredLimit("m", "Author-supplied loading tower width"),
+        minimum: 2 * LOADING_TOWER_THICKNESS,
+      },
+      depth: authoredLimit("m", "Author-supplied loading tower depth"),
+      platformHeight: {
+        ...authoredLimit(
+          "m",
+          "Author-supplied loading tower platform height above boarding",
+        ),
+        minimum: LOADING_TOWER_BOARDING,
+      },
+      gangwayDepth: authoredLimit(
         "m",
         "Author-supplied loading tower gangway depth",
       ),
-      mass: positiveLimit("kg", "Author-supplied loading tower mass"),
+      mass: authoredLimit("kg", "Author-supplied loading tower mass"),
     },
   });
 }

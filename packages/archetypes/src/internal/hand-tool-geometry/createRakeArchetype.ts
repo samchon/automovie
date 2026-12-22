@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
 type Dimension = AutoMovieArchetypeRake.Dimension;
@@ -11,21 +9,6 @@ type Dimension = AutoMovieArchetypeRake.Dimension;
 const HEAD: number = 0.03;
 const TINES: number = 0.08;
 const RADIUS: number = 0.014;
-
-function limit(
-  unit: "m" | "kg",
-  minimum: number,
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
@@ -52,13 +35,15 @@ export function createRakeArchetype(
       seed,
       fixed: params,
       limits: {
-        length: limit(
-          "m",
-          hoe ? blade : HEAD,
-          "Supply overall tool length above the head in metres.",
-        ),
-        width: limit("m", 0, "Supply head width in metres."),
-        mass: limit("kg", 0, "Supply complete tool mass in kilograms."),
+        length: {
+          ...authoredLimit(
+            "m",
+            "Supply overall tool length above the head in metres.",
+          ),
+          minimum: hoe ? blade : HEAD,
+        },
+        width: authoredLimit("m", "Supply head width in metres."),
+        mass: authoredLimit("kg", "Supply complete tool mass in kilograms."),
       },
       choices: {
         kind: { value: kind, options: { rake: {}, hoe: {} } },

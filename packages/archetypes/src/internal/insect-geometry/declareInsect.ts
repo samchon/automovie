@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { scaled } from "../authored-measures/scaled";
 
 type Dim = AutoMovieArchetypeInsect.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
@@ -19,11 +20,7 @@ export function declareInsect(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeInsect.Affordance, Dim> {
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;
-  const scale = (factor: number): Bind<number> => ({
-    operator: "*",
-    left: factor,
-    right: length,
-  });
+  const scale = (factor: number): Bind<number> => scaled(factor, length);
   const axis: Bind<number> = scale(ABDOMEN + CLEARANCE);
   const head: Bind<number> = scale(HEAD);
   const thorax: Bind<number> = scale(THORAX);

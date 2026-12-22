@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { scaled } from "../authored-measures/scaled";
 import { BOAT_OARLOCK_SWEEP } from "./BOAT_OARLOCK_SWEEP";
 import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
 import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
@@ -29,12 +30,6 @@ type Expr =
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
 /**
  * Both oars at rest in their oarlocks, square to the boat with the blades at
  * their working depth.
@@ -42,19 +37,19 @@ const scale = (factor: number, right: Expr): Expr => ({
 export function declareBoatOars(): BoatOars {
   const inboard: Expr = {
     operator: "+",
-    left: scale(0.5, { dimension: "beam" }),
+    left: scaled(0.5, { dimension: "beam" }),
     right: BOAT_OARS_INBOARD,
   };
-  const outboard: Expr = scale(BOAT_OARS_RATIO - 1, inboard);
+  const outboard: Expr = scaled(BOAT_OARS_RATIO - 1, inboard);
   const root: Expr = {
     operator: "-",
     left: outboard,
     right: { dimension: "bladeLength" },
   };
   const wood = { color: BOAT_OARS_WOOD, surface: "wood" } as const;
-  const across: Expr = scale(-1, { dimension: "beam" });
-  const rootHeight: Expr = scale(0.5, { dimension: "bladeWidth" });
-  const gripStart: Expr = scale(-1, inboard);
+  const across: Expr = scaled(-1, { dimension: "beam" });
+  const rootHeight: Expr = scaled(0.5, { dimension: "bladeWidth" });
+  const gripStart: Expr = scaled(-1, inboard);
   const gripEnd: Expr = {
     operator: "-",
     left: BOAT_OARS_GRIP,
@@ -84,13 +79,13 @@ export function declareBoatOars(): BoatOars {
         until: {
           about: { x: 0, y: 0, z: -sign },
           point: {
-            x: scale(sign, root),
+            x: scaled(sign, root),
             y: rootHeight,
             z: 0,
           },
           plane: { part: null },
         },
-        reach: { x: scale(sign, distance) },
+        reach: { x: scaled(sign, distance) },
       }),
     };
   });

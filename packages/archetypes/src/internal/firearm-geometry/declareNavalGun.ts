@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -14,18 +16,7 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
+const dim = quantity<Dimension>;
 
 /**
  * A naval gun on its carriage, whose four trucks stand on the deck, each at its
@@ -40,12 +31,12 @@ export function declareNavalGun(
     CANNON_PIECES_ESTIMATES;
   const wood: string = "#6b5a3e";
   const length: Quantity = dim("length");
-  const outer: Quantity = scaled(dim("bore"), 0.5 * tube);
-  const fore: Quantity = scaled(dim("frontWheelDiameter"), 0.5);
-  const hind: Quantity = scaled(dim("wheelDiameter"), 0.5);
+  const outer: Quantity = scaled(0.5 * tube, dim("bore"));
+  const fore: Quantity = scaled(0.5, dim("frontWheelDiameter"));
+  const hind: Quantity = scaled(0.5, dim("wheelDiameter"));
   // The carriage clears its taller trucks.
   const bed: Quantity = { operator: "max", left: fore, right: hind };
-  const muzzle: Quantity = scaled(length, 0.5);
+  const muzzle: Quantity = scaled(0.5, length);
   const trucks = [
     { id: "truck-fore-left", side: 1, end: 1, radius: fore },
     { id: "truck-hind-left", side: 1, end: -1, radius: hind },
@@ -104,7 +95,7 @@ export function declareNavalGun(
               to: {
                 ...from,
                 offset: {
-                  x: scaled(outer, 0.5 * truck.side),
+                  x: scaled(0.5 * truck.side, outer),
                   y: drop,
                 },
               },
@@ -121,7 +112,7 @@ export function declareNavalGun(
           from: {
             part: "carriage",
             align: { y: "max" },
-            offset: { z: scaled(muzzle, -1) },
+            offset: { z: scaled(-1, muzzle) },
           },
           to: {
             part: "carriage",
@@ -144,7 +135,7 @@ export function declareNavalGun(
         at: {
           part: "tube",
           axes: "model",
-          offset: { z: scaled(length, -trunnion) },
+          offset: { z: scaled(-trunnion, length) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: elevation,
@@ -173,7 +164,7 @@ export function declareNavalGun(
           part: "tube",
           align: { y: "min" },
           axes: "model",
-          offset: { y: outer, z: scaled(length, vent) },
+          offset: { y: outer, z: scaled(vent, length) },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },

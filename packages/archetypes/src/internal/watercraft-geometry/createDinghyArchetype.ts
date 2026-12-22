@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { scaled } from "../authored-measures/scaled";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
@@ -33,12 +34,6 @@ type DinghyAnchor = IAutoMovieModelDeclaration.IBind<
   Dimension
 >;
 type DinghySection = IAutoMovieModelDeclaration.IBind<IHullSection, Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
 
 /** The hull's thickness, metres. */
 const PLANK: number = 0.017;
@@ -79,26 +74,26 @@ export function createDinghyArchetype(
     z,
     outer: [
       [half, rim],
-      [scale(0.76, half), keel + 0.06],
-      [scale(0.44, half), keel],
+      [scaled(0.76, half), keel + 0.06],
+      [scaled(0.44, half), keel],
     ],
     inner: [
-      [scale(0.94, half), rim],
-      [scale(0.94 * 0.76, half), keel + 0.06 + PLANK],
-      [scale(0.94 * 0.44, half), keel + PLANK],
+      [scaled(0.94, half), rim],
+      [scaled(0.94 * 0.76, half), keel + 0.06 + PLANK],
+      [scaled(0.94 * 0.44, half), keel + PLANK],
     ],
   });
   const stern: DinghySection = section(
-    scale(-0.5, length),
-    scale(0.39, beam),
+    scaled(-0.5, length),
+    scaled(0.39, beam),
     -0.1,
   );
-  const bow: DinghySection = section(scale(0.5, length), 0.02, 0.12);
+  const bow: DinghySection = section(scaled(0.5, length), 0.02, 0.12);
 
   // The gooseneck, where the boom and the sail's foot meet the mast.
   const tack: DinghyAnchor = {
     part: null,
-    offset: { y: 1.18, z: scale(0.25, length) },
+    offset: { y: 1.18, z: scaled(0.25, length) },
   };
   // The share of the sail's height its coloured head starts at.
   const seam: number = 0.29;
@@ -115,7 +110,7 @@ export function createDinghyArchetype(
         corners.map(([aft, up]) => ({
           x,
           y: up,
-          z: typeof aft === "number" ? -aft : scale(-1, aft),
+          z: typeof aft === "number" ? -aft : scaled(-1, aft),
         })),
       ),
     },
@@ -127,7 +122,7 @@ export function createDinghyArchetype(
   };
   const pivot: DinghyAnchor = {
     part: null,
-    offset: { y: 0.32, z: scale(-0.5, length) },
+    offset: { y: 0.32, z: scaled(-0.5, length) },
   };
   const tiller: DinghyAnchor = {
     part: null,
@@ -136,10 +131,10 @@ export function createDinghyArchetype(
   const boxes = declareBoxes<Dimension>([
     {
       id: "cockpit",
-      size: [scale(0.78, beam), 0.055, scale(0.62, length)],
+      size: [scaled(0.78, beam), 0.055, scaled(0.62, length)],
       on: {
         part: null,
-        offset: { y: DINGHY_FLOOR, z: scale(-0.11, length) },
+        offset: { y: DINGHY_FLOOR, z: scaled(-0.11, length) },
       },
       by: { y: "max" },
       color: DINGHY_DECK,
@@ -157,7 +152,7 @@ export function createDinghyArchetype(
         part: null,
         offset: {
           y: -0.21,
-          z: { operator: "-", left: scale(-0.5, length), right: 0.08 },
+          z: { operator: "-", left: scaled(-0.5, length), right: 0.08 },
         },
       },
       color: DINGHY_SPARS,
@@ -188,9 +183,9 @@ export function createDinghyArchetype(
     parts: [
       declareHullWall<Dimension>("shell", DINGHY_PAINT, [
         stern,
-        section(scale(-0.3, length), scale(0.5, beam), -0.2),
-        section(scale(0.17, length), scale(0.5, beam), -0.2),
-        section(scale(0.38, length), scale(0.32, beam), -0.125),
+        section(scaled(-0.3, length), scaled(0.5, beam), -0.2),
+        section(scaled(0.17, length), scaled(0.5, beam), -0.2),
+        section(scaled(0.38, length), scaled(0.32, beam), -0.125),
         bow,
       ]),
       ...(
@@ -226,7 +221,7 @@ export function createDinghyArchetype(
           radius: 0.045,
           from: {
             part: null,
-            offset: { y: DINGHY_FLOOR, z: scale(0.25, length) },
+            offset: { y: DINGHY_FLOOR, z: scaled(0.25, length) },
           },
           to: {
             ...tack,
@@ -241,19 +236,19 @@ export function createDinghyArchetype(
           type: "strut",
           radius: 0.036,
           from: tack,
-          to: { ...tack, reach: { z: scale(-1, boom) } },
+          to: { ...tack, reach: { z: scaled(-1, boom) } },
         },
         color: DINGHY_SPARS,
       },
       sail("sail-lower", "#f8f5ec", [
         [0, 0],
         [boom, 0],
-        [scale(1 - seam, boom), scale(seam, luff)],
-        [0, scale(seam, luff)],
+        [scaled(1 - seam, boom), scaled(seam, luff)],
+        [0, scaled(seam, luff)],
       ]),
       sail("sail-upper", "#cc3d44", [
-        [0, scale(seam, luff)],
-        [scale(1 - seam, boom), scale(seam, luff)],
+        [0, scaled(seam, luff)],
+        [scaled(1 - seam, boom), scaled(seam, luff)],
         [0, luff],
       ]),
       {
@@ -356,7 +351,7 @@ export function createDinghyArchetype(
           id: stand,
           kind: "surface",
           at: { part: null, offset: { y: DINGHY_FLOOR, z } },
-          width: scale(0.78, beam),
+          width: scaled(0.78, beam),
           depth: 0.76,
         }),
       ),

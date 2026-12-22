@@ -2,29 +2,18 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelLimit,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 
 type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;
 type BoundVector3 = IAutoMovieModelDeclaration.IBind<
   IAutoMovieVector3,
   Dimension
 >;
-
-function limit(source: string): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit: "m",
-    source,
-  };
-}
 
 /**
  * A practice shoe with three open steel eyelets on each side of its tongue, the
@@ -99,8 +88,14 @@ export function createLaceUpShoeArchetype(
       seed,
       fixed: params,
       limits: {
-        length: limit("Supply shoe sole footprint length in metres."),
-        width: limit("Supply shoe sole footprint width in metres."),
+        length: authoredLimit(
+          "m",
+          "Supply shoe sole footprint length in metres.",
+        ),
+        width: authoredLimit(
+          "m",
+          "Supply shoe sole footprint width in metres.",
+        ),
       },
     },
     parts: [

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { scaled } from "../authored-measures/scaled";
 import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
 
 type Dimension = AutoMovieArchetypeFlower.Dimension;
@@ -12,12 +13,6 @@ type Expr =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
 
 /**
  * An upright stem to a bloom of rays under a disc, tilted toward `+Z` with the
@@ -43,11 +38,11 @@ export function declareFlower(
   const height: Expr = { dimension: "height" };
   const bloom: Expr = { dimension: "bloom" };
   const leaf: Expr = { dimension: "leaf" };
-  const half: Expr = scale(0.5 * leafWidth, leaf);
-  const mirrored: Expr = scale(-0.5 * leafWidth, leaf);
-  const widest: Expr = scale(leafWidest, leaf);
+  const half: Expr = scaled(0.5 * leafWidth, leaf);
+  const mirrored: Expr = scaled(-0.5 * leafWidth, leaf);
+  const widest: Expr = scaled(leafWidest, leaf);
   const radius: Expr = { dimension: "radius" };
-  const centre: Expr = scale(0.5 * disc, bloom);
+  const centre: Expr = scaled(0.5 * disc, bloom);
   const stem: Expr = {
     operator: "-",
     left: height,

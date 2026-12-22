@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
 import { SIEGE_CORD_RADIUS } from "./SIEGE_CORD_RADIUS";
 
@@ -17,17 +19,7 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const negated = (
-  value: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: -1,
-});
+const dim = quantity<Dimension>;
 
 /**
  * A lever-arm stone thrower standing on its base, the long end of its arm level
@@ -106,7 +98,7 @@ export function declareSiegeEngine(
         shape: {
           type: "loft",
           outer: [
-            { y: negated(short), radius: butt, segments: 16 },
+            { y: scaled(-1, short), radius: butt, segments: 16 },
             { y: 0, radius: butt, segments: 16 },
             { y: long, radius, segments: 16 },
           ],
@@ -541,7 +533,7 @@ export function declareSiegeEngine(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: winchRadius,
-        follows: { type: "ratio", id: "arm", ratio: negated(winchRatio) },
+        follows: { type: "ratio", id: "arm", ratio: scaled(-1, winchRatio) },
         carries: ["winch-shaft", "winch-drum", "winch-crank", "winch-grip"],
         rides: null,
       },

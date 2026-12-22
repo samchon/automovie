@@ -1,26 +1,10 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeDiveMask.Dimension;
-
-function limit(
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
 
 /** A diving mask over the eyes and nose, its lens on the origin. */
 export function createDiveMaskArchetype(
@@ -42,9 +26,9 @@ export function createDiveMaskArchetype(
       seed,
       fixed: params,
       limits: {
-        width: limit("m", "Supply dive mask lens width in metres."),
-        height: limit("m", "Supply dive mask lens height in metres."),
-        mass: limit("kg", "Supply dive mask mass in kilograms."),
+        width: authoredLimit("m", "Supply dive mask lens width in metres."),
+        height: authoredLimit("m", "Supply dive mask lens height in metres."),
+        mass: authoredLimit("kg", "Supply dive mask mass in kilograms."),
       },
     },
     parts: [

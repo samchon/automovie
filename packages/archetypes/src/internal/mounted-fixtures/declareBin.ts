@@ -8,6 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BIN_ESTIMATES } from "./BIN_ESTIMATES";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
@@ -16,36 +20,7 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /**
  * A container under a lid hinged along its back top edge.
@@ -71,9 +46,9 @@ export function declareBin(
   const reach: Quantity = dim("reach");
   const body: Quantity = wheeled
     ? height
-    : subtracted(added(scaled(height, 0.5), scaled(top, 0.5)), lid);
+    : difference(sum(scaled(0.5, height), scaled(0.5, top)), lid);
   const base: Quantity = wheeled ? depth : reach;
-  const front: Quantity = scaled(depth, 0.5);
+  const front: Quantity = scaled(0.5, depth);
 
   const parts: IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
@@ -91,7 +66,7 @@ export function declareBin(
       shape: {
         type: "box",
         width,
-        height: wheeled ? subtracted(top, height) : lid,
+        height: wheeled ? difference(top, height) : lid,
         depth,
       },
     },
@@ -101,7 +76,7 @@ export function declareBin(
     Dimension
   >[] = [
     {
-      parent: { part: null, offset: { z: scaled(depth, -0.5) } },
+      parent: { part: null, offset: { z: scaled(-0.5, depth) } },
       child: { part: "body", align: { y: "min", z: "min" } },
     },
     {
@@ -118,7 +93,7 @@ export function declareBin(
       kind: "surface",
       at: {
         part: null,
-        offset: { y: scaled(height, 0.5), z: front },
+        offset: { y: scaled(0.5, height), z: front },
         facing: { out: { x: 0, y: 0, z: 1 } },
       },
       width,
@@ -126,7 +101,7 @@ export function declareBin(
     },
   ];
   if (wheeled) {
-    const hub: Quantity = scaled(dim("wheel"), 0.5);
+    const hub: Quantity = scaled(0.5, dim("wheel"));
     for (const { side, end, inward } of [
       { side: "left", end: "max", inward: -bar },
       { side: "right", end: "min", inward: bar },
@@ -144,7 +119,7 @@ export function declareBin(
       });
     }
     const behind = { part: "body", align: { y: "max", z: "max" } } as const;
-    const back: Quantity = scaled(reach, -1);
+    const back: Quantity = scaled(-1, reach);
     const handle: Quantity = dim("handle");
     parts.push({
       id: "handle",
@@ -152,8 +127,8 @@ export function declareBin(
       shape: {
         type: "strut",
         radius: bar / 2,
-        from: { ...behind, offset: { x: scaled(handle, -0.5), z: back } },
-        to: { ...behind, offset: { x: scaled(handle, 0.5), z: back } },
+        from: { ...behind, offset: { x: scaled(-0.5, handle), z: back } },
+        to: { ...behind, offset: { x: scaled(0.5, handle), z: back } },
       },
     });
     sites.push({
@@ -176,8 +151,8 @@ export function declareBin(
       shape: {
         type: "box",
         width,
-        height: scaled(body, 0.5),
-        depth: subtracted(depth, reach),
+        height: scaled(0.5, body),
+        depth: difference(depth, reach),
       },
     });
     connections.push({

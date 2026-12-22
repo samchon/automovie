@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { scaled } from "../authored-measures/scaled";
 import { SHRUB_PROPORTIONS } from "./SHRUB_PROPORTIONS";
 
 type Dimension = AutoMovieArchetypeShrub.Dimension;
@@ -12,12 +13,6 @@ type Expr =
   | number
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
 
 /**
  * Three stems, each with a third of the crown's ellipsoid, under one unbroken
@@ -32,12 +27,12 @@ export function declareShrub(
   const color: string = "#2f5a2a";
   const height: Expr = { dimension: "height" };
   const width: Expr = { dimension: "width" };
-  const middle: Expr = scale(0.5 * (crownBase + 1), height);
-  const across: Expr = scale(0.5, width);
-  const half: Expr = scale(0.5 * (1 - crownBase), height);
-  const thickness: Expr = scale(stemRadius, width);
-  const root: Expr = scale(0.5 * stemFoot, width);
-  const heart: Expr = scale(0.5 * stemHeart, width);
+  const middle: Expr = scaled(0.5 * (crownBase + 1), height);
+  const across: Expr = scaled(0.5, width);
+  const half: Expr = scaled(0.5 * (1 - crownBase), height);
+  const thickness: Expr = scaled(stemRadius, width);
+  const root: Expr = scaled(0.5 * stemFoot, width);
+  const heart: Expr = scaled(0.5 * stemHeart, width);
   const thirds = [0, 1, 2].map((k) => ({
     stem: `stem-${k}`,
     third: `third-${k}`,
