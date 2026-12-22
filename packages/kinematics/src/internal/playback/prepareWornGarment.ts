@@ -43,8 +43,8 @@ export function prepareWornGarment(props: {
   const { model, reader, wearer, fit, domain, boundaries, path, scope } = props;
   const fitted = readGarmentLayer(model, fit, path, scope);
   if (!fitted.success) return fitted;
-  const { layer: { cut, stance, support }, topology, nearest } = fitted.value;
-  const stood = standGarmentWearer(reader, wearer, stance, path);
+  const { layer: { cut, support }, topology, nearest } = fitted.value;
+  const stood = standGarmentWearer(reader, wearer, fitted.value, path);
   if (!stood.success) return stood;
   const rig = rigsOf(reader)!.get(wearer)!;
   const body = rig.geometry ?? rig.segments ?? rig.profile;

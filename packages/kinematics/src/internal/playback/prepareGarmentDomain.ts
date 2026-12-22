@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { garmentWearerLeft } from "./garmentWearerLeft";
 import { readGarmentLayer } from "./readGarmentLayer";
 import { standGarmentWearer } from "./standGarmentWearer";
 
@@ -38,11 +39,11 @@ export function prepareGarmentDomain(
     "a nonnegative depth in metres", "The attachment band extends above its origin.", [...path, "band", "depth"]);
   const fitted = readGarmentLayer(model, fit, path, scope);
   if (!fitted.success) return fitted;
-  const { layer: { origin, stance }, topology, rest, joints } = fitted.value;
+  const { layer: { origin }, topology, rest, joints } = fitted.value;
   const entry = initial ?? reader.read({ filmSecond: reader.interval.start });
   if (!entry.success) return entry;
   const actor = entry.value.performers.find(({ id }) => id === wearer);
-  const stood = actor && standGarmentWearer(reader, wearer, stance, path);
+  const stood = actor && standGarmentWearer(reader, wearer, fitted.value, path);
   if (stood && !stood.success) return stood;
   const [bone, frame] = [...stood?.value ?? []].find(([name]) => name === band.joint) ?? [];
   const joint: IAutoMovieVector3 | undefined = bone && joints[bone];
@@ -50,10 +51,7 @@ export function prepareGarmentDomain(
     "a common joint on the neutral wearer and the posed performer",
     "The band has no registered attachment frame.", [...path, "band", "joint"]);
 
-  const { leftUpperLeg, rightUpperLeg } = joints;
-  // A performer faces +Z with its left along +X. A skin may face any way.
-  const left: IAutoMovieVector3 = leftUpperLeg && rightUpperLeg
-    ? V.normalize(V.horizontal(V.subtract(leftUpperLeg, rightUpperLeg))) : { x: 1, y: 0, z: 0 };
+  const left: IAutoMovieVector3 = garmentWearerLeft(joints);
   const place = Rigid.preparePoint(actor.root);
   const local = Rigid.prepareLocalDirection(frame);
   const lower: number = origin.y - band.depth;

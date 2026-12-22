@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMeshPhysicalVertices } from "../../model/IAutoMovieMeshPhysicalVertices";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
@@ -25,6 +26,14 @@ export interface IAutoMovieGarmentWearer {
    * right hip to the left. A jointless support declares +X left and +Z front.
    */
   readonly joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>>;
+
+  /**
+   * Frame of each bone in this surface, in the surface frame. A solid part of
+   * the body states its place against the bone, so these frames put it inside
+   * the skin. Supplied at bind rest, which no joint angles describe. A surface
+   * in any other stance omits them, since its joint angles give the frames.
+   */
+  readonly frames?: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>>>;
 
   /**
    * Proper rotations from the native neutral skin (+X front, +Y up,

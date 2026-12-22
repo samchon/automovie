@@ -33,7 +33,7 @@ export function readGarmentLayer(
   const wearer = model.product(selection, { type: "wearer" });
   if (!wearer.success) return wearer;
   return { success: true, value: {
-    layer, topology, rest, joints: wearer.value.joints,
+    layer, topology, rest, joints: wearer.value.joints, frames: wearer.value.frames,
     inner: layers.value.slice(0, layers.value.indexOf(layer)).map(({ id }) => id),
     nearest: Math.min(...layers.value.map(({ support }) => support.clearance)),
   } };

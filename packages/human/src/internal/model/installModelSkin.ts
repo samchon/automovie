@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMeshExtract, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshExtract,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -187,6 +191,11 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
           return [bone, { x, y, z }];
         }),
       );
+      // A point keeps its place in the bone from the skin to every pose, so
+      // the way back from the bone is the bone's own frame in this skin.
+      const frames: IRegisteredWearer["neutral"]["frames"] = Object.fromEntries(
+        rig.skeleton.bones.map(({ bone }) => [bone, Rigid.inverse(rig.bindings.get(bone)!.inverseBind)]),
+      );
       const { leftUpperLeg: left, rightUpperLeg: right } = joints;
       if (!joints.hips || !joints.chest || !left || !right || left.z >= right.z) return {
         success: false, value: null,
@@ -211,7 +220,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       }
       return { success: true, value: { vertices, neutral: {
         positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((index) => remap[index]!),
-        joints, orientation: { pelvis: Q.identity(), thorax: Q.identity() },
+        joints, frames, orientation: { pelvis: Q.identity(), thorax: Q.identity() },
       } } };
     },
   });
@@ -244,7 +253,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     const { positions, indices, coordinates, owners } = result.value.mesh;
     return { success: true, value: AutoMovieGeometryMeshExtract.prepareUpright({
       positions: Array.from(positions), indices: Array.from(indices), coordinates: Array.from(coordinates), owners,
-    }, (owner) => /^(?:trunk|leg\.(?:left|right))$/u.test(owner)) };
+    }, (owner) => /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner)) };
   };
   return {
     skin, encode, appearance, sections,

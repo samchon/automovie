@@ -194,6 +194,19 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(wearer.value.vertices.length < wearer.value.neutral.positions.length / 3);
   assert.ok(wearer.value.neutral.indices.length > 0);
   assert.equal("accepts" in wearer.value.neutral, false);
+  // Bone frames of the native skin stand on its own joints, and the shin's axis
+  // goes to the ankle of this skin, not straight down as in the T.
+  const { frames, joints: landmarks } = wearer.value.neutral;
+  assert.ok(frames);
+  for (const [bone, frame] of Object.entries(frames))
+    assert.ok(V.distance(frame.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+  for (const side of ["left", "right"] as const) {
+    const knee = landmarks[`${side}LowerLeg`]!;
+    const ankle = landmarks[`${side}Foot`]!;
+    const axis = Q.rotateVector(frames[`${side}LowerLeg`]!.rotation, { x: 0, y: -V.distance(knee, ankle), z: 0 });
+    assert.ok(V.distance(V.add(knee, axis), ankle) < 1e-9, side);
+    assert.ok(Math.abs(ankle.z) > Math.abs(knee.z) + 0.001);
+  }
   const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
   assert.ok(queries.wearer(context, drawOnly).success);
   assert.equal(queries.executions("human.skinWearer"), 1);

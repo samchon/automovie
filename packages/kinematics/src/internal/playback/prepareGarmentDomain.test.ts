@@ -59,11 +59,10 @@ function bind(
   layers: Products["layers"],
   wearer: string = "person",
   joints: Products["wearer"]["joints"] = {},
+  skin: Products["wearer"] = { positions: [], indices: [], joints: { hips: { ...zero, y: 1 }, ...joints } },
 ) {
   const reads: unknown[] = [];
-  const products: Partial<Products> = {
-    layers, wearer: { positions: [], indices: [], joints: { hips: { ...zero, y: 1 }, ...joints } },
-  };
+  const products: Partial<Products> = { layers, wearer: skin };
   function product<const R extends Model.IProduct>(...[source, query]: R) {
     reads.push([source, query.type]);
     const name: R[1]["type"] = query.type;
@@ -119,6 +118,30 @@ test("a skin that faces +X is turned to the performer's front by its hips", () =
   });
   assert.ok(result.success);
   assert.deepEqual(result.value.rest.slice(3, 6), [5, -1.25, 3]);
+});
+
+test("a layer fitted at bind rest stands on the bone frames of its skin, turned to the performer's front", () => {
+  const wearer: Products["wearer"] = {
+    positions: [], indices: [],
+    joints: { hips: { x: 0.5, y: 1, z: 0 }, leftUpperLeg: { x: 0, y: 1, z: -0.125 },rightUpperLeg: { x: 0, y: 1, z: 0.125 } },
+    // Leaning aside about the skin's front, which is the performer's front +Z.
+    frames: { hips: { position: { x: 0.5, y: 1, z: 0 }, rotation: { x: Math.sin(0.1), y: 0, z: 0, w: Math.cos(0.1) } } },
+  };
+  const { result } = bind(fit, [layer], "person", {}, wearer);
+  assert.ok(result.success);
+  // The skin's own height and place, and not those of the rig's straight stance.
+  const near = (actual: readonly number[], expected: readonly number[]): void => {
+    for (const [i, value] of expected.entries()) assert.ok(Math.abs(actual[i]! - value) < 1e-12, `${actual}`);
+  };
+  near(result.value.rest, [5, -1, 2, 5, -1, 3, 5, 0, 2]);
+  const binding = result.value.anchors[1]!.binding;
+  assert.ok(binding?.kind === "actor-bone");
+  // Half a metre toward the skin's front lies on the axis that the bone leans about.
+  near([binding.offset.x, binding.offset.y, binding.offset.z], [0.5, 0, 0]);
+
+  const { result: bare } = bind(fit, [layer], "person", {}, { ...wearer, frames: {} });
+  assert.ok(!bare.success);
+  assert.match(bare.errors[0]!.reason, /no such bone/);
 });
 
 test("an inline dressing stays under its prop and missing material evidence skips the pose", () => {
