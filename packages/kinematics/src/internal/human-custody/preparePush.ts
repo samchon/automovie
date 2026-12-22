@@ -18,9 +18,10 @@ import type { IGripWindow } from "./IGripWindow";
 import type { IPushPath } from "./IPushPath";
 import { gripFreedom } from "./gripFreedom";
 import { prepareApproach } from "./prepareApproach";
+import { prepareHaulForce } from "./prepareHaulForce";
 import { selectGrip } from "./selectGrip";
 
-/** Couple both handles and the carrier to the same horizontal travel coordinate. */
+/** Couple both handles and the carrier to the same horizontal travel coordinate, and state what the carrier gives back. */
 export function preparePush(
   context: ICustodyAction,
   push: Extract<IHumanAction.Part, { type: "custodyPush" }>["props"],
@@ -88,6 +89,7 @@ export function preparePush(
     return { position: position(u), rotation: rotation(u) };
   };
   const keys: IFrameKey[] = [{ time: start, pose: entry }, { time: end, pose: arrival }];
+  const held: Frame[] = [];
   for (const { side, site } of handles) {
     const local = props.sites.get(carrier)?.get(site);
     const palm = push.contact === "palm";
@@ -98,6 +100,7 @@ export function preparePush(
       : selectGrip({ context, rig, owner, side, prop: carrier, site, handle: local, keys, middle: false });
     if (!chosen.success) return chosen;
     const handle = chosen.value.local;
+    held.push(handle);
     const grip: IGripWindow = { side, site, ...chosen.value, start, end: release };
     const terms = { free: gripFreedom(performer, carrier, grip, 1), span: null, on: null };
     if (set < start) {
@@ -112,5 +115,9 @@ export function preparePush(
       ...(palm ? { kind: "bear" as const, load: 0 } : { kind: "grip" as const }),
       support: { kind: "prop", subject: carrier, point: site, carries: false } });
   }
-  return { success: true, value: { start, end, release, at } };
+  const middle = V.scale(held.reduce((sum, { position: point }) => V.add(sum, point), { x: 0, y: 0, z: 0 }), 1 / held.length);
+  const force = prepareHaulForce({ push, rig, owner, mass: props.bodies?.get(carrier)?.body?.mass, set, start, end,
+    travel: V.subtract(arrival.position, entry.position), hands: (second) => Rigid.preparePoint(at(second))(middle) });
+  if (!force.success) return force;
+  return { success: true, value: { start, end, release, at, force: force.value } };
 }

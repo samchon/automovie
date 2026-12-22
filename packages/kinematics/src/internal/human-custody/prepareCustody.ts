@@ -12,6 +12,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyLoad } from "../body-solve/IBodyLoad";
 import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
@@ -139,6 +140,7 @@ function bindCustody(
   const ties: IWearTie[] = [];
   const bends = new Map<string, DriveTravels>();
   const throws: IJuggleThrow[] = [];
+  const loads = new Map<string, readonly IBodyLoad.IForce[]>();
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
@@ -296,6 +298,7 @@ function bindCustody(
       if (!result.success) return result;
       const path = result.value;
       if (prior) prior.end = path.start;
+      if (path.force) loads.set(performer, [...loads.get(performer) ?? [], path.force]);
       paths.push(path);
       pushes.set(carrier, paths);
       rests.push({ start: path.end, end: terminal, pose: path.at(path.end) });
@@ -885,7 +888,7 @@ function bindCustody(
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars, ties, bends, throws,
+  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars, ties, bends, throws, loads,
     regrip(row, owner, keys) {
       const hold = history.find((item) => custody[item.index] === row);
       if (!hold) return { success: true, value: row };

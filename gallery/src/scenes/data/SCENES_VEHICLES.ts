@@ -400,16 +400,15 @@ export const SCENES_VEHICLES: readonly IScene[] = [
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           reach: 0.45,
         }),
-        // The empty trolley's 23 kg, the middle of its mass band, rolling at
-        // a coefficient of 0.02 (provisional); shopper and trolley both go
-        // 0.35 m on.
+        // The empty trolley rolls at a coefficient of 0.02 (provisional);
+        // shopper and trolley both go 0.35 m on.
         act("pushCart", {
           carrier: "cart",
           handles: [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          resistance: { type: "weight", coefficient: 0.02, load: 0 },
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },

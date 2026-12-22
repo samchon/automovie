@@ -144,6 +144,7 @@ function bindPass(
     own.pins.push(...bearings.pins);
     own.unbalanced.push(...bearings.unbalanced);
   }
+  for (const [id, loads] of held.loads) bearingsOf(id).loads.push(...loads);
   function collect(result: IPreparedGoals): void {
     for (const [contact, terms] of result.terms ?? []) bearingsOf(contact.performer).terms.push({ contact, terms });
     for (const pin of result.pins ?? []) bearingsOf(pin.performer).pins.push(pin);

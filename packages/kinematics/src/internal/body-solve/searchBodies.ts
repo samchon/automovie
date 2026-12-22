@@ -102,7 +102,8 @@ export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
   // A body without a pose at any instant asks for nothing.
   if (!moments.length) return null;
   return prepareBodyChange({
-    actors: actors.map(({ tools: { body, stride } }) => ({ body, stride })), freedoms, moments, broken: [...broken],
+    actors: actors.map(({ tools: { body, stride } }) => ({ body, stride })), freedoms, moments,
+    sought: [...new Set([...broken, ...flat.flatMap(({ i, demand }) => demand.forces.length ? [states[i]!.time] : [])])],
     ease: () => easeBodyFreedoms(freedoms.choices, freedoms.motions, flat.map(({ demand }) => demand), (k, limb) => {
       const { i, a } = flat[k]!;
       const { member, m } = actors[a]!;
@@ -134,7 +135,8 @@ export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
       drift: demand.support?.standing ? drift(actor, time, left) : null, first: time === start,
       loads: demand.loads.flatMap(({ performer, mass }) => {
         const b: number = order.get(performer) ?? -1;
-        return centres[b] ? [{ ...actorAt(b, shown), mass, centre: centres[b] }] : [];
+        return centres[b] ? [{ ...actorAt(b, shown), body: actors[b]!.tools.body, mass, centre: centres[b],
+          drift: demand.support?.standing ? drift(b, time, left) : null }] : [];
       }),
     }));
     const present = rows.flatMap((item) => item ? [item] : []);
@@ -161,7 +163,7 @@ export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
       free: [...new Set(present.flatMap(({ free }) => free))],
       move(moved, moving): void {
         // A hold reads its carrier, so every body moves before a row is read.
-        for (const [a, item] of rows.entries()) item?.move(moved[a]!, moving[a]!);
+        for (const item of rows) item?.move(moved, moving);
       },
       shares: () => Float64Array.from([...present.flatMap((item) => item.shares()),
         ...between.map((item) => item.share()), ...taut?.shares() ?? []]),

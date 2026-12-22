@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IBodyFreedom } from "../body-solve/IBodyFreedom";
+import type { IBodyLoad } from "../body-solve/IBodyLoad";
 import type { IJuggleThrow } from "../hand-laws/IJuggleThrow";
 import type { IWearTie } from "../human-dressing/IWearTie";
 import type { DriveTravels } from "../human-drive/DriveTravels";
@@ -43,6 +44,8 @@ export interface ICustodyPlan {
   readonly ties: readonly IWearTie[];
   /** The travels that the hands give to the joints of the props that they bend. */
   readonly bends: ReadonlyMap<string, DriveTravels>;
+  /** What the pushed carriers give back to the hands on them, by performer. */
+  readonly loads: ReadonlyMap<string, readonly IBodyLoad.IForce[]>;
   /** The throws of juggled patterns, for the flights between the holds. */
   readonly throws: readonly IJuggleThrow[];
   placed(id: string, instant: Reader.IInstant): Frame | null;

@@ -26,10 +26,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { balanceSample } from "../audit/balanceSample";
 import { limbFindings } from "../human-action/limbFindings";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { IWearTie } from "../human-dressing/IWearTie";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import { bearingPoints } from "../human-support/bearingPoints";
 import type { IRig } from "../performance/retainedRigs";
 import type { IBodyMaterial } from "./IBodyMaterial";
 import type { IBodyMember } from "./IBodyMember";
@@ -431,6 +433,53 @@ describe("prepareBodyFit", () => {
     assert.ok(common(shown) >= -0.0595, `${common(shown)}`);
     for (const foot of ["leftFoot", "rightFoot"] as const)
       assert.ok(V.distance(world(shown[0], foot).position, world(subjects[0], foot).position) <= Film.FILM_REFINEMENT);
+  });
+
+  it("leans the body against a force by its moment over the weight, before the force acts already", () => {
+    const stated: Reader.ISubject = { ...asked(near), limbs: [] };
+    // 40 N back at 1.1 m over the floor turn the 70 kg as 64 mm of lean would.
+    const newtons: Vector = Q.rotateVector(ROOT.rotation, { x: 0, y: 0, z: -40 });
+    const total: number = SEGMENTS.segments.reduce((sum, { mass }) => sum + mass, 0);
+    const whole: number = 40 * 1.1 / (total * 9.80665);
+    const force = { start: 1, acts: 2, end: 4, at: () => ({ newtons, point: place({ x: 0, y: 1.1, z: 0.4 }) }),
+      share: (second: number) => Math.min(1, second - 1) };
+    const { movers: [mover], refusals } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [1, 2], members: [{ id: "a", rig: RIG,
+      contacts: CONTACTS, supports: { terms: [], pins: [], unbalanced: [], loads: [force] }, added: null, material: () => MATERIAL,
+      loose: () => false, terms: () => null, read: () => stated }] });
+    assert.deepEqual(refusals, []);
+    const leant = (filmSecond: number): Vector => V.subtract(centre(mover!(stated, { filmSecond }).subject), centre(stated));
+    for (const [second, share] of [[1.5, 0.5], [2.5, 1], [3.5, 1]] as const) {
+      const { x, z } = leant(second);
+      // The lean is weighed against the change of the pose, not held as a limit.
+      assert.ok(Math.abs(z - share * whole) < Film.FILM_SITE && Math.abs(x) < Film.FILM_SITE, `${second}: ${x}, ${z}`);
+    }
+    const posed = mover!(stated, { filmSecond: 3 }).subject;
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      assert.ok(V.distance(world(posed, foot).position, world(stated, foot).position) <= Film.FILM_REFINEMENT);
+  });
+
+  it("holds a bearer whose load sways where the audit finds it in balance", () => {
+    const load = { performer: "b", mass: 35, start: 0, end: 4 };
+    const standing: Reader.ISubject = { ...asked(near), limbs: [] };
+    const read = [(): Reader.ISubject => standing, ({ filmSecond }: Reader.IInstant): Reader.ISubject => ({ ...standing, id: "b",
+      root: Rigid.prepareCompose(ROOT)({ position: { x: 0, y: 0, z: -0.45 + 0.05 * Math.sin(Math.PI * filmSecond) }, rotation: Q.identity() }) })] as const;
+    const { movers, refusals } = prepareBodyFit({ interval: { start: 0, end: 4 }, events: [], members: read.map((at, i): IBodyMember => ({
+      id: i ? "b" : "a", rig: RIG, contacts: i ? [] : CONTACTS, added: null, material: () => MATERIAL, loose: () => false, terms: () => null,
+      supports: { terms: [], pins: [], unbalanced: i ? [load] : [], loads: i ? [] : [load] }, read: at })) });
+    assert.deepEqual(refusals, []);
+    const show = (filmSecond: number): readonly Reader.ISubject[] =>
+      read.map((at, i) => movers[i]?.(at({ filmSecond }), { filmSecond }).subject ?? at({ filmSecond }));
+    const common = ([one, two]: readonly Reader.ISubject[]): Vector =>
+      Rigid.preparePoint(ROOT)(V.scale(V.addScaled(V.scale(centre(one!), 70), centre(two!), 35), 1 / 105));
+    const FLOOR: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+    for (let frame: number = 1; frame < 95; ++frame) {
+      const shown = show(frame / 24);
+      const velocity: Vector = V.scale(V.subtract(common(show(frame / 24 + 0.001)), common(show(frame / 24 - 0.001))), 500);
+      const patches = CONTACTS.map((contact) => ({ frame: FLOOR, point: undefined, local: undefined, anchor: contact.part,
+        patch: bearingPoints({ contact, frame: FLOOR, point: null, sole: MATERIAL.soles[contact.part as "leftFoot" | "rightFoot"].map(
+          ({ bone, local }) => Rigid.preparePoint(world(shown[0]!, bone))(local)) }) }));
+      assert.equal(balanceSample(common(shown), velocity, patches), 0, `${frame}`);
+    }
   });
 
   it("keeps the mass centre of a flying body on its path while a goal bends it", () => {

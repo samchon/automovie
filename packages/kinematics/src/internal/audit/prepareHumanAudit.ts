@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IBodyLoad } from "../body-solve/IBodyLoad";
+import { tippingShift } from "../body-solve/tippingShift";
 import { motionFinding } from "../motion/motionFinding";
 import { rigsOf } from "../performance/retainedRigs";
 import { balanceSample } from "./balanceSample";
@@ -149,22 +150,31 @@ export function prepareHumanAudit(
   }
   /** What rests on this body at a time. The last instant of the film still has it. */
   function borneAt(time: number): readonly IBodyLoad[] {
-    return (rig?.loads ?? []).filter(({ start, end }) => start <= time && (time < end || time === reader.interval.end && end >= time));
+    return (rig?.loads ?? []).filter((load) => ("acts" in load ? load.acts : load.start) <= time &&
+      (time < load.end || time === reader.interval.end && load.end >= time));
   }
-  /** The mass centre that the feet hold up: that of this body and of all it bears. */
-  function commonCentre(own: Vector | null, loads: readonly IBodyLoad[], sample: Reader.ISample): Vector | null {
+  /**
+   * The centre that the feet hold up: the mass centre of this body and of all it
+   * bears, moved as far as the forces on the body move its balance.
+   */
+  function commonCentre(own: Vector | null, loads: readonly IBodyLoad[], sample: Reader.ISample, supports: typeof previousSupports): Vector | null {
     if (!own || !loads.length) return own;
     const mass: number = (rig?.segments ?? rig?.profile)!.mass;
     let total: number = mass;
     let sum: Vector = V.scale(own, mass);
+    const forces = loads.flatMap((load) => "acts" in load ? [load.at(sample.filmSecond)] : []);
     for (const load of loads) {
+      if ("acts" in load) continue;
       const other = sample.performers.find((row) => row.id === load.performer);
       const centre = other && humanSignature(other, rigsOf(reader)?.get(other.id)).centre();
       if (!centre) return null;
       total += load.mass;
       sum = V.addScaled(sum, centre, load.mass);
     }
-    return V.scale(sum, 1 / total);
+    const centre: Vector = V.scale(sum, 1 / total);
+    if (!forces.length) return centre;
+    const floor: number = Math.min(...supports.flatMap(({ patch }) => patch.map(({ y }) => y)));
+    return floor === Infinity ? centre : V.add(centre, tippingShift(forces, floor, total));
   }
   function capture(time: number, center: Vector, velocity: Vector, supports: typeof previousSupports): void {
     const outside = balanceSample(center, velocity, supports);
@@ -181,8 +191,7 @@ export function prepareHumanAudit(
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig, world);
     const loads = borneAt(time);
-    const center = commonCentre(signature.centre(), loads, sample);
-    // Taking or giving up a weight moves the common centre at once. That is no motion.
+    // Taking or giving up a weight or a force moves the common centre at once. That is no motion.
     const reloaded = loads.length !== previousBorne.length || loads.some((load, i) => load !== previousBorne[i]);
     previousBorne = loads;
     const feet: Reader.IContact[] = [];
@@ -268,6 +277,7 @@ export function prepareHumanAudit(
         lastPlant.set(c, { anchor: support.anchor, local: support.local, time });
       }
     }
+    const center = commonCentre(signature.centre(), loads, sample, supports);
     // The ground does not move. Its frame outlives the last contact on it,
     // so a body lifted onto a bar or a ledge still has a measured floor.
     if (full && !solved && lastFloor?.contact.support.kind === "ground") {

@@ -1506,7 +1506,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
       // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
-      // on: the empty trolley's 23 kg rolling at a coefficient of 0.02
+      // on: the empty trolley rolling at a coefficient of 0.02
       // (provisional).
       person("w3", "m2", 1.5, -1, 0, [
         act("pushCart", {
@@ -1515,7 +1515,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          resistance: { type: "weight", coefficient: 0.02, load: 0 },
           to: to(1.5, 0.2),
           arrival: {
             position: { x: 1.5, y: 0, z: 1.11 },

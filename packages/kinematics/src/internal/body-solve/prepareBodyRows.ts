@@ -26,11 +26,13 @@ import type { prepareBody } from "./prepareBody";
 import { prepareBodyCapture } from "./prepareBodyCapture";
 import { prepareFlightTurn } from "./prepareFlightTurn";
 import { RANGE_INSET } from "./RANGE_INSET";
+import { tippingShift } from "./tippingShift";
 import { turnRateRows } from "./turnRateRows";
 import { turnVector } from "./turnVector";
 
 const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 const COMPONENTS = ["x", "y", "z"] as const;
+const LEVEL = ["x", "z"] as const;
 /** A vector is within its limit when each component is within this share of it. */
 const COMPONENT: number = Math.sqrt(1 / 3);
 
@@ -46,6 +48,10 @@ const COMPONENT: number = Math.sqrt(1 / 3);
  * or a lean in motion, may stay but not grow. A body on both feet may not even
  * lean into a step.
  *
+ * A level force moves the point over which the body balances. The mass centre
+ * leans against it by as much, so the feet bear the body where the reference has
+ * them bear it. That lean is only sought, while the balance itself is a limit.
+ *
  * @param props.actor Whose change the rows read.
  * @param props.pose The pose of the actor, which the rows show.
  * @param props.carriers What carries each hold, null for the world.
@@ -53,7 +59,8 @@ const COMPONENT: number = Math.sqrt(1 / 3);
  * @param props.drift The reference near the instant, null where it is not known.
  * @param props.first Whether the motion begins at the instant.
  * @param props.loads The bodies that this one bears, with the kilograms that rest
- *   on it and the mass centre of each in the stated pose.
+ *   on it, the mass centre of each in the stated pose and its reference near the
+ *   instant.
  */
 export function prepareBodyRows(props: {
   readonly actor: number;
@@ -64,7 +71,8 @@ export function prepareBodyRows(props: {
   readonly choices: BodyChoices;
   readonly drift: IBodyDrift | null;
   readonly first: boolean;
-  readonly loads: readonly (IBodyClearance.IActor & { readonly mass: number; readonly centre: Vector })[];
+  readonly loads: readonly (IBodyClearance.IActor & Pick<prepareBodyCapture.IBody, "body"> & {
+    readonly mass: number; readonly centre: Vector; readonly drift: IBodyDrift | null })[];
 }) {
   const { actor, tools, tools: { body, clearance }, pose, demand, carriers, choices, drift, first, loads } = props;
   // A part whose place is given meets the ground where that place says.
@@ -103,14 +111,22 @@ export function prepareBodyRows(props: {
   const entered: Vector = weigh(loads.map(({ centre }) => centre));
   const flight = demand.airborne ? prepareFlightTurn(tools, pose) : null;
   pose.refer(demand.root, demand.joints);
-  const bearing = demand.support && entered.y > demand.support.height ? demand.support : null;
-  // The bearer of another body does not catch itself with a step, so its weight is judged where it is.
-  const capture = bearing?.standing && drift && !loads.length ? prepareBodyCapture(actor, body, pose, bearing, drift) : null;
+  const area = demand.support && entered.y > demand.support.height ? demand.support : null;
+  const acting = demand.forces.filter((force) => force.acting);
+  const tipped: Vector = tippingShift(acting, area?.floor ?? 0, borne);
+  // A mass centre that the forces move is over the feet where it would be over feet moved the other way.
+  const bearing = area && { ...area, edges: area.edges.map(({ normal, offset }) => ({ normal, offset: offset - dot(normal, tipped) })) };
+  // Without the rate of a load the common centre is judged where it is.
+  const weights = [{ actor, body, pose, drift, mass: tools.mass }, ...loads].flatMap(({ drift: beside, mass, ...rest }) =>
+    beside ? [{ actor: rest.actor, body: rest.body, pose: rest.pose, drift: beside, share: mass / borne }] : []);
+  const capture = bearing?.standing && weights.length > loads.length ? prepareBodyCapture(weights, bearing) : null;
   // Its mass centre follows the capture point and thus stays over the feet once it is there. Nothing brings it there at first.
   const support = capture && !first ? [] : bearing?.edges ?? [];
-  // A law leads its own body and knows no weight that comes on top, so on both feet none of that lean may stay.
-  const steady: boolean = !!bearing?.standing && loads.length > 0;
-  const leans: number[] = support.map(({ normal, offset }) => steady ? 0 : Math.max(0, dot(normal, entered) - offset));
+  // A law leads its own body and knows no weight or force that comes on top, so on both feet none of that lean may stay.
+  const steady: boolean = !!bearing?.standing && loads.length + acting.length > 0;
+  const leans: number[] = support.map(({ normal }, i) => steady ? 0 : Math.max(0, dot(normal, entered) - area!.edges[i]!.offset));
+  const sought: Vector | null = area && !flight && demand.forces.length ? V.subtract(pose.centre(), tippingShift(
+    demand.forces.map(({ newtons, point, share }) => ({ newtons: V.scale(newtons, share), point })), area.floor, borne)) : null;
   const spans = demand.holds.flatMap(({ limb, bone, terms: { span } }) => limb && span !== null
     ? [{ bone, root: BODY_LIMBS[limb][0], span }] : []);
   // The points of a goal that must meet something, which its frame carries.
@@ -285,7 +301,22 @@ export function prepareBodyRows(props: {
         load.pose.centreBend(force, metre * load.mass / borne, matrix, beside[k]! * (across + 1), across);
     },
   });
-  const sources: readonly IBodySource[] = [limits, grips, balance, ...apart.map(({ source }) => source), ...capture ? [capture.source] : []];
+  // What the body bears leans with it.
+  const lean = sought && prepare([change], count, LEVEL.map((): number => preferred), {
+    name: () => "lean",
+    unit: () => metres,
+    read(values): void {
+      const centre: Vector = pose.centre();
+      for (const [i, axis] of LEVEL.entries()) values[i] = metre * (centre[axis] - sought[axis]);
+    },
+    slope(slopes): void {
+      pose.centreSlope(AXES[0]!, metre, slopes, 0);
+      pose.centreSlope(AXES[2]!, metre, slopes, count);
+    },
+    bend: (forces, matrix) => pose.centreBend({ x: forces[0]!, y: 0, z: forces[1]! }, metre, matrix, 0, count),
+  });
+  const sources: readonly IBodySource[] = [limits, grips, balance, ...apart.map(({ source }) => source),
+    ...capture ? [capture.source] : [], ...lean ? [lean] : []];
 
   /** The share that each limit takes. A limit on both sides has a share for each of them. */
   function shares(): number[] {
@@ -321,10 +352,10 @@ export function prepareBodyRows(props: {
   }
   return {
     sources, shares, apart, free,
-    /** Show the reference changed. */
-    move(moved: Float64Array, rate: Float64Array): void {
-      pose.move(moved, 0);
-      capture?.move(moved, rate);
+    /** Show the reference changed, by the changes and the rates of all actors. */
+    move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
+      pose.move(changes[actor]!, 0);
+      capture?.move(changes, rates);
     },
   };
 

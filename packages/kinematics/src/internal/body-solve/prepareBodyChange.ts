@@ -104,7 +104,9 @@ interface IPart extends joinBodyWindows.IJoined {
  * @param props.freedoms What the holds leave free. It keeps the values found last.
  * @param props.moments The first instants to keep, increasing in time, the left
  *   limit of a time before the right one.
- * @param props.broken The times at which film would show a jump of the reference.
+ * @param props.sought The times that ask for a change even where every limit is
+ *   kept: where film would show a jump of the reference, and where a force pushes
+ *   a body.
  * @param props.ease Give the freedoms the values that a solve starts from.
  * @param props.between Read an instant between two of them, null where the
  *   reference has no pose.
@@ -114,7 +116,7 @@ export function prepareBodyChange(props: {
   readonly actors: readonly { readonly body: Solve.IArticulatedBody; readonly stride: number }[];
   readonly freedoms: ReturnType<typeof prepareBodyFreedoms>;
   readonly moments: readonly IBodyMoment[];
-  readonly broken: readonly number[];
+  readonly sought: readonly number[];
   ease(): void;
   between(time: number): IBodyMoment | null;
 }): IBodySolution | null {
@@ -133,7 +135,7 @@ export function prepareBodyChange(props: {
   // A single instant leaves no time to change over.
   if (from === to) return null;
   let knots: readonly number[] = lay();
-  const missed = new Set<number>(props.broken);
+  const missed = new Set<number>(props.sought);
   const held = new Map<IBodySource, Solve.IConstrainedHeld>();
   let checked: IChecked[] = moments.map((moment) => ({ moment, bound: true, shares: new Float64Array(0) }));
   let parts: readonly IPart[] = [];

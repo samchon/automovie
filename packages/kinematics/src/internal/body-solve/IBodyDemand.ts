@@ -36,7 +36,9 @@ export interface IBodyDemand {
   /** The ground that a part bears on, null without one. Every other part stays over it. */
   readonly ground: IAutoMovieRigidTransform | null;
   /** The other bodies whose weight this one bears. */
-  readonly loads: readonly IBodyLoad[];
+  readonly loads: readonly IBodyLoad.IWeight[];
+  /** The forces that push it or that it leans towards. */
+  readonly forces: readonly IBodyLoad.IPush[];
 }
 
 /** Companion types of {@link IBodyDemand}. */

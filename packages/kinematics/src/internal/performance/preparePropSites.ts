@@ -92,6 +92,14 @@ export namespace preparePropSites {
         refuse(id, available);
         continue;
       }
+      if (slice.weighed?.includes(id) && !bodies.has(id)) {
+        const weighed = request.model.product(model, { type: "body" });
+        if (!weighed.success) {
+          refuse(id, weighed);
+          continue;
+        }
+        bodies.set(id, { body: weighed.value });
+      }
       const handles = pickups.get(id);
       const round = handles && !spheres.has(id) && available.value.some((site) =>
         handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);

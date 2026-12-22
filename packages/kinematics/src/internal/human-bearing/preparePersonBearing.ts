@@ -72,7 +72,7 @@ export function preparePersonBearing(
       [row.performer, row.action]).errors);
   }
   const spans = new Map<string, RideRoot[]>();
-  const loads = new Map<string, IBodyLoad[]>();
+  const loads = new Map<string, IBodyLoad.IWeight[]>();
   const unbalanced = new Map<string, Reader.IAction["interval"][]>();
   for (const { couple: { borne: id, from, to }, stated: { root, weights } } of borne) {
     if (root) {
@@ -104,7 +104,7 @@ export function preparePersonBearing(
 interface IBorne {
   /** Where the borne body is, null while nobody is staged to be borne. */
   readonly root: RideRoot | null;
-  readonly weights: ReadonlyMap<string, IBodyLoad>;
+  readonly weights: ReadonlyMap<string, IBodyLoad.IWeight>;
   readonly arms: readonly IGoalTrack[];
   readonly pins: readonly IBodyPin[];
   readonly contacts: readonly Reader.IContact[];
@@ -119,7 +119,7 @@ function bearCouple(
   const pins: IBodyPin[] = [];
   const contacts: Reader.IContact[] = [];
   const terms = new Map<Reader.IContact, IBodyTerms>();
-  const weights = new Map<string, IBodyLoad>();
+  const weights = new Map<string, IBodyLoad.IWeight>();
   const { borne, row, bearers, extra, start, end, to } = couple;
   if (!row) {
     for (const bearer of bearers) for (const [i, side] of (["left", "right"] as const).entries()) {

@@ -14,6 +14,6 @@ export interface IPreparedGoals {
   /** Parts that no limb ends at and that belong somewhere: an elbow on a chest, a forearm over a neck. */
   readonly pins?: readonly IBodyPin[];
   /** The bodies that a performer bears, by the bearer. */
-  readonly loads?: ReadonlyMap<string, readonly IBodyLoad[]>;
+  readonly loads?: ReadonlyMap<string, readonly IBodyLoad.IWeight[]>;
   readonly consumed: ReadonlySet<IHumanAction.Part>;
 }

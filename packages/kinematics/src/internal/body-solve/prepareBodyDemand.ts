@@ -12,13 +12,14 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import { bearingPoints } from "../human-support/bearingPoints";
 import type { IRig } from "../performance/retainedRigs";
 import { addTurns } from "./addTurns";
 import { BODY_LIMBS } from "./BODY_LIMBS";
 import type { FootSole } from "./FootSole";
 import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodyHold } from "./IBodyHold";
 import type { IBodySupports } from "./IBodySupports";
 import type { IBodyTerms } from "./IBodyTerms";
 import type { prepareBody } from "./prepareBody";
@@ -58,24 +59,32 @@ export function prepareBodyDemand(props: {
     const points: Vector[] = [];
     let ground: Frame | null = null;
     for (const contact of touches) {
-      const { support, material, part } = contact;
+      const { support, part, region, socket } = contact;
       const surface: Frame | null = support.kind !== "ground" ? null : support.frame ??
         { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
       // On a stair nothing is below the lower tread.
       if (surface && (!ground || surface.position.y < ground.position.y)) ground = surface;
-      if (material?.patch?.length && surface) {
-        points.push(...material.patch.map(Rigid.preparePoint(surface)));
-        continue;
-      }
-      if (part === "leftFoot" || part === "rightFoot") {
-        // Only the part of the sole that is down bears.
-        const sole: Vector[] = soles[part].map(({ bone, local }) => at(bone, local));
-        const floor: number = Math.min(...sole.map(({ y }) => y));
-        points.push(...sole.filter(({ y }) => y <= floor + FOOT_BEARING));
-        continue;
-      }
       const touch = holds.place(contact);
-      if (touch) points.push(at(touch.bone, touch.local));
+      const own: Vector | null = touch && at(touch.bone, touch.local);
+      if (part !== "leftFoot" && part !== "rightFoot") {
+        points.push(...bearingPoints({ contact, frame: surface, point: own, sole: null }));
+        continue;
+      }
+      // The foot is judged at the place that it is held at, not where the reference has it.
+      const hold: IBodyHold | undefined = held.find(({ bone, exact, limb, target, attitude }) =>
+        bone === part && limb && exact && target && attitude);
+      const from = Rigid.prepareLocalPoint(world(Rigid.bone(subject.bones![Index[part]]!)));
+      const to = hold && Rigid.preparePoint({ position: hold.target!, rotation: hold.attitude! });
+      const settle = (point: Vector): Vector => to ? to(from(point)) : point;
+      const sole: Vector[] = soles[part].map(({ bone, local }) => settle(at(bone, local)));
+      // The point that the contact names, else the lowest one of the sole.
+      let point: Vector | null = sole.reduce<Vector | null>((least, other) => least && least.y <= other.y ? least : other, null);
+      if (region) point = own && settle(own);
+      else if (typeof socket === "string" || socket?.type === "named") {
+        const site = rig.sites.get(`${typeof socket === "string" ? socket : socket.name}${part === "leftFoot" ? "Left" : "Right"}`);
+        if (site) point = settle(at(site.bone, site.frame.position));
+      } else if (socket) point = settle(at(part, socket.type === "point" ? socket.point : socket));
+      points.push(...bearingPoints({ contact, frame: surface, sole, point }));
     }
     const pose = subject.motion?.pose;
     const judged = new Set<Bone>();
@@ -93,7 +102,11 @@ export function prepareBodyDemand(props: {
       } : stated),
       stated, holds: held, loose: free, judged,
       unloaded: new Set<Bone>(FEET.filter((foot) => !touches.some(({ part }) => part === foot))),
-      ground, loads: supports.loads.filter((load) => holds.holds(load, instant)),
+      ground,
+      loads: supports.loads.flatMap((load) => "acts" in load || !holds.holds(load, instant) ? [] : [load]),
+      forces: supports.loads.flatMap((load) => !("acts" in load) || !holds.holds(load, instant) ? [] : [{
+        ...load.at(instant.filmSecond), share: load.share(instant.filmSecond),
+        acting: holds.holds({ start: load.acts, end: load.end }, instant) }]),
       support: points.length && !touches.some(({ kind }) => kind === "grip") &&
         !supports.unbalanced.some((span) => holds.holds(span, instant)) ? {
         edges: supportEdges(points),

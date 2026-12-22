@@ -42,7 +42,7 @@ export function groupBodies(
   for (const { id, supports, terms, events } of holders) {
     group(id);
     for (const item of supports.terms) if (item.terms.on) join(id, item.terms.on.performer);
-    for (const { performer } of supports.loads) join(id, performer);
+    for (const load of supports.loads) if ("performer" in load) join(id, load.performer);
     for (const instant of between([start, ...events, end], { start, end })) {
       for (const limb of LIMBS) {
         const on = terms(limb, instant)?.on;

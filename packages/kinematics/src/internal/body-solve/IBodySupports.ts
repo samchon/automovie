@@ -17,6 +17,6 @@ export interface IBodySupports {
   readonly pins: readonly IBodyPin[];
   /** Film seconds in which the body need not balance by itself. */
   readonly unbalanced: readonly IAutoMovieMotionInterval[];
-  /** The bodies that this one bears. */
+  /** The bodies that this one bears, and the forces that push it. */
   readonly loads: readonly IBodyLoad[];
 }

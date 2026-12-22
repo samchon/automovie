@@ -22,7 +22,7 @@ export interface IRig {
   readonly roundHandles?: ReadonlySet<string>;
   readonly attributes?: IAutoMovieMotionHumanPerformer["attributes"];
   readonly airborne?: readonly Reader.IAction["interval"][];
-  /** The bodies whose weight rests on this one. */
+  /** The bodies whose weight rests on this one, and the forces that push it. */
   readonly loads?: readonly IBodyLoad[];
   readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];
   readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;
