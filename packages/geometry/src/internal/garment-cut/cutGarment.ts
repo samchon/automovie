@@ -17,6 +17,7 @@ import { cutAmount } from "./cutAmount";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutOutline } from "./cutOutline";
 import { cutPresent } from "./cutPresent";
+import { cutSite } from "./cutSite";
 import { cutWidth } from "./cutWidth";
 import { evaluateFigures } from "./evaluateFigures";
 import { fitPanels } from "./fitPanels";
@@ -119,6 +120,16 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       if (passage.girth <= 0 || (openings.get(passage.opening) ?? 0) < passage.girth)
         errors.push(familyFinding("garment.cut", "range", ["passages", i], openings.get(passage.opening) ?? null,
           "The finished rim does not admit the specified girth.", "Provide a positive girth and sufficient opening length."));
+    const sites: Map<string, IAutoMovieGarmentCut.ISite> = new Map();
+    const mirrored: Set<string> = new Set(garment.pieces.filter((piece) => piece.mirror).map((piece) => piece.id));
+    for (const [i, site] of (garment.sites ?? []).entries()) {
+      path = ["sites", i];
+      if (!cutPresent(values, site.when)) continue;
+      if (!site.id || sites.has(site.id))
+        errors.push(familyFinding("garment.cut", "reference", [...path, "id"], site.id,
+          "The site has a repeated or empty name.", "Name each site of the garment once."));
+      else sites.set(site.id, cutSite(site, (piece) => mirrored.has(piece), charts, new Set(openings.keys()), values));
+    }
     if (errors.length) return { success: false, value: null, errors };
     path = ["seams"];
     const seams: IAutoMovieGarmentSeam[] = garment.seams.map(
@@ -131,13 +142,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     return { success: true, value: {
       name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),
       seams, closures, density: garment.density, topology: sewn.topology,
-      holds: garment.holds ?? [], placements: Object.fromEntries(placements),
+      holds: garment.holds ?? [], sites: [...sites.values()], placements: Object.fromEntries(placements),
     } };
   } catch (error) {
     if (!(error instanceof RangeError) && !(error instanceof Error &&
       error.message === "polygon triangulation could not find a valid ear")) throw error;
     errors.push(familyFinding("garment.cut", "range", path, null, error.message,
-      "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent."));
+      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line on the cloth or an opening."
+        : "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent."));
     return { success: false, value: null, errors };
   }
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentEdge } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentEdge, IAutoMovieGarmentSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -144,6 +144,43 @@ test("report independent authored limits in declaration order before drafting in
   assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]), [
     [["darts", 0, "depth"], -0.1], [["body", "length"], null],
   ]);
+});
+
+test("sites follow a mirrored piece with their cloth to the left", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, figures: [{ id: "pockets", value: 0 }],
+    pieces: [{ ...rectangle("front"), mirror: true, points: [{ type: "point", id: "mouth", x: 0.2, y: 0.5 }] }],
+    sites: [
+      { type: "ledge", id: "waistEdge", at: { type: "run", piece: "front", run: "top", from: 0.25, to: 0.5 } },
+      { type: "socket", id: "pocket", depth: 0.2, side: "inner",
+        at: { type: "line", piece: "front", points: ["mouth", { x: 0.6, y: 0.5 }] } },
+      { type: "socket", id: "bottom", depth: 0.3, at: { type: "opening", opening: "hem" } },
+      { type: "socket", id: "back", when: { figure: "pockets", positive: true }, depth: 0.2,
+        at: { type: "opening", opening: "none" } },
+    ],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(result.value.sites, [
+    { id: "waistEdge", type: "ledge", side: "outer", depth: null,
+      place: { type: "line", panel: "front", points: [{ x: -1, y: 1 }, { x: -1.5, y: 1 }] } },
+    { id: "pocket", type: "socket", side: "inner", depth: 0.2,
+      place: { type: "line", panel: "front", points: [{ x: -0.6, y: 0.5 }, { x: -0.2, y: 0.5 }] } },
+    { id: "bottom", type: "socket", side: "outer", depth: 0.3, place: { type: "opening", opening: "hem" } },
+  ]);
+});
+
+test.each([
+  [{ type: "ledge", id: "s", at: { type: "run", piece: "front", run: "none" } }, /unknown run front\.none/],
+  [{ type: "ledge", id: "s", at: { type: "run", piece: "front", run: "top", from: 0.5, to: 0.5 } }, /increasing stretch/],
+  [{ type: "ledge", id: "s", at: { type: "line", piece: "front", points: [{ x: 1, y: 0.5 }, { x: 3, y: 0.5 }] } }, /outside piece front/],
+  [{ type: "surface", id: "s", at: { type: "line", piece: "front",
+    points: [{ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.6 }, { x: 0.6, y: 0.1 }] } }, /counterclockwise/],
+  [{ type: "socket", id: "s", depth: 0.2, at: { type: "opening", opening: "none" } }, /unknown opening none/],
+] as const satisfies readonly (readonly [IAutoMovieGarmentSite, RegExp])[])("a site off the cut is refused by name", (site, reason): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: { ...base, sites: [site] } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.segments), [["sites", 0]]);
+  assert.match(result.errors[0]!.reason, reason);
 });
 
 test("a quadratic station uses arc length and refuses two crossings", (): void => {

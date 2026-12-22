@@ -12,6 +12,7 @@ import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
+import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
 
 /**
  * Everything a family states about one garment, as plain data in metres. The
@@ -57,6 +58,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /** Openings a support bears. */
   readonly holds?: readonly IAutoMovieGarmentDeclaration.IHold[];
+
+  /** Places that hands and objects touch. Absent: the garment names none. */
+  readonly sites?: readonly IAutoMovieGarmentSite[];
 
   /** Admitted ranges of the family's figures. */
   readonly limits?: readonly IAutoMovieGarmentLimit[];

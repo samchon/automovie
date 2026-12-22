@@ -25,7 +25,7 @@ const layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
 };
 const cut: IAutoMovieGarmentCut = {
   name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
-  density: 1, holds: [],
+  density: 1, holds: [], sites: [],
   placements: { panel: {
     pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 },
   } },

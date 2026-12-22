@@ -4,6 +4,7 @@ import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
+import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
 import type { IAutoMovieGarmentTopology } from "./IAutoMovieGarmentTopology";
 
 /** A garment cut from its declaration, independent of any wearer, in metres. */
@@ -32,6 +33,9 @@ export interface IAutoMovieGarmentCut {
 
   readonly holds: readonly IAutoMovieGarmentDeclaration.IHold[];
 
+  /** The declared sites this cut has, in declared order. */
+  readonly sites: readonly IAutoMovieGarmentCut.ISite[];
+
   /** Start of each panel by its id, for those that declare one. */
   readonly placements: Readonly<
     Record<string, IAutoMovieGarmentCut.IPlacement>
@@ -47,6 +51,36 @@ export namespace IAutoMovieGarmentCut {
 
     /** Degrees about the garment's `Y` axis, then about its `Z` axis. */
     readonly turn: { readonly y: number; readonly z: number };
+  }
+
+  /** A site drawn on the flat cloth, before the garment is worn. */
+  export interface ISite {
+    readonly id: string;
+
+    /** What the site is, as declared. */
+    readonly type: IAutoMovieGarmentSite["type"];
+
+    /** The side of the cloth that faces the hand. */
+    readonly side: "outer" | "inner";
+
+    /** How far something can go into a `socket`, or `null` on another site. */
+    readonly depth: number | null;
+
+    readonly place: ILine | IAutoMovieGarmentSite.IOpening;
+  }
+
+  /**
+   * The line of an edge or a mouth, or the outline of a surface, whose last
+   * point joins the first. Its cloth lies to its left seen from the panel's
+   * outer side. A point drawn on a curved run may lie up to 5 mm off the
+   * sampled loop.
+   */
+  export interface ILine {
+    readonly type: "line";
+    readonly panel: string;
+
+    /** Points in the panel's final chart. */
+    readonly points: readonly IAutoMovieVector2[];
   }
 
   /** The line a panel is cut along. */

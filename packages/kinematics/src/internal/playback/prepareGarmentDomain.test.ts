@@ -28,7 +28,7 @@ const layer: Products.ILayer = {
     solver: { stretchCompliance: 0.125, dihedralCompliance: 0 } },
   cut: {
     name: "cut", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
-    density: 1, holds: [], placements: {},
+    density: 1, holds: [], sites: [], placements: {},
     topology: {
       flat: [{ x: 0, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 1 }], panels: ["p", "p", "p"],
       particles: [0, 2, 1], indices: [0, 1, 2], masses: [1, 2, 3], seams: [],
