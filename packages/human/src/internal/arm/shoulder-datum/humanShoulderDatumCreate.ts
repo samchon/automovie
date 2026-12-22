@@ -1,33 +1,34 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanLimbRest,
-  IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
-import { humanTrunkLandmarksGlenohumeral } from "../../trunk/trunk-landmarks/humanTrunkLandmarksGlenohumeral";
 import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../../trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
+import { humanShoulderJointOf } from "../shoulder-joint/humanShoulderJointOf";
 
-/** Direct canonical-left acromion/GH definition; no trunk or arm curves are evaluated. */
+/**
+ * The left shoulder point and the shoulder joint's centre under it.
+ *
+ * @param measures Resolved body measures, mm.
+ * @param neck The neck's joint with the trunk, mm. The neck's side stands its
+ * tape radius out from there and turns the joint's offset.
+ */
 export function humanShoulderDatumCreate(
-  inputs: Pick<
-    IAutoMovieHumanTrunkInputs,
-    "acromion" | "biacromial" | "scale"
-  >,
-  stature: number,
-  neckSupport: Readonly<AutoMovieVector3Tuple>,
-  halfBreadth: number = inputs.biacromial / 2,
+  measures: IAutoMovieHumanBodyMeasures,
+  neck: AutoMovieVector3Tuple,
 ): IAutoMovieHumanLimbRest.IShoulder {
-  const shoulder: [number, number, number] = [
-    HUMAN_TRUNK_SHAPES_SHOULDER.middle * stature,
-    inputs.acromion,
-    halfBreadth,
+  const shoulder: AutoMovieVector3Tuple = [
+    HUMAN_TRUNK_SHAPES_SHOULDER.middle * measures.stature,
+    measures.acromialHeight,
+    measures.biacromialBreadth / 2,
   ];
   return {
     shoulder,
-    glenohumeral: humanTrunkLandmarksGlenohumeral(
+    glenohumeral: humanShoulderJointOf(
       shoulder,
-      neckSupport,
-      inputs.scale,
-    ),
+      [neck[0], neck[1], measures.neckCircumference / (2 * Math.PI)],
+      1,
+    ).centre,
   };
 }

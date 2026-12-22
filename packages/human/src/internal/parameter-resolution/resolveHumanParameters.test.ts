@@ -59,19 +59,19 @@ test("compact and full observations reach the public head and limb inputs in mil
   assert.equal(mismatch.success, false);
   assert.equal(mismatch.errors[0]!.path, "$.observed");
   for (const { parameters } of [compact.value, full]) {
-    const { headInputs: head, limbs }: IAutoMovieHumanBodySources.IOriginal =
+    const { head, limbs, measures }: IAutoMovieHumanBodySources.IOriginal =
       humanBodyLawPrepareSources(parameters);
-    assert.equal(head.head.glabellaAboveNasion, 0);
-    assert.equal(head.neck, 391);
-    assert.equal(head.neckBase.cervicaleHeight, 1505);
+    assert.equal(head.glabellaAboveNasion, 0);
+    assert.equal(measures.neckCircumference, 391);
+    assert.equal(measures.cervicaleHeight, 1505);
     assert.equal(limbs.arms.bideltoid, 479);
     assert.equal(limbs.arms.upper, 325);
     assert.equal(limbs.arms.lower, 271);
     assert.equal(limbs.legs.calf, 378);
   }
-  const { headInputs, limbs }: IAutoMovieHumanBodySources.IOriginal =
+  const { limbs, measures }: IAutoMovieHumanBodySources.IOriginal =
     humanBodyLawPrepareSources(full.parameters);
-  assert.equal(headInputs.neckBase.girth, 435);
+  assert.equal(measures.neckBaseCircumference, 435);
   assert.equal(limbs.arms.left.palm, 95);
   assert.equal(limbs.arms.right.palm, 99);
   assert.equal(limbs.feet.left.ankle, 59);

@@ -4,4 +4,4 @@
  * Increment whenever parameter-rig outputs or the canonical binary envelope
  * change so stored cold-start entries rebuild automatically.
  */
-export const HUMAN_PARAMETER_RIG_VERSION: number = 1;
+export const HUMAN_PARAMETER_RIG_VERSION: number = 2;

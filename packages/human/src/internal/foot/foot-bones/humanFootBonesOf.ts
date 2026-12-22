@@ -1,4 +1,6 @@
+import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSex,
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootFrame,
@@ -14,14 +16,26 @@ import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided"
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
+ * The front of the calcaneus ahead of the heel, per foot length: the grown
+ * calcaneus' length in women and men (Anderson, Blais and Green 1956, Am. J.
+ * Phys. Anthropol. 14:287-308).
+ */
+const CALCANEUS: Record<AutoMovieHumanSex, number> = {
+  female: 0.289,
+  male: 0.302,
+};
+
+/**
  * A foot's centres.
  *
  * @param d Dimensions in calibration millimetres.
  * @param sign 1 for the left foot, -1 for the right's reflected centres.
+ * @param sex The resolved anatomical sex.
  */
 export function humanFootBonesOf(
   d: IAutoMovieHumanFootFrame.IDimensions,
   sign: 1 | -1,
+  sex: AutoMovieHumanSex,
 ): IAutoMovieHumanFootBones.ICentres {
   const frame: IAutoMovieHumanFootFrame.IFrame =
     humanFootFrameOf(d);
@@ -29,22 +43,31 @@ export function humanFootBonesOf(
     humanFootHeadsOf(frame);
   const lines: IAutoMovieHumanFootToeLines.ILine[] =
     humanFootToeLinesOf(frame, heads.heads);
+  const ankle: AutoMovieVector3Tuple = [0, frame.H, 0];
   function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return humanFootGeometrySided(p, sign);
   }
   function malleolus(which: "lateral" | "medial"): AutoMovieVector3Tuple {
     return sided(frame.at(...HUMAN_FOOT_PRIOR_PRIOR.malleoli[which], frame.H));
   }
+  // The joint crosses the ankle-to-ball line at the calcaneus' front. The
+  // foot's axis is level and square to its lateral direction.
+  const ballAhead: number =
+    heads.ball[0] * frame.lateral[2] - heads.ball[2] * frame.lateral[0];
+  const jointAhead: number = (CALCANEUS[sex] - frame.ankleSite[0]) * frame.L;
 
   return {
     frame,
     lines,
     bones: {
-      ankle: [0, frame.H, 0],
+      ankle,
       malleoli: {
         lateral: malleolus("lateral"),
         medial: malleolus("medial"),
       },
+      transverse: sided(AutoMovieGeometryCurveMath64.mix(
+        ankle, heads.ball, jointAhead / ballAhead,
+      )),
       heads: heads.heads.map(sided),
       ball: sided(heads.ball),
       toes: humanFootToeJointsOf(lines).map(

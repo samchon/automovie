@@ -33,7 +33,7 @@ export namespace IAutoMovieHumanFootFrame {
   }
 
   /** A foot's frame: its scales and the map from normalised coordinates. */
-  export interface IFrame extends IRegistration {
+  export interface IFrame extends Required<IRegistration> {
     /** Foot length, mm. */
     L: number;
 

@@ -7,11 +7,10 @@ import type {
 import { humanCanonicalBindOf } from "../../internal/canonical-body/canonical-bind/humanCanonicalBindOf";
 
 /**
- * Place the stock polygon body's bind joints in Human calibration space (+X
- * forward, +Y up, +Z left; millimetres). Limb rest, shoulder support, and the head
- * and neck landmarks come from the corresponding Human placement laws. The stock
- * spine follows the straight axis from mid-hip to neck base at the skeleton law's
- * joint heights.
+ * Place the polygon body's bind joints in Human calibration space (+X forward,
+ * +Y up, +Z left; millimetres). Every joint comes from the person's body and
+ * head measures. The spine follows the straight axis from mid-hip to the neck's
+ * joint with the trunk, at the skeleton law's joint heights.
  */
 export namespace AutoMovieHumanCanonicalBind {
   /**
@@ -60,9 +59,10 @@ export namespace AutoMovieHumanCanonicalBind {
     ballBreadths: Record<"left" | "right", number>;
 
     /**
-     * Station for the lateral ear ray relative to the head's tragion-level
-     * pivot, in Human calibration millimetres. The sagittal coordinate
-     * follows tragion and the height follows the upper auricle.
+     * Station for the lateral ear ray relative to the head's pivot, the joint
+     * between the skull and the first neck vertebra, in Human calibration
+     * millimetres. The sagittal coordinate follows tragion and the height
+     * follows the upper auricle.
      */
     earRayOffset: AutoMovieVector3Tuple;
   }

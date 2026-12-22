@@ -31,5 +31,5 @@ test("delayed sources keep the preparation's own measurements", (): void => {
   const rest: IAutoMovieHumanLimbRest.IOutput = prepared.limbRest();
   assert.ok(rest.leg("left"));
   assert.ok(rest.leg("right"));
-  assert.ok(prepared.common().success);
+  assert.ok(rest.arm("left").bones.shoulder[1] < prepared.headJoints.neck[1]);
 });

@@ -1,15 +1,10 @@
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
-import type { IAutoMovieViewAxis } from "../../construction/chart/IAutoMovieViewAxis";
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieHumanBodyMeasures } from "../anthropometry/IAutoMovieHumanBodyMeasures";
 import type { IAutoMovieHumanBodyLaw } from "../body/IAutoMovieHumanBodyLaw";
-import type { IAutoMovieHumanTrunkInputs } from "../body/IAutoMovieHumanTrunkInputs";
-import type { IAutoMovieHumanHeadInputs } from "../head/IAutoMovieHumanHeadInputs";
-import type { IAutoMovieHumanHeadPlacement } from "../head/IAutoMovieHumanHeadPlacement";
-import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
+import type { IAutoMovieHumanHeadIdentity } from "../head/IAutoMovieHumanHeadIdentity";
 import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
-import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
+import type { IAutoMovieHumanSkeletonLaw } from "../skeleton/IAutoMovieHumanSkeletonLaw";
 
 /**
  * The measured inputs of one person's rig and the placements that several
@@ -24,11 +19,11 @@ export namespace IAutoMovieHumanBodySources {
     /** Findings that placing the hands and the skeleton reports. */
     readonly diagnostics: IAutoMovieLoftContract.IDiagnostic[];
 
-    /** The neck and head placement that both the head and trunk joints read. */
-    common(): IAutoMovieResult<ICommon, IAutoMovieGeometryError, null>;
+    /** The neck and head joints that the head, trunk and shoulders read. */
+    readonly headJoints: IAutoMovieHumanSkeletonLaw.IHead;
 
-    /** Where the neck meets the trunk. */
-    neckSeat(): IAutoMovieResult<IAutoMovieHumanTrunkNeckSeat.ISeat, IAutoMovieGeometryError, null>;
+    /** The left shoulder point and the shoulder joint's centre under it. */
+    readonly shoulder: IAutoMovieHumanLimbRest.IShoulder;
 
     /** The arm, hand, leg and foot joints of each side. */
     limbRest(): IAutoMovieHumanLimbRest.IOutput;
@@ -39,25 +34,13 @@ export namespace IAutoMovieHumanBodySources {
     /** The person's parameters. */
     params: IAutoMovieHumanParameters;
 
+    /** Every body measure, supplied or derived. */
+    measures: IAutoMovieHumanBodyMeasures;
+
+    /** Every head measure, supplied or derived. */
+    head: IAutoMovieHumanHeadIdentity;
+
     /** Arm, leg and foot measurements. */
     limbs: IAutoMovieHumanBodyLaw.ILimbInputs;
-
-    /** Head and neck measurements. */
-    headInputs: IAutoMovieHumanHeadInputs;
-
-    /** Trunk measurements. */
-    trunkInputs: IAutoMovieHumanTrunkInputs;
-  }
-
-  /** The neck and head placement of {@link IOriginal.common}. */
-  export interface ICommon {
-    /** The measured neck. */
-    readonly neckSource: IAutoMovieHumanNeckSource.IOutput;
-
-    /** The axis through the neck and head, from the neck base to the vertex. */
-    readonly axis: IAutoMovieViewAxis.IAxis;
-
-    /** The head's placed landmarks and neck. */
-    readonly pose: IAutoMovieHumanHeadPlacement.IOutput;
   }
 }
