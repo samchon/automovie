@@ -23,6 +23,9 @@ import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
+import { AutoMovieMotionHumanClearance } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
@@ -75,7 +78,7 @@ export namespace AutoMovieMotionHumanWorkout {
           ),
         },
         operands: {
-          hops: { type: "support", props: {
+          hops: AutoMovieMotionHumanBase.supportOnClock({
             stances: [
               { time: "start", contacts: feet },
               { time: "takeoff", contacts: [] },
@@ -90,20 +93,20 @@ export namespace AutoMovieMotionHumanWorkout {
               { time: "end", posture: props.crouch, stop: true },
             ],
             balance: "free", ends: "standing",
-          } },
-          turn: { type: "drive", props: {
+          }),
+          turn: AutoMovieMotionHumanMechanism.drive({
             prop, articulation: rotation, advance: 360,
             keys: [
               { time: "turn", travel: 0, firstStop: true },
               { time: "ropeUnder", travel: 180 },
               { time: "end", travel: 360, stop: true },
             ],
-          } },
-          passage: { type: "keepClear", props: {
+          }),
+          passage: AutoMovieMotionHumanClearance.keep({
             regions: ["soleLeft", "soleRight"],
             obstacle: { type: "entity", entity: prop },
             start: "takeoff1", end: `landed${count}`,
-          } },
+          }),
         },
       },
     };
@@ -263,10 +266,7 @@ export namespace AutoMovieMotionHumanWorkout {
           count: props.pairs, first: `drive${first}`, last: `absorbed${second}`, boundary: "next",
         },
         timing: { phases },
-        operands: { skip: {
-          type: "support",
-          props: { stances, keys, flights, balance: "free", ends: "standing" },
-        } },
+        operands: { skip: AutoMovieMotionHumanBase.supportOnClock({ stances, keys, flights, balance: "free", ends: "standing" }) },
       },
     };
   }
@@ -758,10 +758,7 @@ export namespace AutoMovieMotionHumanWorkout {
         },
         operands: {
           stance: flights.length
-            ? {
-              type: "support",
-              props: { stances, keys, flights, balance: "free" as const, ends: "standing" },
-            }
+            ? AutoMovieMotionHumanBase.supportOnClock({ stances, keys, flights, balance: "free" as const, ends: "standing" })
             : AutoMovieMotionHumanBase.support<string>({ contacts, keys, ends: "standing" }),
         },
       },
@@ -863,10 +860,7 @@ export namespace AutoMovieMotionHumanWorkout {
             ends: "standing",
           }),
           ...(load === undefined ? {} : {
-            weight: {
-              type: "custodyCarry" as const,
-              props: { prop: load.prop, sides: [load.hand], start: "start", end: "end" },
-            },
+            weight: AutoMovieMotionHumanCustody.prepareCarry({ prop: load.prop, sides: [load.hand], start: "start", end: "end" }),
           }),
         },
       },
@@ -994,9 +988,7 @@ function machineRide(
             time: "ready", take: false,
           }),
         ),
-        drives: plan.joints.map((joint): IAutoMovieMotionHumanOperand<string> => ({
-          type: "drive", props: { prop: on, ...joint },
-        })),
+        drives: plan.joints.map((joint): IAutoMovieMotionHumanOperand<string> => AutoMovieMotionHumanMechanism.drive({ prop: on, ...joint })),
       },
     },
   };

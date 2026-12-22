@@ -317,7 +317,7 @@ export namespace AutoMovieMotionHumanStrike {
     const deliveryPart: Operand = surface === "forehead"
       ? Weapon.strike({ ...drive, ...clock, effector: { type: "head", point: "forehead" } })
       : lead === undefined
-        ? { type: "sided", by: Guard.stance(role), left: strike("left", surface), right: strike("right", surface) }
+        ? Reach.side(Guard.stance(role), strike("left", surface), strike("right", surface))
         : strike(role === "lead" ? lead : lead === "left" ? "right" : "left", surface);
     return movement(name, {
       phases: [
@@ -574,7 +574,7 @@ export namespace AutoMovieMotionHumanStrike {
           jump: [flight, Flight.land({ time: "touchdown", end: "end", feet })],
           kick: [
             lead === undefined
-              ? { type: "sided", by: Guard.stance("lead"), left: strike("left"), right: strike("right") }
+              ? Reach.side(Guard.stance("lead"), strike("left"), strike("right"))
               : strike(lead),
           ],
         },

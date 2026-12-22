@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Footfalls, stairs and changes of weight-bearing support. */
 export namespace AutoMovieMotionHumanTerrain {
@@ -40,10 +41,7 @@ export namespace AutoMovieMotionHumanTerrain {
 
   /** The selected stance sequence supplies its own timing and support events. */
   export function support(p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>): IAutoMovieMotionHumanPlay {
-    return stancePlay("support", "sided" in p ? {
-      type: "sided", by: p.sided.by,
-      left: Base.support(p.sided.left), right: Base.support(p.sided.right),
-    } : Base.support(p));
+    return stancePlay("support", "sided" in p ? AutoMovieMotionHumanReach.side(p.sided.by, Base.support(p.sided.left), Base.support(p.sided.right)) : Base.support(p));
   }
 
   export interface IScramble extends IAutoMovieMotionHumanSupport.IRow {

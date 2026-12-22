@@ -2,8 +2,10 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanClearance } from "../../../../index";
@@ -34,6 +36,12 @@ describe("AutoMovieMotionHumanClearance", () => {
       cases.map(({ feature }) => feature),
       Object.fromEntries(cases.map(({ body, gap, feature }) => [feature.name, [kept(feature, body, gap), { clear: true, upright: true }]])),
     );
+  });
+
+  test("stayBetween admits a standing chest between its two lines and refuses one past the second", (): void => {
+    playHumanOperand.keeps([bounded(-1, 1)]);
+    const outside = playMotionFeatureCase(motionSession(), bounded(-3, -2));
+    assert.equal(outside.success, false);
   });
 });
 
@@ -133,4 +141,28 @@ function wallOf(name: string): number {
 /** An event of the performer's played operations. */
 function own(event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", event, action: "act" };
+}
+
+/** A performer standing at the origin whose chest has to lie between two lines across the way, at these places ahead. */
+function bounded(from: number, to: number): IMotionFeatureCase {
+  const line = (z: number): IAutoMovieMotionFrameTarget => ({
+    type: "world",
+    transform: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  return {
+    name: `clearance-between-${from}-${to}`,
+    location,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: playHumanOperand.compose({
+      location,
+      phases: [{ name: "stand", length: 0.5, event: true }],
+      declare: () => [AutoMovieMotionHumanClearance.stayBetween({
+        target: { type: "site", entity: "a", site: "sternum" },
+        from: line(from),
+        to: line(to),
+        time: "stand",
+      })],
+    }),
+    promises: [{ type: "order", instants: [own("stand"), { type: "film", bound: "end" }] }],
+  };
 }

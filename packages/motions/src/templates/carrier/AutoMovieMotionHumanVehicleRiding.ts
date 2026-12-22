@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
@@ -191,10 +193,8 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   export function unicycle({ duration, pedals, ...seat }: IUnicycle): IAutoMovieMotionHumanPlay {
     return carried("unicycle", Base.ride({ ...seat, posture: "seat" }),
       [{ name: "pedal", length: duration, fixed: true }], "pedal",
-      (["left", "right"] as const).map((side) => ({
-        type: "footPlant", props: {
-          side, target: pedals[side], point: "ball", start: "start", end: "end", track: "live", fall: 0,
-        },
+      (["left", "right"] as const).map((side) => AutoMovieMotionHumanFoot.plant({
+        side, target: pedals[side], point: "ball", start: "start", end: "end", track: "live", fall: 0,
       })));
   }
 
@@ -231,7 +231,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     const { duration, approach: reach, hand, handle, ...seat } = p;
     return carried("rideMechanicalBull", Base.ride({ ...seat, posture: "astride" }),
       approach({ duration, approach: reach }, "handleHeld"), "handleHeld",
-      [{ type: "gripOn", props: { target: handle, side: hand, time: "handleHeld", take: false } }]);
+      [AutoMovieMotionHumanGrip.on({ target: handle, side: hand, time: "handleHeld", take: false })]);
   }
 
   /** Seated transfer from the floor to a stopped motorcycle's footrests. */
@@ -318,7 +318,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     for (const side of ["left", "right"] as const) {
       const target = sites[side];
       if (target !== undefined)
-        parts.push({ type: "gripOn", props: { target, side, time, take: false } });
+        parts.push(AutoMovieMotionHumanGrip.on({ target, side, time, take: false }));
     }
     return parts;
   }

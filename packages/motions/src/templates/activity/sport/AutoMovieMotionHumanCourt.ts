@@ -162,9 +162,9 @@ export namespace AutoMovieMotionHumanCourt {
         });
       }
       arms.push(
-        { type: "holdsProp", side, prop: props.prop, operation: reach(true), otherwise: reach(false) },
-        {
-          type: "holdsProp", side, prop: props.prop,
+        AutoMovieMotionHumanCustody.holdsProp({ side, prop: props.prop, operation: reach(true), otherwise: reach(false) }),
+        AutoMovieMotionHumanCustody.holdsProp({
+          side, prop: props.prop,
           operation: AutoMovieMotionHumanHand.sequence({
             side, start: "ready", keys: [{
               time: "stroke", stop: true,
@@ -173,7 +173,7 @@ export namespace AutoMovieMotionHumanCourt {
             }],
           }),
           otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
-        },
+        }),
       );
     }
     arms.push(AutoMovieMotionHumanCustody.prepareLaunch({
@@ -245,7 +245,7 @@ export namespace AutoMovieMotionHumanCourt {
     return {
       name: "dribble",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "dribble", over: ["base"], chained: true }],
         policy: {
           decisive: "release1",
@@ -461,15 +461,15 @@ function shoot(
       });
     }
     actions.push(
-      {
-        type: "holdsProp", side, prop: props.prop,
+      AutoMovieMotionHumanCustody.holdsProp({
+        side, prop: props.prop,
         operation: arm(props.hands[side].held, true), otherwise: arm(props.hands[side].open, false),
-      },
-      {
-        type: "holdsProp", side, prop: props.prop,
+      }),
+      AutoMovieMotionHumanCustody.holdsProp({
+        side, prop: props.prop,
         operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" }),
         otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
-      },
+      }),
     );
   }
   actions.push(AutoMovieMotionHumanCustody.prepareLaunch({
@@ -562,7 +562,7 @@ function stance(
     name,
     law: {
       type: "human", timing: { type: "input" },
-      base: { type: "enteredStanding", props: {} },
+      base: AutoMovieMotionHumanBase.enteredStanding(),
       parts: [{ type: "inputs", name: "stance", over: ["base"], chained: true }],
       policy: {
         family: name, decisive: "ready",
@@ -613,7 +613,7 @@ function stroke(
     name,
     law: {
       type: "human", timing: { type: "input" },
-      base: { type: "enteredStanding", props: {} },
+      base: AutoMovieMotionHumanBase.enteredStanding(),
       parts: [{ type: "inputs", name: "stroke", over: ["base"], chained: true }],
       policy: {
         decisive: "stroke",

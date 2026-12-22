@@ -215,6 +215,18 @@ describe("AutoMovieMotionHumanBase", () => {
     });
     assert.equal(stanceSupport.type, "stanceSupport");
     admit(stanceSupport, [{ name: "hold", length: 0.5, fixed: true }]);
+
+    const feet = [{ effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } }] as const;
+    const hop = Base.supportOnClock<"up" | "down" | "start" | "end">({
+      stances: [{ time: "start", contacts: feet }, { time: "up", contacts: [] }, { time: "down", contacts: feet }],
+      flights: [{ start: "up", end: "down" }],
+      keys: [{ time: "up", posture: "entered", stop: false }, { time: "down", posture: "entered", stop: false }],
+      balance: "free",
+      ends: "standing",
+    });
+    assert.equal(hop.type, "support");
+    assert.deepEqual(hop.props.stances!.map(({ time }) => time), ["start", "up", "down"]);
+    admit(hop, [{ name: "up", length: 0.3, fixed: true }, { name: "down", length: 0.3, fixed: true }]);
   });
 
   test("movement, apparatus, climbing, rolling and swimming base builders declare valid operations", () => {

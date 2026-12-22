@@ -5,6 +5,8 @@ import type {
 
 import type { handPhrase } from "./handPhrase";
 
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+
 /**
  * Perform a gesture over the posture or the carrier the performer entered on.
  *
@@ -25,7 +27,7 @@ export function gesturePlay(
     law: {
       type: "human",
       timing: { type: "input" },
-      base: { type: "entered", props: {} },
+      base: AutoMovieMotionHumanBase.entered(),
       parts: [{ type: "inputs", name: "stroke", over: ["base"] }],
       policy: { family: "gesture", decisive },
     },

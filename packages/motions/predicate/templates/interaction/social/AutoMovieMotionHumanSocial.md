@@ -388,7 +388,7 @@ The cast, the route, the sites and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-support-walk` asks for an instant `drape`, which the play does not declare, before the walk of each of the three. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach. The case has to be corrected.
+The case `social-support-walk` asks for a walk before its release, for hips at least half a metre further on, and, all the way between the two, for a forearm of the helped person on each helper and a hand of each helper around a wrist. It has not been played since it was corrected. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach.
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportedWalk
 

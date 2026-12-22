@@ -17,6 +17,9 @@ import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanFaceExpression } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
+import { AutoMovieMotionHumanSpeech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Self-directed gestures and vocal expressions over the entered support. */
 export namespace AutoMovieMotionHumanExpression {
@@ -33,7 +36,7 @@ export namespace AutoMovieMotionHumanExpression {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { free } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { free } }),
         parts: [{ type: "inputs", name: "expression", over: ["base"] }],
         policy: {
           decisive,
@@ -111,7 +114,7 @@ export namespace AutoMovieMotionHumanExpression {
 
   /** The speak part of a voiced line, from the instant `start`. */
   function speaking(speech: IAutoMovieMotionSpeechLine | undefined, start: string): Operation[] {
-    return speech === undefined ? [] : [{ type: "speak", props: { start, speech } }];
+    return speech === undefined ? [] : [AutoMovieMotionHumanSpeech.speak({ start, speech })];
   }
 
   /** The pulses of a laugh with the face and the hand that go with it. */
@@ -595,7 +598,7 @@ export namespace AutoMovieMotionHumanExpression {
     keys.push({ time: "end", target: p.burstFace, weight: 0 });
     return play("sneeze", { phases }, "whip1", `recover${p.count}`, [
       ...work,
-      { type: "expression", props: { face: { type: "keys", keys } } },
+      AutoMovieMotionHumanFaceExpression.expression({ face: { type: "keys", keys } }),
       ...handAt(p.cover === undefined ? undefined : { side: p.cover, region: "mouth" }, "whip1", `recover${p.count}`),
     ], p.cover === undefined ? [] : [p.cover]);
   }
@@ -635,12 +638,12 @@ export namespace AutoMovieMotionHumanExpression {
         { chest: [-p.lift, 0, 0], head: [-p.lift, 0, 0], leftShoulder: [0, p.lift, 0], rightShoulder: [0, p.lift, 0] },
         "start", "snap", "snap", "settle",
       ),
-      { type: "expression", props: { face: { type: "keys", keys: [
+      AutoMovieMotionHumanFaceExpression.expression({ face: { type: "keys", keys: [
         { time: "start", target: p.face, weight: 0 },
         { time: "snap", target: p.face, weight: 1 },
         { time: "settle", target: p.blink, weight: 1 },
         { time: "end", target: p.blink, weight: 0 },
-      ] } } },
+      ] } }),
       ...handAt(p.cover === undefined ? undefined : { side: p.cover, region: "mouth" }, "snap", "settle"),
     ], p.cover === undefined ? [] : [p.cover]);
   }

@@ -19,6 +19,11 @@ import { strokeStages } from "../../../internal/play/strokeStages";
 import { visits } from "../../../internal/play/visits";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGrooming as Grooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import type { AutoMovieMotionHumanTextile as Textile } from "./AutoMovieMotionHumanTextile";
 
 type Operand = contactPlay.Operand;
@@ -108,14 +113,14 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       }),
     ];
     if (rinseAndSpit !== undefined)
-      parts.push({ type: "trunkHead", props: {
+      parts.push(AutoMovieMotionHumanTrunk.head({
         goal: {
           effector: { type: "head", point: "mouth" },
           target: place("bowl", rinseAndSpit.washbasin),
           align: "frame", offset: at({ x: 0, y: rinseAndSpit.aboveMetres, z: 0 }),
         },
         start: "rinse", time: "spat", holdEnd: "spat", end: "end", lean: true,
-      } });
+      }));
     return contactPlay.sequence("brushTeeth", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
       ...phases,
@@ -199,10 +204,10 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       ...phases,
       { name: "relax", length: props.withdraw, fixed: true },
     ] }, [
-      { type: "trunkLean", props: {
+      AutoMovieMotionHumanTrunk.lean({
         toward: { type: "target", target: place("bowl", props.washbasin) },
         angle: props.leanDegrees, start: "start", end: "end",
-      } },
+      }),
       ...SIDES.map(washing),
     ], "lather");
   }
@@ -452,9 +457,9 @@ export namespace AutoMovieMotionHumanGroomingTasks {
         ...SIDES.map((side) => Grooming.head<string>({
           side, region: sided("cheek", side), contact: "wipe", start: "working", end: "relax",
         })),
-        { type: "add", props: {
+        AutoMovieMotionHumanPose.add({
           angles: { head: [-props.tipDegrees, 0, 0] }, start: "working", end: "relax",
-        } },
+        }),
       ]);
     const { sponge, hand, regions } = props;
     const effector = { type: "held" as const, prop: sponge.prop, site: sponge.site };
@@ -488,15 +493,15 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }
 
   function watching(target: IAutoMovieMotionFrameTarget): Operand {
-    return { type: "lookAt", props: { target, recruit: "head", start: "start", end: "end" } };
+    return AutoMovieMotionHumanLook.at({ target, recruit: "head", start: "start", end: "end" });
   }
 
   function arm(side: AutoMovieHumanSide, stages: readonly strokeStages.Stage[]): Operand {
-    return { type: "reachArm", props: { side, back: "end", stages } };
+    return AutoMovieMotionHumanReach.arm({ side, back: "end", stages });
   }
 
   function carried(prop: string, side: AutoMovieHumanSide): Operand {
-    return { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } };
+    return AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" });
   }
 
   /** Lay a working surface on a place, moved by an offset in the place's own frame. */

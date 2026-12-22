@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/Auto
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
@@ -300,7 +302,7 @@ export namespace AutoMovieMotionHumanCannon {
     return {
       name,
       law: {
-        type: "human", base: { type: "entered", props: {} }, timing: { type: "input" },
+        type: "human", base: AutoMovieMotionHumanBase.entered(), timing: { type: "input" },
         parts: [{ type: "inputs", name: "contact", over: ["base"] }],
         policy: { decisive: "ready" },
       },
@@ -315,17 +317,14 @@ export namespace AutoMovieMotionHumanCannon {
           ],
           names: { relax: "strokeEnd" },
         },
-        groups: { contact: [{
-          type: "reachArm",
-          props: {
-            side: p.hand, back: "end",
-            ...(surface === "indexTip" ? { shape: "point" as const } : {}),
-            stages: [{
-              type: "goal", start: "ready", end: "relax", touch: true,
-              goal: { effector, target, align: "contact", track: "live" },
-            }],
-          },
-        }] },
+        groups: { contact: [AutoMovieMotionHumanReach.arm({
+          side: p.hand, back: "end",
+          ...(surface === "indexTip" ? { shape: "point" as const } : {}),
+          stages: [{
+            type: "goal", start: "ready", end: "relax", touch: true,
+            goal: { effector, target, align: "contact", track: "live" },
+          }],
+        })] },
       },
     };
   }

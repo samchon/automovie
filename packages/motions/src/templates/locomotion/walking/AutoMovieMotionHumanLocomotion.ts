@@ -377,7 +377,7 @@ export namespace AutoMovieMotionHumanLocomotion {
       name: "sideShuffle",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { base: "standing", planted: ["left", "right"] } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { base: "standing", planted: ["left", "right"] } }),
         parts: [{ type: "input", name: "feet", operation: "stepShuffle" }],
         policy: { decisive: "step1", interrupts: settled },
       },

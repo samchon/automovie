@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 /** Approach, grip and move a carrier with the walking body. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -54,7 +55,7 @@ export namespace AutoMovieMotionHumanCarrier {
     return {
       name: "holdHandles",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.entered(),
         parts: [{ type: "inputs", name: "hands", over: ["base"] }],
         policy: { decisive: "handlesOn" },
       },
@@ -80,12 +81,9 @@ export namespace AutoMovieMotionHumanCarrier {
     sites: { left?: string; right?: string },
     window: { start: string; time: string; release?: string; back?: string },
   ): IAutoMovieMotionHumanOperand<string>[] {
-    return (["left", "right"] as const).map((side) => ({
-      type: "gripOn",
-      props: {
-        ...window, side, take: false,
-        target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
-      },
+    return (["left", "right"] as const).map((side) => AutoMovieMotionHumanGrip.on({
+      ...window, side, take: false,
+      target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
     }));
   }
 

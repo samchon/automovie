@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanPartExpression,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFaceExpression } from "../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
+
 /**
  * A face that rises between two instants, holds and leaves between two more.
  *
@@ -24,22 +26,19 @@ export function faceEnvelope(
   end: string,
   priority?: "base" | "beat" | "micro" | "override",
 ): IAutoMovieMotionHumanPartExpression<string> {
-  return {
-    type: "expression",
-    props: {
-      face: {
-        type: "envelope",
-        target: {
-          name: target.name,
-          bases: [{ type: "recipe", recipe: target, weight: intensity }],
-          channels: {},
-        },
-        onset,
-        hold,
-        offset,
-        end,
+  return AutoMovieMotionHumanFaceExpression.expression({
+    face: {
+      type: "envelope",
+      target: {
+        name: target.name,
+        bases: [{ type: "recipe", recipe: target, weight: intensity }],
+        channels: {},
       },
-      ...(priority === undefined ? {} : { priority }),
+      onset,
+      hold,
+      offset,
+      end,
     },
-  };
+    ...(priority === undefined ? {} : { priority }),
+  });
 }

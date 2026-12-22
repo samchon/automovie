@@ -18,6 +18,11 @@ import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/p
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 
 /** Staged responses to threats and physical responses to loads. */
 export namespace AutoMovieMotionHumanReaction {
@@ -141,16 +146,16 @@ export namespace AutoMovieMotionHumanReaction {
           names: { end: "recovered" },
         },
         operands: {
-          heel: { type: "footSlide", props: {
+          heel: AutoMovieMotionHumanFoot.slide({
             side, start: "slipped", end: "caught", part: "heel",
             along: { x: 0, y: 0, z: travel },
-          } },
-          lean: { type: "trunkLean", props: {
+          }),
+          lean: AutoMovieMotionHumanTrunk.lean({
             start: "slipped", end: "recovered",
             rise: { start: "slipped", end: "caught" },
             fall: { start: "caught", end: "recovered" },
             toward: { type: "heading", azimuth: 180 }, angle: lean, share: "spine",
-          } },
+          }),
         },
       },
     };
@@ -286,13 +291,13 @@ export namespace AutoMovieMotionHumanReaction {
         { name: "relax", length: recover, fixed: true },
       ],
     }, [
-      { type: "trunkLean", props: {
+      AutoMovieMotionHumanTrunk.lean({
         ...window, share: "hips", angle: lean, shift,
         toward: target === undefined
           ? { type: "heading", azimuth: 180 }
           : { type: "target", target: AutoMovieMotionHumanFrame.of({ target }), away: true },
-      } },
-      { type: "add", props: { ...window, angles: { neck: [duck, 0, 0] } } },
+      }),
+      AutoMovieMotionHumanPose.add({ ...window, angles: { neck: [duck, 0, 0] } }),
       cover("left", props.left),
       cover("right", props.right),
     ], {
@@ -305,13 +310,10 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   function cover(side: AutoMovieHumanSide, goal: IAutoMovieMotionHumanEffectorGoal): IAutoMovieMotionHumanOperand {
-    return {
-      type: "freeHand", side,
-      operation: AutoMovieMotionHumanReach.arm({
-        side, shape: "fist", back: "end",
-        stages: [{ type: "goal", goal, start: "stroke", end: "stroke" }],
-      }),
-    };
+    return AutoMovieMotionHumanCustody.freeHand(side, AutoMovieMotionHumanReach.arm({
+      side, shape: "fist", back: "end",
+      stages: [{ type: "goal", goal, start: "stroke", end: "stroke" }],
+    }));
   }
 
   /** Use the full authored protective pose. */
@@ -362,19 +364,16 @@ export namespace AutoMovieMotionHumanReaction {
       fall: { start: "relax", end: "end" },
     };
     const layer: IAutoMovieMotionHumanOperand = props.part === "trunk"
-      ? { type: "trunkLean", props: {
+      ? AutoMovieMotionHumanTrunk.lean({
           ...window, share: "hips", angle: props.lean, shift: props.shift,
           ...(props.recoil && { recoil: props.recoil.speed }),
           toward: target === undefined
             ? { type: "heading", azimuth: away ? 180 : 0 }
             : { type: "target", target, away },
-        } }
+        })
       : target === undefined
         ? turn(props, "left")
-        : {
-            type: "sided", by: { type: "toward", target, ...(away ? { other: true } : {}) },
-            left: turn(props, "left"), right: turn(props, "right"),
-          };
+        : AutoMovieMotionHumanReach.side({ type: "toward", target, ...(away ? { other: true } : {}) }, turn(props, "left"), turn(props, "right"));
     return gesture("give", {
       phases: [
         { name: "strokeStart", length: rise, fixed: true },
@@ -385,9 +384,9 @@ export namespace AutoMovieMotionHumanReaction {
       ? AutoMovieMotionHumanBase.footwork({ ...props.recoil.feet, start: "start", end: "end" }) : undefined);
 
     function turn(head: IHead, toward: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
-      return { type: "lookTilt", props: {
+      return AutoMovieMotionHumanLook.tilt({
         ...window, toward, yaw: head.yaw, roll: head.roll,
-      } };
+      });
     }
   }
 

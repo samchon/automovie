@@ -953,6 +953,22 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Bear the body on supports that change at instants of the action.
+   *
+   * Use {@link support} when each support has its own move time or its own
+   * window.
+   *
+   * @param props The supports from each instant until the next change, or the
+   *   window of each, with the postures passed through and the flights between.
+   * @returns The supported body on the action's clock.
+   */
+  export function supportOnClock<Instant extends string>(
+    props: IAutoMovieMotionHumanPartSupport<Instant>["props"],
+  ): IAutoMovieMotionHumanPartSupport<Instant> {
+    return { type: "support", props };
+  }
+
+  /**
    * Go down from standing onto the hands and knees, or on to the front.
    *
    * @param props The instants and the posture reached.

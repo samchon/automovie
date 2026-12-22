@@ -83,7 +83,7 @@ export namespace AutoMovieMotionHumanRitual {
       name: "signOfCross",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { free: [hand] } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { free: [hand] } }),
         parts: [{ type: "inputs", name: "sign", over: ["base"] }],
         policy: {},
       },

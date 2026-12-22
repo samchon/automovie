@@ -7,6 +7,7 @@ import type {
 
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { materialGrip } from "../../../internal/play/materialGrip";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import type { AutoMovieMotionHumanTextile as Textile } from "../tasks/AutoMovieMotionHumanTextile";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -44,10 +45,10 @@ export namespace AutoMovieMotionHumanClothInteraction {
       ],
     }));
     if (partner !== undefined)
-      parts.push({ type: "lookAt", props: {
+      parts.push(AutoMovieMotionHumanLook.at({
         target: { type: "site", entity: partner, site: "face" },
         recruit: "head", start: "start", end: "end",
-      } });
+      }));
     return contactPlay.sequence("pullBlanketOver", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "gripped", length: props.pullSeconds, fixed: true },

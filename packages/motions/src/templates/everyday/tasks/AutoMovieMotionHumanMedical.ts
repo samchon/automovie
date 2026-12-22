@@ -17,6 +17,11 @@ import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { visits } from "../../../internal/play/visits";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import type { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 type Operand = contactPlay.Operand;
@@ -76,10 +81,10 @@ export namespace AutoMovieMotionHumanMedical {
         side: hand, surface, align: "contact", touch: true, target, ...window,
       }));
     }
-    parts.push({ type: "lookAt", props: {
+    parts.push(AutoMovieMotionHumanLook.at({
       target: props.checkWatch ? place(sided("wrist", other(hand))) : target,
       recruit: "head", ...window,
-    } });
+    }));
     return contactPlay("checkVitals", {
       approach: props.approach, hold: props.holdSeconds, withdraw: props.withdraw,
     }, parts, "contact", "relax");
@@ -258,9 +263,9 @@ export namespace AutoMovieMotionHumanMedical {
         ...(lies ? [{ name: "down", length: props.holdSeconds, fixed: true }] : []),
       ],
       work: [
-        { type: "add", props: {
+        AutoMovieMotionHumanPose.add({
           angles: { head: [0, 0, look.rollDegrees] }, start: "sway", end: "drop",
-        } },
+        }),
         faceShown("fainting", look.face, {
           onset: "sway", hold: "drop", offset: "end", end: "end",
         }),
@@ -284,13 +289,13 @@ export namespace AutoMovieMotionHumanMedical {
       { name: "slump", length: props.slumpSeconds, fixed: true },
       { name: "out", length: props.holdSeconds, fixed: true },
     ] }, [
-      { type: "trunkLean", props: {
+      AutoMovieMotionHumanTrunk.lean({
         toward: { type: "heading", azimuth: 0 }, angle: props.slumpDegrees,
         start: "slump", end: "end", rise: { start: "slump", end: "out" }, fall: 0,
-      } },
-      { type: "add", props: {
+      }),
+      AutoMovieMotionHumanPose.add({
         angles: { head: [props.headDegrees, 0, look.rollDegrees] }, start: "slump", end: "end",
-      } },
+      }),
       faceShown("slumped", look.face, {
         onset: "sway", hold: "slump", offset: "end", end: "end",
       }),
@@ -335,10 +340,10 @@ export namespace AutoMovieMotionHumanMedical {
     /** When the arm leaves and is back; the act's own ends when absent. */
     window: { start?: string; back?: string } = {},
   ): Operand {
-    return { type: "reachArm", props: { side, back: "end", ...window, stages } };
+    return AutoMovieMotionHumanReach.arm({ side, back: "end", ...window, stages });
   }
 
   function carried(prop: string, side: AutoMovieHumanSide): Operand {
-    return { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } };
+    return AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" });
   }
 }

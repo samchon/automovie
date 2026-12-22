@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanSlot } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
 
@@ -74,24 +76,21 @@ export namespace AutoMovieMotionHumanCarrying {
     retreat: number;
   }): IAutoMovieMotionHumanPlay {
     return play("setDownTwoHand", props, claims(props, "arrive"), [
-      {
-        type: "custodyPlace",
-        props: {
-          prop: props.prop, side: "right", target: { type: "rest", on: props.on },
-          setback: props.setback, retreat: props.retreat,
-          start: "start", time: "arrive", end: "end",
-          support: { side: "left", site: props.leftSite, freedom: { type: "fixed" }, end: "arrive" },
-        },
-      },
+      AutoMovieMotionHumanCustody.place({
+        prop: props.prop, side: "right", target: { type: "rest", on: props.on },
+        setback: props.setback, retreat: props.retreat,
+        start: "start", time: "arrive", end: "end",
+        support: { side: "left", site: props.leftSite, freedom: { type: "fixed" }, end: "arrive" },
+      }),
     ]);
   }
 
   /** Step around the entry root while retaining both holds. */
   export function turn(props: ITurn): IAutoMovieMotionHumanPlay {
     return play("turn", props, claims(props, "after"), [
-      { type: "custodyCarry", props: {
+      AutoMovieMotionHumanCustody.prepareCarry({
         prop: props.prop, sides: ["left", "right"], start: "start", end: "end",
-      } },
+      }),
     ], { target: { type: "root" }, arrivalFacing: { type: "yaw", yaw: props.facing } });
   }
 
@@ -136,12 +135,9 @@ export namespace AutoMovieMotionHumanCarrying {
   }
 
   function hanging({ loads }: IHang): Operand[] {
-    return loads.map(({ prop, side, pose }: ILoad): Operand => ({
-      type: "custodyMove",
-      props: {
-        prop, lead: side, frame: { type: "root" },
-        path: [{ time: "arrive", pose }, { time: "end", pose }],
-      },
+    return loads.map(({ prop, side, pose }: ILoad): Operand => AutoMovieMotionHumanCustody.move({
+      prop, lead: side, frame: { type: "root" },
+      path: [{ time: "arrive", pose }, { time: "end", pose }],
     }));
   }
 
@@ -150,12 +146,9 @@ export namespace AutoMovieMotionHumanCarrying {
   }
 
   function claims(props: ITabletop, end: "arrive" | "after"): IAutoMovieMotionHumanPartClaim[] {
-    return (["left", "right"] as const).map((side): IAutoMovieMotionHumanPartClaim => ({
-      type: "claim",
-      props: {
-        entity: props.prop, site: side === "left" ? props.leftSite : props.rightSite,
-        role: "grip", side, start: "start", end,
-      },
+    return (["left", "right"] as const).map((side): IAutoMovieMotionHumanPartClaim => AutoMovieMotionHumanSlot.claim({
+      entity: props.prop, site: side === "left" ? props.leftSite : props.rightSite,
+      role: "grip", side, start: "start", end,
     }));
   }
 
@@ -164,19 +157,15 @@ export namespace AutoMovieMotionHumanCarrying {
     route?: IAutoMovieMotionHumanBase.IRoute, orientation?: "hand" | "upright",
   ): IAutoMovieMotionHumanPlay {
     return play(name, props, claims(props, "after"), [
-      {
-        type: "moveHeld",
-        held: { performer: props.performer, prop: props.prop, side: "right", axis: "prop" },
-        props: {
-          frame: world({ x: 0, y: 0, z: 0 }),
-          path: [
-            { time: "start", pose: { type: "root", entity: props.prop } },
-            { time: "arrive", pose: destination },
-          ],
-          support: { site: props.leftSite, freedom: { type: "fixed" } },
-          ...(orientation === undefined ? {} : { orientation }),
-        },
-      },
+      AutoMovieMotionHumanCustody.moveHeld({ performer: props.performer, prop: props.prop, side: "right", axis: "prop" }, {
+        frame: world({ x: 0, y: 0, z: 0 }),
+        path: [
+          { time: "start", pose: { type: "root", entity: props.prop } },
+          { time: "arrive", pose: destination },
+        ],
+        support: { site: props.leftSite, freedom: { type: "fixed" } },
+        ...(orientation === undefined ? {} : { orientation }),
+      }),
     ], route);
   }
 
@@ -189,7 +178,7 @@ export namespace AutoMovieMotionHumanCarrying {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: route === undefined ? { type: "entered", props: {} }
+        base: route === undefined ? Base.entered()
           : { type: "input", name: "route", operation: "travel" },
         parts: [
           ...grips,

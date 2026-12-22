@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanLook as Look } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 /** Seated performances that combine a live primary control and one lever stroke. */
 export namespace AutoMovieMotionHumanVehicleCabin {
@@ -137,20 +138,14 @@ export namespace AutoMovieMotionHumanVehicleCabin {
         operands: { seat: Base.ride({ ...p.seat, posture: "seat", feet: p.feet }) },
         groups: {
           controls: [
-            {
-              type: "gripOn",
-              props: { target: control, side: p.primaryHand, time: scan, take: false },
-            },
+            AutoMovieMotionHumanGrip.on({ target: control, side: p.primaryHand, time: scan, take: false }),
             Look.at({ target: checked, start: scan, end: stroke, recruit: "head" }),
-            {
-              type: "gripDrive",
-              props: {
-                target: lever.target,
-                effector: { type: "hand", side: p.primaryHand === "left" ? "right" : "left", surface: "grip" },
-                mechanism: { type: "swing", angle: lever.angle, toward: "hinge" },
-                start: scan, time: stroke, holdEnd: "recover", release: "recover", end: "end",
-              },
-            },
+            AutoMovieMotionHumanGrip.drive({
+              target: lever.target,
+              effector: { type: "hand", side: p.primaryHand === "left" ? "right" : "left", surface: "grip" },
+              mechanism: { type: "swing", angle: lever.angle, toward: "hinge" },
+              start: scan, time: stroke, holdEnd: "recover", release: "recover", end: "end",
+            }),
           ],
         },
       },

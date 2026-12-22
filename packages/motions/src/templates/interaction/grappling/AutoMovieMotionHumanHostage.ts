@@ -8,6 +8,10 @@ import type {
 
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 
 type Operand = contactPlay.Operand;
 type Role = contactPlay.Role;
@@ -42,11 +46,11 @@ export namespace AutoMovieMotionHumanHostage {
     const participants = [{ ...defender, role: "defender" }, { ...armed, role: "armed" }];
     const parts: Operand[] = [];
     if (role === "armed")
-      parts.push({ type: "custodyCarry", props: {
+      parts.push(AutoMovieMotionHumanCustody.prepareCarry({
         prop, sides: [props.armedHand], start: "start", end: outcome === "taken" ? "taken" : "end",
-      } });
+      }));
     else {
-      parts.push({ type: "meetingLink", props: {
+      parts.push(AutoMovieMotionHumanMeeting.link({
         role: "lead", partner: armed.performer, start: "gripped", end: outcome,
         holds: [
           { kind: "grip", effector: { type: "hand", side, surface: "grip" },
@@ -54,15 +58,15 @@ export namespace AutoMovieMotionHumanHostage {
           { kind: "grip", effector: { type: "hand", side: side === "left" ? "right" : "left", surface: "grip" },
             on: { type: "site", entity: armed.performer, site: props.forearm } },
         ],
-      } });
+      }));
       if (outcome === "taken")
         parts.push(
-          { type: "handClose", props: {
+          AutoMovieMotionHumanHand.close({
             side, target: { type: "site", entity: prop, site: props.handle }, start: "taken",
-          } },
-          { type: "custodyTransfer", props: {
+          }),
+          AutoMovieMotionHumanCustody.transfer({
             prop, to: { type: "hand", subject: defender.performer, side }, time: "taken",
-          } },
+          }),
         );
     }
     const play = contactPlay("disarm", props, parts, "gripped", outcome, {
@@ -98,7 +102,7 @@ export namespace AutoMovieMotionHumanHostage {
     if (role === "holder") {
       parts.push(Base.travel({ ...props.route, start: "held", end: "loosed" }));
       if (weapon)
-        parts.push({ type: "reachArm", props: {
+        parts.push(AutoMovieMotionHumanReach.arm({
           side: weapon.side, back: "end", stages: [{
             type: "goal", start: "held", end: "loosed",
             goal: {
@@ -106,14 +110,14 @@ export namespace AutoMovieMotionHumanHostage {
               target: weapon.target, track: "live",
             },
           }],
-        } });
+        }));
     }
-    parts.push({ type: "meetingLink", props: {
+    parts.push(AutoMovieMotionHumanMeeting.link({
       start: "held", end: "loosed",
       ...(role === "holder"
         ? { role: "lead", partner: hostage.performer, holds: props.holds }
         : { role: "follow", partner: holder.performer, anchor: holder.action, holds: props.follows }),
-    } });
+    }));
     return contactPlay("hold", props, parts, "held", "loosed", { role, participants });
   }
 }

@@ -318,8 +318,8 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
     },
     {
       // The helped person walks between a helper on the left and a second on
-      // the right, all three facing +Z: each drapes or takes hold before the
-      // walk starts.
+      // the right, all three facing +Z. Each helper bears one of the helped
+      // person's forearms and holds that wrist from the first step to the release.
       name: "social-support-walk",
       location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 247, column: 7 },
       performers: [
@@ -340,9 +340,21 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         );
       },
       promises: [
-        { type: "order", instants: [walking("a", "supportedWalk", "drape"), walking("a", "supportedWalk", "walk")] },
-        { type: "order", instants: [walking("b", "supportingWalk", "drape"), walking("b", "supportingWalk", "walk")] },
-        { type: "order", instants: [walking("c", "supportingWalk", "drape"), walking("c", "supportingWalk", "walk")] },
+        { type: "order", instants: [walking("a", "supportedWalk", "walk"), walking("a", "supportedWalk", "release")] },
+        ...([["b", "left"], ["c", "right"]] as const).flatMap(([helper, side]) => {
+          const during = {
+            type: "between" as const,
+            from: walking("a", "supportedWalk", "walk"), to: walking("a", "supportedWalk", "release"),
+          };
+          return [
+            { type: "contact" as const, subject: "a", part: `${side}LowerArm` as const, kind: "bear" as const, with: helper, open: true, during },
+            { type: "contact" as const, subject: helper, part: `${side}Hand` as const, kind: "grip" as const, with: "a", open: true, during },
+          ];
+        }),
+        {
+          type: "travel", point: { type: "joint", subject: "a", bone: "hips" }, measure: "floor", minimum: 0.5,
+          from: walking("a", "supportedWalk", "walk"), to: walking("a", "supportedWalk", "release"),
+        },
       ],
     },
     ...MEETINGS.map(

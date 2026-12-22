@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanPropActs {
       name: "release",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: Base.entered(),
         parts: [{ type: "inputs", name: "release", over: ["base"] }],
         policy: { decisive: "open" },
       },
@@ -83,7 +83,7 @@ export namespace AutoMovieMotionHumanPropActs {
       name: "pushPull",
       law: {
         type: "human", timing: { type: "input" },
-        base: route === undefined ? { type: "enteredStanding", props: {} }
+        base: route === undefined ? Base.enteredStanding()
           : { type: "input", name: "travel", operation: "travel" },
         parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
         policy: { decisive: p.moves === false ? "press" : "release" },

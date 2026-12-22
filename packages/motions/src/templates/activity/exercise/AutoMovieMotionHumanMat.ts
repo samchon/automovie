@@ -16,6 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type IContact = Omit<IAutoMovieMotionHumanBase.ISupportContact<string>, "start" | "end">;
 type IKey = IAutoMovieMotionHumanBase.ISupportKey<string>;
@@ -102,14 +103,11 @@ export namespace AutoMovieMotionHumanMat {
           { name: "locked", length: 0 },
         ] },
         operands: {
-          bench: {
-            type: "support",
-            props: {
-              contacts: [...feet, { effector: { type: "back" }, target: on, start: "lower1" }],
-              keys: [{ time: "lower1", posture: supine }, { time: "end", posture: supine }],
-              balance: "free", ends: "lying",
-            },
-          },
+          bench: AutoMovieMotionHumanBase.support({
+            contacts: [...feet, { effector: { type: "back" }, target: on, start: "lower1" }],
+            keys: [{ time: "lower1", posture: supine }, { time: "end", posture: supine }],
+            balance: "free", ends: "lying",
+          }),
           bar: AutoMovieMotionHumanCustody.move<string>({
             prop, frame, lead,
             path: [
@@ -651,7 +649,7 @@ export namespace AutoMovieMotionHumanMat {
           ...(names === undefined ? {} : { names }),
         },
         ...(cycle === undefined ? {} : { cycle }),
-        operands: { body: { type: "support", props } },
+        operands: { body: AutoMovieMotionHumanBase.supportOnClock(props) },
       },
     };
   }

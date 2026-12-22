@@ -11,6 +11,11 @@ import type {
 
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
 
 type Operand = contactPlay.Operand;
 type Role = contactPlay.Role;
@@ -44,27 +49,24 @@ export namespace AutoMovieMotionHumanTouch {
       const { side, surface, target, miss, delay, shape, repeat } = hand;
       const effector = { type: "hand" as const, side, surface };
       const reachShape = shape === "point" || shape === "flat" ? shape : undefined;
-      parts.push({
-        type: "reachArm",
-        props: {
-          side, back: "end",
-          ...(reachShape ? { shape: reachShape } : {}),
-          stages: [{
-            type: "goal", start: "ready", end: "relax",
-            goal: {
-              effector, target, align: "contact", track: "live",
-              ...(hand.freedom && { freedom: hand.freedom }),
-              ...(miss ? { offset: miss } : {}),
-              ...(delay === undefined ? {} : { delay }),
-            },
-            ...(miss ? {} : { touch: true }),
-          }],
-        },
-      });
+      parts.push(AutoMovieMotionHumanReach.arm({
+        side, back: "end",
+        ...(reachShape ? { shape: reachShape } : {}),
+        stages: [{
+          type: "goal", start: "ready", end: "relax",
+          goal: {
+            effector, target, align: "contact", track: "live",
+            ...(hand.freedom && { freedom: hand.freedom }),
+            ...(miss ? { offset: miss } : {}),
+            ...(delay === undefined ? {} : { delay }),
+          },
+          ...(miss ? {} : { touch: true }),
+        }],
+      }));
       if (shape && !reachShape)
-        parts.push({ type: "handShape", props: { side, shape, start: "start", end: "relax" } });
+        parts.push(AutoMovieMotionHumanHand.shape({ side, shape, start: "start", end: "relax" }));
       if (repeat)
-        parts.push({ type: "of", props: { ...repeat, effector, start: "ready", end: "relax" } });
+        parts.push(AutoMovieMotionHumanRepeat.of({ ...repeat, effector, start: "ready", end: "relax" }));
     }
     return contactPlay.sequence("touch", {
       phases: [
@@ -84,18 +86,15 @@ export namespace AutoMovieMotionHumanTouch {
 
   /** Bring the mouth to a moving face or offered hand. */
   export function kiss(props: IKiss): IAutoMovieMotionHumanPlay {
-    return contactPlay("kiss", props, [{
-      type: "trunkHead",
-      props: {
-        goal: {
-          effector: { type: "head", point: "mouth" }, target: props.target,
-          track: "live", align: "contact",
-          ...(props.offset ? { offset: props.offset } : {}),
-        },
-        start: "start", time: "ready", holdEnd: "relax", end: "end",
-        ...(props.lean === undefined ? {} : { lean: props.lean }),
+    return contactPlay("kiss", props, [AutoMovieMotionHumanTrunk.head({
+      goal: {
+        effector: { type: "head", point: "mouth" }, target: props.target,
+        track: "live", align: "contact",
+        ...(props.offset ? { offset: props.offset } : {}),
       },
-    }], "ready", "relax");
+      start: "start", time: "ready", holdEnd: "relax", end: "end",
+      ...(props.lean === undefined ? {} : { lean: props.lean }),
+    })], "ready", "relax");
   }
 
   export interface IParticipant extends Role {
@@ -134,23 +133,20 @@ export namespace AutoMovieMotionHumanTouch {
       kind, width, dwell: hold, ...(at ? { at } : {}), placement,
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: row.side })),
     });
-    const reach: Operand = {
-      type: "reachArm",
-      props: {
-        side, back: "end",
-        ...(glass ? {} : { shape: fist ? "fist" : "flat" }),
-        stages: [{
-          type: "goal", start: "meet", end: "rebound", touch: true,
-          goal: {
-            effector: glass ? { type: "held", prop: glass.prop, site: glass.rim }
-              : { type: "hand", side, surface: fist ? "fist" : "palm" },
-            target: meeting.frames[role]!, align: "frame",
-          },
-        }],
-      },
-    };
+    const reach: Operand = AutoMovieMotionHumanReach.arm({
+      side, back: "end",
+      ...(glass ? {} : { shape: fist ? "fist" : "flat" }),
+      stages: [{
+        type: "goal", start: "meet", end: "rebound", touch: true,
+        goal: {
+          effector: glass ? { type: "held", prop: glass.prop, site: glass.rim }
+            : { type: "hand", side, surface: fist ? "fist" : "palm" },
+          target: meeting.frames[role]!, align: "frame",
+        },
+      }],
+    });
     const parts: Operand[] = glass
-      ? [{ type: "custodyCarry", props: { prop: glass.prop, sides: [side], start: "start", end: "end" } }, reach]
+      ? [AutoMovieMotionHumanCustody.prepareCarry({ prop: glass.prop, sides: [side], start: "start", end: "end" }), reach]
       : [reach];
     return contactPlay(kind, props, parts, "meet", "rebound", { role, participants });
   }
@@ -164,24 +160,22 @@ export namespace AutoMovieMotionHumanTouch {
 
   /** Touch the lips and leave the hand there for the send. */
   export function blownKiss(timing: Pick<Timing, "approach" | "hold">): IAutoMovieMotionHumanPlay {
-    return contactPlay("blownKiss", { ...timing, withdraw: 0 }, [{
-      type: "reachArm", props: {
-        side: "right", stages: [{
-          type: "goal", start: "ready", end: "end", touch: true,
-          goal: {
-            effector: { type: "hand", side: "right", surface: "indexPad" },
-            target: { type: "site", site: "mouth" }, align: "contact", track: "live",
-          },
-        }],
-      },
-    }], "ready", "send");
+    return contactPlay("blownKiss", { ...timing, withdraw: 0 }, [AutoMovieMotionHumanReach.arm({
+      side: "right", stages: [{
+        type: "goal", start: "ready", end: "end", touch: true,
+        goal: {
+          effector: { type: "hand", side: "right", surface: "indexPad" },
+          target: { type: "site", site: "mouth" }, align: "contact", track: "live",
+        },
+      }],
+    })], "ready", "send");
   }
 
   /** Open the hand toward an authored frame, then relax. */
   export function blownKissSend(props: Timing & { to: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
     return contactPlay("blownKissSend", props, [
-      { type: "handShape", props: { side: "right", shape: "flat", start: "start", end: "relax" } },
-      { type: "reachArm", props: {
+      AutoMovieMotionHumanHand.shape({ side: "right", shape: "flat", start: "start", end: "relax" }),
+      AutoMovieMotionHumanReach.arm({
         side: "right", back: "end", stages: [{
           type: "goal", start: "ready", end: "relax",
           goal: {
@@ -189,7 +183,7 @@ export namespace AutoMovieMotionHumanTouch {
             target: props.to, align: "frame",
           },
         }],
-      } },
+      }),
     ], "ready", "relax");
   }
 }

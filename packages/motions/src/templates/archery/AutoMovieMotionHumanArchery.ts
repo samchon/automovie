@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { rangedPlay } from "../../internal/play/rangedPlay";
+import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 
 const { freeArm, opposite } = rangedPlay;
 
@@ -494,17 +495,14 @@ export namespace AutoMovieMotionHumanArchery {
           line: { type: "own", from: "nock", to: "tip" },
           speed,
         }),
-        {
-          type: "drive",
-          props: {
-            prop: bow,
-            articulation: "string",
-            keys: [
-              { time: "release", travel: 0, stop: true },
-              { time: "followThrough", travel: "rest", stop: true },
-            ],
-          },
-        },
+        AutoMovieMotionHumanMechanism.drive({
+          prop: bow,
+          articulation: "string",
+          keys: [
+            { time: "release", travel: 0, stop: true },
+            { time: "followThrough", travel: "rest", stop: true },
+          ],
+        }),
         AutoMovieMotionHumanHand.shape<"release" | "end">({
           side: hand,
           shape: "flat",

@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+
 /** Bind both alternatives when the entering performer determines the firing hand. */
 export function rangedPlay(
   name: string,
@@ -20,7 +22,7 @@ export function rangedPlay(
     law: {
       type: "human",
       timing: { type: "input" },
-      base: { type: "entered", props: {} },
+      base: AutoMovieMotionHumanBase.entered(),
       parts: [{ type: "inputs", name: "action", over: ["base"] }],
       policy,
     },

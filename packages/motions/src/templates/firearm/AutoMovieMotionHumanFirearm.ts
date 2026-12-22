@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 import { rangedPlay } from "../../internal/play/rangedPlay";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 const { freeArm, sight } = rangedPlay;
 
@@ -99,7 +100,7 @@ export namespace AutoMovieMotionHumanFirearm {
     return {
       name: "surrender",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "hands", over: ["base"] }],
         policy: { decisive: "surrendered", yields: ["head"] },
       },

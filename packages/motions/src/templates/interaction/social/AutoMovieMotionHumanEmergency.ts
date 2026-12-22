@@ -5,6 +5,8 @@ import { contactPlay } from "../../../internal/play/contactPlay";
 import type { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSocial } from "./AutoMovieMotionHumanSocial";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 
 /** Getting a casualty out of danger. */
 export namespace AutoMovieMotionHumanEmergency {
@@ -50,19 +52,19 @@ export namespace AutoMovieMotionHumanEmergency {
           target: { type: "site", entity: casualty.performer, site: sites.right },
           start: "drag", end: "release",
         }),
-        { type: "trunkLean", props: {
+        AutoMovieMotionHumanTrunk.lean({
           toward: { type: "heading", azimuth: 180 }, angle: props.leanDegrees,
           start: "drag", end: "release",
-        } },
+        }),
         AutoMovieMotionHumanBase.travel({ ...props.route, start: "drag", end: "release" }),
       ], "drag", "release", { role: "rescuer", participants }),
-      contactPlay("rescueCarry", props, [{ type: "meetingLink", props: {
+      contactPlay("rescueCarry", props, [AutoMovieMotionHumanMeeting.link({
         role: "follow", partner: rescuer.performer, anchor: rescuer.action,
         start: "drag", end: "release", holds: [{
           kind: "bear", effector: { type: "back" },
           on: { type: "site", entity: rescuer.performer, site: "abdomen" },
         }],
-      } }], "drag", "release", { role: "casualty", participants }),
+      })], "drag", "release", { role: "casualty", participants }),
     ];
   }
 }

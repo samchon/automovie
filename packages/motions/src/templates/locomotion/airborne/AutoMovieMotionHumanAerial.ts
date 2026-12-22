@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanWater as Water } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Actions in the air: jumps, saltos, dives, canopy descents and landings. */
 export namespace AutoMovieMotionHumanAerial {
@@ -98,7 +99,7 @@ export namespace AutoMovieMotionHumanAerial {
       name: "canopyDescent",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { base: "airborne" } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { base: "airborne" } }),
         parts: [{ type: "input", name: "fall", operation: "flightFall", over: ["base"] }],
         policy: { decisive: "touchdown" },
       },
@@ -223,7 +224,7 @@ export namespace AutoMovieMotionHumanAerial {
       name: "land",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { base: "airborne" } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { base: "airborne" } }),
         parts: [{ type: "input", name: "landing", operation: "flightLand", over: ["base"] }],
         policy: { decisive: "touchdown" },
       },

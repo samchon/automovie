@@ -15,6 +15,7 @@ import type {
 import { AutoMovieMotionHumanTrace as Trace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Writing and operating a tool already held by the performing hand. */
 export namespace AutoMovieMotionHumanHeldTool {
@@ -37,7 +38,7 @@ export namespace AutoMovieMotionHumanHeldTool {
       name: "write",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { held: [{ prop: p.tool, side: p.side }] } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { held: [{ prop: p.tool, side: p.side }] } }),
         parts: [{ type: "input", name: "stroke", operation: "traceAlong", over: ["base"] }],
         policy: { decisive: "strokeStart" },
       },
@@ -84,7 +85,7 @@ export namespace AutoMovieMotionHumanHeldTool {
       name: "workHeld",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { held: [{ prop: tool, side }] } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { held: [{ prop: tool, side }] } }),
         parts: [{ type: "inputs", name: "operation", over: ["base"], chained: true }],
         policy: { decisive: "actuated" },
       },

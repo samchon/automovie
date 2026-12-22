@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Throws of a sporting dart. */
 export namespace AutoMovieMotionHumanDarts {
@@ -57,7 +58,7 @@ export namespace AutoMovieMotionHumanDarts {
       name: "throwDart",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "enteredStanding", props: {} },
+        base: AutoMovieMotionHumanBase.enteredStanding(),
         parts: [{ type: "inputs", name: "delivery", over: ["base"], chained: true }],
         policy: { decisive: "release" },
       },

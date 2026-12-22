@@ -20,6 +20,8 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 
 /** Work, craft and care tasks on the performer's action clock. */
 export namespace AutoMovieMotionHumanTasks {
@@ -28,7 +30,7 @@ export namespace AutoMovieMotionHumanTasks {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     parts: readonly IAutoMovieMotionHumanOperand[],
     policy: IAutoMovieMotionHumanPlay["law"]["policy"],
-    base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = { type: "entered", props: {} },
+    base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = AutoMovieMotionHumanBase.entered(),
   ): IAutoMovieMotionHumanPlay {
     return {
       name,
@@ -62,7 +64,7 @@ export namespace AutoMovieMotionHumanTasks {
       names: { end: "relax" },
     }, [
       hand === undefined
-        ? { type: "sided", by: { type: "holder", prop }, left: cradle("left"), right: cradle("right") }
+        ? AutoMovieMotionHumanReach.side({ type: "holder", prop }, cradle("left"), cradle("right"))
         : cradle(hand),
       ...(support === undefined ? [] : [AutoMovieMotionHumanReach.arm({
         side: support.side, back: "end",
@@ -141,11 +143,11 @@ export namespace AutoMovieMotionHumanTasks {
       arm("right", {
         type: "offset", of: site("sternum"), transform: along(p.stackMetres),
       }, "chin"),
-      ...(check === undefined ? [] : [{ type: "lookAt" as const, props: {
+      ...(check === undefined ? [] : [AutoMovieMotionHumanLook.at({
         target: site("face"), recruit: "head" as const, start: "tap", end: "tapped",
-      } }]),
+      })]),
     ], { decisive: "pressing" },
-    { type: "entered", props: { require: { base: "kneeling" } } });
+    AutoMovieMotionHumanBase.entered({ require: { base: "kneeling" } }));
   }
 
   /** Lift a shared piece, carry it over the floor, pivot and set it down. */
@@ -270,11 +272,9 @@ export namespace AutoMovieMotionHumanTasks {
           goal: { effector: { type: "hand", side: p.side }, target: p.target, align: "contact" },
         }],
       }),
-    ], { decisive: "contact" }, {
-      type: "entered", props: {
-        require: { base: "lying", bearing: [{ part: "back", kind: "lie" }], free: [p.side] },
-      },
-    });
+    ], { decisive: "contact" }, AutoMovieMotionHumanBase.entered({
+      require: { base: "lying", bearing: [{ part: "back", kind: "lie" }], free: [p.side] },
+    }));
   }
 
   /** Move the roll's material point around the receiving limb. */
@@ -368,23 +368,17 @@ export namespace AutoMovieMotionHumanTasks {
       ],
     }, [
       AutoMovieMotionHumanReach.both({ left: palm("left", p.leftPalm), right: palm("right", p.rightPalm) }),
-    ], { decisive: "handsPlaced" }, { type: "entered", props: { require: { base: "kneeling" } } });
+    ], { decisive: "handsPlaced" }, AutoMovieMotionHumanBase.entered({ require: { base: "kneeling" } }));
   }
 
   /** Let the sternum yield to the partner's live press on the entered lying support. */
   export function cprChestResponse(p: ICprChestResponse): IAutoMovieMotionHumanPlay {
     return action("cprChestResponse", {
       phases: [{ name: "compressionWindow", length: p.seconds, fixed: true }],
-    }, [{
-      type: "bearingCompress",
-      props: {
-        site: { type: "site", site: "sternum" }, by: p.by, depth: p.depth,
-        start: "compressionWindow", end: "end",
-      },
-    }], {}, {
-      type: "entered",
-      props: { require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] } },
-    });
+    }, [AutoMovieMotionHumanBearing.compress({
+      site: { type: "site", site: "sternum" }, by: p.by, depth: p.depth,
+      start: "compressionWindow", end: "end",
+    })], {}, AutoMovieMotionHumanBase.entered({ require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] } }));
   }
 
   /** An infant cradled in its carrying arm. */

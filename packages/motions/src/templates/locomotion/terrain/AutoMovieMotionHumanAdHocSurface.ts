@@ -9,6 +9,8 @@ import type {
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
 
@@ -69,10 +71,10 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     const { handPose } = props;
     const stays = props.dismountSeconds === undefined;
     const release = stays ? "end" : "rise";
-    const parts: Operand[] = [{ type: "trunkLean", props: {
+    const parts: Operand[] = [AutoMovieMotionHumanTrunk.lean({
       toward: { type: "heading", azimuth: 0 }, angle: PERCHES[props.style].leanDegrees,
       start: "seated", end: release,
-    } }];
+    })];
     for (const side of SIDES) {
       const far = side === "left" ? "Right" : "Left";
       const near = side === "left" ? "Left" : "Right";
@@ -82,7 +84,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
           start: "seated", end: release,
         }));
       if (handPose === "elbowsOnKnees")
-        parts.push({ type: "reachArm", props: {
+        parts.push(AutoMovieMotionHumanReach.arm({
           side, stages: [{
             type: "goal", start: "seated", end: release,
             goal: {
@@ -90,7 +92,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
               target: { type: "site", site: `knee${near}` }, align: "contact",
             },
           }],
-        } });
+        }));
       if (handPose === "armsCrossed")
         parts.push(handGoal({
           side, surface: "palm", align: "contact", start: "seated", end: release,
@@ -103,7 +105,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
         }));
     }
     if (props.crossedAnkles !== undefined)
-      parts.push({ type: "reachLeg", props: {
+      parts.push(AutoMovieMotionHumanReach.leg({
         side: "right", stages: [{
           type: "goal", start: "seated", end: release,
           goal: {
@@ -111,7 +113,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
             target: props.crossedAnkles, align: "frame",
           },
         }],
-      } });
+      }));
     return supported("perchAndPropOnSurface", AutoMovieMotionHumanBase.sitDown<string>({
       times: { contact: "contact", seated: "seated" }, seat: props.seat,
     }), [
@@ -149,7 +151,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     });
     const parts: Operand[] = [];
     if (props.forearmOnThigh)
-      parts.push({ type: "reachArm", props: {
+      parts.push(AutoMovieMotionHumanReach.arm({
         side: foot, back: "end", stages: [{
           type: "goal", start: "rest", end: "relax",
           goal: {
@@ -160,7 +162,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
             align: "contact",
           },
         }],
-      } });
+      }));
     return supported("footPropAndStepRest", base, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "rest", length: props.hold, fixed: true },

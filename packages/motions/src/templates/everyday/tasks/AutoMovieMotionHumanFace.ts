@@ -36,6 +36,7 @@ import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/po
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Hand-to-face movements, grooming and held displays. */
 export namespace AutoMovieMotionHumanFace {
@@ -82,7 +83,7 @@ export namespace AutoMovieMotionHumanFace {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require } },
+        base: AutoMovieMotionHumanBase.entered({ require }),
         parts: [{ type: "inputs", name: "task", over: ["base"] }],
         policy: {
           family: "handToFace", overlay: true, decisive: arrival,
@@ -584,7 +585,7 @@ export namespace AutoMovieMotionHumanFace {
     const left = camera("left");
     const right = camera("right");
     return play("photograph", p, "atCamera", 0, { held: [{ prop }] },
-      left.map((part, index) => ({ type: "sided", by, left: part, right: right[index]! })));
+      left.map((part, index) => AutoMovieMotionHumanReach.side(by, part, right[index]!)));
   }
 
   /** Keep the lens target and the supporting handle available to the preceding pickup. */

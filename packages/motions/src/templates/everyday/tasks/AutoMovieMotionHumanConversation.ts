@@ -17,6 +17,7 @@ import { stagedPlay } from "../../../internal/facial-expression/stagedPlay";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSpeech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
 
 /** Directs a participant's attention during conversation. */
 export namespace AutoMovieMotionHumanConversation {
@@ -265,7 +266,7 @@ export namespace AutoMovieMotionHumanConversation {
     if (face !== undefined)
       operations.push(faceEnvelope(face, 1, "start", "talk", "release", "end"));
     if (speech !== undefined)
-      operations.push({ type: "speak", props: { start: "talk", speech } });
+      operations.push(AutoMovieMotionHumanSpeech.speak({ start: "talk", speech }));
     return stagedPlay(name, [
       { name: "settle", length: ease },
       { name: "talk", length: duration },

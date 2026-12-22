@@ -10,6 +10,7 @@ import type {
 
 import { materialGrip } from "../../../internal/play/materialGrip";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
 export namespace AutoMovieMotionHumanTextile {
@@ -121,7 +122,7 @@ export namespace AutoMovieMotionHumanTextile {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require } },
+        base: AutoMovieMotionHumanBase.entered({ require }),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: { decisive },
       },

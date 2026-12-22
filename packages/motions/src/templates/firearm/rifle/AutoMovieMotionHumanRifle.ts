@@ -186,8 +186,8 @@ export namespace AutoMovieMotionHumanRifle {
         }),
         AutoMovieMotionHumanReach.arm({ side: hand, stages }),
         AutoMovieMotionHumanCustody.prepareCarry({ prop: p.rifle, sides: [hand], start: "start", end: "end" }),
-        {
-          type: "holdsProp", side: support, prop: p.rifle,
+        AutoMovieMotionHumanCustody.holdsProp({
+          side: support, prop: p.rifle,
           operation: AutoMovieMotionHumanCustody.prepareCarry({
             prop: p.rifle, sides: [support], start: "start", end: "end",
           }),
@@ -195,7 +195,7 @@ export namespace AutoMovieMotionHumanRifle {
             side: support, target: { type: "site", entity: p.rifle, site: p.foreEnd ?? "foreEnd" },
             time: decisive, take: false,
           }),
-        },
+        }),
         ...effects,
       ] },
     };

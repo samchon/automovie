@@ -8,6 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 
 type Cast = contactPlay.Cast;
 type Operand = contactPlay.Operand;
@@ -31,26 +35,24 @@ export namespace AutoMovieMotionHumanGrappling {
     const { blocking, contact, approach: rise, withdraw: fall } = props;
     const parts: Operand[] = [];
     if (blocking.type === "turn")
-      parts.push({ type: "trunkTurn", props: {
+      parts.push(AutoMovieMotionHumanTrunk.turn({
         by: { type: "yaw", degrees: blocking.degrees }, start: "start", end: "end", rise, fall,
-      } });
+      }));
     if (blocking.type === "dip")
-      parts.push({ type: "trunkCrouch", props: {
+      parts.push(AutoMovieMotionHumanTrunk.crouch({
         depth: blocking.depth, pitch: blocking.pitch, start: "start", end: "end", rise, fall,
-      } });
+      }));
     if (contact && blocking.type !== "denied")
-      parts.push({
-        type: "reachArm", props: {
-          side: contact.side, back: "end",
-          stages: [{
-            type: "goal", touch: true, start: "accent", end: "release",
-            goal: {
-              effector: { type: "hand", side: contact.side, surface: "palm" },
-              target: contact.target, align: "contact",
-            },
-          }],
-        },
-      });
+      parts.push(AutoMovieMotionHumanReach.arm({
+        side: contact.side, back: "end",
+        stages: [{
+          type: "goal", touch: true, start: "accent", end: "release",
+          goal: {
+            effector: { type: "hand", side: contact.side, surface: "palm" },
+            target: contact.target, align: "contact",
+          },
+        }],
+      }));
     return contactSequence("grapple", {
       phases: [
         { name: "approach", length: props.approach, fixed: true, event: false },
@@ -71,12 +73,12 @@ export namespace AutoMovieMotionHumanGrappling {
   export function clinch(props: IClinch): IAutoMovieMotionHumanPlay {
     const parts: Operand[] = [];
     if (props.under)
-      parts.push({ type: "trunkCrouch", props: {
+      parts.push(AutoMovieMotionHumanTrunk.crouch({
         ...props.under, start: "start", end: "end", rise: props.approach, fall: props.withdraw,
-      } });
-    parts.push({ type: "meetingLink", props: {
+      }));
+    parts.push(AutoMovieMotionHumanMeeting.link({
       partner: props.partner, holds: props.holds, role: "lead", start: "ready", end: "relax",
-    } });
+    }));
     return contactPlay("clinch", props, parts, "ready", "relax");
   }
 
@@ -120,21 +122,19 @@ export namespace AutoMovieMotionHumanGrappling {
         { name: "relax", length: props.withdraw, fixed: true },
       ],
       names: { relax: "strokeEnd" },
-    }, [{
-      type: "reachArm", props: {
-        side: props.side, back: "end",
-        stages: [
-          {
-            type: "goal", touch: true, start: "ready",
-            goal: {
-              effector: { type: "hand", side: props.side, surface: "indexTip" },
-              target: props.target,
-            },
+    }, [AutoMovieMotionHumanReach.arm({
+      side: props.side, back: "end",
+      stages: [
+        {
+          type: "goal", touch: true, start: "ready",
+          goal: {
+            effector: { type: "hand", side: props.side, surface: "indexTip" },
+            target: props.target,
           },
-          props.pull,
-        ],
-      },
-    }], "ready");
+        },
+        props.pull,
+      ],
+    })], "ready");
   }
 
   function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): IAutoMovieMotionHumanPlay {
@@ -145,12 +145,10 @@ export namespace AutoMovieMotionHumanGrappling {
         { name: "relax", length: props.withdraw, fixed: true },
       ],
       names: { relax: "strokeEnd" },
-    }, [{
-      type: "gripOn", props: {
-        side: props.side, target: props.target, start: "start", time: "ready",
-        freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
-        release: "relax", back: "end", stages,
-      },
-    }], "ready");
+    }, [AutoMovieMotionHumanGrip.on({
+      side: props.side, target: props.target, start: "start", time: "ready",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
+      release: "relax", back: "end", stages,
+    })], "ready");
   }
 }

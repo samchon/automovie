@@ -358,7 +358,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "implementHit",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "swing", over: ["base"], chained: true }],
         policy: { decisive: "impact" },
       },
@@ -736,7 +736,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "hit", over: ["base"], chained: true }],
         policy: { decisive: "stroke" },
       },
@@ -753,7 +753,7 @@ export namespace AutoMovieMotionHumanSport {
       name: "chestTrap",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "enteredStanding", props: {} },
+        base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "trap", over: ["base"], chained: true }],
         policy: { decisive: "trap" },
       },
@@ -1131,13 +1131,10 @@ export namespace AutoMovieMotionHumanSport {
       const world = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
         type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       });
-      pass.push({
-        type: "stayBetween",
-        props: {
-          target: !receiving && props.baton !== undefined ? { type: "root", entity: props.baton } : target,
-          from: world(zone.from), to: world(zone.to), time: "pass",
-        },
-      });
+      pass.push(Clearance.stayBetween({
+        target: !receiving && props.baton !== undefined ? { type: "root", entity: props.baton } : target,
+        from: world(zone.from), to: world(zone.to), time: "pass",
+      }));
     }
     if (!receiving && props.baton !== undefined)
       pass.push(Custody.transfer({
@@ -1146,7 +1143,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "relayPass",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.entered(),
         parts: [{ type: "inputs", name: "pass", over: ["base"], chained: true }],
         policy: { decisive: "pass" },
       },
@@ -1206,7 +1203,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "baseball",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "field", over: ["base"], chained: true }],
         policy: { decisive: "ready" },
       },

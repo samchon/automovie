@@ -22,6 +22,7 @@ import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/ha
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 const { other } = AutoMovieMotionHumanSide;
 
@@ -178,7 +179,7 @@ export namespace AutoMovieMotionHumanRest {
       name: "rest",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "arms", over: ["base"] }],
         policy: { decisive: "placed", overlay: true },
       },

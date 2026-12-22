@@ -246,4 +246,48 @@ describe("AutoMovieMotionHumanCustody", () => {
     admit(share, HANDOVER);
     admit(strike, CLOCK);
   });
+
+  test("holdsProp and freeHand bind a hand's operation to what it holds at the entry", () => {
+    const carry = Custody.prepareCarry<Instant>({
+      prop: "arrow", sides: ["left"], orientation: "upright", start: "hold", end: "pass",
+    });
+    const alone = Custody.holdsProp<Instant>({ side: "left", prop: "arrow", operation: carry });
+    assert.deepEqual(alone, { type: "holdsProp", side: "left", prop: "arrow", operation: carry });
+    admit(alone, CLOCK);
+
+    const tool = Custody.tool({ prop: "chisel", tip: "edge", from: "grip" });
+    const either = Custody.holdsProp<Instant>({ side: "left", prop: "arrow", operation: carry, otherwise: tool });
+    assert.equal(either.otherwise, tool);
+    admit(either, CLOCK);
+
+    const free = Custody.freeHand<Instant>("right", tool);
+    assert.deepEqual(free, { type: "freeHand", side: "right", operation: tool });
+    admit(free, CLOCK);
+  });
+
+  test("moveHeld and withdraw name the prop, its holder or carrier and the instants of the movement", () => {
+    const path = [
+      { time: "hold", pose: POSE },
+      { time: "pass", pose: { ...POSE, position: { x: -0.2, y: 1.1, z: 0.35 } } },
+    ] as const;
+    const moved = Custody.moveHeld<Instant>({ performer: "a", prop: "arrow", axis: "prop" }, { frame: WORLD, path });
+    assert.deepEqual(moved, {
+      type: "moveHeld",
+      held: { performer: "a", prop: "arrow", axis: "prop" },
+      props: { frame: WORLD, path },
+    });
+    admit(moved, CLOCK);
+
+    const drawn = Custody.withdraw<Instant>({
+      prop: "sword",
+      hand: "right",
+      from: { prop: "scabbard", aperture: "mouth", point: "tip", slider: "blade", slide: "bore" },
+      start: "hold",
+      end: "pass",
+    });
+    assert.equal(drawn.type, "withdraw");
+    assert.equal(drawn.props.from.prop, "scabbard");
+    assert.deepEqual([drawn.props.start, drawn.props.end], ["hold", "pass"]);
+    admit(drawn, CLOCK);
+  });
 });

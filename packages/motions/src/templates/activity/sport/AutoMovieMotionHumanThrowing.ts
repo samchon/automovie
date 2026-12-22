@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/fo
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanIntercept } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Deliveries and receptions bound to the named actions of a performance. */
 export namespace AutoMovieMotionHumanThrowing {
@@ -127,7 +128,7 @@ export namespace AutoMovieMotionHumanThrowing {
         type: "human",
         timing: { type: "input" },
         base: stride === undefined
-          ? { type: "entered", props: {} }
+          ? AutoMovieMotionHumanBase.entered()
           : { type: "input", name: "stride", operation: "stepLunge" },
         parts: [
           { type: "input", name: "launch", operation: "custodyLaunch", over: ["base"], as: "delivery" },
@@ -191,7 +192,7 @@ export namespace AutoMovieMotionHumanThrowing {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "input", name: "catch", operation: "intercept", over: ["base"] }],
         policy: {
           family: "catchObject",
@@ -269,7 +270,7 @@ export namespace AutoMovieMotionHumanThrowing {
           ],
         },
         operands: {
-          feet: { type: "stand", props: {} },
+          feet: AutoMovieMotionHumanBase.stand({}),
           crouch: AutoMovieMotionHumanTrunk.crouch({
             start: "start", end: "end",
             rise: { start: "start", end: "ready" },

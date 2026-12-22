@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanWardrobe {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require } },
+        base: AutoMovieMotionHumanBase.entered({ require }),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: {
           decisive,
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanWardrobe {
       });
     }
     return hand === undefined
-      ? { type: "sided", by: { type: "holder", prop }, left: place("left"), right: place("right") }
+      ? AutoMovieMotionHumanReach.side({ type: "holder", prop }, place("left"), place("right"))
       : place(hand);
   }
 
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     declare: (hand: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand,
   ): IAutoMovieMotionHumanOperand {
     return side === undefined
-      ? { type: "sided", by: { type: "holder", prop }, left: declare("left"), right: declare("right") }
+      ? AutoMovieMotionHumanReach.side({ type: "holder", prop }, declare("left"), declare("right"))
       : declare(side);
   }
 
@@ -228,10 +228,7 @@ export namespace AutoMovieMotionHumanWardrobe {
         { name: "ready", length: p.hold, fixed: true },
         { name: "relax", length: p.recover, fixed: true },
       ],
-    }, "ready", [p.side === undefined ? {
-      type: "sided", by: { type: "dominant", limb: "hand", other: true },
-      left: present("left"), right: present("right"),
-    } : present(p.side)], p.side === undefined ? {} : { free: [p.side] });
+    }, "ready", [p.side === undefined ? AutoMovieMotionHumanReach.side({ type: "dominant", limb: "hand", other: true }, present("left"), present("right")) : present(p.side)], p.side === undefined ? {} : { free: [p.side] });
   }
 
   /** Align the ring just beyond the fingertip and support the forearm from below. */

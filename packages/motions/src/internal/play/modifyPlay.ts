@@ -7,6 +7,10 @@ import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanFaceExpression } from "../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
+
 type Binding = IAutoMovieMotionHumanBinding<string, string>;
 type Timing = IAutoMovieMotionHumanComposition<string, string>["timing"];
 
@@ -18,9 +22,9 @@ export function modifyPlay(
   const { face, gaze, posture, manner, keepFree = [], release, loop, mirror } = change;
   const { law } = play;
   const added: IAutoMovieMotionHumanOperand<string>[] = [
-    ...(posture === undefined ? [] : [{ type: "add" as const, props: posture }]),
-    ...(gaze === undefined ? [] : [{ type: "lookAt" as const, props: gaze }]),
-    ...(face === undefined ? [] : [{ type: "expression" as const, props: face }]),
+    ...(posture === undefined ? [] : [AutoMovieMotionHumanPose.add(posture)]),
+    ...(gaze === undefined ? [] : [AutoMovieMotionHumanLook.at(gaze)]),
+    ...(face === undefined ? [] : [AutoMovieMotionHumanFaceExpression.expression(face)]),
   ];
   // A second change of one play finds the group of the first among its parts.
   const group: string = `change${law.parts.length}`;

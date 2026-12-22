@@ -143,8 +143,8 @@ export namespace AutoMovieMotionHumanCrossbow {
   }
 
   function steady(p: ISpanCranequin, side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
-    return {
-      type: "holdsProp", side, prop: p.crossbow,
+    return AutoMovieMotionHumanCustody.holdsProp({
+      side, prop: p.crossbow,
       operation: AutoMovieMotionHumanCustody.prepareCarry({
         prop: p.crossbow, sides: [side], start: "start", end: "end",
       }),
@@ -152,7 +152,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         side, target: { type: "site", entity: p.crossbow, site: "foreEnd" },
         start: "start", time: "wind", release: "spanned", back: "end", take: false,
       }) } : {}),
-    };
+    });
   }
 
   export function loadBolt(p: ILoadBolt): IAutoMovieMotionHumanPlay {

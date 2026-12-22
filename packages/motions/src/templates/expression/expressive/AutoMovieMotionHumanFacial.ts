@@ -23,6 +23,7 @@ import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanFaceExpression } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
 
 /**
  * Acting beats of the face, each a play of its own over the entered posture or
@@ -467,7 +468,7 @@ export namespace AutoMovieMotionHumanFacial {
     phases.push({ name: "leave", length: leave });
     return stagedPlay("tearfulTremble", phases, [
       faceEnvelope(facialRecipe("tearful", props.channels), intensity, "start", "quiver1", "leave", "end"),
-      { type: "expression", props: { priority: "micro", face: { type: "keys", keys } } },
+      AutoMovieMotionHumanFaceExpression.expression({ priority: "micro", face: { type: "keys", keys } }),
       ...extras,
     ], manner);
   }
@@ -512,21 +513,18 @@ export namespace AutoMovieMotionHumanFacial {
       { name: "over", length: step },
       { name: "home", length: step },
     ], [
-      {
-        type: "expression",
-        props: {
-          face: {
-            type: "keys",
-            keys: [
-              { time: "start", target: gaze(first), weight: 0 },
-              { time: "toTop", target: gaze(first), weight: intensity },
-              { time: "over", target: top, weight: intensity },
-              { time: "home", target: gaze(last), weight: intensity },
-              { time: "end", target: gaze(last), weight: 0 },
-            ],
-          },
+      AutoMovieMotionHumanFaceExpression.expression({
+        face: {
+          type: "keys",
+          keys: [
+            { time: "start", target: gaze(first), weight: 0 },
+            { time: "toTop", target: gaze(first), weight: intensity },
+            { time: "over", target: top, weight: intensity },
+            { time: "home", target: gaze(last), weight: intensity },
+            { time: "end", target: gaze(last), weight: 0 },
+          ],
         },
-      },
+      }),
       AutoMovieMotionHumanLook.tilt<string>({
         start: "start", end: "end", rise: { start: "start", end: "over" },
         fall: { start: "over", end: "end" }, roll: counterTilt, toward: first,

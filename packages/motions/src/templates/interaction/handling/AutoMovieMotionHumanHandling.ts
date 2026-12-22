@@ -25,6 +25,10 @@ import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanContact } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** One-hand acquisition, placement and use of named prop sites. */
 export namespace AutoMovieMotionHumanHandling {
@@ -38,7 +42,7 @@ export namespace AutoMovieMotionHumanHandling {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy,
       },
@@ -132,39 +136,36 @@ export namespace AutoMovieMotionHumanHandling {
         { name: "lifted", length: reachLength(props.lifted, reach) },
         { name: "upright", length: 0 },
       );
-    return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [{
-      type: "gripOn",
-      props: {
-        target, side, time: "gripClosed", take: true,
-        ...(along === undefined ? {} : { along }),
-        ...(use === undefined ? {} : { use }),
-        ...(lift === 0 ? {} : {
-          stages: [
-            {
-              type: "goal", start: "lifted",
-              goal: {
-                effector: { type: "held", prop },
-                target: {
-                  type: "offset", of: { type: "root", entity: prop }, axes: "world",
-                  transform: {
-                    position: { x: 0, y: lift, z: 0 },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
+    return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [AutoMovieMotionHumanGrip.on({
+      target, side, time: "gripClosed", take: true,
+      ...(along === undefined ? {} : { along }),
+      ...(use === undefined ? {} : { use }),
+      ...(lift === 0 ? {} : {
+        stages: [
+          {
+            type: "goal", start: "lifted",
+            goal: {
+              effector: { type: "held", prop },
+              target: {
+                type: "offset", of: { type: "root", entity: prop }, axes: "world",
+                transform: {
+                  position: { x: 0, y: lift, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
                 },
-                align: "frame", track: "frozen",
               },
+              align: "frame", track: "frozen",
             },
-            {
-              type: "goal", start: "upright",
-              goal: {
-                effector: { type: "held", prop, site: handle },
-                target: carry ?? { type: "place", name: "carry", side },
-              },
+          },
+          {
+            type: "goal", start: "upright",
+            goal: {
+              effector: { type: "held", prop, site: handle },
+              target: carry ?? { type: "place", name: "carry", side },
             },
-          ],
-        }),
-      },
-    }], { family: "pickUp", decisive: "gripClosed", interrupts: pickUpCuts(carrier) });
+          },
+        ],
+      }),
+    })], { family: "pickUp", decisive: "gripClosed", interrupts: pickUpCuts(carrier) });
   }
 
   export type IPutDown = IAutoMovieMotionHumanPutDown.IParams & {
@@ -315,10 +316,7 @@ export namespace AutoMovieMotionHumanHandling {
         { name: "placed", length: releaseSeconds, fixed: true },
         { name: "release", length: reachLength(release, entry) },
       ],
-    }, [{
-      type: "custodyPlace",
-      props: { ...placement, start: "start", time: "placed", end: "end" },
-    }], { family: "putDown", decisive: "placed", interrupts: putDownCuts() });
+    }, [AutoMovieMotionHumanCustody.place({ ...placement, start: "start", time: "placed", end: "end" })], { family: "putDown", decisive: "placed", interrupts: putDownCuts() });
   }
 
   /** Carry the lip above the receiving mouth and tilt it there through the flow interval. */
@@ -340,22 +338,19 @@ export namespace AutoMovieMotionHumanHandling {
       { name: "flowEnd", length: timing.right },
       { name: "retreatStart", length: timing.retreat },
     ] }, [
-      {
-        type: "reachArm",
-        props: {
-          side,
-          stages: [
-            { type: "goal", goal: upright, start: "tipStart" },
-            {
-              type: "goal", goal: { ...upright, target: { ...above, pitch: tilt } },
-              start: "flowStart", end: "flowEnd",
-            },
-            { type: "goal", goal: upright, start: "retreatStart" },
-          ],
-          back: "end",
-        },
-      },
-      { type: "custodyCarry", props: { prop: source, sides: [side], start: "start", end: "end" } },
+      AutoMovieMotionHumanReach.arm({
+        side,
+        stages: [
+          { type: "goal", goal: upright, start: "tipStart" },
+          {
+            type: "goal", goal: { ...upright, target: { ...above, pitch: tilt } },
+            start: "flowStart", end: "flowEnd",
+          },
+          { type: "goal", goal: upright, start: "retreatStart" },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.prepareCarry({ prop: source, sides: [side], start: "start", end: "end" }),
     ], { decisive: "flowStart" });
   }
 
@@ -379,9 +374,7 @@ export namespace AutoMovieMotionHumanHandling {
         length: reachLength(duration, aimed),
       }],
       names: { end: "drawn" },
-    }, [{
-      type: "withdraw", props: { ...withdraw, start: "start", end: "end" },
-    }], { decisive: "drawn" });
+    }, [AutoMovieMotionHumanCustody.withdraw({ ...withdraw, start: "start", end: "end" })], { decisive: "drawn" });
   }
 
   /** Bring one or both held sites to their marks together and hold them there. */
@@ -401,12 +394,9 @@ export namespace AutoMovieMotionHumanHandling {
         reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
       };
       travel.push(reachLength(approach, aimed));
-      work.push({
-        type: "reachArm",
-        props: {
-          side, stages: [{ type: "goal", goal: { effector, target, align: align ?? "frame" }, start: "brought" }],
-        },
-      }, { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } });
+      work.push(AutoMovieMotionHumanReach.arm({
+        side, stages: [{ type: "goal", goal: { effector, target, align: align ?? "frame" }, start: "brought" }],
+      }), AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" }));
     }
     return action("bring", { phases: [
       { name: "bring", length: typeof approach === "number" ? approach : { type: "longest", of: travel }, event: false },
@@ -435,7 +425,7 @@ export namespace AutoMovieMotionHumanHandling {
       name: "play",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [
           { type: "input", name: "score", operation: "voice", over: ["base"] },
           { type: "inputs", name: "accompaniment", over: ["base"] },

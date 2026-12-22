@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanPartStrike,
   IAutoMovieMotionHumanPhasesEffectorTravel,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanSideRuleStrain,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 /**
@@ -311,15 +311,16 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Perform an operation with the hand that a goal strains less.
+   * Perform an operation with the side that a rule picks, such as the hand that a
+   * goal strains less or the one that holds a prop.
    *
-   * @param by The goal the hands are compared on. Operations that share this
-   *   object take the same hand.
-   * @param left The operation when the left hand acts.
-   * @param right The operation when the right hand acts.
+   * @param by What decides the side. Operations that share this
+   *   object take the same side.
+   * @param left The operation when the left side acts.
+   * @param right The operation when the right side acts.
    */
   export function side<Instant extends string>(
-    by: IAutoMovieMotionHumanSideRuleStrain,
+    by: IAutoMovieMotionHumanSideRule,
     left: IAutoMovieMotionHumanPartSided<Instant>["left"],
     right: IAutoMovieMotionHumanPartSided<Instant>["right"],
   ): IAutoMovieMotionHumanPartSided<Instant> {

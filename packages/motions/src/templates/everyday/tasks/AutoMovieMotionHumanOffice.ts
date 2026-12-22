@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanOffice {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: { family: "operate", decisive: "lidTurned" },
       },

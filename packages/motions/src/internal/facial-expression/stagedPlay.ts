@@ -6,6 +6,8 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+
 /**
  * One performance of an acting beat: its phases in order and the operations
  * bound on them, over whatever posture the performer entered in.
@@ -30,10 +32,7 @@ export function stagedPlay(
     law: {
       type: "human",
       timing: { type: "input" },
-      base: {
-        type: "entered",
-        props: free === undefined || free.length === 0 ? {} : { require: { free } },
-      },
+      base: AutoMovieMotionHumanBase.entered(free === undefined || free.length === 0 ? {} : { require: { free } }),
       parts: [{ type: "inputs", name: "operations", over: ["base"] }],
       policy: {},
     },
