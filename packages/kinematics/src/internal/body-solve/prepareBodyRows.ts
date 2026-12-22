@@ -123,11 +123,14 @@ export function prepareBodyRows(props: {
   const acting = demand.forces.filter((force) => force.acting);
   const tipped: Vector = tippingShift(acting, area?.floor ?? 0, borne);
   // A mass centre that the forces move is over the feet where it would be over feet moved the other way.
-  const bearing = area && { ...area, edges: area.edges.map(({ normal, offset }) => ({ normal, offset: offset - dot(normal, tipped) })) };
+  const under = (edges: readonly IBodyDemand.IEdge[]): IBodyDemand.IEdge[] =>
+    edges.map(({ normal, offset }) => ({ normal, offset: offset - dot(normal, tipped) }));
+  const bearing = area && { ...area, edges: under(area.edges) };
   // Without the rate of a load the common centre is judged where it is.
   const weights = [{ actor, body, pose, drift, mass: tools.mass }, ...loads].flatMap(({ drift: beside, mass, ...rest }) =>
     beside ? [{ actor: rest.actor, body: rest.body, pose: rest.pose, drift: beside, share: mass / borne }] : []);
-  const capture = bearing?.standing && weights.length > loads.length ? prepareBodyCapture(weights, bearing) : null;
+  const capture = bearing?.standing && weights.length > loads.length ?
+    prepareBodyCapture(weights, { ...bearing, edges: under(bearing.reach(entered.y - bearing.height)) }) : null;
   /** The place that a plan gave the common mass centre, null without one. */
   let aimed: Vector | null = null;
   // Its mass centre follows the capture point and thus stays over the feet once it is there. Nothing brings it there at first.

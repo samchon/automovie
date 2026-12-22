@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import { bearsLoad } from "../human-action/bearsLoad";
 import { bearingPoints } from "../human-support/bearingPoints";
-import type { IRig } from "../performance/retainedRigs";
 import { addTurns } from "./addTurns";
 import { BODY_LIMBS } from "./BODY_LIMBS";
+import { captureEdges } from "./captureEdges";
 import type { FootSole } from "./FootSole";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyHold } from "./IBodyHold";
-import type { IBodySupports } from "./IBodySupports";
+import type { IBodyMember } from "./IBodyMember";
 import type { IBodyTerms } from "./IBodyTerms";
 import type { prepareBody } from "./prepareBody";
 import { prepareBodyHolds } from "./prepareBodyHolds";
@@ -35,24 +35,38 @@ const FEET = ["leftFoot", "rightFoot"] as const;
  * The layers then add to the pose alone, so a breath moves the chest and no foot.
  */
 export function prepareBodyDemand(props: {
-  readonly rig: IRig;
+  readonly member: IBodyMember;
   readonly body: ReturnType<typeof prepareBody>;
-  readonly contacts: readonly Reader.IContact[];
   readonly soles: Readonly<Record<"leftFoot" | "rightFoot", FootSole>>;
   readonly terminal: number;
-  readonly supports: IBodySupports;
-  /** What the layers add to the stated pose, null without one. */
-  readonly added: Pick<prepareAdditions.IOutput, "at"> | null;
 }) {
-  const { rig, body, contacts, soles, terminal, supports, added } = props;
+  const { member, member: { rig, contacts, supports, added }, body, soles, terminal } = props;
   const holds = prepareBodyHolds(rig, contacts, supports, terminal);
-  return function read(
-    subject: Reader.ISubject,
-    instant: Reader.IInstant,
-    loose: (limb: AutoMovieHumanLimb) => boolean,
-    terms: (limb: AutoMovieHumanLimb) => IBodyTerms | null,
-  ): IBodyDemand {
-    const { holds: held, loose: free, touches } = holds.read(subject, instant, loose, terms);
+  /** Every time within the motion at which a bearing comes or goes. */
+  const changes: readonly number[] = [...new Set(contacts.flatMap((contact) => contact.start < contact.end && bearsLoad(contact) ?
+    [contact.start, contact.end] : []))].filter((time) => time < terminal).sort((a, b) => a - b);
+  const later = new Map<number, readonly Vector[] | null>();
+  const unjudged = (instant: Reader.IInstant): boolean => supports.unbalanced.some((span) => holds.holds(span, instant));
+  const gripped = (touches: readonly Reader.IContact[]): boolean => touches.some(({ kind }) => kind === "grip");
+
+  /** What bears the body from a change of its bearings on, null where that does not tell how far it may lean. */
+  function bear(time: number): readonly Vector[] | null {
+    const known = later.get(time);
+    if (known !== undefined) return known;
+    const instant: Reader.IInstant = { filmSecond: time, side: "right" };
+    const subject: Reader.ISubject | null = unjudged(instant) ? null : member.read(instant);
+    let points: readonly Vector[] | null = null;
+    if (subject?.bones) {
+      const { holds: held, touches } = holds.read(subject, instant,
+        (limb) => member.loose(limb, instant), (limb) => member.terms(limb, instant));
+      if (!gripped(touches)) points = support(subject, held, touches).points;
+    }
+    later.set(time, points);
+    return points;
+  }
+  /** The points at which some contacts bear the body, and the lowest ground among them. */
+  function support(subject: Reader.ISubject, held: readonly IBodyHold[], touches: readonly Reader.IContact[]):
+    { readonly points: readonly Vector[]; readonly ground: Frame | null } {
     const world = Rigid.prepareCompose(subject.root);
     const at = (bone: Bone, local: Vector): Vector =>
       Rigid.preparePoint(world(Rigid.bone(subject.bones![Index[bone]]!)))(local);
@@ -86,6 +100,18 @@ export function prepareBodyDemand(props: {
       } else if (socket) point = settle(at(part, socket.type === "point" ? socket.point : socket));
       points.push(...bearingPoints({ contact, frame: surface, sole, point }));
     }
+    return { points, ground };
+  }
+  return function read(
+    subject: Reader.ISubject,
+    instant: Reader.IInstant,
+    loose: (limb: AutoMovieHumanLimb) => boolean,
+    terms: (limb: AutoMovieHumanLimb) => IBodyTerms | null,
+  ): IBodyDemand {
+    const { holds: held, loose: free, touches } = holds.read(subject, instant, loose, terms);
+    const { points, ground } = support(subject, held, touches);
+    const world = Rigid.prepareCompose(subject.root);
+    const leaning: boolean = unjudged(instant);
     const pose = subject.motion?.pose;
     const judged = new Set<Bone>();
     for (const { limb, goal } of held) if (limb && goal) for (const bone of BODY_LIMBS[limb]) judged.add(bone);
@@ -107,13 +133,14 @@ export function prepareBodyDemand(props: {
       forces: supports.loads.flatMap((load) => !("acts" in load) || !holds.holds(load, instant) ? [] : [{
         ...load.at(instant.filmSecond), share: load.share(instant.filmSecond),
         acting: holds.holds({ start: load.acts, end: load.end }, instant) }]),
-      support: points.length && !touches.some(({ kind }) => kind === "grip") &&
-        !supports.unbalanced.some((span) => holds.holds(span, instant)) ? {
+      support: points.length && !gripped(touches) && !leaning ? {
         edges: supportEdges(points),
         floor: Math.min(...points.map(({ y }) => y)), height: Math.max(...points.map(({ y }) => y)),
         standing: touches.length === 2 && FEET.every((foot) => touches.some(({ part }) => part === foot)),
+        reach: (height) => captureEdges({ points, height, time: instant.filmSecond, bear,
+          changes: changes.filter((time) => time > instant.filmSecond || time === instant.filmSecond && instant.side === "left") }),
       } : null,
-      airborne: !touches.length && !supports.unbalanced.some((span) => holds.holds(span, instant)),
+      airborne: !touches.length && !leaning,
     };
   };
 }

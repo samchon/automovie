@@ -28,10 +28,10 @@ export function prepareBodyActors({ members, end, ties }: {
   const actors: readonly IBodyActor[] = members.flatMap((member, m) => {
     const material = member.material();
     if (!material) return [];
-    const { rig, contacts, supports, added } = member;
+    const { rig } = member;
     const tools = prepareBody(rig.skeleton!, material.segments);
     return [{ member, m, tools, move: prepareBodyMove(rig, tools),
-      demand: prepareBodyDemand({ rig, body: tools, contacts, soles: material.soles, terminal: end, supports, added }) }];
+      demand: prepareBodyDemand({ member, body: tools, soles: material.soles, terminal: end }) }];
   });
   const order: ReadonlyMap<string, number> = new Map(actors.map(({ member: { id } }, a) => [id, a]));
   return {

@@ -50,6 +50,12 @@ export namespace IBodyDemand {
     readonly height: number;
     /** Whether the body stands on both feet and nothing else, where it must not need a step. */
     readonly standing: boolean;
+    /**
+     * The edges that its capture point keeps, with the contacts that are to come.
+     *
+     * @param height Metres of the mass centre over the highest bearing point.
+     */
+    reach(height: number): readonly IEdge[];
   }
 
   /** The mass centre `c` is over the support where `dot(normal, c) <= offset`. */

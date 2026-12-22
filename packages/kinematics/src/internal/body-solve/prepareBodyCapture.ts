@@ -28,10 +28,11 @@ const INSET: number = Film.FILM_REFINEMENT;
  *
  * @param bodies The standing body, then those that it bears. All drifts are taken
  *   as many seconds from the instant.
+ * @param support What bears the body, with the edges that the contacts to come leave.
  */
 export function prepareBodyCapture(
   bodies: readonly prepareBodyCapture.IBody[],
-  { edges, floor, height }: NonNullable<IBodyDemand["support"]>,
+  { edges, floor, height }: Pick<IBodyDemand.ISupport, "edges" | "floor" | "height">,
 ) {
   const { seconds: away } = bodies[0]!.drift;
   const parts = bodies.map(({ actor, body, pose, drift, share }) => {

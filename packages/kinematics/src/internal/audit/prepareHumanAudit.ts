@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { bearsLoad } from "../human-action/bearsLoad";
 import type { IBodyLoad } from "../body-solve/IBodyLoad";
 import { tippingShift } from "../body-solve/tippingShift";
 import { motionFinding } from "../motion/motionFinding";
@@ -176,8 +177,28 @@ export function prepareHumanAudit(
     const floor: number = Math.min(...supports.flatMap(({ patch }) => patch.map(({ y }) => y)));
     return floor === Infinity ? centre : V.add(centre, tippingShift(forces, floor, total));
   }
+  /** The contacts that carry this body. A limb on its own body does not. */
+  const carrying = reader.contacts.filter((c) => c.performer === id && c.start < c.end && bearsLoad(c) &&
+    !(c.support.kind === "person" && c.support.subject === id));
+  const changes = [...new Set(carrying.flatMap(({ start, end }) => [start, end]))]
+    .filter((time) => time < reader.interval.end).sort((a, b) => a - b);
+  const later = new Map<number, readonly Vector[] | null>();
+  /** What bears this body from a change of its contacts on, null where that does not tell how far it may lean. */
+  function bear(time: number): readonly Vector[] | null {
+    const known = later.get(time);
+    if (known !== undefined) return known;
+    const contacts = carrying.filter(({ start, end }) => start <= time && time < end);
+    const read = contacts.length && !contacts.some(({ kind }) => kind === "grip") ? reader.read({ filmSecond: time, side: "right" }) : null;
+    const row = read?.success ? read.value.performers.find((other) => other.id === id) : undefined;
+    const signature = row && humanSignature(row, rig);
+    const points = read?.success && signature
+      ? contacts.flatMap((c) => readSupport(reader, read.value, signature, c)?.patch ?? []) : null;
+    later.set(time, points);
+    return points;
+  }
   function capture(time: number, center: Vector, velocity: Vector, supports: typeof previousSupports): void {
-    const outside = balanceSample(center, velocity, supports);
+    // An instant that ends one contact belongs to what follows as well.
+    const outside = balanceSample(center, velocity, supports, { time, bear, changes: changes.filter((change) => change >= time) });
     if (outside === null) unresolved("balance", time, "A horizontal support polygon and mass height are required.");
     else {
       samples.push(time);

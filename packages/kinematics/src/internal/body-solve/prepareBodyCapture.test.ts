@@ -43,7 +43,7 @@ describe("prepareBodyCapture", () => {
   it("carries the common centre on by its velocity, for the lowest and the highest plane", () => {
     // The centre is at 0.1 m and moves at 0.8 / 3 m/s.
     const { edges, follow, outside, share } = prepareBodyCapture([standing(0, 0, 0.5, 2 / 3), standing(1, 0.3, -0.2, 1 / 3)],
-      { edges: EDGES, floor: 0, height: 0.2, standing: true });
+      { edges: EDGES, floor: 0, height: 0.2 });
     follow([zero(), zero()], [zero(), zero()]);
     const reach = [1, 0.8].map((height) => 0.1 + 0.8 / 3 * Math.sqrt(height / 9.80665));
     const beyond: number[] = reach.flatMap((x) => [x - 0.15, -x - 0.15]);
@@ -58,7 +58,7 @@ describe("prepareBodyCapture", () => {
 
   it("states bounds that hold for a shift of the centre and its rate", () => {
     const bodies = [standing(0, 0, 0.5, 2 / 3), standing(1, 0.3, -0.2, 1 / 3)];
-    const { edges, follow } = prepareBodyCapture(bodies, { edges: EDGES, floor: 0, height: 0.2, standing: true });
+    const { edges, follow } = prepareBodyCapture(bodies, { edges: EDGES, floor: 0, height: 0.2 });
     follow([zero(), zero()], [zero(), zero()]);
     const before = edges();
     // Both bodies move 4 cm along x and go on at 0.3 m/s, by the first variable of the root.
