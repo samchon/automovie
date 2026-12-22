@@ -3,7 +3,9 @@ import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAdHocSurface as AdHoc } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanAdHocSurface";
 import { socialActCase } from "../internal/socialActCase";
+import { actingAt, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { AHEAD, facing, point, region, workCase, X } from "./workCase";
 
 const { ONE, at, fixture, siteOf, world } = socialActCase;
 
@@ -24,16 +26,40 @@ const HANDS: readonly AdHoc.PerchHands[] = [
   { handPose: "pockets" },
 ];
 
+/** Two walls 36 cm apart, narrower than the shoulders, halfway along a walk of 1.6 m. */
+function squeezed(): IMotionFeatureCase {
+  const half: number = 0.18;
+  const wall = (id: string, x: number) => fixture(id, AutoMovieArchetypeWall.create({
+    location: LOCATION, kind: "low", height: 1.6, length: 0.5, thickness: 0.3, mass: 600,
+  }), at(x, 0, 0.8, 90));
+  return workCase({
+    name: "surface-pass-tight-space",
+    props: [wall("leftWall", half + 0.15), wall("rightWall", -half - 0.15)],
+    play: AdHoc.braceAndPassTightSpace({
+      approach: 0.6, hold: 3, withdraw: 0.6, armTuck: "handsAtChest",
+      route: {
+        target: world(0, 0, 1.6),
+        between: {
+          first: facing(half, 1.2, 0.8, { x: -1, y: 0, z: 0 }, AHEAD), second: facing(-half, 1.2, 0.8, X, AHEAD), lead: "right",
+        },
+      },
+    }),
+    promises: [
+      actingOrder("walk", "release"),
+      { type: "past", point: region("sternum"), of: point(0, 0, 0.8), along: AHEAD, minimum: 0.4, during: actingAt("release") },
+      // Between the walls the right shoulder goes ahead of the left one.
+      {
+        type: "past", point: region("shoulderRight"), of: region("shoulderLeft"), along: AHEAD, minimum: 0.15,
+        during: { type: "at", instants: [{ type: "share", from: actingEvent("walk"), to: actingEvent("release"), share: 0.5 }] },
+      },
+    ],
+  });
+}
+
 /** Squeezing past, perching and resting a foot on what the scene offers. */
 export function adHocSurfaceFeatures(): readonly IMotionFeatureCase[] {
   return [
-    socialActCase({
-      name: "surface-pass-tight-space", performers: ONE, order: ["walk", "release"],
-      tracks: [["a", "act", () => AdHoc.braceAndPassTightSpace({
-        approach: 0.6, hold: 3, withdraw: 0.6, passSide: "faceLeft", armTuck: "handsAtChest",
-        route: { target: world(0, 0, 1.5) },
-      })]],
-    }),
+    squeezed(),
     ...HANDS.map((hands) => socialActCase({
       name: `surface-perch-${hands.handPose.toLowerCase()}`, performers: ONE,
       order: ["contact", "seated", "rise"],

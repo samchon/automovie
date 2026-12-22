@@ -118,8 +118,11 @@ export function social(cases: HumanCases): void {
 
   // Leaning, perching and passing on what a place offers.
   stage(cases, act("braceAndPassTightSpace", {
-    approach: 0.6, hold: 3, withdraw: 0.6, passSide: "faceLeft", armTuck: "handsAtChest",
-    route: { target: world(pose(0, 0, 1.5)) },
+    approach: 0.6, hold: 3, withdraw: 0.6, armTuck: "handsAtChest",
+    route: {
+      target: world(pose(0, 0, 1.6)),
+      between: { first: world(turned(0.18, 1.2, 0.8, Z, 90)), second: world(turned(-0.18, 1.2, 0.8, Z, -90)), lead: "right" },
+    },
   }), () => []);
   stage(cases, act("perchAndPropOnSurface", {
     style: "edgePerch", seat: siteOf("ledge", "perchEdge"), handPose: "armsCrossed",

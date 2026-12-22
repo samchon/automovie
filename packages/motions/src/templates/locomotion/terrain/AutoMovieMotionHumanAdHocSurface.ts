@@ -16,27 +16,20 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Leaning, perching and squeezing past on whatever the scene offers. */
 export namespace AutoMovieMotionHumanAdHocSurface {
-  /** Degrees the trunk turns to pass each way. */
-  export const PASS_TURNS = {
-    faceLeft: { turnDegrees: 85 },
-    faceRight: { turnDegrees: -85 },
-  } as const;
-
-  /** Turn side on and walk through a narrow gap. */
+  /**
+   * Walk through a narrow gap, turned as far as the body needs to pass.
+   *
+   * The compiler measures the body against the gap and refuses one too narrow for the
+   * turned body.
+   */
   export function braceAndPassTightSpace(props: contactPlay.Timing & {
-    route: IAutoMovieMotionHumanBase.IRoute;
-    passSide: keyof typeof PASS_TURNS;
+    /** The walk, with the two surfaces it runs between and the shoulder that goes first. */
+    route: IAutoMovieMotionHumanBase.IRoute & Required<Pick<IAutoMovieMotionHumanBase.IRoute, "between">>;
     armTuck: "atSides" | "handsAtChest";
   }): IAutoMovieMotionHumanPlay {
-    const parts: Operand[] = [
-      AutoMovieMotionHumanBase.travel({
-        ...props.route, armSwing: 0, start: "walk", end: "release",
-      }),
-      { type: "trunkTurn", props: {
-        by: { type: "yaw", degrees: PASS_TURNS[props.passSide].turnDegrees },
-        share: "hips", feet: "pivot", start: "walk", end: "release",
-      } },
-    ];
+    const parts: Operand[] = [AutoMovieMotionHumanBase.travel({
+      ...props.route, armSwing: 0, start: "walk", end: "release",
+    })];
     if (props.armTuck === "handsAtChest")
       for (const side of SIDES)
         parts.push(handGoal({
