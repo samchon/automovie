@@ -68,7 +68,6 @@ export function registerHumanBodyTemplate(
   const surface: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     positions,
     indices,
-    { key: source, restPositions: original },
     false,
     true,
   );

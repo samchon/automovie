@@ -152,12 +152,11 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     }
   });
 
-  test("cached topology key produces exact parity across independently warped realizations", (): void => {
+  test("one shared topology produces exact parity across independently warped realizations", (): void => {
     const rest: { positions: Float64Array; indices: number[] } = openArchSheet(
       5,
       5,
     );
-    const cacheKey: object = {};
     const warpedA: Float64Array = Float64Array.from(rest.positions);
     const warpedB: Float64Array = Float64Array.from(rest.positions);
     for (let i: number = 0; i < warpedA.length; i += 3) {
@@ -166,16 +165,10 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       warpedB[i] = warpedB[i]! * 0.93 - 0.004;
       warpedB[i + 2] = warpedB[i + 2]! * 1.08;
     }
-    const queryA: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-      warpedA,
-      rest.indices,
-      { key: cacheKey, restPositions: rest.positions },
-    );
-    const queryB: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-      warpedB,
-      rest.indices,
-      { key: cacheKey, restPositions: rest.positions },
-    );
+    const realize: (positions: ArrayLike<number>) => IHumanTongueLiningQuery =
+      prepareHumanTongueLiningQuery.factory(rest.positions, rest.indices);
+    const queryA: IHumanTongueLiningQuery = realize(warpedA);
+    const queryB: IHumanTongueLiningQuery = realize(warpedB);
     const refA: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
       Mesh.createSignedMeshQuery(
         {
@@ -250,7 +243,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     );
   });
 
-  test("work-count guard: topologyCache builds open-sheet topology once and refits changed coordinates without re-reading indices", (): void => {
+  test("work-count guard: a factory builds open-sheet topology once and refits changed coordinates without re-reading indices", (): void => {
     const basePositions: Float64Array = Float64Array.from([
       0, 0, 0,
       1, 0, 0,
@@ -271,23 +264,16 @@ describe("prepareHumanTongueLiningQuery", (): void => {
         return Reflect.get(target, prop);
       },
     });
-    const keyA: object = {};
-    const q1: ReturnType<typeof prepareHumanTongueLiningQuery> =
-      prepareHumanTongueLiningQuery(basePositions, trackedIndices, {
-        key: keyA,
-        restPositions: basePositions,
-      });
+    const realize: (positions: ArrayLike<number>) => IHumanTongueLiningQuery =
+      prepareHumanTongueLiningQuery.factory(basePositions, trackedIndices);
+    const q1: IHumanTongueLiningQuery = realize(basePositions);
     const readsAfterCold: number = indexReads;
     assert.ok(readsAfterCold > 0);
     assert.ok(Math.abs(q1.query([0.5, 0.5, 0.5]).signedDistance - 0.5) <= 1e-12);
 
-    // Same topology key with changed realization positions must refit in O(F)
-    // without re-reading triangle indices for weld/manifold/BVH construction.
-    const q2: ReturnType<typeof prepareHumanTongueLiningQuery> =
-      prepareHumanTongueLiningQuery(shiftedPositions, trackedIndices, {
-        key: keyA,
-        restPositions: basePositions,
-      });
+    // A second realization must refit in O(F) without re-reading triangle
+    // indices for weld/manifold/BVH construction.
+    const q2: IHumanTongueLiningQuery = realize(shiftedPositions);
     assert.equal(indexReads, readsAfterCold);
     const hit2a: ReturnType<typeof q2.query> = q2.query([0.5, 0.5, 0.5]);
     assert.ok(Math.abs(hit2a.signedDistance - 0.25) <= 1e-12);
@@ -302,40 +288,14 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     assert.notEqual(hit2a.point, hit2b.point);
     assert.notEqual(hit2a.normal, hit2b.normal);
 
-    // Stale-input invalidation: reusing keyA with a different indices array
-    // (reversed winding flips normal sign) must rebuild topology instead of serving stale cache.
-    const reversedIndices: readonly number[] = [0, 2, 1, 0, 3, 2];
-    let reversedReads: number = 0;
-    const trackedReversed: ArrayLike<number> = new Proxy(reversedIndices, {
-      get(target: readonly number[], prop: string | symbol): unknown {
-        if (prop === "0") ++reversedReads;
-        return Reflect.get(target, prop);
-      },
-    });
-    const qReversed: ReturnType<typeof prepareHumanTongueLiningQuery> =
-      prepareHumanTongueLiningQuery(basePositions, trackedReversed, {
-        key: keyA,
-        restPositions: basePositions,
-      });
-    assert.ok(reversedReads > 0);
+    // Reversed winding on the same positions flips the sign: no topology
+    // outlives the factory that owns it.
+    const qReversed: IHumanTongueLiningQuery =
+      prepareHumanTongueLiningQuery(basePositions, [0, 2, 1, 0, 3, 2]);
     assert.ok(Math.abs(qReversed.query([0.5, 0.5, 0.5]).signedDistance + 0.5) <= 1e-12);
 
-    // Stale-input invalidation: reusing keyA with a different restPositions buffer
-    // must also invalidate and rebuild cleanly.
-    const altRest: Float64Array = Float64Array.from(basePositions);
-    const readsBeforeAlt: number = reversedReads;
-    prepareHumanTongueLiningQuery(altRest, trackedReversed, {
-      key: keyA,
-      restPositions: altRest,
-    });
-    assert.ok(reversedReads > readsBeforeAlt);
-
-    // Distinct key must build its own topology cleanly.
-    const keyB: object = {};
-    prepareHumanTongueLiningQuery(basePositions, trackedIndices, {
-      key: keyB,
-      restPositions: basePositions,
-    });
+    // Each factory builds its own topology.
+    prepareHumanTongueLiningQuery.factory(basePositions, trackedIndices);
     assert.ok(indexReads > readsAfterCold);
 
     // Signed-zero weld parity: vertex 0 (-0,-0,-0) and vertex 4 (+0,+0,+0) must
@@ -398,7 +358,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       0, 1, 0.25,
     ]);
     const deferred: ReturnType<typeof prepareHumanTongueLiningQuery> =
-      prepareHumanTongueLiningQuery(basePositions, rawIndices, undefined, true);
+      prepareHumanTongueLiningQuery(basePositions, rawIndices, true);
     deferred.refit(deferredPosed);
     const hitDeferred: ReturnType<typeof deferred.query> = deferred.query([
       0.5, 0.5, 0.75,

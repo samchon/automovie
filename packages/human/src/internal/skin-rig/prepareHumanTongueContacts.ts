@@ -167,7 +167,6 @@ export function prepareHumanTongueContacts(
   const liningQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     lining.positions,
     lining.indices!,
-    undefined,
     true,
   );
   // Build 3-piece procedural tongue convex-hull broad-phase guard once at rest

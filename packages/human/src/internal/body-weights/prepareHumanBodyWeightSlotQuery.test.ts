@@ -285,7 +285,7 @@ test("the slot query snapshots its registration against later target edits", ():
   assertRow(row, before);
 });
 
-test("the donor signed mesh cached on rest topology answers as a fresh build on the warped donor", (): void => {
+test("the donor signed mesh sharing its rest topology answers as a fresh build on the warped donor", (): void => {
   // The slot query refits a topology and BVH built on the donor's rest
   // positions. A fresh build on the warped positions is the reference:
   // nearest distances and pseudonormals decide trust, so they must agree
@@ -311,11 +311,7 @@ test("the donor signed mesh cached on rest topology answers as a fresh build on 
     warped[i + 1] = mapped[1]!;
     warped[i + 2] = mapped[2]!;
   }
-  const cached: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    warped,
-    indices,
-    { key: {}, restPositions: rest },
-  );
+  const cached: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery.factory(rest, indices)(warped);
   const fresh: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(warped, indices);
   const limit: number = 0.05;
   const a: Float64Array = new Float64Array(3);
