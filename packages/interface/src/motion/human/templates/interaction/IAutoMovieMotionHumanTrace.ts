@@ -31,18 +31,19 @@ export namespace IAutoMovieMotionHumanTrace {
     /** The free hand that swipes. */
     side: AutoMovieHumanSide;
 
-    /** A named surface affordance on a fixed prop. */
+    /** A named surface affordance of a prop, held or standing. */
     screen: IAutoMovieMotionFrameTargetSite & { entity: string };
 
     /**
-     * Opening position as a share of screen width from its centre.
+     * Where the pad lands along the affordance's +X, as a share of its width
+     * from its centre.
      * @minimum -0.5
      * @maximum 0.5
      */
     from: number;
 
     /**
-     * Closing position as a share of screen width from its centre.
+     * Where the pad leaves, measured as `from`.
      * @minimum -0.5
      * @maximum 0.5
      */

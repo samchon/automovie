@@ -1039,7 +1039,11 @@ export namespace IAutoMovieMotionHumanReach {
     clearance?: number;
   }
 
-  /** `point`'s inputs. */
+  /**
+   * `point`'s inputs. The line from the index knuckle through its fingertip
+   * runs to the target's origin, and the finger touches nothing. A target nearer
+   * than the stretched arm bends the elbow.
+   */
   export interface IPoint<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {

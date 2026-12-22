@@ -193,6 +193,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     const juggle = Custody.juggle<Instant>({
       pattern: "31",
       height: 0.5,
+      dwell: 0.75,
       throws: 4,
       props: ["ballRight", "ballLeft"],
       lead: "right",

@@ -228,6 +228,13 @@ export namespace IAutoMovieMotionHumanWeapon {
     tracking?: "live" | "corrected" | "launch";
 
     /**
+     * The feet that bear the body from the launch to the contact: a kick stands
+     * on the other leg, and a jumping blow on none. The feet the parts beneath
+     * plant when absent.
+     */
+    support?: "both" | "left" | "right" | "none";
+
+    /**
      * What the body may do to bring the point within reach, in order, each by
      * the least that reaches; nothing when absent.
      */

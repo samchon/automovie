@@ -38,4 +38,34 @@ export interface IAutoMovieSolverWitness {
 
   /** Final trust-region gain ratio, or null when no trial step evaluated it. */
   readonly gainRatio?: number | null;
+
+  /**
+   * The other requirements that oppose the named task where the solve stopped,
+   * strongest first. A solve that names none leaves this absent.
+   */
+  readonly conflicts?: readonly IAutoMovieSolverWitness.IConflict[];
+
+  /** Film seconds the solve covered; absent when it is not timed. */
+  readonly interval?: IAutoMovieSolverWitness.IInterval;
+}
+
+/** Companion types of {@link IAutoMovieSolverWitness}. */
+export namespace IAutoMovieSolverWitness {
+  /** A requirement that cannot be met together with the witness's task. */
+  export interface IConflict {
+    /** The task, contact, site, joint or invariant. */
+    readonly task: string;
+
+    /** Film second where it opposes; absent when it is not timed. */
+    readonly filmSecond?: number;
+  }
+
+  /** A span of film seconds. */
+  export interface IInterval {
+    /** First film second. */
+    readonly start: number;
+
+    /** Last film second. */
+    readonly end: number;
+  }
 }

@@ -2,7 +2,10 @@
 export interface IAutoMovieMotionHumanContactWindowPropSupport {
   /** Support discriminant: ground, prop or another person. */
   kind: "prop";
-  /** Whether this grip transports the whole prop. Defaults to true. */
+  /**
+   * Whether the prop follows this grip. At most one grip carries a prop at an
+   * instant; a second hand on it states `false`. `true` when absent.
+   */
   carries?: boolean;
   /**
    * The action's prepared pose reads no live prop or performer frame over

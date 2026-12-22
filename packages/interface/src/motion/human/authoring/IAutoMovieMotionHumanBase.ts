@@ -26,6 +26,7 @@ import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManne
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanActionLaw } from "../action/IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanTrunk } from "../body/IAutoMovieMotionHumanTrunk";
+import type { IAutoMovieMotionHumanContactTravel } from "../contact/IAutoMovieMotionHumanContactTravel";
 import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
@@ -800,14 +801,79 @@ export namespace IAutoMovieMotionHumanBase {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IFloorStage<
+  export type IFloorStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > =
+    | IFloorKneelStage<Instant>
+    | IFloorSideSitStage<Instant>
+    | IFloorPlainStage<Instant>;
+
+  /**
+   * A stage that ends on both knees.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFloorKneelStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IFloorStageArrival<Instant> {
+    /** The floor posture. */
+    posture: "kneel";
+
+    /**
+     * The knee that lands first; the other lands by the stage's instant. Both
+     * land together when absent.
+     */
+    lead?: AutoMovieHumanSide;
+  }
+
+  /**
+   * A stage that ends sitting on one hip.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFloorSideSitStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IFloorStageArrival<Instant> {
+    /** The floor posture. */
+    posture: "sitSide";
+
+    /**
+     * The side both feet are folded to; the body leans on the other hip. They
+     * are folded to the left when absent.
+     */
+    legs?: AutoMovieHumanSide;
+  }
+
+  /**
+   * A stage that ends in any other floor posture.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFloorPlainStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IFloorStageArrival<Instant> {
+    /** The floor posture. */
+    posture: Exclude<FloorPosture, "kneel" | "sitSide">;
+  }
+
+  /**
+   * How a body arrives in a floor posture.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFloorStageArrival<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The floor posture. */
-    posture: FloorPosture;
-
     /** The instant the body arrives in it. */
     time: Instant;
+
+    /**
+     * The regions that touch the floor on the way to this posture and may bear
+     * weight there, such as the left palm and the left hip of a side sit. The
+     * engine finds when and where each lands. Only the regions the posture
+     * itself rests on touch the floor when absent.
+     */
+    touches?: readonly AutoMovieHumanoidRegion[];
 
     /**
      * `static` keeps the centre of mass over the supports while the body goes
@@ -1765,13 +1831,34 @@ export namespace IAutoMovieMotionHumanBase {
     end?: Instant;
 
     /**
-     * Metres the part lifts clear between two contacts. A posture key between
-     * the two states the part's pose there instead. Require a finite lift
-     * when an intervening swing would otherwise lack a clearance.
+     * Metres a foot or a hand lifts clear between the part's contact before
+     * this one and this one. A posture key between the two states the part's
+     * pose there instead. Require a finite lift when an intervening swing would
+     * otherwise lack a clearance.
      *
      * @minimum 0
      */
     lift?: number;
+
+    /**
+     * The instant the part is lifted highest on its way to this contact,
+     * between its last release and `start`. Halfway between the two when
+     * absent.
+     */
+    apex?: Instant;
+
+    /**
+     * The turn of the landed part about the target's +Y, degrees, positive
+     * toward the performer's left: a foot set down with its toes turned out.
+     * The part takes the target's own heading when absent.
+     */
+    heading?: number;
+
+    /**
+     * How the part moves over the surface while it bears. It stays where it
+     * landed when absent.
+     */
+    travel?: IAutoMovieMotionHumanContactTravel;
 
     /**
      * The surface's static friction coefficient, 0 or more. Unchecked when
@@ -1888,6 +1975,13 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Where the centre of mass lies; over the supports as `balance` says when absent. */
     centre?: IAutoMovieMotionHumanPose.IFitCentre;
+
+    /**
+     * Whether the centre of mass stays over the supports at this instant
+     * (`static`) or the body tips off them there (`free`), as in a fall. The
+     * whole support's `balance` when absent.
+     */
+    balance?: "static" | "free";
 
     /** Whether the body stops there. Omission stops at contact boundaries and passes elsewhere. */
     stop?: boolean;
@@ -2190,12 +2284,12 @@ export namespace IAutoMovieMotionHumanBase {
     holds: readonly IHold[];
 
     /**
-     * The swing's greatest angle from hanging, degrees, above 0 to 180;
-     * `giant` turns all the way round, and `entered` keeps the angle the body
-     * is entered at.
+     * The swing's greatest angle from hanging, degrees, above 0 and below 180.
+     * `giant` turns all the way round from the angle and the turning speed the
+     * body is entered with. `entered` keeps the angle the body is entered at.
      *
      * @exclusiveMinimum 0
-     * @maximum 180
+     * @exclusiveMaximum 180
      */
     amplitude: number | "giant" | "entered";
 

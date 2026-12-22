@@ -54,6 +54,7 @@ import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { bindToolAxis } from "../human-held-reach/bindToolAxis";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
+import { unplayedField } from "../human-action/unplayedField";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { repeatSeconds } from "../phase-clock/repeatSeconds";
@@ -115,6 +116,11 @@ export function prepareComposition(
       branches.set(part, chosen.value);
       if (chosen.value) parts.push(chosen.value);
     } else parts.push(part);
+  }
+  for (const [index, part] of parts.entries()) {
+    const path = unplayedField(part);
+    if (path) return motionFailure("motion.action", "service", path.join("."), "a field the engine plays",
+      `The part "${part.type}" has an unsupported "${path.join(".")}".`, ["parts", index, ...path]);
   }
   // A dorsal contact is an open-hand reach. Lower it before collecting
   // frame demands so both the moving surface and its carrier are retained.

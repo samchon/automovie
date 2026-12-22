@@ -139,7 +139,12 @@ export namespace IAutoMovieMotionHumanCustody {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The prop. */
     prop: string;
-    /** The holding hands. */
+    /**
+     * The holding hands. The prop follows the first one's grip, and the others
+     * keep their own grips on it.
+     *
+     * @minItems 1
+     */
     sides: readonly AutoMovieHumanSide[];
     /** How the prop is turned; `hand` when absent. */
     orientation?: Orientation;
@@ -661,9 +666,10 @@ export namespace IAutoMovieMotionHumanCustody {
   }
 
   /**
-   * `bend`'s inputs: a held, hinged pole whose tip stays planted while the top
-   * hand carries its grip, so that the pole runs through that hand and bends
-   * between the two.
+   * `bend`'s inputs: a held, hinged pole whose tip stays planted while the body
+   * moves the top hand. Tip and grip decide the pole's shape: its hinges fold by
+   * the least that closes the distance between the two, and the hand turns with
+   * the end it holds.
    */
   export interface IBend<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -913,7 +919,9 @@ export namespace IAutoMovieMotionHumanCustody {
   export interface IJugglePattern {
     /**
      * The pattern in vanilla siteswap, such as `3` (a three-prop cascade),
-     * `51` (a shower) or `441`.
+     * `51` (a shower) or `441`. The hands throw in turn, one throw per digit,
+     * each digit counting the beats until that prop is thrown again. The mean
+     * digit is the count of props.
      */
     pattern: string;
 
@@ -925,12 +933,13 @@ export namespace IAutoMovieMotionHumanCustody {
     height: number;
 
     /**
-     * The share of a hand's cycle it holds a prop, in (0, 1); 0.75 when absent.
+     * The share of a hand's cycle it holds a prop, in (0, 1). With `height` it
+     * decides the time between two throws.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    dwell?: number;
+    dwell: number;
 
     /**
      * How many throws, a whole number of at least 1.

@@ -128,7 +128,7 @@ export function supportPosture(
         !set(`${side}LowerLeg`, limb.knee) ||
         !set(`${side}Foot`, limb.ankle) ||
         !set(`${side}Toes`, limb.toes) ||
-        !set(`${side}Shoulder`, undefined, limb.shrug) ||
+        !set(`${side}Shoulder`, limb.protract, limb.shrug) ||
         !set(`${side}UpperArm`, limb.shoulder, limb.raise, limb.twist) ||
         !set(`${side}LowerArm`, limb.elbow) ||
         !set(`${side}Hand`, limb.wrist)

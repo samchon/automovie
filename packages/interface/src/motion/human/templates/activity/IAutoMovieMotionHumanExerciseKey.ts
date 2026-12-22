@@ -126,6 +126,12 @@ export namespace IAutoMovieMotionHumanExerciseKey {
 
     /** The shoulder girdle's lift, degrees: a shrug. */
     shrug?: number;
+
+    /**
+     * The shoulder girdle's forward travel, degrees: rounded shoulders.
+     * Negative draws the shoulder blades together.
+     */
+    protract?: number;
   }
 
   /**

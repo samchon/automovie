@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMovieResolvedBones } from "../../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
+import type { IAutoMovieMotionContactFreedom } from "../../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetMeeting } from "../../../frame/IAutoMovieMotionFrameTargetMeeting";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
@@ -357,7 +358,7 @@ export namespace IAutoMovieMotionHumanMeeting {
      *
      * @minItems 1
      */
-    holds: readonly ILinkHold[];
+    holds: readonly ILinkHold<Instant>[];
 
     /**
      * `lead` moves by the act's own base and the holds follow. `follow` steps
@@ -375,8 +376,14 @@ export namespace IAutoMovieMotionHumanMeeting {
     end?: Instant;
   }
 
-  /** One touch of a link. */
-  export interface ILinkHold {
+  /**
+   * One touch of a link.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILinkHold<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** A hand, posterior elbow, forearm midpoint or sternum. */
     effector: IAutoMovieMotionHumanEffector;
 
@@ -385,6 +392,27 @@ export namespace IAutoMovieMotionHumanMeeting {
 
     /** `grip` closes the hand on it; `bear` lays the effector there. */
     kind: "grip" | "bear";
+
+    /** The instant this touch closes; the link's `start` when absent. */
+    start?: Instant;
+
+    /** The instant this touch opens; the link's `end` when absent. */
+    end?: Instant;
+
+    /**
+     * Where the two bodies carry the touch, read throughout: joined hands held
+     * out at the shoulders' height, or raised over a partner who turns beneath
+     * them. Both arms and both bodies share the way there. The touch goes where
+     * the two bodies bring it when absent.
+     */
+    at?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * What the joined surfaces may turn or slide freely, such as fingers that
+     * turn in a palm above a turning partner. The touch keeps the turn it closed
+     * with when absent.
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
   }
 
   /** How a follower gives to its leader. */
