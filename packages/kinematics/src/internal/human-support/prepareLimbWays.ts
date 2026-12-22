@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
@@ -7,6 +8,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,12 +31,15 @@ interface IWay {
  *
  * It keeps a hold exactly. From one hold to the next it follows `carry`. Where
  * `carry` gives no way, it goes over into the posture until the first knot and
- * comes from the posture after the last one. Between them it has no goal.
+ * comes from the posture after the last one. Between them it has no goal. Where the
+ * hold borders on a flight, the body carries the limb: it moves as the posture has
+ * it, and only its distance from the hold fades.
  *
  * @param props.holds Ordered by their start and never overlapping.
  * @param props.knots The seconds at which the postures change, ascending.
  * @param props.driven Whether another law moves the limb outside its holds.
  * @param props.carry The way between two holds, or `undefined` where the posture leads.
+ * @param props.flown The body in the air at the end of a flight that a second is, or `undefined`.
  */
 export function prepareLimbWays(props: {
   limb: AutoMovieHumanLimb;
@@ -44,8 +49,9 @@ export function prepareLimbWays(props: {
   end: number;
   driven: boolean;
   carry: (before: ILimbHold, after: ILimbHold) => ((live: IStanceLive) => IAutoMovieRigidTransform) | undefined;
+  flown?: (second: number, left: boolean) => IStanceLive | undefined;
 }): { knots: readonly number[]; read: (live: IStanceLive) => IAutoMovieHumanLimbGoal | undefined } {
-  const { limb, holds, knots, start, end, driven, carry } = props;
+  const { limb, holds, knots, start, end, driven, carry, flown } = props;
   const [upper, lower, tip] = BODY_LIMBS[limb];
   const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
 
@@ -69,13 +75,25 @@ export function prepareLimbWays(props: {
       reach: bears ? "exact" : "along", planted: bears, ...(bears && hold.contact && { contact: hold.contact }),
     };
   }
+  /** Where the posture has the hand or the foot. */
+  function tipOf({ root, bones }: IStanceLive): IAutoMovieRigidTransform {
+    return Rigid.prepareCompose(root)(Rigid.bone(bones[Index[tip]]!));
+  }
   /** Go between a hold, at `held`, and the posture, at `free`. */
   function part(hold: ILimbHold, held: number, free: number): IWay {
+    const airborne: IStanceLive | undefined = flown?.(held, free < held);
+    const touching: IAutoMovieRigidTransform | undefined = airborne && tipOf(airborne);
     function read(live: IStanceLive): IAutoMovieHumanLimbGoal {
       const share: number = (live.second - held) / (free - held);
       const from: IAutoMovieRigidTransform = hold.at({ ...live, second: held, left: held < free });
-      const posed: IAutoMovieRigidTransform = Rigid.prepareCompose(live.root)(Rigid.bone(live.bones[Index[tip]]!));
-      return aim(live, leaveHold(from, posed, share), hold, false, Ease.smootherstep(share));
+      const posed: IAutoMovieRigidTransform = tipOf(live);
+      const eased: number = Ease.smootherstep(share);
+      if (!touching) return aim(live, leaveHold(from, posed, share), hold, false, eased);
+      const turned: IAutoMovieQuaternion = Q.multiply(Q.multiply(from.rotation, Q.inverse(touching.rotation)), posed.rotation);
+      return aim(live, {
+        position: V.addScaled(posed.position, V.subtract(from.position, touching.position), 1 - eased),
+        rotation: Q.prepareSlerp(turned, posed.rotation)(eased),
+      }, hold, false, eased);
     }
     return { start: Math.min(held, free), end: Math.max(held, free), read };
   }

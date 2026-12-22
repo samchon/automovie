@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryUnitStepOperations as Ease,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -13,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IStanceFoot } from "../human-gait/IStanceFoot";
-import { outlineSoles } from "../human-gait/outlineSoles";
 import { turnAbout } from "../human-gait/turnAbout";
 import type { IBearing } from "./IBearing";
 import type { IStanceLive } from "./IStanceLive";
@@ -57,7 +55,7 @@ export function prepareStanceFeet(props: {
 }): {
   level: (item: IBearing, posed: Pick<Posed, "posture">) => IAutoMovieRigidTransform;
   ankle: (item: IBearing, posed: Posed) => IAutoMovieRigidTransform;
-  area: (item: IBearing, posed: Posed) => IAutoMovieVector3[];
+  midline: (item: IBearing, posed: Posed) => IAutoMovieVector3[];
   raise: (side: AutoMovieHumanSide, ankle: IAutoMovieRigidTransform, live: IStanceLive) => IAutoMovieRigidTransform;
 } {
   const { measure, bearings, kept, levels, stated, start, pose } = props;
@@ -104,16 +102,15 @@ export function prepareStanceFeet(props: {
     const side: AutoMovieHumanSide = sideOf(item);
     return Rigid.prepareCompose(lean(side, levelOf(item, posed), tiltOf(item, posed)))(measure.feet[side].ankle);
   }
-  function area(item: IBearing, posed: Posed): IAutoMovieVector3[] {
-    const { feet, body } = measure;
-    const { heel, ball, toe, breadth }: IStanceFoot = feet[sideOf(item)];
-    const level: IAutoMovieRigidTransform = levelOf(item, posed);
+  /**
+   * The midline of what bears of a sole. The weight stands over it and not over the
+   * sole's edge, from which the least sway would tip a body on one foot.
+   */
+  function midline(item: IBearing, posed: Posed): IAutoMovieVector3[] {
+    const { heel, ball, toe }: IStanceFoot = measure.feet[sideOf(item)];
     const { point, tilt }: ITilt = tiltOf(item, posed);
-    if (tilt === 0) return outlineSoles([level], body);
-    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = Rigid.preparePoint(level);
-    const across: IAutoMovieVector3 = { x: breadth / 2, y: 0, z: 0 };
-    return (point === "heel" ? [heel] : point === "ball" ? [ball, toe] : [toe])
-      .flatMap((at: IAutoMovieVector3): IAutoMovieVector3[] => [place(V.add(at, across)), place(V.subtract(at, across))]);
+    return (tilt === 0 ? [heel, toe] : point === "heel" ? [heel] : point === "ball" ? [ball, toe] : [toe])
+      .map(Rigid.preparePoint(levelOf(item, posed)));
   }
 
   interface IRun {
@@ -147,5 +144,5 @@ export function prepareStanceFeet(props: {
     }
     return Rigid.prepareCompose(sole)(measure.feet[side].ankle);
   }
-  return { level: levelOf, ankle, area, raise };
+  return { level: levelOf, ankle, midline, raise };
 }

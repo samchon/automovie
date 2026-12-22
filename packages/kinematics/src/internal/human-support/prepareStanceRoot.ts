@@ -40,8 +40,8 @@ interface IStretch extends IAutoMovieMotionInterval {
  *
  * Where a seat, a back, a chest or a knee bears, the root is anchored there.
  * Elsewhere every posture and every change of support is a station: the closest fit
- * of the posture to its places, moved level until the mass centre lies over what
- * bears on both sides of it. Between the stations the mass centre goes as a linear
+ * of the posture to its places, moved level until the mass centre lies between the
+ * midlines of what bears on both sides of it, so over the middle of a single foot. Between the stations the mass centre goes as a linear
  * pendulum (Englsberger, Ott, Albu-Schaeffer 2015), and in a flight it falls freely.
  *
  * @param props.keys The completed postures, ordered by time.
@@ -67,13 +67,13 @@ export function prepareStanceRoot(props: {
   const seconds: readonly number[] = [...new Set([...keys.map(({ second }: IPostureKey): number => second), ...boundaries])]
     .sort((a: number, b: number): number => a - b);
 
-  /** The outline of what bears on both sides of a second, or of all that bears there. */
+  /** The midlines of what bears on both sides of a second, or of all that bears there. */
   function outline(held: readonly IBearing[], posed: Posed): IAutoMovieVector3[] {
     const { second } = posed;
     const through: readonly IBearing[] = held.filter((item: IBearing): boolean =>
       (item.start < second || second === start) && (second < item.end || second === end));
     return (through.length ? through : held).flatMap((item: IBearing): IAutoMovieVector3[] => {
-      if (levels.has(item)) return feet!.area(item, posed);
+      if (levels.has(item)) return feet!.midline(item, posed);
       const face = hands.get(item)?.face;
       if (!face) return [];
       // A hand on a wall carries nothing, one that grips does.

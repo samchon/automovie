@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -50,6 +51,7 @@ import { prepareStanceRoot } from "./prepareStanceRoot";
 import { prepareStanceSwings } from "./prepareStanceSwings";
 import { publishBearing } from "./publishBearing";
 import { selfPlace } from "./selfPlace";
+import { supportVelocity } from "./supportVelocity";
 import { swingOver } from "./swingOver";
 
 type Posed = Pick<IStanceLive, "second" | "left" | "posture" | "bones">;
@@ -128,7 +130,7 @@ export function prepareBodyStance(
     const { limb, part } = item;
     if (!limb) continue;
     const next: IBearing | undefined = bearings.slice(k + 1).find((other: IBearing): boolean => other.part === part);
-    if (next &&item.end < next.start && !driven?.has(limb) && !posed(limb, item.end, next.start)) following.set(item, next);
+    if (next && item.end < next.start && !driven?.has(limb) && !posed(limb, item.end, next.start)) following.set(item, next);
   }
   const steps: ReadonlyMap<IBearing, IBearing> = new Map([...following].filter(([item]): boolean => places.levels.has(item)));
   let swings: { knots: readonly number[]; read: (side: AutoMovieHumanSide, now: IStanceLive) => IAutoMovieRigidTransform } | undefined;
@@ -159,18 +161,24 @@ export function prepareBodyStance(
       return motionFailure("motion.support", "timing", limb, "one hold of a limb at a time",
         "Two contacts hold the same limb at once.", ["props", "selfContacts"]);
     if (holds.length) ways.push({ limb, way: prepareLimbWays({ limb, holds, start, end, driven: driven?.has(limb) === true,
-      knots: keys.map(({ second }: IPostureKey): number => second), carry }) });
+      knots: keys.map(({ second }: IPostureKey): number => second), carry, flown }) });
+  }
+  function flown(second: number, left: boolean): IStanceLive | undefined {
+    return flights.some((flight): boolean => (left ? flight.end : flight.start) === second) ? live(second, left) : undefined;
   }
 
   function holdBearing(item: IBearing): ILimbHold {
     const { start: from, end: to, round } = item;
     const hand = places.hands.get(item);
     if (hand) return { start: from, end: to, turned: round !== true, contact: hand.contact, at: (): IAutoMovieRigidTransform => hand.goal };
-    const side: AutoMovieHumanSide = item.part === "leftFoot" ? "left" : "right";
-    const name: ReturnType<typeof footPoint> = footPoint(item);
-    const point: IAutoMovieVector3 = name === "sole" ? ORIGIN : measure!.feet[side][name];
-    return { start: from, end: to, turned: true, contact: Rigid.prepareLocalPoint(measure!.feet[side].ankle)(point),
+    return { start: from, end: to, turned: true, contact: touches(item),
       at: (now: IStanceLive): IAutoMovieRigidTransform => places.feet!.ankle(item, now) };
+  }
+  /** The point of a foot that touches, in the foot's bone. */
+  function touches(item: IBearing): IAutoMovieVector3 {
+    const foot: IStanceMeasure["feet"]["left"] = measure!.feet[item.part === "leftFoot" ? "left" : "right"];
+    const name: ReturnType<typeof footPoint> = footPoint(item);
+    return Rigid.prepareLocalPoint(foot.ankle)(name === "sole" ? ORIGIN : foot[name]);
   }
   function carry(before: ILimbHold, after: ILimbHold): ((now: IStanceLive) => IAutoMovieRigidTransform) | undefined {
     const from: IBearing | undefined = owners.get(before), to: IBearing | undefined = owners.get(after);
@@ -186,6 +194,7 @@ export function prepareBodyStance(
   const terms: Map<Reader.IContact, IBodyTerms> = new Map();
   const footfalls: Reader.IFootfall[] = [];
   const patch: Reader.IContact["material"] = lieStill();
+  const carried: ReturnType<typeof supportVelocity> = supportVelocity(rig);
   for (const item of bearings) {
     const landing: IStanceLive = live(item.start, false);
     const { contact, terms: open, point } = publishBearing({ input, measure, places, item, landing, patch });
@@ -194,11 +203,12 @@ export function prepareBodyStance(
     const { part, start: lands } = item;
     if ((part !== "leftFoot" && part !== "rightFoot") || lands <= start || lands > row.interval.end ||
         bearings.some((other: IBearing): boolean => other !== item && other.part === part && other.end === lands)) continue;
-    // A swing sets the foot down at rest. Out of the air it comes as fast as the body.
-    const falls: boolean = flights.some((flight): boolean => flight.end === lands);
+    // A swing sets the foot down at rest. Out of the air the body and the moving leg bring it.
+    const falling: IStanceLive | undefined = flown(lands, true);
     footfalls.push({ performer, foot: part, filmSecond: lands, point,
       id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, lands]),
-      velocity: falls ? live(lands, true).velocity ?? ORIGIN : ORIGIN });
+      velocity: falling ? carried(part, Rigid.preparePoint(Rigid.prepareCompose(falling.root)(Rigid.bone(falling.bones[Index[part]]!)))(touches(item)),
+        falling, curves.rates(lands, true)) : ORIGIN });
   }
   for (const own of self) {
     if (!own.contact) continue;

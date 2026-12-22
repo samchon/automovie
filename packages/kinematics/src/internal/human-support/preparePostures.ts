@@ -30,13 +30,18 @@ const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
  * @param props.joints The joints on entry.
  * @param props.keys At least two, ordered by time.
  * @param props.rest The profile between two rests. The body passes through its keys when absent.
+ * @returns The posture at a second, and `rates`, the degrees per second of its joints.
  */
 export function preparePostures(props: {
   frame: IAutoMovieRigidTransform;
   joints: readonly IAutoMovieJointPose[];
   keys: readonly IPostureKey[];
   rest?: Sampling.IMinimumJerk;
-}): { bones: ReadonlySet<Bone>; read: (second: number, left: boolean) => IPosture } {
+}): {
+  bones: ReadonlySet<Bone>;
+  read: (second: number, left: boolean) => IPosture;
+  rates: (second: number, left: boolean) => readonly IAutoMovieJointPose[];
+} {
   const { frame, keys, rest } = props;
   const entry: Map<Bone, IAutoMovieJointPose> = new Map(props.joints.map((joint): [Bone, IAutoMovieJointPose] => [joint.bone, joint]));
   const bones: Set<Bone> = new Set(keys.flatMap(({ joints }: IPostureKey): Bone[] => Object.keys(joints) as Bone[]));
@@ -67,9 +72,12 @@ export function preparePostures(props: {
       rotation: Q.multiply(leant, tilt(r.value)),
       spin: V.scale(V.add(V.add(Q.rotateVector(frame.rotation, { x: 0, y: y.rate, z: 0 }),
         Q.rotateVector(turned, { x: p.rate, y: 0, z: 0 })), Q.rotateVector(leant, { x: 0, y: 0, z: r.rate })), Q.DEG2RAD),
-      joints: tracks.map(({ bone, flexion, abduction, twist }): IAutoMovieJointPose => ({ bone,
-        flexion: flexion.at(second, left).value, abduction: abduction.at(second, left).value, twist: twist.at(second, left).value })),
+      joints: sample("value", second, left),
     };
   }
-  return { bones, read };
+  function sample(field: keyof Sample, second: number, left: boolean): IAutoMovieJointPose[] {
+    return tracks.map(({ bone, flexion, abduction, twist }): IAutoMovieJointPose => ({ bone,
+      flexion: flexion.at(second, left)[field], abduction: abduction.at(second, left)[field], twist: twist.at(second, left)[field] }));
+  }
+  return { bones, read, rates: (second: number, left: boolean): IAutoMovieJointPose[] => sample("rate", second, left) };
 }
