@@ -65,24 +65,27 @@ export function prepareHumanSkinFacets(
     if (facet[seed]! >= 0 || areas[seed] === 0) continue;
     const id: number = offsets.length - 1;
     const start: number = triangles.length;
+    const s3: number = 3 * seed;
+    const sfx: number = faces[s3]!;
+    const sfy: number = faces[s3 + 1]!;
+    const sfz: number = faces[s3 + 2]!;
     facet[seed] = id;
     triangles.push(seed);
-    for (let i: number = start; i < triangles.length; ++i)
+    for (let i: number = start; i < triangles.length; ++i) {
+      const tri3: number = 3 * triangles[i]!;
       for (let k: number = 0; k < 3; ++k) {
-        const pair: number = opposite[3 * triangles[i]! + k]!;
+        const pair: number = opposite[tri3 + k]!;
         if (pair < 0) continue;
         const t: number = (pair / 3) | 0;
         if (facet[t]! >= 0) continue;
-        const facing: number = faces[3 * t]! * faces[3 * seed]! +
-          faces[3 * t +
-            1]! * faces[3 * seed +
-            1]! + faces[3 * t +
-            2]! * faces[3 * seed +
-            2]!;
+        const t3: number = 3 * t;
+        const facing: number =
+          faces[t3]! * sfx + faces[t3 + 1]! * sfy + faces[t3 + 2]! * sfz;
         if (1 - facing > DEVIATION) continue;
         facet[t] = id;
         triangles.push(t);
       }
+    }
     offsets.push(triangles.length);
   }
 
@@ -159,32 +162,69 @@ function pairEdges(
   areas: Float64Array,
 ): Int32Array {
   let span: number = 0;
-  for (let v: number = 0; v < physical.length; ++v)
-    span = Math.max(span, physical[v]! + 1);
-  const opposite: Int32Array = new Int32Array(corners.length).fill(-1);
-  const directed: Map<number, number> = new Map();
-
-  function key(edge: number, flip: boolean): number {
-    const t: number = (edge / 3) | 0;
-    const a: number = physical[corners[edge]!]!;
-    const b: number = physical[corners[3 * t + ((edge + 1) % 3)]!]!;
-    return flip ? b * span + a : a * span + b;
+  for (let v: number = 0; v < physical.length; ++v) {
+    const nextSpan: number = physical[v]! + 1;
+    if (nextSpan > span) span = nextSpan;
   }
+  const edgeCount: number = corners.length;
+  const triCount: number = edgeCount / 3;
+  const opposite: Int32Array = new Int32Array(edgeCount).fill(-1);
+  // Bucket half-edges by source physical vertex into flat typed arrays so
+  // pairing runs cache-locally without a 360k-entry boxed Map.
+  const head: Int32Array = new Int32Array(span).fill(-1);
+  const next: Int32Array = new Int32Array(edgeCount).fill(-1);
+  const dest: Int32Array = new Int32Array(edgeCount).fill(-1);
+  const dup: Uint8Array = new Uint8Array(edgeCount);
 
-  for (let edge: number = 0; edge < corners.length; ++edge) {
-    if (areas[(edge / 3) | 0] === 0) continue;
-    // Two triangles running one edge the same way leave it non-manifold.
-    const at: number = key(edge, false);
-    directed.set(at, directed.has(at) ? -1 : edge);
+  for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
+    if (areas[t] === 0) continue;
+    const p0: number = physical[corners[tri]!]!;
+    const p1: number = physical[corners[tri + 1]!]!;
+    const p2: number = physical[corners[tri + 2]!]!;
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = k === 0 ? p0 : k === 1 ? p1 : p2;
+      const b: number = k === 0 ? p1 : k === 1 ? p2 : p0;
+      const edge: number = tri + k;
+      let existing: number = head[a]!;
+      let found: number = -1;
+      while (existing >= 0) {
+        if (dest[existing] === b) {
+          found = existing;
+          break;
+        }
+        existing = next[existing]!;
+      }
+      if (found >= 0) {
+        // Two triangles running one edge the same way leave it non-manifold.
+        dup[found] = 1;
+      } else {
+        dest[edge] = b;
+        next[edge] = head[a]!;
+        head[a] = edge;
+      }
+    }
   }
-  for (let edge: number = 0; edge < corners.length; ++edge) {
-    const t: number = (edge / 3) | 0;
-    if (areas[t] === 0 || directed.get(key(edge, false)) !== edge) continue;
-    const pair: number = directed.get(key(edge, true)) ?? -1;
-    if (pair >= 0 && groups[(pair /
-      3) |
-      0] === groups[t])
-      opposite[edge] = pair;
+  for (let t: number = 0, tri: number = 0; t < triCount; ++t, tri += 3) {
+    if (areas[t] === 0) continue;
+    const group: number = groups[t]!;
+    const p0: number = physical[corners[tri]!]!;
+    const p1: number = physical[corners[tri + 1]!]!;
+    const p2: number = physical[corners[tri + 2]!]!;
+    for (let k: number = 0; k < 3; ++k) {
+      const edge: number = tri + k;
+      const b: number = k === 0 ? p1 : k === 1 ? p2 : p0;
+      if (dest[edge] !== b || dup[edge] !== 0) continue;
+      const a: number = k === 0 ? p0 : k === 1 ? p1 : p2;
+      let candidate: number = head[b]!;
+      while (candidate >= 0) {
+        if (dest[candidate] === a) {
+          if (dup[candidate] === 0 && groups[(candidate / 3) | 0] === group)
+            opposite[edge] = candidate;
+          break;
+        }
+        candidate = next[candidate]!;
+      }
+    }
   }
   return opposite;
 }

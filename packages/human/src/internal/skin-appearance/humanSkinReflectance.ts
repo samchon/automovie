@@ -45,33 +45,47 @@ export function humanSkinReflectance(
   eumelaninShare: number,
   haemoglobin: number,
 ): IHumanSkinReflectance {
-  const sum: [number, number, number] = [0, 0, 0];
-  for (let i: number = 0; i < SPECTRUM.baseline.length; ++i) {
-    const baseline: number = SPECTRUM.baseline[i]!;
+  const {
+    eumelanin,
+    pheomelanin,
+    baseline: baseSpec,
+    blood,
+    scattering,
+    carotenoid,
+    weights,
+  }: ISpectrum = SPECTRUM;
+  const w0: Float64Array = weights[0];
+  const w1: Float64Array = weights[1];
+  const w2: Float64Array = weights[2];
+  const oneMinusMelanin: number = 1 - melanin;
+  const oneMinusEu: number = 1 - eumelaninShare;
+  const oneMinusHb: number = 1 - haemoglobin;
+  const twoEpidermis: number = -2 * EPIDERMIS;
+  const oneMinusCorneum: number = 1 - CORNEUM;
+  let s0: number = 0;
+  let s1: number = 0;
+  let s2: number = 0;
+  const count: number = baseSpec.length;
+  for (let i: number = 0; i < count; ++i) {
+    const baseline: number = baseSpec[i]!;
     const epidermis: number =
-      melanin *
-        (eumelaninShare * SPECTRUM.eumelanin[i]! +
-          (1 - eumelaninShare) * SPECTRUM.pheomelanin[i]!) +
-      (1 - melanin) * baseline +
-      SPECTRUM.carotenoid[i]!;
-    const dermis: number =
-      haemoglobin * SPECTRUM.blood[i]! + (1 - haemoglobin) * baseline;
-    const k: number = ((8 / 3) * dermis) / SPECTRUM.scattering[i]!;
+      melanin * (eumelaninShare * eumelanin[i]! + oneMinusEu * pheomelanin[i]!) +
+      oneMinusMelanin * baseline +
+      carotenoid[i]!;
+    const dermis: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
+    const k: number = ((8 / 3) * dermis) / scattering[i]!;
     const deep: number = 1 + k - Math.sqrt(k * k + 2 * k);
     const reflectance: number =
-      CORNEUM + (1 - CORNEUM) * Math.exp(-2 * EPIDERMIS * epidermis) * deep;
-    sum[0] += reflectance * SPECTRUM.weights[0][i]!;
-    sum[1] += reflectance * SPECTRUM.weights[1][i]!;
-    sum[2] += reflectance * SPECTRUM.weights[2][i]!;
+      CORNEUM + oneMinusCorneum * Math.exp(twoEpidermis * epidermis) * deep;
+    s0 += reflectance * w0[i]!;
+    s1 += reflectance * w1[i]!;
+    s2 += reflectance * w2[i]!;
   }
-  let clipped: number = 0;
-  const rgb: [number, number, number] = [0, 0, 0];
-  for (let c: number = 0; c < 3; ++c) {
-    const value: number = Math.min(1, Math.max(0, sum[c]!));
-    clipped = Math.max(clipped, Math.abs(value - sum[c]!));
-    rgb[c] = value;
-  }
-  return { rgb, clipped };
+  const r: number = Math.min(1, Math.max(0, s0));
+  const g: number = Math.min(1, Math.max(0, s1));
+  const b: number = Math.min(1, Math.max(0, s2));
+  const clipped: number = Math.max(Math.abs(r - s0), Math.abs(g - s1), Math.abs(b - s2));
+  return { rgb: [r, g, b], clipped };
 }
 
 /** Per-wavelength absorption, scattering and normalized channel weights. */

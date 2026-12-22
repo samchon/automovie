@@ -62,31 +62,32 @@ export function deriveHumanLashMargins(
   const links: Map<number, number[]> = new Map();
   const doubled: Set<number> = new Set();
   for (let offset: number = 0; offset + 2 < indices.length; offset += 3) {
-    const corners: [number, number, number] = [
-      indices[offset]!,
-      indices[offset + 1]!,
-      indices[offset + 2]!,
-    ];
-    if (corners.every((vertex: number): boolean => kind(vertex) !== 2))
-      continue;
+    const c0: number = indices[offset]!;
+    const c1: number = indices[offset + 1]!;
+    const c2: number = indices[offset + 2]!;
+    const k0: number = kind(c0);
+    const k1: number = kind(c1);
+    const k2: number = kind(c2);
+    if (k0 !== 2 && k1 !== 2 && k2 !== 2) continue;
     for (let corner: number = 0; corner < 3; ++corner) {
-      const a: number = corners[corner]!;
-      const b: number = corners[(corner + 1) % 3]!;
-      if (kind(a) !== 0 || kind(b) !== 0) continue;
+      const a: number = corner === 0 ? c0 : corner === 1 ? c1 : c2;
+      const b: number = corner === 0 ? c1 : corner === 1 ? c2 : c0;
+      const ka: number = corner === 0 ? k0 : corner === 1 ? k1 : k2;
+      const kb: number = corner === 0 ? k1 : corner === 1 ? k2 : k0;
+      if (ka !== 0 || kb !== 0) continue;
       const edge: number = key(a, b);
       if (shelves.has(edge)) {
         doubled.add(Math.min(a, b));
         continue;
       }
-      shelves.set(edge, [a, b, corners[(corner + 2) % 3]!]);
-      for (const [from, to] of [
-        [a, b],
-        [b, a],
-      ] as const) {
-        const neighbours: number[] = links.get(from) ?? [];
-        neighbours.push(to);
-        links.set(from, neighbours);
-      }
+      const opp: number = corner === 0 ? c2 : corner === 1 ? c0 : c1;
+      shelves.set(edge, [a, b, opp]);
+      const linksA: number[] | undefined = links.get(a);
+      if (linksA === undefined) links.set(a, [b]);
+      else linksA.push(b);
+      const linksB: number[] | undefined = links.get(b);
+      if (linksB === undefined) links.set(b, [a]);
+      else linksB.push(a);
     }
   }
   const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(

@@ -125,26 +125,46 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
-  const carried: boolean[] = binding.joints.map((joint: string): boolean => HEAD.test(joint));
-  const low: AutoMovieVector3Tuple = [Infinity, Infinity, Infinity];
-  const high: AutoMovieVector3Tuple = [-Infinity, -Infinity, -Infinity];
+  const carried: Uint8Array = Uint8Array.from(
+    binding.joints,
+    (joint: string): number => (HEAD.test(joint) ? 1 : 0),
+  );
+  const boneIndices: ArrayLike<number> = binding.boneIndices;
+  const weights: ArrayLike<number> = binding.weights;
+  const vertexCount: number = positions.length / 3;
+  let low0: number = Infinity;
+  let low2: number = Infinity;
+  let high0: number = -Infinity;
+  let high1: number = -Infinity;
+  let high2: number = -Infinity;
   const chin: number = skin.mouth.menton[1] / 1000;
-  for (let vertex: number = 0; vertex < positions.length / 3; ++vertex) {
-    if (positions[3 * vertex + 1]! < chin) continue;
+  for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+    const v3: number = 3 * vertex;
+    const py: number = positions[v3 + 1]!;
+    if (py < chin) continue;
     let weight: number = 0;
-    for (let slot: number = stride * vertex; slot < stride * (vertex + 1); ++slot)
-      if (carried[binding.boneIndices[slot]!]) weight += binding.weights[slot]!;
+    const slotEnd: number = stride * (vertex + 1);
+    for (let slot: number = stride * vertex; slot < slotEnd; ++slot)
+      if (carried[boneIndices[slot]!] === 1) weight += weights[slot]!;
     if (weight <= 0.35) continue;
-    for (const k of [0, 1, 2] as const) {
-      low[k] = Math.min(low[k], positions[3 * vertex + k]!);
-      high[k] = Math.max(high[k], positions[3 * vertex + k]!);
-    }
+    const px: number = positions[v3]!;
+    const pz: number = positions[v3 + 2]!;
+    if (px < low0) low0 = px;
+    if (pz < low2) low2 = pz;
+    if (px > high0) high0 = px;
+    if (py > high1) high1 = py;
+    if (pz > high2) high2 = pz;
   }
-  low[1] = chin;
-  const centre: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
-    (low[k]! + high[k]!) / 2) as AutoMovieVector3Tuple;
-  const half: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
-    (high[k]! - low[k]!) / 2) as AutoMovieVector3Tuple;
+  const centre: AutoMovieVector3Tuple = [
+    (low0 + high0) / 2,
+    (chin + high1) / 2,
+    (low2 + high2) / 2,
+  ];
+  const half: AutoMovieVector3Tuple = [
+    (high0 - low0) / 2,
+    (high1 - chin) / 2,
+    (high2 - low2) / 2,
+  ];
   // Detect overflow in head bounding-box extents.
   if (
     half[0] <= 0 || half[0] === Infinity ||
@@ -153,12 +173,22 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   )
     throw new Error("A hairline needs a head of finite size.");
 
+  const isEar: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (owner: string): number => (EARS.has(owner) ? 1 : 0),
+  );
+  const coordinates: ArrayLike<number> = skin.coordinates;
   const backs: number[] = [];
   const heights: number[] = [];
-  for (let vertex: number = 0; vertex < positions.length / 3; ++vertex) {
-    if (!EARS.has(skin.owners[skin.coordinates[3 * vertex]!]!)) continue;
-    backs.push((centre[0] - positions[3 * vertex]!) / half[0]);
-    heights.push((positions[3 * vertex + 1]! - centre[1]) / half[1]);
+  const cx: number = centre[0];
+  const cy: number = centre[1];
+  const invHalf0: number = 1 / half[0];
+  const invHalf1: number = 1 / half[1];
+  for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+    const v3: number = 3 * vertex;
+    if (isEar[coordinates[v3]!] !== 1) continue;
+    backs.push((cx - positions[v3]!) * invHalf0);
+    heights.push((positions[v3 + 1]! - cy) * invHalf1);
   }
   if (backs.length < 8)
     return { centre, half, ear: { front: -0.02, back: 0.38, top: 0.25, bottom: -0.36 } };
