@@ -1,8 +1,6 @@
 import { nclose } from "@automovie/config";
 import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -10,6 +8,7 @@ import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { rotateVector } from "../rotation/quaternion";
+import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
@@ -34,7 +33,7 @@ function compile(input: IModelInput): IModelRecord {
     const result: ReturnType<typeof modelForms> = modelForms({ shape, physical });
     assert.ok(result.success);
     return result.value;
-  }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
+  }, digestTestContent);
 }
 
 test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
@@ -499,12 +498,11 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
       rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
-  const digest = (input: unknown) => createHash("sha256").update(serialize(input)).digest("hex");
-  const value = suppliedModel(scene, undefined, digest, true);
+  const value = suppliedModel(scene, undefined, digestTestContent, true);
   assert.deepEqual(modelProduct(value, { type: "body" }), { ...physical, centerOfMass: { x: -1, y: 2, z: 0 } });
   assert.equal(value.model.restitution, 0.6);
   assert.equal(physical.centerOfMass.x, 1);
-  assert.equal(modelProduct(suppliedModel(scene, undefined, digest), { type: "body" }), null);
+  assert.equal(modelProduct(suppliedModel(scene, undefined, digestTestContent), { type: "body" }), null);
 });
 
 test("a child-first entity applies a world root separately and keeps model part order", (): void => {
@@ -520,7 +518,7 @@ test("a child-first entity applies a world root separately and keeps model part 
       ] },
       bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
     },
-  }, undefined, (input) => createHash("sha256").update(serialize(input)).digest("hex"));
+  }, undefined, digestTestContent);
   const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
   const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
   const [bad, turned] = reader.batch([

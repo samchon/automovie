@@ -4,8 +4,6 @@ import type {
   IAutoMovieModelShapeSkin, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
@@ -19,6 +17,7 @@ import { modelReader } from "../model-runtime/modelReader";
 import { validateModel } from "../model-validation/validateModel";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
+import { digestTestContent } from "../test/model/digestTestContent";
 import { addScaled } from "../vectors/vector3";
 
 function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovieVector3>): IAutoMovieModelElement {
@@ -38,8 +37,7 @@ function build(
   };
   const result = modelAttempt("model.assembly", (issues) =>
     assembleModel(input, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
-      ["parts", index, "shape"]), (value: unknown): string =>
-      createHash("sha256").update(serialize(value)).digest("hex"), issues));
+      ["parts", index, "shape"]), digestTestContent, issues));
   if (!result.success) throw new Error(result.errors.map((error) => error.reason).join(" / "));
   return result.value;
 }
