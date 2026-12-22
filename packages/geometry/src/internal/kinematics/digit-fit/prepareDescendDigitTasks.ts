@@ -13,10 +13,12 @@ import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { ILinearization } from "./ILinearization";
 import type { IManifoldBlock } from "./IManifoldBlock";
+import type { IServedGoalStep } from "./IServedGoalStep";
 import { damped } from "./damped";
 import { differenceManifold } from "./differenceManifold";
 import { gram } from "./gram";
 import { prepareJacobian } from "./prepareJacobian";
+import { prepareServedGoalStep } from "./prepareServedGoalStep";
 import { retractManifold } from "./retractManifold";
 import { solveActiveSetLdp } from "./solveActiveSetLdp";
 import { squared } from "./squared";
@@ -75,8 +77,8 @@ function vectorNorm(values: readonly number[]): number {
  *
  * Trust-region acceptance (`rho > minRelativeDecrease`), Nielsen radius
  * updates (`radius / max(1/3, 1 - (2*rho - 1)^3)`), Marquardt diagonal scaling
- * (`clamp(diag(J^T J), minDiagonal, maxDiagonal) / radius`), invalid-step
- * counting and relative convergence tolerances follow Ceres Solver
+ * (`clamp(diag(J^T J), minDiagonal, maxDiagonal) / radius`, with each entry
+ * kept at its greatest so far as MINPACK `lmder` does), invalid-step counting and relative convergence tolerances follow Ceres Solver
  * (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
  * `include/ceres/solver.h:264,274-294,308-319`,
  * `include/ceres/numeric_diff_options.h:46`,
@@ -116,6 +118,8 @@ export function prepareDescendDigitTasks(
   const sharedActualH: number[] = new Array<number>(n);
   const sharedActualFullStep: number[] = new Array<number>(n);
   const sharedDiagonal: number[] = new Array<number>(n);
+  const sharedScaling: Float64Array = new Float64Array(n);
+  const sharedGoalScaling: Float64Array = new Float64Array(n);
   let sharedLdl: IIncrementalLdlFactor | undefined;
   let sharedLdlDim: number = 0;
   let sharedLdlCap: number = 0;
@@ -371,6 +375,20 @@ export function prepareDescendDigitTasks(
       if (maxIterations <= 0)
         return resultOf(x, r1, r2, ineq, J1, "maxIterations", false);
 
+      // A soft row adds its unit slack to its squared length in the damped
+      // metric, which Marquardt scaling bounds by the radius times the count of
+      // variables. At 1 / sqrt(epsilon) half the digits of the slack remain,
+      // and the damping left slows a step by sqrt(epsilon) only.
+      const greatestRadius: number =
+        ineq.length === 0
+          ? maxRadius
+          : Math.min(maxRadius, 1 / Math.sqrt(Number.EPSILON));
+      const scaling: Float64Array = ownShared
+        ? sharedScaling.fill(0)
+        : new Float64Array(n);
+      const goalScaling: Float64Array = ownShared
+        ? sharedGoalScaling.fill(0)
+        : new Float64Array(n);
       let decreaseFactor: number = 2;
       let consecutiveInvalidSteps: number = 0;
       let stopReason: DigitTaskDescentTermination = "gradient";
@@ -381,9 +399,21 @@ export function prepareDescendDigitTasks(
       ): ILinearization | null {
         const met: number = props.tolerance(x, J1);
         const primarySquared: number = squared(r1);
-        const inequalitySquared: number = positiveSquared(ineq);
         const secondarySquared: number = squared(r2);
         const maxIneq: number = maxViolation(ineq);
+        const met1: boolean = Math.sqrt(primarySquared) <= met && maxIneq <= 0;
+        const served: boolean = J2.length !== 0 && met1;
+        // A one-sided square vanishes at its boundary, so its descent stops
+        // on the violated side. Until the level is served, each row aims
+        // inside by what the shortest step the descent resolves changes it.
+        const reach: number = parameterTolerance * (1 + vectorNorm(x));
+        const margins: number[] = JIneq.map(
+          (row: number[]): number => reach * vectorNorm(row),
+        );
+        const aimed: number[] = served
+          ? ineq
+          : ineq.map((value: number, k: number): number => value + margins[k]!);
+        const inequalitySquared: number = positiveSquared(aimed);
         // Detects the solver's own arithmetic overflow.
         if (
           overflowsBinary64(primarySquared) ||
@@ -393,17 +423,10 @@ export function prepareDescendDigitTasks(
           stopReason = "nonfinite";
           return null;
         }
-        if (
-          J2.length === 0 &&
-          props.stopAtTolerance === true &&
-          Math.sqrt(primarySquared) <= met &&
-          maxIneq <= 0
-        ) {
+        if (J2.length === 0 && props.stopAtTolerance === true && met1) {
           stopReason = "tolerance";
           return null;
         }
-        const served: boolean =
-          J2.length !== 0 && Math.sqrt(primarySquared) <= met && maxIneq <= 0;
         const useSecondary: boolean =
           J2.length !== 0 && (served || props.secondaryAfterPrimary !== true);
         if (served && secondarySquared === 0) {
@@ -413,8 +436,8 @@ export function prepareDescendDigitTasks(
 
         // Active-set row selection for inequalities (Escande, Mansard & Wieber 2014).
         const activeInequalities: number[] = [];
-        for (let k: number = 0; k < ineq.length; ++k) {
-          const val: number = ineq[k]!;
+        for (let k: number = 0; k < aimed.length; ++k) {
+          const val: number = aimed[k]!;
           if (val > 0) {
             activeInequalities.push(k);
           } else if (
@@ -432,7 +455,7 @@ export function prepareDescendDigitTasks(
         const effectivePrimary: number[] =
           activeInequalities.length === 0
             ? r1
-            : [...r1, ...activeInequalities.map((k: number): number => ineq[k]!)];
+            : [...r1, ...activeInequalities.map((k: number): number => aimed[k]!)];
         const effectiveJacobian: number[][] =
           activeInequalities.length === 0
             ? J1
@@ -573,10 +596,11 @@ export function prepareDescendDigitTasks(
         }
 
         // Ceres GradientToleranceReached (trust_region_minimizer.cc:688-702).
+        // The gradient of a violated row is its excess times its slope, so a
+        // gentle slope hides an excess. The step then decides instead.
         const checkGradientStop: boolean =
-          !useSecondary ||
-          served ||
-          props.secondaryAfterPrimary === true;
+          maxIneq <= 0 &&
+          (!useSecondary || served || props.secondaryAfterPrimary === true);
         if (checkGradientStop && maxProjectedGradient <= gradientTolerance) {
           if (free.length === 0) {
             stopReason = "emptyFreeSet";
@@ -607,12 +631,22 @@ export function prepareDescendDigitTasks(
           right[place] = -primaryGradient[free[place]!]!;
 
         const G: number[][] = gram(primaryRows, free, gramActive, gramValues);
-        // Ceres Marquardt diagonal scaling (levenberg_marquardt_strategy.cc:82-95).
+        // Marquardt diagonal scaling, clamped as Ceres does
+        // (levenberg_marquardt_strategy.cc:82-95). Each variable keeps the
+        // greatest scale it has had in this descent (More 1978; MINPACK lmder,
+        // cminpack 2cc0805e0d fortran/lmder.f, "rescale if necessary"). One
+        // active row leaves the variables it barely turns unscaled otherwise:
+        // their steps grow as the inverse of the slope, overshoot from side to
+        // side and hold the radius down.
         diagonalBuf.length = freeCount;
         const diagonal: number[] = diagonalBuf;
         for (let p: number = 0; p < freeCount; ++p) {
-          const entry: number = G[p]![p]!;
-          diagonal[p] = Math.min(maxDiagonal, Math.max(minDiagonal, entry));
+          const entry: number = Math.min(
+            maxDiagonal,
+            Math.max(minDiagonal, G[p]![p]!, scaling[free[p]!]!),
+          );
+          scaling[free[p]!] = entry;
+          diagonal[p] = entry;
         }
 
         let primaryOnlyGram: number[][];
@@ -651,6 +685,8 @@ export function prepareDescendDigitTasks(
           convergenceStep: props.convergenceStep?.(J1) ?? null,
           served,
           primarySquared,
+          aimed,
+          margins,
           inequalitySquared,
           secondarySquared,
           maxInequalityViolation: maxIneq,
@@ -681,6 +717,8 @@ export function prepareDescendDigitTasks(
           met,
           served,
           primarySquared,
+          aimed,
+          margins,
           inequalitySquared,
           secondarySquared,
           activeInequalities,
@@ -726,7 +764,39 @@ export function prepareDescendDigitTasks(
         let choleskyPrimary: ((rhs: readonly number[]) => number[]) | null = null;
         let solvePrimary: ((rhs: readonly number[]) => number[]) | null = null;
 
-        if (ineq.length > 0) {
+        // Below a served level with inequalities, the goal's own program holds
+        // the level. Otherwise the level's step comes first.
+        const onward: boolean = served && ineq.length > 0;
+        let goalStep: IServedGoalStep | null = null;
+        if (onward) {
+          const goalGram: number[][] = gram(J2f, local, gramActive, gramValues);
+          const goalDamping: number[] = new Array<number>(m);
+          for (let p: number = 0; p < m; ++p) {
+            const entry: number = Math.min(
+              maxDiagonal,
+              Math.max(minDiagonal, goalGram[p]![p]!, goalScaling[free[p]!]!),
+            );
+            goalScaling[free[p]!] = entry;
+            goalDamping[p] = entry / radius;
+          }
+          goalStep = prepareServedGoalStep({
+            goal: J2f,
+            residual: r2,
+            gram: goalGram,
+            damping: goalDamping,
+            primary: J1,
+            primaryGram: primaryOnlyGram,
+            primaryDamping: d2,
+            primaryLower: choleskyLower,
+            inequalityRows: JIneq,
+            inequalities: ineq,
+            free,
+            lower: secondaryCholeskyLower,
+            ldl: acquireLdl(m, Math.max(m + 2, ineq.length + 2)),
+          });
+        }
+
+        if (ineq.length > 0 && !onward) {
           choleskyPure = prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
           if (choleskyPure !== null) {
             const hUnc: number[] = choleskyPure(primaryOnlyRight);
@@ -742,7 +812,7 @@ export function prepareDescendDigitTasks(
               hUnc,
               JIneq,
               free,
-              ineq,
+              aimed,
               ldlWorkspace,
               undefined,
               1,
@@ -756,7 +826,7 @@ export function prepareDescendDigitTasks(
           }
         }
 
-        if (!ldpSolved) {
+        if (!ldpSolved && !onward) {
           // Primary damped system: (G + diag(D^2)) h1 = -g1.
           choleskyPrimary = prepareDenseCholesky(G, d2, choleskyLower);
           solvePrimary = choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
@@ -774,8 +844,9 @@ export function prepareDescendDigitTasks(
           h1 = solvePrimary(right);
         }
 
-        let h: number[] = h1;
-        if (J2f.length !== 0) {
+        const goalMove: number[] | null = goalStep?.step() ?? null;
+        let h: number[] = goalMove ?? h1;
+        if (J2f.length !== 0 && !onward) {
           // Factor the full active primary+inequality Gram G + diag(d2) for the
           // secondary null-space projector N = (G + diag(d2))^{-1} diag(d2)
           // when inequalities were solved via primaryOnlyGram above.
@@ -915,36 +986,10 @@ export function prepareDescendDigitTasks(
                 h = combined;
               }
             }
-            // In Phase 2 (all inequalities currently satisfied), softly project
-            // the secondary step onto linearized inequalities so it does not
-            // step across an inactive inequality boundary.
-            if (
-              served &&
-              ineq.length > 0 &&
-              activeInequalities.length === 0 &&
-              choleskyPrimary !== null
-            ) {
-              const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
-                m,
-                Math.max(m + 2, ineq.length + 2),
-              );
-              const projectedSec: IActiveSetLdpResult = solveActiveSetLdp(
-                m,
-                choleskyLower,
-                h,
-                JIneq,
-                free,
-                ineq,
-                ldlWorkspace,
-                undefined,
-                1,
-              );
-              if (projectedSec.status === "optimal") h = projectedSec.h;
-            }
           }
         }
 
-        if (hasOverflow(h)) {
+        if ((onward && goalMove === null) || hasOverflow(h)) {
           ++rejectedSteps;
           ++consecutiveInvalidSteps;
           if (consecutiveInvalidSteps >= maxConsecutiveInvalidSteps)
@@ -983,7 +1028,7 @@ export function prepareDescendDigitTasks(
                 let jh: number = 0;
                 for (let p: number = 0; p < m; ++p)
                   jh += row[free[p]!]! * candidateH[p]!;
-                const cur: number = ineq[k]!;
+                const cur: number = aimed[k]!;
                 const curPos: number = cur > 0 ? cur : 0;
                 const next: number = cur + jh;
                 const nextPos: number = next > 0 ? next : 0;
@@ -1062,12 +1107,14 @@ export function prepareDescendDigitTasks(
         const actualH: number[] = actualHBuf;
         let actualFullStep: number[] = actualFullStepBuf;
         const minBacktrack: number = step ?? parameterTolerance;
+        let moved: number[] = h;
+        let excess: number = Infinity;
 
         for (;;) {
           if (manifolds !== undefined) {
             for (let i: number = 0; i < n; ++i) {
               const a: number = freePlaces[i]!;
-              stepInput[i] = a < 0 ? 0 : scale * h[a]!;
+              stepInput[i] = a < 0 ? 0 : moved[a]!;
             }
             const projected: readonly number[] = project(
               retractManifold(x, stepInput, manifolds),
@@ -1079,7 +1126,7 @@ export function prepareDescendDigitTasks(
           } else {
             for (let i: number = 0; i < n; ++i) {
               const a: number = freePlaces[i]!;
-              stepInput[i] = a < 0 ? x[i]! : x[i]! + scale * h[a]!;
+              stepInput[i] = a < 0 ? x[i]! : x[i]! + moved[a]!;
             }
             const projected: readonly number[] = project(stepInput);
             trial = projected.slice();
@@ -1101,8 +1148,8 @@ export function prepareDescendDigitTasks(
             const d: number = actualFullStep[free[p]!]!;
             actualH[p] = d;
             if (
-              Math.abs(d - scale * h[p]!) >
-              1e-12 * Math.max(1, Math.abs(scale * h[p]!))
+              Math.abs(d - moved[p]!) >
+              1e-12 * Math.max(1, Math.abs(moved[p]!))
             )
               projectedClipped = true;
           }
@@ -1116,7 +1163,9 @@ export function prepareDescendDigitTasks(
           if (hasOverflow(t1) || hasOverflow(tIneq) || hasOverflow(t2))
             return resultOf(x, r1, r2, ineq, J1, "nonfinite", false);
           t1Squared = squared(t1);
-          tIneqSquared = positiveSquared(tIneq);
+          tIneqSquared = positiveSquared(
+            tIneq.map((value: number, k: number): number => value + margins[k]!),
+          );
           t2Squared = squared(t2);
           tMaxIneq = maxViolation(tIneq);
           // Detects the solver's own arithmetic overflow.
@@ -1127,6 +1176,27 @@ export function prepareDescendDigitTasks(
           )
             return resultOf(x, r1, r2, ineq, J1, "nonfinite", false);
 
+          // Return a trial that a curved row put outside. The step was to leave
+          // the primary where it stood, so only what it moved comes back. Half
+          // the step leaves a quarter of such an excess, so a correction that
+          // keeps more is worth less than halving.
+          const left: number = Math.max(tMaxIneq, Math.sqrt(t1Squared) - met);
+          if (goalStep !== null && left > 0 && left <= excess / 4) {
+            const correction: number[] | null = goalStep.restore(
+              Math.sqrt(t1Squared) > met
+                ? t1.map((value, r) => value - r1[r]!)
+                : null,
+              tIneq.map((value: number, k: number): number => value + margins[k]!),
+            );
+            if (correction !== null) {
+              excess = left;
+              moved = moved.map(
+                (value: number, p: number): number => value + correction[p]!,
+              );
+              continue;
+            }
+          }
+
           const trialCost: number = !served
             ? 0.5 * (t1Squared + tIneqSquared)
             : 0.5 * t2Squared;
@@ -1134,7 +1204,7 @@ export function prepareDescendDigitTasks(
           // Evaluate predicted decrease on the actual projected displacement
           // (trial - x) so box-bound clipping does not understate rho.
           const scaledModel: number =
-            !projectedClipped && scale === 1
+            !projectedClipped && moved === h
               ? modelCostChange
               : predictedDecrease(actualH);
           rho = scaledModel > 0 ? actualCostChange / scaledModel : -Infinity;
@@ -1151,6 +1221,8 @@ export function prepareDescendDigitTasks(
           )
             break;
           scale /= 2;
+          moved = h.map((value: number): number => scale * value);
+          excess = Infinity;
         }
 
         finalGainRatio = rho;
@@ -1167,7 +1239,7 @@ export function prepareDescendDigitTasks(
           // Ceres StepAccepted radius scaling (levenberg_marquardt_strategy.cc:158-163).
           const factor: number = 2 * rho - 1;
           radius = Math.min(
-            maxRadius,
+            greatestRadius,
             radius / Math.max(1 / 3, 1 - factor * factor * factor),
           );
           decreaseFactor = 2;
