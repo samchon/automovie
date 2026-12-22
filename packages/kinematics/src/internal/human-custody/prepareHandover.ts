@@ -69,6 +69,16 @@ export function prepareHandover(
       "matching handover prop and outcome across both roles",
       "The giver and receiver disagree on the handover prop or outcome.");
   }
+  // The giving hand goes back to where it entered, and so does a hand that takes nothing.
+  if (givePart.props.stages?.length)
+    return motionFailure("motion.custody", "service", "stages", "a giver without stages after the handover",
+      "No law moves the giving hand through further stages.", ["stages"]);
+  if (outcome !== "transfer" && receivePart.props.stages?.length)
+    return motionFailure("motion.custody", "service", "stages", "stages after a transfer alone",
+      "The receiver takes nothing that further stages could move.", ["stages"]);
+  if (givePart.props.orientation === "upright")
+    return motionFailure("motion.custody", "service", "orientation", "a prop that turns with the hand",
+      "No law keeps the prop level on its way to the meeting.", ["orientation"]);
   const recvTimes = new Map(receiveRow.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const giveStart = giveRow.entry;
   const giveContact = giveTimes.get(givePart.props.time ?? "contact");

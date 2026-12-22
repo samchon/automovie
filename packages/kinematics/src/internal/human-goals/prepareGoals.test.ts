@@ -872,6 +872,28 @@ test("retain the contacted partner site and check the hand that must hold the to
   assert.equal(missing.success, false);
 });
 
+test("a hand on its own body bends at the given elbow and refuses by name what no law reads", () => {
+  type Grip = Extract<IHumanAction.Part, { type: "gripOn" }>["props"];
+  const hold = (change: Partial<Grip>) => prepare(action("a", { type: "gripOn", props: {
+    side: "right", start: "start", time: "meet", release: "next", back: "end",
+    target: { type: "site", site: "sternum" }, ...change,
+  } }));
+  const pole = { ...zero, x: -1 };
+  const plain = hold({});
+  assert.ok(plain.success, plain.success ? undefined : JSON.stringify(plain.errors));
+  const bent = hold({ elbow: { type: "pole", target: { type: "world", transform: { position: pole, rotation } } } });
+  assert.ok(bent.success, bent.success ? undefined : JSON.stringify(bent.errors));
+  assert.deepEqual(read(bent.value.arms[0]!, 2).bend, pole);
+  assert.deepEqual(read(plain.value.arms[0]!, 2).point, read(bent.value.arms[0]!, 2).point);
+  for (const [field, change] of [
+    ["grip", { grip: "precision" }], ["along", { along: 0.25 }], ["digits", { digits: { open: "closure" } }],
+    ["recourse", { recourse: ["lean"] }], ["arrive", { arrive: "moving" }],
+  ] as const) {
+    const refused = hold(change);
+    assert.ok(!refused.success && refused.errors[0]!.value === field, field);
+  }
+});
+
 test("mutual palm gripOn meets at one moving clasp point with opposed palm normals", () => {
   const skeleton = {
     id: "clasp",

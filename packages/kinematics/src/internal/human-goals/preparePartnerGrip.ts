@@ -54,7 +54,7 @@ export function preparePartnerGrip(
   const palm = side === "left" ? "palmLeft" as const : "palmRight" as const;
   if (!partner || partner === row.performer || target.type !== "site" ||
       grip.take || grip.stages?.length || grip.along !== undefined || target.along || grip.offset ||
-      grip.elbow || grip.digits || grip.beneath ||
+      grip.elbow || grip.digits || grip.beneath || grip.recourse?.length || grip.carrierRecourse?.length ||
       grip.arrive === "moving" || grip.place || (target.site === palm && grip.freedom) || grip.grip || grip.use)
     return motionFailure("motion.grip", "service", partner ?? null,
       "a direct grip on a declared partner site or a same-side palm clasp",

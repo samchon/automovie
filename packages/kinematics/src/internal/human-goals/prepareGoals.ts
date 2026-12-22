@@ -203,9 +203,18 @@ export function prepareGoals(
     } else if (part.type === "gripOn" && part.props.target.type === "site" &&
         (!part.props.target.entity || part.props.target.entity === row.performer) &&
         part.props.take !== true) {
-      const { side, target, start, time, release, back } = part.props;
+      const { side, target, start, time, release, back, elbow, freedom } = part.props;
+      // A flat palm lies on the site itself. What needs closed fingers, another
+      // place on the body or a further stage has no law here.
+      const { grip, along, offset, use, place, beneath, digits, stages, recourse, carrierRecourse, arrive } = part.props;
+      const unread = Object.entries({ grip: grip === "power" ? undefined : grip, along: along ?? target.along, offset, use, place, beneath, digits,
+        stages: stages?.length || undefined, recourse: recourse?.length || undefined,
+        carrierRecourse: carrierRecourse?.length || undefined, arrive: arrive === "moving" || undefined,
+      }).find(([, value]) => value !== undefined);
+      if (unread) return motionFailure("motion.grip", "service", unread[0], "a flat palm on the site itself",
+        "No law of a hand on its own body reads this field.", [row.action, unread[0]]);
       const track = prepareReach(context, meetings.value, row, {
-        side, start, back,
+        side, start, back, ...(elbow ? { elbow } : {}),
         stages: [{
           type: "goal",
           start: time,
@@ -215,6 +224,7 @@ export function prepareGoals(
             effector: { type: "hand", side, surface: "palm" },
             target: { type: "site", entity: row.performer, site: target.site },
             align: "contact",
+            ...(freedom ? { freedom } : {}),
           },
         }],
       });

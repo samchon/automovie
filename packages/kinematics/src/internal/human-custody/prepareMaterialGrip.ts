@@ -74,6 +74,16 @@ export function prepareMaterialGrip(
     return motionFailure("motion.custody", "parameter", prop,
       "a non-custodial material particle grip", "A soft particle grip cannot transfer rigid root custody.", ["take"]);
   }
+  // The pinch is on one particle, at whatever attitude and by whatever elbow the solve finds.
+  const { grip: kind, along, offset, use, place, elbow, beneath, digits, freedom, recourse, carrierRecourse, arrive } = request;
+  const unread = Object.entries({ grip: kind === "precision" ? undefined : kind, along, offset, use, place, elbow,
+    beneath, digits, freedom, recourse: recourse?.length || undefined,
+    carrierRecourse: carrierRecourse?.length || undefined, arrive: arrive === "moving" || undefined,
+  }).find(([, value]) => value !== undefined);
+  if (unread) {
+    return motionFailure("motion.custody", "service", unread[0], "a pinch of the material at its particle",
+      "No law of the pinch reads this field.", [unread[0]]);
+  }
   const start = request.start === undefined ? row.entry : times.get(request.start);
   const time = times.get(request.time);
   const end = release === undefined ? terminal : times.get(release);
@@ -122,6 +132,13 @@ export function prepareMaterialGrip(
       return motionFailure("motion.custody", "conflict", side,
         "a grip effector on the same hand", "The stage effector does not match the gripping hand.", ["stages", index]);
     }
+    const goal = stage.goal;
+    const ignored = (["approach", "setback", "retreat", "freedom", "tolerance", "margin", "delay"] as const)
+      .find((field) => goal[field] !== undefined) ?? (goal.track === "live" ? "track" : undefined);
+    if (ignored) {
+      return motionFailure("motion.custody", "service", ignored, "a place of the particle, read once",
+        "No law of the material stage reads this field.", ["stages", index, "goal", ignored]);
+    }
     const stageTime = times.get(stage.start);
     const stageEnd = stage.end === undefined ? stageTime : times.get(stage.end);
     if (stageTime === undefined || stageEnd === undefined || stageTime > stageEnd ||
@@ -137,11 +154,11 @@ export function prepareMaterialGrip(
     }
     const resolved = context.resolve(goalTarget, item.frame, prop, actor, stageTime);
     if (!resolved.success) return resolved;
-    const position: Vector = stage.goal.offset
-      ? V.add(resolved.value.position, stage.goal.offset.position) : resolved.value.position;
+    const { position, rotation }: Frame = goal.offset
+      ? Rigid.prepareCompose(resolved.value)(goal.offset) : resolved.value;
     const { hand, free } = layHand({ context, rig, owner: actor, side, surface: pinch,
       keys: [{ time: stageTime, pose: { position, rotation: Q.identity() } }],
-      arrangements: [{ socket: { position: ORIGIN, rotation: resolved.value.rotation }, motions: rig.human ? ANY : [] }] });
+      arrangements: [{ socket: { position: ORIGIN, rotation }, motions: rig.human ? ANY : [] }] });
     const pose: Frame = { position, rotation: Q.multiply(hand.rotation, pinch.rotation) };
     keys.push({ time: stageTime, pose });
     if (stageEnd > stageTime) keys.push({ time: stageEnd, pose });

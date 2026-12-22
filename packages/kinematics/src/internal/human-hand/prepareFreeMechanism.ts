@@ -14,6 +14,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import { swingSeconds } from "./swingSeconds";
 
 /**
  * Prepare how a frame that no prop carries moves with its mechanism, from rest to
@@ -56,6 +57,14 @@ export function prepareFreeMechanism(
   const normal: boolean = mechanism.type === "swing" && mechanism.toward === "normal";
   if (normal && pull === 0) return motionFailure("motion.grip", "affordance", mechanism.type,
     "a hinge that carries the frame along its normal", "The leaf cannot be pulled this way.", ["mechanism", "toward"]);
+  if (mechanism.type === "swing" && mechanism.load) {
+    // The hand pushes along its own circle about the line.
+    const least: number = swingSeconds(angle, mechanism.load, V.length(V.cross(axis, arm)));
+    const seconds: number = drive.end - drive.start;
+    if (!(seconds + Number.EPSILON * Math.max(1, drive.end) >= least))
+      return motionFailure("motion.grip", "range", seconds, "enough time and torque for the loaded swing",
+        "The stroke exceeds the applied force budget.", ["mechanism", "load"]);
+  }
   const turn = Q.prepareAxisAngle(axis);
   return { success: true, value(second) {
     const rotation = turn(angle * (normal ? Math.sign(pull) : 1) * progress(second));
