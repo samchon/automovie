@@ -21,6 +21,7 @@ import { gamepadCases } from "../../cases/gamepadCases";
 import { paymentHardwareCases } from "../../cases/paymentHardwareCases";
 import { presentationToolsCases } from "../../cases/presentationToolsCases";
 import { productionGearCases } from "../../cases/productionGearCases";
+import { rollatorCases } from "../../cases/rollatorCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
 import { atTravelEnd } from "../capture-subjects/atTravelEnd";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
@@ -187,6 +188,14 @@ export const devicesTopicCaptures: Readonly<
       boomExtended: atTravelEnd(boom, "extension"),
       rig,
       rigTilted: atTravelEnd(rig, "tilt"),
+    });
+  },
+  rollator: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const rollator = rollatorCases["walker-rollator"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      rollator,
+      braked: atTravelEnd(rollator, "leftBrakeLever"),
+      seatFolded: atTravelEnd(rollator, "seatFold"),
     });
   },
   phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>

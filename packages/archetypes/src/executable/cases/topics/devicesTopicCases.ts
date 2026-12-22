@@ -16,6 +16,7 @@ import { paymentHardwareCases } from "../paymentHardwareCases";
 import { phoneCases } from "../phoneCases";
 import { presentationToolsCases } from "../presentationToolsCases";
 import { productionGearCases } from "../productionGearCases";
+import { rollatorCases } from "../rollatorCases";
 import { stylusCases } from "../stylusCases";
 
 /** Handheld devices, instruments and machines with controls. */
@@ -37,5 +38,6 @@ export const devicesTopicCases: Readonly<Record<string, IArchetypeCase>> = {
   ...phoneCases,
   ...presentationToolsCases,
   ...productionGearCases,
+  ...rollatorCases,
   ...stylusCases,
 };
