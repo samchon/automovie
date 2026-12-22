@@ -833,7 +833,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         leave: 0.2,
         transfer: 0.5,
         dwell: 0.3,
-        lift: 0.1,
+        // Clear the 0.18 m motorcycle footrest height with 6 cm swing margin.
+        lift: 0.24,
       }),
     ])],
     objects: [
