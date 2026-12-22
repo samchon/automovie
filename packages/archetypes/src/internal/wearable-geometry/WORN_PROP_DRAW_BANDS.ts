@@ -43,6 +43,7 @@ export const WORN_PROP_DRAW_BANDS: Readonly<
   spectacles: {
     depth: AutoMovieArchetypeBand.metres(0.15, 0.15, WORN_RAYBAN_SOURCE),
     height: AutoMovieArchetypeBand.metres(0.041, 0.041, WORN_RAYBAN_SOURCE),
+    bridge: AutoMovieArchetypeBand.metres(0.022, 0.022, WORN_RAYBAN_SOURCE),
   },
   helmet: {},
 };

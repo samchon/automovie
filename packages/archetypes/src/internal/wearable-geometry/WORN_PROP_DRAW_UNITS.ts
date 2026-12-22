@@ -14,4 +14,6 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   strapWidth: "m",
   caseLength: "m",
   thickness: "m",
+  bridge: "m",
+  lensHeight: "m",
 };

@@ -17,6 +17,11 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "depth" }, times: -1 },
       },
       {
+        name: "the nose pads stand behind the front",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["leftNosePad", "rightNosePad"] }, along: "z" },
+        equals: { read: { type: "dimension", id: "thickness" }, times: -0.5 },
+      },
+      {
         name: "the bridge faces forward",
         read: { type: "angle", from: { site: "bridge", axis: "y" }, to: "z" },
         equals: 0,
@@ -108,6 +113,28 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spectacles-narrower-than-two-lenses": {
     create: () => AutoMovieArchetypeSpectacles.create({ location: { file: "src/executable/cases/spectaclesHingeCases.ts", line: 110, column: 19 }, ...AutoMovieArchetypeSpectacles.REFERENCE, width: 0.1 }, 1),
+    refused: true,
+  },
+  "spectacles-reading": {
+    create: () => AutoMovieArchetypeSpectacles.create({ location: { file: "src/executable/cases/spectaclesHingeCases.ts", line: 115, column: 19 }, ...AutoMovieArchetypeSpectacles.REFERENCE, style: "reading", ...AutoMovieArchetypeSpectacles.READING_REFERENCE }, 1),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "height"),
+      {
+        name: "the reading lenses are shorter than the front",
+        read: { type: "extent", along: "y", parts: ["lensLeft", "lensRight"] },
+        equals: { read: { type: "dimension", id: "lensHeight" } },
+      },
+      {
+        name: "the reading rims still span the front height",
+        read: { type: "extent", along: "y", parts: ["leftRim", "rightRim"] },
+        equals: { read: { type: "dimension", id: "height" } },
+      },
+    ],
+  },
+  "spectacles-reading-lens-taller-than-the-frame": {
+    create: () => AutoMovieArchetypeSpectacles.create({ location: { file: "src/executable/cases/spectaclesHingeCases.ts", line: 131, column: 19 }, ...AutoMovieArchetypeSpectacles.REFERENCE, style: "reading", lensHeight: 0.05 }, 1),
     refused: true,
   },
 };
