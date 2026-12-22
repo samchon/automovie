@@ -65,6 +65,41 @@ describe("intersectArmSwivelArcs", () => {
     );
   });
 
+  test("decides one rounding between two refusals by their own ends", () => {
+    let raised: number = 0;
+    let lowered: number = 0;
+    for (let i: number = 1; i <= 1000; ++i) {
+      // One binade apart and half a turn wide, the width rounds on a tie.
+      const a: number = 64 + i / 29;
+      const b: number = 200 + i / 19;
+      const rebuilt: number = a + (b - a);
+      if (rebuilt > b) {
+        // The next key starts one rounding later, so a swivel is left.
+        ++raised;
+        const common = intersectArmSwivelArcs([
+          key("leftUpperArm", [0, a]),
+          key("leftHand", [a, b]),
+          key("leftLowerArm", [rebuilt, 360]),
+        ]);
+        assert.ok(common.type === "feasible");
+        assert.equal(common.arcs.length, 1);
+        assert.equal(common.arcs[0]!.from, b);
+        assert.equal(common.arcs[0]!.to, rebuilt);
+      } else if (rebuilt < b) {
+        // The next key starts at the same end, so none is.
+        ++lowered;
+        const common = intersectArmSwivelArcs([
+          key("leftUpperArm", [0, a]),
+          key("leftHand", [a, b]),
+          key("leftLowerArm", [b, 360]),
+        ]);
+        assert.ok(common.type === "empty");
+        assert.equal(common.conflict.length, 3);
+      }
+    }
+    assert.ok(raised > 0 && lowered > 0);
+  });
+
   test("never calls an undecided sector empty", () => {
     const open = key("leftHand", [0, 100], [120, 360]);
     assert.ok(open.type === "feasible");
