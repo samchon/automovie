@@ -27,49 +27,57 @@ export function createSignedMeshQueryVisit(
     // A triangle's own box bounds its distance from below exactly as a node's
     // box does, so one that cannot be as near as the running best is skipped
     // by the same rule before its projection.
-    for (const triangle of node.triangles)
+    const tris: ITriangle[] = node.triangles;
+    for (let i: number = 0; i < tris.length; ++i) {
+      const triangle: ITriangle = tris[i]!;
       if (
         triangle !== best.seed &&
         boundMeshQueryPoint(triangle, point, best.distance2) <= best.distance2
       )
         consider(point, triangle, vertexNormals, rim, best);
+    }
     return;
   }
-  const left: number = boundMeshQueryPoint(node.left, point);
-  const right: number = boundMeshQueryPoint(node.right, point);
+  const cutoff: number = best.distance2;
+  const left: number = boundMeshQueryPoint(node.left, point, cutoff);
+  const right: number = boundMeshQueryPoint(node.right, point, cutoff);
   if (left <= right) {
-    createSignedMeshQueryVisit(
-      node.left,
-      left,
-      point,
-      vertexNormals,
-      rim,
-      best,
-    );
-    createSignedMeshQueryVisit(
-      node.right,
-      right,
-      point,
-      vertexNormals,
-      rim,
-      best,
-    );
+    if (left <= best.distance2)
+      createSignedMeshQueryVisit(
+        node.left,
+        left,
+        point,
+        vertexNormals,
+        rim,
+        best,
+      );
+    if (right <= best.distance2)
+      createSignedMeshQueryVisit(
+        node.right,
+        right,
+        point,
+        vertexNormals,
+        rim,
+        best,
+      );
   } else {
-    createSignedMeshQueryVisit(
-      node.right,
-      right,
-      point,
-      vertexNormals,
-      rim,
-      best,
-    );
-    createSignedMeshQueryVisit(
-      node.left,
-      left,
-      point,
-      vertexNormals,
-      rim,
-      best,
-    );
+    if (right <= best.distance2)
+      createSignedMeshQueryVisit(
+        node.right,
+        right,
+        point,
+        vertexNormals,
+        rim,
+        best,
+      );
+    if (left <= best.distance2)
+      createSignedMeshQueryVisit(
+        node.left,
+        left,
+        point,
+        vertexNormals,
+        rim,
+        best,
+      );
   }
 }

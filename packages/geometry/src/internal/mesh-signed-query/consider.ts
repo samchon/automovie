@@ -32,6 +32,8 @@ export function consider(
   const ay: number = t.a[1]!;
   const az: number = t.a[2]!;
   const offset: number = (px - ax) * nx + (py - ay) * ny + (pz - az) * nz;
+  const planeDist2: number = offset * offset;
+  if (planeDist2 > best.distance2 * (1 + 1e-12)) return;
   const qx: number = px - offset * nx;
   const qy: number = py - offset * ny;
   const qz: number = pz - offset * nz;
@@ -43,12 +45,11 @@ export function consider(
   const u: number = (dab * t.bb - dac * t.abac) / t.determinant;
   const w: number = (dac * t.aa - dab * t.abac) / t.determinant;
   if (u > 0 && w > 0 && u + w < 1) {
-    const distance2: number = offset ** 2;
     if (
-      distance2 < best.distance2 ||
-      (distance2 === best.distance2 && t.id < best.triangle)
+      planeDist2 < best.distance2 ||
+      (planeDist2 === best.distance2 && t.id < best.triangle)
     ) {
-      best.distance2 = distance2;
+      best.distance2 = planeDist2;
       best.hit = t;
       best.triangle = t.id;
       best.feature = "face";
@@ -67,7 +68,9 @@ export function consider(
   let normal: ISignedMeshNormal = t.normal;
   let feature: IAutoMovieSignedMeshQueryHit["feature"] = "edge";
   let boundary: boolean = false;
-  for (const segment of t.segments) {
+  const segments = t.segments;
+  for (let s: number = 0; s < segments.length; ++s) {
+    const segment = segments[s]!;
     const sx: number = segment.point[0]!;
     const sy: number = segment.point[1]!;
     const sz: number = segment.point[2]!;
