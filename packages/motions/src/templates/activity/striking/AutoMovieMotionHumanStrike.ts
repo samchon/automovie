@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanFlightCourse,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanOperand,
@@ -22,6 +23,7 @@ import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/auth
 import { AutoMovieMotionHumanGuard as Guard } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
 
@@ -513,22 +515,69 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...knee({ ...props, leg: "rear" }), name: "rearKnee" };
   }
 
-  export interface IJumpingSideKick extends Omit<IBlow, "body" | "recovery"> {
-    contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[];
+  export interface IJumpingSideKick
+    extends Omit<IBlow, "body" | "layers" | "delivery" | "transfer" | "recovery"> {
+    /** The feet that push off and take the landing. */
+    feet: AutoMovieHumanSide | "both";
+    /** How high the jump rises. */
+    apex: NonNullable<IAutoMovieMotionHumanFlightCourse["apex"]>;
+    /** Seconds to absorb the landing into a stand. */
+    absorb: number;
   }
 
-  /** Leave the floor at chamber and land after an equal interval past impact. */
-  export function jumpingSideKick({ contacts, ...props }: IJumpingSideKick): Play {
+  /** Leave the floor at chamber, strike at the top of the jump and come down. */
+  export function jumpingSideKick({
+    feet, apex, absorb, preparation, followSeconds, lead, ...drive
+  }: IJumpingSideKick): Play {
+    const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", apex };
+    const flight = Flight.arc({ start: "chamber", end: "touchdown", launch, landing: "feet" });
+    function strike(side: AutoMovieHumanSide): Operand {
+      return Weapon.strike({
+        ...drive,
+        start: "launch", windupTime: "chamber", time: "impact", end: "touchdown",
+        ...(drive.follow === 0 ? {} : { throughTime: "through", braking: "rational" as const }),
+        effector: { type: "foot", side, point: "heel" },
+        limb: side === "left" ? "leftLeg" : "rightLeg",
+      });
+    }
     return {
-      ...sideKick({
-        ...props,
-        recovery: props.delivery - props.followSeconds,
-        body: Base.support({
-          contacts, balance: "free", ends: "standing",
-          flights: [{ start: "chamber", end: "end" }],
-        }),
-      }),
       name: "jumpingSideKick",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "flightTakeoff", name: "push" },
+        parts: [
+          { type: "inputs", name: "jump", over: ["base"], chained: true, as: "body" },
+          { type: "inputs", name: "kick", over: ["base", "body"] },
+        ],
+        policy: { decisive: "impact" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "launch", length: preparation, fixed: true },
+            { name: "chamber", length: { type: "operation", operation: flight, end: "apex" }, fixed: true },
+            { name: "impact", length: followSeconds, fixed: true },
+            {
+              name: "through", fixed: true,
+              length: {
+                type: "split", of: { type: "operation", operation: flight, start: "apex" },
+                lead: followSeconds, exact: true, take: "rest",
+              },
+            },
+            { name: "touchdown", length: absorb },
+          ],
+          names: { chamber: "side", end: "recovered" },
+        },
+        operands: { push: Flight.takeoff({ start: "launch", time: "chamber", feet, launch }) },
+        groups: {
+          jump: [flight, Flight.land({ time: "touchdown", end: "end", feet })],
+          kick: [
+            lead === undefined
+              ? { type: "sided", by: Guard.stance("lead"), left: strike("left"), right: strike("right") }
+              : strike(lead),
+          ],
+        },
+      },
     };
   }
 }

@@ -923,13 +923,14 @@ const DEFAULT_SPIN_KICK: StageBlow<Parameters<typeof Strike.spinningHookKick>[0]
 };
 
 const DEFAULT_JUMPING_SIDE_KICK: StageBlow<Parameters<typeof Strike.jumpingSideKick>[0]> = {
-  contacts: standingSupport("right"),
+  feet: "both",
+  apex: 0.44,
   speed: 7,
   through: { x: 0, y: -1, z: 0 },
   windup: { target: rootMark(0.18, 0.55, 0.18) },
   preparation: 0.15,
-  delivery: 0.3,
   followSeconds: 0.08,
+  absorb: 0.25,
   follow: 0.04,
 };
 

@@ -19,6 +19,35 @@ function mark(x: number): IAutoMovieMotionFrameTargetWorld {
   } };
 }
 
+test("a jumping side kick strikes at the top of its jump and lands when gravity brings it down", () => {
+  const apex = 0.3, push = 0.5, followSeconds = 0.08;
+  const play = Strike.jumpingSideKick({
+    lead: "left", feet: "both", apex, speed: 5, through: { x: 0, y: -1, z: 0 }, outcome: { type: "land" },
+    target: { type: "world", transform: {
+      position: { x: 0.1, y: 1, z: 0.75 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    } },
+    windup: { target: { type: "offset", of: { type: "root" }, transform: {
+      position: { x: 0.18, y: 0.55, z: 0.2 }, rotation: movementRig.ORIGIN.rotation,
+    } } },
+    preparation: push, followSeconds, follow: 0.04, absorb: 0.4,
+  });
+  const result = motionSession().motion.prepare({
+    type: "performance", id: "kick", location, performers: [humanPerformer(location, "a", [play])],
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { events } = result.value.actions[0]!;
+  const cue = (name: string): number => {
+    const found = events.find((event) => event.name === name);
+    assert.ok(found, name);
+    return found.filmSecond;
+  };
+  // A body rises 0.3 m and falls 0.3 m in the same time, the root of 2 h / g.
+  const rise = Math.sqrt(2 * apex / 9.80665);
+  assert.ok(nclose(cue("impact"), push + rise));
+  assert.ok(nclose(cue("through"), push + rise + followSeconds));
+  assert.ok(nclose(cue("touchdown"), push + 2 * rise));
+});
+
 test.each(["left", "right"] as const)("the %s foot lands before the other leaves in blade footwork", (first) => {
   const left = mark(0.125), right = mark(-0.125);
   const play = Strike.stageBladeFootwork({
