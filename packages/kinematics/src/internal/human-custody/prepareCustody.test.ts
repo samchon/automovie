@@ -857,6 +857,37 @@ test("IHolder.along allows two carriers on one bar site when separated by hand b
   const outOfSpan = prepare([shareCarry("a", -0.6, 0.3), shareCarry("b", -0.6, 0.3)], barProps, bodies);
   assert.equal(outOfSpan.success, false);
   assert.equal(outOfSpan.errors[0]?.kind, "range");
+
+  // Both go on from a bar that they have turned and moved. A hand keeps its place along it and never slides.
+  const turned: Frame = { position: { x: 0.37, y: 1.3, z: 1.71 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(37) };
+  const beyond: Frame = { ...turned, position: { x: 0.37, y: 1.1, z: 2.3 } };
+  function goOn(aAlong: number): ReturnType<typeof prepare> {
+    function stage(name: string, performer: string, start: number, along: number, from: Frame, to: Frame): IHumanAction {
+      const result = action(name, start, start + 4, [{ type: "custodyShare", props: {
+        prop: "bar", frame: { type: "world", transform: origin },
+        holders: [
+          { subject: "a", side: "left", site: "rail", along, start: "start" },
+          { subject: "b", side: "right", site: "rail", along: 0.3, start: "start" },
+        ],
+        path: [{ time: "start", pose: from }, { time: "end", pose: to }],
+      } }]);
+      return { ...result, row: { ...result.row, performer } };
+    }
+    return prepare([
+      ...["a", "b"].map((performer) => stage("turnBar", performer, 0, -0.3, frame(0, 1, 1), turned)),
+      ...["a", "b"].map((performer) => stage("lowerBar", performer, 4, aAlong, turned, beyond)),
+    ], barProps, bodies);
+  }
+  const kept = goOn(-0.3);
+  assert.ok(kept.success, kept.success ? "" : JSON.stringify(kept.errors));
+  for (const [side, along] of [["left", -0.3], ["right", 0.3]] as const)
+    assert.ok(vclose(hand(kept.value, side, 8, true).position, V.add(beyond.position,
+      Q.rotateVector(beyond.rotation, { x: along, y: 0, z: 0 })), 1e-12), side);
+  for (const slid of [-0.301, -0.3 + 2e-9]) {
+    const refused = goOn(slid);
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /does not slide/);
+  }
 });
 
 test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unmatched roles", () => {
