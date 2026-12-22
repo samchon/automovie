@@ -8,11 +8,8 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
  * toward the front; `null` goes all the way round.
  *
  * The quarter and half openings are coarse authoring choices, not museum
- * measurements. Sallet 25388 keeps its associated visor
- * (https://www.metmuseum.org/art/collection/search/25388) and close-helmet 26508
- * its own, each with a viewing opening. Armet 23232 lacks its visor
- * (https://www.metmuseum.org/art/collection/search/23232), and no missing part
- * is reconstructed.
+ * measurements. Sallet 25388 and close-helmet 26508 are drawn with their visors,
+ * each with a viewing opening, and armet 23232 without one.
  */
 export const HELMET_COVER: Readonly<
   Record<

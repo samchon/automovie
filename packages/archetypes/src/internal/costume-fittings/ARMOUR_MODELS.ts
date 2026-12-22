@@ -2,28 +2,19 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 import { armourRecordDimensions } from "./armourRecordDimensions";
 
 /**
- * Each kind's read pieces whole, as the Metropolitan
- * Museum's records give them (H, W, D, Wt.;
- * https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}):
+ * Each kind's museum pieces, every figure of a model from the same piece: its
+ * height or length, width and depth in centimetres and its weight in grams.
  *
- * - Open helmets: sallets 26453 (24.1, 28.6, 33.7 cm, 2984 g) and 25388 (26.7,
- *   23.5, 39.37 cm, 2769 g);
- * - Closed helmets: armet 23232 (29.2, 21.6, 28.6 cm, 2749 g) and close-helmet
- *   26508 (29.8, 22.2, 33.7 cm, 2656 g);
- * - Brimmed helmets: cabassets 26512 (27, 23.81, 34.3 cm, 1449 g) and 21972
- *   (25.4, 23.2, 33.5 cm, 1701 g);
- * - Cuirasses: 22359, breast and back 35.6 and 36.2 cm high, 30.5 cm wide, 4536
- *   g, its depth supplied by the author or wearer; 23084's breastplate 37.5 x
- *   37.5 x 19.5 cm, 3112 g, with its backplate's 2340 g;
- * - Mail shirts: 34324 (91.5 cm long, 143 cm wide, 9071.9 g), 22415 (84, 132,
- *   9869 g), 633538 (86.4, 144.8, 7520.6 g) and 27635 (81, 137, 5562 g),
- *   their depth supplied by the author or wearer;
- * - Gauntlets: 23255 (29.4, 14.6, 15.9 cm, 793.8 g), 23256 (21, 12.7, 12.4 cm,
- *   300.5 g), 23199 (26.7, 12.7, 11.1 cm, 581.2 g);
- * - Vambraces: 24896 (21, 11.4, 8.9 cm, 351 g) and 35850 (46.1, 16.8, 13.2 cm,
- *   1089 g);
- * - Greaves: 22970 (35.3, 12.7, 11.4 cm, 669 g) and 22276 (38.3, 11.7, 14.3 cm,
- *   854 g).
+ * A `null` depth is one the record does not give, which the author supplies.
+ * Where a record lists a pair, the model is one of the two: gauntlet `p` of
+ * 23199, the left vambrace of 24896, vambrace `h` of 35850, greave 27.159.10 of
+ * 22970 and the right greave of 22276. Cuirass 22359 takes its taller backplate
+ * for its height, and 23084 its breastplate's size and both plates' weight.
+ *
+ * @reference The Metropolitan Museum of Art Collection API, the `dimensions`
+ *   field of the record named by each model's number,
+ *   https://collectionapi.metmuseum.org/public/collection/v1/objects/26453
+ *   being the first.
  */
 export const ARMOUR_MODELS: Readonly<{
   [K in AutoMovieArchetypeArmour.Kind]: Readonly<

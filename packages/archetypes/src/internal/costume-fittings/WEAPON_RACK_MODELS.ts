@@ -1,11 +1,15 @@
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 
 /**
- * The stands whole: Medieval Extreme's 66 x 23 cm base
- * (3 cm high) and 84 cm tall
- * (https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/),
- * Gladney's 69.5 x 22 x 66 cm (base thickness not published)
- * (https://www.shein.tw/gladney-Adjustable-6-Slot-Floor-Sword-Stand-Bamboo-Rack-Matte-Black-Vertical-Display-For-Katanas-Tantos-Replicas-Up-To-55lbs-p-389724431.html).
+ * Two sold six-sword stands, metres. The second's base thickness is not
+ * published, so the author supplies it.
+ *
+ * @reference Medieval Extreme, Wooden sword display stand for 6 swords,
+ *   https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/:
+ *   the 66 x 23 x 3 cm base and the 84 cm height.
+ * @reference SHEIN, Gladney adjustable 6-slot floor sword stand,
+ *   https://www.shein.tw/gladney-Adjustable-6-Slot-Floor-Sword-Stand-Bamboo-Rack-Matte-Black-Vertical-Display-For-Katanas-Tantos-Replicas-Up-To-55lbs-p-389724431.html:
+ *   69.5 x 22 x 66 cm.
  */
 export const WEAPON_RACK_MODELS: Readonly<
   Record<

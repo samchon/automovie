@@ -3,12 +3,14 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 
 /**
- * The straps read, metres and kilograms, each with its
- * length and its mass with one of its clamping pieces: HAPPICH Halteschlaufen /
- * Straps catalogue (02/2018): straps 625 mm long for mounting without a rotary
- * catch lock (p. 76) and 673 mm with one (p. 78), each +/-4 mm, weighing 100,
- * 125 or 150 g and 110, 135 or 160 g by clamping piece, the loop 200 mm
- * (https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf).
+ * Published transit straps, each with its length in metres and its mass in
+ * kilograms with one of its clamping pieces.
+ *
+ * @reference HAPPICH, Halteschlaufen / Straps catalogue (02/2018), pp. 76 and
+ *   78, https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf:
+ *   625 mm straps mounted without a rotary catch lock, 100, 125 or 150 g by
+ *   clamping piece, and 673 mm straps mounted with one, 110, 135 or 160 g. The
+ *   catalogue's +/-4 mm length tolerance is not modelled.
  */
 export const HANDHOLD_STRAPS: Readonly<
   Record<

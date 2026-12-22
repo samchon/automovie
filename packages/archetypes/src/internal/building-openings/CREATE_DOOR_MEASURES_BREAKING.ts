@@ -1,10 +1,12 @@
 /**
  * A hinged leaf's breaking energy, joules.
  *
- * 80 J is the lowest impact level of ASTM F476-14's ram test, at which "a typical
- * softwood door frame without reinforcement will break and allow the door to be
- * forced open", as US patent 11280110 B1 states it
- * (https://patents.google.com/patent/US11280110B1/en). It is a ram's blow, not a
- * kick.
+ * It is the energy of a ram's blow that breaks an unreinforced softwood frame,
+ * not of a kick.
+ *
+ * @reference US patent 11280110 B1,
+ *   https://patents.google.com/patent/US11280110B1/en: the 80 J lowest impact
+ *   level of the ASTM F476-14 ram test, at which it says a typical softwood door
+ *   frame breaks. The standard itself was not read.
  */
 export const CREATE_DOOR_MEASURES_BREAKING: number = 80;

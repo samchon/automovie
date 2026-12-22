@@ -1,25 +1,26 @@
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 
 /**
- * The read swords of each kind that has them, whole, with
- * the source each was read at; `AutoMovieArchetypeSword.MODELS` is this table.
+ * Each kind's published swords, every figure of a model from the same sword.
  *
- * - Albion Swords' longswords: the Crecy (Oakeshott XVIa: 113.7 cm overall, 90 cm
- *   blade 5 cm wide, 1.39 kg, balance 10.16 cm,
- *   https://albion-swords.com/product/the-crecy/) and the Regent (XVIIIb: 122
- *   cm overall, 94 cm blade 5 cm wide, 1.59 kg, balance 13 cm,
- *   https://albion-swords.com/product/the-regent/).
- * - Albion Swords' single-hand swords: the Knight (Oakeshott XII: 96.8 cm
- *   overall, 80 cm blade 5.24 cm wide, 1.2 kg, balance 11.43 cm,
- *   https://albion-swords.com/product/the-knight/) and the Poitiers (XV: 94.77
- *   cm overall, 77.79 cm blade 5.56 cm wide, 1.19 kg, balance 8.57 cm,
- *   https://albion-swords.com/product/the-poitiers/).
- * - The Pattern 1796 light cavalry sabre's two patterns by weight: the officer's
- *   0.83 kg and the trooper's 0.96 kg (Wikipedia,
- *   https://en.wikipedia.org/wiki/Pattern_1796_light_cavalry_sabre), a
- *   secondary source.
+ * A hilt's length is the sword's overall length less its blade's. The sabre's
+ * two models fix only its weight.
  *
- * A hilt's length is the sword's overall length less its blade's.
+ * @reference Albion Swords, The Crecy (Oakeshott XVIa),
+ *   https://albion-swords.com/product/the-crecy/: 113.7 cm overall, a 90 cm
+ *   blade 5 cm wide, 1.39 kg, balance 10.16 cm.
+ * @reference Albion Swords, The Regent (Oakeshott XVIIIb),
+ *   https://albion-swords.com/product/the-regent/: 122 cm overall, a 94 cm
+ *   blade 5 cm wide, 1.59 kg, balance 13 cm.
+ * @reference Albion Swords, The Knight (Oakeshott XII),
+ *   https://albion-swords.com/product/the-knight/: 96.8 cm overall, an 80 cm
+ *   blade 5.24 cm wide, 1.2 kg, balance 11.43 cm.
+ * @reference Albion Swords, The Poitiers (Oakeshott XV),
+ *   https://albion-swords.com/product/the-poitiers/: 94.77 cm overall, a 77.79
+ *   cm blade 5.56 cm wide, 1.19 kg, balance 8.57 cm.
+ * @reference Wikipedia, Pattern 1796 light cavalry sabre,
+ *   https://en.wikipedia.org/wiki/Pattern_1796_light_cavalry_sabre: the
+ *   officer's 0.83 kg and the trooper's 0.96 kg, from a secondary source.
  */
 export const SWORD_MODELS: typeof AutoMovieArchetypeSword.MODELS = {
   longsword: {
