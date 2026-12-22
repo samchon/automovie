@@ -27,9 +27,9 @@ export function prepareHumanHairShell(
     const level: number = Math.cos(elevation);
     for (let turn: number = 0; turn < TURNS; ++turn) {
       const azimuth: number = 2 * Math.PI * (turn + 0.5) / TURNS;
-      cells[TURNS * tier + turn] =
-        cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]) ??
-        cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]!;
+      const reach: number | null =
+        cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]);
+      cells[TURNS * tier + turn] = reach === null ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
     }
   }
   const table: Float64Array = cells.slice();

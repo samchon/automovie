@@ -41,7 +41,8 @@ export function prepareHumanBrowHairs(
   let entry: number = 0;
   for (let vertex: number = 0; vertex < count; vertex += 2) {
     const row: number = vertex / 2 % rows;
-    uvs[2 * vertex + 1] = uvs[2 * vertex + 3] = row / segments;
+    uvs[2 * vertex + 1] = row / segments;
+    uvs[2 * vertex + 3] = row / segments;
     uvs[2 * vertex + 2] = 1;
     if (row === 0) continue;
     // Hairs run outward, so the two sides wind in opposite orders.
