@@ -206,6 +206,47 @@ export function smoothHumanBodyWeights(
     for (let p: number = o0; p < outPos; ++p) slotPos[slotIds[p]!] = -1;
   }
 
+  // Precompute whether every neighbour `m` of row `i` shares the exact same
+  // active-slot bitmask as `i`. When true, all neighbours share identical
+  // ascending slot positions `[0..len)`, so Gauss-Seidel updates stream
+  // sequentially over `vals` with zero `slotIds` loads or `acc[]` indirection
+  // while preserving exact left-to-right IEEE-754 addition order.
+  const sameMask: Uint8Array = new Uint8Array(moving);
+  for (let i: number = 0; i < moving; ++i) {
+    const mOwn: number = i * words;
+    const k0: number = nbrStarts[i]!;
+    const k1: number = nbrStarts[i + 1]!;
+    let same: boolean = true;
+    if (words === 3) {
+      const w0: number = rowMask[mOwn]!;
+      const w1: number = rowMask[mOwn + 1]!;
+      const w2: number = rowMask[mOwn + 2]!;
+      for (let k: number = k0; k < k1; ++k) {
+        const mOther: number = nbrRows[k]! * 3;
+        if (
+          rowMask[mOther] !== w0 ||
+          rowMask[mOther + 1] !== w1 ||
+          rowMask[mOther + 2] !== w2
+        ) {
+          same = false;
+          break;
+        }
+      }
+    } else {
+      for (let k: number = k0; k < k1; ++k) {
+        const mOther: number = nbrRows[k]! * words;
+        for (let w: number = 0; w < words; ++w) {
+          if (rowMask[mOther + w] !== rowMask[mOwn + w]) {
+            same = false;
+            break;
+          }
+        }
+        if (!same) break;
+      }
+    }
+    if (same) sameMask[i] = 1;
+  }
+
   // Run STEPS Gauss-Seidel passes over the compact sparse rows using an L1-resident
   // dense scratch row. Every active slot receives the exact same sequence of
   // float64 additions (`keep * own + scale * nbr_0 + ...`) as the dense loop.
@@ -217,7 +258,38 @@ export function smoothHumanBodyWeights(
       const o1: number = rowOff[i + 1]!;
       const k0: number = nbrStarts[i]!;
       const k1: number = nbrStarts[i + 1]!;
-      const scale: number = STRENGTH / (k1 - k0);
+      const deg: number = k1 - k0;
+      const scale: number = STRENGTH / deg;
+      if (sameMask[i] === 1) {
+        const len: number = o1 - o0;
+        if (deg === 6) {
+          const n0: number = rowOff[nbrRows[k0]!]!;
+          const n1: number = rowOff[nbrRows[k0 + 1]!]!;
+          const n2: number = rowOff[nbrRows[k0 + 2]!]!;
+          const n3: number = rowOff[nbrRows[k0 + 3]!]!;
+          const n4: number = rowOff[nbrRows[k0 + 4]!]!;
+          const n5: number = rowOff[nbrRows[k0 + 5]!]!;
+          for (let t: number = 0; t < len; ++t) {
+            vals[o0 + t] =
+              keep * vals[o0 + t]! +
+              scale * vals[n0 + t]! +
+              scale * vals[n1 + t]! +
+              scale * vals[n2 + t]! +
+              scale * vals[n3 + t]! +
+              scale * vals[n4 + t]! +
+              scale * vals[n5 + t]!;
+          }
+          continue;
+        }
+        for (let t: number = 0; t < len; ++t)
+          vals[o0 + t] = keep * vals[o0 + t]!;
+        for (let k: number = k0; k < k1; ++k) {
+          const m0: number = rowOff[nbrRows[k]!]!;
+          for (let t: number = 0; t < len; ++t)
+            vals[o0 + t] = vals[o0 + t]! + scale * vals[m0 + t]!;
+        }
+        continue;
+      }
       if (o1 - o0 === 1) {
         let sum: number = keep * vals[o0]!;
         for (let k: number = k0; k < k1; ++k) {
@@ -287,29 +359,62 @@ function listNeighbours(
   const count: number = coincident.length;
   const degrees: Int32Array = new Int32Array(count + 1);
   const idxLen: number = indices.length;
+  let identityCoincident: boolean = true;
+  for (let v: number = 0; v < count; ++v) {
+    if (coincident[v] !== v) {
+      identityCoincident = false;
+      break;
+    }
+  }
   const ends: Int32Array = new Int32Array(2 * idxLen);
   let length: number = 0;
-  for (let i: number = 0; i < idxLen; i += 3) {
-    const a: number = coincident[indices[i]!]!;
-    const b: number = coincident[indices[i + 1]!]!;
-    const c: number = coincident[indices[i + 2]!]!;
-    if (a !== b) {
-      ends[length++] = a;
-      ends[length++] = b;
-      degrees[a + 1] = degrees[a + 1]! + 1;
-      degrees[b + 1] = degrees[b + 1]! + 1;
+  if (identityCoincident) {
+    for (let i: number = 0; i < idxLen; i += 3) {
+      const a: number = indices[i]!;
+      const b: number = indices[i + 1]!;
+      const c: number = indices[i + 2]!;
+      if (a !== b) {
+        ends[length++] = a;
+        ends[length++] = b;
+        degrees[a + 1] = degrees[a + 1]! + 1;
+        degrees[b + 1] = degrees[b + 1]! + 1;
+      }
+      if (b !== c) {
+        ends[length++] = b;
+        ends[length++] = c;
+        degrees[b + 1] = degrees[b + 1]! + 1;
+        degrees[c + 1] = degrees[c + 1]! + 1;
+      }
+      if (c !== a) {
+        ends[length++] = c;
+        ends[length++] = a;
+        degrees[c + 1] = degrees[c + 1]! + 1;
+        degrees[a + 1] = degrees[a + 1]! + 1;
+      }
     }
-    if (b !== c) {
-      ends[length++] = b;
-      ends[length++] = c;
-      degrees[b + 1] = degrees[b + 1]! + 1;
-      degrees[c + 1] = degrees[c + 1]! + 1;
-    }
-    if (c !== a) {
-      ends[length++] = c;
-      ends[length++] = a;
-      degrees[c + 1] = degrees[c + 1]! + 1;
-      degrees[a + 1] = degrees[a + 1]! + 1;
+  } else {
+    for (let i: number = 0; i < idxLen; i += 3) {
+      const a: number = coincident[indices[i]!]!;
+      const b: number = coincident[indices[i + 1]!]!;
+      const c: number = coincident[indices[i + 2]!]!;
+      if (a !== b) {
+        ends[length++] = a;
+        ends[length++] = b;
+        degrees[a + 1] = degrees[a + 1]! + 1;
+        degrees[b + 1] = degrees[b + 1]! + 1;
+      }
+      if (b !== c) {
+        ends[length++] = b;
+        ends[length++] = c;
+        degrees[b + 1] = degrees[b + 1]! + 1;
+        degrees[c + 1] = degrees[c + 1]! + 1;
+      }
+      if (c !== a) {
+        ends[length++] = c;
+        ends[length++] = a;
+        degrees[c + 1] = degrees[c + 1]! + 1;
+        degrees[a + 1] = degrees[a + 1]! + 1;
+      }
     }
   }
   for (let v: number = 0; v < count; ++v)
