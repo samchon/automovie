@@ -117,28 +117,28 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       pose: { position: { x: 0, y: 0, z: 0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     }), ["gripped", "lifted"], [prop("child", { x: 0, y: 0.6, z: 0.35 }, {
       left: { x: 0.12, y: 0, z: 0 }, right: { x: -0.12, y: 0, z: 0 },
-    })]),
+    })], ONE),
     one("social-act-hip-carry", "a", () => Social.hipCarry({
       ...TIMING, hold: 2, infant: "infant", side: "left",
     }), ["held", "relax"], [prop("infant", { x: 0.2, y: 1, z: 0.25 }, {
       back: { x: 0, y: 0.1, z: 0 },
-    })]),
+    })], ONE),
     one("social-act-burp", "a", () => Social.burpInfant({
       ...TIMING, hold: 2.8, infant: "infant", crook: "left", back: "back", pats: 4,
       liftMetres: 0.04,
     }), ["ready", "strokeEnd"], [prop("infant", { x: 0.2, y: 1.1, z: 0.25 }, {
       back: { x: 0, y: 0.1, z: 0 },
-    })]),
+    })], ONE),
     one("social-act-rock", "a", () => Social.rockToSleep({
       ...TIMING, hold: 3, infant: "infant", crook: "left",
       sway: { amplitude: 0.04, period: 1.6 },
     }), ["held", "relax"], [prop("infant", { x: 0.2, y: 1.1, z: 0.25 }, {
       back: { x: 0, y: 0.1, z: 0 },
-    })]),
+    })], ONE),
     one("social-act-crowd", "a", () => Social.crowdNavigate({
       ...TIMING, hold: 3, route: ROUTE, turnSide: "left",
       ...Social.CROWD_TURNS.squeezeThrough,
-    }), ["walk", "release"]),
+    }), ["walk", "release"], undefined, ONE),
     one("social-act-turn-to-speaker", "a", () => Social.turnToSpeaker({
       hold: 1, withdraw: 0.6, leadSeconds: 0.25, turnSeconds: 0.7, allowFootTurn: true,
       attitude: "attentive", speaker: FACE_OF_B,
@@ -160,7 +160,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       surface: { type: "site", entity: "wall", site: "panel" },
     }), ["ready", "relax"], [prop("wall", { x: 0.3, y: 1.55, z: 0.15 }, {
       panel: { x: 0, y: 0, z: 0 },
-    })]),
+    })], ONE),
   ];
 }
 
@@ -185,9 +185,10 @@ function one(
   play: () => Track,
   order: readonly string[],
   props?: ReturnType<typeof prop>[],
+  performers = FACING,
 ): IMotionFeatureCase {
   return socialActCase({
-    name, performers: props === undefined && !name.includes("double") ? FACING : ONE, order,
+    name, performers, order,
     ...(props === undefined ? {} : { props }),
     tracks: [["a", action, play]],
   });
