@@ -20,4 +20,6 @@ export interface IShotReader {
     readonly sweep: IAutoMovieCompilerFilm.ISweep;
   }[];
   read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView>;
+  /** The camera of `read`. The performance is read only when the camera frames a performer. */
+  camera(second: number, side?: AutoMovieCompilerSide): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
 }

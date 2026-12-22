@@ -1,11 +1,12 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { ICameraSample } from "./ICameraSample";
 import type { frameInputs } from "./frameInputs";
 
 export function framePoint(
   inputs: ReturnType<typeof frameInputs>,
-  sample: IAutoMoviePerformanceReader.ISample,
+  sample: ICameraSample,
   key: object,
 ): IAutoMovieVector3 | null {
   const selected: ReturnType<typeof inputs.points.get> = inputs.points.get(key);

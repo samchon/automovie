@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { frameInputs } from "./frameInputs";
+import { framesPerformer } from "./framesPerformer";
 import { placeCamera } from "./placeCamera";
 import { preparePlacement } from "./preparePlacement";
 
@@ -71,6 +72,23 @@ test("a move uses both current compositions only inside the shot-local interval"
         { x: -Math.sin(Math.PI / 8), y: 0, z: -Math.cos(Math.PI / 8) }, 1e-12));
   }
   assert.equal(preparations, 1);
+});
+
+test("a placement that follows no performer needs the clock alone", (): void => {
+  const fixed: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const aim: Extract<Placement, { type: "aim" }> = {
+    type: "aim", origin: fixed, target: { type: "point", point: { x: 0, y: 0, z: 0 } },
+    track: { x: 0, y: 0, z: -1 }, up: { x: 0, y: 1, z: 0 },
+  };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(aim, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  assert.deepEqual(plan.value({ filmSecond: 12, performers: [] }, null, placeCamera),
+    plan.value(sample(12, 5), null, placeCamera));
+  assert.deepEqual([fixed, aim].map(framesPerformer), [false, false]);
+  const joint: Placement = { ...aim, target: { type: "joint", performer: "actor", joint: "top" } };
+  assert.deepEqual([from, move, joint].map(framesPerformer), [true, true, true]);
 });
 
 test("a trimmed or held move refuses only the required unsupported compositions", (): void => {

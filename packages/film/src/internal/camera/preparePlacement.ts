@@ -1,11 +1,12 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3,
+  IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
+import type { ICameraSample } from "./ICameraSample";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
 import type { frameInputs } from "./frameInputs";
@@ -21,11 +22,10 @@ export function preparePlacement(
   origin: number,
   interval: readonly [number, number],
 ): IFilmResult<(
-  sample: IAutoMoviePerformanceReader.ISample,
+  sample: ICameraSample,
   parent: IAutoMovieRigidTransform | null,
   place: typeof placeCamera,
 ) => IAutoMovieResolvedCamera | null> {
-  type Sample = IAutoMoviePerformanceReader.ISample;
   interface IComposition {
     readonly region: string;
     readonly gate: ISingleGate;
@@ -49,7 +49,7 @@ export function preparePlacement(
     return { success: true, value: { region: goal.region, gate: single } };
   }
   function read(
-    fit: IComposition, sample: Sample, place: typeof placeCamera, shared?: readonly IAutoMovieVector3[],
+    fit: IComposition, sample: ICameraSample, place: typeof placeCamera, shared?: readonly IAutoMovieVector3[],
   ): IAutoMovieResolvedCamera | null {
     const points: readonly IAutoMovieVector3[] | null = shared ?? regionPoints(inputs, sample, fit.region);
     return points && place({ type: "single", gate: fit.gate, projection, points });

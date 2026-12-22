@@ -8,8 +8,10 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
+import type { ICameraSample } from "../camera/ICameraSample";
 import { axialDepth } from "../camera/axialDepth";
 import { frameInputs } from "../camera/frameInputs";
+import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
 import { preparePlacement } from "../camera/preparePlacement";
 import { pushPosition } from "../camera/pushPosition";
@@ -155,14 +157,14 @@ export function prepareShot(
       pushes.push({ second, position, sweep: sweep.value });
     }
   }
-  function read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView> {
-    if (second < start || second > end || second < interval[0] || second > interval[1])
-      return fault("source", "The requested pose lies outside the source.");
-    const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
-    if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
+  const follows: boolean = fixed === null && framesPerformer(placement);
+  function covers(second: number): boolean {
+    return second >= start && second <= end && second >= interval[0] && second <= interval[1];
+  }
+  function place(sample: ICameraSample, second: number, side?: AutoMovieCompilerSide): IAutoMovieResolvedCamera | null {
     let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
-    if (!pose) pose = evaluate(sample.value, parent, placeCamera);
-    if (!pose) return fault("placement", "The camera placement is unresolved at this time.");
+    if (!pose) pose = evaluate(sample, parent, placeCamera);
+    if (!pose) return null;
     let lo: number = 0;
     let hi: number = pushes.length;
     while (lo < hi) {
@@ -170,7 +172,26 @@ export function prepareShot(
       if (side === "left" ? pushes[mid]!.second < second : pushes[mid]!.second <= second) lo = mid + 1;
       else hi = mid;
     }
-    const camera: IAutoMovieResolvedCamera = { ...pose, position: pushes[lo - 1]?.position ?? pose.position };
+    return { ...pose, position: pushes[lo - 1]?.position ?? pose.position };
+  }
+  function camera(second: number, side?: AutoMovieCompilerSide): ReturnType<IShotReader["camera"]> {
+    if (!covers(second)) return fault("source", "The requested pose lies outside the source.");
+    let sample: ICameraSample = { filmSecond: second, performers: [] };
+    if (follows) {
+      const posed: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
+      if (!posed.success) return fault("source", "The requested performance pose or limit is unavailable.");
+      sample = posed.value;
+    }
+    const pose: IAutoMovieResolvedCamera | null = place(sample, second, side);
+    return pose ? { success: true, value: { camera: pose, projection: gate } } :
+      fault("placement", "The camera placement is unresolved at this time.");
+  }
+  function read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView> {
+    if (!covers(second)) return fault("source", "The requested pose lies outside the source.");
+    const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
+    if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
+    const camera: IAutoMovieResolvedCamera | null = place(sample.value, second, side);
+    if (!camera) return fault("placement", "The camera placement is unresolved at this time.");
     const focusPoint: IAutoMovieVector3 | null = shot.focus.type === "distance" ? null :
       targetPoint(inputs, sample.value, shot.focus, second - start);
     const focus: number | null = shot.focus.type === "distance" ? shot.focus.metres : focusPoint ? axialDepth(camera, focusPoint) : null;
@@ -185,5 +206,5 @@ export function prepareShot(
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed) : new Map();
   const footfalls: IShotReader["footfalls"] = retainSource && reader.footfalls.length ?
     footfallContacts(request, binding, reader, stage, draws, placed) : new Map();
-  return { success: true, value: { binding, reader, original: source.value!, stage, inputs, obstacles, pushes, contacts, footfalls, read } };
+  return { success: true, value: { binding, reader, original: source.value!, stage, inputs, obstacles, pushes, contacts, footfalls, read, camera } };
 }

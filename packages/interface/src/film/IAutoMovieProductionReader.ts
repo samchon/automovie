@@ -71,6 +71,25 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     productionSecond: number,
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
+   * Map a shutter time of layer to the play's own clocks.
+   *
+   * The edit alone gives them, so a picture that layer refuses still has a clock.
+   */
+  layerClock(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<IAutoMovieProductionReader.ILayerClock, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Place the camera of layer without its picture.
+   *
+   * The performance is read only when the camera frames a performer. A refusal
+   * of the focus or of an unread pose is left to layer.
+   */
+  layerCamera(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<Pick<IAutoMovieFilmView, "camera" | "projection">, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
    * Sample the selected play for a shutter exposure, independently of the live cut.
    *
    * Hold the opening right limit before the active span and the closing left
@@ -113,6 +132,14 @@ export namespace IAutoMovieProductionReader {
 
   /** Retained source identity and shot-local time of a checked layer. */
   export type IClock = Pick<IAutoMovieFilmView, "shotId" | "shotSecond">;
+
+  /** One shutter time on the clocks of its play. */
+  export interface ILayerClock {
+    /** Seconds on the shot's own clock. */
+    readonly shotSecond: number;
+    /** Seconds on the clock of the play's performance. */
+    readonly filmSecond: number;
+  }
 
   export interface IFrame<View = IAutoMovieFilmView> {
     readonly productionSecond: number;

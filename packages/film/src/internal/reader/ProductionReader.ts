@@ -25,6 +25,12 @@ function clock(view: IAutoMovieFilmView, shotSecond: number): IAutoMovieProducti
   return { shotId: view.shotId, shotSecond };
 }
 
+/** A play at one shutter time. */
+interface IShutter extends IAutoMovieProductionReader.ILayerClock {
+  readonly play: IShotReader;
+  readonly side: AutoMovieCompilerSide | undefined;
+}
+
 export class ProductionReader implements IAutoMovieProductionReader {
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   private readonly indices: Map<string, number> = new Map();
@@ -97,20 +103,38 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public layer(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layer"]> {
-    return this.shutter(entryId, second, (view, local) => ({
-      type: "play" as const, entryId, view: publishView(view, local),
-    }));
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const { play, filmSecond, shotSecond, side } = at.value;
+    const view: IFilmResult<IAutoMovieFilmView> = play.read(filmSecond, side);
+    return view.success
+      ? { success: true, value: { type: "play", entryId, view: publishView(view.value, shotSecond) } } : view;
   }
 
   public layerTime(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerTime"]> {
-    return this.shutter(entryId, second, (_view, local) => local);
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const { play, filmSecond, shotSecond, side } = at.value;
+    const view: IFilmResult<IAutoMovieFilmView> = play.read(filmSecond, side);
+    return view.success ? { success: true, value: shotSecond } : view;
   }
 
-  private shutter<Value>(
-    entryId: string,
-    second: number,
-    publish: (view: IAutoMovieFilmView, local: number) => Value,
-  ): IFilmResult<Value> {
+  public layerClock(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerClock"]> {
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const { filmSecond, shotSecond } = at.value;
+    return { success: true, value: { filmSecond, shotSecond } };
+  }
+
+  public layerCamera(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layerCamera"]> {
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const placed: ReturnType<IShotReader["camera"]> = at.value.play.camera(at.value.filmSecond, at.value.side);
+    return placed.success ? { success: true, value: structuredClone(placed.value) } : placed;
+  }
+
+  /** Where a shutter time falls in a play, held at the ends of its active span. */
+  private shutter(entryId: string, second: number): IFilmResult<IShutter> {
     const index: number | undefined = this.entryIndex(entryId);
     const span: ISpan | undefined = index === undefined ? undefined : this.bound.edit.spans[index];
     if (!span?.entry.play)
@@ -120,9 +144,10 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const after: boolean = second >= span.entry.activeEnd;
     const time: IRatio = before ? span.activeStart : after ? span.activeEnd : editInstant(this.bound.edit, second);
     const local: IRatio = localTime(span, time);
-    const view: IFilmResult<IAutoMovieFilmView> = this.plays.get(entryId)!.read(
-      displayTime(addTime(span.origin, local)), before ? "right" : after ? "left" : undefined);
-    return view.success ? { success: true, value: publish(view.value, displayTime(local)) } : view;
+    return { success: true, value: {
+      play: this.plays.get(entryId)!, filmSecond: displayTime(addTime(span.origin, local)), shotSecond: displayTime(local),
+      side: before ? "right" : after ? "left" : undefined,
+    } };
   }
 
   public present(second: number, side: AutoMovieCompilerSide): ReturnType<IAutoMovieProductionReader["present"]> {

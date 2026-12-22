@@ -1,6 +1,7 @@
-import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFilmView, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
+import type { ICameraSample } from "./ICameraSample";
 import type { IFramePlacement } from "./IFramePlacement";
 import type { frameInputs } from "./frameInputs";
 import { regionPoints } from "./regionPoints";
@@ -9,7 +10,7 @@ import { targetPoint } from "./targetPoint";
 export function placementInput(
   placement: IBinding["shot"]["placement"],
   inputs: ReturnType<typeof frameInputs>,
-  sample: IAutoMoviePerformanceReader.ISample,
+  sample: ICameraSample,
   projection: IAutoMovieFilmView.IProjection,
   second: number,
   parent: IAutoMovieRigidTransform | null,
