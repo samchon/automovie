@@ -15,7 +15,7 @@ export interface IHandVisit {
   readonly context: Pick<IGoalContext, "base" | "traceEntry" | "grip" | "terminal">;
   readonly row: Pick<Reader.IAction, "performer" | "action" | "interval">;
   readonly side: AutoMovieHumanSide;
-  /** Film seconds: when the hand sets out, arrives, lets go and is back, null for a hand that stays. */
+  /** Film seconds: when the hand sets out, arrives, lets go and is back, null for a hand that stays with its place. */
   readonly start: number;
   readonly arrival: number;
   readonly release: number;

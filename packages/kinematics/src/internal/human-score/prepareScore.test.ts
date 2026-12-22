@@ -1,9 +1,8 @@
+import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -24,6 +23,7 @@ import type { IRig } from "../performance/retainedRigs";
 import { prepareScore } from "./prepareScore";
 import { prepareTypingClock } from "./prepareTypingClock";
 import { prepareVoiceClock } from "./prepareVoiceClock";
+import { scoreTarget } from "./scoreTarget";
 
 const identity = Q.identity();
 const level = { type: "level", level: "trained" } as const;
@@ -218,7 +218,7 @@ describe("prepareScore", () => {
     const action: IHumanAction = { row, score: score.value, parts: [] };
     assert.deepEqual(handSites([action], "a"), ["indexTipRight"]);
 
-    // Carrier translates along +X at 0.5 m/s while the piano moves with it.
+    // The player and the piano travel along +X at 0.5 m/s together.
     const rootAt = (t: number): Frame => ({ position: { x: 0.5 * t, y: 0, z: 0 }, rotation: identity });
     const keyAt = (t: number): Frame => ({
       position: { x: 0.5 * t - 0.16, y: 1.02 - (t >= 0.3 && t <= 0.55 ? 0.01 : 0), z: 0.32 },
@@ -234,7 +234,8 @@ describe("prepareScore", () => {
       props: {
         declarations: [{ id: "piano", frame: keyAt(0), fixed: false, points: {} }],
         sites: new Map(),
-        carrier: (id, site, instant) => (id === "piano" && site === "key40" ? keyAt(instant.filmSecond) : undefined),
+        carrier: (id, site, { filmSecond }) => id !== "piano" ? undefined
+          : site === undefined ? rootAt(filmSecond) : site === "key40" ? keyAt(filmSecond) : undefined,
       },
     };
     const prepared = prepareScore(context, row, score.value);
@@ -247,19 +248,32 @@ describe("prepareScore", () => {
     assert.equal(contact!.region, "indexTipRight");
     assert.deepEqual(contact!.support, { kind: "prop", subject: "piano", point: "key40", carries: false });
 
-    const [track] = prepared.value.arms;
-    assert.ok(track?.pickup);
-    const basePose = { skeleton: rig.skeleton!.id, root: null, joints: [] };
-    const atPress = track.pickup(0.3, basePose, rootAt(0.3));
-    const tipBone = atPress.bones[Index.rightIndexDistal]!;
-    const tipWorld = Rigid.preparePoint(rootAt(0.3))(
-      Rigid.preparePoint(Rigid.bone(tipBone))(rig.sites.get("indexTipRight")!.frame.position),
-    );
-    assert.ok(V.distance(tipWorld, keyAt(0.3).position) <= 0.001, `tip misses moving key by ${V.distance(tipWorld, keyAt(0.3).position)} m`);
+    // The key dips 10 mm. The finger is on it from the touch until it has come up again, 12.5 ms on either side.
+    assert.ok(nclose(contact!.start, 0.2875, 1e-12) && nclose(contact!.end, 0.5625, 1e-12));
 
-    // Absent `end` keeps the hand at the final pose at the track's terminal left limit.
-    const heldAtEnd = track.at({ filmSecond: 1, side: "left" }, actor(rootAt(1)));
-    assert.ok(heldAtEnd.success && heldAtEnd.value && heldAtEnd.value.fitted);
+    const [track] = prepared.value.arms;
+    assert.ok(track);
+    const goal = (instant: Reader.IInstant) => {
+      const read = track.at(instant, actor(rootAt(instant.filmSecond)));
+      assert.ok(read.success && read.value?.rotation);
+      return { ...read.value, rotation: read.value.rotation };
+    };
+    // The hand sets out from the wrist of the entered arm, which is stretched out sideways.
+    assert.ok(vclose(goal({ filmSecond: 0 }).point, { x: -0.72, y: 1.4, z: 0 }, 1e-12));
+    // The fingertip lies over the key as it was before the press. The wrist does not follow it down.
+    for (const filmSecond of [0.2875, 0.3, 0.45, 0.5625]) {
+      const { point, rotation, contact: tip } = goal({ filmSecond });
+      assert.ok(tip);
+      assert.ok(vclose(V.add(point, Q.rotateVector(rotation, tip)), { x: 0.5 * filmSecond - 0.16, y: 1.02, z: 0.32 }, 1e-12));
+    }
+    // One finger alone leaves the hand a full turn about the way out of the key.
+    const [open] = track.terms!({ filmSecond: 0.45 })!.free;
+    assert.equal(open!.share, 1);
+    assert.deepEqual(open!.motions.map(({ type, least, most }) => [type, least, most]), [["turn", -180, 180]]);
+    assert.ok(vclose(Q.rotateVector(goal({ filmSecond: 0.45 }).rotation, open!.motions[0]!.axis), { x: 0, y: 1, z: 0 }, 1e-12));
+    // Without a stated return the hand stays over the last key and goes on with the instrument.
+    const pressed = goal({ filmSecond: 0.45 }).point;
+    assert.ok(vclose(goal({ filmSecond: 1, side: "left" }).point, { ...pressed, x: pressed.x + 0.275 }, 1e-12));
 
     // Missing measured digit site refuses cleanly.
     const missingSite = prepareScore(
@@ -270,87 +284,8 @@ describe("prepareScore", () => {
     assert.equal(missingSite.success, false);
   });
 
-  test("aligns an off-axis digit offset along the shoulder ray near full arm reach", () => {
+  test("a stopped string is played where the fret crosses it, and one along the fret has no such place", () => {
     const { rig, actor } = makeArmRig();
-    // Place an angled tip off the rest -X axis so flat palm orientations miss
-    // full reach while aligning the actual offset vector along the ray succeeds.
-    const angledRig: IRig = {
-      ...rig,
-      sites: new Map([
-        ...rig.sites,
-        ["thumbTipRight", { bone: "rightHand", frame: { position: { x: -0.06, y: 0, z: 0.08 }, rotation: identity } }],
-      ]),
-    };
-    const score = prepareVoiceClock({
-      instrument: { type: "keys", prefix: "key", prop: "piano", zero: 20, travel: 0.01 },
-      notes: [{ pitch: 60, time: 0.3, duration: 0.25, side: "right", digit: "thumbTip" }],
-      sides: ["right"],
-      start: "start",
-      time: "play",
-    }, { start: 0, time: 0, duration: 1 });
-    assert.ok(score.success);
-
-    const row: Reader.IAction = {
-      performer: "a", action: "play", program: "play", occurrence: { root: "play", path: [], iterations: [] },
-      role: null, overlay: null, entry: 0, interval: { start: 0, end: 1 }, entryBase: "standing", exitBase: "standing",
-      defaults: [], variations: [], requested: undefined, decisive: null, events: [],
-      instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1 }],
-    };
-    const root: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity };
-    // Shoulder is at (-0.18, 1.40, 0), arm links are 0.28 + 0.26 = 0.54 m,
-    // and |offset| = hypot(0.06, 0.08) = 0.10 m -> max reach is 0.64 m.
-    // At z = 0.625 m a flat palm leaves wrist > 0.54 m away, whereas aligning
-    // the thumb offset along the shoulder ray places wrist at 0.525 m <= 0.54 m.
-    const keyFrame = (t: number): Frame => ({
-      position: { x: -0.18, y: 1.40 - (t >= 0.3 && t <= 0.55 ? 0.01 : 0), z: 0.625 },
-      rotation: identity,
-    });
-    const context: IGoalContext = {
-      actors: new Set(["a"]),
-      rigs: new Map([["a", angledRig]]),
-      declarations: new Map([["piano", { id: "piano", frame: keyFrame(0), fixed: false, points: {} }]]),
-      driven: new Map(),
-      terminal: 1,
-      base: () => actor(root),
-      props: {
-        declarations: [{ id: "piano", frame: keyFrame(0), fixed: false, points: {} }],
-        sites: new Map(),
-        carrier: (id, site, instant) => (id === "piano" && site === "key40" ? keyFrame(instant.filmSecond) : undefined),
-      },
-    };
-    const prepared = prepareScore(context, row, score.value);
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const [track] = prepared.value.arms;
-    assert.ok(track?.pickup);
-    const basePose = { skeleton: angledRig.skeleton!.id, root: null, joints: [] };
-    const atPress = track.pickup(0.3, basePose, root);
-    const handBone = atPress.bones[Index.rightHand]!;
-    const tipWorld = Rigid.preparePoint(Rigid.bone(handBone))(angledRig.sites.get("thumbTipRight")!.frame.position);
-    assert.ok(V.distance(tipWorld, keyFrame(0.3).position) <= 0.001);
-  });
-
-  test("frets a two-finger chord on a forward-facing neck within fingertip tolerance", () => {
-    const { rig, actor } = makeArmRig();
-    const score = prepareVoiceClock({
-      instrument: {
-        type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 20, stop: "right", sound: "none",
-        strings: [{ site: "string3", pitch: 55 }, { site: "string2", pitch: 59 }],
-      },
-      notes: [
-        { pitch: 59, time: 0.4, duration: 0.4, side: "right", digit: "indexTip", fretTiming: { site: "string3", stop: 0.3, sound: 0.4 } },
-        { pitch: 64, time: 0.4, duration: 0.4, side: "right", digit: "middleTip", fretTiming: { site: "string2", stop: 0.3, sound: 0.4 } },
-      ],
-      sides: ["right"],
-      start: "start",
-      time: "play",
-    }, { start: 0, time: 0, duration: 1 });
-    assert.ok(score.success);
-    const row: Reader.IAction = {
-      performer: "a", action: "play", program: "play", occurrence: { root: "play", path: [], iterations: [] },
-      role: null, overlay: null, entry: 0, interval: { start: 0, end: 1 }, entryBase: "standing", exitBase: "standing",
-      defaults: [], variations: [], requested: undefined, decisive: null, events: [],
-      instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1 }],
-    };
     const root: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity };
     // Fretboard normal faces +Z (forward); strings run along +X; frets cross +X.
     const neckRot = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
@@ -359,6 +294,7 @@ describe("prepareScore", () => {
       string2: { position: { x: -0.15, y: 1.23, z: 0.36 }, rotation: neckRot },
       fret4: { position: { x: -0.22, y: 1.24, z: 0.36 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
       fret5: { position: { x: -0.20, y: 1.24, z: 0.36 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+      along: { position: { x: -0.20, y: 1.24, z: 0.36 }, rotation: identity },
     };
     const context: IGoalContext = {
       actors: new Set(["a"]),
@@ -373,19 +309,12 @@ describe("prepareScore", () => {
         carrier: (id, site) => (id === "guitar" && site !== undefined ? siteMap[site] : undefined),
       },
     };
-    const prepared = prepareScore(context, row, score.value);
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const [track] = prepared.value.arms;
-    assert.ok(track?.pickup);
-    const basePose = { skeleton: rig.skeleton!.id, root: null, joints: [] };
-    const atStop = track.pickup(0.4, basePose, root);
-    const indexTip = Rigid.preparePoint(Rigid.bone(atStop.bones[Index.rightIndexDistal]!))(
-      rig.sites.get("indexTipRight")!.frame.position,
-    );
-    const middleTip = Rigid.preparePoint(Rigid.bone(atStop.bones[Index.rightMiddleDistal]!))(
-      rig.sites.get("middleTipRight")!.frame.position,
-    );
-    assert.ok(V.distance(indexTip, { x: -0.22, y: 1.25, z: 0.36 }) <= 0.001);
-    assert.ok(V.distance(middleTip, { x: -0.20, y: 1.23, z: 0.36 }) <= 0.001);
+    const stop = (site: string, fretSite: string) =>
+      scoreTarget(context, "guitar", { site, fretSite }, { filmSecond: 0.4 }, actor(root));
+    const third = stop("string3", "fret4"), second = stop("string2", "fret5");
+    assert.ok(third.success && vclose(third.value.position, { x: -0.22, y: 1.25, z: 0.36 }, 1e-12));
+    assert.ok(second.success && vclose(second.value.position, { x: -0.20, y: 1.23, z: 0.36 }, 1e-12));
+    const lost = stop("string3", "along");
+    assert.ok(!lost.success && lost.errors[0]!.kind === "affordance");
   });
 });

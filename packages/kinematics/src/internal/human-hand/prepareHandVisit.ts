@@ -88,7 +88,7 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
       const grip = held === undefined ? [] : context.grip?.(performer, side, held, t) ?? [];
       const { share: loose, motions } = visit.free(instant);
       // The passage is a way onto the place, so what carries the place carries it too.
-      return { span: null, on: staged <= t && t <= cleared ? on?.(instant) ?? null : null,
+      return { span: null, on: staged <= t && (back === null || t <= cleared) ? on?.(instant) ?? null : null,
         free: [...motions.length && u * loose > 0
           ? [{ id: `visit/${performer}/${side}/${action}/${arrival}`, share: u * loose, motions }] : [], ...grip] };
     },
@@ -99,7 +99,8 @@ export function prepareHandVisit(visit: IHandVisit): IAutoMovieResult<IGoalTrack
       const home: Frame | undefined = wristOf(owner);
       if (!elbow || !home) return motionFailure("motion.reach", "reference", performer, "a posed wrist and elbow",
         "The arm has no posed base.", [...path]);
-      const there: Frame | null = t > release ? left : place(instant, owner);
+      // A hand on its way back leaves from where it let go. One that stays goes on with its place.
+      const there: Frame | null = t > release && back !== null ? left : place(instant, owner);
       if (!there) return motionFailure("motion.reach", "reference", performer, "a readable place throughout the work",
         "The place of the hand cannot be read.", [...path]);
       const frame: Frame = t < staged ? blend(from, before(there, 1), share((t - start) / (staged - start)))
