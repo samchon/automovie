@@ -8,7 +8,9 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
  * State the line on the flat cut. The cloth rests at the angle along the line
  * instead of flat, and the cloth law lays the garment from there. The cloth's own
  * thickness keeps a fold of 180 degrees slightly open. The line can cross a dart
- * but not end in a dart's mouth.
+ * but not end in a dart's mouth. On a sewn run it folds the garment at that seam,
+ * as a collar's leaf folds where it is sewn to its stand. An open edge has no
+ * cloth beyond it and cannot fold.
  *
  * @example
  *   A collar's leaf that is turned down over its stand.

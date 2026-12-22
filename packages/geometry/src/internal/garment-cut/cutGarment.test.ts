@@ -424,6 +424,29 @@ test("a fold across a dart lies on whole edges of the cloth and gives the sewn r
   assert.ok(topology.seams.find(({ id }) => id === "join")!.b.some((v) => Math.abs(flat[v]!.y - 0.77) < 1e-11));
 });
 
+test("a fold on a sewn run is the whole seam's, and the open edge beside it does not fold", (): void => {
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map((id) => {
+    const p: IAutoMovieGarmentDeclaration.IPiece = rectangle(id);
+    return { ...p, runs: p.runs.map((run) => run.id === (id === "a" ? "right" : "left")
+      ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  });
+  const cut = (x: number): ReturnType<typeof cutGarment> => cutGarment({ sections: {}, garment: {
+    ...base, pieces, spacing: 0.3,
+    folds: [{ id: "roll", piece: "a", points: [{ x, y: 0 }, { x, y: 1 }], degrees: 180 }],
+    seams: [{ id: "join", a: [{ panel: "a", edge: "right", from: 0, to: 1 }],
+      b: [{ panel: "b", edge: "left", from: 1, to: 0 }] }],
+  } });
+  const result = cut(2);
+  assert.ok(result.success, JSON.stringify(result));
+  const { folds, particles, seams } = result.value.topology!;
+  const at = (pairs: readonly (readonly [number, number])[]): string[] =>
+    pairs.map((pair) => pair.map((v) => particles[v]!).sort((p, q) => p - q).join(":")).sort();
+  const { a } = seams.find(({ id }) => id === "join")!;
+  assert.deepEqual(at(folds![0]!.edges), at(a.slice(1).map((v, i): [number, number] => [a[i]!, v])));
+  const open = cut(0);
+  assert.ok(!open.success && open.errors[0]!.reason.includes("no cloth on both sides"), JSON.stringify(open));
+});
+
 test("a fold without an angle, a piece on itself and an unsewn pocket side are refused at their field", (): void => {
   const line = [{ x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }];
   const side = (edge: string) => ({ panel: "pocket", edge, from: 0, to: 1 });

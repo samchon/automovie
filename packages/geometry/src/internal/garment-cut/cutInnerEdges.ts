@@ -10,17 +10,23 @@ import { cutCross } from "./cutCross";
  * spends inside a sewn-out dart has no cloth and gets no edge.
  *
  * @returns The ring's vertices followed by the new ones, the edges of each line
- *   as pairs of them, and the vertex at each point of a line, or -1 where a dart
- *   leaves no cloth.
+ *   as pairs of them, those that are the ring's own apart in `borders`, and the
+ *   vertex at each point of a line, or -1 where a dart leaves no cloth.
  */
 export function cutInnerEdges(
   ring: readonly IAutoMovieVector2[],
   lines: readonly (readonly IAutoMovieVector2[])[],
   spacing?: number,
-): { points: IAutoMovieVector2[]; edges: [number, number][][]; places: number[][] } {
+): {
+  points: IAutoMovieVector2[];
+  edges: [number, number][][];
+  borders: [number, number][][];
+  places: number[][];
+} {
   const points: IAutoMovieVector2[] = [...ring];
   const corners: IAutoMovieVector2[] = lines.flat();
-  const edges: [number, number][][] = lines.map((line): [number, number][] => {
+  const borders: [number, number][][] = lines.map(() => []);
+  const edges: [number, number][][] = lines.map((line, row): [number, number][] => {
     const pairs: [number, number][] = [];
     for (let i: number = 1; i < line.length; ++i) {
       const a: IAutoMovieVector2 = line[i - 1]!;
@@ -44,7 +50,8 @@ export function cutInnerEdges(
         const to: number = vertex(at(stop));
         const gap: number = Math.abs(from - to);
         const outline: boolean = from < ring.length && to < ring.length && (gap === 1 || gap === ring.length - 1);
-        if (!outline && pointInPlanarRing(at((last + stop) / 2), ring)) {
+        if (outline) borders[row]!.push([from, to]);
+        else if (pointInPlanarRing(at((last + stop) / 2), ring)) {
           const steps: number = spacing ? Math.ceil((stop - last) * length / spacing) : 1;
           if (steps >= 0xffffffff) throw new RangeError("Too many stations on a drawn line");
           let previous: number = from;
@@ -59,7 +66,7 @@ export function cutInnerEdges(
     }
     return pairs;
   });
-  return { points, edges, places: lines.map((line) => line.map(find)) };
+  return { points, edges, borders, places: lines.map((line) => line.map(find)) };
 
   function find(p: IAutoMovieVector2): number {
     return points.findIndex((q) => Math.hypot(p.x - q.x, p.y - q.y) <= CUT_MEET);

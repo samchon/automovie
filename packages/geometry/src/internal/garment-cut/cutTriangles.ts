@@ -13,8 +13,9 @@ import { cutInnerEdges } from "./cutInnerEdges";
  * well as length so long ears cannot generate slivers inside cloth thickness.
  *
  * @param lines Lines drawn on the piece, which the faces never cross.
- * @returns The edges of each line as pairs of draw vertices, and the draw vertex
- *   at each point of a line, or -1 where a dart leaves no cloth.
+ * @returns The edges of each line as pairs of draw vertices, on the piece's
+ *   outline too, and the draw vertex at each point of a line, or -1 where a dart
+ *   leaves no cloth.
  */
 export function cutTriangles(
   ring: number[],
@@ -55,7 +56,8 @@ export function cutTriangles(
   for (const face of faces)
     for (const vertex of face) indices.push(draw(vertex));
   return {
-    edges: inner.edges.map((edges) => edges.map(([a, b]): [number, number] => [draw(a), draw(b)])),
+    edges: inner.edges.map((edges, i) =>
+      [...edges, ...inner.borders[i]!].map(([a, b]): [number, number] => [draw(a), draw(b)])),
     places: inner.places.map((places) => places.map((vertex) => vertex < 0 ? -1 : draw(vertex))),
   };
 }

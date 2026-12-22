@@ -241,11 +241,23 @@ describe("garmentNewton", () => {
     const middle: number = LENGTH * column / COLUMNS;
     const edges: [number, number][] = Array.from({ length: ROWS }, (_, j) =>
       [HELD * column + j, HELD * column + j + 1]);
+    // The same sheet cut along the fold and sewn there. The fold is stated on the
+    // near piece alone.
+    const copies: number[] = Array.from({ length: HELD }, (_, j) => HELD * column + j);
+    const far = (face: number): boolean =>
+      topology.indices.slice(3 * face, 3 * face + 3).some((v) => flat[v]!.x > middle);
+    const cut = {
+      ...topology, flat: [...flat, ...copies.map((v) => flat[v]!)],
+      particles: [...topology.particles, ...copies],
+      panels: [...flat.map(({ x }) => x > middle ? "far" : "sheet"), ...copies.map(() => "far")],
+      indices: topology.indices.map((v, i) => far(Math.floor(i / 3)) && copies.includes(v)
+        ? flat.length + copies.indexOf(v) : v),
+    };
     /** Bending energy and reaction of the sheet with its far half turned about the fold. */
-    const bend = (rest: number, turned: number): { bending: number; pull: number } => {
+    const bend = (rest: number, turned: number, sewn = false): { bending: number; pull: number } => {
       const prepared = prepareGarmentFabric(
-        { ...topology, flat, folds: [{ id: "roll", degrees: rest, edges }] },
-        { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric,
+        { ...(sewn ? cut : { ...topology, flat }), folds: [{ id: "roll", degrees: rest, edges }] },
+        { panels: ["sheet", "far"].map((id) => ({ id, grain: { x: 1, y: 0 }, edges: [] })) }, fabric,
       );
       assert.ok(prepared.success, JSON.stringify(prepared));
       const angle: number = turned * Math.PI / 180;
@@ -260,8 +272,10 @@ describe("garmentNewton", () => {
     const flatness: number = bend(0, 60).bending;
     assert.ok(flatness > 0);
     for (const angle of [60, -60]) {
-      const resting = bend(angle, angle);
-      assert.ok(resting.bending < 1e-20 * flatness && resting.pull < 1e-9, JSON.stringify(resting));
+      for (const sewn of [false, true]) {
+        const resting = bend(angle, angle, sewn);
+        assert.ok(resting.bending < 1e-20 * flatness && resting.pull < 1e-9, JSON.stringify({ sewn, resting }));
+      }
       // The energy is quadratic in the angle away from rest.
       assert.ok(nclose(bend(angle, 0).bending, flatness, 1e-9 * flatness));
       assert.ok(nclose(bend(angle, -angle).bending, 4 * flatness, 1e-9 * flatness));

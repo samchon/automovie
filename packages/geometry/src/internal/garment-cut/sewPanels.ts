@@ -89,11 +89,15 @@ export function sewPanels(
       ({ runs: sewn }) => sewn.some((span) => span.panel === id && span.edge === edge &&
         Math.min(span.from, span.to) < at && at < Math.max(span.from, span.to)))?.id, spacing, points);
     const { edges, places } = cutTriangles(ring, flat, panels, indices, spacing, points);
+    // A fold on the outline bends the seam there. An edge without a seam has no
+    // cloth beyond it to turn.
+    const loose: Set<string> = new Set([...open, ...edging].flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]));
     for (const [i, { fold, stations }] of drawn.entries()) {
       if (stations) for (const [j, station] of stations.entries()) station.index = places[i]![j]!;
       if (!fold) continue;
-      if (!edges[i]!.length) throw new RangeError(`Fold ${fold.id} has no cloth on both sides`);
-      creases.set(fold.id, edges[i]!);
+      const crease: [number, number][] = edges[i]!.filter(([a, b]) => !loose.has(`${a}:${b}`));
+      if (!crease.length) throw new RangeError(`Fold ${fold.id} has no cloth on both sides`);
+      creases.set(fold.id, crease);
     }
   }
   const sewn: IAutoMovieGarmentTopology.IOverlay[] = overlays.map(({ id, side }) => {

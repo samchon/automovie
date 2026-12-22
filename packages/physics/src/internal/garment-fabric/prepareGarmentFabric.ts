@@ -53,11 +53,12 @@ export function prepareGarmentFabric(
   const bends: IFabricBend[] = [];
   const stencils: IFabricSide[][] = [];
   const sides: Map<string, IFabricSide> = new Map();
-  /** Rest angle of each folded edge, by its draw vertices in either direction. */
+  /** Rest angle of each folded edge, by its particles in either direction, which both pieces of a seam share. */
   const rests: Map<string, number> = new Map();
   for (const { degrees, edges } of topology.folds ?? [])
     for (const [a, b] of edges)
-      for (const key of [`${a}:${b}`, `${b}:${a}`]) rests.set(key, degrees * Math.PI / 180);
+      for (const [p, q] of [[a, b], [b, a]] as const)
+        rests.set(`${particles[p]}:${particles[q]}`, degrees * Math.PI / 180);
   let mass: number = 0;
   let span = 0;
   for (let i: number = 0; i + 2 < indices.length; i += 3) {
@@ -148,7 +149,7 @@ export function prepareGarmentFabric(
           other.opposite,
         ),
         // Counterclockwise faces open a positive angle toward their outer side.
-        rest: rests.get(`${draw[k]}:${draw[j]}`) ?? 0,
+        rest: rests.get(`${p}:${q}`) ?? 0,
         // The opposite corner of each side turns its face about their edge.
         levers: [
           (side.along - length) / (length * side.height) - other.along / (length * other.height),
