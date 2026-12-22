@@ -20,9 +20,23 @@ export function balanceSample(
     }
     points = merged;
   }
-  const floor = points[0]?.y;
-  if (floor === undefined || center.y <= floor) return null;
-  for (let i = 1; i < points.length; ++i) if (points[i]!.y !== floor) return null;
+  let low = Infinity, high = -Infinity;
+  for (let i = 0; i < points.length; ++i) {
+    const { y } = points[i]!;
+    if (y < low) low = y;
+    if (y > high) high = y;
+  }
+  if (center.y <= high) return null;
+  // The pendulum pivots between the lowest and the highest contact plane.
+  // Its length moves the capture point along one segment, on which the
+  // distance to the convex support is convex. The two ends bound it.
+  const lowest = outside(center, velocity, points, low);
+  if (lowest === null || low === high) return lowest;
+  const highest = outside(center, velocity, points, high);
+  return highest === null ? null : Math.max(lowest, highest);
+}
+
+function outside(center: Vector, velocity: Vector, points: readonly Vector[], floor: number): number | null {
   const capture = Balance.resolveCapturePoint({ center, velocity, floor });
   if (!capture.success) return null;
   const evaluated = Balance.evaluateSupportMargin(capture.value.capturePoint, points, 0);

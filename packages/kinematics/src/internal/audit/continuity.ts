@@ -22,7 +22,9 @@ export const continuity: Motion["continuity"] = (reader, subject, interval, rate
         break;
       }
     }
-    if (!row || !path.observe(filmSecond, worldJoints(row)))
+    const observed = row && path.observe(filmSecond, worldJoints(row));
+    if (path.failure) return path.failure;
+    if (!observed)
       return motionFailure("motion.continuity", "reference", subject, "the same retained joints at each instant",
         "An observation is missing or its joint set changed at " + filmSecond + ".");
   }

@@ -79,12 +79,30 @@ export function prepareHumanAudit(
   let previousLoads: Reader.IContact[] = [];
   const airborne = rig?.airborne ?? [];
   let priorTime: number | undefined;
+  let touched = false;
   let previous: Vector | null = null;
   let secant: Vector | undefined;
   let baseline = 0;
   let previousMass: Vector | null = null;
   let previousSole: ReturnType<typeof humanSignature>["sockets"] | undefined;
   let floor: { contact: Reader.IContact; local: ReturnType<typeof Rigid.prepareLocalPoint> } | undefined;
+  // The ground under each foot's own last contact. Feet can bear on two treads.
+  const treads: { leftFoot: typeof floor; rightFoot: typeof floor } = { leftFoot: undefined, rightFoot: undefined };
+  const landings = { leftFoot: [] as { start: number; height: number }[], rightFoot: [] as { start: number; height: number }[] };
+  function heightOf({ support }: Reader.IContact): number {
+    return support.kind === "ground" ? support.frame?.position.y ?? support.height ?? 0 : 0;
+  }
+  if (full) {
+    for (const c of reader.contacts)
+      if (c.performer === id && c.support.kind === "ground" && (c.part === "leftFoot" || c.part === "rightFoot"))
+        landings[c.part].push({ start: c.start, height: heightOf(c) });
+    landings.leftFoot.sort((a, b) => a.start - b.start);
+    landings.rightFoot.sort((a, b) => a.start - b.start);
+  }
+  /** A sole can pass below the higher of two treads, never below the lower one. */
+  function touches(y: number, higher: boolean): boolean {
+    return y <= BEARING && (!higher || y >= -BEARING);
+  }
   let previousSupports: NonNullable<ReturnType<typeof readSupport>>[] = [];
   const lastPlant = new Map<Reader.IContact, { anchor: string; local: Vector; time: number }>();
   const rates = path && prepareJointRates(path.sample, record, unresolved);
@@ -143,6 +161,10 @@ export function prepareHumanAudit(
     const signature = humanSignature(row, rig, world);
     const center = signature.centre();
     const feet: Reader.IContact[] = [];
+    // A limb resting on the performer's own body exchanges an internal
+    // force. It presses that limb but cannot carry the body.
+    const internal = (c: Reader.IContact) => c.support.kind === "person" && c.support.subject === id;
+    const external = bearing.some(internal) ? bearing.filter((c) => !internal(c)) : bearing;
     let solved = false;
     for (let i = 0; i < releasedSimulations.length; ++i) {
       const w = releasedSimulations[i]!.window;
@@ -153,28 +175,29 @@ export function prepareHumanAudit(
     }
     const supports: typeof previousSupports = [];
     const lastFloor = floor;
+    const { leftFoot: leftTread, rightFoot: rightTread } = treads;
     let incoming: typeof floor;
     floor = undefined;
     let hasGrip = false;
     let hasGround = false;
-    let allLoaded = bearing.length > 0;
+    let allLoaded = external.length > 0;
     let hasLeftFoot = false;
     let hasRightFoot = false;
     for (let i = 0; i < bearing.length; ++i) {
       const c = bearing[i]!;
-      if (c.part === "leftFoot") {
-        feet.push(c);
-        hasLeftFoot = true;
-      } else if (c.part === "rightFoot") {
-        feet.push(c);
-        hasRightFoot = true;
+      const carries = external === bearing || !internal(c);
+      const isLeft = c.part === "leftFoot", isRight = c.part === "rightFoot";
+      if (isLeft) hasLeftFoot = true;
+      if (isRight) hasRightFoot = true;
+      if (carries) {
+        if (isLeft || isRight) feet.push(c);
+        if (c.kind === "grip") hasGrip = true;
+        if (c.load === undefined) allLoaded = false;
       }
-      if (c.kind === "grip") hasGrip = true;
-      if (c.load === undefined) allLoaded = false;
       if (c.support.kind === "ground") hasGround = true;
       const support = readSupport(reader, sample, signature, c);
-      if (support?.patch.length) supports.push(support);
-      if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
+      if (carries && support?.patch.length) supports.push(support);
+      if (full && !solved && carries && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
         const isIncoming = c === lastFloor?.contact;
         const continues = c.end > time;
         const floorContinues = floor ? floor.contact.end > time : false;
@@ -182,7 +205,7 @@ export function prepareHumanAudit(
         const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
         const winsFloor = !floor || (continues && !floorContinues) ||
           (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end)));
-        if (isIncoming || winsFloor) {
+        if (isIncoming || winsFloor || isFoot) {
           // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
           // does not align local +Y with vertical up; measure free-foot clearance and horizontal
           // skate in a level frame at the bearing height while keeping ground/level frames exact.
@@ -192,6 +215,8 @@ export function prepareHumanAudit(
           const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
           if (isIncoming) incoming = placed;
           if (winsFloor) floor = placed;
+          if (c.part === "leftFoot" || c.part === "rightFoot")
+            treads[c.part] = c.support.kind === "ground" ? placed : undefined;
         }
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
@@ -218,6 +243,12 @@ export function prepareHumanAudit(
         lastPlant.set(c, { anchor: support.anchor, local: support.local, time });
       }
     }
+    // The ground does not move. Its frame outlives the last contact on it,
+    // so a body lifted onto a bar or a ledge still has a measured floor.
+    if (full && !solved && lastFloor?.contact.support.kind === "ground") {
+      floor ??= lastFloor;
+      incoming ??= lastFloor;
+    }
     let airborneCrossed = false;
     if (priorTime !== undefined && time > priorTime) {
       for (let i = 0; i < airborne.length; ++i) {
@@ -243,7 +274,7 @@ export function prepareHumanAudit(
       if (!hasGroundBefore) {
         for (let i = 0; i < bearing.length; ++i) {
           const c = bearing[i]!;
-          if (c.kind === "bear" && c.support.kind === "person" &&
+          if (c.kind === "bear" && c.support.kind === "person" && c.support.subject !== id &&
               (c.part === "chest" || c.part === "back" || c.part === "seat")) {
             hasTorsoBear = true;
             break;
@@ -265,7 +296,15 @@ export function prepareHumanAudit(
           }
         }
         if (footBefore) continue;
-        if (!incoming || !lastFloor || !previousSole) {
+        // A free foot left its own tread and lands on another one. The
+        // foot that bears meanwhile can stand higher or lower than both.
+        const left = s === 0 ? leftTread : rightTread;
+        const landed = treads[part];
+        const from = left ?? lastFloor, to = left ?? incoming;
+        const next = left && landings[part].find((c) => c.start >= time);
+        const descends = !!left && !!next && next.height < heightOf(left.contact);
+        const ascends = !!left && !!landed && heightOf(landed.contact) > heightOf(left.contact);
+        if (!from || !to || !previousSole) {
           if (!V.equals(now, was)) unresolved("skate", time, "Missing continuous support frame for the free foot.");
           continue;
         }
@@ -275,25 +314,37 @@ export function prepareHumanAudit(
           continue;
         }
         for (let i = 0; i < a.length; ++i) {
-          const x = lastFloor.local(a[i]!), y = incoming.local(b[i]!);
-          if (x.y <= BEARING && y.y <= BEARING)
+          const x = from.local(a[i]!), y = to.local(b[i]!);
+          if (touches(x.y, descends) && touches(y.y, descends))
             record("skate", time, part, groundSpeed(x, y, priorTime, time), PLANT_SPEED);
+          if (!landed || landed === left) continue;
+          const u = landed.local(a[i]!), v = landed.local(b[i]!);
+          if (touches(u.y, ascends) && touches(v.y, ascends))
+            record("skate", time, part, groundSpeed(u, v, priorTime, time), PLANT_SPEED);
         }
       }
     }
     previousSole = signature.sockets;
     // Grip loads participate in statics only. At a contact handoff the
     // inclusive windows can overlap, so never extend a secant across it.
-    if (!solved && hasGrip && supports.length !== bearing.length)
+    if (!solved && hasGrip && supports.length !== external.length)
       unresolved("statics", time, "A loaded grip lacks a displayed material frame.");
-    const double = !solved && feet.length === 2 && bearing.length === 2 && feet[0]!.part !== feet[1]!.part;
+    const double = !solved && feet.length === 2 && external.length === 2 && feet[0]!.part !== feet[1]!.part;
     const covered = double && center && supports.length === feet.length;
     const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
       priorFeet.length === 2 && feet[0] === priorFeet[0] && feet[1] === priorFeet[1] &&
       !airborneCrossed;
+    // Both feet can share a single instant: one takes over from the other,
+    // or one touches while the other keeps bearing.
+    const touch = covered && !adjacent &&
+      Math.max(feet[0]!.start, feet[1]!.start) === Math.min(feet[0]!.end, feet[1]!.end);
     if (!adjacent) secant = undefined;
     if (firstCenter && !adjacent) {
-      unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
+      // A touch at the opening has only the outgoing secant of its bearing foot.
+      if (touched && center && !solved && !airborneCrossed && priorFeet.some((c) => feet.includes(c)))
+        capture(priorTime!, firstCenter, rounded(firstCenter, center, priorTime!, time) ? { x: 0, y: 0, z: 0 }
+          : V.scale(V.subtract(center, firstCenter), 1 / (time - priorTime!)), previousSupports);
+      else unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
       firstCenter = null;
     }
     if (double && !covered)
@@ -311,16 +362,13 @@ export function prepareHumanAudit(
       if (firstCenter) capture(priorTime, firstCenter, velocity, previousSupports);
       capture(time, center, velocity, supports);
       firstCenter = null;
-    } else if (covered && previousMass && priorTime !== undefined && time > priorTime &&
-        Math.max(feet[0]!.start, feet[1]!.start) === Math.min(feet[0]!.end, feet[1]!.end) &&
-        ((feet[0]!.start <= priorTime && feet[0]!.end === time) ||
-          (feet[1]!.start <= priorTime && feet[1]!.end === time)) &&
-        !airborneCrossed) {
-      // An instantaneous transfer has no interior double-support sample.
-      // Measure its incoming secant on the departing foot, before impact.
+    } else if (touch && previousMass && priorTime !== undefined && time > priorTime &&
+        (feet[0]!.start <= priorTime || feet[1]!.start <= priorTime) && !airborneCrossed) {
+      // A touch has no interior double-support sample. Measure its incoming
+      // secant on the foot that was already bearing, before impact.
       capture(time, center, V.scale(V.subtract(center, previousMass), 1 / (time - priorTime)), supports);
     } else if (covered) firstCenter = center;
-    else if (!solved && !bearing.length) {
+    else if (!solved && !external.length) {
       let excused = false;
       for (let i = 0; i < airborne.length; ++i) {
         const span = airborne[i]!;
@@ -342,6 +390,7 @@ export function prepareHumanAudit(
     }
     if (rates && previousJoints && priorTime !== undefined) rates(previousJoints, signature.joints, priorTime, time);
     priorFeet = covered ? feet : [];
+    touched = !!touch;
     previousMass = solved ? null : center;
     previous = covered ? center : null;
     priorTime = time;
@@ -352,17 +401,17 @@ export function prepareHumanAudit(
       unresolved("turn", time, "A joint pose is missing or changed identity.");
     }
     let stationary = false;
-    if (!solved && allLoaded && previousJoints && previousLoads.length === bearing.length) {
+    if (!solved && allLoaded && previousJoints && previousLoads.length === external.length) {
       let sameLoads = true;
-      for (let i = 0; i < bearing.length; ++i) {
-        if (bearing[i] !== previousLoads[i]) {
+      for (let i = 0; i < external.length; ++i) {
+        if (external[i] !== previousLoads[i]) {
           sameLoads = false;
           break;
         }
       }
       if (sameLoads) stationary = sameJointFrames(previousJoints, signature.joints);
     }
-    previousLoads = bearing;
+    previousLoads = external;
     previousJoints = signature.joints;
     const overlap = self?.(signature.joints);
     if (!overlap) unresolved("tangle", time, "Self-contact requires posed physical segments.");
@@ -387,7 +436,7 @@ export function prepareHumanAudit(
       }
     }
     if (stationary) {
-      if (!center || !rig?.stature || supports.length !== bearing.length)
+      if (!center || !rig?.stature || supports.length !== external.length)
         unresolved("statics", time, "Load-weighted statics require body mass, contact points and measured stature.");
       // For a decoded track, stationarity here means a zero sampled
       // secant across identical displayed carriers and unchanged loads.
@@ -397,8 +446,8 @@ export function prepareHumanAudit(
           V.length(row.velocity) === 0 && V.length(row.angularVelocity) === 0)) {
         let total = 0;
         let sum: Vector = { x: 0, y: 0, z: 0 };
-        for (let i = 0; i < bearing.length; ++i) {
-          const c = bearing[i]!;
+        for (let i = 0; i < external.length; ++i) {
+          const c = external[i]!;
           const support = supports[i]!;
           const point = c.kind !== "grip" && c.material ? Rigid.preparePoint(support.frame)(c.material.point) : support.point;
           if (!point) {

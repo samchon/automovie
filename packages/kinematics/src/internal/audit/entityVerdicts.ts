@@ -67,7 +67,9 @@ export function entityVerdicts(
         break;
       }
     }
-    if (!row || !path.observe(time, worldJoints(row))) return missing("No consistent set of link frames.");
+    const observed = row && path.observe(time, worldJoints(row));
+    if (path.failure) return path.failure;
+    if (!row || !observed) return missing("No consistent set of link frames.");
     const shapes = sample.value.shapes;
     let solidCount = 0;
     for (let i = 0; i < shapes.length; ++i) {

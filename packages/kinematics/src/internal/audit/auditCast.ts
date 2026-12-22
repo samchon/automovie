@@ -77,6 +77,7 @@ export function auditCast(
       }
       current.set(id, person.observe(posed, row, tracks.get(id)?.(time) ?? [], world?.get(id)));
       if (decoded?.failure) return decoded.failure;
+      if (person.path?.failure) return person.path.failure;
     }
     for (const [id, person] of people) if (!current.has(id))
       person.unresolved("balance", time, "The performer is absent at a requested instant.");
