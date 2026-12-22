@@ -9,9 +9,9 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IRigidPairCacheEntry } from "./IRigidPairCacheEntry";
@@ -42,19 +42,19 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     const production: IAutoMovieRenderFilmProduction<unknown> = {
       scene, camera, seek: (): void => {}, dispose: (): void => {},
     };
-    function read(name: string): IFilmProductionCollisionCache {
+    const cache: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+    function read(name: string): void {
       scene.updateMatrixWorld(true);
-      function inspect(source: IAutoMovieRenderFilmProduction<unknown>): IAutoMovieInspectionDiagnostics {
+      function inspect(collisions: IFilmProductionCollisionCache): IAutoMovieInspectionDiagnostics {
         return inspectFilmProduction({
-          name, production: source, geometry,
+          name, production, geometry, collisions,
           sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
         });
       }
-      assert.deepEqual(inspect(production), inspect({ ...production }));
-      return FILM_COLLISION_CACHES.get(production)!;
+      assert.deepEqual(inspect(cache), inspect(createFilmProductionCollisionCache()));
     }
     try {
-      const cache: IFilmProductionCollisionCache = read("set");
+      read("set");
       const blocked: IPersistentCollisionWorld = cache.worlds.get("set")!;
       assert.ok(blocked.unsupportedForPersistent);
       assert.equal(cache.pairCache.size, 1);
@@ -129,10 +129,11 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       inspectionLayers: ({ time }: { time: IAutoMovieInspectionDiagnostics.ITime }):
         AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] => [layerAt(time.filmTime)],
     };
+    const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
     function read(filmTime: number): void {
       const time: IAutoMovieInspectionDiagnostics.ITime = { filmTime };
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
-        name: "set", production, geometry,
+        name: "set", production, geometry, collisions,
         sample: { scene, camera, time, width: 320, height: 320, mode: "delivery" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { bindCollisionInstances } from "./bindCollisionInstances";
 import { prepareSettledCollisionPartsReader } from "./prepareSettledCollisionPartsReader";
@@ -160,6 +161,7 @@ describe("settled collision parts", (): void => {
           name: "rigid stock",
           production: { scene: root, camera, seek: place, dispose: batch.dispose },
           geometry,
+          collisions: createFilmProductionCollisionCache(),
           fps: 8,
           sample: {
             scene: root,

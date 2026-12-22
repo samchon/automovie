@@ -9,8 +9,9 @@ import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRende
 import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGripWindow";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
-import { FILM_COLLISION_CACHES } from "./FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
+import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
@@ -19,6 +20,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   const scene: THREE.Scene = new THREE.Scene();
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
   const production = { scene, camera, seek: (): void => {}, dispose: (): void => {} };
+  const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
   const point = { x: 1, y: 2, z: 3 };
   const warning: IAutoMovieActingRhythmError = {
     domain: "rhythm", kind: "frozen-hold", severity: "warning", span: { start: 0.1, end: 0.3 },
@@ -32,6 +34,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       name: "film",
       production,
       geometry,
+      collisions,
       motionDiagnostics,
       sample: {
         scene, camera, time: { filmTime: outputFrame / 10, outputFrame },
@@ -62,6 +65,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
       name: "film",
       production,
       geometry,
+      collisions,
       motionDiagnostics,
       sample: {
         scene, camera, time: { filmTime },
@@ -99,12 +103,12 @@ describe("inspectFilmProduction collision reuse", (): void => {
       scene, camera, seek: place, dispose: (): void => {},
     };
     function read(
-      source: IInspectFilmProductionProps["production"],
+      collisions: IFilmProductionCollisionCache,
       outputFrame: number,
       byShot: boolean,
     ): IAutoMovieInspectionDiagnostics {
       return inspectFilmProduction({
-        name: "film", production: source, fps: 24, geometry,
+        name: "film", production, fps: 24, geometry, collisions,
         sample: {
           scene, camera, width: 320, height: 320, mode: "delivery",
           time: { filmTime: outputFrame / 24, outputFrame },
@@ -113,21 +117,22 @@ describe("inspectFilmProduction collision reuse", (): void => {
       });
     }
     try {
+      const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
       place(0);
-      read(production, 0, false);
-      assert.ok(FILM_COLLISION_CACHES.get(production)?.previous);
+      read(collisions, 0, false);
+      assert.ok(collisions.previous);
       prop.position.x = 8;
       scene.updateMatrixWorld(true);
-      read(production, 1, true);
-      assert.equal(FILM_COLLISION_CACHES.get(production)?.previous, undefined);
+      read(collisions, 1, true);
+      assert.equal(collisions.previous, undefined);
       place(2 / 24);
       seeks.length = 0;
-      const warm: IAutoMovieInspectionDiagnostics = read(production, 2, false);
+      const warm: IAutoMovieInspectionDiagnostics = read(collisions, 2, false);
       assert.ok(seeks.includes(1 / 24));
       assert.equal(prop.position.x, 2 / 24);
       const warmSeeks: number[] = seeks.slice();
       seeks.length = 0;
-      assert.deepEqual(read({ ...production }, 2, false), warm);
+      assert.deepEqual(read(createFilmProductionCollisionCache(), 2, false), warm);
       assert.deepEqual(seeks, warmSeeks);
     } finally {
       box.dispose();
@@ -206,6 +211,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
           }),
         },
         geometry,
+        collisions: createFilmProductionCollisionCache(),
         sample: {
           scene, camera,
           time: {
@@ -296,24 +302,26 @@ describe("inspectFilmProduction collision reuse", (): void => {
           };
         } },
       };
+      const contactRoles: NonNullable<IInspectFilmProductionProps["production"]["contactRoles"]> = {
+        grips: [{
+          key: "held", path: "held", required: true, maxDistance: 0.01, maxAngle: 0.01,
+          windows: grantEarlierContact ? [{ ...window, from: 0.125, to: 0.375 }, window] : [window],
+        }],
+      };
       place(0.5);
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
         name: "swept",
         geometry,
+        collisions: createFilmProductionCollisionCache(),
         fps: 2,
         sample: { scene, camera, place, time: { filmTime: 0.5, outputFrame: 1 }, width: 320, height: 320, mode: "delivery" },
         production: {
           scene, camera, seek: place, dispose: (): void => {},
+          contactRoles,
           inspectionChecks: (sample) => {
             checkedAt.push(sample.time.filmTime);
             return AutoMovieRenderInspection.selectPlacedChecks({
-              scene,
-              time: sample.time,
-              fps: 2,
-              grips: [{
-                key: "held", path: "held", required: true, maxDistance: 0.01, maxAngle: 0.01,
-                windows: grantEarlierContact ? [{ ...window, from: 0.125, to: 0.375 }, window] : [window],
-              }],
+              scene, time: sample.time, fps: 2, ...contactRoles,
             });
           },
         },
@@ -383,6 +391,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
 
     try {
       const production = { scene, camera, seek: place, dispose: (): void => {} };
+      const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
       const sequential: IAutoMovieInspectionDiagnostics[] = [];
       const motionPlaceCounts: number[] = [];
       for (let frame: number = 0; frame < 5; ++frame) {
@@ -394,6 +403,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
             name: "film",
             production,
             geometry,
+            collisions,
             fps: 24,
             sample: {
               scene,
@@ -413,15 +423,16 @@ describe("inspectFilmProduction collision reuse", (): void => {
       // with zero extra placements because no bisection is triggered.
       assert.deepEqual(motionPlaceCounts, [0, 0, 0, 0, 0]);
 
-      // Exact determinism: cold single-frame runs on fresh production objects
+      // Exact determinism: cold single-frame runs with new collision state
       // report identical findings and coverage on every frame.
       for (let frame: number = 0; frame < 5; ++frame) {
         const seconds: number = frame / 24;
         place(seconds);
         const cold: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
           name: "film",
-          production: { scene, camera, seek: place, dispose: (): void => {} },
+          production,
           geometry,
+          collisions: createFilmProductionCollisionCache(),
           fps: 24,
           sample: {
             scene,
@@ -443,6 +454,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
         name: "film",
         production,
         geometry,
+        collisions,
         fps: 24,
         sample: {
           scene,
@@ -515,11 +527,13 @@ describe("inspectFilmProduction collision reuse", (): void => {
 
     try {
       const production = { scene, camera, seek: place, dispose: (): void => {} };
+      const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
       place(0);
       inspectFilmProduction({
         name: "skin-film",
         production,
         geometry,
+        collisions,
         fps: 24,
         sample: {
           scene,
@@ -537,6 +551,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
         name: "skin-film",
         production,
         geometry,
+        collisions,
         fps: 24,
         sample: {
           scene,

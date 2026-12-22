@@ -20,7 +20,8 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
@@ -192,6 +193,8 @@ export function selectFilmSubject<VerdictSource>(
       const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
         prepareMarkFilmProduction(production);
       let allMarks: IAutoMovieRenderDrawScene["marks"];
+      const collisions: IFilmProductionCollisionCache =
+        createFilmProductionCollisionCache();
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
       ): IAutoMovieInspectionDiagnostics => {
@@ -200,6 +203,7 @@ export function selectFilmSubject<VerdictSource>(
           name,
           production,
           geometry,
+          collisions,
           fps: film.fps,
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
@@ -305,10 +309,7 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): Promise<void> => seekShot(shot, time, clamp(seconds)),
             }),
-        dispose: (): void => {
-          FILM_COLLISION_CACHES.delete(production);
-          return production.dispose();
-        },
+        dispose: (): void => production.dispose(),
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);

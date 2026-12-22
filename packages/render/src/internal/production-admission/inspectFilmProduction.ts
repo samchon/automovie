@@ -10,19 +10,16 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspec
 import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
-import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
-import { PLACED_CONTACT_ROLES } from "../inspection-identity/PLACED_CONTACT_ROLES";
 import { observePlacedScene } from "../inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { readInstant } from "../inspection-identity/readInstant";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { selectPlacedContactRoles } from "../inspection-identity/selectPlacedContactRoles";
-import { FILM_COLLISION_CACHES } from "./FILM_COLLISION_CACHES";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { PLACED_COLLISION_LIMITS } from "./PLACED_COLLISION_LIMITS";
@@ -52,7 +49,8 @@ import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
  * interactive viewer samples only the findings retained during preparation.
  *
  * @param props Film identity, production inspection sources, prepared geometry
- *   queries, the run's verdict reader and the one settled draw sample.
+ *   queries, the mount's collision state, the run's verdict reader and the one
+ *   settled draw sample.
  * @returns One serializable packet carrying the scene, collision and authored
  *   camera observations.
  */
@@ -74,8 +72,8 @@ export function inspectFilmProduction(
             : []
         : [],
     );
-  const roleSource: ReturnType<typeof PLACED_CONTACT_ROLES.get> =
-    checks === undefined ? undefined : PLACED_CONTACT_ROLES.get(checks);
+  const contactRoles: IAutoMovieRenderFilmProduction<unknown>["contactRoles"] =
+    production.contactRoles;
   const custody = sample.mode === "viewer" ? undefined : props.custody;
 
   function layersAt(
@@ -98,9 +96,9 @@ export function inspectFilmProduction(
       production.inspectionLayers?.(placed) ??
       [{ id: name, root: sample.scene, localSeconds: seconds }];
     const roles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-      current || roleSource === undefined
+      current || contactRoles === undefined
         ? placedRoles
-        : selectPlacedContactRoles(roleSource, seconds);
+        : selectPlacedContactRoles({ scene: sample.scene, ...contactRoles }, seconds);
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       roles.length === 0 && custody === undefined ? layers : layers.map((
         layer,
@@ -136,16 +134,7 @@ export function inspectFilmProduction(
       physicalFrame: production.performance?.frame(),
       checks,
     });
-  let cache: IFilmProductionCollisionCache | undefined =
-    FILM_COLLISION_CACHES.get(production);
-  if (cache === undefined) {
-    cache = {
-      readings: createVersionedGeometryReadings(),
-      pairCache: new Map(),
-      worlds: new Map(),
-    };
-    FILM_COLLISION_CACHES.set(production, cache);
-  }
+  const cache: IFilmProductionCollisionCache = props.collisions;
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
     prepareFilmCollisionMotion(props, (seconds: number) =>
       seconds === sample.time.filmTime ? layers : layersAt(seconds),

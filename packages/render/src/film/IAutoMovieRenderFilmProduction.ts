@@ -31,6 +31,7 @@ import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRen
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
 
 /**
@@ -81,13 +82,26 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Supply support, grip, custody and continuity expectations for the output placement.
    *
-   * Return the array from `AutoMovieRenderInspection.selectPlacedChecks` to
-   * reuse its declared contact windows during collision subdivision. The
-   * subdivision reads the active part ownership without invoking these checks.
+   * `AutoMovieRenderInspection.selectPlacedChecks` selects them from authored
+   * windows. The host asks once for each output placement and never for the
+   * instants between two placements, which read `contactRoles`.
    */
   inspectionChecks?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
   ) => readonly IAutoMovieRenderObservePlacedSceneCheck[];
+
+  /**
+   * State the support and grip windows on the film clock.
+   *
+   * Collision checks between two output placements permit the contact of the
+   * windows open at each instant. Give the windows that `inspectionChecks`
+   * selects from. Without them, those instants keep the contacts of the output
+   * placement.
+   */
+  contactRoles?: Pick<
+    IAutoMovieRenderSelectPlacedChecksProps,
+    "supports" | "grips"
+  >;
 
   /**
    * Supply delivery-camera requirements active for the placed shot.

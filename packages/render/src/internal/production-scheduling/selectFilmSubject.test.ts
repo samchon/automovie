@@ -8,6 +8,7 @@ import type {
   IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
@@ -16,12 +17,12 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
@@ -62,24 +63,42 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
-  test("releases collision state when a retained production is unmounted", async (): Promise<void> => {
+  test("starts each mount of a retained production without the collision state of another", async (): Promise<void> => {
     const source: ReturnType<typeof film> = film();
     const production: IAutoMovieRenderFilmProduction = await source.film.create();
-    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", {
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    for (const [name, y] of [["lower", 0], ["upper", 0.9]] as const) {
+      const mesh: THREE.Mesh = new THREE.Mesh(box, material);
+      mesh.name = name;
+      mesh.position.y = y;
+      production.scene.add(mesh);
+    }
+    production.scene.updateMatrixWorld(true);
+    const subject: IAutoMovieRenderDrawSubject = selectFilmSubject("f", {
       ...source.film,
       create: async (): Promise<IAutoMovieRenderFilmProduction> => production,
-    }).create();
-    try {
-      mounted.inspectPlaced?.({
-        scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
-        time: { filmTime: 0 }, mode: "delivery",
-      });
-      assert.ok(FILM_COLLISION_CACHES.has(production));
-    } finally {
-      mounted.dispose();
+    });
+    async function mountAndInspect(): Promise<IAutoMovieInspectionDiagnostics | undefined> {
+      const mounted: IAutoMovieRenderDrawScene = await subject.create();
+      try {
+        return mounted.inspectPlaced?.({
+          scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
+          time: { filmTime: 0 }, mode: "delivery",
+        });
+      } finally {
+        mounted.dispose();
+      }
     }
-    assert.equal(source.record.disposed, 1);
-    assert.equal(FILM_COLLISION_CACHES.has(production), false);
+    try {
+      const first: IAutoMovieInspectionDiagnostics | undefined = await mountAndInspect();
+      assert.ok(first?.findings.some(({ paths }) => paths.includes("lower") && paths.includes("upper")));
+      assert.deepEqual(await mountAndInspect(), first);
+      assert.equal(source.record.disposed, 2);
+    } finally {
+      box.dispose();
+      material.dispose();
+    }
   });
 
   test("clamps every film-time reader into the film's closed interval and keeps the shot-local second", async (): Promise<void> => {

@@ -16,7 +16,7 @@ Given a soundtrack, the encoder writes one 48 kHz stereo AAC track; without one,
 
 For a new host or changed export, decode a shot through a join before scaling. Compare matched frames with the delivery renderer or graded take and on both sides of any conversion or lossy intermediate. Verify darks, highlights and colors under the declared color range.
 
-Before rendering, return the applicable checks from the film's `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`. The audit treats undeclared checks as unsupported and lets the render proceed.
+Before rendering, return the applicable checks from the film's `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`. State the same `supports` and `grips` windows in the film's `contactRoles`, so that contact between two output frames is judged by them. The audit treats undeclared checks as unsupported and lets the render proceed.
 
 | Check | Include |
 | --- | --- |

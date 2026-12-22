@@ -8,6 +8,7 @@ import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRende
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { createFilmProductionCollisionCache } from "./createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 
 describe("collectHumanCustodyAllowances and grouped prop contact binding", (): void => {
@@ -76,6 +77,7 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
         },
         custody,
         geometry,
+        collisions: createFilmProductionCollisionCache(),
         sample: {
           scene,
           camera,
