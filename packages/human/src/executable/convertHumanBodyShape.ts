@@ -126,8 +126,6 @@ function constantsOf(
     scalar("body-anatomy/body-places", "HUMAN_BODY_PLACES_CERVICALE",
       "Cervicale's skin forward of the ankles' midpoint, per stature (negative: behind).",
       mean("cervicale")),
-    scalar("body-anatomy/body-places", "HUMAN_BODY_PLACES_PERINEUM",
-      "The perineum forward of the ankles' midpoint, per stature.", mean("perineum")),
     scalar("leg/leg-bones", "HUMAN_LEG_BONES_FORWARD",
       "The hip joint's centre forward of the ankles' midpoint, per stature (negative: behind): where the thigh's sections were measured about.",
       mean("hip")),
