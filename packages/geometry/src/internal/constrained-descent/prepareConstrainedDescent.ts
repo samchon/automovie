@@ -1,0 +1,235 @@
+import { prepareBlockCholesky } from "../block-cholesky/prepareBlockCholesky";
+import { ConstrainedRow } from "./ConstrainedRow";
+import type { IConstrainedOutcome } from "./IConstrainedOutcome";
+import type { IConstrainedProblem } from "./IConstrainedProblem";
+
+/** The largest row value that counts as met, in row scales. */
+const FEASIBLE: number = 0.01;
+/** The largest gradient that counts as stationary, in variable scales. */
+const STATIONARY: number = 1e-3;
+/** The penalty past which a remaining violation is judged. */
+const GREATEST_PENALTY: number = 1e6;
+/** Share of the violation that a unit change must remove to count as a slope. */
+const FLAT: number = 0.01;
+
+/**
+ * Prepare a proximal augmented-Lagrangian descent with Gauss-Newton steps.
+ *
+ * The outer loop is the bound-constrained Lagrangian update of Nocedal and
+ * Wright, Numerical Optimization (2006), algorithm 17.4: a round that is
+ * feasible enough moves the multipliers, any other raises the penalty. An
+ * inequality enters the merit only while its shifted value is positive
+ * (equation 17.65), so a met row costs nothing and still counts when it is
+ * about to fail. The inner loop is Levenberg-Marquardt with the damping update
+ * of Ceres Solver (`ceres-solver`, `internal/ceres/levenberg_marquardt_strategy.cc`,
+ * StepAccepted and StepRejected, BSD-3-Clause). Each trial factors one symmetric
+ * positive definite matrix whose blocks follow the rows.
+ *
+ * @param problem The problem, its groups' arrays reused on every call.
+ */
+export function prepareConstrainedDescent(problem: IConstrainedProblem) {
+  const { sizes, groups } = problem;
+  const starts: number[] = [];
+  let count: number = 0;
+  for (const size of sizes) {
+    starts.push(count);
+    count += size;
+  }
+  const pairs: [number, number][] = [];
+  for (const { blocks } of groups)
+    for (const [i, a] of blocks.entries())
+      for (const b of blocks.slice(0, i)) pairs.push([a, b]);
+  const system = prepareBlockCholesky({ sizes, pairs });
+  const diagonal: number[] = sizes.map((_, block) => system.offset(block, block));
+  // Where each column of a group's slopes lies, and in which block.
+  const layouts = groups.map(({ blocks, kinds }) => {
+    const variable: number[] = [], block: number[] = [], within: number[] = [];
+    for (const [order, id] of blocks.entries())
+      for (let i: number = 0; i < sizes[id]!; ++i) {
+        variable.push(starts[id]! + i);
+        block.push(order);
+        within.push(i);
+      }
+    const offsets = blocks.map((row) => blocks.map((column) =>
+      row >= column ? system.offset(row, column) : -1));
+    return { variable, block, within, offsets, width: variable.length,
+      ids: blocks, rows: kinds.length, used: new Int32Array(variable.length) };
+  });
+  const gradient: Float64Array = new Float64Array(count);
+  const damping: Float64Array = new Float64Array(count);
+  const step: Float64Array = new Float64Array(count);
+  const trial: Float64Array = new Float64Array(count);
+
+  /** The shifted value a row adds to the merit, zero for a met inequality. */
+  function pressed(kind: number, value: number, force: number, penalty: number): number {
+    if (kind === ConstrainedRow.preferred) return value;
+    const shifted: number = value + force / penalty;
+    return kind === ConstrainedRow.atMost && shifted < 0 ? 0 : shifted;
+  }
+  function merit(point: Float64Array, forces: readonly Float64Array[], penalty: number): number {
+    let sum: number = 0;
+    for (let i: number = 0; i < count; ++i) sum += point[i]! * point[i]!;
+    for (const [g, { kinds, values }] of groups.entries())
+      for (let r: number = 0; r < values.length; ++r) {
+        const value: number = pressed(kinds[r]!, values[r]!, forces[g]![r]!, penalty);
+        sum += (kinds[r] === ConstrainedRow.preferred ? 1 : penalty) * value * value;
+      }
+    return sum / 2;
+  }
+  function violation(): number {
+    let most: number = 0;
+    for (const { kinds, values } of groups)
+      for (let r: number = 0; r < values.length; ++r) {
+        if (kinds[r] === ConstrainedRow.preferred) continue;
+        const miss: number = kinds[r] === ConstrainedRow.atMost ? values[r]! : Math.abs(values[r]!);
+        if (miss > most) most = miss;
+      }
+    return most;
+  }
+  /** Fill the merit's gradient and Gauss-Newton matrix. */
+  function assemble(point: Float64Array, forces: readonly Float64Array[], penalty: number): void {
+    system.values.fill(0);
+    gradient.set(point);
+    for (const [block, from] of diagonal.entries()) {
+      const size: number = sizes[block]!;
+      for (let i: number = 0; i < size; ++i) system.values[from + i * size + i] = 1;
+    }
+    for (const [g, { kinds, values, slopes }] of groups.entries()) {
+      const { variable, block, within, offsets, width, ids, rows, used } = layouts[g]!;
+      for (let r: number = 0; r < rows; ++r) {
+        const kind: number = kinds[r]!;
+        const value: number = pressed(kind, values[r]!, forces[g]![r]!, penalty);
+        if (kind === ConstrainedRow.atMost && value === 0) continue;
+        const weight: number = kind === ConstrainedRow.preferred ? 1 : penalty;
+        const row: number = r * width;
+        let length: number = 0;
+        for (let i: number = 0; i < width; ++i) if (slopes[row + i] !== 0) used[length++] = i;
+        for (let i: number = 0; i < length; ++i) {
+          const a: number = used[i]!;
+          const slope: number = weight * slopes[row + a]!;
+          gradient[variable[a]!]! += slope * value;
+          const first: number = block[a]!;
+          for (let j: number = 0; j <= i; ++j) {
+            const b: number = used[j]!;
+            const second: number = block[b]!;
+            const product: number = slope * slopes[row + b]!;
+            const offset: number = offsets[first]![second]!;
+            if (offset >= 0) system.values[offset + within[a]! * sizes[ids[second]!]! + within[b]!]! += product;
+            else system.values[offsets[second]![first]! + within[b]! * sizes[ids[first]!]! + within[a]!]! += product;
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Whether a change of one, half of a variable's range, removes next to none of
+   * the violation at the rate it falls here. The rate is compared with the
+   * violation and not with the rows' slopes, which vanish at a stretched limb.
+   */
+  function stuck(): boolean {
+    gradient.fill(0);
+    let square: number = 0;
+    for (const [g, { kinds, values, slopes }] of groups.entries()) {
+      const { variable, width, rows } = layouts[g]!;
+      for (let r: number = 0; r < rows; ++r) {
+        if (kinds[r] === ConstrainedRow.preferred) continue;
+        const value: number = values[r]!;
+        if (kinds[r] === ConstrainedRow.atMost ? value <= FEASIBLE : Math.abs(value) <= FEASIBLE) continue;
+        for (let i: number = 0; i < width; ++i) gradient[variable[i]!]! += slopes[r * width + i]! * value;
+        square += value * value;
+      }
+    }
+    return Math.hypot(...gradient) <= FLAT * square;
+  }
+
+  /**
+   * Descend from a point.
+   *
+   * @param start The starting point. It is not changed.
+   * @param budget The trials the whole descent may spend.
+   */
+  return function descend(start: Float64Array, budget: number): IConstrainedOutcome {
+    let point: Float64Array = Float64Array.from(start);
+    const forces: Float64Array[] = groups.map(({ values }) => new Float64Array(values.length));
+    let penalty: number = 1;
+    // Nocedal and Wright, algorithm 17.4: the tolerances of a round.
+    let near: number = 0.1;
+    let trials: number = 0;
+    problem.read(point);
+    const end = (termination: IConstrainedOutcome["termination"]): IConstrainedOutcome =>
+      ({ termination, point, violation: violation(), forces, trials });
+    for (;;) {
+      let value: number = merit(point, forces, penalty);
+      let radius: number = 1e4;
+      let shrink: number = 2;
+      problem.slope();
+      assemble(point, forces, penalty);
+      while (largest(gradient) > STATIONARY) {
+        if (trials === budget) {
+          problem.read(point);
+          return end("undecided");
+        }
+        ++trials;
+        for (const [block, from] of diagonal.entries()) {
+          const size: number = sizes[block]!;
+          for (let i: number = 0; i < size; ++i)
+            damping[starts[block]! + i] = system.values[from + i * size + i]! / radius;
+        }
+        const pivot: number = system.factor(damping);
+        let gain: number = -1;
+        if (pivot < 0) {
+          for (let i: number = 0; i < count; ++i) step[i] = -gradient[i]!;
+          system.solve(step, step);
+          let predicted: number = 0;
+          for (let i: number = 0; i < count; ++i) {
+            trial[i] = point[i]! + step[i]!;
+            predicted += step[i]! * (damping[i]! * step[i]! - gradient[i]!);
+          }
+          predicted /= 2;
+          problem.read(trial);
+          const next: number = merit(trial, forces, penalty);
+          gain = (value - next) / predicted;
+          if (gain > 1e-3) {
+            point = Float64Array.from(trial);
+            const settled: boolean = value - next <= Number.EPSILON ** 0.5 * value;
+            value = next;
+            radius /= Math.max(1 / 3, 1 - (2 * gain - 1) ** 3);
+            shrink = 2;
+            problem.slope();
+            assemble(point, forces, penalty);
+            if (settled) break;
+            continue;
+          }
+          if (predicted <= Number.EPSILON ** 0.75 * value) {
+            problem.read(point);
+            break;
+          }
+        }
+        radius /= shrink;
+        shrink *= 2;
+      }
+      problem.read(point);
+      const miss: number = violation();
+      if (miss <= FEASIBLE) return end("solved");
+      for (const [g, { kinds, values }] of groups.entries())
+        for (let r: number = 0; r < values.length; ++r)
+          if (kinds[r] !== ConstrainedRow.preferred && miss <= near)
+            forces[g]![r] = penalty * pressed(kinds[r]!, values[r]!, forces[g]![r]!, penalty);
+      if (miss <= near) {
+        near = Math.max(FEASIBLE, near * penalty ** -0.9);
+        continue;
+      }
+      problem.slope();
+      if (stuck()) return end("infeasible");
+      if (penalty >= GREATEST_PENALTY) return end("undecided");
+      penalty *= 10;
+      near = Math.max(FEASIBLE, penalty ** -0.1);
+    }
+  };
+}
+
+function largest(values: Float64Array): number {
+  let most: number = 0;
+  for (let i: number = 0; i < values.length; ++i) most = Math.max(most, Math.abs(values[i]!));
+  return most;
+}
