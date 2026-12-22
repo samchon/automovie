@@ -7,8 +7,8 @@
  * lean than is asked. A group left out adds nothing. A name such as dejected or
  * confident is a choice of these values.
  *
- * `facialTension` is no angle. It fills what an action leaves open, and a value
- * that the action states itself wins.
+ * `stanceWidth`, `cadence` and `facialTension` are no angles. Each fills what an
+ * action leaves open, and a value that the action states itself wins.
  */
 export interface IAutoMovieMotionHumanPosturalMood {
   /** Forward tilt of the pelvis; negative tucks it under. */
@@ -34,6 +34,27 @@ export interface IAutoMovieMotionHumanPosturalMood {
 
   /** Bend of both elbows at rest; negative straightens them. */
   readonly elbow?: number;
+
+  /**
+   * How far apart the feet land, as a multiple of the sideways distance they
+   * would otherwise have. It widens or narrows a walk without a width of its own
+   * and every step to no stated place. A foot that already stands is not moved.
+   * Absent: 1.
+   *
+   * @minimum 0.85
+   * @maximum 1.25
+   */
+  readonly stanceWidth?: number;
+
+  /**
+   * How often the feet step, as a multiple of the frequency the pace of a route
+   * would otherwise give. The speed stays, so the steps get shorter as they get
+   * more frequent. A route that states its steps, its stride or its beat keeps
+   * them. Absent: 1.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly cadence?: number;
 
   /**
    * How tense the resting face is: the least activation of the muscles that

@@ -184,7 +184,7 @@ describe("carriage", () => {
   });
 
   test("a carriage that leans nowhere adds no layer to the body", () => {
-    assert.deepEqual(build([], undefined, { facialTension: 0.5 }), []);
+    assert.deepEqual(build([], undefined, { stanceWidth: 1.1, cadence: 0.9, facialTension: 0.5 }), []);
   });
 
   test("refuses a carriage that would step on or off", () => {
