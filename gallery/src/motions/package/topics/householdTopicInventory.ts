@@ -14,6 +14,7 @@ export const householdTopicInventory = {
       tasteAndPlate: "tasteAndPlate",
     },
     AutoMovieMotionHumanDining: { sipHotDrinkAndBlow: "sipHotDrinkAndBlow", eatAndChewBite: "eatAndChewBite" },
+    AutoMovieMotionHumanAccess: { unlockKnockAndRing: "unlockKnockAndRing" },
   },
   presets: [
     bindMotionTemplate("kitchen", "rockDice", Kitchen.diceAndMince, "AutoMovieMotionHumanKitchen.diceAndMince", { cut: Kitchen.CUTS.rockDice }),
