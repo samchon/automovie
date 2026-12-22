@@ -34,6 +34,11 @@ import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
  * https://github.com/opensim-org/opensim-core/blob/7e60ab548bd77562a78d1fdac1447a7bec64c17f/OpenSim/Simulation/InverseKinematicsSolver.cpp#L409-L449
  * https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/samples/foot_ik/sample_foot_ik.cc#L192-L337
  *
+ * The wrist and the line to the middle knuckle come first, and the turn about
+ * that line serves them as the secondary task of the descent (Chiaverini
+ * 1997), from the closest fit of all markers. Where the arm's range ends
+ * before the turn does, the palm turns less and the fingers still point up.
+ *
  * The cheek is lateral to the midpoint between the jaw pivot and the eye.
  * The chest target lies anterior to the opposite midclavicle. Its medial
  * joint alone sits beside the sternum and misses the opposite side. The fingers point
@@ -100,6 +105,7 @@ export function prepareHumanCapturePalmReach(
   const local: THREE.Quaternion = rest.clone().invert();
   const markers: THREE.Vector3[] = [
     new THREE.Vector3(),
+    new THREE.Vector3(...knuckles[2]!).sub(wrist).applyQuaternion(local),
     new THREE.Vector3(...knuckles[1]!).sub(wrist).applyQuaternion(local),
     new THREE.Vector3(...knuckles[4]!).sub(wrist).applyQuaternion(local),
     palm.clone().applyQuaternion(local),
@@ -193,7 +199,7 @@ export function prepareHumanCapturePalmReach(
         return joint === undefined ? [0, 0, 0] : angles(joint);
       },
     );
-    const descend: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =
+    const descend = (upright: boolean): ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =>
       AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
         step: AutoMovieGeometryRomTolerance,
         project: (x: readonly number[]): number[] => joints(x).map(clamp).flatMap(angles),
@@ -204,22 +210,25 @@ export function prepareHumanCapturePalmReach(
             joints: joints(x),
           });
           const placed: IAutoMovieResolvedBone = resolved[1]!;
-          const primary: number[] = markers.flatMap(
+          const offsets: number[] = markers.flatMap(
             (point: THREE.Vector3, i: number): number[] => point.clone()
               .applyQuaternion(placed.worldRotation)
               .add(placed.worldPosition)
               .sub(goals[i]!).toArray(),
           );
-          // Keep the right elbow lateral to the shoulder in the body's
-          // +Z right frame. A hand pose alone leaves elbow swivel free,
-          // even through the rib cage. Use a one-sided position residual
-          // as in Drake's PositionConstraint, expressed here in metres.
-          // https://github.com/RobotLocomotion/drake/blob/b7e435642eec13fdfa17b15b1c892ede74df4c6b/multibody/inverse_kinematics/position_constraint.cc
-          primary.push(Math.min(0, resolved[0]!.worldPosition.z - shoulder.z));
-          return { primary, secondary: [] };
+          return {
+            primary: upright ? offsets.slice(0, 6) : offsets,
+            // Keep the right elbow lateral to the shoulder in the body's
+            // +Z right frame. A hand pose alone leaves elbow swivel free,
+            // even through the rib cage. Use a one-sided position bound
+            // as in Drake's PositionConstraint, expressed here in metres.
+            // https://github.com/RobotLocomotion/drake/blob/b7e435642eec13fdfa17b15b1c892ede74df4c6b/multibody/inverse_kinematics/position_constraint.cc
+            inequalities: [shoulder.z - resolved[0]!.worldPosition.z],
+            secondary: upright ? offsets.slice(6) : [],
+          };
         },
         tolerance: (): number => 0,
       });
-    return [...joints(descend(start)), ...digits];
+    return [...joints(descend(true)(descend(false)(start))), ...digits];
   };
 }
