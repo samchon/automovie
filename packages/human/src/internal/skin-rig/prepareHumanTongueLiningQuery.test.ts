@@ -44,8 +44,10 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       rest.indices,
     );
 
+    // The sheet is its own mirror image across z = 0. Below its ridge, a probe
+    // on that plane is equally far from both sides and has no single answer.
     const probes: readonly (readonly [number, number, number])[] = [
-      [0.005, 0.015, 0],
+      [0.005, 0.015, 0.001],
       [0.005, 0.025, 0],
       [0.012, 0.008, 0.01],
       [-0.025, 0.018, 0.026],

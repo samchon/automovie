@@ -38,9 +38,12 @@ test("one thoracic carrier preserves the donor's ordered rest factors and child 
     ...registration,
     surface: {
       ...registration.surface,
-      queryWithin(...args: Parameters<typeof registration.surface.queryWithin>): number {
-        ++queries;
-        return registration.surface.queryWithin(...args);
+      prepareReachedQuery(reached) {
+        const query = registration.surface.prepareReachedQuery!(reached);
+        return (...point): number => {
+          ++queries;
+          return query(...point);
+        };
       },
     },
   };
@@ -49,7 +52,7 @@ test("one thoracic carrier preserves the donor's ordered rest factors and child 
   assert.equal(queries, 0);
   const result = registeredBodyCorrectives(points, retained, counted);
   assert.equal(queries, 1);
-  assert.equal(result.network, reference.network);
+  assert.deepEqual(result.network, reference.network);
   assert.deepEqual(result.joints, reference.joints.map((row) => ({
     ...row,
     bone: row.bone === "upperChest" ? "chest" : row.bone,
