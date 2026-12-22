@@ -1,10 +1,14 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
+import { projectNativePhysicalGeometry } from "./projectNativePhysicalGeometry";
+import { readNativePhysicalGeometryContact } from "./readNativePhysicalGeometryContact";
+import { readNativePhysicalGeometryMinimumY } from "./readNativePhysicalGeometryMinimumY";
 
-/** Give the branded provider the plain prototype and own methods of a query result. */
+/** Give a caller its own set of the package's shape queries. */
 export function createNativePhysicalGeometryQueries(): IAutoMoviePreparePhysicalGeometry.IQueries {
-  const geometry: NativePhysicalGeometryQueries = new NativePhysicalGeometryQueries();
-  Object.setPrototypeOf(geometry, Object.prototype);
-  return geometry;
+  return {
+    contact: readNativePhysicalGeometryContact,
+    minimumY: readNativePhysicalGeometryMinimumY,
+    project: projectNativePhysicalGeometry,
+  };
 }
