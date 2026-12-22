@@ -6,6 +6,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryHumanoidRomOperations as Humanoid,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryMath as MathOps,
@@ -14,7 +15,6 @@ import {
   AutoMovieGeometryRotationOperations as RotationOps,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone as Bone,
@@ -33,6 +33,7 @@ import type {
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { limbFindings } from "./limbFindings";
 import { prepareArmSwivel } from "./prepareArmSwivel";
 
 interface IFit {
@@ -44,8 +45,8 @@ interface IFit {
 function decoder(item: IAutoMovieBone, human: boolean) {
   const { bone, rest } = item;
   const axes = item.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
-  const basis = AutoMovieHumanoidRestFrame[bone];
-  const constraint = item.constraint ?? (human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined) ?? null;
+  const basis = Humanoid.HUMANOID_REST_FRAMES[bone];
+  const constraint = item.constraint ?? (human ? Humanoid.DEFAULT_HUMANOID_ROM[bone] : undefined) ?? null;
   const angles = Joint.prepareDecomposeJointRotation(axes, basis, { bone, constraint });
   const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
   const undo = Q.inverse(rest.rotation);
@@ -65,8 +66,14 @@ function decoder(item: IAutoMovieBone, human: boolean) {
   };
 }
 
-/** Fit the two links, convert to the rig's clinical convention and measure the displayed FK. */
-export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
+/**
+ * Fit the two links, convert to the rig's clinical convention and measure the displayed FK.
+ *
+ * A reference states where the goal itself puts the limb. It neither searches
+ * for a bend within the joints' ranges nor refuses one outside them, because the
+ * whole body answers for what the limb alone cannot do.
+ */
+export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: boolean = false) {
   const resolve = rig.resolve;
   const side = limb === "rightArm" || limb === "rightLeg" ? "right" : "left";
   const arm = limb.endsWith("Arm");
@@ -93,7 +100,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
     V.length(V.cross(tip.rest.translation, axis)) <= coaxial * V.length(tip.rest.translation) &&
     V.length(V.cross(wrist, axis)) <= coaxial;
-  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
+  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, Humanoid.HUMANOID_REST_FRAMES[end]) : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
   function prepareChain() {
     const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((item) =>
@@ -101,7 +108,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       item.bone === lower ? { ...item, constraint: b.constraint } :
       item.bone === end ? { ...item, constraint: c.constraint } : item) };
     const source = { skeleton, topology: K.indexSkeletonTopology(skeleton), chain: { upper, lower, effector: end },
-      jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: AutoMovieHumanoidRestFrame };
+      jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: Humanoid.HUMANOID_REST_FRAMES };
     const constants = Plant.prepareChainConstants(source);
     const anchor = constants?.parent;
     const place = constants && anchor ? Plant.preparePlaceChainPlant(constants) : null;
@@ -211,7 +218,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       // use Geometry's hinged chain solver (Core 2765abcd37, prepareSolveChainFit)
       // to intersect the proximal, hinge and distal ranges analytically. Keep
       // the original refusal unless the displayed FK also achieves the frame.
-      if (hinge && target && solution.reachError <= 0.001 &&
+      if (!reference && hinge && target && solution.reachError <= 0.001 &&
           limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
         const { source, anchor, place, search } = chainRig ??= prepareChain();
         const aim = V.add(origin, point);
@@ -248,7 +255,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       }
       limited ||= solution.limited || solution.reachError !== 0;
     }
-    if (regular && (limited || limits.length))
+    if (!reference && regular && (limited || limits.length))
       errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
         "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
     const tipPose = posed[Index[end]]!;
@@ -286,15 +293,8 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       contacts, limits,
     };
     const value = { pose: updated, bones: posed, observation };
-    if (goal.reach === "exact" && error > 0.001) errors.push(...motionFailure("motion.fit", "reach",
-      error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
-    for (const [i, point] of contacts.entries())
-      if (point.boundMetres !== null && point.errorMetres > point.boundMetres)
-        errors.push(...motionFailure("motion.fit", "reach", point.errorMetres,
-          "a point within its physical bound", "The fitted contact misses its target.", [limb, "contacts", i]).errors);
-    for (const limit of limits) if (limit.excessDegrees > Rom.ROM_TOLERANCE)
-      errors.push(...motionFailure("motion.fit", "range", limit.excessDegrees, "an admitted joint angle",
-        "The fitted joint exceeds its range.", [limb, limit.joint, limit.axis]).errors);
+    if (reference) return { success: true, value };
+    errors.push(...limbFindings(observation));
     if (errors.length) return { success: false, value, errors };
     admit?.();
     return { success: true, value };

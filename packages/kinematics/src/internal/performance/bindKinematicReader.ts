@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
+  AutoMovieHumanLimb,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieExpression,
@@ -7,6 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IBodyMaterial } from "../body-solve/IBodyMaterial";
+import { prepareBodyFits } from "../body-solve/prepareBodyFits";
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFace } from "../human-face/prepareFace";
@@ -65,12 +68,17 @@ interface IBinding {
   readonly recording: boolean;
   readonly domains: boolean;
   readonly request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">;
+  /** The measured body of a performer. Without one no limb can be helped by the rest of the body. */
+  measured?(id: string): IBodyMaterial | null;
 }
+
+/** A performer without goals of its own is where its motion states. */
+const stated: ApplyGoals = (_, owner) => ({ success: true, value: owner });
 
 export function bindKinematicReader(
   snapshot: IPerformanceSnapshot,
   demand: Reader.IRequest,
-  { performers, plans, rigs, props, pending, station, groups, simulations, recording, domains, request }: IBinding,
+  { performers, plans, rigs, props, pending, station, groups, simulations, recording, domains, request, measured }: IBinding,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const domainActors = new Set(snapshot.domainActors);
@@ -92,7 +100,7 @@ export function bindKinematicReader(
   const subjectAt = (id: string, instant: Reader.IInstant, fits?: Fits) => {
     const index = byId.get(id);
     if (index === undefined) return undefined;
-    return plans[index]!.sample(instant, offsets?.get(id), fits?.get(id), "subject");
+    return plans[index]!.sample(instant, offsets?.get(id), fits?.get(id) ?? stated, "subject");
   };
   const base = (id: string, instant: Reader.IInstant, fits?: Fits): Reader.ISubject | undefined => {
     const sample = subjectAt(id, instant, fits);
@@ -118,7 +126,7 @@ export function bindKinematicReader(
   const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true, station);
   if (!controlled.success) return controlled;
   const held = controlled.value;
-  const bind = prepareLimbBinder();
+  const bind = prepareLimbBinder(true);
   const grips = prepareGripGoals(held.arms, rigs, bind);
   if (!grips.success) return grips;
   contacts.push(...held.contacts);
@@ -168,7 +176,7 @@ export function bindKinematicReader(
       let hasErrors = false;
       for (let i = 0; i < visibleCount; ++i) {
         const plan = plans[visible[i]!]!;
-        const row = plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id),
+        const row = plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id) ?? stated,
           groups || shaped.has(plan.id) ? "full" : "subject");
         sampled[i] = row;
         if (row.errors?.length) hasErrors = true;
@@ -333,6 +341,11 @@ export function bindKinematicReader(
     parts.some((part) => part.type === "custodyLaunch" || part.type === "custodyLoose"));
   const swing = launched && timing.humans?.some(({ parts }) =>
     parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
+  const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
+    const sample = subjectAt(id, instant, incoming);
+    return sample?.errors?.length
+      ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
+  };
   let locators: readonly IStrikeLocator[] = [];
   let release: NonNullable<ReturnType<typeof prepareRelease>["value"]> | undefined;
   if (pending.size || swing) {
@@ -392,11 +405,6 @@ export function bindKinematicReader(
       release = result.value;
       collect(release);
     }
-    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
-      const sample = subjectAt(id, instant, incoming);
-      return sample?.errors?.length
-        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
-    };
     const strike = prepareStrike(snapshot, { ...before, traceEntry: traceEntry(fits) });
     if (!strike.success) return strike;
     locators = strike.value.locators;
@@ -463,6 +471,15 @@ export function bindKinematicReader(
         if (!combined.success) return combined;
       }
     }
+  }
+  /** Let the whole body answer for what the limbs of these goals cannot reach alone. */
+  function settle(goals: Fits, performers: readonly string[]): Fits {
+    return prepareBodyFits({ fits: goals, performers, rigs, actions: timing.actions, contacts,
+      interval: timing.interval, material: (id) => measured?.(id) ?? null,
+      read: (id, instant) => base(id, instant, goals) ?? null });
+  }
+  fits = settle(fits, plans.flatMap(({ id, limbed }) => limbed ? [id] : []));
+  if (pending.size || swing) {
     const fingers = new Set<string>();
     for (const { row, parts } of timing.humans ?? [])
       if (parts.some((part) => part.type === "handFasten" ? consumed.has(part) :
@@ -482,11 +499,11 @@ export function bindKinematicReader(
         const overlay = new Map(wrists);
         for (const id of fingers) {
           const wrist = wrists.get(id);
-          overlay.set(id, (instant, actor) => {
+          overlay.set(id, Object.assign((instant: Reader.IInstant, actor: Reader.ISubject) => {
             const posed = wrist?.(instant, actor);
             if (posed && !posed.success) return posed;
             return apply(instant, posed?.value ?? actor);
-          });
+          }, wrist && { times: wrist.times, loose: wrist.loose, check: wrist.check }));
         }
         fits = overlay;
       }
@@ -585,11 +602,11 @@ export function bindKinematicReader(
   }
   const received = prepareGoalFits(receiving, rigs, terminal, bind);
   if (!received.success) return received;
-  const combined = new Map(fits);
+  const caught = new Map<string, ApplyGoals>();
   for (const [id, apply] of received.value) {
     const previous = fits.get(id);
     const passing = relays && [...relays.values()].filter((item) => item.row.performer === id);
-    combined.set(id, (instant, actor) => {
+    const both = (instant: Reader.IInstant, actor: Reader.ISubject) => {
       // Both incoming wrists keep ownership until the release's left limit.
       // The original keyed follow-through owns the stroke on the right.
       if (passing?.some(({ row, time }) => instant.side === "left"
@@ -598,8 +615,16 @@ export function bindKinematicReader(
       const before = previous?.(instant, actor);
       if (before && !before.success) return before;
       return apply(instant, before?.value ?? actor);
-    });
+    };
+    caught.set(id, Object.assign(both, {
+      times: [...apply.times ?? [], ...previous?.times ?? []],
+      loose: (limb: AutoMovieHumanLimb, instant: Reader.IInstant): boolean =>
+        !!apply.loose?.(limb, instant) || !!previous?.loose?.(limb, instant),
+      check: (instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] =>
+        [...apply.check?.(instant, subject) ?? [], ...previous?.check?.(instant, subject) ?? []],
+    }));
   }
+  const combined = new Map([...fits, ...settle(caught, [])]);
   // Custody survives the catch. The public contact ledger belongs to the
   // base action active on each interval, including later settled actions.
   const published = [...contacts];

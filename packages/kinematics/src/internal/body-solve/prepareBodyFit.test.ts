@@ -1,0 +1,157 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryHumanoidRomOperations as Humanoid,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMovieModelProducts,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { limbFindings } from "../human-action/limbFindings";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import type { IRig } from "../performance/retainedRigs";
+import type { IBodyMaterial } from "./IBodyMaterial";
+import { prepareBodyFit } from "./prepareBodyFit";
+
+const link = (bone: Bone, parent: Bone | null, x: number, y: number, z: number): IAutoMovieBone => ({
+  bone, parent, constraint: null,
+  rest: { translation: { x, y, z }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } },
+});
+const SIDES = [["left", 1], ["right", -1]] as const;
+/** A standing figure 1.75 m tall in the T-pose that the humanoid angles are read in. */
+const SKELETON: IAutoMovieSkeleton = { id: "figure", bones: [
+  link("hips", null, 0, 0.95, 0), link("spine", "hips", 0, 0.12, 0), link("chest", "spine", 0, 0.14, 0),
+  link("neck", "chest", 0, 0.24, 0), link("head", "neck", 0, 0.1, 0),
+  ...SIDES.flatMap(([side, sign]) => [
+    link(`${side}Shoulder`, "chest", sign * 0.04, 0.19, 0), link(`${side}UpperArm`, `${side}Shoulder`, sign * 0.14, 0, 0),
+    link(`${side}LowerArm`, `${side}UpperArm`, sign * 0.29, 0, 0), link(`${side}Hand`, `${side}LowerArm`, sign * 0.26, 0, 0),
+    link(`${side}UpperLeg`, "hips", sign * 0.09, -0.05, 0), link(`${side}LowerLeg`, `${side}UpperLeg`, 0, -0.42, 0),
+    link(`${side}Foot`, `${side}LowerLeg`, 0, -0.41, 0),
+  ]),
+] };
+const segment = (bone: Bone, mass: number, x: number, y: number, z: number) =>
+  ({ bone, mass, centerOfMass: { x, y, z }, shapes: [] });
+const SEGMENTS = {
+  id: "figure", mass: 70, centerOfMass: { x: 0, y: 0.98, z: 0 }, collisionExclusions: [], provenance: [], joints: [],
+  segments: [segment("hips", 10, 0, 0.04, 0), segment("spine", 10, 0, 0.07, 0), segment("chest", 16, 0, 0.1, 0),
+    segment("head", 5, 0, 0.12, 0), ...SIDES.flatMap(([side, sign]) => [
+      segment(`${side}UpperArm`, 2, sign * 0.13, 0, 0), segment(`${side}LowerArm`, 1.1, sign * 0.11, 0, 0),
+      segment(`${side}Hand`, 0.4, sign * 0.07, 0, 0), segment(`${side}UpperLeg`, 7.5, 0, -0.18, 0),
+      segment(`${side}LowerLeg`, 2.8, 0, -0.18, 0), segment(`${side}Foot`, 0.7, 0, -0.03, 0.06)])],
+} as unknown as IAutoMovieModelProducts.IHumanSegments;
+const sole = (bone: "leftFoot" | "rightFoot") => [-0.06, 0.13, 0.19].flatMap((z) =>
+  [-0.035, 0.035].map((x) => ({ bone, local: { x, y: -0.07, z } })));
+const MATERIAL: IBodyMaterial = { segments: SEGMENTS, soles: { leftFoot: sole("leftFoot"), rightFoot: sole("rightFoot") } };
+
+const prepared = K.prepareResolvePose(SKELETON, AutoMovieGeometryHumanoidJointAxes, Humanoid.HUMANOID_REST_FRAMES);
+const resolve = (pose: IAutoMoviePose) => K.indexResolvedBones(prepared(pose));
+const RIG: IRig = { human: true, skeleton: SKELETON, resolve, sites: new Map(),
+  parents: new Map(SKELETON.bones.map(({ bone, parent }) => [bone, parent])) };
+const ROOT: Frame = { position: { x: 0.3, y: 0, z: -0.4 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30) };
+const place = Rigid.preparePoint(ROOT);
+const joint = (bone: Bone, flexion: number, abduction: number, twist: number): IAutoMovieJointPose =>
+  ({ bone, flexion, abduction, twist });
+/** Knees a little bent, arms down with the elbows a little bent. */
+const STAND: IAutoMoviePose = { skeleton: SKELETON.id, root: { translation: { x: 0, y: -0.0126, z: 0 },
+  rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } }, joints: SIDES.flatMap(([side]) => [
+  joint(`${side}UpperArm`, 10, 8, 0), joint(`${side}LowerArm`, 20, 0, 0),
+  joint(`${side}UpperLeg`, 10, 0, 0), joint(`${side}LowerLeg`, 20, 0, 0), joint(`${side}Foot`, 10, 0, 0)]) };
+const CONTACTS: readonly Reader.IContact[] = (["leftFoot", "rightFoot"] as const).map((part) => ({
+  kind: "plant", part, performer: "a", action: "stand", counterpart: null, start: 0, end: 4,
+  support: { kind: "ground", height: 0 },
+}));
+
+/** The left hand asked for a place, given in the frame of the feet, by the goal alone. */
+function asked(local: Vector): Reader.ISubject {
+  const bones = resolve(STAND);
+  const fitted = prepareLimbFit(RIG, "leftArm", true)!(ROOT, STAND, bones, {
+    point: place(local), reach: "exact", bend: place({ x: 0.5, y: 0.6, z: -0.2 }) }, "reach");
+  assert.ok(fitted.success);
+  return { id: "a", root: ROOT, placement: null, motion: { pose: fitted.value.pose, expression: null },
+    bones: fitted.value.bones, limbs: [fitted.value.observation], polygon: null, clinical: null, frames: [],
+    velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [] };
+}
+const solve = (read: (second: number) => Vector, material: IBodyMaterial | null = MATERIAL) => prepareBodyFit({
+  rig: RIG, contacts: CONTACTS, interval: { start: 0, end: 4 }, events: [1, 3], loose: () => false,
+  material: () => material, read: ({ filmSecond }) => asked(read(filmSecond)),
+});
+const world = (subject: Reader.ISubject, bone: Bone): Frame =>
+  Rigid.prepareCompose(subject.root)(Rigid.bone(subject.bones![Index[bone]]!));
+const centre = (subject: Reader.ISubject): Vector => {
+  const sum = SEGMENTS.segments.reduce((total, { bone, mass, centerOfMass }) => V.addScaled(total,
+    Rigid.preparePoint(world(subject, bone as Bone))(centerOfMass), mass), { x: 0, y: 0, z: 0 });
+  return Rigid.prepareLocalPoint(ROOT)(V.scale(sum, 1 / SEGMENTS.segments.reduce((total, { mass }) => total + mass, 0)));
+};
+
+describe("prepareBodyFit", () => {
+  // The shoulder stands at 1.39 m and the arm reaches 0.55 m from it.
+  const near: Vector = { x: 0.2, y: 1.2, z: 0.4 }, far: Vector = { x: 0.2, y: 1.15, z: 0.75 };
+
+  it("leaves a reference that keeps every limit as it is", () => {
+    assert.equal(solve(() => near), null);
+  });
+
+  it("leaves a body without a measure as it is", () => {
+    assert.equal(solve(() => far, null), null);
+  });
+
+  it("reaches past the arm with the whole body, on planted feet and in balance", () => {
+    const move = solve(() => far)!;
+    assert.ok(move);
+    for (const filmSecond of [0, 0.7, 1, 2.37, 4]) {
+      const stated = asked(far), posed = move(stated, { filmSecond });
+      assert.ok(stated.limbs.flatMap(limbFindings).length);
+      assert.deepEqual(posed.limbs.flatMap(limbFindings), []);
+      assert.ok(V.distance(world(posed, "leftHand").position, place(far)) <= Film.FILM_REFINEMENT);
+      for (const foot of ["leftFoot", "rightFoot"] as const) {
+        assert.ok(V.distance(world(posed, foot).position, world(stated, foot).position) <= Film.FILM_REFINEMENT);
+        assert.ok(Q.angle(world(posed, foot).rotation, world(stated, foot).rotation) <= Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD);
+      }
+      // The soles stand 1.7 mm before the hips, from 60 mm behind the ankle to 190 mm before it.
+      const { x, z } = centre(posed);
+      assert.ok(Math.abs(x) <= 0.126 && z >= -0.059 && z <= 0.192, `${x}, ${z}`);
+    }
+  });
+
+  it("changes only while the goal needs it, and without a jump", () => {
+    const at = (second: number): Vector => V.prepareLerp(near, far)(Math.max(0, 1 - Math.abs(second - 2)));
+    const move = solve(at)!;
+    assert.ok(move);
+    const shift = (filmSecond: number): number => {
+      const stated = asked(at(filmSecond));
+      return V.distance(world(move(stated, { filmSecond }), "chest").position, world(stated, "chest").position);
+    };
+    assert.ok(shift(2) > 0.03, `${shift(2)}`);
+    assert.ok(shift(0) < shift(2) / 3 && shift(4) < shift(2) / 3, `${shift(0)}, ${shift(2)}, ${shift(4)}`);
+    for (let k: number = 0; k < 400; ++k) assert.ok(Math.abs(shift((k + 1) / 100) - shift(k / 100)) < 0.01, `${k}`);
+  });
+
+  it("comes as near as it can to a place out of reach, where the finding remains", () => {
+    const beyond: Vector = { x: 0.2, y: 1.2, z: 2.5 };
+    const move = solve(() => beyond)!;
+    const stated = asked(beyond), posed = move(stated, { filmSecond: 2 });
+    assert.ok(posed.limbs[0]!.positionErrorMetres < stated.limbs[0]!.positionErrorMetres);
+    assert.ok(posed.limbs.flatMap(limbFindings).length);
+  });
+
+  it("gives the same bits for the same reference", () => {
+    const run = () => solve(() => far)!(asked(far), { filmSecond: 1.3 }).motion;
+    assert.deepEqual(run(), run());
+  });
+});

@@ -113,7 +113,7 @@ export function prepareHumanTracks(
   const fits = new Map<AutoMovieHumanLimb, Fit>();
   function bindFit(limb: AutoMovieHumanLimb): boolean {
     if (fits.has(limb)) return true;
-    const solve = rig && prepareLimbFit(rig, limb);
+    const solve = rig && prepareLimbFit(rig, limb, true);
     if (!solve) return false;
     fits.set(limb, solve);
     return true;
@@ -507,7 +507,7 @@ export function prepareHumanTracks(
           : trunk ? prepareTrunk(part, times, placement, entered, rig)
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
-          }, rig, fits.get(`${part.props.side}Arm`)!)
+          }, rig, prepareLimbFit(rig, `${part.props.side}Arm`)!)
           : prepareHandKeys(row, part, placement, entered, rig.parents.keys());
         if (hand && !hand.success) {
           if (!look) return hand;
@@ -794,6 +794,7 @@ function bind(
   const articulated = fingers && orderedWalk && walk.every(({ start, stop, track }, i) =>
     track.sweep && (!i || walk[i - 1]!.stop <= start) &&
     !tracks.some((t) => t.keys.start < stop && t.stop > start)) ? { motion, walk } : undefined;
-  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings, animated: supports.length + tracks.length + holds.length + walk.length > 0,
+  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings,
+    limbed: supports.length + holds.length + walk.length > 0, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? motion : null };
 }

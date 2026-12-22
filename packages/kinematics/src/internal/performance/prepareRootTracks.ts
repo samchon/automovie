@@ -20,6 +20,7 @@ import type {
 
 import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { enteredCount } from "../human-action/enteredCount";
+import { limbFindings } from "../human-action/limbFindings";
 import type { prepareLook } from "../human-action/prepareLook";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -211,7 +212,8 @@ export function prepareRootTracks(
       state.motion = fitted.value.motion;
       state.bones = fitted.value.bones;
       state.limbs = fitted.value.limbs;
-    }
+    } else for (const limb of state.limbs) errors.push(...limbFindings(limb).map((error) =>
+      ({ ...error, location: { subject: subject.id, filmTime: filmSecond } })));
     const wantShapes = demand !== "subject" && solids.length > 0;
     const world = frames.length || wantShapes ? Rigid.prepareCompose(state.root) : undefined;
     let posedFrames: Reader.IFrame[];
@@ -266,6 +268,8 @@ export function prepareRootTracks(
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
   const articulated = !gazes && !rows.length && !movements.length ? animation?.articulated : undefined;
   return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!gazes || !!animation?.animated,
+    /** Whether the performer's own motion states where its limbs go. */
+    limbed: !!animation?.limbed,
     footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
     contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }

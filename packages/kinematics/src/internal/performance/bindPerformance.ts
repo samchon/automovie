@@ -41,6 +41,7 @@ import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
+import { bodyMaterial } from "./bodyMaterial";
 import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
 
@@ -477,6 +478,10 @@ export namespace bindPerformance {
   const resultReader = bindKinematicReader(fitted, needed, {
     performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
+    measured(id) {
+      const subject = subjectsMap.get(id);
+      return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
+    },
   });
   if (!resultReader.success) return resultReader;
   if (snapshot.releaseOnly) {
