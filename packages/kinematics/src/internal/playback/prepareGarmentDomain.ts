@@ -35,7 +35,7 @@ export function prepareGarmentDomain(
   initial?: ReturnType<IAutoMoviePerformanceReader["read"]>,
 ): IAutoMovieResult<IAutoMovieMotionIndexedCloth, IAutoMovieCompilerFinding, null> {
   const { band } = fit;
-  if (band.depth < 0) return motionFailure("motion.soft", "range", band.depth,
+  if (band.depth !== undefined && band.depth < 0) return motionFailure("motion.soft", "range", band.depth,
     "a nonnegative depth in metres", "The attachment band extends above its origin.", [...path, "band", "depth"]);
   const fitted = readGarmentLayer(model, fit, path, scope);
   if (!fitted.success) return fitted;
@@ -54,7 +54,7 @@ export function prepareGarmentDomain(
   const left: IAutoMovieVector3 = garmentWearerLeft(joints);
   const place = Rigid.preparePoint(actor.root);
   const local = Rigid.prepareLocalDirection(frame);
-  const lower: number = origin.y - band.depth;
+  const lower: number = band.depth === undefined ? Infinity : origin.y - band.depth;
   const positions: number[] = new Array<number>(rest.rest.length);
   const anchors: IAutoMovieSoftAnchor[] = [];
   for (let i = 0; i < rest.rest.length; i += 3) {
@@ -73,7 +73,7 @@ export function prepareGarmentDomain(
       binding: { kind: "actor-bone", actor: wearer, bone, offset: local(delta) },
     });
   }
-  if (!anchors.length) return motionFailure("motion.soft", "range", band.depth,
+  if (band.depth !== undefined && !anchors.length) return motionFailure("motion.soft", "range", band.depth,
     "a band containing at least one sewn particle", "No particle lies in the declared band.", [...path, "band"]);
   const rims: Map<string, number> = new Map();
   for (const rim of topology.rims) {

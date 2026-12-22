@@ -111,7 +111,8 @@ export function modelProduct(
     case "skeleton":
     case "skin":
     case "skinPreparation":
-    case "wearer": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+    case "wearer":
+    case "wearerSkin": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
   }
 
   function moment(ids: readonly string[], point: IAutoMovieVector3, direction: IAutoMovieVector3): number {

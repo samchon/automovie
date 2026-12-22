@@ -46,8 +46,8 @@ interface IRun {
 /**
  * Lead a fitted garment to the entry pose, then integrate it over the boundaries.
  *
- * The body grows and walks to its entry pose while the cloth's velocities are forgotten,
- * the pre-roll that every cloth simulation of an animated body begins with. Each step is
+ * The body goes to its entry pose while the cloth's velocities are forgotten, the
+ * pre-roll that every cloth simulation of an animated body begins with. Each step is
  * divided so that no surface travels farther than one edge of the cloth in a part of it,
  * which keeps the linear contact constraints close to the surfaces they stand for.
  *
@@ -77,6 +77,9 @@ export function replayGarment(
       reject("worn.solids", row.length, "one frame per solid in every pose");
       break;
     }
+  const { skin } = worn;
+  if (skin && (skin.approach.length !== approach.length || skin.frames.length !== poses.length))
+    reject("worn.skin", [skin.approach.length, skin.frames.length], "the skin in every approach pose and boundary");
   if (domain.rest.length !== 3 * worn.topology.masses.length)
     reject("rest", domain.rest.length, "three coordinates per particle of the sewn cloth");
   for (const { id, history } of below)
@@ -114,7 +117,11 @@ export function replayGarment(
   const interval: number = solver.fixedStepDuration / parts;
   const field = wind?.success ? mixWindStreams(wind.value, aerodynamics!.streams ?? []) : undefined;
   const bodies = prepareGarmentBodies(field ? spans : [], aerodynamics?.shelter ?? 0);
-  let current: Float64Array = Float64Array.from(surfaces.flatMap(({ positions: xyz }) => Array.from(xyz)));
+  /** Coordinates of the surfaces that meet the cloth, before those that only the air meets. */
+  const borders: number = surfaces.reduce((sum, { positions: xyz }) => sum + xyz.length, 0);
+  let current: Float64Array = at(approach[0]!, 0, 0);
+  for (let k: number = 0, from: number = 0; k < surfaces.length; from += surfaces[k++]!.positions.length)
+    current.set(surfaces[k]!.positions, from);
 
   let sleep: ReturnType<typeof prepareGarmentSleep> | null = null;
   let running: IRun | null = null;
@@ -193,20 +200,23 @@ export function replayGarment(
       const slot: number | undefined = slots.get(particle);
       return slot === undefined ? [] : [{ particle, slot, position, before: pins.get(particle) ?? place(particle) }];
     });
+    const goal: Float64Array = new Float64Array(to.length);
     for (let i: number = 1; i <= count; ++i) {
       const ratio: number = i / count;
       for (let k: number = 0; k < to.length; ++k)
-        motion.goal[k] = i === count ? to[k]! : from[k]! + ratio * (to[k]! - from[k]!);
+        goal[k] = i === count ? to[k]! : from[k]! + ratio * (to[k]! - from[k]!);
+      motion.goal.set(goal.subarray(0, borders));
       const row: IGarmentPin[] = rows.map(({ slot, before, position }) => ({
         particle: slot, position: V.addScaled(V.scale(before, 1 - ratio), position, ratio),
       }));
-      bodies.place(motion.goal, resting ? null : interval);
+      bodies.place(goal, resting ? null : interval);
       // The air of step zero holds during the approach.
       run.begin(resting ? 0 : (step - 1 + ratio) * solver.fixedStepDuration);
       const result = motion.advance({ pins: row, resting, terms });
       if (!result.done)
         return `a step that converges, unlike part ${i} of ${count} after ${result.iterations} Newton steps, ` +
-          `the last taking ${result.share} of ${result.speed} m/s`;
+          `the last taking ${result.share} of ${result.speed} m/s` + (result.strain > result.stretch
+            ? `, with a face stretched by ${result.strain} where ${result.stretch} is allowed` : "");
       if (!resting && solver.drag)
         for (let k: number = 0; k < motion.velocities.length; ++k)
           motion.velocities[k]! /= 1 + interval * solver.drag;

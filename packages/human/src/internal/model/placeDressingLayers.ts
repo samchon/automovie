@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshReduction,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -18,6 +22,7 @@ import type {
 
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
+import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { bounds } from "./bounds";
 import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
@@ -50,6 +55,7 @@ export function placeDressingLayers(
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
   let section: ReturnType<typeof prepareGarmentSection> | undefined;
+  let bearing: ReturnType<typeof bear> | undefined;
   for (const [index, layer] of layers.entries()) {
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
@@ -122,8 +128,9 @@ export function placeDressingLayers(
         continue;
       }
       if (placed.length !== index) continue;
+      bearing ??= bear(wearer);
       const solved = solver.wear(cut, {
-        wearer, at: origin, ...worn,
+        wearer: bearing, at: origin, ...worn, clearance: layer.clearance + WEARER_DEVIATION,
       }, left, placed.map((other, i) => ({
         positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
         clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
@@ -243,4 +250,12 @@ export function placeDressingLayers(
     });
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: placed };
+}
+
+/** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
+function bear(
+  { positions, indices, joints }: IAutoMovieModelProducts["wearer"],
+): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints"> {
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, WEARER_DEVIATION);
+  return { positions: vertices.flatMap((v) => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]), indices: faces, joints };
 }

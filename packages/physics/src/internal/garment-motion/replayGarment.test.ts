@@ -16,7 +16,6 @@ import { describe, it } from "vitest";
 
 import type { AutoMoviePhysicsGarmentMotion as Motion } from "../../garment/AutoMoviePhysicsGarmentMotion";
 import { replayGarment } from "./replayGarment";
-import { shrinkGarmentBody } from "./shrinkGarmentBody";
 
 const fabric: IAutoMovieGarmentFabric = {
   id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
@@ -113,10 +112,66 @@ describe("replayGarment", () => {
     assert.ok(gap(frame!, 0.05) > 0.087, `${gap(frame!, 0.05)}`);
   });
 
-  it("lets a limb that reaches through the cloth press it out", () => {
-    // The corners around a limb of 0.096 m reach past the middle of the sleeve's flat sides.
-    const [frame] = play(0.096, [0]);
-    assert.ok(gap(frame!, 0) > 0.098, `${gap(frame!, 0)}`);
+  /** A closed limb of 32 sides below the rim that holds the sleeve, thicker by a bulge at its middle. */
+  function calf(bulge: number): { indices: number[]; xyz: Float64Array; least: number } {
+    const [sides, rings, thin]: [number, number, number] = [32, 13, 0.085];
+    const xyz: number[] = [];
+    const indices: number[] = [];
+    for (let row: number = 0; row < rings; ++row) {
+      const t: number = row / (rings - 1);
+      const radius: number = thin + bulge * Math.sin(Math.PI * t) ** 2;
+      for (let i: number = 0; i < sides; ++i) {
+        const angle: number = -2 * Math.PI * i / sides;
+        xyz.push(radius * Math.cos(angle), 0.26 * t - 0.15, radius * Math.sin(angle));
+        const [a, b] = [row * sides + i, row * sides + (i + 1) % sides];
+        if (row < rings - 1) indices.push(a, b, a + sides, b, b + sides, a + sides);
+      }
+    }
+    const [low, high] = [xyz.length / 3, xyz.length / 3 + 1];
+    xyz.push(0, -0.15, 0, 0, 0.11, 0);
+    for (let i: number = 0; i < sides; ++i) {
+      const [a, b] = [i, (i + 1) % sides];
+      indices.push(low, b, a, high, (rings - 1) * sides + a, (rings - 1) * sides + b);
+    }
+    return { indices, xyz: Float64Array.from(xyz), least: (thin + bulge) * Math.cos(Math.PI / sides) };
+  }
+
+  /** Move a sleeve whose wearer bears it with a drawn skin that swells by a bulge at each boundary. */
+  function swell(bulges: readonly number[], deviation: number, approach: readonly number[] = [0]): ReturnType<typeof replayGarment> {
+    // The rigid limb stands far wider than the cloth, and only the air would meet it.
+    const { domain, worn } = sleeve(0.2);
+    const boundaries = bulges.map((_, step) => ({ step, capsules: [], anchors: domain.anchors.map(({ particle, binding }) => {
+      assert.ok(binding?.kind === "actor-bone");
+      return { particle, position: binding.offset };
+    }) }));
+    return replayGarment(domain, boundaries, { ...worn, approach: [limb(0)], frames: bulges.map(() => limb(0)), skin: {
+      indices: calf(0).indices, deviation,
+      approach: approach.map((bulge) => calf(bulge).xyz), frames: bulges.map((bulge) => calf(bulge).xyz),
+    } });
+  }
+
+  it("presses the cloth out with the drawn skin as it swells, and leaves the solids of that wearer to the air", () => {
+    const bulges: number[] = Array.from({ length: 9 }, (_, step) => 0.002 * step);
+    const result = swell(bulges, 0.0005);
+    assert.ok(result.success, JSON.stringify(result));
+    const middle = (frame: Float64Array): number => {
+      let least: number = Infinity;
+      for (let i: number = 0; i < frame.length; i += 3)
+        if (Math.abs(frame[i + 1]! + 0.02) < 0.02) least = Math.min(least, Math.hypot(frame[i]!, frame[i + 2]!));
+      return least;
+    };
+    // The clearance less what the coarser drawing may leave the skin by.
+    const last = bulges.at(-1)!;
+    const most: number = middle(result.value.frames.at(-1)!);
+    assert.ok(most > calf(last).least + 0.0015, `${most}`);
+    assert.ok(most > RADIUS, `${most}`);
+    assert.ok(middle(result.value.frames[0]!) < most);
+  });
+
+  it("refuses a drawn skin that misses a pose", () => {
+    const result = swell([0], 0.0005, [0, 0]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["worn.skin"]);
   });
 
   it("refuses poses that do not match the boundaries", () => {
@@ -529,19 +584,5 @@ describe("replayGarment in local air", () => {
     const half: number = blown([fan], 0.5, ball);
     assert.ok(half < 0.7 * open && half > 0.2 * open, `${half} ${open}`);
     assert.ok(nclose(blown([fan], 1, ball), 0, 1e-6));
-  });
-});
-
-describe("shrinkGarmentBody", () => {
-  it("leaves the margin between a cube and a sheet beside it", () => {
-    const indices: number[] = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
-    const points = Array.from({ length: 8 }, (_, i) => ({ x: i & 4 ? 1 : -1, y: i & 2 ? 1 : -1, z: i & 1 ? 1 : -1 }));
-    const share = (x: number): number => shrinkGarmentBody({
-      mesh: { points, indices }, xyz: Float64Array.from(points.flatMap(({ x, y, z }) => [x, y, z])), from: 0,
-      centre: [0, 0, 0], cloth: Float64Array.from([x, 0, 0, x, 1, 0, x, 0, 1]), indices: [0, 1, 2], margin: 0.1,
-    });
-    assert.equal(share(2), 1);
-    assert.ok(nclose(share(0.6), 0.5, 1e-12));
-    assert.ok(share(0.05) < 0);
   });
 });

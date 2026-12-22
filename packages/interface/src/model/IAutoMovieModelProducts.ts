@@ -30,7 +30,14 @@ import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile } from "../phys
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
-import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
+import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHelperBone,
+  IAutoMovieSkeleton,
+} from "../skeleton";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
@@ -149,6 +156,8 @@ export interface IAutoMovieModelProducts {
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
+  /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
+  readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
   /** Measure the neutral surface before cutting any layer. Refuse missing landmarks. */
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
@@ -350,6 +359,23 @@ export namespace IAutoMovieModelProducts {
     /** Whether the difference appears at rest or only in motion. */
     readonly profile: "rest" | "motion";
     readonly reason: string;
+  }
+
+  /** A skin that bears clothes while its wearer moves. */
+  export interface IWearerSkin {
+    /** The drawn skin with its weights, in neutral wearer metres. */
+    readonly mesh: IAutoMovieMesh;
+    /** Frames of the bones that the weights are bound to. */
+    readonly rest: readonly IAutoMovieResolvedBone[];
+    readonly helpers: readonly IAutoMovieHelperBone[];
+    /** The same bones in the same skin, in the axes that a posed body turns them by. */
+    readonly frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>>>;
+    /** Vertices of `mesh` that draw it more coarsely, in rising order. */
+    readonly vertices: readonly number[];
+    /** Outward faces of that drawing, three entries of `vertices` per face. */
+    readonly indices: readonly number[];
+    /** Metres that the coarser drawing may leave the skin by. */
+    readonly deviation: number;
   }
 
   export interface ILayer {

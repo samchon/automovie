@@ -19,8 +19,13 @@ export interface IAutoMovieMotionMovementClothFollow {
 
 export namespace IAutoMovieMotionMovementClothFollow {
   export interface IBand {
+    /** Wearer joint that carries the fitted garment over to the performer. */
     readonly joint: string;
-    /** Distance below the layer origin in wearer metres. */
-    readonly depth: number;
+    /**
+     * Distance below the layer origin in wearer metres, down to which the joint
+     * holds the cloth. Absent: the joint holds nothing, and the garment stays on
+     * the body by its fit alone, as a waistband slides over the hips in a squat.
+     */
+    readonly depth?: number;
   }
 }

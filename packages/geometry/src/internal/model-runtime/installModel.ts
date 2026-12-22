@@ -256,8 +256,8 @@ export function installModel(
         if (tag === "human" && demand.type === "solids") return people().product(...args);
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "tailorMeasurements", "bodySections", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
-            "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
-            "section", "layers", "fit", "dressed", "appearance"]
+            "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "wearerSkin",
+            "garmentMeasurements", "section", "layers", "fit", "dressed", "appearance"]
             .includes(demand.type)) return people().product(...args);
       }
       return read(source, (context, target) => {

@@ -21,14 +21,15 @@ import type { AutoMoviePhysicsGarmentMotion as Motion } from "@automovie/physics
 
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
+import { prepareWearerSkin } from "./prepareWearerSkin";
 import { readGarmentCuts } from "./readGarmentCuts";
 import { readGarmentLayer } from "./readGarmentLayer";
 import { standGarmentWearer } from "./standGarmentWearer";
 
 /**
- * Read the body that moves under a garment of `prepareGarmentDomain`: its solids, their
- * way from the stance that the garment was fitted in to step zero, and their frames at
- * every boundary.
+ * Read the body that moves under a garment of `prepareGarmentDomain`: its solids and its
+ * drawn skin, their way from the stance that the garment was fitted in to step zero, and
+ * their places at every boundary.
  */
 export function prepareWornGarment(props: {
   model: Pick<IAutoMovieCompilerModel, "product">;
@@ -43,7 +44,7 @@ export function prepareWornGarment(props: {
   const { model, reader, wearer, fit, domain, boundaries, path, scope } = props;
   const fitted = readGarmentLayer(model, fit, path, scope);
   if (!fitted.success) return fitted;
-  const { layer: { cut, support }, topology, nearest } = fitted.value;
+  const { layer: { cut, support, stance }, topology, nearest } = fitted.value;
   const stood = standGarmentWearer(reader, wearer, fitted.value, path);
   if (!stood.success) return stood;
   const rig = rigsOf(reader)!.get(wearer)!;
@@ -90,14 +91,27 @@ export function prepareWornGarment(props: {
   const control = fit.control && Garment.coarsen(cut, fit.control.spacing);
   if (control && !control.success) return motionFailure("motion.soft", "range", fit.control!.spacing,
     "a spacing above the garment's own that keeps its openings", control.errors[0]!.reason, [...path, "control", "spacing"]);
+  // Every layer of the dressing goes through the same poses.
+  const approach: Frame[][] = lead(bones, rig.parents, stood.value, entered, nearest)
+    .map((pose) => pose.map(Rigid.prepareCompose(root!)));
+  // Only a dressing on a surface of its own has no skin that could follow the bones.
+  let skin: Motion.ISkin | undefined;
+  if (fitted.value.frames || stance.length) {
+    const { dressing } = fit;
+    const drawn = model.product({
+      target: "dressing", id: dressing.id, scope: dressing.type === "reference" ? dressing.scope ?? scope : scope,
+    }, { type: "wearerSkin" });
+    if (!drawn.success) return drawn;
+    const { indices, deviation } = drawn.value;
+    const pose = prepareWearerSkin(drawn.value, bones, rig.parents);
+    skin = { indices, deviation, approach: approach.map(pose), frames: frames.map(pose) };
+  }
   return { success: true, value: {
-    wearer, topology, pattern: cut.pattern, ...support, solids, frames,
+    wearer, topology, pattern: cut.pattern, ...support, solids, frames, approach,
+    ...(skin && { skin }),
     ...(fit.aerodynamics && { aerodynamics: fit.aerodynamics }),
     ...(cuts && { cuts: cuts.value }),
     ...(control && { control: control.value }),
-    // Every layer of the dressing goes through the same poses.
-    approach: lead(bones, rig.parents, stood.value, entered, nearest)
-      .map((pose) => pose.map(Rigid.prepareCompose(root!))),
   } };
 }
 

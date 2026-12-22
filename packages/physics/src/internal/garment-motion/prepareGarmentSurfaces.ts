@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMeshInspectionOperations as Inspection,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotations,
@@ -17,20 +16,20 @@ import type {
 
 import type { AutoMoviePhysicsGarmentMotion as Motion } from "../../garment/AutoMoviePhysicsGarmentMotion";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
-import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { placementError } from "../inspection/placementError";
 import type { IGarmentBodyMesh } from "./IGarmentBodyMesh";
 import type { IGarmentBodySpan } from "./IGarmentBodySpan";
 import { meshGarmentBody } from "./meshGarmentBody";
-import { shrinkGarmentBody } from "./shrinkGarmentBody";
 
 /** A surface beside the cloth and where its vertices stand. */
 interface ISurface {
   readonly name: string;
   readonly mesh: IGarmentBodyMesh;
   readonly clearance: number;
-  /** Whether it encloses a volume, and so can grow out of its centre. */
+  /** Whether it encloses a convex volume. */
   readonly solid: boolean;
+  /** Whether only the air meets it, since another surface bears the cloth there. */
+  readonly bare?: boolean;
   /** Where it begins, for a surface that does not begin beside the first frames. */
   readonly start?: readonly number[];
   /**
@@ -43,16 +42,9 @@ interface ISurface {
 /**
  * Gather what a worn cloth can touch, as surfaces whose vertices move in one array.
  *
- * Contact keeps the cloth on its side of a surface, so it has to begin outside. The
- * drawn body is not the skin that the garment was fitted on, and parts of it may reach
- * through the cloth. Every body therefore begins at the share of its size that leaves
- * the cloth free, and grows from there. A garment underneath begins where it was fitted,
- * already clear of this one.
- *
- * Whether the cloth surrounds a solid is read from the winding number of the cloth
- * about the solid's centre: Jacobson et al., "Robust Inside-Outside Segmentation using
- * Generalized Winding Numbers" (2013), section 3, where an open surface surrounds the
- * points above one half.
+ * The wearer takes part with the skin that the garment was fitted on, in every pose as
+ * it is drawn there. Contact keeps the cloth on its side of a surface, so it has to begin
+ * outside, as a fitted garment does on its skin and on a garment underneath.
  *
  * @param start Cloth positions beside the first frames of the approach.
  * @param spacing Mean metres between neighbouring vertices of the cloth.
@@ -67,9 +59,9 @@ export function prepareGarmentSurfaces(
 ): IAutoMovieResult<{
   /** The surfaces where they begin. */
   surfaces: IGarmentObstacle[];
-  /** The convex bodies among them. */
+  /** The convex bodies among the vertices of `at`. */
   bodies: IGarmentBodySpan[];
-  /** Vertices of all surfaces for the wearer's frames and a boundary step, or an approach pose. */
+  /** Vertices of all surfaces, and past them those of the bodies that only the air meets, for the wearer's frames and a boundary step, or an approach pose. */
   at: (frames: readonly Frame[], step: number, approach?: number) => Float64Array;
 }, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
@@ -77,31 +69,29 @@ export function prepareGarmentSurfaces(
   const half: number = worn.fabric.thickness / 2;
   const list: ISurface[] = [];
 
-  const winding = Inspection.createMeshWindingQuery({
-    positions: Array.from(start), indices: [...domain.indices], normals: null, uvs: null, skin: null,
-  });
-  const bodies = worn.solids.map((solid) => solid.shapes.map((shape) => meshGarmentBody(shape, spacing)));
-  const covered: Set<string> = new Set(worn.solids.flatMap(({ id }, i) => {
-    const points: IAutoMovieVector3[] = bodies[i]!.flatMap((mesh) => mesh.points);
-    if (!points.length) return [];
-    return winding(V.toTuple(Rigid.preparePoint(first[i]!)(V.mean(points)))).inside ? [id] : [];
+  // A bare limb reaches the cloth as well: a hand rests on a knee, a chest leans on both.
+  const { skin } = worn;
+  const solids: ISurface[] = worn.solids.flatMap(({ id, shapes }, i) => shapes.map((shape): ISurface => {
+    const mesh: IGarmentBodyMesh = meshGarmentBody(shape, spacing);
+    return { name: id, mesh, clearance: worn.clearance, solid: true, bare: !!skin, write: (frames, _step, xyz, at) => {
+      const place = Rigid.preparePoint(frames[i]!);
+      for (const [k, point] of mesh.points.entries()) set(xyz, at + k, place(point));
+    } };
   }));
-  for (const [i, { id, parent }] of worn.solids.entries()) {
-    const joined: boolean = covered.has(id) || (parent !== null && covered.has(parent)) ||
-      worn.solids.some((other) => other.parent === id && covered.has(other.id));
-    if (!joined) continue;
-    for (const mesh of bodies[i]!)
-      list.push({ name: id, mesh, clearance: worn.clearance, solid: true, write: (frames, _step, xyz, at) => {
-        const place = Rigid.preparePoint(frames[i]!);
-        for (const [k, point] of mesh.points.entries()) set(xyz, at + k, place(point));
-      } });
-  }
+  if (skin) list.push({
+    // A coarser skin takes its own deviation from the room that the fit left.
+    name: worn.wearer, clearance: Math.max(0, worn.clearance - skin.deviation), solid: false,
+    mesh: { indices: skin.indices, points: unpack(skin.approach[0]!) },
+    write: (_frames, step, xyz, at, approach) => {
+      xyz.set(approach === undefined ? skin.frames[step]! : skin.approach[approach]!, 3 * at);
+    },
+  });
+  else list.push(...solids);
 
   for (const { id, indices, thickness, start: positions, history } of below)
     list.push({
       name: id, clearance: half + thickness / 2, solid: false, start: positions,
-      mesh: { indices, points: Array.from({ length: positions.length / 3 }, (_, k) =>
-        ({ x: positions[3 * k]!, y: positions[3 * k + 1]!, z: positions[3 * k + 2]! })) },
+      mesh: { indices, points: unpack(positions) },
       write: (_frames, step, xyz, at, approach) => {
         xyz.set(approach === undefined ? history.frames[step]! : history.approach[approach]!, 3 * at);
       },
@@ -125,6 +115,8 @@ export function prepareGarmentSurfaces(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
+  // Past every surface that meets the cloth.
+  if (skin && worn.aerodynamics) list.push(...solids);
 
   const size: number = list.reduce((sum, { mesh }) => sum + mesh.points.length, 0);
   function at(frames: readonly Frame[], step: number, approach?: number): Float64Array {
@@ -140,26 +132,19 @@ export function prepareGarmentSurfaces(
   const spans: IGarmentBodySpan[] = [];
   const full: Float64Array = at(first, 0, 0);
   let from: number = 0;
-  for (const { name, mesh, clearance, solid, start: own } of list) {
+  for (const { mesh, clearance, solid, bare, start: own } of list) {
     const count: number = mesh.points.length;
-    const positions: Float64Array = own ? Float64Array.from(own) : full.slice(3 * from, 3 * (from + count));
-    if (solid) {
-      spans.push({ from, count, indices: mesh.indices });
-      const centre: [number, number, number] = [0, 0, 0];
-      for (let i: number = 0; i < positions.length; ++i) centre[i % 3]! += positions[i]! / count;
-      const share: number = shrinkGarmentBody({
-        mesh, xyz: positions, from: 0, centre, cloth: start, indices: domain.indices,
-        margin: clearance + GARMENT_ACTIVATION,
-      });
-      if (!(share > 0))
-        errors.push(placementError("solids[" + name + "]", share, "a body whose centre is clear of the fitted cloth"));
-      for (let i: number = 0; i < positions.length; ++i)
-        positions[i] = centre[i % 3]! + share * (positions[i]! - centre[i % 3]!);
-    }
-    surfaces.push({ positions, indices: mesh.indices, clearance });
+    if (solid) spans.push({ from, count, indices: mesh.indices });
+    if (!bare) surfaces.push({
+      positions: own ? Float64Array.from(own) : full.slice(3 * from, 3 * (from + count)), indices: mesh.indices, clearance,
+    });
     from += count;
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: { surfaces, bodies: spans, at } };
+  return { success: true, value: { surfaces, bodies: spans, at } };
+}
+
+function unpack(xyz: ArrayLike<number>): IAutoMovieVector3[] {
+  return Array.from({ length: xyz.length / 3 }, (_, k) => ({ x: xyz[3 * k]!, y: xyz[3 * k + 1]!, z: xyz[3 * k + 2]! }));
 }
 
 function set(xyz: Float64Array, vertex: number, { x, y, z }: IAutoMovieVector3): void {

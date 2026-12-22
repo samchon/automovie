@@ -68,7 +68,11 @@ export function prepareGarmentMotion(props: {
     /** Forget the velocities at both ends, as a cloth led to rest does. */
     resting?: boolean;
     terms?: readonly IGarmentTerm[];
-  }) => ReturnType<ReturnType<typeof prepareGarmentRelaxation>["solve"]>;
+  }) => ReturnType<ReturnType<typeof prepareGarmentRelaxation>["solve"]> & {
+    /** Largest tensile strain of a face at the end of the step, and the one that the cloth may reach. */
+    strain: number;
+    stretch: number;
+  };
 } {
   const { topology, potential, fabric, surfaces, gravity, friction, interval, steps } = props;
   const { masses } = topology;
@@ -133,16 +137,22 @@ export function prepareGarmentMotion(props: {
         });
       };
       let result = relaxation.solve(all, settles, steps);
+      let strain: number = Math.max(...potential.tension(cloth));
       while (result.done) {
         potential.hold(cloth);
-        if (Math.max(...potential.tension(cloth)) <= potential.stretch) break;
+        if (strain <= potential.stretch) break;
         // The limit has given too little so far.
-        const next: typeof result = relaxation.solve(all, settles, steps - result.iterations);
-        result = { ...next, iterations: result.iterations + next.iterations };
+        const left: number = steps - result.iterations;
+        if (left === 0) result = { ...result, done: false };
+        else {
+          const next: typeof result = relaxation.solve(all, settles, left);
+          result = { ...next, iterations: result.iterations + next.iterations };
+          strain = Math.max(...potential.tension(cloth));
+        }
       }
       for (let i: number = 0; i < size; ++i)
         velocities[i] = resting ? 0 : (cloth[i]! - before[i]!) / interval;
-      return result;
+      return { ...result, strain, stretch: potential.stretch };
     },
   };
 }

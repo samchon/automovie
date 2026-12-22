@@ -10,6 +10,7 @@ import type {
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
+import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { admitDressingLayers } from "./admitDressingLayers";
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingScene } from "./dressingScene";
@@ -81,6 +82,34 @@ test("a folded or closing piece goes to the shell solver", (): void => {
   placeDressingLayers(surface, [{ ...layer, fastened: ["button"] }], [buttoned], {}, undefined, solver);
   assert.equal(worn, buttoned);
   assert.deepEqual(fastened, ["button"]);
+});
+
+test("the solver meets a coarser skin and keeps its deviation as further clearance", (): void => {
+  // A flat square of many vertices has the shape of a few.
+  const side: number = 16;
+  const [positions, indices]: [number[], number[]] = [[], []];
+  for (let i: number = 0; i <= side; ++i) for (let k: number = 0; k <= side; ++k) {
+    positions.push(i / side, k / side, 0);
+    if (i === side || k === side) continue;
+    const a: number = i * (side + 1) + k;
+    indices.push(a, a + side + 1, a + 1, a + 1, a + side + 1, a + side + 2);
+  }
+  const dense: IAutoMovieModelProducts["wearer"] = { positions, indices, joints: {} };
+  let support: Parameters<typeof AutoMoviePhysicsGarment.wear>[1] | undefined;
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, given) {
+      support = given;
+      return { success: false, value: null, errors: [] };
+    },
+  };
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  placeDressingLayers(dense, [layer], [{ ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] }],
+    {}, undefined, solver);
+  assert.ok(support);
+  assert.ok(support.wearer.positions.length < dense.positions.length / 2, `${support.wearer.positions.length}`);
+  assert.deepEqual(support.wearer.joints, dense.joints);
+  assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
 test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {

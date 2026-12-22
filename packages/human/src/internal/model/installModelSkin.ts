@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMeshExtract,
+  AutoMovieGeometryMeshReduction as Reduction,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
@@ -30,10 +31,12 @@ import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { markHumanSkinRows } from "../skin-rig/markHumanSkinRows";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { humanFinding } from "./humanFinding";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
+type IWearerContact = Pick<IAutoMovieModelProducts.IWearerSkin, "vertices" | "indices">;
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, null>;
 
@@ -63,6 +66,7 @@ interface IRegisteredWearer {
 interface IQueries {
   sections(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.IBodySections>;
   wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation, stance?: readonly IAutoMovieJointPose[]): IResult<IRegisteredWearer>;
+  wearerSkin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.IWearerSkin>;
   appearance(
     context: IAutoMovieCompilerQueryContext, input: IPreparation,
     author: Parameters<typeof dressHumanSkin>[1], size?: number,
@@ -245,6 +249,29 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       return { success: true, value: { neutral, vertices } };
     },
   });
+  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding, "content">({
+    name: "human.wearerContact", keying: "content",
+    execute: (current, { input }) => {
+      const registered = query(current, { type: "content", input });
+      if (!registered.success) return registered;
+      const { positions, indices } = viewPreparedMesh(restore(registered.value.archive, input).bodyMesh);
+      return { success: true, value: Reduction.reduce(positions, indices!, WEARER_DEVIATION) };
+    },
+  });
+  const wearerSkin: IQueries["wearerSkin"] = (current, input) => {
+    const preparation = withCharts(current, input);
+    const surface = contact(current, { type: "content", input: preparation });
+    if (!surface.success) return surface;
+    const neutral = wearer(current, { type: "content", input: preparation });
+    if (!neutral.success) return neutral;
+    const registered = query(current, { type: "content", input: preparation });
+    if (!registered.success) return registered;
+    const { bodyMesh, restBones, skeleton } = restore(registered.value.archive, preparation);
+    return { success: true, value: {
+      mesh: viewPreparedMesh(bodyMesh), rest: restBones, helpers: skeleton.helpers ?? [],
+      frames: neutral.value.neutral.frames!, ...surface.value, deviation: WEARER_DEVIATION,
+    } };
+  };
   // The legs carry the skin of the hips. Below the crotch they part into two
   // outlines, which no torso reading accepts.
   const sections: IQueries["sections"] = (context, input) => {
@@ -256,7 +283,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     }, (owner) => /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner)) };
   };
   return {
-    skin, encode, appearance, sections,
+    skin, encode, appearance, sections, wearerSkin,
     wearer: (current, input, stance) => {
       const preparation = withCharts(current, input);
       return stance?.length

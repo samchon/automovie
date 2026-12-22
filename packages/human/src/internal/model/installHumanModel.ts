@@ -309,39 +309,45 @@ export function installHumanModel(
           let neutralWearer: IProjection<"wearer"> | undefined;
           function resolveWearer(): IProjection<"wearer"> {
             const member = dressing();
+            const stance = member?.field("stance")?.value;
+            const input = surface();
+            if (input) {
+              if (stance?.length) return unavailable("wearer", "a registered Human for an articulated stance");
+              vertices = input.vertices;
+              return wearer(context, { type: "content", input });
+            }
+            const prepared = prepareWearer();
+            if (!prepared.success) return prepared;
+            const binding = registered.wearer(context, prepared.value, stance);
+            if (!binding.success) return binding;
+            vertices = binding.value.vertices;
+            return { success: true, value: binding.value.neutral };
+          }
+          /** The skin that a dressing without a surface of its own lies on. */
+          function prepareWearer(): IProjection<"skinPreparation"> {
+            const member = dressing();
             const target = member?.field("wearer")?.value;
             if (!member || !target) return unavailable("wearer", "a registered dressing");
-            const stance = member.field("stance")?.value;
-            if (target.type === "surface") {
-              if (stance?.length) return unavailable("wearer", "a registered Human for an articulated stance");
-              vertices = target.vertices;
-              return wearer(context, { type: "content", input: target });
-            }
+            if (target.type === "surface") return unavailable("wearerSkin", "a registered Human or skin");
             const local = [
               ...(typeof source !== "string" && "target" in source ? source.scope ?? [] : []),
               { type: "dressing" as const, id: member.id },
             ];
             const scope = target.type === "reference" ? target.scope : local;
             const type = target.type === "reference" ? target.target : target.type;
-            let prepared: IProjection<"skinPreparation">;
             if (type === "human") {
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
-              prepared = prepareHumanSurface(context, human, {
+              return prepareHumanSurface(context, human, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              },calibration, skeleton);
-            } else if (type === "skin") {
-              const owners = readHumanScope(local, scope, (path) =>
-                context.member("skin", target.id, path) ? path : undefined);
-              if (!owners) return unavailable("wearer", "a registered skin");
-              prepared = prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
-            } else return unavailable("wearer", "an indexed neutral surface");
-            if (!prepared.success) return prepared;
-            const binding = registered.wearer(context, prepared.value, stance);
-            if (!binding.success) return binding;
-            vertices = binding.value.vertices;
-            return { success: true, value: binding.value.neutral };
+              }, calibration, skeleton);
+            }
+            if (type !== "skin") return unavailable("wearer", "an indexed neutral surface");
+            const owners = readHumanScope(local, scope, (path) =>
+              context.member("skin", target.id, path) ? path : undefined);
+            if (!owners) return unavailable("wearer", "a registered skin");
+            return prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
           }
           function readSection(
             name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
@@ -456,6 +462,10 @@ export function installHumanModel(
             wearer: (): IProjection<"wearer"> => {
               neutralWearer ??= resolveWearer();
               return neutralWearer;
+            },
+            wearerSkin: (): IProjection<"wearerSkin"> => {
+              const prepared = prepareWearer();
+              return prepared.success ? registered.wearerSkin(context, prepared.value) : prepared;
             },
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();

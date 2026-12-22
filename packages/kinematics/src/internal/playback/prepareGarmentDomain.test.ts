@@ -144,6 +144,14 @@ test("a layer fitted at bind rest stands on the bone frames of its skin, turned 
   assert.match(bare.errors[0]!.reason, /no such bone/);
 });
 
+test("a band without a depth carries the cloth over and holds none of it", () => {
+  const { result } = bind({ ...fit, band: { joint: "hips" } }, [layer]);
+  const { result: held } = bind(fit, [layer]);
+  assert.ok(result.success && held.success);
+  assert.deepEqual(result.value.anchors, []);
+  assert.deepEqual(result.value.rest, held.value.rest);
+});
+
 test("an inline dressing stays under its prop and missing material evidence skips the pose", () => {
   const inline: IAutoMovieMotionGarmentFit = { ...fit, dressing: {
     type: "dressing", id: "coat", location, layers: [],

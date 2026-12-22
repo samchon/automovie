@@ -29,6 +29,18 @@ export namespace AutoMoviePhysicsGarmentMotion {
     readonly shapes: readonly IAutoMoviePhysicalShape[];
   }
 
+  /** A surface that bends with the wearer. */
+  export interface ISkin {
+    /** Vertex triples of its outward faces. */
+    readonly indices: readonly number[];
+    /** World `XYZ` triples of its vertices at each pose of `approach`. */
+    readonly approach: readonly Float64Array[];
+    /** The same at each boundary sample. */
+    readonly frames: readonly Float64Array[];
+    /** Metres that it may stand out of the skin that the garment was fitted on. */
+    readonly deviation: number;
+  }
+
   /** The sewn garment and the body under it. */
   export interface IWorn {
     readonly wearer: string;
@@ -40,7 +52,13 @@ export namespace AutoMoviePhysicsGarmentMotion {
     readonly stretch: number;
     /** Smallest metres between the skin and the middle of the cloth. */
     readonly clearance: number;
+    /**
+     * The wearer's rigid parts. The air blows around them, and a wearer without a `skin`
+     * bears the cloth with them.
+     */
     readonly solids: readonly ISolid[];
+    /** The skin that the garment was fitted on, as it is drawn in every pose. */
+    readonly skin?: ISkin;
     /**
      * World frames of the solids on the way from the stance that the garment was fitted
      * in, where the domain's rest positions lie, to the pose at step zero.
