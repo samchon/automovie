@@ -184,7 +184,7 @@ export namespace AutoMovieMotionHumanFencing {
               : { type: "held", prop: blade, site: edge ?? tip },
             start: "start", time: "stroke",
             ...(cut === undefined ? {} : { windupTime: "strokeStart", windup: cut.windup, swing: cut.swing }),
-            ...(drive.follow === 0 ? {} : { throughTime: "strokeEnd", braking: drive.braking ?? ("rational" as const) }),
+            ...(drive.follow === 0 ? {} : { throughTime: "strokeEnd" }),
             ...(recovery === undefined ? {} : { end: "end" }),
           }),
         ] },

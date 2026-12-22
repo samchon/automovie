@@ -656,7 +656,6 @@ export namespace AutoMovieMotionHumanSport {
       speed: props.contactSpeed,
       follow: props.follow,
       through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
-      ...(props.follow > 0 && { braking: "rational" as const }),
     }, undefined, {
       y: { x: 0, y: -1, z: 0 },
       z: { x: 0, y: 0, z: 1 },
@@ -702,7 +701,7 @@ export namespace AutoMovieMotionHumanSport {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     delivery: Pick<
       IAutoMovieMotionHumanWeapon.IStrike<string>,
-      "start" | "limb" | "speed" | "follow" | "braking" | "through" | "bend" | "windup" | "windupTime"
+      "start" | "limb" | "speed" | "follow" | "through" | "bend" | "windup" | "windupTime"
     > & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
     facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {

@@ -133,17 +133,12 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * Metres the effector runs on along `through` past the contact; as far as
-     * its speed carries it when absent.
+     * its speed carries it when absent. The compiler brakes the effector from
+     * its contact speed to rest over this travel, however short.
      *
      * @minimum 0
      */
     follow?: number;
-
-    /**
-     * Use a rational time map for a short follow-through. The default
-     * cubic refuses a contact speed above three times the mean speed.
-     */
-    braking?: "rational";
 
     /**
      * Brace the wrist at this clinical flexion and forearm twist in degrees while the elbow

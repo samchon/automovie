@@ -169,34 +169,30 @@ export function strikeTrack(
   const along = V.dot(chord, drive);
   const forwardSpan = along > 0 ? Math.min(span, along) : span;
   const gain = forwardSpan <= 0 ? 1
-    : plan.braking === "rational" ? Math.max(1, speed * duration / span / 2)
+    : follow > 0 ? Math.max(1, speed * duration / span / 2)
     : speed * duration > 2 * forwardSpan ? speed * duration / forwardSpan * 2 : 1;
-  // Drake a09e1934 common/trajectories/piecewise_polynomial.cc:942-977,
-  // test/piecewise_polynomial_generation_test.cc:469-497. Match the two
-  // material velocities in metres per second, before inverting the grip.
-  // A stop has an incoming tangent only. On positive follow the derivative
-  // has Bernstein controls speed, 3 * follow / travel - speed, 0.
+  // A stop has an incoming tangent only. A follow-through leaves contact at
+  // the same material velocity in metres per second, before inverting the grip.
   const run = speed * travel;
-  const ratio = travel > 0 && plan.braking === "rational" ? run / follow / 2 : undefined;
+  const ratio = follow > 0 ? run / follow / 2 : undefined;
   // Detect overflow in own speed-duration or braking-ratio products.
   if (Math3.overflowsBinary64(speed * duration) || Math3.overflowsBinary64(gain) ||
       Math3.overflowsBinary64(run) ||
-      (ratio === undefined ? run > 3 * follow : ratio <= 0 || Math3.overflowsBinary64(ratio)))
+      (ratio !== undefined && (ratio <= 0 || Math3.overflowsBinary64(ratio))))
     return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
-      "The requested speed and turn time would overshoot the stated travel.", path);
+      "The requested speed and turn time cannot be represented over the stated travel.", path);
   // Reparameterize constant deceleration s = follow * u * (2 - u).
   // u = r*t/(1-t+r*t) maps [0,1] onto itself with positive derivative
   // r/(1-t+r*t)^2. Thus ds/dsecond starts at 2*follow*r/travel and
   // ends at zero, even when a cubic would reverse before the turn.
   // A defensive block arrests the blow at contact instead of passing through the guard.
   const effectiveFollow = block ? 0 : follow;
-  const onward = block ? undefined
-    : ratio !== undefined ? (t: number): number => {
+  const onward = block || ratio === undefined ? undefined
+    : (t: number): number => {
         const scaled = ratio * t;
         const u = scaled / (1 - t + scaled);
         return follow * (u * (2 - u));
-      }
-    : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
+      };
   // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
   const position = V.prepareLerp(chamber.position, hit.position);
   const attitude = arc && swing

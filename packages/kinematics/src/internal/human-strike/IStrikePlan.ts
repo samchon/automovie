@@ -20,7 +20,6 @@ export interface IStrikePlan {
   readonly direction: IAutoMovieVector3;
   readonly speed: number;
   readonly follow: number;
-  readonly braking?: "rational";
   readonly brace?: { readonly flexion: number; readonly twist: number };
   readonly feint?: number;
   readonly clearance?: number;

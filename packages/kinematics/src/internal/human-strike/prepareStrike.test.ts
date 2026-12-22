@@ -123,7 +123,7 @@ test("a metre from rest in one second at constant acceleration reaches two m/s a
 });
 
 test("a short windup delivers forward to contact with the stated incoming speed", () => {
-  const strike = blow({ speed: 6, follow: 0.25, throughTime: "turn", braking: "rational" });
+  const strike = blow({ speed: 6, follow: 0.25, throughTime: "turn" });
   const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
   assert.ok(result.success);
   const distance = (second: number) => -read(result.value.arms[0]!, second).point.y;
@@ -138,7 +138,7 @@ test("a short windup delivers forward to contact with the stated incoming speed"
 });
 
 test("a short staged follow brakes from impact speed without passing the turn", () => {
-  const strike = blow({ follow: 0.25, throughTime: "turn", braking: "rational" });
+  const strike = blow({ follow: 0.25, throughTime: "turn" });
   const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
   assert.ok(result.success);
   const track = result.value.arms[0]!;
@@ -321,7 +321,6 @@ test("incomplete clocks, ambiguous grips and permission without a stopped held l
   const grip: Reader.ICustody = ctx.custody![0]!;
   for (const [parts, kind, scope] of [
     [[blow({ follow: 1 })], "timing", ctx],
-    [[blow({ follow: 0.25, throughTime: "turn" })], "timing", ctx],
     [[blow({ windupTime: "wind", windup: { target: { type: "world", transform: mark } } })], "timing", ctx],
     [[blow({ through: { ...zero, x: 2 } })], "range", ctx],
     [[blow({ taken: true })], "conflict", ctx],
@@ -380,7 +379,7 @@ test("a braced hand aims the striking surface with locked wrist and forearm angl
     target: { type: "world", transform: target },
     windup: { target: chamber },
     bend: { type: "pole", target: { type: "world", transform: pole } },
-    through: forward, speed: 4, follow: 0.06, braking: "rational",
+    through: forward, speed: 4, follow: 0.06,
     brace: { flexion: -40, twist: 60 },
   };
   const result = prepareStrike(snapshot({ row, parts: [blow(braced)] }), ctx);
