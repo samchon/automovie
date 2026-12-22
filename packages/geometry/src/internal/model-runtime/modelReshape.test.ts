@@ -8,14 +8,14 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { assembleModel } from "./assembleModel";
 import { modelReshape } from "./modelReshape";
 
-/** A hollow pot on the floor with a site on its lip. */
-function pot(height: number, radius: number, given: { mass?: number; segments?: number; lip?: string } = {}): IAutoMovieCompiledModel {
+/** A pot on the floor, hollow unless stated, with a site on its lip. */
+function pot(height: number, radius: number, given: { mass?: number; segments?: number; lip?: string; solid?: true } = {}): IAutoMovieCompiledModel {
   return assembleModel({
     id: `pot-${height}-${radius}`, family: "pot", name: "pot", stands: true, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "wall", shape: { type: "tube", segments: given.segments ?? 8, stations: [
-      { y: 0, outer: radius, inner: radius - 0.01 },
-      { y: height, outer: radius, inner: radius - 0.01 },
+      { y: 0, outer: radius, ...(given.solid ? {} : { inner: radius - 0.01 }) },
+      { y: height, outer: radius, ...(given.solid ? {} : { inner: radius - 0.01 }) },
     ] } }],
     connections: [], joints: [], materials: [], images: [], fragments: [], lines: [],
     sites: [{ id: given.lip ?? "lip", kind: "surface", at: { part: null, offset: { x: radius, y: height } }, width: radius }],
@@ -64,6 +64,9 @@ test("a later shape is the same thing: its mass, vertices, parts and sites", ():
   const first = pot(0.1, 0.1);
   assert.throws(() => modelReshape([first]));
   assert.throws(() => modelReshape([first, pot(0.2, 0.1, { mass: 3 })]), /weighs/);
-  assert.throws(() => modelReshape([first, pot(0.2, 0.1, { segments: 12 })]), /vertices/);
+  // Each sector of a wall is a part of its own, so more sectors are other parts. A solid is one part.
+  assert.throws(() => modelReshape([first, pot(0.2, 0.1, { segments: 12 })]), /other parts/);
+  assert.throws(() => modelReshape([pot(0.1, 0.1, { solid: true }), pot(0.2, 0.1, { solid: true, segments: 12 })]),
+    /other vertices/);
   assert.throws(() => modelReshape([first, pot(0.2, 0.1, { lip: "rim" })]), /sites/);
 });
