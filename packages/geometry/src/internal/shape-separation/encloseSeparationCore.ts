@@ -21,7 +21,10 @@ export function encloseSeparationCore(vertices: Float64Array, centre: Float64Arr
       from = Math.min(from, at + cap);
       to = Math.max(to, at - cap);
     }
-    if (from > to) from = to = (from + to) / 2;
+    if (from > to) {
+      from = (from + to) / 2;
+      to = from;
+    }
     const radius: number = Math.sqrt(square);
     const volume: number = square * (to - from + 4 / 3 * radius);
     if (volume >= least) continue;

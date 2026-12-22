@@ -208,7 +208,8 @@ describe("prepareBlockCholesky", () => {
     assert.deepEqual(actual, expected);
 
     // Variables 1 and 2 become one direction: determinant 1 - 1 = 0.
-    identity[1]![2] = identity[2]![1] = 1;
+    identity[1]![2] = 1;
+    identity[2]![1] = 1;
     load(factor, pattern, identity);
     assert.equal(factor.factor(none), 1);
     // Damping restores 2 x 1 - 1 > 0. The pair [[2, 1], [1, 2]] solves [2, 3] to [1/3, 4/3].
@@ -218,7 +219,8 @@ describe("prepareBlockCholesky", () => {
       assert.ok(Math.abs(actual[i]! - value) <= 1e-15, `${i}: ${actual[i]}`),
     );
 
-    identity[1]![2] = identity[2]![1] = 0;
+    identity[1]![2] = 0;
+    identity[2]![1] = 0;
     identity[5]![5] = -1;
     load(factor, pattern, identity);
     assert.equal(factor.factor(none), 2);

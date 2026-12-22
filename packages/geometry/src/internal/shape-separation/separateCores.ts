@@ -57,15 +57,27 @@ export function separateCores(
   const qy: number = aw * by - ax * bz + ay * bw + az * bx;
   const qz: number = aw * bz + ax * by - ay * bx + az * bw;
   const qw: number = aw * bw - ax * bx - ay * by - az * bz;
-  const m: Float64Array = work.relative;
-  const r00: number = m[0] = 1 - 2 * (qy * qy + qz * qz), r01: number = m[1] = 2 * (qx * qy - qw * qz), r02: number = m[2] = 2 * (qx * qz + qw * qy);
-  const r10: number = m[3] = 2 * (qx * qy + qw * qz), r11: number = m[4] = 1 - 2 * (qx * qx + qz * qz), r12: number = m[5] = 2 * (qy * qz - qw * qx);
-  const r20: number = m[6] = 2 * (qx * qz - qw * qy), r21: number = m[7] = 2 * (qy * qz + qw * qx), r22: number = m[8] = 1 - 2 * (qx * qx + qy * qy);
+  const r00: number = 1 - 2 * (qy * qy + qz * qz), r01: number = 2 * (qx * qy - qw * qz), r02: number = 2 * (qx * qz + qw * qy);
+  const r10: number = 2 * (qx * qy + qw * qz), r11: number = 1 - 2 * (qx * qx + qz * qz), r12: number = 2 * (qy * qz - qw * qx);
+  const r20: number = 2 * (qx * qz - qw * qy), r21: number = 2 * (qy * qz + qw * qx), r22: number = 1 - 2 * (qx * qx + qy * qy);
   const px: number = placedB[atB]! - placedA[atA]!, py: number = placedB[atB + 1]! - placedA[atA + 1]!, pz: number = placedB[atB + 2]! - placedA[atA + 2]!;
   const hx: number = 2 * (ay * pz - az * py), hy: number = 2 * (az * px - ax * pz), hz: number = 2 * (ax * py - ay * px);
-  const tx: number = m[9] = px + aw * hx + ay * hz - az * hy;
-  const ty: number = m[10] = py + aw * hy + az * hx - ax * hz;
-  const tz: number = m[11] = pz + aw * hz + ax * hy - ay * hx;
+  const tx: number = px + aw * hx + ay * hz - az * hy;
+  const ty: number = py + aw * hy + az * hx - ax * hz;
+  const tz: number = pz + aw * hz + ax * hy - ay * hx;
+  const m: Float64Array = work.relative;
+  m[0] = r00;
+  m[1] = r01;
+  m[2] = r02;
+  m[3] = r10;
+  m[4] = r11;
+  m[5] = r12;
+  m[6] = r20;
+  m[7] = r21;
+  m[8] = r22;
+  m[9] = tx;
+  m[10] = ty;
+  m[11] = tz;
 
   // The capsules around both cores bound the distance and start the search.
   const { axis, shares } = work;
