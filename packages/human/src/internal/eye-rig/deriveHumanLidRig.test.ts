@@ -430,16 +430,18 @@ describe("deriveHumanLidRig", (): void => {
     return samples;
   }
 
-  test.each([0.5, 1])("a blink at %s carries the same share of each opening", (weight: number): void => {
+  // Each pair meets where the blink's share of the straight line between its
+  // two points points to. The lids turn there in proportion to the blink.
+  test.each([0.5, 1])("a blink at %s carries each pair its share of the way to its meeting", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
-    function elevation(v: number): number {
+    const share: number = HUMAN_LID_LAW.channels.blink.upper.flexion / HUMAN_LID_LAW.contact;
+    for (const [v, rest] of [[1, 0.1], [2, 0.3], [3, 0.1], [5, -0.1], [6, -0.3], [7, -0.1]] as const) {
+      const half: number = Math.abs(rest);
+      const meeting: number = Math.atan((1 - 2 * share) * Math.tan(half));
       const [x, y]: AutoMovieVector3Tuple = samples.get(v)!.point;
-      return Math.atan2(y, x);
+      assert.ok(nclose(Math.atan2(y, x), rest + weight * (meeting - rest), 1e-12),
+        `vertex ${v} at ${Math.atan2(y, x)} rad`);
     }
-    for (const [a, centre, b] of [[1, 2, 3], [5, 6, 7]] as const)
-      for (const v of [a, b])
-        assert.ok(nclose(elevation(v), elevation(centre) / 3, 1e-12),
-          `vertex ${v} at ${elevation(v)} rad, centre ${elevation(centre)} rad`);
   });
 
   test("the closed margins keep their order under independent rounding", (): void => {
