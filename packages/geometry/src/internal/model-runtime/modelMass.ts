@@ -1,18 +1,17 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModelPhysics,
-  IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
-import { identity } from "../rigid-transforms/transform/identity";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
+import { measuredMass } from "./measuredMass";
 import type { placeModel } from "./placeModel";
-import { placementExtent } from "./placementExtent";
 import { shellMoments } from "./shellMoments";
 
 export function modelMass(
@@ -46,19 +45,17 @@ export function modelMass(
     throw new RangeError("Choose one measured mass basis and a whole number of pieces");
   let total: number | undefined = physics.mass === undefined ? undefined : physics.mass / piecesPerUnit;
   if (physics.massPer) {
-    const unit = physics.massPer;
-    const part = layout.placed.get(unit.part);
-    if (!part) throw new RangeError(`Missing measured part ${unit.part}`);
-    const box: IAutoMovieModelProducts.IExtent = placementExtent([{ ...part, frame: identity() }]);
-    const axis = "metre" in unit ? unit.along : unit.across;
-    const distance: number = box.max[axis] - box.min[axis];
-    total = "metre" in unit ? unit.metre * distance : unit.squareMetre * volumes.get(unit.part)! / distance;
+    const part = layout.placed.get(physics.massPer.part);
+    if (!part) throw new RangeError(`Missing measured part ${physics.massPer.part}`);
+    total = measuredMass(physics.massPer, part);
   }
   const likeness: Map<string, string> = new Map();
   for (const [id, volume] of volumes) {
-    const { mass, share, density, hollow } = layout.placed.get(id)!.element;
-    if ([mass, share, density].filter((v) => v !== undefined).length > 1)
+    const part = layout.placed.get(id)!;
+    const { share, density, hollow, massPer } = part.element;
+    if ([part.element.mass, massPer, share, density].filter((v) => v !== undefined).length > 1)
       throw new RangeError(`Conflicting mass assignments on ${id}`);
+    const mass: number | undefined = massPer ? measuredMass(massPer, part) : part.element.mass;
     // A shell's enclosed volume weighs nothing.
     if (hollow && mass === undefined && share === undefined && (volumes.size > 1 || physics.density !== undefined))
       throw new RangeError(`The hollow part ${id} needs its own mass or share`);
@@ -118,6 +115,11 @@ export function modelMass(
     if (remaining.length) distribute(remaining, rest);
     else if (Math.abs(rest) > (masses.size + 1) * Number.EPSILON * total)
       throw new RangeError("Part masses do not equal the declared total");
+  }
+  for (const [id, volume] of volumes) {
+    const least: number | undefined = layout.placed.get(id)!.element.leastDensity;
+    if (least !== undefined && (least <= 0 || masses.get(id)! < least * volume))
+      throw new RangeError(`${id} weighs ${masses.get(id)!} kg, less than ${least} kg/m3 over its ${volume} m3`);
   }
   const byPart: Map<string, number> = new Map();
   const moments: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart> = new Map();

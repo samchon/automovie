@@ -9,6 +9,7 @@ import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
+import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
 
 // OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
@@ -30,10 +31,12 @@ export function radialForms(
       for (const station of shape.stations)
         if ((station.inner ?? 0) < 0 || station.outer < (station.inner ?? 0))
           throw new RangeError("Inner radius exceeds tube wall");
-      for (let i: number = 1; i < shape.stations.length; ++i) {
-        const a = shape.stations[i - 1]!;
-        const b = shape.stations[i]!;
-        if (a.y >= b.y) throw new RangeError("Tube station heights must increase");
+      for (let i: number = 1; i < shape.stations.length; ++i)
+        if (shape.stations[i - 1]!.y >= shape.stations[i]!.y) throw new RangeError("Tube station heights must increase");
+      const stations = roundTube(shape.stations);
+      for (let i: number = 1; i < stations.length; ++i) {
+        const a = stations[i - 1]!;
+        const b = stations[i]!;
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
           for (const p of [a, b]) {

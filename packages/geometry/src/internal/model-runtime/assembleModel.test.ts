@@ -795,6 +795,43 @@ test("the weight borne on a support while the model hangs on an axis divides its
   } } } }), /Balance plane cannot separate/);
 });
 
+test("a flag on its staff weighs its own area, and a thin rim counts as fully as the middle", (): void => {
+  const staff: IModelInput["parts"][number] = { id: "staff", mass: 0.5, shape: { type: "box", width: 0.1, height: 3, depth: 0.1 } };
+  const sheet = (shape: IModelInput["parts"][number]["shape"], across: "y" | "z" = "y"): IModelInput => ({
+    ...panel, joints: [], sites: [], connections: [], physics: { material: "fabric" },
+    parts: [staff, { id: "flag", shape, massPer: { squareMetre: 0.2, across } }] });
+  const flat = compile(sheet({ type: "box", width: 2, height: 0.01, depth: 3 })).model;
+  assert.ok(nclose(flat.masses.flag!, 1.2, 1e-15));
+  assert.ok(nclose(flat.properties!.mass, 1.7, 1e-15));
+  // The rim is a tenth as thick as the middle. The outline stays 2 by 3.
+  const points = [[1, 1.5, 0.001], [0.9, 1.4, 0.01]].flatMap(([x, z, y]) => [-1, 1].flatMap((i) =>
+    [-1, 1].flatMap((j) => [-1, 1].map((k) => ({ x: i * x!, y: j * y!, z: k * z! })))));
+  assert.ok(nclose(compile(sheet({ type: "convex", points })).model.masses.flag!, 1.2, 1e-14));
+  // A hole of 1 by 1 leaves 5 of 6 square metres, spread over the cells around it.
+  const holed = compile(sheet({ type: "extrusion", depth: 0.01,
+    outer: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 3 }],
+    holes: [[{ x: 0.5, y: 1 }, { x: 1.5, y: 1 }, { x: 1.5, y: 2 }, { x: 0.5, y: 2 }]],
+  }, "z"));
+  assert.ok(nclose(holed.model.properties!.mass, 1.5, 1e-14), `${holed.model.properties!.mass}`);
+  const rail = compile({ ...panel, joints: [], sites: [], connections: [], physics: { material: "steel" },
+    parts: [{ id: "rail", shape: { type: "box", width: 4, height: 0.1, depth: 0.1 }, massPer: { metre: 3, along: "x" } }] });
+  assert.ok(nclose(rail.model.masses.rail!, 12, 1e-15));
+  assert.throws(() => compile(sheet({ type: "sphere", radius: 1 })), /sheet, a box or a disc/);
+  assert.throws(() => compile({ ...panel, joints: [], sites: [], connections: [], physics: { material: "fabric" },
+    parts: [{ ...staff, massPer: { metre: 1, along: "y" } }] }), /Conflicting mass/);
+});
+
+test("a handle left lighter than its wood is refused by its own volume", (): void => {
+  const tool = (mass: number): IModelInput => ({ ...panel, joints: [], sites: [], connections: [],
+    physics: { mass, material: "steel" }, parts: [
+      { id: "head", mass: 4, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.2 } },
+      // 1.6 kg of wood at 800 kg a cubic metre.
+      { id: "handle", leastDensity: 800, shape: { type: "box", width: 0.05, height: 0.8, depth: 0.05 } },
+    ] });
+  assert.ok(nclose(compile(tool(5.7)).model.masses.handle!, 1.7, 1e-14));
+  assert.throws(() => compile(tool(5.5)), /handle weighs .* less than 800 kg\/m3/);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],

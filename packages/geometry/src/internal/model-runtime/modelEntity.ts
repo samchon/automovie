@@ -92,7 +92,8 @@ export function modelEntity(
       if (owners.has(element.id)) throw new RangeError("A part skin cannot also ride a single joint");
       continue;
     }
-    if (element.share === 0 || element.mass === 0 || element.density === 0) driven.add(piece.part.id);
+    const rate = element.massPer && ("metre" in element.massPer ? element.massPer.metre : element.massPer.squareMetre);
+    if (element.share === 0 || element.mass === 0 || element.density === 0 || rate === 0) driven.add(piece.part.id);
     const link = owners.get(piece.part.id) ?? owners.get(piece.element.id) ?? root;
     let group = groups.get(link);
     if (!group) groups.set(link, group = []);

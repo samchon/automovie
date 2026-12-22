@@ -56,6 +56,34 @@ export namespace IAutoMovieModelShapeTube {
      * @minimum 0
      */
     inner?: number;
+
+    /**
+     * Rounds the outer edge of the wall at this station; sharp when absent.
+     *
+     * The arc touches both faces that meet at the edge. At the first and last
+     * station one of them is the wall's flat end. The inner wall keeps its
+     * shape.
+     */
+    round?: IRound;
+  }
+
+  /** A circular arc that takes the place of an outer edge. */
+  export interface IRound {
+    /**
+     * Radius of the arc, metres. It must fit on both faces beside the edge,
+     * together with the arcs at their other ends.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * Flat rows along the arc.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    segments: number;
   }
 
   /** An angular interval from `+X` toward `+Z`. */

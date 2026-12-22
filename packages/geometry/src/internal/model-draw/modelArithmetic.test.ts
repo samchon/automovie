@@ -29,6 +29,30 @@ test("a measured area and a product of lengths both determine a chord in metres"
   assert.equal(rectangular.value.dimensions.aspect, 4);
 });
 
+test("a density, a volume and the sheet and bar masses between them agree", (): void => {
+  const quantity = (dimension: string): IAutoMovieModelDeclaration.IQuantity => ({ dimension });
+  const result: ReturnType<typeof drawModel> = drawModel({
+    family: "plank",
+    units: {
+      length: "m", section: "m2", wood: "kg/m3", volume: "m3", mass: "kg", bar: "kg/m", sheet: "kg/m2",
+      panel: "kg", again: "kg/m3", displaced: "m3",
+    },
+    fixed: { length: 2, section: 3, wood: 500 },
+    laws: {
+      volume: { operator: "*", left: quantity("section"), right: quantity("length") },
+      mass: { operator: "*", left: quantity("wood"), right: quantity("volume") },
+      bar: { operator: "*", left: quantity("wood"), right: quantity("section") },
+      sheet: { operator: "*", left: quantity("wood"), right: quantity("length") },
+      panel: { operator: "*", left: quantity("sheet"), right: quantity("section") },
+      again: { operator: "/", left: quantity("mass"), right: quantity("volume") },
+      displaced: { operator: "/", left: quantity("mass"), right: quantity("wood") },
+    },
+  });
+  assert.ok(result.success);
+  const { volume, mass, bar, sheet, panel, again, displaced } = result.value.dimensions;
+  assert.deepEqual([volume, mass, bar, sheet, panel, again, displaced], [6, 3000, 1500, 1000, 3000, 500, 6]);
+});
+
 test("area arithmetic rejects untyped numerators, incompatible dimensions and invalid divisors", (): void => {
   const span: IAutoMovieModelDeclaration.IQuantity = { dimension: "span" };
   const area: IAutoMovieModelDeclaration.IQuantity = { dimension: "area" };

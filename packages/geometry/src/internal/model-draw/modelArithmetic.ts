@@ -40,8 +40,10 @@ export function modelArithmetic(
       if (a.unit === "m" && b.unit === "m") unit = "m2";
       else if (a.unit && b.unit) {
         const pair: string = [a.unit, b.unit].sort(compareCodeUnits).join("*");
-        if (pair === "kg/m*m") unit = "kg";
-        else if (pair === "kg/m2*m") unit = "kg/m";
+        if (pair === "kg/m*m" || pair === "kg/m2*m2" || pair === "kg/m3*m3") unit = "kg";
+        else if (pair === "kg/m2*m" || pair === "kg/m3*m2") unit = "kg/m";
+        else if (pair === "kg/m3*m") unit = "kg/m2";
+        else if (pair === "m*m2") unit = "m3";
         else if (pair === "N*m") unit = "J";
         else throw new RangeError(`Unsupported product ${pair}`);
       } else unit = a.unit || b.unit || (a.unit ?? b.unit);
@@ -52,6 +54,11 @@ export function modelArithmetic(
       if (!b.unit) unit = a.unit;
       else if (a.unit === b.unit) unit = "";
       else if (a.unit === "m2" && b.unit === "m") unit = "m";
+      else if (a.unit === "m3" && b.unit === "m") unit = "m2";
+      else if (a.unit === "m3" && b.unit === "m2") unit = "m";
+      else if (a.unit === "kg" && b.unit === "m2") unit = "kg/m2";
+      else if (a.unit === "kg" && b.unit === "m3") unit = "kg/m3";
+      else if (a.unit === "kg" && b.unit === "kg/m3") unit = "m3";
       else if (a.unit === "kg" && b.unit === "m") unit = "kg/m";
       else if (a.unit === "kg/m" && b.unit === "m") unit = "kg/m2";
       else if (a.unit === "J" && b.unit === "N") unit = "m";

@@ -11,6 +11,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
+import type { IAutoMovieModelDomeRadius } from "./IAutoMovieModelDomeRadius";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
@@ -18,13 +19,18 @@ import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadiu
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
+import type { IAutoMovieModelInscribedSide } from "./IAutoMovieModelInscribedSide";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelPolygonArea } from "./IAutoMovieModelPolygonArea";
 import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
+import type { IAutoMovieModelRunLength } from "./IAutoMovieModelRunLength";
+import type { IAutoMovieModelSectionSide } from "./IAutoMovieModelSectionSide";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelSwingClearance } from "./IAutoMovieModelSwingClearance";
 import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
@@ -182,10 +188,16 @@ export namespace IAutoMovieModelDeclaration {
   /** Geometry measured once from named dimensions of the selected draw. */
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
+    | IAutoMovieModelDomeRadius<Dimension>
     | IAutoMovieModelEllipseComplement<Dimension>
     | IAutoMovieModelIncline<Dimension>
+    | IAutoMovieModelInscribedSide<Dimension>
     | IAutoMovieModelOctave<Dimension>
+    | IAutoMovieModelPolygonArea<Dimension>
     | IAutoMovieModelProjection<Dimension>
+    | IAutoMovieModelRunLength<Dimension>
+    | IAutoMovieModelSectionSide<Dimension>
+    | IAutoMovieModelSwingClearance<Dimension>
     | IAutoMovieModelEllipseRadius<Dimension>;
 
   /** A draw output, for example the car width shared by its landing doors. */
@@ -203,8 +215,8 @@ export namespace IAutoMovieModelDeclaration {
    *
    * Addition, subtraction, minimum and maximum preserve the common unit.
    * A literal in these operations takes the other operand's unit. Literal
-   * factors are dimensionless. Two lengths multiply to an area in `m2`.
-   * Dividing that area by a length returns a length in metres.
+   * factors are dimensionless. Two lengths multiply to an area in `m2`, and
+   * an area and a length to a volume in `m3`. Division reverses both.
    * Validate both operands even when selecting an extremum. Reject
    * incompatible units, zero divisors and nonfinite values.
    * Measured and physical relationships remain distinct compiler services.

@@ -36,6 +36,36 @@ test("the central opening of a square tube removes half-width squared from the s
   }
 });
 
+test("a rounded edge touches both faces and leaves the hole and the sharp edges alone", (): void => {
+  const round = { radius: 0.5, segments: 16 };
+  const sides: number = 32;
+  const forms: readonly IModelForm[] = build({ type: "tube", segments: sides, stations: [
+    { y: 0, outer: 2, inner: 1, round }, { y: 1, outer: 2, inner: 1, round },
+  ] });
+  const points = forms.flatMap((form) => form.cell!.points);
+  const radius = (y: number): number => Math.max(...points.filter((p) => p.y === y).map((p) => Math.hypot(p.x, p.z)));
+  assert.ok(Math.abs(radius(0) - 1.5) < 1e-12 && Math.abs(radius(0.5) - 2) < 1e-12 && Math.abs(radius(1) - 1.5) < 1e-12);
+  assert.ok(Math.abs(Math.min(...points.map((p) => Math.hypot(p.x, p.z))) - 1) < 1e-12);
+  // Pappus: a half disc of radius 1/2 on the ring from 1 to 1.5, turned about the axis.
+  const half: number = Math.PI / 8;
+  const turned: number = Math.PI * (1.5 ** 2 - 1) + 2 * Math.PI * (1.5 + 2 / (3 * Math.PI)) * half;
+  // The turned section is a regular polygon, whose area is this share of its circle's.
+  const exact: number = turned * (sides / (2 * Math.PI)) * Math.sin((2 * Math.PI) / sides);
+  const volume: number = forms.reduce((sum, form) => sum + form.volume, 0);
+  // A chord over the angle pi / 32 leaves out (pi / 32)² / 6 of its sector, 0.0016.
+  assert.ok(volume < exact && exact - volume < 2e-3 * exact, `${volume} of ${exact}`);
+  const refused: readonly { radius: number; segments: number }[] = [
+    { radius: 0.51, segments: 4 }, { radius: 0, segments: 4 }, { radius: 0.1, segments: 0 },
+  ];
+  for (const item of refused) assert.ok(!modelForms({ physical: true, shape: { type: "tube", segments: 8, stations: [
+    { y: 0, outer: 2, inner: 1, round: item }, { y: 1, outer: 2, inner: 1, round: item },
+  ] } }).success);
+  // Three stations on one straight wall meet at no angle.
+  assert.ok(!modelForms({ physical: true, shape: { type: "tube", segments: 8, stations: [
+    { y: 0, outer: 2 }, { y: 1, outer: 2, round }, { y: 2, outer: 2 },
+  ] } }).success);
+});
+
 test("a board with a through opening uses only occupied prisms", (): void => {
   const forms: readonly IModelForm[] = build({ type: "extrusion", depth: 2,
     outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }],

@@ -1,5 +1,6 @@
 import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
 import type { IAutoMovieModelFriction } from "./IAutoMovieModelFriction";
+import type { IAutoMovieModelMassRate } from "./IAutoMovieModelMassRate";
 import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
 import type { IAutoMovieModelYield } from "./IAutoMovieModelYield";
 
@@ -72,6 +73,23 @@ export interface IAutoMovieModelElement {
    * @minimum 0
    */
   mass?: number;
+
+  /**
+   * Mass of this part measured per metre or per square metre of itself, in place
+   * of `mass`, `density` and `share`: a flag of 0.12 kg a square metre is `{
+   * squareMetre: 0.12, across: "y" }`.
+   */
+  massPer?: IAutoMovieModelMassRate;
+
+  /**
+   * Least density of what the part is made of, kilograms per cubic metre. A
+   * declaration that leaves the part less mass than this density times its
+   * volume is refused: a hickory handle weighs at least 800 kg a cubic metre. It
+   * gives the part no mass.
+   *
+   * @exclusiveMinimum 0
+   */
+  leastDensity?: number;
 
   /**
    * Measured share of the total mass, in place of volume times density. A model

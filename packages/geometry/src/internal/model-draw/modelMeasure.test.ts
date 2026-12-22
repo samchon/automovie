@@ -148,6 +148,92 @@ test("a named incline limit reports its feasible length and rejects an indirect 
     fixed: { length: 1, angle: 0 } }).success);
 });
 
+test("a section recovers the side that gives its own area back", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "sail",
+    units: { sail: "m2", boom: "m", luff: "m", head: "m2", wide: "", long: "", width: "m", length: "m" },
+    // A triangle of 3 by 4 covers 6. An ellipse of full axes 2 and 6 covers 3 pi.
+    fixed: { sail: 6, boom: 3, head: 3 * Math.PI, wide: 1, long: 3 },
+    laws: {
+      luff: { type: "section-side", section: "triangle", area: "sail", other: "boom" },
+      width: { type: "section-side", section: "ellipse", area: "head", across: "wide", along: "long", axis: "across" },
+      length: { type: "section-side", section: "ellipse", area: "head", across: "wide", along: "long", axis: "along" },
+    },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(input);
+  assert.ok(result.success);
+  const { luff, width, length } = result.value.dimensions;
+  assert.equal(luff, 4);
+  assert.ok(nclose(width!, 2, 2e-15) && nclose(length!, 6, 2e-15));
+  assert.ok(!drawModel({ ...input, units: { ...input.units, sail: "m" } }).success);
+  assert.ok(!drawModel({ ...input, fixed: { ...input.fixed, boom: 0 } }).success);
+});
+
+test("a volume over the area of a square drum gives its depth", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "drum", units: { radius: "m", mouth: "m2", load: "m3", depth: "m" },
+    // Corners sqrt(2) from the centre make a square of side 2.
+    fixed: { radius: Math.SQRT2, load: 6 },
+    laws: {
+      mouth: { type: "polygon-area", radius: "radius", sides: 4 },
+      depth: { operator: "/", left: { dimension: "load" }, right: { dimension: "mouth" } },
+    },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(input);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.dimensions.mouth!, 4, 2e-15));
+  assert.ok(nclose(result.value.dimensions.depth!, 1.5, 2e-15));
+  for (const sides of [2, 4.5])
+    assert.ok(!drawModel({ ...input, laws: { ...input.laws, mouth: { type: "polygon-area", radius: "radius", sides } } }).success);
+});
+
+test("a cut dome, a rope with a half circle and a square floor keep their known sizes", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "rounds",
+    units: { cut: "m", ball: "m", leg: "m", bend: "m", rope: "m", floor: "m", clear: "m" },
+    // From -30 degrees to the pole a sphere of radius 2 is 3 high.
+    fixed: { cut: 3, leg: 1.5, bend: 0.5, floor: Math.SQRT2 },
+    laws: {
+      ball: { type: "dome-radius", height: "cut", from: -30, to: 90 },
+      rope: { type: "run-length", straights: ["leg", "leg"], arcs: [{ radius: "bend", sweep: 180 }] },
+      clear: { type: "inscribed-side", diameter: "floor", ratio: 1 },
+    },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(input);
+  assert.ok(result.success);
+  const { ball, rope, clear } = result.value.dimensions;
+  assert.ok(nclose(ball!, 2, 2e-15) && nclose(rope!, 3 + Math.PI / 2, 2e-15) && nclose(clear!, 1, 2e-15));
+  for (const [from, to] of [[90, -30], [0, 91]] as const)
+    assert.ok(!drawModel({ ...input, laws: { ...input.laws, ball: { type: "dome-radius", height: "cut", from, to } } }).success);
+  assert.ok(!drawModel({ ...input, fixed: { ...input.fixed, bend: -0.5 } }).success);
+});
+
+test("a leaf clears its opening less what its own corners still cover", (): void => {
+  const width: number = 0.9;
+  const thickness: number = 0.04;
+  function clear(angle: number): number {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "door", units: { width: "m", thickness: "m", swing: "degrees", clear: "m" },
+      fixed: { width, thickness, swing: angle },
+      laws: { clear: { type: "swing-clearance", width: "width", thickness: "thickness", angle: "swing" } },
+    });
+    assert.ok(result.success);
+    return result.value.dimensions.clear!;
+  }
+  assert.equal(clear(0), 0);
+  // A little open, the back corner still reaches past the latch edge.
+  assert.equal(clear(2), 0);
+  assert.ok(nclose(clear(90), width - thickness, 2e-15));
+  assert.ok(nclose(clear(180), width, 2e-15));
+  // Turn the four corners of the leaf about its hinge and measure what they cover.
+  for (const angle of [30, 60, 120, 160]) {
+    const turn: number = angle * (Math.PI / 180);
+    const reach: number = Math.max(...[[0, 0], [width, 0], [0, -thickness], [width, -thickness]].map(
+      ([x, z]) => x! * Math.cos(turn) - z! * Math.sin(turn)));
+    assert.ok(nclose(clear(angle), width - reach, 1e-14));
+  }
+});
+
 test("perimeter at elliptic parameter one half recovers both radii and a signed projection", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "section",

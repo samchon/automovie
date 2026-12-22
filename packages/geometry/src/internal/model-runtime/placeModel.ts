@@ -170,13 +170,13 @@ export function placeModel(
     let shape: IAutoMovieModelShape = resolve(element.shape);
     if (shape.type === "strut" && typeof shape.radius === "object") {
       const mass = weigh(shape.radius);
-      if (element.mass !== undefined && element.mass !== mass)
+      if (element.massPer || (element.mass !== undefined && element.mass !== mass))
         throw new RangeError("The stated strut mass differs from its sizing mass");
       shape = { ...shape, radius: { ...shape.radius, mass } };
       element = { ...element, mass };
     }
     if (shape.type === "foliage") {
-      if (link || (input.physics && !element.drawn) || element.mass !== undefined ||
+      if (link || (input.physics && !element.drawn) || element.mass !== undefined || element.massPer ||
         element.density !== undefined || element.share !== undefined)
         throw new RangeError("Foliage is a drawing placed by its own bearing, without independent mass");
       const { frame, ...drawing } = foliageForm(name, shape, place, anchor);
@@ -194,14 +194,14 @@ export function placeModel(
     if (shape.type === "skin") {
       if (link || input.origin || input.stands || input.mount)
         throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);
-      if (element.mass !== undefined || element.share !== undefined || element.density !== undefined)
+      if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined)
         throw new RangeError(`Skin ${name} cannot carry mass`);
       const item: IModelPlacement = { element, forms: [skinForm(shape, place, anchor)], frame: identity() };
       placed.set(name, item);
       return item;
     }
     const nested = shape.type === "assembly" ? input.assemblies?.[index] : undefined;
-    if (shape.type === "assembly" && (!nested || element.mass !== undefined ||
+    if (shape.type === "assembly" && (!nested || element.mass !== undefined || element.massPer ||
         element.share !== undefined || element.density !== undefined))
       throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
