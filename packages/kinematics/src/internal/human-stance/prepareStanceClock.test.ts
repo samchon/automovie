@@ -125,10 +125,14 @@ function rig(observe: () => void): IRig {
     ]),
   ] };
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-  const frame: Frame = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  // The sole runs from the heel to the toes under the ankle, so the body's centre stands over it.
+  const along = { sole: 0, heel: -0.125, ball: 0, toe: 0.125 };
   return {
     skeleton, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
-    sites: new Map([["ballLeft", { bone: "leftFoot", frame }], ["ballRight", { bone: "rightFoot", frame }]]),
+    measures: new Map([["footBreadth", 0.1]]),
+    sites: new Map((["left", "right"] as const).flatMap((side) => Object.entries(along).map(([site, z]) =>
+      [site + (side === "left" ? "Left" : "Right"), { bone: `${side}Foot` as const,
+        frame: { position: { x: 0, y: -0.125, z }, rotation: { x: 0, y: 0, z: 1, w: 0 } } }] as const))),
     segments: { id: "fixture", mass: 1, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "Pelvis point mass",
       segments: [{ bone: "hips", mass: 1, neutral: origin, centerOfMass: origin.position, shapes: [],
         inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: origin.rotation }], joints: [] },
@@ -176,7 +180,7 @@ test("a shared surface uses the measured hip spacing once and refuses missing or
   const part = move.parts[0]!;
   assert.ok(part.type === "support");
   const bare: IRig = rig(() => {});
-  const body: IRig = { ...bare, measures: new Map([["hipHalfWidth", 0.125]]) };
+  const body: IRig = { ...bare, measures: new Map([["hipHalfWidth", 0.125], ["footBreadth", 0.1]]) };
   let reads: number = 0;
   const result = prepareSupport(move, part, body, origin, [], [], (id, site) => {
     ++reads;
@@ -308,7 +312,7 @@ function bracedRig(observe: () => void): IRig {
     rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) } });
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   return { ...source, skeleton, sites, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
-    measures: new Map([["hipHalfWidth", 0.125], ["shoulderHalfWidth", 0.25]]),
+    measures: new Map([["hipHalfWidth", 0.125], ["shoulderHalfWidth", 0.25], ["footBreadth", 0.1]]),
     resolve(pose) {
       observe();
       return K.indexResolvedBones(resolve(pose));

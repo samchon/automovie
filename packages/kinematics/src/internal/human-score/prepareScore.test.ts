@@ -216,7 +216,8 @@ describe("prepareScore", () => {
       instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1 }],
     };
     const action: IHumanAction = { row, score: score.value, parts: [] };
-    assert.deepEqual(handSites([action], "a"), ["indexTipRight"]);
+    // The finger plays, and the hand is laid over the key about its grip.
+    assert.deepEqual(handSites([action], "a"), ["indexTipRight", "gripRight"]);
 
     // The player and the piano travel along +X at 0.5 m/s together.
     const rootAt = (t: number): Frame => ({ position: { x: 0.5 * t, y: 0, z: 0 }, rotation: identity });

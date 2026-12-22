@@ -43,9 +43,10 @@ export function stanceEntry(
     const feet: Map<Support.Part, Contact> = standing();
     if (travel) {
       const at = (t: number): number => row.entry + (travelOffset + t);
+      // A foot that lands as the action is cut stands there from then on.
       if (stop < at(travel.seconds))
         for (const fall of travel.footfalls)
-          if (at(fall.leave) < stop && stop <= at(fall.time)) feet.delete(`${fall.side}Foot`);
+          if (at(fall.leave) < stop && stop < at(fall.time)) feet.delete(`${fall.side}Foot`);
       return feet;
     }
     const times: Map<string, number> = new Map(row.instants.map((item) => [item.name, item.filmSecond]));

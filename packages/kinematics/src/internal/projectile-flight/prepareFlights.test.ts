@@ -191,7 +191,7 @@ test("a missing handoff, an unobserved carry and an unmeasured target decline be
   const cases = [
     place(direct, 4),
     place({ ...direct, aim: { type: "inherit" } }),
-    place({ ...direct, aim: { type: "angle", target: { type: "world", transform: frame }, elevation: 45 } }),
+    place({ ...direct, aim: { type: "angle", target: { type: "root", entity: "absent" }, elevation: 45 } }),
   ];
   for (const { result } of cases) {
     assert.ok(!result.success);
