@@ -80,8 +80,10 @@ export function createWheelServiceWrench(
               stop: {
                 plane: {
                   part: { path: ["wheel", "tyre"] },
-                  align: { y: "max" },
-                  offset: { y: size.barStandoff },
+                  // The tyre is many cells, so its axes are the wheel's: outward is +X.
+                  align: { x: "max" },
+                  offset: { x: size.barStandoff },
+                  ...AXLE,
                 },
               },
             },
