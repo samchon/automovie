@@ -71,34 +71,43 @@ export function validateSkinCorrectives(
       );
     last = vertex;
   }
-  validateBufferLength(
-    corners,
-    3 * moved.length,
-    `${path}.corners`,
-    "a moved vertex needs three template vertices",
-    collector,
-  );
-  validateBufferLength(
-    shares,
-    3 * moved.length,
-    `${path}.shares`,
-    "a moved vertex needs three shares",
-    collector,
-  );
-  for (let i: number = 0; i < corners.length; ++i)
-    if (
-      !Number.isInteger(corners[i]!) ||
-      corners[i]! < 0 ||
-      corners[i]! >= network.vertices
-    )
-      collector.push(
-        "range",
-        `${path}.corners[${i}]`,
-        `a corner must be a template vertex in [0, ${network.vertices - 1}], but was ${corners[i]}`,
-        corners[i],
-      );
-  for (let i: number = 0; i < shares.length; ++i)
-    collector.range(`${path}.shares[${i}]`, shares[i]!, 0, 1, "share");
+  places({ corners, shares }, path);
+  if (correctives.reflection !== undefined)
+    places(correctives.reflection, `${path}.reflection`);
+
+  function places(
+    { corners, shares }: IAutoMovieMeshSkinCorrectives.IPlaces,
+    at: string,
+  ): void {
+    validateBufferLength(
+      corners,
+      3 * moved.length,
+      `${at}.corners`,
+      "a moved vertex needs three template vertices",
+      collector,
+    );
+    validateBufferLength(
+      shares,
+      3 * moved.length,
+      `${at}.shares`,
+      "a moved vertex needs three shares",
+      collector,
+    );
+    for (let i: number = 0; i < corners.length; ++i)
+      if (
+        !Number.isInteger(corners[i]!) ||
+        corners[i]! < 0 ||
+        corners[i]! >= network.vertices
+      )
+        collector.push(
+          "range",
+          `${at}.corners[${i}]`,
+          `a corner must be a template vertex in [0, ${network.vertices - 1}], but was ${corners[i]}`,
+          corners[i],
+        );
+    for (let i: number = 0; i < shares.length; ++i)
+      collector.range(`${at}.shares[${i}]`, shares[i]!, 0, 1, "share");
+  }
 
   function rows(
     { starts, columns, values }: IAutoMovieMeshSkinCorrectives.IRows,

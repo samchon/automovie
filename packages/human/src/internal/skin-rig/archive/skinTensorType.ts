@@ -15,7 +15,8 @@
  *   vertices.
  * - `U8`: the length of each vertex's row of influences, and which vertices
  *   the corrective network moves.
- * - `U16`: the template triangle and shares each moved vertex stands on.
+ * - `U16`: the template triangle and shares each moved vertex and its
+ *   reflection stand on.
  * - `U32`/`I8`/`I32`: wide triangle and sparse-target indices, contact region
  *   ids and physical source ids.
  * - `F64`: the material-coordinate chart, the tongue's screening radii and
@@ -35,6 +36,8 @@ export function skinTensorType(
       return "U8";
     case "triangles":
     case "cornerShares":
+    case "reflectedTriangles":
+    case "reflectedShares":
       return "U16";
     case "vertexRegions":
       return "I8";

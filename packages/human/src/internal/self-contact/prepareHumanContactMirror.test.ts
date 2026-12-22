@@ -126,7 +126,9 @@ function bilateralArm(options?: {
           if (j + 1 === RINGS) continue;
           const a: number = (side * 2 * RINGS + r * RINGS + j) * SIDES + k;
           const b: number = (side * 2 * RINGS + r * RINGS + j) * SIDES + ((k + 1) % SIDES);
-          indices.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
+          // A reflection turns a triangle's winding around.
+          if (side === 0) indices.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
+          else indices.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
         }
   }
   const mesh: IAutoMovieMesh = {

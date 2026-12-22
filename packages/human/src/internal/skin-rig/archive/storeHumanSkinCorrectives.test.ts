@@ -33,3 +33,25 @@ test("corrective transfer keeps residual motion and sparse vertex order", (): vo
     assert.throws(() => restoreHumanSkinCorrectives(stored, 9));
   }
 });
+
+test("the places of the reflected vertices survive the archive", (): void => {
+  const { network, indices } = readHumanBodyCorrectiveTemplate();
+  const shares = (units: number[]): Float32Array =>
+    Float32Array.from(units, (n: number): number => n / 65_535);
+  // The network moves the last vertex through its reflection alone.
+  const binding: IAutoMovieMeshSkinCorrectives = {
+    network,
+    joints: [],
+    swings: [],
+    turns: [],
+    moved: Uint32Array.of(2, 5),
+    corners: Uint16Array.from(indices.slice(0, 6)),
+    shares: shares([100, 200, 300, 0, 0, 0]),
+    reflection: {
+      corners: Uint16Array.from(indices.slice(6, 12)),
+      shares: shares([0, 0, 0, 1, 2, 3]),
+    },
+  };
+  const stored = storeHumanSkinCorrectives(binding, 6);
+  assert.deepEqual(restoreHumanSkinCorrectives(stored, 6), binding);
+});

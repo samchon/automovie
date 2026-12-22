@@ -48,9 +48,29 @@ export interface IAutoMovieMeshSkinCorrectives {
    * The remaining share up to one follows the uncorrected skin.
    */
   shares: number[] | Float32Array;
+
+  /**
+   * Where each moved vertex's reflection across z = 0 lies on the template.
+   *
+   * A trained network bends the two sides of a symmetric body differently. A
+   * skin that gives this takes the mean of what the pose does to the vertex and
+   * of what the reflected pose does to its reflection, reflected back. A
+   * reflected pose then gives exactly the reflected skin. The skin's rest bones
+   * must be their own reflection.
+   */
+  reflection?: IAutoMovieMeshSkinCorrectives.IPlaces;
 }
 export namespace IAutoMovieMeshSkinCorrectives {
-  /** One input joint: `before * inverse(parent) * bone * after`, of world rotations. */
+  /** Places on the template, one per moved vertex, as `corners` and `shares`. */
+  export interface IPlaces {
+    /** Three template vertices per place. */
+    corners: number[] | Uint16Array;
+
+    /** Their shares. All are zero where the network leaves the place alone. */
+    shares: number[] | Float32Array;
+  }
+
+  /** One input joint:`before * inverse(parent) * bone * after`, of world rotations. */
   export interface IJoint {
     /** The bone that carries the joint. */
     bone: AutoMovieHumanoidBone;

@@ -63,21 +63,30 @@ export function fitImplicitRegion(
   }
   if (kept.length < 4) return null;
 
-  // Farthest-point sampling, from the first kept vertex. Pack kept positions
-  // into a flat Float64Array so inner passes avoid polymorphic ArrayLike reads.
+  // Farthest-point sampling, from the vertex farthest from the vertices' mean,
+  // so the field follows from the surface and not from its numbering. Pack kept
+  // positions into a flat Float64Array so inner passes avoid polymorphic
+  // ArrayLike reads.
   const keptCount: number = kept.length;
   const keptPos: Float64Array = new Float64Array(3 * keptCount);
+  const middle: number[] = [0, 0, 0];
+  for (let at: number = 0; at < keptCount; ++at)
+    for (let k: number = 0; k < 3; ++k) {
+      const place: number = positions[3 * kept[at]! + k]!;
+      keptPos[3 * at + k] = place;
+      middle[k] = middle[k]! + place / keptCount;
+    }
+  let lastIdx: number = 0;
+  let farthest: number = -1;
   for (let at: number = 0; at < keptCount; ++at) {
-    const v3: number = 3 * kept[at]!;
-    const o: number = 3 * at;
-    keptPos[o] = positions[v3]!;
-    keptPos[o + 1] = positions[v3 + 1]!;
-    keptPos[o + 2] = positions[v3 + 2]!;
+    const distance: number = Math.hypot(
+      keptPos[3 * at]! - middle[0]!, keptPos[3 * at + 1]! - middle[1]!, keptPos[3 * at + 2]! - middle[2]!,
+    );
+    if (distance > farthest) [farthest, lastIdx] = [distance, at];
   }
-  const chosen: number[] = [kept[0]!];
+  const chosen: number[] = [kept[lastIdx]!];
   const nearest: Float64Array = new Float64Array(keptCount).fill(Infinity);
   const sampleLimit: number = Math.min(samples, keptCount);
-  let lastIdx: number = 0;
   while (chosen.length < sampleLimit) {
     const lo: number = 3 * lastIdx;
     const lx: number = keptPos[lo]!;

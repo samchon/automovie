@@ -346,7 +346,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
     for (let j: number = 0; j < slices; ++j) {
       const a: number = i * slices + j;
       const b: number = i * slices + ((j + 1) % slices);
-      indices.push(a, a + slices, b, b, a + slices, b + slices);
+      indices.push(a, b, a + slices, b, b + slices, a + slices);
     }
   const chestStart: number = positions.length / 3;
   for (let k: number = 0; k < 2; ++k)

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -81,7 +82,14 @@ export function prepareHumanImplicitContact(input: {
       { length: mesh.positions.length / 3 },
       (_, v: number): number => v,
     );
-  const normals: readonly number[] = mesh.normals;
+  // The fields need the surface's own normals. The mesh's normals weight each
+  // triangle by its area, so they turn with the diagonal that splits a flat
+  // face. A corner's angle is the same under every split (Thurmer and Wuthrich
+  // 1998, "Computing vertex normals from polygonal facets").
+  const normals: Float64Array = Inspection.computeAngleWeightedVertexNormals({
+    vertices: Float64Array.from(mesh.positions),
+    triangles: Uint32Array.from(triangles),
+  }).normals;
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
     skeleton.bones.map(

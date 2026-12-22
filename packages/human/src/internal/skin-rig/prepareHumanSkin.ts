@@ -32,11 +32,15 @@ import type {
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
 import { prepareJointCorrectiveConfidence } from "../body-correctives/prepareJointCorrectiveConfidence";
+import { reflectHumanBodyCorrectives } from "../body-correctives/reflectHumanBodyCorrectives";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
+import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
+import { mirrorHumanSkinWeights } from "../body-weights/mirrorHumanSkinWeights";
 import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
+import { pairHumanSkinSides } from "../body-weights/pairHumanSkinSides";
 import { relaxHumanArmWeights } from "../body-weights/relaxHumanArmWeights";
 import { relaxHumanHingeWeights } from "../body-weights/relaxHumanHingeWeights";
 import { relaxHumanHipWeights } from "../body-weights/relaxHumanHipWeights";
@@ -343,11 +347,16 @@ export function prepareHumanSkin(
     outBoneIndices: boneIndices,
     outWeights: weights,
   });
+  // Vertices of the two sides answer for each other only on a symmetric rest.
+  const pairs: Int32Array = registered && reflectsHumanRest(restBones)
+    ? pairHumanSkinSides(positions)
+    : new Int32Array(vertexCount).fill(-1);
   if (registered && registration !== null) {
     relaxHumanArmWeights(binding, boneIndices, weights);
     relaxHumanHipWeights(binding, boneIndices, weights);
     relaxHumanHingeWeights(binding, boneIndices, weights, "Leg");
     relaxHumanHingeWeights(binding, boneIndices, weights, "Arm");
+    mirrorHumanSkinWeights(binding, pairs, boneIndices, weights);
   }
   splitHumanMouthLining({
     positions,
@@ -376,11 +385,14 @@ export function prepareHumanSkin(
     registration === null
       ? undefined
       : registered
-        ? registeredBodyCorrectives(
-            positions, restBones, registration,
-            prepareJointCorrectiveConfidence(
-              palette, boneIndices, weights, stride, normals, registration.normals,
+        ? reflectHumanBodyCorrectives(
+            registeredBodyCorrectives(
+              positions, restBones, registration,
+              prepareJointCorrectiveConfidence(
+                palette, boneIndices, weights, stride, normals, registration.normals,
+              ),
             ),
+            pairs,
           )
         : bindHumanBodyCorrectives(positions, restBones, registration);
   lap("bodyCorrectives");

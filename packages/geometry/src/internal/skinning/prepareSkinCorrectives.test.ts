@@ -23,7 +23,7 @@ function turn(
 }
 
 function bone(
-  name: "leftUpperArm" | "leftLowerArm",
+  name: "leftUpperArm" | "leftLowerArm" | "rightUpperArm" | "rightLowerArm",
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieResolvedBone {
   return {
@@ -230,6 +230,34 @@ describe("prepareSkinCorrectives", (): void => {
         ),
       );
     }
+  });
+
+  test("a reflected pose displaces the reflected skin alike", (): void => {
+    // Vertex 3 reflects vertex 1. The network reads the left elbow alone.
+    const correctives: IAutoMovieMeshSkinCorrectives = elbow({
+      corners: [0, 1, 2, 2, 1, 0],
+      shares: [0.5, 0.25, 0.25, 0.25, 0.25, 0.5],
+      reflection: {
+        corners: [2, 1, 0, 0, 1, 2],
+        shares: [0.25, 0.25, 0.5, 0.5, 0.25, 0.25],
+      },
+    });
+    const reflect = ({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieQuaternion => ({ x: -x, y: -y, z, w });
+    const pose = (left: IAutoMovieQuaternion, right: IAutoMovieQuaternion): IAutoMovieResolvedBone[] => [
+      bone("leftUpperArm", IDENTITY),
+      bone("leftLowerArm", left),
+      bone("rightUpperArm", IDENTITY),
+      bone("rightLowerArm", right),
+    ];
+    const place = prepareSkinCorrectives(correctives, pose(IDENTITY, IDENTITY), 4);
+    const [left, right] = [turn(0, 0, 1, 1.2), turn(2, 1, -3, 2)];
+    const straight: Float64Array = place(pose(left, right)).slice();
+    const turned: Float64Array = place(pose(reflect(right), reflect(left))).slice();
+    assert.ok(Math.max(...straight.map(Math.abs)) > 0.05);
+    for (const [from, to] of [[1, 3], [3, 1]] as const)
+      close(turned.subarray(3 * to, 3 * to + 3), [
+        straight[3 * from]!, straight[3 * from + 1]!, -straight[3 * from + 2]!,
+      ]);
   });
 
   test("a pose without a bone the network reads is refused", (): void => {

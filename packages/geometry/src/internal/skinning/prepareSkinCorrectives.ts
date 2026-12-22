@@ -23,6 +23,11 @@ import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
  * (09e2830, `utils/geometry.py`, `unpose_garment`) solves a surface's rest
  * offsets under the model's own pose displacements for the same reason.
  *
+ * A trained network is not symmetric. Averaging it over the reflection group
+ * (Yarotsky 2022, "Universal approximations of invariant maps by neural
+ * networks", section 2.1) makes a skin that gives its reflected places bend
+ * alike on both sides, without a step where the sides meet.
+ *
  * @param correctives The network and the skin's binding to it.
  * @param rest The skeleton's rest bones.
  * @param vertexCount The skin's vertices.
@@ -34,7 +39,7 @@ export function prepareSkinCorrectives(
   rest: readonly IAutoMovieResolvedBone[],
   vertexCount: number,
 ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-  const { network, joints, swings, moved, corners, shares }: typeof correctives =
+  const { network, joints, swings, moved, corners, shares, reflection }: typeof correctives =
     correctives;
   const { hidden, output, blend }: typeof network = network;
   const restBones: IAutoMovieResolvedBones = indexResolvedBones(rest);
@@ -49,7 +54,10 @@ export function prepareSkinCorrectives(
   );
   // Only the corners a skin vertex stands on need the turn to its rest pose.
   const used: Uint8Array = new Uint8Array(network.vertices);
-  for (let i: number = 0; i < corners.length; ++i) used[corners[i]!] = 1;
+  for (let i: number = 0; i < corners.length; ++i) {
+    used[corners[i]!] = 1;
+    if (reflection) used[reflection.corners[i]!] = 1;
+  }
   const points: Int32Array = new Int32Array(
     used.reduce((sum: number, x: number): number => sum + x, 0),
   );
@@ -62,11 +70,38 @@ export function prepareSkinCorrectives(
   const atRest: Float64Array = new Float64Array(raw.length);
   const carried: Float64Array = new Float64Array(raw.length);
   const offsets: Float64Array = new Float64Array(3 * vertexCount);
-  run(restBones);
+  // The rest is its own reflection wherever the skin gives reflected places.
+  run((bone) => rotationOf(restBones, bone));
   atRest.set(raw);
 
   return (posed: readonly IAutoMovieResolvedBone[]): Float64Array => {
-    run(indexResolvedBones(posed));
+    const bones: IAutoMovieResolvedBones = indexResolvedBones(posed);
+    run((bone) => rotationOf(bones, bone));
+    carry();
+    for (let i: number = 0; i < moved.length; ++i) {
+      const at: number = 3 * moved[i]!;
+      for (let k: number = 0; k < 3; ++k) offsets[at + k] = displace(corners, shares, i, k);
+    }
+    if (reflection === undefined) return offsets;
+    run((bone) => {
+      const { x, y, z, w }: IAutoMovieQuaternion = rotationOf(bones, opposite(bone));
+      return { x: -x, y: -y, z, w };
+    });
+    carry();
+    for (let i: number = 0; i < moved.length; ++i) {
+      const at: number = 3 * moved[i]!;
+      const x: number = displace(reflection.corners, reflection.shares, i, 0);
+      const y: number = displace(reflection.corners, reflection.shares, i, 1);
+      const z: number = displace(reflection.corners, reflection.shares, i, 2);
+      offsets[at] = (offsets[at]! + x) / 2;
+      offsets[at + 1] = (offsets[at + 1]! + y) / 2;
+      offsets[at + 2] = (offsets[at + 2]! - z) / 2;
+    }
+    return offsets;
+  };
+
+  /** Turn the displacements less those at rest to the skin's rest pose. */
+  function carry(): void {
     for (let i: number = 0; i < points.length; ++i) {
       const p: number = 3 * points[i]!;
       const m: number = 9 * i;
@@ -79,29 +114,27 @@ export function prepareSkinCorrectives(
           turns[m + 3 * k + 1]! * y +
           turns[m + 3 * k + 2]! * z;
     }
-    for (let i: number = 0; i < moved.length; ++i) {
-      const a: number = 3 * corners[3 * i]!;
-      const b: number = 3 * corners[3 * i + 1]!;
-      const c: number = 3 * corners[3 * i + 2]!;
-      const at: number = 3 * moved[i]!;
-      for (let k: number = 0; k < 3; ++k)
-        offsets[at + k] =
-          shares[3 * i]! * carried[a + k]! +
-          shares[3 * i + 1]! * carried[b + k]! +
-          shares[3 * i + 2]! * carried[c + k]!;
-    }
-    return offsets;
-  };
+  }
+
+  /** One component of the displacement at a moved vertex's place. */
+  function displace(
+    places: ArrayLike<number>, portions: ArrayLike<number>, row: number, component: number,
+  ): number {
+    const at: number = 3 * row;
+    return portions[at]! * carried[3 * places[at]! + component]! +
+      portions[at + 1]! * carried[3 * places[at + 1]! + component]! +
+      portions[at + 2]! * carried[3 * places[at + 2]! + component]!;
+  }
 
   /** The network's own displacements, in its template's bind pose. */
-  function run(bones: IAutoMovieResolvedBones): void {
+  function run(rotation: (bone: AutoMovieHumanoidBone) => IAutoMovieQuaternion): void {
     const turned: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
     swings.forEach(
       (swing: IAutoMovieMeshSkinCorrectives.ISwing, i: number): void => {
-        const world: IAutoMovieQuaternion = rotationOf(bones, swing.bone);
+        const world: IAutoMovieQuaternion = rotation(swing.bone);
         const turn: IAutoMovieQuaternion = multiply(
           swingRests[i]!,
-          multiply(inverse(rotationOf(bones, swing.parent)), world),
+          multiply(inverse(rotation(swing.parent)), world),
         );
         const { axis }: typeof swing = swing;
         // The twist that leaves the swing perpendicular to the axis, as
@@ -127,10 +160,8 @@ export function prepareSkinCorrectives(
             multiply(
               joint.before,
               multiply(
-                inverse(
-                  turned.get(joint.parent) ?? rotationOf(bones, joint.parent),
-                ),
-                turned.get(joint.bone) ?? rotationOf(bones, joint.bone),
+                inverse(turned.get(joint.parent) ?? rotation(joint.parent)),
+                turned.get(joint.bone) ?? rotation(joint.bone),
               ),
             ),
             joint.after,
@@ -189,6 +220,11 @@ export function prepareSkinCorrectives(
     }
     return out;
   }
+}
+
+/** The bone of the other side, or the bone itself on the midline. */
+function opposite(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
+  return bone.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as AutoMovieHumanoidBone;
 }
 
 function rotationOf(
