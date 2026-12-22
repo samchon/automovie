@@ -1,10 +1,15 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
+import { facialRecipe } from "../../../../internal/facial-expression/facialRecipe";
+import type { IFacialSided } from "../../../../internal/facial-expression/IFacialSided";
+import { sidedRecipe } from "../../../../internal/facial-expression/sidedRecipe";
 import { stagedPlay } from "../../../../internal/facial-expression/stagedPlay";
 import { blinkOperations } from "../../../../internal/oculomotor/blinkOperations";
 import type { IBlinkStroke } from "../../../../internal/oculomotor/IBlinkStroke";
@@ -15,18 +20,25 @@ import { AutoMovieMotionHumanLook } from "../gaze/AutoMovieMotionHumanLook";
  * the entered posture or a carrier.
  *
  * The spontaneous blinks of an `eyes` layer leave out any moment an action
- * closes the eyes, so no pause is declared here. How long a shift of the eyes
- * takes is the engine's main sequence, never a parameter.
+ * closes the eyes, and its `saccadeBlinkCoupling` lets a large shift take a
+ * blink with it. How long a shift of the eyes takes is the engine's main
+ * sequence, never a parameter.
  */
 export namespace AutoMovieMotionHumanOculomotor {
+  /** The face of the closed lids and the seconds of one closure. */
+  export interface IClosure extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+    /** The weight of each channel while the lids are down. */
+    readonly lids: Readonly<Partial<Record<AutoMovieFacialControlChannel, number>>>;
+  }
+
   /** A plain closure, such as a natural or a slow blink. */
-  export interface IPlainBlink extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+  export interface IPlainBlink extends IClosure {
     /** The kind. */
     readonly kind: "natural" | "slow";
   }
 
   /** Two quick closures, as in disbelief. */
-  export interface IDoubleBlink extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+  export interface IDoubleBlink extends IClosure {
     /** The kind. */
     readonly kind: "double";
 
@@ -35,7 +47,7 @@ export namespace AutoMovieMotionHumanOculomotor {
   }
 
   /** Several partial closures, as in fluster or dust in the eye. */
-  export interface IFlutterBlink extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+  export interface IFlutterBlink extends IClosure {
     /** The kind. */
     readonly kind: "flutter";
 
@@ -44,14 +56,6 @@ export namespace AutoMovieMotionHumanOculomotor {
 
     /** The closures, a whole number of at least one. */
     readonly count: number;
-
-    /**
-     * How far the lids close, from 0 to 1.
-     *
-     * @exclusiveMinimum 0
-     * @maximum 1
-     */
-    readonly closure: number;
   }
 
   /** One eye closes and the cheek of that side lifts. */
@@ -62,78 +66,71 @@ export namespace AutoMovieMotionHumanOculomotor {
     /** The closing eye, the person's own side. */
     readonly side: AutoMovieHumanSide;
 
-    /**
-     * How far the other lid follows, from 0 to 1.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    readonly sympathy: number;
+    /** The closed lid and its cheek on the leading side, and how far the other lid follows. */
+    readonly shape: IFacialSided;
   }
 
   /** A deliberate closure of the lids. */
   export type IBlink = IPlainBlink | IDoubleBlink | IFlutterBlink | IWink;
 
   /**
-   * Seconds and shares of each kind of blink. The numbers are authored choices:
-   * a natural blink closes faster than it opens.
+   * The face of closed lids: the lids tighten, the brows sink and the eyes lift
+   * a little under them. The weights are authored choices.
+   */
+  export const CLOSED = {
+    eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 0.1, eyeSquintRight: 0.1,
+    browDownLeft: 0.05, browDownRight: 0.05, eyeLookUpLeft: 0.15, eyeLookUpRight: 0.15,
+  } as const;
+
+  /**
+   * Seconds and faces of each kind of blink. The numbers are authored choices: a
+   * natural blink takes about a quarter of a second and closes in clearly less
+   * time than it opens.
+   *
+   * @see https://pubmed.ncbi.nlm.nih.gov/18565090/
    */
   export const BLINKS = {
     /** An ordinary blink. */
-    natural: { kind: "natural", close: 0.075, dwell: 0.02, open: 0.155 },
+    natural: { kind: "natural", close: 0.075, dwell: 0.02, open: 0.155, lids: CLOSED },
 
     /** Fatigue, patience or resignation. */
-    slow: { kind: "slow", close: 0.18, dwell: 0.3, open: 0.26 },
+    slow: { kind: "slow", close: 0.18, dwell: 0.3, open: 0.26, lids: CLOSED },
 
     /** Disbelief. */
-    double: { kind: "double", close: 0.075, dwell: 0.02, open: 0.155, gap: 0.22 },
+    double: { kind: "double", close: 0.075, dwell: 0.02, open: 0.155, gap: 0.22, lids: CLOSED },
 
-    /** Fluster. */
-    flutter: { kind: "flutter", close: 0.05, dwell: 0.01, open: 0.08, gap: 0.05, count: 3, closure: 0.7 },
+    /** Fluster; the lids do not quite meet. */
+    flutter: {
+      kind: "flutter", close: 0.05, dwell: 0.01, open: 0.08, gap: 0.05, count: 3,
+      lids: { eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, eyeSquintLeft: 0.1, eyeSquintRight: 0.1 },
+    },
 
     /** A playful wink, one eye and its cheek. */
-    wink: { kind: "wink", close: 0.1, dwell: 0.12, open: 0.18, sympathy: 0.12 },
+    wink: {
+      kind: "wink", close: 0.1, dwell: 0.12, open: 0.18,
+      shape: {
+        leading: { eyeBlink: 1, cheekSquint: 0.5, eyeSquint: 0.3 },
+        following: { eyeBlink: 0.12 },
+        central: {},
+      },
+    },
   } as const;
 
   /**
    * Close the lids once or several times, or wink.
    *
-   * The face of the closed lids also tightens the lids and lifts the eyes a
-   * little, and a wink lifts the cheek of its side; the weights are authored
-   * choices.
-   *
-   * @param props The kind and its seconds.
-   * @returns The play. A closure starts at `blink1Close`.
+   * @param props The kind, its seconds and the face of the closed lids.
+   * @returns The play. A closure starts at `blink1Close`, is shut at
+   *   `blink1Shut` and opens from `blink1Open`.
    */
   export function blink(props: IBlink): IAutoMovieMotionHumanPlay {
-    const channels = props.kind === "wink"
-      ? wink(props.side, props.sympathy)
-      : lids(props.kind === "flutter" ? props.closure : 1);
+    const face: IAutoMovieExpressionRecipe = props.kind === "wink"
+      ? sidedRecipe("wink", props.side, props.shape)
+      : facialRecipe("blink", props.lids);
     const count = props.kind === "double" ? 2 : props.kind === "flutter" ? props.count : 1;
     const gap = props.kind === "double" || props.kind === "flutter" ? props.gap : 0;
-    const train = blinkOperations("blink", props, channels, count, gap, "end");
+    const train = blinkOperations("blink", props, face.channels, count, gap, "end");
     return stagedPlay("blink", train.phases, [train.part], props.manner);
-  }
-
-  /** The face of both lids closed to a share. */
-  function lids(closure: number) {
-    return {
-      eyeBlinkLeft: closure,
-      eyeBlinkRight: closure,
-      eyeSquintLeft: 0.1,
-      eyeSquintRight: 0.1,
-      browDownLeft: 0.05,
-      browDownRight: 0.05,
-      eyeLookUpLeft: 0.15,
-      eyeLookUpRight: 0.15,
-    };
-  }
-
-  /** The face of one lid closed, its cheek lifted and the other lid dipped. */
-  function wink(side: AutoMovieHumanSide, sympathy: number) {
-    return side === "left"
-      ? { eyeBlinkLeft: 1, cheekSquintLeft: 0.5, eyeSquintLeft: 0.3, eyeBlinkRight: sympathy }
-      : { eyeBlinkRight: 1, cheekSquintRight: 0.5, eyeSquintRight: 0.3, eyeBlinkLeft: sympathy };
   }
 
   /** What every shift of the gaze states. */
@@ -141,8 +138,11 @@ export namespace AutoMovieMotionHumanOculomotor {
     /** What the eyes jump to. */
     readonly target: IAutoMovieMotionFrameTarget;
 
-    /** Seconds the gaze stays on it. */
+    /** Seconds the gaze stays on it, counted from the jump, or from the end of a {@link blink}. */
     readonly hold: number;
+
+    /** Seconds in which the head and the eyes come back. */
+    readonly back: number;
 
     /**
      * A closure that starts with the jump, such as {@link BLINKS}`.natural`.
@@ -152,9 +152,10 @@ export namespace AutoMovieMotionHumanOculomotor {
   }
 
   /**
-   * A shift of the eyes: `eyeOnly` turns the eyes and leaves the head,
-   * `eyeLeadHead` turns the eyes first and the head after, `glimpseAndReturn`
-   * turns the eyes and takes them back after `hold` seconds.
+   * A shift of the eyes: `eyeOnly` turns the eyes and leaves the head, which
+   * people do for a target within about fifteen degrees; `eyeLeadHead` turns the
+   * eyes first and the head after; `glimpseAndReturn` turns the eyes alone, takes
+   * them back and rests.
    */
   export type ISaccade =
     | (ISaccadeCommon & { readonly mode: "eyeOnly" | "eyeLeadHead" })
@@ -173,29 +174,30 @@ export namespace AutoMovieMotionHumanOculomotor {
    * little after the eyes.
    *
    * @param props The target, the mode and the seconds.
-   * @returns The play. The eyes leave at `start` and a glimpse turns back at
-   *   `back`.
+   * @returns The play. The eyes leave at `start`, arrive at `gazeOn` and start
+   *   back at `back`.
    */
   export function saccade(props: ISaccade): IAutoMovieMotionHumanPlay {
-    const { target, hold, blink, manner } = props;
+    const { target, hold, back, blink, manner } = props;
+    const glimpse = props.mode === "glimpseAndReturn";
+    const home = glimpse ? "home" : "end";
     const gaze = AutoMovieMotionHumanLook.at<string>({
       target,
       start: "start",
-      end: props.mode === "glimpseAndReturn" ? "back" : "end",
+      end: home,
+      fall: { start: "back", end: home },
+      arrival: "gazeOn",
       recruit: props.mode === "eyeLeadHead" ? "head" : "eyes",
       ...(props.mode === "eyeLeadHead" ? { cue: "seen" as const } : {}),
     });
     const train = blink === undefined
       ? undefined
-      : blinkOperations("blink", blink, lids(1), 1, 0, "settle");
+      : blinkOperations("blink", blink, blink.lids, 1, 0, "settle");
     return stagedPlay("saccade", [
-      ...(train === undefined || blink === undefined
-        ? [{ name: "look", length: hold }]
-        : [
-          ...train.phases,
-          { name: "settle", length: hold - blink.close - blink.dwell - blink.open },
-        ]),
-      ...(props.mode === "glimpseAndReturn" ? [{ name: "back", length: props.rest }] : []),
+      ...(train === undefined ? [] : train.phases),
+      { name: "settle", length: hold },
+      { name: "back", length: back },
+      ...(glimpse ? [{ name: "home", length: props.rest }] : []),
     ], [gaze, ...(train === undefined ? [] : [train.part])], manner);
   }
 }

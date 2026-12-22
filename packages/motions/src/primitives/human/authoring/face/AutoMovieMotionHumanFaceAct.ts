@@ -11,6 +11,8 @@ import { GULP_HEAD_DIP } from "../../../../internal/facial-act/GULP_HEAD_DIP";
 import { MICRO_AFFECT_RECIPES } from "../../../../internal/facial-act/MICRO_AFFECT_RECIPES";
 import { MICRO_MASK_RECIPES } from "../../../../internal/facial-act/MICRO_MASK_RECIPES";
 import { ORAL_HABIT_RECIPES } from "../../../../internal/facial-act/ORAL_HABIT_RECIPES";
+import type { IFacialSided } from "../../../../internal/facial-expression/IFacialSided";
+import { sidedRecipe } from "../../../../internal/facial-expression/sidedRecipe";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
 
@@ -101,13 +103,25 @@ export namespace AutoMovieMotionHumanFaceAct {
   export type MicroMask = "blink" | "lipPress" | "politeSmile";
 
   /**
-   * The diagnostic recipe of each concealed affect.
-   *
-   * Each recipe carries only two or three diagnostic channels and an authored
-   * side bias; the numbers are authored choices.
+   * The diagnostic channels of each concealed affect on its leading side, the
+   * other side and the middle of the face. The numbers are authored choices.
    */
-  export const MICRO_AFFECTS: Readonly<Record<MicroAffect, IAutoMovieExpressionRecipe>> =
+  export const MICRO_AFFECTS: Readonly<Record<MicroAffect, IFacialSided>> =
     MICRO_AFFECT_RECIPES;
+
+  /**
+   * The trace of a concealed affect, led by one side of the face.
+   *
+   * @param affect The affect that leaks.
+   * @param side The side that leads, the person's own.
+   * @returns The recipe, to give {@link microExpress} as its target.
+   */
+  export function microTrace(
+    affect: MicroAffect,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieExpressionRecipe {
+    return sidedRecipe(`micro-${affect}`, side, MICRO_AFFECT_RECIPES[affect]);
+  }
 
   /**
    * The recipe of each masking beat.
@@ -153,9 +167,12 @@ export namespace AutoMovieMotionHumanFaceAct {
   /**
    * Flash a trace of a concealed affect as a `micro` tier over four instants.
    *
-   * The trace is brief by its authored instants; it joins what the face shows
-   * through the performer's mix policy. A masking beat, when given, follows on
-   * the `beat` tier.
+   * The trace is brief by its authored instants: a leaked expression comes within
+   * 260 ms or is gone within 500 ms (Yan et al. 2013). It joins what the face
+   * shows through the performer's mix policy. A masking beat, when given,
+   * follows on the `beat` tier.
+   *
+   * @see https://doi.org/10.1007/s10919-013-0159-8
    *
    * @param props The trace, its share, its four instants, what of the face it
    *   takes and the masking beat.
@@ -369,8 +386,8 @@ export namespace AutoMovieMotionHumanFaceAct {
       Instant, Instant, Instant, Instant, Instant, Instant, Instant,
     ];
 
-    /** The direction of the sweep; `leftToRight` when absent. */
-    readonly direction?: "leftToRight" | "rightToLeft";
+    /** The direction of the sweep, by the person's own sides. */
+    readonly direction: "leftToRight" | "rightToLeft";
   }
 
   /** A clenched jaw with two pulses. */

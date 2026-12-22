@@ -23,6 +23,7 @@ export function sidedRecipe(
   return {
     name,
     bases: [],
+    // Object.entries widens the closed stems of the shape to strings.
     channels: Object.fromEntries([
       ...Object.entries(shape.leading).map(([key, value]) => [key + leading, value]),
       ...Object.entries(shape.following).map(([key, value]) => [key + following, value]),

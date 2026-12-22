@@ -124,9 +124,12 @@ describe("AutoMovieMotionHumanFaceAct", () => {
       face: { speechMouthAuthority: 1, emotionCarryThrough: 1, blendMode: "additive" },
     };
     const read = prepare(performer);
-    assert.ok(Math.abs(weight(read(1.5), "mouthSmileLeft")! - 0.4) < 1e-9);
-    assert.ok(Math.abs(weight(read(3.5), "mouthSmileLeft")! - 0.58) < 1e-9);
-    assert.ok(Math.abs(weight(read(5.5), "mouthSmileLeft")! - 0.4) < 1e-9);
+    // Every phase lasts one second, so its middle is half a second past its index.
+    const shown = (phase: string): number =>
+      weight(read(phases.indexOf(phase) + 0.5), "mouthSmileLeft")!;
+    assert.ok(Math.abs(shown("baseOn") - 0.4) < 1e-9);
+    assert.ok(Math.abs(shown("high") - 0.58) < 1e-9);
+    assert.ok(Math.abs(shown("tail") - 0.4) < 1e-9);
   });
 
   test("a masked microExpress shows the mask after the trace on its own instants", () => {
@@ -148,8 +151,12 @@ describe("AutoMovieMotionHumanFaceAct", () => {
   });
 
   test("every preset recipe compiles and moves its channels", () => {
+    const affects = [
+      "anger", "contempt", "disgust", "fear", "joy", "sadness", "surprise", "doubt",
+    ] as const satisfies readonly AutoMovieMotionHumanFaceAct.MicroAffect[];
     const recipes = [
-      ...Object.values(AutoMovieMotionHumanFaceAct.MICRO_AFFECTS),
+      ...affects.flatMap((affect) => (["left", "right"] as const).map((side) =>
+        AutoMovieMotionHumanFaceAct.microTrace(affect, side))),
       ...Object.values(AutoMovieMotionHumanFaceAct.MICRO_MASKS),
     ];
     for (const target of recipes) {

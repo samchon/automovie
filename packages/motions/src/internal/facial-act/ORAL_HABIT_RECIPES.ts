@@ -114,6 +114,7 @@ const CHEEK_PUFF: IAutoMovieExpressionRecipe = {
   bases: [],
   channels: {
     cheekPuff: 0.85,
+    mouthClose: 0.3,
     mouthPressLeft: 0.4,
     mouthPressRight: 0.4,
   },

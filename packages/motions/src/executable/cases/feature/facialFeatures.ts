@@ -96,7 +96,10 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-disgust-distaste", Facial.disgust(Facial.DISGUST.distaste), [
       actingShows("noseSneerLeft", "peak", 0.3),
     ]),
-    actingCase("facial-disgust", Facial.disgust({ ...Facial.DISGUST.disgust, head: { ...Facial.DISGUST_RECOIL, toward: "right" } }), [
+    actingCase("facial-disgust", Facial.disgust({
+      ...Facial.DISGUST.disgust,
+      head: { ...Facial.DISGUST.disgust.head, turn: { ...Facial.DISGUST_RECOIL, toward: "right" } },
+    }), [
       actingShows("noseSneerLeft", "peak", 0.6),
     ]),
     actingCase("facial-disgust-revulsion", Facial.disgust(Facial.DISGUST.revulsion), [
@@ -108,7 +111,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-confusion", Facial.confusion({
       ...Facial.CONFUSION, side: "left",
-      head: { roll: Facial.CONFUSION_TILT, toward: "right" },
+      head: { turn: { ...Facial.CONFUSION_TILT, toward: "right" } },
     }), [
       actingShows("browDownLeft", "peak", 0.35),
       actingShows("browInnerUpRight", "peak", 0.25),
@@ -159,7 +162,8 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       actingRests("jawOpen", "leave"),
     ]),
     actingCase("facial-embarrassment", Facial.embarrassment({
-      ...Facial.EMBARRASSMENT, side: "right", head: { pitch: 10, yaw: 12, toward: "right" },
+      ...Facial.EMBARRASSMENT, side: "right",
+      head: { ...Facial.EMBARRASSMENT.head, turn: { ...Facial.EMBARRASSMENT_TURN, toward: "right" } },
     }), [
       actingShows("eyeLookDownLeft", "peak", 0.4),
       actingShows("eyeLookOutRight", "peak", 0.3),
@@ -199,7 +203,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-nostril-flare", Facial.nostrilFlare(Facial.REACTIONS.nostrilFlare), [
       actingShows("nostrilDilateLeft", "peak", 0.8),
     ]),
-    actingCase("facial-gulp", Facial.gulp({ intensity: 1, step: 0.2, dart: "left" }), [
+    actingCase("facial-gulp", Facial.gulp({ ...Facial.GULP, dart: { ...Facial.GULP_DART, side: "left" } }), [
       actingShows("neckTensionLeft", "gulp2", 0.45),
       actingShows("eyeLookOutLeft", "gulp2", 0.4),
       actingRests("neckTensionLeft", "end"),

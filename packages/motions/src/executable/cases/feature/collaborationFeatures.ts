@@ -1,8 +1,10 @@
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCollaboration as Collaboration } from "../../../templates/interaction/social/AutoMovieMotionHumanCollaboration";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-const { ONE, FACING, BESIDE, prop } = socialActCase;
+const { FACING, BESIDE, prop } = socialActCase;
 
 const ROUTE = {
   target: { type: "world", transform: {
@@ -22,17 +24,16 @@ export function collaborationFeatures(): readonly IMotionFeatureCase[] {
       ],
     }),
     socialActCase({
-      name: "collaboration-pull-rescue", performers: ONE, order: ["ready", "relax"],
-      props: [prop("rope", { x: 0, y: 1.05, z: 0.45 }, {
-        left: { x: 0.08, y: 0, z: 0 }, right: { x: -0.08, y: 0, z: 0 },
+      name: "collaboration-pull-rescue", performers: ROPE_ENDS,
+      order: ["taken", "pull1", "step1", "pull2", "step2", "won"],
+      props: [prop("rope", { x: 0, y: 1.05, z: 0.8 }, {
+        nearLeft: { x: 0, y: 0, z: -0.35 }, nearRight: { x: 0, y: 0, z: -0.45 },
+        farLeft: { x: 0, y: 0, z: 0.35 }, farRight: { x: 0, y: 0, z: 0.45 },
       })],
-      tracks: [["a", "act", () => Collaboration.tugOfWarAndPullRescue({
-        ...TIMING, mode: "tugOfWar", newtons: 120, share: 0.5,
-        grips: {
-          left: { type: "site", entity: "rope", site: "left" },
-          right: { type: "site", entity: "rope", site: "right" },
-        },
-      })]],
+      tracks: [
+        ["a", "act", () => tugOfWar()[0]!],
+        ["b", "act", () => tugOfWar()[1]!],
+      ],
     }),
     socialActCase({
       name: "collaboration-shield", performers: FACING, order: ["ready", "relax"],
@@ -43,10 +44,12 @@ export function collaborationFeatures(): readonly IMotionFeatureCase[] {
     }),
     socialActCase({
       name: "collaboration-bucket-brigade", performers: LINE, order: ["clasp", "release"],
-      props: [prop("bucket", { x: 0, y: 1.05, z: 0.3 }, { handle: { x: 0, y: 0.15, z: 0 } })],
+      props: [prop("bucket", { x: 0, y: 1.05, z: 0.3 }, {
+        near: { x: 0.05, y: 0.15, z: 0 }, far: { x: -0.05, y: 0.15, z: 0 },
+      })],
       tracks: [
-        ["a", "give-bucket-0", () => relay()[0]!.play],
-        ["b", "take-bucket-0", () => relay()[1]!.play],
+        ["a", "give-bucket-1", () => relay("give-bucket-1"), relay("lift-bucket")],
+        ["b", "take-bucket-1", () => relay("take-bucket-1")],
       ],
     }),
   ];
@@ -58,40 +61,70 @@ const LINE = [
   { subject: "c", body: "m-average", at: { x: -1.4, y: 0, z: 0 } },
 ];
 
-function relay() {
-  const link = (giver: string, receiver: string) => {
-    const meeting = {
-      kind: "handover" as const, prop: "bucket",
-      roles: [
-        { name: "giver", subject: giver, side: "right" as const },
-        { name: "receiver", subject: receiver, side: "left" as const },
-      ],
-      placement: { height: "waist" as const, facing: "medial" as const },
-    };
-    return {
-      meeting: {
-        frames: {
-          giver: { type: "meeting" as const, meeting, role: "giver" },
-          receiver: { type: "meeting" as const, meeting, role: "receiver" },
-        },
-        width: 0.085,
-        dwell: 0.25,
-      },
-      giverHand: "right" as const,
-      receiverHand: "left" as const,
-    };
-  };
+/** Two people who face one another along a rope. */
+const ROPE_ENDS = [
+  { subject: "a", body: "m-average" },
+  { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 1.6 }, yaw: 180 },
+];
+
+function relay(action: string): IAutoMovieMotionHumanPlay {
   return Collaboration.bucketBrigadePass({
-    line: ["a", "b", "c"], items: [{ prop: "bucket", handle: "handle" }],
-    links: [link("a", "b"), link("b", "c")],
+    ...Collaboration.BUCKET_LINE,
+    line: [
+      { performer: "a", hand: "right", downstream: "right" },
+      { performer: "b", hand: "left", downstream: "right" },
+      { performer: "c", hand: "left", downstream: "right" },
+    ],
+    items: [{
+      prop: "bucket", handles: ["near", "far"], target: { to: { x: -1.4, y: 0.75, z: 0.4 }, yaw: 0 },
+    }],
+  }).find((row) => row.action === action)!.play;
+}
+
+/** The first puller wins: the rope and the second puller come 0.15 m a heave. */
+function tugOfWar(): readonly IAutoMovieMotionHumanPlay[] {
+  const rope = (z: number) => ({
+    position: { x: 0, y: 1.05, z }, rotation: { x: 0, y: 0, z: 0, w: 1 },
   });
+  const near = (z: number) => ({ left: sole(0.1, z, 0), right: sole(-0.1, z, 0) });
+  const far = (z: number) => ({ left: sole(-0.1, z, 180), right: sole(0.1, z, 180) });
+  return Collaboration.tugOfWarAndPullRescue({
+    mode: "tugOfWar", rope: "rope", stance: Collaboration.PULLING_STANCES.tugOfWar,
+    seconds: { approach: 0.7, taut: 0.6, relax: 0.6 },
+    frame: { type: "world", transform: {
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    } },
+    rest: rope(0.8),
+    heaves: [
+      { pullSeconds: 0.7, stepSeconds: 0.6, pose: rope(0.65) },
+      { pullSeconds: 0.7, stepSeconds: 0.6, pose: rope(0.5) },
+    ],
+    pullers: [
+      {
+        performer: "a", action: "act", lead: "right", steps: [near(-0.15), near(-0.3)],
+        grips: { left: { site: "nearLeft" }, right: { site: "nearRight" } },
+      },
+      {
+        performer: "b", action: "act", lead: "right", steps: [far(1.45), far(1.3)],
+        grips: { left: { site: "farLeft" }, right: { site: "farRight" } },
+      },
+    ],
+  });
+}
+
+/** A place for one sole on the floor, facing ahead or turned round. */
+function sole(x: number, z: number, yaw: 0 | 180): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: {
+    position: { x, y: 0, z },
+    rotation: yaw === 0 ? { x: 0, y: 0, z: 0, w: 1 } : { x: 0, y: 1, z: 0, w: 0 },
+  } };
 }
 
 function escort() {
   return Collaboration.escortByElbowAndGuide({
     ...TIMING, guide: { performer: "b", action: "act" },
     guest: { performer: "a", action: "act" }, route: ROUTE,
-    elbow: "elbowLeft", back: "upperBack", side: "right",
+    back: "upperBack", side: "right",
   });
 }
 
@@ -106,11 +139,10 @@ function shield() {
     threat: { type: "world", transform: {
       position: { x: 0, y: 1.4, z: -2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     } },
-    arms: {
-      left: { type: "world", transform: {
-        position: { x: 0.7, y: 1.2, z: -0.2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-      } },
-    },
-    back: "upperBack",
+    arms: [{ side: "left", on: "hipLeft" }, { side: "right", on: "hipRight" }],
+    retreat: { target: { type: "world", transform: {
+      position: { x: 0, y: 0, z: 0.7 }, rotation: { x: 0, y: 1, z: 0, w: 0 },
+    } } },
+    clutch: { side: "right", on: "shoulderRight" },
   });
 }

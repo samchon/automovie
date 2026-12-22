@@ -41,17 +41,19 @@ export function oculomotorFeatures(): readonly IMotionFeatureCase[] {
       { type: "show", channel: "eyeBlinkRight", maximum: 0.2, during: { type: "at", instants: [actingEvent("blink1Shut")] } },
       actingRests("cheekSquintRight", "blink1Shut"),
     ]),
-    saccadeCase("eye-only", Eyes.saccade({ mode: "eyeOnly", target: TARGET, hold: 1 }), [
-      ...aimedAt("end"),
+    saccadeCase("eye-only", Eyes.saccade({ mode: "eyeOnly", target: TARGET, hold: 1, back: 0.4 }), [
+      ...aimedAt("back"),
       still("head", "twist"),
     ]),
     saccadeCase("eye-lead-head", Eyes.saccade({
-      mode: "eyeLeadHead", target: TARGET, hold: 1.5, blink: Eyes.BLINKS.natural,
+      mode: "eyeLeadHead", target: TARGET, hold: 1.5, back: 0.6, blink: Eyes.BLINKS.natural,
     }), [
-      ...aimedAt("end"),
+      ...aimedAt("back"),
       actingShows("eyeBlinkLeft", "blink1Shut", 0.9),
     ]),
-    saccadeCase("glimpse", Eyes.saccade({ mode: "glimpseAndReturn", target: TARGET, hold: 0.6, rest: 0.6 }), [
+    saccadeCase("glimpse", Eyes.saccade({
+      mode: "glimpseAndReturn", target: TARGET, hold: 0.6, back: 0.4, rest: 0.6,
+    }), [
       ...aimedAt("back"),
       { type: "order", instants: [actingEvent("back"), actingEvent("end")] },
     ]),

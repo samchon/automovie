@@ -17,6 +17,7 @@ const FIVE = [
   { performer: "a", action: "act", role: "initiator", side: "right" },
   { performer: "b", action: "act", role: "responder", side: "right" },
 ] as const;
+const CARRY = { partners: { bearer: "a", borne: "b" }, lift: 1, hold: 2, setDown: 0.8 } as const;
 
 /** Company and touch: two people each play their own part of one agreement. */
 export function socialActFeatures(): readonly IMotionFeatureCase[] {
@@ -27,107 +28,106 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       ["ready", "relax"]),
     ),
     pair("social-act-kiss-tender", () => [
-      Social.cheekKiss({ ...TIMING, partner: "b", style: Social.KISSES.tender }),
-      Social.cheekKiss({ ...TIMING, partner: "a", style: Social.KISSES.peck }),
+      Social.cheekKiss({ ...TIMING, partner: "b", cheek: "left", style: Social.KISSES.tender }),
+      Social.cheekKiss({ ...TIMING, partner: "a", cheek: "left", style: Social.KISSES.peck }),
     ], ["closing", "ready", "relax"]),
-    one("social-act-kiss-double", "a", () => Social.foreheadKiss({
-      ...TIMING, partner: "b", style: Social.KISSES.greetingDouble,
+    one("social-act-kiss-forehead", "a", () => Social.foreheadKiss({
+      ...TIMING, partner: "b", style: Social.KISSES.greeting,
     }), ["closing", "ready", "relax"]),
-    one("social-act-hand-kiss", "a", () => Social.handKiss({
-      ...TIMING, partner: "b", hand: "right", style: Social.KISSES.peck,
-    }), ["closing", "ready"]),
+    one("social-act-kiss-double", "a", () => Social.cheekKiss({
+      ...TIMING, partner: "b", cheek: "left", style: Social.KISSES.greeting,
+      crossSeconds: Social.KISS_CROSS_SECONDS,
+    }), ["closing", "ready", "leave", "again", "relax"]),
+    pair("social-act-hand-kiss", () => Social.handKiss({
+      ...TIMING, ...Social.HAND_KISS, kisser: FIRST, offerer: SECOND,
+      side: "right", taking: "right", width: 0.08, style: Social.KISSES.peck,
+    }), ["taken", "closing", "ready", "relax"]),
     one("social-act-lip-kiss", "a", () => Social.lipKiss({
       ...TIMING, partner: "b", style: Social.KISSES.tender,
     }), ["closing", "ready"]),
     pair("social-act-whisper-listen", () => [
-      Social.whisper({ ...TIMING, partner: "b", shield: "left", offset: {
+      Social.whisper({ ...TIMING, partner: "b", ear: "left", shield: "left", offset: {
         position: { x: 0, y: 0, z: 0.03 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
       } }),
       Social.whisperListen({ ...TIMING, toward: { type: "site", entity: "a", site: "face" },
-        angle: 8 }),
+        angle: 8, tilt: { toward: "right", degrees: 8 } }),
     ], ["ready", "relax"]),
     pair("social-act-pinky", () => [
-      Social.pinkyPromise({ ...TIMING, ...Social.PINKY_PROMISE, width: 0.08,
+      Social.pinkyPromise({ ...TIMING, ...Social.PINKY_PROMISE,
         participants: FIVE, role: "initiator" }),
-      Social.pinkyPromise({ ...TIMING, ...Social.PINKY_PROMISE, width: 0.08,
+      Social.pinkyPromise({ ...TIMING, ...Social.PINKY_PROMISE,
         participants: FIVE, role: "responder" }),
     ], ["meet", "stamp", "rebound"]),
     pair("social-act-hand-hold", () => Social.handHold({
-      ...TIMING, first: FIRST, second: SECOND, grip: "interlacedFingers", width: 0.08,
-      squeeze: { curlDegrees: 20, seconds: 0.4, afterSeconds: 0.4 },
-    }), ["joined", "squeeze", "relax"], BESIDE),
+      ...TIMING, first: FIRST, second: SECOND, fingers: Social.HAND_HOLDS.interlacedFingers,
+      width: 0.08, accent: Social.HAND_ACCENTS.squeeze,
+    }), ["joined", "press1", "eased1", "relax"], BESIDE),
     pair("social-act-hand-walk", () => Social.handHoldWalk({
-      ...TIMING, hold: 3, lead: FIRST, follow: SECOND, route: ROUTE, site: "palmRight",
-      side: "left", grip: "palmToPalm",
+      ...TIMING, hold: 3, lead: FIRST, follow: SECOND, route: ROUTE, side: "right",
+      fingers: Social.HAND_HOLDS.palmToPalm,
     }), ["walk", "release"], BESIDE),
     pair("social-act-arm-in-arm", () => Social.armInArmWalk({
-      ...TIMING, hold: 3, host: FIRST, guest: SECOND, route: ROUTE, arm: "upperArmRight",
-      side: "left",
+      ...TIMING, hold: 3, host: FIRST, guest: SECOND, route: ROUTE, side: "right",
     }), ["walk", "release"], BESIDE),
     pair("social-act-head-on-shoulder", () => Social.headOnShoulder({
-      ...TIMING, hold: Social.HEAD_ON_SHOULDER_HOLD, rester: FIRST, supporter: SECOND,
+      ...TIMING, ...Social.HEAD_ON_SHOULDER, rester: FIRST, supporter: SECOND,
       shoulder: "left", armAround: true, supporterHeadRest: true,
     }), ["ready", "relax"], BESIDE),
     one("social-act-shoulder-pat", "a", () => Social.shoulderPat({
       ...TIMING, side: "right", target: { type: "site", entity: "b", site: "shoulderLeft" },
-      liftMetres: 0.08, squeezeCurl: 30, nodDegrees: 10,
-    }), ["ready", "strokeEnd"]),
+      liftMetres: 0.08, squeeze: { curlDegrees: 30, seconds: 0.4 }, nodDegrees: 10,
+    }), ["ready", "squeeze", "strokeEnd"]),
     one("social-act-back-rub", "a", () => Social.backRub({
-      ...TIMING, hold: 2.5, side: "right",
+      approach: 0.7, withdraw: 0.6, side: "right",
       target: { type: "site", entity: "b", site: "upperBack" },
-      path: Social.BACK_RUBS.circular, face: FACE_OF_B, leanDegrees: 10,
+      rub: Social.BACK_RUBS.circular, leanDegrees: 10,
     }), ["rub", "relax"]),
     one("social-act-hand-squeeze", "a", () => Social.handSqueeze({
-      ...TIMING, side: "right", partner: "b", hand: "palmRight", squeezes: 2,
-      squeezeSeconds: 0.45, curlDegrees: 30, face: FACE_OF_B, nodDegrees: 8,
-    }), ["taken", "squeeze1", "eased2", "relax"]),
+      ...TIMING, side: "right", partner: "b", hand: "right", on: "palm",
+      accent: { ...Social.HAND_ACCENTS.squeeze, count: 2 }, nodDegrees: 8,
+    }), ["taken", "press1", "eased2", "relax"]),
     pair("social-act-secret-handshake", () => Social.secretHandshake({
       approach: 0.6, withdraw: 0.6, first: FIRST, second: SECOND, width: 0.1,
-      beats: [{ beat: "highFive", seconds: 0.35 }, { beat: "backhandSlap", seconds: 0.35 },
-        { beat: "fistBump", seconds: 0.35 }],
+      beats: [
+        { beat: Social.HAND_BEATS.highFive, seconds: 0.35 },
+        { beat: Social.HAND_BEATS.backhandSlap, seconds: 0.35 },
+        { beat: Social.HAND_BEATS.fistBump, seconds: 0.35 },
+      ],
     }), ["beat1", "beat2", "beat3", "relax"]),
     pair("social-act-dap", () => Social.dap({
       approach: 0.6, withdraw: 0.6, first: FIRST, second: SECOND, width: 0.1,
-      leanDegrees: 10, beats: { slap: 0.25, grasp: 0.3, pull: 0.3, pat: 0.4 },
+      leanDegrees: 10, beats: { slap: 0.25, grasp: 0.3, pull: 0.3 },
+      pats: { count: 2, cycleSeconds: 0.4, liftMetres: 0.05 },
     }), ["slap", "grasp", "pull", "pat"]),
     pair("social-act-chest-bump", () => Social.chestBump({
-      first: { to: { x: 0, y: 0, z: 0.2 }, foot: "right", push: 0.3, recover: 0.4 },
-      second: { to: { x: 0, y: 0, z: 0.45 }, foot: "right", push: 0.3, recover: 0.4 },
-      jumpHeight: Social.CHEST_BUMP_JUMP,
-    }), ["takeoff", "touchdown"]),
+      ...Social.CHEST_BUMP, pump: "right",
+      first: { partner: "b", to: { x: 0, y: 0, z: 0.2 }, foot: "right", push: 0.3, recover: 0.4 },
+      second: { partner: "a", to: { x: 0, y: 0, z: 0.45 }, foot: "right", push: 0.3, recover: 0.4 },
+    }), ["takeoff", "bump", "touchdown"]),
     pair("social-act-high-five", () => Social.highFive({
       ...TIMING, width: 0.1, participants: FIVE,
     }), ["meet", "rebound"]),
     pair("social-act-help-sit", () => Social.helpSit({
-      ...TIMING, helper: FIRST, helped: SECOND, side: "right", settleSeconds: 1.5,
-      seat: { type: "site", entity: "chair", site: "seat" },
-    }), ["clasp", "seated", "relax"], FACING, [prop("chair", { x: 0, y: 0.45, z: 0.95 }, {
+      ...TIMING, helper: FIRST, helped: SECOND, elbow: "left", settleSeconds: 1.5,
+      crouchMetres: 0.15, seat: { type: "site", entity: "chair", site: "seat" },
+    }), ["steadied", "contact", "seated"], FACING, [prop("chair", { x: 0, y: 0.45, z: 0.95 }, {
       seat: { x: 0, y: 0, z: 0 },
     })]),
     one("social-act-offer-arm", "a", () => Social.offerArm({
-      ...TIMING, side: "right", at: { type: "site", site: "sternum" },
+      ...TIMING, side: "right", toward: FACE_OF_B, nodDegrees: 8,
     }), ["ready", "relax"]),
     pair("social-act-walk-alone", () => Social.supportWalkAlone({
-      ...TIMING, hold: 3, helped: FIRST, helper: SECOND, route: ROUTE,
-      sites: { shoulder: "shoulderRight", wrist: "wristLeft", back: "upperBack" },
+      ...TIMING, hold: 3, helped: FIRST, helper: SECOND, route: ROUTE, side: "right",
     }), ["walk", "release"], BESIDE),
-    one("social-act-lift-child", "a", () => Social.liftChild({
-      ...TIMING, child: "child", sites: { left: "left", right: "right" },
-      frame: { type: "link", link: "chest" },
-      pose: { position: { x: 0, y: 0, z: 0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    }), ["gripped", "lifted"], [prop("child", { x: 0, y: 0.6, z: 0.35 }, {
-      left: { x: 0.12, y: 0, z: 0 }, right: { x: -0.12, y: 0, z: 0 },
-    })], ONE),
-    one("social-act-hip-carry", "a", () => Social.hipCarry({
-      ...TIMING, hold: 2, infant: "infant", side: "left",
-    }), ["held", "relax"], [prop("infant", { x: 0.2, y: 1, z: 0.25 }, {
-      back: { x: 0, y: 0.1, z: 0 },
-    })], ONE),
+    pair("social-act-lift-child", () => Social.liftChild(CARRY), ["held", "setDown"]),
+    pair("social-act-hip-carry", () => Social.hipCarry({
+      ...CARRY, side: "left", leanDegrees: Social.HIP_CARRY_LEAN_DEGREES,
+    }), ["held", "setDown"]),
     one("social-act-burp", "a", () => Social.burpInfant({
-      ...TIMING, hold: 2.8, infant: "infant", crook: "left", back: "back", pats: 4,
-      liftMetres: 0.04,
-    }), ["ready", "strokeEnd"], [prop("infant", { x: 0.2, y: 1.1, z: 0.25 }, {
-      back: { x: 0, y: 0.1, z: 0 },
+      approach: 0.7, withdraw: 0.6, infant: "infant", shoulder: "left",
+      pats: { count: 4, cycleSeconds: Social.BURP_PAT_SECONDS, liftMetres: 0.04 },
+    }), ["patting", "relax"], [prop("infant", { x: 0.2, y: 1.1, z: 0.25 }, {
+      seat: { x: 0, y: -0.2, z: 0 }, mouth: { x: 0, y: 0.2, z: 0.08 }, back: { x: 0, y: 0.1, z: 0 },
     })], ONE),
     one("social-act-rock", "a", () => Social.rockToSleep({
       ...TIMING, hold: 3, infant: "infant", crook: "left",
@@ -136,30 +136,33 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       back: { x: 0, y: 0.1, z: 0 },
     })], ONE),
     one("social-act-crowd", "a", () => Social.crowdNavigate({
-      ...TIMING, hold: 3, route: ROUTE, turnSide: "left",
-      ...Social.CROWD_TURNS.squeezeThrough,
+      ...TIMING, hold: 3, route: ROUTE,
+      way: { mode: "squeezeThrough", lead: "left", nods: { count: 2, degrees: 8 } },
     }), ["walk", "release"], undefined, ONE),
     one("social-act-turn-to-speaker", "a", () => Social.turnToSpeaker({
-      hold: 1, withdraw: 0.6, leadSeconds: 0.25, turnSeconds: 0.7, allowFootTurn: true,
-      attitude: "attentive", speaker: FACE_OF_B,
+      hold: 1, withdraw: 0.6, leadSeconds: 0.25, turnSeconds: 0.7, body: "pivot",
+      attitude: Social.ATTITUDES.attentive, speaker: FACE_OF_B,
     }), ["glance", "turn", "relax"]),
     one("social-act-double-take", "a", () => Social.doubleTake({
-      target: FACE_OF_B, awayTarget: { type: "site", entity: "b", site: "soleRight" },
-      reactionFace: "surprise", ...Social.DOUBLE_TAKES.dramatic, glanceSeconds: 0.4,
-      awaySeconds: 0.5, snapSeconds: 0.25, holdSeconds: 0.8,
+      ...Social.DOUBLE_TAKE_SECONDS, target: FACE_OF_B,
+      awayTarget: { type: "site", entity: "b", site: "soleRight" },
+      face: Social.DOUBLE_TAKE_FACES.surprise, holdSeconds: 0.8,
+      overshootDegrees: 8, recoilDegrees: 5,
     }), ["glance", "away", "snap", "held"]),
     one("social-act-peek", "a", () => Social.peek({
-      ...TIMING, hold: Social.COVERT_HOLDS.peek,
-      edge: { type: "site", entity: "wall", site: "edge" }, target: FACE_OF_B,
-      side: "left", ...Social.PEEK_EXPOSURES.halfHead,
+      ...TIMING, hold: Social.COVERT_SECONDS.peek, withdraw: Social.COVERT_SECONDS.duckBack,
+      edge: { type: "site", entity: "wall", site: "edge" }, target: FACE_OF_B, side: "left",
+      hand: { side: "right", on: { type: "site", entity: "wall", site: "cover" } },
+      exposureMetres: Social.PEEK_EXPOSURES.halfHead,
     }), ["ready", "relax"], [prop("wall", { x: 0, y: 1.6, z: 0.35 }, {
-      edge: { x: 0, y: 0, z: 0 },
+      edge: { x: 0, y: 0, z: 0 }, cover: { x: -0.15, y: -0.3, z: 0 },
     })]),
     one("social-act-eavesdrop", "a", () => Social.eavesdrop({
-      ...TIMING, hold: Social.COVERT_HOLDS.eavesdrop, ear: "left",
+      ...TIMING, hold: Social.COVERT_SECONDS.eavesdrop, ear: "left",
       surface: { type: "site", entity: "wall", site: "panel" },
+      palm: { side: "left", on: { type: "site", entity: "wall", site: "palm" } },
     }), ["ready", "relax"], [prop("wall", { x: 0.3, y: 1.55, z: 0.15 }, {
-      panel: { x: 0, y: 0, z: 0 },
+      panel: { x: 0, y: 0, z: 0 }, palm: { x: 0, y: -0.25, z: 0.2 },
     })], ONE),
   ];
 }
