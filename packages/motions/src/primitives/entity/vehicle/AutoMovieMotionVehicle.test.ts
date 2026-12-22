@@ -231,6 +231,7 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
     tugHeight: 1.12,
     draftHeight: 1.016,
     buttockLength: 1.72,
+    singleTreeAhead: 0.9,
     halfWidthPerGirth: 0.125735,
     lineGripHeight: 1.55,
     lineGripAhead: 0.35,

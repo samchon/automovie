@@ -785,4 +785,6 @@ const DEFAULT_MOP: AutoMovieArchetypeMop.IParams = {
   length: 1.39,
   shaftDiameter: 0.025,
   mass: 0.7,
+  upperGripHeight: 1.02,
+  lowerGripHeight: 0.75,
 };

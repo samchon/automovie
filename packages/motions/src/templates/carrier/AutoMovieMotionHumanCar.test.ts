@@ -36,6 +36,7 @@ test("the driver sits through the specified aperture before the trailing foot en
     bumpTravel: 0.075,
     droopTravel: 0.08,
     seatHeight: 0.28,
+    hipAboveSeat: 0.0975,
     pedalPlane: 60,
     seatAft: 0.85,
     frontOverhang: 0.9,

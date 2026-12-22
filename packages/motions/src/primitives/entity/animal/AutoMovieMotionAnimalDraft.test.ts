@@ -63,6 +63,7 @@ test("a draft cart stays on the walking ox's hitch", (): void => {
       tugHeight: 1.12,
       draftHeight: 1.016,
       buttockLength: 1.72,
+      singleTreeAhead: 0.9,
       halfWidthPerGirth: 0.125735,
       lineGripHeight: 1.55,
       lineGripAhead: 0.35,
