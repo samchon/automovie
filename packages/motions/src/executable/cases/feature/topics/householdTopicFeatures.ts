@@ -1,4 +1,7 @@
 import type { MotionTopicFamily } from "../MotionTopicFamily";
 
 /** Cooking, dining, housework, animal care and doors. */
-export const householdTopicFeatures: readonly MotionTopicFamily[] = [];
+export const householdTopicFeatures: readonly MotionTopicFamily[] = [
+  ["kitchen", async () => (await import("../kitchenFeatures")).kitchenFeatures()],
+  ["dining", async () => (await import("../diningFeatures")).diningFeatures()],
+];

@@ -44,7 +44,7 @@ export function handledBeat(props: handledBeat.IHandled, from: string, after: st
     });
     if (first !== undefined) phases.push({ name: taken, length: first });
   } else if (first !== undefined) phases.push({ name: from, length: first });
-  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = stops.map((stop, i) => {
+  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = stops.flatMap((stop, i) => {
     const way: number | undefined = ways[i];
     if (stop.hold === undefined) {
       // A kept prop arrives at its last stop as the beat ends.
@@ -81,27 +81,39 @@ function gripped(entity: string, site: string): IAutoMovieMotionFrameTargetSite 
   return { type: "site", entity, site };
 }
 
-/** One stop as a stage of the hand, from its arrival until the prop leaves. */
+/** One stop as the stages of the hand, from its arrival until the prop leaves. */
 function staged(
   prop: string, { move }: handledBeat.IStop, start: string, end: string | undefined,
-): IAutoMovieMotionHumanReach.IStage<string> {
+): readonly IAutoMovieMotionHumanReach.IStage<string>[] {
   const effector: IAutoMovieMotionHumanEffectorHeld = {
     type: "held", prop, ...(move.site === undefined ? {} : { site: move.site }),
   };
   switch (move.type) {
     case "at":
-      return {
+      return [{
         type: "goal", start, ...(end === undefined ? {} : { end }),
         goal: { effector, target: move.target, align: move.align ?? "frame" },
-      };
+      }];
     case "trace":
-      return {
-        type: "trace", effector, frame: move.frame, start, end: end!, path: { type: "polyline", points: move.points },
+      return [{
+        type: "trace", effector, frame: move.frame, start, end: end!,
+        path: { type: "polyline", points: Array.from({ length: move.rounds ?? 1 }, () => move.points).flat() },
         ...(move.align === undefined ? {} : { align: move.align }), ...(move.contact === undefined ? {} : { contact: move.contact }),
-      };
+      }];
+    case "strokes": {
+      const { from, to, count, align = "frame", events } = move;
+      const near = { effector, target: from, align };
+      return [
+        { type: "goal", start, goal: near },
+        {
+          type: "stroke", start, end: end!, count, stroke: { type: "between", from: near, to: { effector, target: to, align } },
+          ...(events === undefined ? {} : { events }),
+        },
+      ];
+    }
     case "course": {
       const { type, site, ...course } = move;
-      return { type, effector, ...course, start, end: end! };
+      return [{ type, effector, ...course, start, end: end! }];
     }
   }
 }
@@ -183,7 +195,29 @@ export namespace handledBeat {
     /** Phases of other work after `hold`, during which the prop stays as well; none when absent. */
     readonly within?: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
 
-    readonly move: IAt | ITrace | ICourse;
+    readonly move: IAt | ITrace | IStrokes | ICourse;
+  }
+
+  /** A site of the prop goes from a place to another one and back, over and over. */
+  export interface IStrokes extends Pick<IAt, "align"> {
+    readonly type: "strokes";
+
+    readonly site?: string;
+
+    /** Where every stroke starts and ends. */
+    readonly from: IAutoMovieMotionFrameTarget;
+
+    /** Where every stroke turns back. */
+    readonly to: IAutoMovieMotionFrameTarget;
+
+    /**
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /** The stem that names the turning points, 1 and on; they have no names when absent. */
+    readonly events?: string;
   }
 
   /** A site of the prop comes to a place. */
@@ -207,6 +241,14 @@ export namespace handledBeat {
 
     /** Its points in `frame`. */
     readonly points: Extract<IAutoMovieMotionHumanReachTraceStage["path"], { type: "polyline" }>["points"];
+
+    /**
+     * How often the points are gone through in a row; once when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly rounds?: number;
   }
 
   /** The prop goes to and fro or around. */
