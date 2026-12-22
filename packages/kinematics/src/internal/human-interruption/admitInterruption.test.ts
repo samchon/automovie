@@ -19,6 +19,7 @@ import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { placeAction } from "../performance/placeAction";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import { schedulePerformance } from "../performance/schedulePerformance";
+import { standWalker } from "../test/human-travel/standWalker";
 
 type Policy = IAutoMovieMotionHumanComposition<string, string>["policy"];
 type Until = NonNullable<IPerformanceCall["action"]["until"]>;
@@ -234,7 +235,7 @@ test("a following walk starts at the translated stance only after the trailing f
       target: { type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 1 } } },
     } },
   } });
-  const walk: IPerformanceCall = { ...next, entry: () => assert.fail("The initial spawn is no longer current."),
+  const walk: IPerformanceCall = { ...next, stance: (_, root) => standWalker(root), entry: () => assert.fail("The initial spawn is no longer current."),
     program: { ...next.program, commands: [{
       type: "compose", id: "play", input: "actor", law: {
         type: "human", parts: [], policy: {},

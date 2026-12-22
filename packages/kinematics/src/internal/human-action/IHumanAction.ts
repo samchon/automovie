@@ -16,7 +16,7 @@ import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
-import type { ITravelClock } from "../human-travel/ITravelClock";
+import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import type { ITumbleClock } from "../floor-descent/ITumbleClock";
 
 export interface IHumanAction {
@@ -42,7 +42,7 @@ export interface IHumanAction {
   readonly ladder?: ILadderClimbClock;
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
-  readonly travel?: ITravelClock;
+  readonly travel?: ITravelPlan;
   readonly tumble?: ITumbleClock;
   readonly travelOffset?: number;
   /** What the carriage of the performer's style says about their steps, where the action leaves it open. */

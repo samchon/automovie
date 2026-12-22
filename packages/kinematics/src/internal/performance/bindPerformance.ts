@@ -25,6 +25,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import type { IBearingCourse } from "../human-support/IBearingCourse";
+import { blockedTravel } from "../human-travel/blockedTravel";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareDomains } from "../playback/prepareDomains";
 import type { installReplay } from "../playback/installReplay";
@@ -518,13 +519,11 @@ export namespace bindPerformance {
     }
     if (travel?.refusal) {
       const stopAt = row.entry + travelOffset + travel.seconds;
-      notesCollected.push({
-        ...travel.refusal.motion,
-        performer: row.performer,
-        act: row.program,
-        location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
-      });
-      travelErrors.push(travel.refusal.finding);
+      const instance = timing.humans!.filter((item) => item.row.performer === row.performer &&
+        item.row.program === row.program && item.row.entry <= row.entry).length;
+      const blocked = blockedTravel(travel.refusal, row, instance, stopAt);
+      notesCollected.push(blocked.note);
+      travelErrors.push(blocked.finding);
       end = Math.min(end, stopAt);
     }
   }

@@ -281,7 +281,7 @@ export function placeAction(
               item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry ?? travelEntry())
           : slideStanding ?? (prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
               (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined);
-        const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
+        const barEntry = call.facts?.bars?.some((item) => item.actor === performer && item.sites.some(({ name }) => name === "gripLeft")) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts?.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
         const { intercept } = prepared.value;

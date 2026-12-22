@@ -20,8 +20,6 @@ export function unplayedField(part: IHumanAction.Part): readonly (string | numbe
     if (part.props.between) return ["between"];
     for (const field of ["list", "landing", "toeOut", "drift", "scatter"] as const)
       if (part.props.gait?.[field] !== undefined) return ["gait", field];
-    for (const field of ["flexion", "abduction"] as const)
-      if (part.props.gait?.arms?.[field] !== undefined) return ["gait", "arms", field];
   }
   return undefined;
 }

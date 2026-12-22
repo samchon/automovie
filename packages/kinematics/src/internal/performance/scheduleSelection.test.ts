@@ -23,6 +23,7 @@ import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
 import { stationaryTake } from "./stationaryTake";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { standWalker } from "../test/human-travel/standWalker";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
 const context: Context = {
@@ -147,15 +148,15 @@ test("travel publishes the closing step on the placed clock without hashing the 
     return prepareComposition(measured, clock, {
       ...command, law: { ...command.law, base: { type: "input", operation: "travel", name: "route" }, parts: [] },
     }, input, { root: a.program.id, path: ["play"], iterations: [] },
-    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry);
+    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry,
+    { call: { ...a, stance: (_, root) => standWalker(root) }, agree: () => assert.fail("No role shares this clock.") });
   }
   const result = prepare("wait");
   assert.ok(result.success);
   assert.equal(result.value.travelOffset, 1);
-  assert.equal(result.value.clock.seconds, 4.5);
-  assert.deepEqual(result.value.clock.events, [
-    { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
-  ]);
+  assert.ok(nclose(result.value.clock.seconds, 4.5, 1e-12));
+  assert.deepEqual(result.value.clock.events.map(({ name }) => name), ["lastFootfall", "arrive"]);
+  assert.ok(result.value.clock.events.every(({ filmSecond }) => nclose(filmSecond, 2.5, 1e-12)));
   const nested = prepare("wait", true);
   assert.ok(nested.success);
   assert.deepEqual(nested.value.clock, result.value.clock);
@@ -554,6 +555,9 @@ test("diagnosis never substitutes a pose or an entered clock across a missing pr
   assert.deepEqual(report.value.humans?.map(({ row }) => row.action), ["independent"]);
   const strict = schedulePerformance(context, clock, ["a"], calls, []);
   assert.ok(!strict.success && !strict.value.actions.length);
+  // Every action behind the dropped one names it, however far the chain runs.
+  assert.deepEqual(strict.errors.map((error) => error.firstDroppedAction), [undefined, "bad", "bad", "bad"]);
+  assert.ok(strict.errors.slice(1).every((error) => error.reason.includes('"bad"')));
 });
 
 test("mechanism events follow the drive window independently of touch and withdrawal", () => {
@@ -826,6 +830,7 @@ test("approaching a partner after they move or a prop site resolves sternum gap 
           parts: [], policy: {},
         } }],
       },
+      stance: (_, root) => standWalker(root),
       entry: () => performer === "a" ? origin : partnerStart,
       performerEntry: (who) => who === "a" ? origin : who === "b" ? partnerStart : undefined,
       bar: () => performer === "a" ? { rig: rigA, joints: [], bones: bonesA } : { rig: rigB, joints: [], bones: bonesB },
@@ -902,6 +907,7 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
         parts: [], policy: { decisive: "arrive" },
       } }],
     },
+    stance: (_, root) => standWalker(root),
     entry: () => origin,
   };
   const result = schedulePerformance(context, clock, ["a"], [carry], []);
@@ -1055,6 +1061,7 @@ test("timed stepLocomote converts to a travel clock and scales duration for wate
           },
         }],
       },
+      stance: (_, root) => standWalker(root),
       entry: () => origin,
     };
     const result = schedulePerformance(context, clock, ["a"], [walk], []);

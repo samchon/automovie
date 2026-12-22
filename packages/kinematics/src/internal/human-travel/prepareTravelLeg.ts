@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ITravelClock } from "./ITravelClock";
 import type { ITravelLeg } from "./ITravelLeg";
 
 // ozz-animation 744eb9d9, samples/foot_ik/sample_foot_ik.cc:349-380,
@@ -19,7 +18,7 @@ import type { ITravelLeg } from "./ITravelLeg";
 // In the canonical standing frame +Z selects the forward knee branch.
 // The ankle's own offset from the floor is measured separately per leg.
 export function prepareTravelLeg(
-  clock: Pick<ITravelClock, "entry" | "advance" | "together">, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
+  clock: ITravelLeg.IClock, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
 ): ITravelLeg | null {
   const hip: IAutoMovieVector3 | undefined = bones[Index[`${side}UpperLeg`]]?.worldPosition;
   const knee: IAutoMovieVector3 | undefined = bones[Index[`${side}LowerLeg`]]?.worldPosition;

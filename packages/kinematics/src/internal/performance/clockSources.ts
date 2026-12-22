@@ -50,6 +50,13 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!names.has(who)) names.set(who, new Set());
     posed.add(who);
   }
+  /** Measure what the steps of a route read of a standing body. */
+  function needStance(who: string): void {
+    needPose(who);
+    dimensionsOf(who)("footBreadth");
+    for (const site of ["soleLeft", "soleRight", "heelLeft", "heelRight", "ballLeft", "ballRight", "toeLeft", "toeRight"] as const)
+      needSocket(who, site);
+  }
   function needPoint(point: IAimedPoint, performer: string): void {
     if (point.type === "prop") project({ entity: point.entity, site: point.site });
     else if (point.type === "own") needSocket(performer, point.site);
@@ -211,8 +218,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         }
       }
     }
+    if (part.type === "meetingLink" && part.props.role === "follow") needStance(actor);
     if (part.type === "stepLocomote") {
       travelers.add(actor);
+      needStance(actor);
       need("hipHeight");
       need("legLength");
       if (part.props.within) {
@@ -222,11 +231,17 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     if (part.type === "travel") {
+      const { avoid, within, via, pass, facing } = part.props;
       travelers.add(actor);
-      if (!part.props.steps) {
-        need("hipHeight");
-        need("legLength");
+      needStance(actor);
+      if (avoid || within) {
+        const others = avoid?.subjects === "all" ? list.performers : avoid?.subjects ?? [];
+        for (const who of new Set([actor, ...others])) for (const name of ["shoulderHalfWidth", "upperArmRadius"] as const)
+          dimensionsOf(who)(name);
+        need("stature");
       }
+      for (const frame of [...via ?? [], pass?.target, typeof facing === "object" && facing.type !== "yaw" && facing.type !== "toward"
+        ? facing : undefined]) station(frame, actor, true);
       if (part.props.gap !== undefined) {
         needSocket(actor, "sternum");
         if (typeof part.props.gap.distance === "object") {

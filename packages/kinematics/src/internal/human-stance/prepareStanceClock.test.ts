@@ -26,6 +26,8 @@ import { prepareSupport } from "../human-support/prepareSupport";
 import { supportExit } from "../human-support/supportExit";
 import { supportSites } from "../human-support/supportSites";
 import { supportSwing } from "../human-support/supportSwing";
+import { planTravel } from "../human-travel/planTravel";
+import { standWalker } from "../test/human-travel/standWalker";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -217,16 +219,14 @@ test("a cut on the stairs reads the planted side and the arrival restores both f
     "a", end);
   assert.deepEqual([...cut(2.75)!.keys()], ["leftFoot"]);
   assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);
-  const travel = {
-    entry: origin, exit: { ...origin, position: { x: 0, y: 0, z: 0.6 } },
-    seconds: 1.5, period: 0.5, lift: 0.04, advance: 0.3,
-    footfalls: [
-      { side: "left" as const, leave: 0.1, time: 0.5, point: { x: 0, y: 0, z: 0.3 } },
-      { side: "right" as const, leave: 0.6, time: 1, point: { x: 0, y: 0, z: 0.6 } },
-      { side: "left" as const, leave: 1.1, time: 1.5, point: { x: 0, y: 0, z: 0.6 } },
-    ],
-  };
-  const walked = (end: number) => stanceEntry([{ ...move, travel, row: { ...move.row, interval: { start: 2, end } } }],
+  // Three steps of half a second, each in the air for its last 0.4 seconds.
+  const travel = planTravel({ stance: standWalker(), part: { type: "travel", props: {
+    start: "start", end: "end", arrivalFacing: "path",
+    target: { type: "world", transform: { ...origin, position: { x: 0, y: 0, z: 0.6 } } },
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+  } } });
+  assert.ok(travel.success);
+  const walked = (end: number) => stanceEntry([{ ...move, travel: travel.value, row: { ...move.row, interval: { start: 2, end } } }],
     "a", end);
   assert.deepEqual([...walked(3.25)!.keys()], ["rightFoot"]);
   assert.deepEqual([...walked(3.5)!.keys()], ["leftFoot", "rightFoot"]);

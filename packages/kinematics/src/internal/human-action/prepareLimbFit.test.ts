@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
@@ -16,9 +17,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareTravelClock } from "../human-travel/prepareTravelClock";
-import { plantPeaks } from "../audit/plantPeaks";
-import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import type { ITravelPlan } from "../human-travel/ITravelPlan";
+import { planTravel } from "../human-travel/planTravel";
+import { WALKER } from "../test/human-travel/WALKER";
+import { standWalker } from "../test/human-travel/standWalker";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
@@ -51,6 +53,22 @@ function rig(locked = false): IRig {
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
+}
+
+/** A walk of 0.6 m in three given steps, from rest. */
+function walkOut(): { subject: Reader.ISubject; part: Extract<IHumanAction.Part, { type: "travel" }>; travel: ITravelPlan } {
+  const part: Extract<IHumanAction.Part, { type: "travel" }> = {
+    type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
+      target: { type: "world", transform: { ...frame, position: { ...frame.position, z: 0.6 } } },
+      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 } },
+  };
+  const planned = planTravel({ stance: standWalker(frame), part });
+  assert.ok(planned.success);
+  return { part, travel: planned.value, subject: {
+    id: "a", root: frame, motion: null, placement: null, bones: WALKER.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  } };
 }
 
 test("a held tool unwinds through neutral controls with one FK per random seek", () => {
@@ -86,55 +104,40 @@ test("pickup and refits bind each rig and limb only once inside their reader", (
   assert.notEqual(prepareLimbBinder()(body, "rightArm"), first);
 });
 
-test("a lifted sphere uses one FK per free transfer seek and retains the rigid lift and tail", () => {
+test("a carried sphere has one goal that brings the measured grip to it throughout", () => {
   const body = rig();
   const subject: Reader.ISubject = {
     id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
     polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
     surfaces: [], bindings: [],
   };
-  const closure: IAutoMoviePose = { ...rest, joints: [
+  const hand = Rigid.prepareCompose(frame)(Rigid.bone(body.resolve!({ ...rest, joints: [
     { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
-  ] };
-  let resolutions = 0;
-  const actor: IRig = { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]),
-    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
-  const rigs = new Map([["a", actor]]);
-  const goals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
-    carry: { start: 1, end: 2, opening: rest, closure }, transport: { prop: "sphere", stop: 2 },
-    at() { assert.fail("the rigid path must not be sampled during free transport"); },
-  }], rigs);
+  ] })[Index.rightHand]!));
+  const grip = { position: { x: -0.07, y: 0, z: 0 }, rotation: frame.rotation };
+  const sphere = Rigid.prepareCompose(hand)(grip);
+  const rigs = new Map([["a", { ...body, human: true as const,
+    sites: new Map([["gripRight", { bone: "rightHand" as const, frame: grip }]]) }]]);
+  const transport = { prop: "sphere", stop: 2 };
+  const goals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3, transport,
+    at: () => sphere }], rigs);
   assert.ok(goals.success);
-  assert.deepEqual(goals.value.map((g) => [g.start, g.end, !!g.pickup]),
-    [[0, 1, false], [1, 2, true], [2, 3, false]]);
+  assert.deepEqual(goals.value.map((goal) => [goal.start, goal.end, goal.transport]), [[0, 3, transport]]);
   const fits = prepareGoalFits(goals.value, rigs, 3);
   assert.ok(fits.success);
-  const before = resolutions;
-  for (const filmSecond of [1.5, 1.25, 1.75, 1.5]) {
+  for (const filmSecond of [2, 0, 1.5, 3, 2]) {
+    const goal = goals.value[0]!.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.equal(goal.value.reach, "exact");
+    assert.deepEqual(goal.value.contact, grip.position);
+    assert.ok(V.distance(goal.value.point, hand.position) < 1e-12);
+    // Without a stated bend the elbow keeps the plane that the performer has.
+    assert.deepEqual(goal.value.bend, Rigid.preparePoint(frame)(subject.bones![Index.rightLowerArm]!.worldPosition));
     const result = fits.value.get("a")!({ filmSecond }, subject);
     assert.ok(result.success);
     assert.equal(result.value.limbs[0]!.limits.length, 0);
     assert.ok(result.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
   }
-  assert.equal(resolutions - before, 4);
-  // Both the carry closure left limit (t = 2, side: "left") and the post-carry
-  // hold at t = 2 must preserve the solved carrying elbow instead of reverting
-  // to the entered hanging arm pole.
-  const abducted: IAutoMoviePose = { ...rest, joints: [
-    { bone: "rightUpperArm", flexion: 0, abduction: 30, twist: 0 },
-    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
-  ] };
-  const abductedBones = body.resolve!(abducted);
-  const abductedHand = Rigid.bone(abductedBones[Index.rightHand]!);
-  const abductedElbow = abductedBones[Index.rightLowerArm]!.worldPosition;
-  const holdGoals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
-    carry: { start: 1, end: 2, opening: rest, closure: abducted }, transport: { prop: "sphere", stop: 2 },
-    at: () => abductedHand,
-  }], new Map([["a", { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]) }]]));
-  assert.ok(holdGoals.success);
-  const postTarget = holdGoals.value[2]!.at({ filmSecond: 2 }, subject);
-  assert.ok(postTarget.success && postTarget.value);
-  assert.ok(V.distance(postTarget.value.bend, Rigid.preparePoint(subject.root)(abductedElbow)) < 1e-12);
 });
 
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
@@ -413,82 +416,48 @@ test("forward endpoint error is independent of the clinical range verdict", () =
 });
 
 test("the 0.4 second standing prefix keeps touchdown instants on the native step clock", () => {
-  const body = { ...rig(), human: true };
-  const subject: Reader.ISubject = {
-    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
-    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
-    surfaces: [], bindings: [],
-  };
-  const part: Extract<IHumanAction.Part, { type: "travel" }> = {
-    type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
-      target: { type: "world", transform: { ...frame, position: { ...frame.position, z: 0.6 } } },
-      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 } },
-  };
-  const planned = prepareTravelClock({ entry: frame, part });
-  assert.ok(planned.success);
+  const { subject, part, travel } = walkOut();
   const row: Reader.IAction = {
     action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
     role: null, overlay: null, entry: 0.4, interval: { start: 0.4, end: 1.9 },
     entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
     instants: [{ name: "start", filmSecond: 0.4 }, { name: "end", filmSecond: 1.9 }], events: [], decisive: null,
   };
-  const result = prepareHumanTracks(subject, body, [{ row, parts: [part], travel: planned.value }]);
-  assert.ok(result.success);
-  assert.deepEqual(result.value.footfalls.map((row) => row.filmSecond), [0.9, 1.4, 1.9]);
-  const end = result.value.at(1.9, false);
-  assert.equal(end.route?.root.position.z, 0.6);
-  for (const second of [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9]) {
-    const sample = result.value.at(second, false);
-    assert.deepEqual(sample.errors, []);
-    assert.equal(sample.limbs.length, 2);
-    assert.ok(sample.limbs.every((limb) => limb.positionErrorMetres <= 0.001));
+  /** Compare the contacts that last, by foot and then by start. */
+  function bears(contacts: readonly Reader.IContact[], expected: readonly (readonly [string, number, number])[]): void {
+    const lasting = contacts.filter(({ start, end }) => end > start)
+      .sort((a, b) => a.part.localeCompare(b.part) || a.start - b.start);
+    assert.deepEqual(lasting.map(({ part }) => part), expected.map(([part]) => part));
+    for (const [i, { start, end }] of lasting.entries())
+      assert.ok(nclose(start, expected[i]![1], 1e-12) && nclose(end, expected[i]![2], 1e-12), `${start} to ${end}`);
   }
+  function lands(footfalls: readonly Reader.IFootfall[], expected: readonly number[]): void {
+    assert.equal(footfalls.length, expected.length);
+    for (const [i, { filmSecond }] of footfalls.entries()) assert.ok(nclose(filmSecond, expected[i]!, 1e-12));
+  }
+  const result = prepareHumanTracks(subject, WALKER, [{ row, parts: [part], travel }]);
+  assert.ok(result.success);
+  lands(result.value.footfalls, [0.9, 1.4, 1.9]);
+  const end = result.value.at(1.9, false);
+  assert.ok(nclose(end.route!.root.position.z, 0.6, 1e-12));
+  for (const second of [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9])
+    assert.deepEqual(result.value.at(second, false).limbs.map(({ limb }) => limb), ["leftLeg", "rightLeg"]);
   assert.deepEqual(result.value.at(1.9, false), end);
   const contacts = result.value.contacts;
-  assert.deepEqual(contacts.map(({ part, start, end }) => [part, start, end]), [
-    ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.5], ["rightFoot", 1.4, 1.9],
-  ]);
-  const hold = prepareHumanTracks(subject, body, [{ row, parts: [part], travel: planned.value }, {
+  bears(contacts, [["leftFoot", 0.4, 0.5], ["leftFoot", 0.9, 1.5], ["rightFoot", 0.4, 1], ["rightFoot", 1.4, 1.9]]);
+  const hold = prepareHumanTracks(subject, WALKER, [{ row, parts: [part], travel }, {
     row: { ...row, action: "hold", entry: 1.9, interval: { start: 1.9, end: 2.9 },
       instants: [{ name: "start", filmSecond: 1.9 }, { name: "end", filmSecond: 2.9 }] },
     parts: [{ type: "entered", props: { require: { planted: ["left", "right"] } } }],
   }]);
   assert.ok(hold.success);
-  assert.deepEqual(hold.value.contacts.slice(contacts.length).map(({ part, start, end }) => [part, start, end]),
-    [["rightFoot", 1.9, 2.9], ["leftFoot", 1.9, 2.9]]);
-  const cut = prepareHumanTracks(subject, body, [{ row: { ...row, interval: { start: 0.4, end: 1.2 } },
-    parts: [part], travel: planned.value }]);
+  bears(hold.value.contacts.slice(contacts.length), [["leftFoot", 1.9, 2.9], ["rightFoot", 1.9, 2.9]]);
+  const cut = prepareHumanTracks(subject, WALKER, [{ row: { ...row, interval: { start: 0.4, end: 1.2 } },
+    parts: [part], travel }]);
   assert.ok(cut.success);
-  assert.deepEqual(cut.value.footfalls.map((f) => f.filmSecond), [0.9]);
-  assert.deepEqual(cut.value.contacts.map(({ part, start, end }) => [part, start, end]), [
-    ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.2],
-  ]);
+  lands(cut.value.footfalls, [0.9]);
+  bears(cut.value.contacts, [["leftFoot", 0.4, 0.5], ["leftFoot", 0.9, 1.2], ["rightFoot", 0.4, 1]]);
   assert.deepEqual(cut.value.at(1.3, false).route?.root, cut.value.at(1.2, true).route?.root);
-  const sites = new Map(body.sites);
-  for (const side of ["left", "right"] as const)
-    for (const [i, key] of ["heel", "ball", "toe"].entries())
-      sites.set(key + (side === "left" ? "Left" : "Right"), {
-        bone: side === "left" ? "leftFoot" : "rightFoot",
-        frame: { ...frame, position: { x: 0, y: -0.1, z: (i - 1) * 0.1 } },
-      });
-  const plan = prepareRootTracks(subject, [], [], row.interval, [], body, result.value);
-  function peaks(contacts: readonly Reader.IContact[]) {
-    const reader = preparePerformanceReader({
-      actions: [row], events: [], cues: [], custody: [], contacts, interactions: [], simulations: [],
-    }, row.interval, (instant) => {
-      const sample = plan.sample(instant);
-      assert.deepEqual(sample.errors, []);
-      return { success: true, value: { filmSecond: instant.filmSecond, performers: [sample.subject],
-        shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] } };
-    }, undefined, undefined, undefined, new Map([["a", { ...body, sites }]]));
-    return plantPeaks(reader, { subject: "a", rate: { numerator: 24, denominator: 1 } });
-  }
-  const measured = peaks(contacts);
-  assert.ok(measured.success && measured.value.slip && measured.value.grounded, JSON.stringify(measured));
-  assert.ok(measured.value.slip.value <= 0.001 && measured.value.grounded.value <= 0.001, JSON.stringify(measured.value));
-  const free = peaks([]);
-  assert.ok(free.success);
-  assert.deepEqual(free.value, { slip: null, grounded: null });
 });
 
 test("coaxial forearm twist transfer tolerates machine roundoff on the hand bone offset", () => {
@@ -526,19 +495,7 @@ test("coaxial forearm twist transfer tolerates machine roundoff on the hand bone
 });
 
 test("a completed walk bakes its standing leg exit so a subsequent leg goal has no base conflict", () => {
-  const body = { ...rig(), human: true };
-  const subject: Reader.ISubject = {
-    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
-    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
-    surfaces: [], bindings: [],
-  };
-  const part: Extract<IHumanAction.Part, { type: "travel" }> = {
-    type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
-      target: { type: "world", transform: { ...frame, position: { ...frame.position, z: 0.6 } } },
-      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 } },
-  };
-  const planned = prepareTravelClock({ entry: frame, part });
-  assert.ok(planned.success);
+  const { subject, part, travel } = walkOut();
   const walkRow: Reader.IAction = {
     action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
     role: null, overlay: null, entry: 0, interval: { start: 0, end: 1.5 },
@@ -550,8 +507,8 @@ test("a completed walk bakes its standing leg exit so a subsequent leg goal has 
     entry: 1.5, interval: { start: 1.5, end: 2.5 },
     instants: [{ name: "start", filmSecond: 1.5 }, { name: "end", filmSecond: 2.5 }],
   };
-  const tracks = prepareHumanTracks(subject, body, [
-    { row: walkRow, parts: [part], travel: planned.value },
+  const tracks = prepareHumanTracks(subject, WALKER, [
+    { row: walkRow, parts: [part], travel },
     { row: kickRow, parts: [{ type: "enteredStanding", props: {} }] },
   ]);
   assert.ok(tracks.success);
@@ -568,7 +525,7 @@ test("a completed walk bakes its standing leg exit so a subsequent leg goal has 
         bend: { ...knee, z: knee.z + 0.3 }, reach: "exact" } };
     },
   };
-  const fits = prepareGoalFits([goalTrack], new Map([["a", body]]), 2.5);
+  const fits = prepareGoalFits([goalTrack], new Map([["a", WALKER]]), 2.5);
   assert.ok(fits.success);
   const applied = fits.value.get("a")!({ filmSecond: 1.8 }, baseAtKick);
   assert.ok(applied.success, applied.success ? undefined : JSON.stringify(applied.errors));

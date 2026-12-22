@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import type { IStanceMeasure } from "../human-support/IStanceMeasure";
+import { measureStance } from "../human-support/measureStance";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -15,6 +17,7 @@ import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { prepareBarRig } from "./prepareBarRig";
 import { readCalls } from "./readCalls";
 import type { registerPhaseClock } from "./registerPhaseClock";
+import type { IRig } from "./retainedRigs";
 import { schedulePerformance } from "./schedulePerformance";
 
 function cloneFrame(frame: Frame): Frame {
@@ -67,6 +70,18 @@ export function readTiming(
     entries.set(actor, entry);
     return entry;
   }
+  const measured = new Map<string, IRig>();
+  function performerStance(actor: string, frame: Frame): IStanceMeasure | undefined {
+    const data = bars.get(actor);
+    if (!data) return undefined;
+    let rig: IRig | undefined = measured.get(actor);
+    if (!rig) {
+      rig = { ...prepareBarRig(data), measures: new Map(facts!.measures.filter((item) => item.actor === actor)
+        .map(({ name, value }) => [name, value])) };
+      measured.set(actor, rig);
+    }
+    return measureStance({ rig, root: frame, bones: rig.resolve!({ skeleton: data.skeleton.id, root: null, joints: [] }) });
+  }
   function performerEntry(actor: string): Frame | undefined {
     if (entryFrames.has(actor)) {
       const cached = entryFrames.get(actor);
@@ -82,6 +97,7 @@ export function readTiming(
   const calls = list.calls.map((call) => ({ ...call, facts,
     bar: () => performerBar(call.performer),
     performerBar,
+    stance: performerStance,
     entry: () => performerEntry(call.performer),
     performerEntry,
     get transport() {

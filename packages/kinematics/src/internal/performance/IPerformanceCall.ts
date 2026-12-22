@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
+import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 import type { IMotionProgram } from "../program/IMotionProgram";
 
 import type { IRig } from "./retainedRigs";
@@ -24,6 +25,8 @@ export interface IPerformanceCall {
     joints: readonly IAutoMovieJointPose[];
     readonly bones?: IAutoMovieResolvedBones;
   } | undefined;
+  /** The measured body of a performer who stands at rest on a root. */
+  readonly stance?: (performer: string, root: IAutoMovieRigidTransform) => IStanceMeasure | undefined;
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
   readonly performerEntry?: (performer: string) => IAutoMovieRigidTransform | undefined;
   readonly performer: string;

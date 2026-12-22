@@ -266,8 +266,7 @@ export function prepareRootTracks(
   }
   const groupMotion = gazes || rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
-  const articulated = !gazes && !rows.length && !movements.length ? animation?.articulated : undefined;
-  return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!gazes || !!animation?.animated,
+  return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!gazes || !!animation?.animated,
     /** Whether the performer's own motion states where its limbs go. */
     limbed: !!animation?.limbed,
     /** What the laws say about the bearings, beside the contacts. */

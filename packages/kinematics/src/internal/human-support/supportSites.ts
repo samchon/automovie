@@ -87,7 +87,6 @@ export function supportSites(action: IHumanAction): readonly string[] {
       for (const stage of part.props.stages) if (stage.type === "goal") visit(stage.goal.target);
     if (part.type === "footBounce") own(part.props.side, ["heel", "ball", "toe"]);
     if (readsStance(action, part)) pair(SOLE);
-    if (part.type === "travel" && (!!part.props.gait?.heels || !!part.props.gait?.bob?.mean)) pair(["ball"]);
     if (part.type === "footPlant" && part.props.target && readsStance(action, part)) visit(part.props.target);
     else if (part.type === "footwork") for (const step of part.props.steps) visit(step.target);
     else if (part.type === "support") {

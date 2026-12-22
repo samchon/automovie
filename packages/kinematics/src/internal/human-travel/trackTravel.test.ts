@@ -1,0 +1,133 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ISupportTrack } from "../human-support/ISupportTrack";
+import { WALKER } from "../test/human-travel/WALKER";
+import { standWalker } from "../test/human-travel/standWalker";
+import type { ITravelPlan } from "./ITravelPlan";
+import type { ITravelRequest } from "./ITravelRequest";
+import { planTravel } from "./planTravel";
+import { trackTravel } from "./trackTravel";
+
+const ROOT: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+
+function plan(z: number, route: Partial<ITravelRequest["part"]["props"]> = {}): ITravelPlan {
+  const planned = planTravel({ stance: standWalker(), part: { type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
+    target: { type: "world", transform: { ...ROOT, position: { x: 0, y: 0, z } } }, ...route } } });
+  assert.ok(planned.success, planned.success ? "" : planned.errors[0]!.reason);
+  return planned.value;
+}
+/** Track a plan in an action that starts at 10 s, with the route a while after it and a rest behind it. */
+function track(travel: ITravelPlan, offset: number, after: number, root: IAutoMovieRigidTransform = ROOT): ISupportTrack {
+  const end: number = 10 + offset + travel.seconds + after;
+  const row: Reader.IAction = {
+    action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
+    role: null, overlay: null, entry: 10, interval: { start: 10, end }, entryBase: "standing", exitBase: "standing",
+    defaults: [], variations: [], requested: undefined, instants: [], events: [], decisive: null,
+  };
+  const tracked = trackTravel(travel, { row, rig: WALKER, root, joints: [], end,
+    bones: WALKER.resolve!({ skeleton: "walker", root: null, joints: [] }) }, offset);
+  assert.ok(tracked.success, tracked.success ? "" : tracked.errors[0]!.reason);
+  return tracked.value;
+}
+
+test("a sole that bears keeps its point at every read, in any order", () => {
+  const travel = plan(3);
+  const { at, contacts, footfalls } = track(travel, 1, 1);
+  for (const { part, start, end, socket } of [...contacts].reverse()) {
+    assert.ok(typeof socket === "object" && socket.type === "point");
+    const leg = part === "leftFoot" ? "leftLeg" : "rightLeg";
+    const points: IAutoMovieVector3[] = [1, 0, 0.8, 0.3].map((share) => {
+      const goal = at(start + (end - start) * share, share === 1).limbs[leg]!;
+      assert.equal(goal.reach, "exact");
+      return Rigid.preparePoint({ position: goal.point, rotation: goal.rotation! })(socket.point);
+    });
+    for (const point of points) assert.ok(vclose(point, points[0]!, 1e-9) && nclose(point.y, 0, 1e-9));
+  }
+  assert.deepEqual(footfalls.map(({ filmSecond }) => filmSecond), travel.footfalls.map(({ time }) => 10 + (1 + time)));
+});
+
+test("the body stands before its route opens and after it has arrived", () => {
+  const travel = plan(2);
+  const { at, contacts, airborne } = track(travel, 1, 1);
+  for (const [second, z] of [[10, 0], [10.6, 0], [11 + travel.seconds, 2], [11.9 + travel.seconds, 2]] as const) {
+    const { root, limbs } = at(second, false);
+    assert.ok(vclose(root.position, { x: 0, y: 0, z }, 1e-9), `${root.position.z} at ${second}`);
+    assert.ok(limbs.leftLeg!.planted && limbs.rightLeg!.planted);
+  }
+  assert.deepEqual(airborne, []);
+  // At every second some foot bears.
+  for (let second: number = 10; second < 12 + travel.seconds; second += 0.05)
+    assert.ok(contacts.some(({ start, end }) => start <= second && second <= end));
+});
+
+test("a body that stands off its plan leaves its own soles and loses the difference on the way", () => {
+  const travel = plan(3);
+  const root: IAutoMovieRigidTransform = { ...ROOT, position: { x: 0.02, y: 0, z: -0.03 } };
+  const { at } = track(travel, 0, 0.5, root);
+  const opened = at(10, false);
+  assert.ok(vclose(opened.root.position, root.position, 1e-9));
+  // The ankles are 10 cm over the soles.
+  assert.ok(vclose(opened.limbs.leftLeg!.point, { x: 0.12, y: 0.1, z: -0.03 }, 1e-9));
+  assert.ok(vclose(at(10 + travel.seconds, false).root.position, { x: 0, y: 0, z: 3 }, 1e-9));
+});
+
+test("the arms swing against the legs and rest where the walk does", () => {
+  const { at } = track(plan(4), 0, 1);
+  function shoulder(second: number, side: "left" | "right"): number {
+    return at(second, false).joints.find(({ bone }) => bone === `${side}UpperArm`)?.flexion ?? 0;
+  }
+  let most: number = 0;
+  for (let second: number = 10; second < 13; second += 0.05) {
+    const left: number = shoulder(second, "left"), { leftLeg, rightLeg } = at(second, false).limbs;
+    assert.ok(nclose(left, -shoulder(second, "right"), 1e-9));
+    assert.ok(left * (rightLeg!.point.z - leftLeg!.point.z) >= 0);
+    most = Math.max(most, Math.abs(left));
+  }
+  // The swing's amplitude is 15 degrees by the gait's contract.
+  assert.ok(most > 10 && most <= 15 + 1e-9, `${most}`);
+  assert.equal(shoulder(10, "left"), 0);
+});
+
+test("a run's flights are the seconds in which no foot bears", () => {
+  const travel = plan(6, { pace: { froude: 1.3, duty: 0.35 } });
+  const { airborne = [], contacts } = track(travel, 0, 0.5);
+  assert.ok(airborne.length > 2);
+  for (const { start, end } of airborne) {
+    const middle: number = (start + end) / 2;
+    assert.ok(end > start && !contacts.some((contact) => contact.start <= middle && middle <= contact.end));
+  }
+});
+
+test("a raised heel turns each stance into a pivot about the ball", () => {
+  const travel = plan(3, { gait: { heels: 20 } });
+  const { at, contacts } = track(travel, 0, 0.5);
+  assert.ok(contacts.every(({ kind, socket }) => kind === "pivot" && socket === "ball"));
+  const { leave, time } = travel.footfalls[2]!;
+  const { limbs } = at(10 + (leave + time) / 2, false);
+  for (const leg of [limbs.leftLeg!, limbs.rightLeg!]) {
+    const pitch: number = Math.asin(-Q.rotateVector(leg.rotation!, { x: 0, y: 0, z: 1 }).y) / Q.DEG2RAD;
+    assert.ok(pitch >= 20 - 1e-6, `${pitch}`);
+  }
+});
+
+test("a rig without soles is refused before any second is read", () => {
+  const travel = plan(1);
+  const row: Reader.IAction = {
+    action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0, interval: { start: 0, end: 5 }, entryBase: "standing", exitBase: "standing",
+    defaults: [], variations: [], requested: undefined, instants: [], events: [], decisive: null,
+  };
+  assert.ok(!trackTravel(travel, { row, rig: { ...WALKER, sites: new Map() }, root: ROOT, joints: [], end: 5,
+    bones: WALKER.resolve!({ skeleton: "walker", root: null, joints: [] }) }, 0).success);
+});
