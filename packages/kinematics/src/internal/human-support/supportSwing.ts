@@ -7,38 +7,7 @@ import {
 import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { FOOT_BEARING } from "./FOOT_BEARING";
-
-function invertBearingFraction(
-  ratio: number,
-  rest?: Sampling.IMinimumJerk,
-): number {
-  if (ratio > 0 && ratio < 1) {
-    if (rest) {
-      let lo: number = 0;
-      let hi: number = 1;
-      for (let k: number = 0; k < 54; ++k) {
-        const mid: number = 0.5 * (lo + hi);
-        if (rest.share(mid) < ratio) lo = mid;
-        else hi = mid;
-      }
-      return hi;
-    }
-    let wait: number = 0.5 - Math.sin(Math.asin(1 - 2 * ratio) / 3);
-    if (Unit.smoothstep(wait) < ratio) {
-      let lo: number = wait;
-      let hi: number = Math.min(1, wait + 1e-12);
-      while (hi < 1 && Unit.smoothstep(hi) < ratio) hi = Math.min(1, hi * 2);
-      for (let k: number = 0; k < 54; ++k) {
-        const mid: number = 0.5 * (lo + hi);
-        if (Unit.smoothstep(mid) < ratio) lo = mid;
-        else hi = mid;
-      }
-      wait = hi;
-    }
-    return wait;
-  }
-  return 0;
-}
+import { invertSwingShare } from "./invertSwingShare";
 
 // Cheetah-Software c71c5a138d3e common/src/Controllers/FootSwingTrajectory.cpp:17-36,
 // common/include/Math/Interpolation.h:25-49 and common/test/test_footswing.cpp:8-69.
@@ -63,9 +32,9 @@ export function supportSwing(
   // so horizontal translation and sole rotation stay strictly outside the
   // FOOT_BEARING band for both cubic and quintic minimum-jerk trajectories.
   const waitStart: number = (pass || clearFloor) && rise > FOOT_BEARING
-    ? invertBearingFraction(FOOT_BEARING / rise, rest) : 0;
+    ? invertSwingShare(FOOT_BEARING / rise, rest) : 0;
   const waitEnd: number = (pass || clearFloor) && drop > FOOT_BEARING
-    ? invertBearingFraction(FOOT_BEARING / drop, rest) : 0;
+    ? invertSwingShare(FOOT_BEARING / drop, rest) : 0;
   const transferStart: number = clearFloor && !pass ? waitStart / 2 : 0;
   const transfer: number = clearFloor && !pass ? 1 - (waitStart + waitEnd) / 2 : 1;
   const out = pass && [V.subtract(pass.before, from.position), V.subtract(pass.apex, pass.before)] as const;

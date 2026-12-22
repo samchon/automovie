@@ -1,25 +1,28 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryMotionSampling as Sampling,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { poseCurve } from "../human-action/poseCurve";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
+import { invertSwingShare } from "../human-support/invertSwingShare";
 import { motionFailure } from "../motion/motionFailure";
 import { pchipSlopes } from "../movement/pchipSlopes";
 import type { IClimbClock } from "./IClimbClock";
 import type { prepareClimbFoot } from "./prepareClimbFoot";
 
 type Foot = NonNullable<ReturnType<typeof prepareClimbFoot>["value"]>;
-type Curve = ReturnType<typeof poseCurve>;
 
 interface ISwing {
   readonly leave: number;
   readonly touch: number;
   readonly times: readonly number[];
   readonly speed: number;
-  readonly forward: Curve;
-  readonly rise: Curve;
+  at(second: number, before: boolean): { z: number; y: number; dz: number; dy: number };
 }
 
 export function prepareClimbSwing(
@@ -49,34 +52,46 @@ export function prepareClimbSwing(
   if ((up && approach < start) || (!up && departure > step.station))
     return motionFailure("motion.stepClimb", "clearance", index + 1, "a footprint clear of the uphill riser",
       "The measured toe or heel intersects the next face.", ["props", "tread"]);
+  // Leave and meet the bearing band straight up and down, so a sole that is
+  // still loaded by the floor plane has no horizontal speed.
+  if (lift > FOOT_BEARING) waypoint(start, floor + FOOT_BEARING);
   waypoint(Math.max(start, approach - margin), (up ? first.height : floor) + lift);
   if (two) {
     if (up) waypoint(step.nosing - foot.toe - margin, step.height + lift);
     else waypoint(first.nosing - foot.heel + margin, floor + lift);
   }
   waypoint(Math.min(step.station, departure + margin), (up ? step.height : two ? first.height : floor) + lift);
+  if (lift > FOOT_BEARING) waypoint(step.station, step.height + FOOT_BEARING);
   waypoint(step.station, step.height);
 
-  // Allocate the swing by chord length. The same monotonic Hermite
+  // Shape the path by chord length. The same monotonic Hermite
   // interpolation as supportTrajectory prevents either coordinate from
   // overshooting its bracket (SciPy e29dcb65 _cubic.py:263-307 and
-  // tests/test_polyint.py:549-570). End velocities match the plants.
-  for (const [i, p] of points.entries()) {
-    p.time = i === points.length - 1 ? touch : leave + (p.time / distance) * (touch - leave);
-    if (i && !(p.time > points[i - 1]!.time && p.z >= points[i - 1]!.z))
-      return motionFailure("motion.stepClimb", "timing", index + 1, "distinct ordered swing waypoints",
-        "The placed step cannot distinguish the clearance and landing instants.", ["props", "steps"]);
+  // tests/test_polyint.py:549-570). The minimum-jerk clock then runs the
+  // path from rest to rest, so the plants meet no jump in speed.
+  const rest = Sampling.prepareMinimumJerk();
+  const span: number = touch - leave;
+  const times: number[] = points.map((p, i) =>
+    i === points.length - 1 ? touch : leave + invertSwingShare(p.time / distance, rest) * span);
+  if (points.some((p, i) => i && !(times[i]! > times[i - 1]! && p.time > points[i - 1]!.time && p.z >= points[i - 1]!.z)))
+    return motionFailure("motion.stepClimb", "timing", index + 1, "distinct ordered swing waypoints",
+      "The placed step cannot distinguish the clearance and landing instants.", ["props", "steps"]);
+  const slopes = { z: pchipSlopes(points, "z"), y: pchipSlopes(points, "y") };
+  function curve(axis: "z" | "y"): ReturnType<typeof poseCurve> {
+    return poseCurve(points.map((p, i) => ({ second: p.time, value: p[axis], velocity: slopes[axis][i] })));
   }
-  function curve(axis: "z" | "y"): Curve {
-    const slopes: number[] = pchipSlopes(points, axis);
-    return poseCurve(points.map((p, i) => ({ second: p.time, value: p[axis],
-      velocity: i === 0 || i === points.length - 1 ? 0 : slopes[i] })));
-  }
-  const forward: Curve = curve("z");
-  const rise: Curve = curve("y");
-  const speed: number = Math.hypot(forward.speed, rise.speed);
+  const forward = curve("z");
+  const rise = curve("y");
+  const speed: number = Math.hypot(forward.speed, rise.speed) * distance * rest.rate(0.5) / span;
   if (!(speed <= Number.MAX_VALUE && forward.extent + rise.extent <= Number.MAX_VALUE))
     return motionFailure("motion.stepClimb", "range", index + 1, "representable sole positions and speeds",
       "The stair swing exceeds the numerical range.", ["props", "steps"]);
-  return { success: true, value: { leave, touch, speed, forward, rise, times: points.map((p) => p.time) } };
+  function at(second: number, before: boolean) {
+    const u: number = (second - leave) / span;
+    const along: number = rest.share(u) * distance;
+    const rate: number = rest.rate(u) * distance / span;
+    const z = forward.at(along, before), y = rise.at(along, before);
+    return { z: z.value, y: y.value, dz: z.rate * rate, dy: y.rate * rate };
+  }
+  return { success: true, value: { leave, touch, speed, times, at } };
 }
