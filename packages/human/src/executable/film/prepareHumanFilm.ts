@@ -1,0 +1,68 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieError,
+  IAutoMovieGarmentLevel,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { F_AVERAGE_PARAMETERS } from "../F_AVERAGE_PARAMETERS";
+import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
+import type { IHumanFilmPreparation } from "./IHumanFilmPreparation";
+import { declareHumanFilm } from "./declareHumanFilm";
+import { declareHumanFilmTrousers } from "./declareHumanFilmTrousers";
+
+/** The person and the garment of the film, by the ids that the performance uses. */
+export const HUMAN_FILM_WEARER: string = "woman";
+
+/** See `HUMAN_FILM_WEARER`. */
+export const HUMAN_FILM_GARMENT: string = "trousers";
+
+/**
+ * Compile the film once for every figure that it is drawn with.
+ *
+ * @param compiler The session, which must outlive every reader of the result.
+ * @param phase Told the name of each stage as it begins.
+ */
+export function prepareHumanFilm(
+  compiler: AutoMovieCompiler,
+  phase: (name: string) => void,
+): IHumanFilmPreparation {
+  const human: IAutoMovieHumanInput = {
+    type: "human", id: HUMAN_FILM_WEARER, parameters: F_AVERAGE_PARAMETERS, massKg: 62,
+    location: { file: "packages/human/src/executable/film/prepareHumanFilm.ts", line: 1, column: 1 },
+  };
+  phase("measure");
+  const trousers: IAutoMovieMotionPerformance.IProp = declareHumanFilmTrousers(
+    human,
+    admitted(compiler.model.product(human, { type: "tailorMeasurements" })),
+    HUMAN_FILM_GARMENT,
+  );
+  const declaration: IHumanFilmDeclaration = declareHumanFilm(human, trousers);
+  phase("motion");
+  const performance: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(
+    declaration.performance,
+    { polygon: [HUMAN_FILM_WEARER] },
+  ));
+  phase("film");
+  const production: IAutoMovieProductionReader = admitted(compiler.film.prepare(declaration.sequence));
+  phase("levels");
+  const levels: readonly IAutoMovieGarmentLevel[] = admitted(compiler.motion.physics.prepareGarmentLevels({
+    performance: declaration.performance, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
+  }));
+  phase("bind");
+  const bones: readonly IAutoMovieHumanBindBone[] = admitted(compiler.model.product(human, { type: "polygonBind" }));
+  return { human, declaration, performance, production, levels, bones };
+}
+
+function admitted<T, E extends IAutoMovieError>(result: IAutoMovieResult<T, E, T | null>): T {
+  if (result.success) return result.value;
+  throw new Error(result.errors.map(({ reason }): string => reason).join("\n"), { cause: result.errors });
+}
+
+/** Mesh sizes of the coarser cloths, metres, against 0.03 of the full one. Name only what `prepareGarmentLevels` certifies. */
+const SPACINGS: readonly number[] = [];

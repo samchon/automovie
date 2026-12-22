@@ -1,0 +1,25 @@
+import type {
+  IAutoMovieGarmentLevel,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanInput,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
+
+import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
+
+/** Everything that the film reads while it plays. */
+export interface IHumanFilmPreparation {
+  readonly human: IAutoMovieHumanInput;
+  readonly declaration: IHumanFilmDeclaration;
+
+  /** The performance with the placements of the polygon man. */
+  readonly performance: IAutoMoviePerformanceReader;
+  readonly production: IAutoMovieProductionReader;
+
+  /** The person's clothes, from the full cloth to the coarsest certified one. */
+  readonly levels: readonly IAutoMovieGarmentLevel[];
+
+  /** Rest bones of the polygon man. */
+  readonly bones: readonly IAutoMovieHumanBindBone[];
+}
