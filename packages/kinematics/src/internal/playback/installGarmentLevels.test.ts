@@ -35,7 +35,12 @@ function garment(id: string, depth: number, spacing?: number, under?: IReplayInp
   };
 }
 
-/** Certify a pair with a solver that moves each coarser mesh off by its spacing. */
+/**
+ * Certify a pair with a solver that moves each coarser mesh off by its spacing.
+ *
+ * It calls the registered definition itself. No compiler session is involved, so nothing
+ * here shows that the database keeps a certificate.
+ */
 function certify(full: IReplayInput, coarse: IReplayInput, failing?: string): IAutoMovieGarmentControl.ICertificate | string {
   type Execute = (context: unknown, key: unknown) => { success: boolean; value: IAutoMovieGarmentControl.ICertificate | string };
   let execute: Execute | undefined;
