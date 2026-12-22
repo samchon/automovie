@@ -148,7 +148,8 @@ export function planTransfers(props: {
   }
   for (const contact of held.values()) contact.end = second;
 
-  const guide: (second: number) => IGaitRoot = easeKnots(knots);
   contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
-  return { success: true, value: { seconds: second, contacts, guide, end: guide(second), events } };
+  const { position, heading }: IGaitKnot = knots.at(-1)!;
+  return { success: true, value: {
+    seconds: second, contacts, guide: easeKnots(knots), end: { position, heading }, events } };
 }

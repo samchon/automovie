@@ -1,5 +1,6 @@
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
+import type { IGaitMotion } from "./IGaitMotion";
 import type { IGaitRoot } from "./IGaitRoot";
 
 /**
@@ -20,7 +21,7 @@ export interface IGaitPlan {
    * A preference of the solve, never a constraint: the pose decides how low the
    * pelvis rides.
    */
-  guide: (second: number) => IGaitRoot;
+  guide: (second: number) => IGaitMotion;
 
   /** The root's reference at the plan's end, where the next action enters. */
   end: IGaitRoot;

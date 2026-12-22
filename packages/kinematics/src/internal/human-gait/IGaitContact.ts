@@ -20,6 +20,9 @@ export interface IGaitContact {
    */
   place: IAutoMovieRigidTransform | null;
 
-  /** Whether the part keeps its turn about the support's normal. */
+  /** Whether the part keeps its turn about the support's normal, or turns there with the body. */
   turn: "held" | "free";
+
+  /** Seconds in which the part slides here from its last place, bearing all the while. */
+  slide?: number;
 }

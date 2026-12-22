@@ -64,6 +64,6 @@ export function assembleClimb(props: {
     }
     knots.push({ second: end, ...next });
   }
-  const guide: (second: number) => IGaitRoot = easeKnots(knots);
-  return { seconds, contacts, guide, end: guide(seconds), events };
+  const { position, heading }: IGaitKnot = knots.at(-1)!;
+  return { seconds, contacts, guide: easeKnots(knots), end: { position, heading }, events };
 }

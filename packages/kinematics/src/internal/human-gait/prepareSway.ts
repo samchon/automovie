@@ -5,6 +5,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IMassState } from "./IMassState";
+
 /**
  * Prepare the sway of a standing body that was given a speed and keeps its
  * feet.
@@ -16,11 +18,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * @param velocity The speed given at zero, metres per second.
  * @param frequency The pendulum's `w`, per second.
- * @returns The displacement from the rest, and the second from which it cannot
- *   be told from it.
+ * @returns The displacement from the rest with its speed, and the second from
+ *   which it cannot be told from it.
  */
 export function prepareSway(velocity: IAutoMovieVector3, frequency: number): {
-  read: (second: number) => IAutoMovieVector3;
+  read: (second: number) => IMassState;
   seconds: number;
 } {
   const rate: number = frequency / Math.sqrt(3);
@@ -40,5 +42,9 @@ export function prepareSway(velocity: IAutoMovieVector3, frequency: number): {
       low: peak, high, tolerance: 1e-9,
     }).high;
   }
-  return { read: (second: number): IAutoMovieVector3 => V.scale(velocity, lean(second)), seconds };
+  function read(second: number): IMassState {
+    return { position: V.scale(velocity, lean(second)),
+      velocity: V.scale(velocity, (1 - rate * second) * Math.exp(-rate * second)) };
+  }
+  return { read, seconds };
 }

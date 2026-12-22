@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
+import { LEG_MOTION } from "./LEG_MOTION";
+import { TIME_UNIT } from "./TIME_UNIT";
+
 type Part = IAutoMovieMotionHumanSupport.Part;
 
 /** How low the legs carry the body. */
@@ -12,8 +15,7 @@ interface IBearingState {
 }
 
 // Maynard, Stegemerten and Schwab 1948, Methods-Time Measurement: body motions
-// and case E of the reach. One time measurement unit is 0.036 s.
-const UNIT: number = 0.036;
+// and case E of the reach.
 const DOWN: Readonly<Record<Level, number>> = { standing: 0, oneKnee: 29, bothKnees: 69.4, seated: 34.7 };
 const UP: Readonly<Record<Level, number>> = { standing: 0, oneKnee: 31.9, bothKnees: 76.7, seated: 43.4 };
 const BEND: number = 29;
@@ -48,9 +50,9 @@ export function measureTransfer(props: {
     // The motion of a leg is one time up to 6 inches. Knees and the trunk ride on
     // the body's own motion.
     if (part === "leftHand" || part === "rightHand") units.push(8 + (16.7 - 8) / (20 - 6) * (inches - 6));
-    else if (part === "leftFoot" || part === "rightFoot") units.push(7.1 + 1.2 * Math.max(0, inches - 6));
+    else if (part === "leftFoot" || part === "rightFoot") units.push(LEG_MOTION + 1.2 * Math.max(0, inches - 6));
   }
-  return UNIT * Math.max(...units);
+  return TIME_UNIT * Math.max(...units);
 }
 
 function lies({ parts }: IBearingState): boolean {

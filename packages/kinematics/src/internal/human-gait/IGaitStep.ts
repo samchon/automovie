@@ -12,4 +12,7 @@ export interface IGaitStep {
 
   /** The sole's frame after landing, as `IGaitStance.feet` gives it. */
   place: IAutoMovieRigidTransform;
+
+  /** Whether the sole stays on the floor on its way. */
+  slide?: boolean;
 }
