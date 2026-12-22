@@ -1,27 +1,25 @@
 import {
   AutoMovieArchetypeBag, AutoMovieArchetypeBoard, AutoMovieArchetypeBook, AutoMovieArchetypeComputerMouse,
   AutoMovieArchetypeDeskTools, AutoMovieArchetypeDrawerUnit, AutoMovieArchetypeLaptop, AutoMovieArchetypePaper,
-  AutoMovieArchetypePen, AutoMovieArchetypePresentationTools, AutoMovieArchetypeStylus, AutoMovieArchetypeTable,
+  AutoMovieArchetypePen, AutoMovieArchetypePresentationTools, AutoMovieArchetypeStylus,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanOffice as Office } from "../../../templates/everyday/tasks/AutoMovieMotionHumanOffice";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
+import { AHEAD, BENCH, goesTo, region, siteAt, STANDING, still, TOP, workCase as scene, X } from "./workCase";
 
 const { at, fixture, inHand, loose, siteOf, world } = socialActCase;
 
@@ -544,52 +542,6 @@ const LOCATION: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 48, column: 5,
 };
 
-/** The height of the workbench. */
-const TOP = 0.92;
-
-const X = { x: 1, y: 0, z: 0 } as const;
-const AHEAD = { x: 0, y: 0, z: 1 } as const;
-
-/** The act of a person who stood before it, on the average body. */
-function scene(props: {
-  name: string;
-  props: NonNullable<IMotionFeatureCase["props"]>;
-  play: IAutoMovieMotionHumanPlay;
-  promises: readonly IMotionFeaturePromise[];
-}): IMotionFeatureCase {
-  const { name, play, promises } = props;
-  return {
-    name, location: LOCATION, promises, props: props.props, performers: [PERFORMER],
-    composition: STANDING.play({ id: "act", location: LOCATION, ...play }),
-  };
-}
-
-function siteAt(prop: string, site: string): IMotionFeaturePoint {
-  return { type: "site", prop, site };
-}
-
-function region(name: AutoMovieHumanoidRegion): IMotionFeaturePoint {
-  return { type: "region", region: name };
-}
-
-/** A site of a prop goes at least these metres between two instants, along a direction where one is given. */
-function goesTo(
-  prop: string, site: string, from: string, to: string, along: IAutoMovieVector3 | undefined, minimum: number,
-): IMotionFeaturePromise {
-  return {
-    type: "travel", point: siteAt(prop, site), from: actingEvent(from), to: actingEvent(to), minimum,
-    ...(along === undefined ? {} : { along }),
-  };
-}
-
-/** A site of a prop is where it was. */
-function still(prop: string, site: string, from: string, to: string): IMotionFeaturePromise {
-  return {
-    type: "travel", point: siteAt(prop, site), from: actingEvent(from), to: actingEvent(to),
-    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-  };
-}
-
 /** A place on the performer stays within these metres of a site. */
 function actingApartFrom(
   name: AutoMovieHumanoidRegion, prop: string, site: string, during: IMotionFeatureCase.Span, maximum: number,
@@ -665,27 +617,6 @@ function event(name: string): IMotionFeatureCase.IEvent {
 }
 
 const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };
-
-/** The person stands at the bench before the act. */
-const STANDING = AutoMovieMotionHumanChain.subject("a").play({
-  id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 74, column: 57 },
-  ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-});
-
-const BENCH: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
-  id: "bench",
-  location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 80, column: 77 },
-  subject: AutoMovieArchetypeTable.create({
-    kind: "workbench",
-    id: "bench",
-    location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 83, column: 36 },
-    height: 0.92,
-    mass: 52,
-  }, 1),
-  frame: { position: { x: 0, y: 0, z: 0.72 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  fixed: true,
-});
 
 /** How far the laptop's hinge turns, in degrees. It stands open at 0. */
 const OPENING = Office.LIDS.open.angle;

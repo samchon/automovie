@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanOffice as Office } from "@automovie/motions";
+import { AutoMovieMotionHumanOffice as Office, AutoMovieMotionHumanTech as Tech } from "@automovie/motions";
 
 import { bindMotionTemplate } from "../bindMotionTemplate";
 import type { MotionInventory } from "../MotionInventory";
@@ -15,6 +15,10 @@ export const workTopicInventory = {
       zipAndSlingBag: "zipAndSlingBag",
       deskPaperworkAndStamp: "deskPaperworkAndStamp",
     },
+    AutoMovieMotionHumanTech: {
+      phoneCallToEar: "phoneCallToEar",
+      earbudsAndHeadphones: "earbudsAndHeadphones",
+    },
   },
   presets: [
     bindMotionTemplate("office", "openLaptop", Office.openCloseLaptop, "AutoMovieMotionHumanOffice.openCloseLaptop", { move: Office.LIDS.open }),
@@ -22,5 +26,7 @@ export const workTopicInventory = {
     bindMotionTemplate("office", "writeLines", Office.sketchAndFlipNotebook, "AutoMovieMotionHumanOffice.sketchAndFlipNotebook", Office.MARKS.writeLines),
     bindMotionTemplate("office", "sketch", Office.sketchAndFlipNotebook, "AutoMovieMotionHumanOffice.sketchAndFlipNotebook", Office.MARKS.sketch),
     bindMotionTemplate("office", "sign", Office.sketchAndFlipNotebook, "AutoMovieMotionHumanOffice.sketchAndFlipNotebook", Office.MARKS.sign),
+    bindMotionTemplate("tech", "callAtEar", Tech.phoneCallToEar, "AutoMovieMotionHumanTech.phoneCallToEar", { along: Tech.ALONG.mouth }),
+    bindMotionTemplate("tech", "callOnShoulder", Tech.phoneCallToEar, "AutoMovieMotionHumanTech.phoneCallToEar", { along: Tech.ALONG.shoulder }),
   ],
 } as const satisfies MotionInventory.ITopic;
