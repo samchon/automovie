@@ -11,6 +11,7 @@ import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playMovement } from "./playMovement";
+import { playgroundActionIds } from "./playgroundActionIds";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
@@ -47,7 +48,8 @@ export namespace PlaygroundChain {
         ? { type: "cue", track: of, event: event ?? "", index: occurrence, offset }
         : { type: "instant", performer, anchor: of, calls: [], iterations: [], name: event ?? null, offset };
     }
-    let occurrence = 0;
+    const identified = playgroundActionIds(data.performers);
+    const positions = new Map<string, number>();
     function prefix(
       chain: AutoMovieMotionHumanChainCore,
       actions: readonly IPlaygroundComposition.IAction[],
@@ -72,7 +74,9 @@ export namespace PlaygroundChain {
           errors.push(...result.errors);
           break;
         }
-        const id = action.anchor ?? `action-${++occurrence}`;
+        const position = positions.get(subject) ?? 0;
+        positions.set(subject, position + 1);
+        const { id } = identified.get(subject)![position]!;
         if (action.catching && !Object.values(result.value.binding?.operands ?? {}).some(
           (operand) => operand.type === "intercept" && operand.props.prop === action.catching!.prop,
         )) {

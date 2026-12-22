@@ -20,6 +20,7 @@ import type {
 import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { playgroundActionIds } from "../playground/package/playgroundActionIds";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../scenes/SCENES";
@@ -253,18 +254,19 @@ export namespace checkPartnerContacts {
     const performers: ReadonlySet<string> = new Set(
       composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
     );
+    const identified = playgroundActionIds(composition.performers);
     for (const performer of composition.performers) {
       const { subject } = performer;
       const segments = readPerformance.actions(performance, subject, false);
-      const authoredQueue = performer.actions;
+      const authoredQueue = identified.get(subject)!;
       const seen = new Map<string, number>();
       for (const segment of segments) {
         const key = `${segment.program}/${segment.action}`;
         const occ = seen.get(key) ?? 0;
         seen.set(key, occ + 1);
         const authoredAction = authoredQueue.filter(
-          (candidate) => candidate.name === segment.program && (candidate.anchor ?? candidate.name) === segment.action,
-        )[occ];
+          ({ id, action }) => action.name === segment.program && id === segment.action,
+        )[occ]?.action;
         if (authoredAction === undefined) continue;
         const authored: IRow | null = row(segment.program, authoredAction.params, subject, performers);
         if (authored === null) continue;
@@ -400,8 +402,7 @@ function react(input: ILanding, ready: number): string[] {
     if (performer.subject === input.subject) continue;
     const seen: Map<string, number> = new Map<string, number>();
     const segments = readPerformance.actions(performance, performer.subject, false);
-    for (const action of performer.actions) {
-      const id: string = action.anchor ?? action.name;
+    for (const { id, action } of playgroundActionIds(composition.performers).get(performer.subject)!) {
       const key: string = `${action.name}/${id}`;
       const occurrence: number = seen.get(key) ?? 0;
       seen.set(key, occurrence + 1);

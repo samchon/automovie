@@ -15,6 +15,7 @@ import type {
 import assert from "node:assert/strict";
 
 import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
+import { playgroundActionIds } from "../playground/package/playgroundActionIds";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { readPerformance } from "../takes/package/readPerformance";
@@ -74,9 +75,7 @@ export namespace checkWardrobeFootwear {
   export function measure(played: checkSceneTakes.IPlayed): IWorn {
     const { composition, performance } = played;
     const segments = readPerformance.actions(performance, "actor", false);
-    const authored = composition.performers
-      .find(({ subject }) => subject === "actor")!
-      .actions;
+    const authored = playgroundActionIds(composition.performers).get("actor")!;
     const on = thread(segments, authored, "footwearOn");
     const off = thread(segments, authored, "footwearOff");
     assert(on && off, "the actor puts the shoe on and takes it off");
@@ -144,7 +143,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 function thread(
   segments: readonly IAutoMoviePerformanceReader.IAction[],
-  authored: readonly IPlaygroundComposition.IAction[],
+  authored: ReadonlyArray<{ id: string; action: IPlaygroundComposition.IAction }>,
   kind: "footwearOn" | "footwearOff",
 ): { action: IAutoMoviePerformanceReader.IAction; authored: IPlaygroundComposition.IAction } | undefined {
   const seen = new Map<string, number>();
@@ -154,8 +153,8 @@ function thread(
     seen.set(key, occ + 1);
     if (action.program !== "thread") continue;
     const match = authored.filter(
-      (candidate) => candidate.name === action.program && (candidate.anchor ?? candidate.name) === action.action,
-    )[occ];
+      ({ id, action: candidate }) => candidate.name === action.program && id === action.action,
+    )[occ]?.action;
     if (match !== undefined && (match.params as { kind?: string }).kind === kind)
       return { action, authored: match };
   }

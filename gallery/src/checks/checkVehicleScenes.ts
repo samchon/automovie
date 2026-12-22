@@ -18,6 +18,7 @@ import type {
 import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { playgroundActionIds } from "../playground/package/playgroundActionIds";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../scenes/SceneTake";
@@ -242,7 +243,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     const push = motion.find(({ program }) => program === "pushCart");
     assert(ride !== undefined || push !== undefined, id);
     if (ride !== undefined)
-      checkRide(performance, model, object.subject, actor, ride, id);
+      checkRide(performance, model, object.subject, actor, ride, played.composition.performers, id);
     if (push !== undefined)
       checkPush(performance, model, object.subject, actor, push);
   }
@@ -332,11 +333,12 @@ function checkRide(
   subject: string,
   actor: IPlaygroundComposition.IPerformer,
   ride: IAutoMoviePerformanceReader.IAction,
+  performers: readonly IPlaygroundComposition.IPerformer[],
   label: string,
 ): void {
-  const authored = actor.actions.find(
-    (action) => action.name === "rideSeated" && (action.anchor ?? action.name) === ride.action,
-  );
+  const authored = playgroundActionIds(performers).get(subject)?.find(
+    ({ id, action }) => action.name === "rideSeated" && id === ride.action,
+  )?.action;
   assert(authored, `${label}: authored rideSeated params`);
   const params: IAutoMovieMotionHumanRide.IParams =
     authored.params as unknown as IAutoMovieMotionHumanRide.IParams;
