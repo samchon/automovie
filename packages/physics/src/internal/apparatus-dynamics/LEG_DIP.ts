@@ -5,7 +5,10 @@ import type { ILegProfile } from "./ILegProfile";
  * power that starts and ends without speed or acceleration.
  */
 export const LEG_DIP: ILegProfile = {
-  value: (share) => 64 * (share * (1 - share)) ** 3,
+  value(share) {
+    const both: number = share * (1 - share);
+    return 64 * both * both * both;
+  },
   rate: (share) => 192 * (share * (1 - share)) ** 2 * (1 - 2 * share),
   acceleration(share) {
     const both: number = share * (1 - share);

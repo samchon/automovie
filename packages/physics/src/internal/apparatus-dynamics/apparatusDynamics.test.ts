@@ -92,7 +92,7 @@ test("a stiffening bed conserves energy and obeys its force through the contact"
   const load = { mass: 70, linear: 5000, cubic: 9000 };
   const pull = (x: number): number => g - (x * (load.linear + load.cubic * x * x)) / load.mass;
   const work = (x: number): number =>
-    2 * g * x - (load.linear * x * x + (load.cubic * x ** 4) / 2) / load.mass;
+    2 * g * x - (load.linear * x * x + (load.cubic * (x * x) ** 2) / 2) / load.mass;
   assert.ok(nclose(pull(Apparatus.restBedDepth(load)), 0, 1e-12));
   for (const speed of [0, 0.5, 4.4, 7]) {
     const contact = Apparatus.prepareBedContact(load, speed);
