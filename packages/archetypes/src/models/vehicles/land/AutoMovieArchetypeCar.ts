@@ -479,7 +479,7 @@ export namespace AutoMovieArchetypeCar {
   interface ISharedParams
     extends Record<Installed, number>,
       Partial<Record<Exclude<Dimension, Installed>, number>> {
-    /** Author measurements specific to one offered model. */
+    /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
     readonly location: IAutoMovieCompilerLocation;
     /** Which class. */
@@ -494,8 +494,8 @@ export namespace AutoMovieArchetypeCar {
      */
     tyre?: Tyre;
 
-    /** Which side the driver sits on; left (`+X`) when absent. */
-    drive?: "left" | "right";
+    /** Which side the driver sits on; left is `+X`. */
+    drive: "left" | "right";
 
     /** The model's id, unique in a scene; `car` when absent. */
     id?: string;

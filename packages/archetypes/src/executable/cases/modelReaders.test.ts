@@ -83,7 +83,7 @@ function stockBow() {
   return requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBow.create({
       location: { file: "src/executable/cases/modelReaders.test.ts", line: 83, column: 5 },
-      kind: "crossbow", triggerTravel: 0.004,
+      kind: "crossbow", triggerTravel: 0.004, spanning: "cranequin",
     }, 7),
   ));
 }

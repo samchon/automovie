@@ -25,7 +25,7 @@ export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
-  spanning: AutoMovieArchetypeBow.Spanning = "cranequin",
+  spanning: AutoMovieArchetypeBow.Spanning,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension

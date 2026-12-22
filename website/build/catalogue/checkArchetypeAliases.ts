@@ -443,6 +443,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   );
   // The authored figures of the gallery's parked sedan, in SI units and degrees.
   const sedanParams = {
+    drive: "left",
     model: "corolla",
     height: 1.445,
     mass: 1360,

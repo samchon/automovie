@@ -10,16 +10,12 @@ export interface ICarCockpit {
   /**
    * How the engine starts: a key turned on the column, or a button pressed in
    * the key's place.
-   *
-   * @default "key"
    */
-  start?: "key" | "button";
+  start: "key" | "button";
 
   /**
    * What sets the parking brake: a lever raised on the console, or a button
    * pressed there.
-   *
-   * @default "lever"
    */
-  parkingBrake?: "lever" | "button";
+  parkingBrake: "lever" | "button";
 }

@@ -232,6 +232,7 @@ function tyres(): IProfileEntityPlan {
       id: "car",
       kind: "sedan",
       model: "corolla",
+      drive: "left",
       steeringDiameter: 0.37,
       steeringAngle: 22,
       pedalTravel: 0.05,

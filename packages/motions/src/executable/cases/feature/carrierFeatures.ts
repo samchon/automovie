@@ -63,6 +63,7 @@ function sedan() {
     {
       location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 55, column: 41 },
       kind: "sedan",
+      drive: "left",
       steeringDiameter: 0.37,
       steeringAngle: 22,
       pedalTravel: 0.05,

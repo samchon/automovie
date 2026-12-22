@@ -15,7 +15,7 @@ const sedan = (): ReturnType<IArchetypeCase["create"]> =>
       ...CAR_INPUTS.sedan,
       kind: "sedan",
       model: "corolla",
-      cockpit: { transmission: "manual" },
+      cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },
     },
     7,
   );
@@ -28,7 +28,7 @@ const van = (): ReturnType<IArchetypeCase["create"]> =>
       ...CAR_INPUTS.van,
       kind: "van",
       model: "transitL1",
-      cockpit: { transmission: "automatic" },
+      cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
     },
     7,
   );
@@ -42,7 +42,7 @@ const pickup = (): ReturnType<IArchetypeCase["create"]> =>
       kind: "pickup",
       model: "ranger4x2",
       drive: "right",
-      cockpit: { transmission: "automatic" },
+      cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
     },
     7,
   );

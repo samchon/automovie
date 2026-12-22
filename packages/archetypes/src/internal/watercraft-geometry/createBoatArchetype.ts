@@ -30,16 +30,16 @@ export function createBoatArchetype(
   params: AutoMovieArchetypeBoat.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoat.Affordance, Dimension> {
-  const measurements: Readonly<
-    Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
-  > = params.measurements ?? {};
+  const measurements:
+    | Readonly<Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>>
+    | undefined = params.measurements;
   const rowboats: [string, IAutoMovieModelOption<Dimension>][] = Object.entries(
     BOAT_MODELS.rowboat,
   ).map(([hull, figures]) => [
     hull,
     {
       figures,
-      fixed: measurements[hull as Model],
+      fixed: measurements?.[hull as Model],
       ...(hull === "whitehall17" ? { limits: { draft: DRAFT_LIMIT } } : {}),
     },
   ]);
@@ -54,7 +54,7 @@ export function createBoatArchetype(
       hull,
       {
         figures,
-        fixed: measurements[hull as Model],
+        fixed: measurements?.[hull as Model],
         choices: {
           layup: {
             value: params.layup,

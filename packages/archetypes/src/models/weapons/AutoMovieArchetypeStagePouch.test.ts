@@ -81,7 +81,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     }
     assert.ok(
       !compiler.model.compile(
-        AutoMovieArchetypeStagePouch.create({ location }),
+        AutoMovieArchetypeStagePouch.create({ location, slots: 20 }),
       ).success,
     );
     assert.ok(

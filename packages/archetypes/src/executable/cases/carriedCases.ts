@@ -587,7 +587,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-stock-bow": {
-    create: () => AutoMovieArchetypeStageStockBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 457, column: 19 }, triggerTravel: 0.004 }, 1),
+    create: () => AutoMovieArchetypeStageStockBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 457, column: 19 }, triggerTravel: 0.004, spanning: "cranequin" }, 1),
     promises: [
       {
         name: "the crossbow's stock butt stands at the origin along the stock",

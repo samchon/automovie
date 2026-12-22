@@ -202,7 +202,7 @@ const VARIANTS: Readonly<
       nockHeight: 0.012,
       riserLength: 0.25,
     },
-    crossbow: { kind: "crossbow", triggerTravel: 0.01 },
+    crossbow: { kind: "crossbow", triggerTravel: 0.01, spanning: "cranequin" },
   },
   AutoMovieArchetypeBarrel: {
     steelDrum: LOAD_INPUTS.steelDrum,

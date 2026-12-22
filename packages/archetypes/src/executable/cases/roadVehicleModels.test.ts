@@ -53,7 +53,7 @@ describe("a car", (): void => {
       const sizes = (car: ReturnType<typeof build>) =>
         read.map((id) => car.model.dimensions[id]);
       for (let seed: number = 0; seed < 100; ++seed) {
-        const car = build({ kind }, seed);
+        const car = build({ kind, drive: "left" }, seed);
         const { model, tyre } = car.model.provenance.models;
         assert.ok(model);
         const key = [model, tyre].join("/");
@@ -99,7 +99,7 @@ describe("a car", (): void => {
 
   test("keeps all four hubs upright at rest and turns them with the tyres", (): void => {
     for (const kind of AutoMovieArchetypeCar.KINDS) {
-      const car = build({ kind });
+      const car = build({ kind, drive: "left" });
       const scene = requireArchetypeFixture(compiler.model.product(car, { type: "scene" }));
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["pose"], sites: [] }));
       const rolled = requireArchetypeFixture(reader.read({
@@ -121,7 +121,7 @@ describe("a car", (): void => {
 
   test("steers by Ackermann through its wheel and rolls four road wheels", (): void => {
     for (const kind of AutoMovieArchetypeCar.KINDS) {
-      const car = build({ kind }, 7);
+      const car = build({ kind, drive: "left" }, 7);
       const sheet = requireArchetypeFixture(compiler.model.product(car, { type: "runningGear" }));
       const wheelbase: number = car.model.dimensions.wheelbase!;
       const radius: number = car.model.dimensions.wheelDiameter! / 2;

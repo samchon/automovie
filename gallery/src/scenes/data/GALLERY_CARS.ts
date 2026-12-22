@@ -1,5 +1,6 @@
 /** Installation choices shared by the parked cars and the moving studies. */
 const controls = {
+  drive: "left",
   steeringDiameter: 0.37,
   steeringAngle: 22,
   pedalTravel: 0.05,

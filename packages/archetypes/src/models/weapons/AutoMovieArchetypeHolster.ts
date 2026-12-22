@@ -144,8 +144,7 @@ export namespace AutoMovieArchetypeHolster {
   ];
 
   /**
-   * How many items a kind with cited slots holds: its whole-number capacity and
-   * its manual count when none is asked.
+   * How many items a kind with cited slots can hold.
    */
   export interface ISlots {
     /**
@@ -154,13 +153,10 @@ export namespace AutoMovieArchetypeHolster {
      * @multipleOf 1
      */
     capacity: number;
-
-    /** How many it holds when none are asked. */
-    slots: number;
   }
 
   /**
-   * The cited slot capacity and full count of the 1841 Ordnance Manual
+   * The cited slot capacity of the 1841 Ordnance Manual
    * cartridge box (20 loose cartridges in two upper tin compartments).
    */
   export const SLOTS: Readonly<Partial<Record<Kind, ISlots>>> = HOLSTER_SLOTS;
@@ -374,10 +370,9 @@ export namespace AutoMovieArchetypeHolster {
     kind: "pouch";
 
     /**
-     * How many cartridges the box holds, 1 to its `SLOTS` capacity, and that
-     * table's count (20) when absent.
+     * How many cartridges the box holds, 1 to its `SLOTS` capacity.
      */
-    slots?: number;
+    slots: number;
 
     /** Never present: a cartridge box has no ride. */
     model?: never;

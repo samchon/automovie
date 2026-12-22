@@ -249,7 +249,10 @@ export namespace AutoMovieArchetypeBoat {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
-    /** Author measurements specific to one offered hull (e.g. `whitehall17` draft). */
+    /**
+     * Author measurements specific to one offered hull (e.g. `whitehall17`
+     * draft); none when absent.
+     */
     readonly measurements?: Partial<
       Record<Model, Partial<Record<Dimension, number>>>
     >;

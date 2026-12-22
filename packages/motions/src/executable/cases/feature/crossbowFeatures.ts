@@ -348,6 +348,7 @@ function crossbow(): IAutoMovieMotionPerformance.IProp {
       location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 273, column: 7 },
       id: "crossbow",
       triggerTravel: 0.012,
+      spanning: "cranequin",
     }, 1),
     frame: { position: { x: -0.2, y: 0.9, z: 0.1 }, rotation: IDENTITY },
     fixed: false,

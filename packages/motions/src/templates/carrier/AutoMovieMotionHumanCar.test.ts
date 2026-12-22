@@ -28,6 +28,7 @@ test("the driver sits through the specified aperture before the trailing foot en
     kind: "sedan",
     model: "corolla",
     location,
+    drive: "left",
     steeringDiameter: 0.37,
     steeringAngle: 22,
     pedalTravel: 0.05,

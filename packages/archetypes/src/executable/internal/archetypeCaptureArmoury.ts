@@ -290,7 +290,7 @@ function bow(kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration {
   } as const;
   if (kind === "crossbow")
     return AutoMovieArchetypeStageStockBowProp.create(
-      { location, triggerTravel: 0.01 },
+      { location, triggerTravel: 0.01, spanning: "cranequin" },
       1,
     );
   if (kind === "recurve")

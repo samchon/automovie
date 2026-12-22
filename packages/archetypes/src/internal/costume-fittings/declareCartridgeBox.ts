@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
 import { FACING_WEARER } from "./FACING_WEARER";
-import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
 import { drawHolster } from "./drawHolster";
 
 /**
@@ -37,13 +36,12 @@ export function declareCartridgeBox(
     align: { x: "min" },
     facing: FACING_WEARER,
   } as const;
-  const slots: number = params.slots ?? HOLSTER_SLOTS.pouch!.slots;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "holster",
     name: "cartridge box",
-    draw: drawHolster("pouch", { ...params, slots }, seed),
+    draw: drawHolster("pouch", params, seed),
     parts: [
       {
         id: "box",
@@ -93,7 +91,7 @@ export function declareCartridgeBox(
           { ...row, x: -CARTRIDGE_BOX_PLACES.column },
           { ...row, x: CARTRIDGE_BOX_PLACES.column },
         ])
-        .slice(0, slots)
+        .slice(0, params.slots)
         .map(
           ({ start, tin, rows, row, x }, index) =>
             ({

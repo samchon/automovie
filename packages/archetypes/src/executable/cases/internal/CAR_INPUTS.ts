@@ -3,6 +3,7 @@
  * here and are independent of the manufacturers' catalogue measurements.
  */
 const CONTROLS = {
+  drive: "left",
   steeringDiameter: 0.37,
   steeringAngle: 22,
   pedalTravel: 0.05,

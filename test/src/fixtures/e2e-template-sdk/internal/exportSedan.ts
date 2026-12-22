@@ -6,6 +6,7 @@ export function exportSedan(): ReturnType<typeof AutoMovieArchetypeCar.create> {
     location: { file: "internal/exportSedan.ts", line: 5, column: 3 },
     kind: "sedan",
     model: "corolla",
+    drive: "left",
     steeringDiameter: 0.37,
     steeringAngle: 22,
     pedalTravel: 0.05,

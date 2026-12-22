@@ -78,9 +78,9 @@ export const buildingTopicCaptures: Readonly<
     }),
   "car-cockpit": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 79, column: 13 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual" } }, 7),
+      rest: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 79, column: 13 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } }, 7),
       moved: {
-        declaration: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 81, column: 22 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual" } }, 7),
+        declaration: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 81, column: 22 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } }, 7),
         state: { driverDoor: [60], gearSelector: [15], parkingBrake: [30], turnSignalStalk: [10] },
       },
     }),

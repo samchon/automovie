@@ -75,7 +75,7 @@ export function createCarArchetype(
   AutoMovieArchetypeCar.Affordance,
   AutoMovieArchetypeCar.Dimension
 > {
-  const { drive = "left" } = params;
+  const { drive } = params;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "car",
     limits: {
@@ -149,7 +149,7 @@ export function createCarArchetype(
     ...(params.cockpit === undefined
       ? []
       : [
-          declareCarCabin(layout, params.cockpit.parkingBrake ?? "lever"),
+          declareCarCabin(layout, params.cockpit.parkingBrake),
           declareCarBelts(layout),
         ]),
   ];
@@ -177,7 +177,7 @@ function classOf(
   kind: AutoMovieArchetypeCar.Kind,
   params: AutoMovieArchetypeCar.IParams,
 ): IAutoMovieModelOption<Dimension> {
-  const fixed: Readonly<Record<string, Row | undefined>> = params.measurements ?? {};
+  const fixed: Readonly<Record<string, Row | undefined>> | undefined = params.measurements;
   const models: Readonly<Record<string, Row>> = CAR_MODELS.figures[kind];
   const ranges: Readonly<Record<string, IAutoMovieModelOption<Dimension>["bands"]>> = CAR_MODELS.ranges;
   const limits: Readonly<Record<string, Limits | undefined>> = MODEL_LIMITS;
@@ -193,7 +193,7 @@ function classOf(
             const wheels = tyres[model];
             return [model, {
               figures,
-              fixed: fixed[model],
+              fixed: fixed?.[model],
               limits: limits[model],
               bands: ranges[model],
               ...(wheels === undefined && params.tyre === undefined ? {} : {

@@ -416,7 +416,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         approach: 0.4, draw: 0.8, release: 0.4, travel: crossbowTravel, lean: 12,
       }),
     ])],
-    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48, { triggerTravel: 0.004 }), fixed: true }],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48, { triggerTravel: 0.004, spanning: "cranequin" }), fixed: true }],
     mutuals: [],
   });
   fixtures.set("spanCranequin", {
@@ -428,7 +428,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         approach: 0.4, release: 0.4, angle: 720, wind: 1.4,
       }),
     ])],
-    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004 }), fixed: true }],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004, spanning: "cranequin" }), fixed: true }],
     mutuals: [],
   });
   fixtures.set("loadBolt", {
@@ -439,7 +439,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
     ])],
     objects: [
-      { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98, { triggerTravel: 0.004 }), fixed: true },
+      { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98, { triggerTravel: 0.004, spanning: "cranequin" }), fixed: true },
       {
         ...object("bolt", "createStageShaftToken", "bolt", -0.22, 0.28, 0, 0.98, {
           model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
@@ -467,7 +467,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         action,
       ])],
       objects: [
-        object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95, { triggerTravel: 0.004 }),
+        object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95, { triggerTravel: 0.004, spanning: "cranequin" }),
         ...extraObjects,
       ],
       mutuals: [],

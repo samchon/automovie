@@ -19,10 +19,10 @@ const IDENTITY: IAutoMovieTransform = {
 };
 
 describe("AutoMovieArchetypeStageStockBowProp", (): void => {
-  test("couples string to crank by default and frees string for stirrup spanning", (): void => {
+  test("couples string to crank for the cranequin and frees string for stirrup spanning", (): void => {
     const cranequin = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeStageStockBowProp.create({ location, triggerTravel: 0.01 }, 1),
+        AutoMovieArchetypeStageStockBowProp.create({ location, triggerTravel: 0.01, spanning: "cranequin" }, 1),
       ),
     );
     const cranequinReader = requireArchetypeFixture(

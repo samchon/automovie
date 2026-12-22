@@ -30,6 +30,7 @@ export const COSTUME_INPUTS = {
     mass: 0.65,
   },
   pouch: {
+    slots: 20,
     flapThickness: 0.004,
     flapOpen: 150,
     mass: 0.45,
