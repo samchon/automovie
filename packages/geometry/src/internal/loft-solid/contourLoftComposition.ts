@@ -112,10 +112,20 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
 
   const positions: number[] = [];
   const normals: number[] = [];
-  const owners: number[] = [];
-  const charts: number[] = [];
-  const indices: number[] = [];
+  const reaches: number[] = [];
+  const faces: number[][] = [];
   const made: Map<string, number> = new Map();
+  /** Bring a vertex onto the surface along its gradient. */
+  const land = (id: number): ILoftComposition.IReading => {
+    const reading: ILoftComposition.IReading =
+      readLoftComposition(tree, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!, reaches[id]!)!;
+    const n: number[] = slope(reading);
+    for (let a = 0; a < 3; ++a) {
+      positions[3 * id + a]! -= reading.distance * n[a]!;
+      normals[3 * id + a] = n[a]!;
+    }
+    return reading;
+  };
   const vertex = (x: number, y: number, z: number, size: number): number => {
     const key: string = `${size}:${code(x, y, z)}`;
     const known: number | undefined = made.get(key);
@@ -130,29 +140,12 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         if (mark) marks.push(mark);
       }
     const inner: number[] = settle(marks, [x, y, z], size);
-    const p: number[] = inner.map((v, a) => origin[a]! + unit * v);
+    const id: number = reaches.length;
+    positions.push(...inner.map((v, a) => origin[a]! + unit * v));
+    normals.push(0, 0, 0);
     // The surface crosses the cell, so it is never farther than two sizes.
-    const reach: number = 2 * size * unit;
-    let reading: ILoftComposition.IReading = readLoftComposition(tree, p[0]!, p[1]!, p[2]!, reach)!;
-    let normal: number[] = slope(reading);
-    for (let a = 0; a < 3; ++a) p[a]! -= reading.distance * normal[a]!;
-    reading = readLoftComposition(tree, p[0]!, p[1]!, p[2]!, reach)!;
-    normal = slope(reading);
-    const main = reading.parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
-    const chart: number[] = [0, 0];
-    const { vertices, shares } = main.reading;
-    for (let i = 0; i < 3; ++i) {
-      chart[0]! += shares[i]! * main.part.solid.charts[2 * vertices[i]!]!;
-      // Shares around the part count from the triangle's largest corner.
-      const base: number = main.part.solid.charts[2 * vertices[0]! + 1]!;
-      const turn: number = main.part.solid.charts[2 * vertices[i]! + 1]! - base;
-      chart[1]! += shares[i]! * (base + turn - Math.round(turn));
-    }
-    const id: number = positions.length / 3;
-    positions.push(...p);
-    normals.push(...normal);
-    owners.push(names.indexOf(main.part.name));
-    charts.push(...chart);
+    reaches.push(2 * size * unit);
+    land(id);
     made.set(key, id);
     return id;
   };
@@ -195,8 +188,78 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
           seen.add(key);
           const ids: number[] = [...new Set(around.map((cell) => vertex(...cell)))];
           if (!start) ids.reverse();
-          for (let i = 2; i < ids.length; ++i) indices.push(ids[0]!, ids[i - 1]!, ids[i]!);
+          if (ids.length > 2) faces.push(ids);
         }
+
+  // Vertices even out along the surface, those on a crease only along it.
+  const neighbors: Set<number>[] = reaches.map(() => new Set());
+  for (const face of faces)
+    face.forEach((id, i) => {
+      const next: number = face[(i + 1) % face.length]!;
+      neighbors[id]!.add(next);
+      neighbors[next]!.add(id);
+    });
+  for (let round = 0; round < 3; ++round) {
+    const moves: Float64Array = new Float64Array(positions.length);
+    neighbors.forEach((ring, id) => {
+      const n: number[] = [0, 1, 2].map((a) => normals[3 * id + a]!);
+      const d: number[] = [0, 0, 0];
+      let least: number = 1;
+      let bend: number[] = n;
+      for (const other of ring) {
+        const m: number[] = [0, 1, 2].map((a) => normals[3 * other + a]!);
+        const facing: number = n[0]! * m[0]! + n[1]! * m[1]! + n[2]! * m[2]!;
+        if (facing < least) [least, bend] = [facing, m];
+        for (let a = 0; a < 3; ++a) d[a]! += (positions[3 * other + a]! - positions[3 * id + a]!) / ring.size;
+      }
+      // Beyond about forty degrees two sheets meet in a crease.
+      if (least < 0.77) {
+        const t: number[] = [
+          n[1]! * bend[2]! - n[2]! * bend[1]!, n[2]! * bend[0]! - n[0]! * bend[2]!, n[0]! * bend[1]! - n[1]! * bend[0]!,
+        ];
+        const share: number = (d[0]! * t[0]! + d[1]! * t[1]! + d[2]! * t[2]!) / (t[0]! ** 2 + t[1]! ** 2 + t[2]! ** 2 || 1);
+        for (let a = 0; a < 3; ++a) moves[3 * id + a] = share * t[a]! / 2;
+      } else {
+        const rise: number = d[0]! * n[0]! + d[1]! * n[1]! + d[2]! * n[2]!;
+        for (let a = 0; a < 3; ++a) moves[3 * id + a] = (d[a]! - rise * n[a]!) / 2;
+      }
+    });
+    for (let i = 0; i < positions.length; ++i) positions[i]! += moves[i]!;
+    for (let id = 0; id < reaches.length; ++id) land(id);
+  }
+
+  const owners: number[] = [];
+  const charts: number[] = [];
+  for (let id = 0; id < reaches.length; ++id) {
+    const { parts } = land(id);
+    const main = parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
+    const chart: number[] = [0, 0];
+    const { vertices, shares } = main.reading;
+    for (let i = 0; i < 3; ++i) {
+      chart[0]! += shares[i]! * main.part.solid.charts[2 * vertices[i]!]!;
+      // Shares around the part count from the triangle's largest corner.
+      const base: number = main.part.solid.charts[2 * vertices[0]! + 1]!;
+      const turn: number = main.part.solid.charts[2 * vertices[i]! + 1]! - base;
+      chart[1]! += shares[i]! * (base + turn - Math.round(turn));
+    }
+    owners.push(names.indexOf(main.part.name));
+    charts.push(...chart);
+  }
+
+  // A quad splits where its two triangles face the surface best.
+  const facing = (a: number, b: number, c: number): number => {
+    const [u, v] = [b, c].map((id) => [0, 1, 2].map((k) => positions[3 * id + k]! - positions[3 * a + k]!)) as [number[], number[]];
+    const w: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    const size: number = Math.hypot(...w) || Infinity;
+    return [a, b, c].reduce((least, id) =>
+      Math.min(least, [0, 1, 2].reduce((sum, k) => sum + w[k]! * normals[3 * id + k]!, 0) / size), 1);
+  };
+  const indices: number[] = [];
+  for (const [a, b, c, d] of faces as [number, number, number, number | undefined][])
+    if (d === undefined) indices.push(a, b, c);
+    else if (Math.min(facing(a, b, c), facing(a, c, d)) >= Math.min(facing(b, c, d), facing(b, d, a)))
+      indices.push(a, b, c, a, c, d);
+    else indices.push(b, c, d, b, d, a);
   return {
     positions: Float64Array.from(positions), normals: Float64Array.from(normals),
     indices: Uint32Array.from(indices), owners: Int32Array.from(owners),

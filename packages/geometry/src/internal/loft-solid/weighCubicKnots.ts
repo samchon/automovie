@@ -1,11 +1,18 @@
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 
-// C2 cubic through values at increasing knots, natural at open ends. A period
-// closes the curve from the last knot to the first.
+/**
+ * Weigh the values at increasing knots for places on their C2 cubic.
+ *
+ * Open ends are natural. A period closes the curve from the last knot to the
+ * first. At a corner the curves of both sides end on their own, so each leaves
+ * it with its own tangent.
+ */
 export function weighCubicKnots(
   knots: readonly number[],
-  targets: readonly number[],
+  /** Interval after a knot and the share of it. */
+  places: readonly (readonly [interval: number, share: number])[],
   period?: number,
+  corners: readonly number[] = [],
 ): ICubicKnotWeights {
   const n: number = knots.length;
   const at = (i: number): number =>
@@ -15,7 +22,7 @@ export function weighCubicKnots(
   const system: Float64Array[] = Array.from({ length: n }, () => new Float64Array(2 * n));
   for (let i = 0; i < n; ++i) {
     const row: Float64Array = system[i]!;
-    if (period === undefined && (i === 0 || i === n - 1)) {
+    if (corners.includes(i) || (period === undefined && (i === 0 || i === n - 1))) {
       row[i] = 1;
       continue;
     }
@@ -39,11 +46,8 @@ export function weighCubicKnots(
   }
   const value: Float64Array[] = [];
   const slope: Float64Array[] = [];
-  for (const target of targets) {
-    let i: number = 0;
-    while (i < (period === undefined ? n - 2 : n - 1) && target >= at(i + 1)) ++i;
+  for (const [i, b] of places) {
     const h: number = at(i + 1) - at(i);
-    const b: number = (target - at(i)) / h;
     const a: number = 1 - b;
     const j: number = wrap(i + 1);
     const v: Float64Array = new Float64Array(n);

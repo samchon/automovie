@@ -96,6 +96,39 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     }
   });
 
+  it("does not swell where one part runs on in another", () => {
+    const children: Assembly.INode[] = [part("a", ball([0, 0, 0], 10, 1.5)), part("b", ball([0, 0, 0], 10, 1.5))];
+    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 4, children });
+    expect(open(mesh)).toBe(0);
+    for (let v = 0; v < mesh.positions.length; v += 3)
+      expect(Math.abs(Math.hypot(mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!) - 10)).toBeLessThan(0.1);
+  });
+
+  it("keeps parts apart that face each other across a gap", () => {
+    const children: Assembly.INode[] = [part("a", ball([5.6, 0, 0], 5, 0.5)), part("b", ball([-5.6, 0, 0], 5, 0.5))];
+    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 3, children });
+    expect(open(mesh)).toBe(0);
+    for (let v = 0; v < mesh.positions.length; v += 3)
+      expect(Math.abs(mesh.positions[v]!)).toBeGreaterThan(0.3);
+  });
+
+  it("turns sharply at the corners of a sketch and only there", () => {
+    const square: [number, number][] = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
+    const mesh: Assembly.IMesh = Assembly.mesh(part("post", {
+      detail: 0.8, corners: [0, 2, 4, 6], start: [0, -10, 0], end: [0, 10, 0],
+      rows: [-8, -4, 0, 4, 8].map((y) => square.map(([x, z]): AutoMovieVector3Tuple => [5 * x, y, 5 * z])),
+    }));
+    expect(open(mesh)).toBe(0);
+    let far: number = 0;
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      if (Math.abs(mesh.positions[v + 1]!) > 4) continue;
+      const [x, z] = [Math.abs(mesh.positions[v]!), Math.abs(mesh.positions[v + 2]!)];
+      expect(Math.abs(Math.max(x, z) - 5)).toBeLessThan(0.15);
+      far = Math.max(far, Math.hypot(x, z));
+    }
+    expect(far).toBeGreaterThan(6.8);
+  });
+
   it("closes the seam between coarse and fine parts", () => {
     const mesh: Assembly.IMesh = Assembly.mesh({
       type: "union", radius: 1, children: [part("coarse", ball([0, 0, 0], 20, 6)), part("fine", ball([19, 3, 1], 4, 0.8))],

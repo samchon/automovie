@@ -13,6 +13,8 @@ export interface ILoftSolid {
   readonly bounds: Float64Array;
   /** Two numbers per node: children, or first triangle and negative count. */
   readonly nodes: Int32Array;
+  /** Area vector, centre and radius per node, seven numbers each. */
+  readonly dipoles: Float64Array;
   /** Triangle that answered the last query. The next one starts from it. */
   readonly recent: Int32Array;
   /** How rings read the sketches, for fitting. */

@@ -1,14 +1,15 @@
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { boundLoftSolid } from "./boundLoftSolid";
+import { isInsideLoftSolid } from "./isInsideLoftSolid";
 
 const stack: Int32Array = new Int32Array(128);
 // Square distance to the triangle read last and its shares.
 const shared: Float64Array = new Float64Array(3);
 
 /**
- * Signed distance to a loft. The vertex normals of the closest triangle give the
- * side and lift the flat triangle to the curved loft.
+ * Signed distance to a loft. The vertex normals of the closest triangle lift it
+ * to the curved loft.
  */
 export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number): ILoftSolidReading {
   const { positions, normals, triangles, nodes, recent } = solid;
@@ -56,11 +57,11 @@ export function readLoftSolid(solid: ILoftSolid, x: number, y: number, z: number
       heights += w * normals[v + a]! * positions[v + a]!;
     }
   }
-  const side: number = normal[0] * (x - foot[0]) + normal[1] * (y - foot[1]) + normal[2] * (z - foot[2]);
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
   const rise: number = (heights - normal[0] * foot[0] - normal[1] * foot[1] - normal[2] * foot[2]) / 2;
-  return { distance: (side < 0 ? -1 : 1) * Math.sqrt(best) - rise, normal, vertices, shares };
+  const plain: number = isInsideLoftSolid(solid, x, y, z) ? -Math.sqrt(best) : Math.sqrt(best);
+  return { distance: plain - rise, normal, vertices, shares };
 }
 
 function measure(

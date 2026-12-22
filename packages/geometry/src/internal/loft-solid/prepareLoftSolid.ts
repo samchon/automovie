@@ -4,6 +4,7 @@ import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { weighCubicKnots } from "./weighCubicKnots";
 
 /**
@@ -14,7 +15,7 @@ import { weighCubicKnots } from "./weighCubicKnots";
  * opposite side, so the end is round.
  */
 export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
-  const { rows } = sketch;
+  const { rows, corners = [] } = sketch;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
   const spill: number = Math.min(3, n);
@@ -48,12 +49,16 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   // Readings follow the curved surface between samples, so these may be coarser
   // than the cells.
   const step: number = 2 * sketch.detail;
-  const spread = (knots: readonly number[], from: number, to: number, size: (i: number) => number): number[] => {
-    const out: number[] = [];
+  const spread = (
+    from: number, to: number, size: (i: number) => number, breaks: readonly number[] = [],
+  ): [number, number][] => {
+    const out: [number, number][] = [];
     for (let i = from; i < to; ++i) {
       // A curve may turn a quarter between two sketch points.
       const parts: number = Math.max(4, Math.ceil(size(i) / step));
-      for (let k = 0; k < parts; ++k) out.push(knots[i]! + k / parts * (knots[i + 1]! - knots[i]!));
+      for (let k = 0; k < parts; ++k) out.push([i, k / parts]);
+      // Both sides of a corner have their own normal there.
+      if (breaks.includes((i + 1) % to)) out.push([i, 1]);
     }
     return out;
   };
@@ -62,10 +67,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     for (let j = 0; j < m; ++j) far = Math.max(far, gap(point(e, j), point(e + 1, j)));
     return far;
   };
-  const us: number[] = spread(stations, spill, spill + n + 1, reach).slice(1);
-  const vs: number[] = spread(phases, 0, m, (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))));
+  const us: [number, number][] = spread(spill, spill + n + 1, reach).slice(1);
+  const vs: [number, number][] = spread(
+    0, m, (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))), corners,
+  );
   const along: ICubicKnotWeights = weighCubicKnots(stations, us);
-  const around: ICubicKnotWeights = weighCubicKnots(phases.slice(0, m), vs, phases[m]!);
+  const around: ICubicKnotWeights = weighCubicKnots(phases.slice(0, m), vs, phases[m]!, corners);
 
   const wide: number = vs.length;
   const count: number = us.length * wide + 2;
@@ -81,12 +88,10 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   for (let r = 0; r < us.length; ++r) {
     spine.fill(0);
     speed.fill(0);
-    let station: number = 0;
+    const station: number = sequence[us[r]![0]]!.row + us[r]![1];
     for (let e = 0; e < sequence.length; ++e) {
       const w: number = along.value[r]![e]!;
       const d: number = along.slope[r]![e]!;
-      if (us[r]! >= stations[e]! && e + 1 < sequence.length && us[r]! < stations[e + 1]!)
-        station = sequence[e]!.row + (us[r]! - stations[e]!) / (stations[e + 1]! - stations[e]!);
       for (let j = 0; j < m; ++j) {
         const p: AutoMovieVector3Tuple = point(e, j);
         for (let a = 0; a < 3; ++a) {
@@ -105,7 +110,8 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
           pv[a]! += around.slope[c]![j]! * spine[3 * j + a]!;
         }
       positions.set(p, 3 * id);
-      charts.set([station, vs[c]! / phases[m]!], 2 * id);
+      const [j, share]: [number, number] = vs[c]!;
+      charts.set([station, (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phases[m]!], 2 * id);
       const normal: number[] = [
         pv[1]! * pu[2]! - pv[2]! * pu[1]!, pv[2]! * pu[0]! - pv[0]! * pu[2]!, pv[0]! * pu[1]! - pv[1]! * pu[0]!,
       ];
@@ -123,6 +129,8 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const triangles: number[] = [];
   const at = (r: number, c: number): number => 1 + r * wide + c % wide;
   for (let c = 0; c < wide; ++c) {
+    // Nothing lies between the two sides of a corner.
+    if (vs[c]![1] === 1) continue;
     triangles.push(0, at(0, c + 1), at(0, c));
     triangles.push(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
     for (let r = 1; r < us.length; ++r) {
@@ -143,9 +151,10 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     for (let k = 0; k < triangles.length; k += 3)
       [triangles[k + 1], triangles[k + 2]] = [triangles[k + 2]!, triangles[k + 1]!];
   }
+  const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, triangles);
   return {
-    detail: sketch.detail, positions, normals, charts,
-    ...buildTriangleHierarchy(positions, triangles),
+    detail: sketch.detail, positions, normals, charts, ...hierarchy,
+    dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
     recent: new Int32Array(1),
     rings: { sequence, along, around },
   };

@@ -13,16 +13,21 @@ export interface IHumanLoftPart {
   /** Direction that the sketches' front axis follows at the first rig point. */
   readonly front: AutoMovieVector3Tuple;
   /**
-   * The sketches hold one half, from one midline point to the other. The other
-   * half reflects it.
+   * A part on the midline holds its left half only. `around`: each sketch runs
+   * from one midline point to the other. `along`: the first sketch lies on the
+   * midline plane and the others run to the left end.
    */
-  readonly symmetric?: boolean;
+  readonly symmetric?: "around" | "along";
   /** Edge length of the finest mesh cells in millimetres. */
   readonly detail: number;
   /** All sketches with the same number of points, matched one to one. */
   readonly profiles: readonly IHumanProfile[];
-  /** Points that close the ends, from the first and the last rig point. */
-  readonly start: AutoMovieVector3Tuple;
+  /**
+   * Point that closes the first end, from the first rig point. A part symmetric
+   * along its path reflects its end instead.
+   */
+  readonly start?: AutoMovieVector3Tuple;
+  /** Point that closes the last end, from the last rig point. */
   readonly end: AutoMovieVector3Tuple;
 }
 
