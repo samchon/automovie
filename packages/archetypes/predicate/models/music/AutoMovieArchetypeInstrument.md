@@ -1,0 +1,55 @@
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+This picks the piano, guitar, violin, bugle or side drum that the author names and returns that family's declaration. It adds no part, band or site of its own.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+It is a switch over five kinds. What reaches the compiler is the chosen family's unresolved draw, with the author's parameters and seed unchanged.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The unit test shows that each kind equals what its own family builds from the same seed. It refuses another kind's dimension and one at twice its maximum by name.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+A fixed crash cymbal on a tripod: plate, bell, mast and one leg repeated three times, with strike sites on the edge and the bell. The plate does not swing, and no joint claims that it does.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The plate's radius is eight inches in metres. Its underside is the height less the thickness, and the mast ends at the compiled plate instead of a computed height.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The unit test measures the 16-inch plate on the mast's top and strikes the rim at -Z and the raised bell, both facing up. It also runs the shared model checks on it.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+A shaft, a tapering neck and a bead make one rigid stick with a grip and a striking face. Length and diameter are the 5A's; bead, grip and mass are parameters.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The shaft ends at an authored fraction of the length and the neck runs on into the bead. Setting the grip out by the bead's radius is written in the site itself.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The unit test finds 16 inches from butt to bead, 50 g, and the bead's tangent point as far off the axis as the grip.
+
+# src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The bow is declared rigid: stick, frog, head and a flat ribbon of hair, held at the frog and touching the string at both ends of the ribbon. Bending of stick and hair is not declared.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The catalogue's overall and hair lengths and head height are used as read, and the frog's place is their difference. The remaining thicknesses are the author's.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The unit test reads 745 mm overall, 649 mm of hair and 61 g, and finds both hair contacts facing down from the ribbon's ends.

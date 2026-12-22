@@ -1,0 +1,13 @@
+# src/models/music/AutoMovieArchetypeViolin.ts#AutoMovieArchetypeViolin.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+Three bouts, a neck and a scroll are declared as boxes with four strings from the bridge to the nut and one grasp on the neck. The measures come from the violin's bands or the author.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The bridge stands the scale's length from the nut, written as the neck less the scale. The bouts take two, one and two fifths of the body, which is an authored division of the box form.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The instrument cases measure an outer string at the scale's length, find the first and the fourth string across the neck from each other and compare the weight with the mass dimension.

@@ -1,0 +1,13 @@
+# src/models/architecture/structure/AutoMovieArchetypeSignPost.ts#AutoMovieArchetypeSignPost.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+A square post carries an octagonal STOP blank flush with its top. The blank's size is a row of the MUTCD that the author names or a stated width, and its thickness and the mass are always the author's.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The octagon is an eight-segment arc told to touch its circle with its faces, so the compiler turns the width across flats into corners. The producer multiplies only by one half.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The STOP 30 case puts the readable face on the plate's outer side with the width of the blank. A street test sets every catalogued octagon with its lower edge seven feet up on a two inch post.

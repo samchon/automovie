@@ -1,0 +1,27 @@
+# src/models/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+A level band between two landing plates and a rail each side are declared with the surfaces a passenger treads and the lines a hand holds. The installed mass must be authored.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The rails lie an authored offset outside the band, and everything else hangs on the band's compiled ends.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The walkway cases begin each 20 m handrail at the entry comb and end it at the exit comb. `conveyanceModels.test.ts` lays the band between its two landings.
+
+# src/models/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.belt
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The moving pallets are one slab with their own mass, apart from the fixed walkway, so that a motion can carry whoever stands on them.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Width, length, thickness and mass are the author's and are used unchanged. Width and length are held to the fixed walkway's own bands.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`AutoMovieArchetypeMovingWalkway.test.ts` builds the belt at the walkway's width and compares its band contact with the fixed one's.
