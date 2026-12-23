@@ -11,14 +11,16 @@ import { refusalCases } from "./internal/refusalCases";
 
 /** At the helmet's front and side, half a millimetre before and past its inner face. */
 const HELMET_WALLS = ([
-  ["front", "z", WEARABLE_INPUTS.helmet.depth],
-  ["side", "x", WEARABLE_INPUTS.helmet.width],
-] as const).map(([name, axis, span]) => {
+  ["front", "z", "x", WEARABLE_INPUTS.helmet.depth],
+  ["side", "x", "z", WEARABLE_INPUTS.helmet.width],
+] as const).map(([name, axis, beside, span]) => {
   const inner = span / 2 - WEARABLE_INPUTS.helmet.thickness;
+  // The shell's facets meet right ahead and right beside, and a line along a
+  // seam has no crossing to count, so the line ends a tenth of a millimetre off.
   return {
     name,
-    inside: { y: 1e-4, [axis]: inner - 5e-4 },
-    through: { y: 1e-4, [axis]: inner + 5e-4 },
+    inside: { y: 1e-4, [axis]: inner - 5e-4, [beside]: 1e-4 },
+    through: { y: 1e-4, [axis]: inner + 5e-4, [beside]: 1e-4 },
   };
 });
 

@@ -314,9 +314,10 @@ export function createMotorcycleArchetype(
       color: "#55595f",
     },
     {
+      // Turns inside the head tube, half of which it runs through.
       id: "stem",
       radius: 0.012,
-      from: steerer(-STEM),
+      from: { part: "head-tube" },
       to: steerer(0),
       color: "#55595f",
     },
@@ -348,11 +349,11 @@ export function createMotorcycleArchetype(
     ...(scooter
       ? [
           {
-            // Between the fork's crown and the head tube's lower end.
+            // From the fork's crown up into the head tube, to meet the stem there.
             id: "stem-lower",
             radius: 0.012,
             from: { part: null, cast: { from: ground, stop: { plane: crown } } },
-            to: throat,
+            to: { part: "head-tube" },
             color: "#55595f",
           } satisfies Bar,
           {

@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automo
 
 import type { IBarRow } from "./IBarRow";
 
-/** The parts that a table of round bars states. */
+/** The parts that a table of round or rectangular bars states. */
 export function declareBars(
   rows: readonly IBarRow[],
 ): IAutoMovieModelElement[];
@@ -12,11 +12,12 @@ export function declareBars<D extends string>(
 export function declareBars<D extends string>(
   rows: readonly IAutoMovieModelDeclaration.IBind<IBarRow, D>[],
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
-  return rows.map(({ radius, from, to, round, ...part }) => ({
+  return rows.map(({ radius, section, from, to, round, ...part }) => ({
     ...part,
     shape: {
       type: "strut",
-      radius,
+      ...(radius === undefined ? {} : { radius }),
+      ...(section === undefined ? {} : { section }),
       from,
       to,
       ...(round === undefined ? {} : { round }),

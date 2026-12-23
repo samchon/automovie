@@ -64,6 +64,8 @@ export function declareTrampoline(
           part: "bed",
           align: { ...from, y: "max" },
           spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
+          // Its hook holds the bed's hem, a coil's radius in from the edge.
+          offset: { x: -out.x * SPRING, z: -out.z * SPRING },
         },
         to: {
           part: "bed",
