@@ -54,6 +54,31 @@ describe("Parts that move by their own mechanics", (): void => {
     assert.deepEqual(last(second), last(whole));
   });
 
+  test("a sheet that is cut from side to side lets its lower half fall", (): void => {
+    const cut = simulate({
+      bodies: [{
+        body: 0, loose: [0], shape: [], pieces: {
+          body: 0, interval, holder: -1, place: curve("place", [0, 3, 0]), attitude: curve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+        },
+        rig: rig({
+          links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+          loose: [{
+            type: "sheet", id: "cloth", triangles: Uint32Array.of(0, 1, 2, 2, 1, 3), thickness: 0.001, density: 0.2, stretch: 5000, shear: 5000, bend: 1e-5, material: "linen", damping: 0.5,
+            rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, -1, 0, 1, -1, 0), fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+          }],
+        }),
+      }],
+      changes: [{ type: "cut", statement: 0, part: { body: 0, link: null, loose: 0 }, path: Float64Array.of(-0.1, -0.5, 0, 1.1, -0.5, 0), seconds: Float64Array.of(0.5, 0.6) }],
+    }).loose[0] ?? [];
+    const block = cut.at(-1);
+    assert.ok(block?.from && block.cells);
+    assert.ok(block.points > 4 && block.cells.length > 6);
+    assert.ok(block.cells.every((point) => point < block.points));
+    assert.equal(block.from.points.length, 3 * block.points);
+    const heights = Array.from({ length: block.points }, (_, point) => block.places[block.places.length - 3 * block.points + 3 * point + 1] ?? NaN);
+    assert.ok(Math.max(...heights) - Math.min(...heights) > 2);
+  });
+
   test("a cube comes to rest on a plate", (): void => {
     const solid = { kind: "box" as const, id: "cube", material: "wood", halfExtents: { x: 0.1, y: 0.1, z: 0.1 }, transform: { position: zero, rotation: still } };
     const { pieces: [free], loads } = simulate({

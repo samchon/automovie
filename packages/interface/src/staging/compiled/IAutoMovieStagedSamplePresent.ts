@@ -24,4 +24,10 @@ export interface IAutoMovieStagedSamplePresent {
 
   /** Points of each loose part in the world, metres, in the order of the rig. */
   readonly loose: readonly Float32Array[];
+
+  /**
+   * The point numbers of the triangles, tetrahedra or pieces of each loose part, or
+   * `null` where those of the rig still hold because nothing cut or tore it before.
+   */
+  readonly cells: readonly (Uint32Array | null)[];
 }

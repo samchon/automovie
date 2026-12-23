@@ -20,11 +20,18 @@ export interface IAutoMovieStagedLoose {
   readonly points: number;
 
   /**
-   * For each point its number in the block before, where the part was torn or joined at
-   * the begin of this one. Two points may come from one. Absent, the points are the
-   * same.
+   * Where each point comes from, when the part was cut, torn or joined at the begin of
+   * this block. Absent, the points are those of the block before, and in the first
+   * block those of the rig.
    */
-  readonly from?: Int32Array;
+  readonly from?: IAutoMovieStagedLoose.IOrigins;
+
+  /**
+   * The point numbers of its triangles, of its tetrahedra or, two for each, of the
+   * pieces of its cord, as the rig states them. Absent, those of the block before, and
+   * in the first block those of the rig. Whoever draws a part that was cut needs them.
+   */
+  readonly cells?: Uint32Array;
 
   /** Number of the link whose frame the places use, or -1 for the world. */
   readonly link: number;
@@ -43,4 +50,18 @@ export interface IAutoMovieStagedLoose {
    * 0 where none was found, `null` where it was not tested.
    */
   readonly depth: number | null;
+}
+export namespace IAutoMovieStagedLoose {
+  /**
+   * What the points of a block are made of. A point that a cut makes on a side lies
+   * between two old ones, and one inside a triangle between three. Several points may
+   * come from the same one.
+   */
+  export interface IOrigins {
+    /** Three numbers of points of the block before, for each point. */
+    readonly points: Uint32Array;
+
+    /** The weight of each of them. The three of a point add up to 1. */
+    readonly weights: Float64Array;
+  }
 }
