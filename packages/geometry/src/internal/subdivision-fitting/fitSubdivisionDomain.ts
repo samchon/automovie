@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
@@ -98,7 +99,7 @@ export function fitSubdivisionDomain(
   }
   const outside: Set<number> = new Set();
   // Every refinement divides each quad into four, listed together.
-  const finePerCoarse: number = 4 ** props.refinements;
+  const finePerCoarse: number = powBinary64(4, props.refinements);
   fineFaces.forEach((face: number[], f: number): void => {
     if (!props.regionFaces.has(Math.floor(f / finePerCoarse)))
       for (const vertex of face) outside.add(vertex);
