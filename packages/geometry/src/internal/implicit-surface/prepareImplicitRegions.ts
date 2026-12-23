@@ -107,25 +107,42 @@ export function prepareImplicitRegions(
     regions.map((): (Float64Array | null | undefined)[] => []);
   /** Half the distance of each listed vertex from the seam, in the list's order. */
   function seamOf(self: number, r: number): Float64Array | null {
-    const distances: Map<number, number> | null = index.geodesicToPartner(self, r);
-    return distances === null
-      ? null
-      : Float64Array.from(lists[self]!, (v: number): number => 0.5 * (distances.get(v) ?? Infinity));
-  }
-  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
-  // The compact field has no support beyond its region's box. Use the same
-  // gate at rest and in the pose, including when the region is far away.
-  lists.forEach((list: Int32Array, self: number): void => {
-    for (const v of list) {
-      const x: number = input.restPositions[3 * v]!;
-      const y: number = input.restPositions[3 * v + 1]!;
-      const z: number = input.restPositions[3 * v + 2]!;
-      let peak: number = 0;
-      for (const r of partners[self]!)
-        peak = Math.max(peak, index.gridOf(r)(x, y, z));
-      restExcess[v] = peak - index.gridOf(self)(x, y, z);
+    const distances: ReadonlyMap<number, number> | null = index.geodesicToPartner(self, r);
+    if (distances === null) return null;
+    if (order === undefined) {
+      order = new Int32Array(input.vertexRegions.length);
+      for (const list of lists)
+        for (let i: number = 0; i < list.length; ++i) order[list[i]!] = i;
     }
-  });
+    const seam: Float64Array = new Float64Array(lists[self]!.length).fill(Infinity);
+    for (const [v, distance] of distances) seam[order[v]!] = 0.5 * distance;
+    return seam;
+  }
+  /** Each vertex's place in its region's list. */
+  let order: Int32Array | undefined;
+
+  // The compact field has no support beyond its region's box. Use the same
+  // gate at rest and in the pose, including when the region is far away. A pose
+  // meets few vertices, so each is measured when one first asks. The grids hold
+  // their own copies of the fields from here on.
+  const grids: (ReturnType<IImplicitRegionIndex["gridOf"]> | null)[] = partners.map(
+    (by: number[], r: number): ReturnType<IImplicitRegionIndex["gridOf"]> | null =>
+      by.length === 0 ? null : index.gridOf(r),
+  );
+  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length).fill(NaN);
+  function restExcessOf(self: number, v: number): number {
+    let excess: number = restExcess[v]!;
+    if (!Number.isNaN(excess)) return excess;
+    const x: number = input.restPositions[3 * v]!;
+    const y: number = input.restPositions[3 * v + 1]!;
+    const z: number = input.restPositions[3 * v + 2]!;
+    let peak: number = 0;
+    for (const r of partners[self]!)
+      peak = Math.max(peak, grids[r]!(x, y, z));
+    excess = peak - grids[self]!(x, y, z);
+    restExcess[v] = excess;
+    return excess;
+  }
   return { members: lists, instantiate };
 
   function instantiate(): IImplicitProjector {
@@ -153,28 +170,14 @@ export function prepareImplicitRegions(
       return surface;
     }
     const refitted: Uint8Array = new Uint8Array(regionCount);
-    // Precomputed row-major 3x3 carrier rotation matrices (identity until first
-    // pose) and per-region cached rest grid samplers.
+    // Precomputed row-major 3x3 carrier rotation matrices, identity until the
+    // first pose.
     const rotMat: Float64Array = new Float64Array(9 * regionCount);
     for (let r: number = 0; r < regionCount; ++r) {
       const m: number = 9 * r;
       rotMat[m] = 1;
       rotMat[m + 4] = 1;
       rotMat[m + 8] = 1;
-    }
-    const gridCache: (ReturnType<IImplicitRegionIndex["gridOf"]> | null)[] =
-      new Array<ReturnType<IImplicitRegionIndex["gridOf"]> | null>(
-        regionCount,
-      ).fill(null);
-    function gridOfRegion(
-      r: number,
-    ): ReturnType<IImplicitRegionIndex["gridOf"]> {
-      let g: ReturnType<IImplicitRegionIndex["gridOf"]> | null = gridCache[r]!;
-      if (g === null) {
-        g = index.gridOf(r);
-        gridCache[r] = g;
-      }
-      return g;
     }
     const shifts: Float64Array = new Float64Array(3 * regionCount);
     const posedBounds: Float64Array = new Float64Array(6 * regionCount);
@@ -203,7 +206,7 @@ export function prepareImplicitRegions(
       const m7: number = rotMat[m + 7]!;
       const m8: number = rotMat[m + 8]!;
       // Back to rest: R^T (x - t).
-      const value: number = gridOfRegion(r)(
+      const value: number = grids[r]!(
         m0 * px + m3 * py + m6 * pz,
         m1 * px + m4 * py + m7 * pz,
         m2 * px + m5 * py + m8 * pz,
@@ -235,7 +238,7 @@ export function prepareImplicitRegions(
       qy: number,
       qz: number,
       out: Float64Array,
-    ): number => gridOfRegion(callbackRegion)(qx, qy, qz, out);
+    ): number => grids[callbackRegion]!(qx, qy, qz, out);
 
     // Pose-invariant rest queries of `(v, r)`, each filled when a pose first
     // needs it: the partner field's distance at rest, which costs one grid
@@ -246,7 +249,7 @@ export function prepareImplicitRegions(
       const key: number = v * regionCount + r;
       let distance: number | undefined = restFields.get(key);
       if (distance === undefined) {
-        const value: number = gridOfRegion(r)(
+        const value: number = grids[r]!(
           input.restPositions[3 * v]!,
           input.restPositions[3 * v + 1]!,
           input.restPositions[3 * v + 2]!,
@@ -726,7 +729,6 @@ export function prepareImplicitRegions(
           const leaf: number = leafOf[place]!;
           if (meeting[leaf] === 0) continue;
           const v: number = list[place]!;
-          const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
           const y0: number = positions[3 * v + 1]!;
           const z0: number = positions[3 * v + 2]!;
@@ -742,7 +744,7 @@ export function prepareImplicitRegions(
             slopeOf[2]! * slopeOf[2]!;
           if (norm20 <= 0) continue;
           const norm0: number = Math.sqrt(norm20);
-          if (d0 - Math.max(rest, -clearance * norm0) <= 0) continue;
+          if (d0 <= -clearance * norm0 || d0 <= restExcessOf(self, v)) continue;
 
           // For one partner the maximum is its field and "other" still
           // holds its posed gradient. A surface query may use scratch storage.
@@ -907,7 +909,7 @@ export function prepareImplicitRegions(
         for (const entry of activeEntries) {
           if (entry.invaders.length === 0 || entry.budget <= 0) continue;
           const v: number = entry.v;
-          const rest: number = restExcess[v]!;
+          const rest: number = restExcessOf(self, v);
           const x0: number = entry.x0;
           const y0: number = entry.y0;
           const z0: number = entry.z0;

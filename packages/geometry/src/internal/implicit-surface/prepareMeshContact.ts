@@ -97,7 +97,7 @@ export function prepareMeshContact(
           options?.index,
         );
   const membersByRegion: readonly Int32Array[] = prepared?.members ?? [];
-  let pieces: (IAutoMovieMesh | null)[] | undefined;
+  let pieceOf: ((r: number) => IAutoMovieMesh | null) | undefined;
   let size: number | undefined;
   return { instantiate, instantiatePositions };
 
@@ -230,20 +230,15 @@ export function prepareMeshContact(
         placeCache = prepareSkinEvaluation(mesh, rest, helpers);
       return placeCache;
     }
-    pieces ??= strain === undefined && contact !== undefined
-      ? restrictRegions(
-          mesh,
-          contact,
-          membersByRegion,
-          options?.skipTargets ?? false,
-        )
-      : [];
-    const skins: (ReturnType<typeof prepareSkinMeshInto> | null)[] = pieces.map(
-      (
-        piece: IAutoMovieMesh | null,
-      ): ReturnType<typeof prepareSkinMeshInto> | null =>
-        piece === null ? null : prepareSkinMeshInto(piece, rest, helpers),
-    );
+    // A region that no pose touches is never cut out of the mesh.
+    const skins: (ReturnType<typeof prepareSkinMeshInto> | null)[] = [];
+    function skinOf(r: number): ReturnType<typeof prepareSkinMeshInto> | null {
+      const known: ReturnType<typeof prepareSkinMeshInto> | null | undefined = skins[r];
+      if (known !== undefined) return known;
+      pieceOf ??= restrictRegions(mesh, contact!, membersByRegion, options?.skipTargets ?? false);
+      const piece: IAutoMovieMesh | null = pieceOf(r);
+      return (skins[r] = piece === null ? null : prepareSkinMeshInto(piece, rest, helpers));
+    }
     if (reconstruct === undefined)
       size ??= membersByRegion.reduce(
         (max: number, list: Int32Array): number => Math.max(max, list.length), 0,
@@ -379,8 +374,7 @@ export function prepareMeshContact(
               helperPoses,
             ));
       for (const r of projector.needed) {
-        const skin: ReturnType<typeof prepareSkinMeshInto> | null =
-          skins[r] ?? null;
+        const skin: ReturnType<typeof prepareSkinMeshInto> | null = skinOf(r);
         if (skin === null) continue;
         const members: Int32Array = membersByRegion[r]!;
         if (offsets !== undefined) {
@@ -497,73 +491,73 @@ export function prepareMeshContact(
     };
   }
 
-  /** Scatter every target once, preserving its resolved weight index. */
+  /**
+   * Cut regions out of the mesh, each when it is first asked for. Every target is
+   * scattered once, preserving its resolved weight index.
+   */
   function restrictRegions(
     mesh: IAutoMovieMesh,
     contact: IAutoMovieMeshContact,
     members: readonly Int32Array[],
     skipTargets: boolean,
-  ): (IAutoMovieMesh | null)[] {
+  ): (r: number) => IAutoMovieMesh | null {
     const skin: IAutoMovieMeshSkin = mesh.skin!;
     const stride: number = skin.influences ?? 4;
-    const sourceTargets: readonly IAutoMovieMeshMorphTarget[] | undefined =
-      skipTargets ? undefined : mesh.targets;
-    const local: Int32Array | undefined = sourceTargets?.length
-      ? new Int32Array(contact.vertexRegions.length).fill(-1)
-      : undefined;
-    const pieces: (IAutoMovieMesh | null)[] = members.map(
-      (list: Int32Array): IAutoMovieMesh | null => {
-        if (list.length === 0) return null;
-        const positions: number[] = [];
-        const boneIndices: number[] = [];
-        const weights: number[] = [];
-        list.forEach((v: number, i: number): void => {
-          if (local) local[v] = i;
-          for (let k: number = 0; k < 3; ++k)
-            positions.push(mesh.positions[3 * v + k]!);
-          for (let k: number = 0; k < stride; ++k) {
-            boneIndices.push(skin.boneIndices[stride * v + k]!);
-            weights.push(skin.weights[stride * v + k]!);
-          }
-        });
-        return {
-          positions,
-          normals: null,
-          indices: null,
-          uvs: null,
-          // The call hands each piece its share of the offsets.
-          skin: { ...skin, boneIndices, weights, correctives: undefined },
-          targets: [],
-        };
-      },
-    );
-    if (!local || !sourceTargets) return pieces;
-    for (const target of sourceTargets) {
-      for (const piece of pieces)
-        if (piece !== null)
-          piece.targets!.push({
-            name: target.name,
-            indices: [],
-            positions: [],
-            normals: null,
-          });
-      for (let k: number = 0; k < target.positions.length; k += 3) {
-        const v: number = target.indices?.[k / 3] ?? k / 3;
-        if (local[v] === -1) continue;
-        const targets: IAutoMovieMeshMorphTarget[] =
-          pieces[contact.vertexRegions[v]!]!.targets!;
-        const dest: IAutoMovieMeshMorphTarget = targets[targets.length - 1]!;
-        // Both arrays are the plain arrays constructed with the piece above;
-        // the contract also admits typed views, which never occur here.
-        (dest.indices as number[]).push(local[v]!);
-        (dest.positions as number[]).push(
-          target.positions[k]!,
-          target.positions[k + 1]!,
-          target.positions[k + 2]!,
-        );
+    const pieces: (IAutoMovieMesh | null | undefined)[] = [];
+    let scattered: IAutoMovieMeshMorphTarget[][] | undefined;
+    return (r: number): IAutoMovieMesh | null => {
+      const known: IAutoMovieMesh | null | undefined = pieces[r];
+      if (known !== undefined) return known;
+      const list: Int32Array = members[r]!;
+      if (list.length === 0) return (pieces[r] = null);
+      const positions: number[] = [];
+      const boneIndices: number[] = [];
+      const weights: number[] = [];
+      for (const v of list) {
+        for (let k: number = 0; k < 3; ++k)
+          positions.push(mesh.positions[3 * v + k]!);
+        for (let k: number = 0; k < stride; ++k) {
+          boneIndices.push(skin.boneIndices[stride * v + k]!);
+          weights.push(skin.weights[stride * v + k]!);
+        }
       }
+      return (pieces[r] = {
+        positions,
+        normals: null,
+        indices: null,
+        uvs: null,
+        // The call hands each piece its share of the offsets.
+        skin: { ...skin, boneIndices, weights, correctives: undefined },
+        targets: (scattered ??= scatter())[r]!,
+      });
+    };
+
+    function scatter(): IAutoMovieMeshMorphTarget[][] {
+      const out: IAutoMovieMeshMorphTarget[][] = members.map((): IAutoMovieMeshMorphTarget[] => []);
+      if (skipTargets || !mesh.targets?.length) return out;
+      const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(-1);
+      for (const list of members)
+        for (let i: number = 0; i < list.length; ++i) local[list[i]!] = i;
+      for (const target of mesh.targets) {
+        const shares: { indices: number[]; positions: number[] }[] =
+          members.map(() => ({ indices: [], positions: [] }));
+        for (let k: number = 0; k < target.positions.length; k += 3) {
+          const v: number = target.indices?.[k / 3] ?? k / 3;
+          if (local[v] === -1) continue;
+          const { indices, positions } = shares[contact.vertexRegions[v]!]!;
+          indices.push(local[v]!);
+          positions.push(
+            target.positions[k]!,
+            target.positions[k + 1]!,
+            target.positions[k + 2]!,
+          );
+        }
+        shares.forEach((share, r: number): void => {
+          out[r]!.push({ name: target.name, ...share, normals: null });
+        });
+      }
+      return out;
     }
-    return pieces;
   }
 
   /** Solve the 3 x 3 system at `m[base]` for `b[at]` by Cramer's rule. */

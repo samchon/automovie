@@ -144,11 +144,86 @@ export function prepareImplicitRegionIndex(
     return surface;
   }
 
-  // The 1 µm vertex weld over the whole mesh, built on first geodesic demand.
+  // The edges `[from, to]` across each ordered pair's seam, in triangle order,
+  // from one pass over the triangles between regions.
+  let seamEdges: Map<number, (readonly [number, number])[]> | undefined;
+  function seamEdgesOf(key: number): readonly (readonly [number, number])[] {
+    if (seamEdges === undefined) {
+      if (!scanned) scanTriangles();
+      const edges: NonNullable<typeof seamEdges> = new Map();
+      const add = (u: number, w: number): void => {
+        const from: number = vertexRegions[u]!;
+        const to: number = vertexRegions[w]!;
+        if (from === to || from < 0 || to < 0) return;
+        const pair: number = from * regionCount + to;
+        const list: (readonly [number, number])[] | undefined = edges.get(pair);
+        if (list === undefined) edges.set(pair, [[u, w]]);
+        else list.push([u, w]);
+      };
+      for (let t: number = 0; t < seamTris.length; t += 3) {
+        const a: number = seamTris[t]!;
+        const b: number = seamTris[t + 1]!;
+        const c: number = seamTris[t + 2]!;
+        add(a, b);
+        add(b, a);
+        add(b, c);
+        add(c, b);
+        add(c, a);
+        add(a, c);
+      }
+      seamEdges = edges;
+    }
+    return seamEdges.get(key) ?? [];
+  }
+
+  // The 1 μm vertex weld over the whole mesh, built on first geodesic demand.
   // A vertex's physical identity is its quantized rest position; the numbering
   // is opaque to every consumer.
   let vToPhys: Int32Array | undefined;
-  let physCount: number = 0;
+  /** A welded vertex's node in the region's network, the same for its seam copies. */
+  const place: Int32Array = new Int32Array(vertexRegions.length);
+  const networks: (IRegionNetwork | undefined)[] = [];
+  /** The welded edges inside one region, which every partner's search walks. */
+  function networkOf(r: number): IRegionNetwork {
+    const known: IRegionNetwork | undefined = networks[r];
+    if (known !== undefined) return known;
+    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
+    const weld: Int32Array = vToPhys;
+    const nodes: Map<number, number> = new Map();
+    for (const v of membersOf(r)) {
+      let node: number | undefined = nodes.get(weld[v]!);
+      if (node === undefined) nodes.set(weld[v]!, (node = nodes.size));
+      place[v] = node;
+    }
+    const tris: Int32Array = regionTrisOf(r)!;
+    const head: Int32Array = new Int32Array(nodes.size).fill(-1);
+    const to: Int32Array = new Int32Array(2 * tris.length);
+    const length: Float64Array = new Float64Array(2 * tris.length);
+    const next: Int32Array = new Int32Array(2 * tris.length);
+    let edges: number = 0;
+    const join = (a: number, b: number): void => {
+      const from: number = place[a]!;
+      const end: number = place[b]!;
+      if (from === end) return;
+      const long: number = Math.hypot(
+        restPositions[3 * b]! - restPositions[3 * a]!,
+        restPositions[3 * b + 1]! - restPositions[3 * a + 1]!,
+        restPositions[3 * b + 2]! - restPositions[3 * a + 2]!,
+      );
+      for (const [u, w] of [[from, end], [end, from]] as const) {
+        to[edges] = w;
+        length[edges] = long;
+        next[edges] = head[u]!;
+        head[u] = edges++;
+      }
+    };
+    for (let t: number = 0; t < tris.length; t += 3) {
+      join(tris[t]!, tris[t + 1]!);
+      join(tris[t + 1]!, tris[t + 2]!);
+      join(tris[t + 2]!, tris[t]!);
+    }
+    return (networks[r] = { count: nodes.size, head, to, length, next });
+  }
 
   // Region-scoped welded-vertex bounded multi-source Dijkstra geodesic
   // distance from shared region seams (SciPy csgraph._shortest_path, BSD
@@ -166,125 +241,44 @@ export function prepareImplicitRegionIndex(
       geodesicCache.set(key, null);
       return null;
     }
-    const vr: ArrayLike<number> = vertexRegions;
     const pos: ArrayLike<number> = restPositions;
     const maxDist: number = Math.max(
       0.04,
       2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius),
     );
-    // Collect seam-crossing edges between `selfR` and `partnerR` first,
-    // unrolled so the scan allocates nothing per triangle.
-    const seamU: number[] = [];
-    const seamD: number[] = [];
-    const seamEdge = (u: number, w: number): void => {
-      if (vr[u] === selfR && vr[w] === partnerR) {
-        const d: number = Math.hypot(
-          pos[3 * u]! - pos[3 * w]!,
-          pos[3 * u + 1]! - pos[3 * w + 1]!,
-          pos[3 * u + 2]! - pos[3 * w + 2]!,
-        );
-        if (d < maxDist) {
-          seamU.push(u);
-          seamD.push(d);
-        }
-      }
-    };
-    if (!scanned) scanTriangles();
-    for (let t: number = 0; t < seamTris.length; t += 3) {
-      const a: number = seamTris[t]!;
-      const b: number = seamTris[t + 1]!;
-      const c: number = seamTris[t + 2]!;
-      seamEdge(a, b);
-      seamEdge(b, a);
-      seamEdge(b, c);
-      seamEdge(c, b);
-      seamEdge(c, a);
-      seamEdge(a, c);
+    const sources: IShortestPathEntry[] = [];
+    const network: IRegionNetwork = networkOf(selfR);
+    for (const [u, w] of seamEdgesOf(key)) {
+      const d: number = Math.hypot(
+        pos[3 * u]! - pos[3 * w]!,
+        pos[3 * u + 1]! - pos[3 * w + 1]!,
+        pos[3 * u + 2]! - pos[3 * w + 2]!,
+      );
+      if (d < maxDist) sources.push({ node: place[u]!, distance: d });
     }
-    if (seamU.length === 0) {
+    if (sources.length === 0) {
       geodesicCache.set(key, null);
       return null;
     }
-
-    // Weld through the shared whole-mesh table; phys ids are opaque labels
-    // the relaxation order never compares.
-    if (vToPhys === undefined)
-      [vToPhys, physCount] = weldImplicitRegionVertices(restPositions, vertexRegions.length);
-    const weld: Int32Array = vToPhys!;
-
-    // Build adjacency only over triangles inside `selfR`.
-    const selfMembers: Int32Array = membersOf(selfR);
-    const selfTris: Int32Array = regionTrisOf(selfR)!;
-    const adjHead: Int32Array = new Int32Array(physCount).fill(-1);
-    const edgeCap: number = Math.max(1, selfTris.length * 2);
-    const adjTo: Int32Array = new Int32Array(edgeCap);
-    const adjLen: Float64Array = new Float64Array(edgeCap);
-    const adjNext: Int32Array = new Int32Array(edgeCap);
-    let ptr: number = 0;
-    const pushDir = (u: number, w: number, len: number): void => {
-      adjTo[ptr] = w;
-      adjLen[ptr] = len;
-      adjNext[ptr] = adjHead[u]!;
-      adjHead[u] = ptr++;
-    };
-    for (let t: number = 0; t < selfTris.length; t += 3) {
-      const a: number = selfTris[t]!;
-      const b: number = selfTris[t + 1]!;
-      const c: number = selfTris[t + 2]!;
-      const pa: number = weld[a]!;
-      const pb: number = weld[b]!;
-      const pc: number = weld[c]!;
-      if (pa !== pb) {
-        const lab: number = Math.hypot(
-          pos[3 * b]! - pos[3 * a]!,
-          pos[3 * b + 1]! - pos[3 * a + 1]!,
-          pos[3 * b + 2]! - pos[3 * a + 2]!,
-        );
-        pushDir(pa, pb, lab);
-        pushDir(pb, pa, lab);
-      }
-      if (pb !== pc) {
-        const lbc: number = Math.hypot(
-          pos[3 * c]! - pos[3 * b]!,
-          pos[3 * c + 1]! - pos[3 * b + 1]!,
-          pos[3 * c + 2]! - pos[3 * b + 2]!,
-        );
-        pushDir(pb, pc, lbc);
-        pushDir(pc, pb, lbc);
-      }
-      if (pc !== pa) {
-        const lca: number = Math.hypot(
-          pos[3 * a]! - pos[3 * c]!,
-          pos[3 * a + 1]! - pos[3 * c + 1]!,
-          pos[3 * a + 2]! - pos[3 * c + 2]!,
-        );
-        pushDir(pc, pa, lca);
-        pushDir(pa, pc, lca);
-      }
-    }
-
+    const { count, head, to, length, next } = network;
     const physDist: Float64Array = searchShortestPaths({
-      count: physCount,
-      sources: seamU.map(
-        (u: number, i: number): IShortestPathEntry => ({
-          node: weld[u]!,
-          distance: seamD[i]!,
-        }),
-      ),
+      count,
+      sources,
       edges: (
         node: number,
         offer: (other: number, length: number) => void,
       ): void => {
-        for (let e: number = adjHead[node]!; e !== -1; e = adjNext[e]!)
-          offer(adjTo[e]!, adjLen[e]!);
+        for (let e: number = head[node]!; e !== -1; e = next[e]!)
+          offer(to[e]!, length[e]!);
       },
       limit: maxDist,
     });
+    const selfMembers: Int32Array = membersOf(selfR);
     // Map only vertices within `maxDist` of the seam back to original indices.
     const distByVert: Map<number, number> = new Map();
     for (let i: number = 0; i < selfMembers.length; ++i) {
       const v: number = selfMembers[i]!;
-      const d: number = physDist[weld[v]!]!;
+      const d: number = physDist[place[v]!]!;
       if (d < maxDist) distByVert.set(v, d);
     }
     geodesicCache.set(key, distByVert);
@@ -299,4 +293,22 @@ export function prepareImplicitRegionIndex(
     regionTrisOf,
     geodesicToPartner,
   };
+}
+
+/** The welded edges of one region as lists of directed edges by their first node. */
+interface IRegionNetwork {
+  /** How many welded vertices the region has. */
+  readonly count: number;
+
+  /** The first edge of each node, or -1. */
+  readonly head: Int32Array;
+
+  /** The node that each edge leads to. */
+  readonly to: Int32Array;
+
+  /** The length of each edge, metres. */
+  readonly length: Float64Array;
+
+  /** The next edge of the same node, or -1. */
+  readonly next: Int32Array;
 }
