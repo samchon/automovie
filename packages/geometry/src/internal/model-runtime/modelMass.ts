@@ -13,7 +13,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { measuredMass } from "./measuredMass";
 import type { placeModel } from "./placeModel";
-import { shellMoments } from "./shellMoments";
+import { shellMatter } from "./shellMatter";
 
 export function modelMass(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
@@ -31,13 +31,18 @@ export function modelMass(
   const weights: Map<string, number> = new Map();
   const masses: Map<string, number> = new Map();
   const centers: Map<string, IAutoMovieVector3> = new Map();
+  const matters: Map<IModelPiece, ReturnType<typeof shellMatter>> = new Map();
   for (const piece of pieces) {
     if (piece.member !== undefined || piece.element.drawn || !piece.form.volume) continue;
     const name: string = piece.element.id;
-    volumes.set(name, (volumes.get(name) ?? 0) + piece.form.volume);
+    const { hollow } = piece.element;
+    if (hollow !== undefined && volumes.has(name)) throw new RangeError(`The hollow part ${name} is no single convex solid`);
+    const matter: ReturnType<typeof shellMatter> = hollow === undefined ? piece.form : shellMatter(piece.form, hollow, name);
+    matters.set(piece, matter);
+    volumes.set(name, (volumes.get(name) ?? 0) + matter.volume);
     const center: IAutoMovieVector3 = preparePoint({
       position: piece.frame.translation, rotation: piece.frame.rotation,
-    })(piece.form.centroid);
+    })(matter.centroid);
     centers.set(piece.part.id, center);
   }
   const piecesPerUnit: number = physics.pieces ?? 1;
@@ -59,8 +64,8 @@ export function modelMass(
     if ([part.element.mass, massPer, share, density].filter((v) => v !== undefined).length > 1)
       throw new RangeError(`Conflicting mass assignments on ${id}`);
     const mass: number | undefined = massPer ? measuredMass(massPer, part) : part.element.mass;
-    // A shell's enclosed volume weighs nothing.
-    if (hollow && mass === undefined && share === undefined && (volumes.size > 1 || bulk !== undefined))
+    // The volume a wall of no thickness encloses weighs nothing.
+    if (hollow === true && mass === undefined && share === undefined && (volumes.size > 1 || bulk !== undefined))
       throw new RangeError(`The hollow part ${id} needs its own mass or share`);
     if (typeof density === "object") {
       likeness.set(id, density.as);
@@ -128,7 +133,8 @@ export function modelMass(
   const moments: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart> = new Map();
   let mass: number = 0;
   let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const { element, part, form, frame, member } of pieces) {
+  for (const piece of pieces) {
+    const { element, part, frame, member } = piece;
     if (member !== undefined && !element.drawn) {
       const { nested, frame: at } = layout.placed.get(element.id)!;
       if (!nested || !Object.hasOwn(nested.model.masses, member)) continue;
@@ -141,8 +147,9 @@ export function modelMass(
       first = add(first, scale(centerOfMass, child.mass));
       continue;
     }
-    if (!centers.has(part.id)) continue;
-    const value: number = masses.get(element.id)! * (form.volume / volumes.get(element.id)!);
+    const matter: ReturnType<typeof shellMatter> | undefined = matters.get(piece);
+    if (matter === undefined) continue;
+    const value: number = masses.get(element.id)! * (matter.volume / volumes.get(element.id)!);
     // Own part mass scaling can overflow binary64.
     if (value < 0 || value === Infinity) throw new RangeError(`Invalid mass of ${part.id}`);
     const m: number = Math.max(value, input.correction?.minimum ?? 0);
@@ -151,9 +158,8 @@ export function modelMass(
     const centerOfMass: IAutoMovieVector3 = centers.get(part.id)!;
     mass += m;
     first = add(first, scale(centerOfMass, m));
-    const unit: IAutoMovieVector3 = element.hollow ? shellMoments(form, element.id) : form.unit;
-    moments.set(part.id, { mass: m, centerOfMass, inertia: scale(unit, m),
-      inertiaRotation: multiply(frame.rotation, form.inertiaRotation) });
+    moments.set(part.id, { mass: m, centerOfMass, inertia: scale(matter.unit, m),
+      inertiaRotation: multiply(frame.rotation, matter.inertiaRotation) });
   }
   // Own total mass or first moment sum can overflow binary64.
   if (mass === Infinity || Math.abs(first.x) === Infinity || Math.abs(first.y) === Infinity || Math.abs(first.z) === Infinity)
@@ -199,9 +205,9 @@ export function modelMass(
   function arm(ids: readonly string[], origin: IAutoMovieVector3, normal: IAutoMovieVector3): number {
     let moment: number = 0;
     let sum: number = 0;
-    for (const { element, part, form } of pieces) {
+    for (const [{ element, part }, { volume }] of matters) {
       if (!ids.includes(element.id)) continue;
-      const weight: number = weights.get(element.id)! * form.volume / volumes.get(element.id)!;
+      const weight: number = weights.get(element.id)! * volume / volumes.get(element.id)!;
       moment += weight * dot(subtract(centers.get(part.id)!, origin), normal);
       sum += weight;
     }

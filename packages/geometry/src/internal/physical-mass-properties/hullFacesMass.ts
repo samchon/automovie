@@ -8,7 +8,7 @@ import type {
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 
 export function hullFacesMass(
-  hull: IAutoMoviePhysicalHullFaces.IHull,
+  hull: Pick<IAutoMoviePhysicalHullFaces.IHull, "centre" | "faces">,
 ): IAutoMoviePhysicalHullMass.IResult {
   /*
    * The volume, centroid and principal inertia of the uniform solid convex hull

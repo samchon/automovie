@@ -120,12 +120,16 @@ export interface IAutoMovieModelElement {
   share?: number;
 
   /**
-   * All its mass lies on its surface, as an inflated ball's does: a thin shell,
-   * whose moment of inertia is larger than a solid's. Absent, the mass fills the
-   * shape. Beside other parts it states its own `mass` or `share`, since its
-   * volume weighs nothing. Only a `sphere` takes it.
+   * The part is a closed shell whose wall is this many metres thick, measured
+   * square to its surface, so its moment of inertia is larger than a solid's. Its
+   * mass, its density and its center of mass are those of the wall. The part is one
+   * convex solid. Absent, the mass fills the shape.
+   *
+   * `true` is a wall too thin to count, for a `sphere` whose wall nobody measured,
+   * such as an inflated ball's. Beside other parts it states its own `mass` or
+   * `share`, since such a wall has no volume.
    */
-  hollow?: true;
+  hollow?: true | number;
 
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;

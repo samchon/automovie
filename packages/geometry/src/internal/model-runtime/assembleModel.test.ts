@@ -1395,6 +1395,36 @@ test("a hollow ball turns as a shell of the same mass, and only a sphere is a sh
     /needs its own mass or share/);
 });
 
+test("a hollow part weighs and turns as its wall, whatever convex solid it is", (): void => {
+  const at = (shape: IModelInput["parts"][number]["shape"], hollow: number, mass?: number): IModelInput =>
+    ({ ...panel, joints: [], sites: [], connections: [], parts: [{ id: "ball", shape, hollow }],
+      physics: { material: "composite", ...(mass === undefined ? { density: 1000 } : { mass }) } });
+  const close = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) < 1e-9 * Math.max(1, expected), `${actual} is not ${expected}`);
+  // A box less the box a wall smaller on each side.
+  const outer: number = 1 * 0.6 * 0.4;
+  const inner: number = 0.9 * 0.5 * 0.3;
+  const about = (a: number, b: number): number =>
+    1000 * (outer * (a * a + b * b) - inner * ((a - 0.1) ** 2 + (b - 0.1) ** 2)) / 12;
+  for (const shape of [
+    { type: "box", width: 1, height: 0.6, depth: 0.4 },
+    { type: "extrusion", outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.6 }, { x: 0, y: 0.6 }], depth: 0.4 },
+  ] satisfies IModelInput["parts"][number]["shape"][]) {
+    const { mass, inertia } = compile(at(shape, 0.05)).model.properties!;
+    close(mass, 1000 * (outer - inner));
+    close(inertia.xx, about(0.6, 0.4));
+    close(inertia.yy, about(1, 0.4));
+    close(inertia.zz, about(1, 0.6));
+  }
+  // A ball whose wall is nearly half its radius: 2/5 of the mass times (r^5 - s^5) / (r^3 - s^3).
+  const ball = compile(at({ type: "sphere", radius: 0.02 }, 0.0095, 0.024)).model.properties!;
+  const moment: number = 0.4 * 0.024 * (0.02 ** 5 - 0.0105 ** 5) / (0.02 ** 3 - 0.0105 ** 3);
+  for (const value of [ball.inertia.xx, ball.inertia.yy, ball.inertia.zz]) assert.ok(Math.abs(value - moment) < 1e-15);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.02 }, 0.02)), /fills the hollow part ball/);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.02 }, 0)), /needs a positive wall/);
+  const bent = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.2 }, { x: 0.2, y: 0.2 }, { x: 0.2, y: 1 }, { x: 0, y: 1 }];
+  assert.throws(() => compile(at({ type: "extrusion", outer: bent, depth: 0.4 }, 0.01)), /no single convex solid/);
+});
+
 test("a stated material weighs, sounds, rubs and looks as its record says", (): void => {
   const cork: IAutoMovieModelSubstance = {
     id: "cork", density: { value: 200, source: "test" }, acoustic: "wood",
