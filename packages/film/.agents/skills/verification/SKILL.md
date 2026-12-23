@@ -12,7 +12,6 @@ Follow [unit tests](../../../../../.agents/skills/development/testing/unit.md) f
 - Derive expected frame indices, rational sample times, cut boundaries, pinhole projections, crops and audio start offsets from closed forms.
 - Exercise integer and fractional frame rates (including `24000/1001` and `30000/1001`), non-integer durations, shortened terminal intervals, exact endpoints and cuts falling between output frames.
 - Verify visibility, occlusion, keypoint projection and camera clearance with positive and negative controls, including an occluder outside the selected cast and a camera move that clips only between sampled keys.
-- Run each operation that reads a staged subject on rigs with different joint hierarchies, such as a person, a horse and a machine.
 - Verify take admission, delivery plans and delivery assessments on both valid takes and refused ones, asserting that upstream motion or geometry refusals survive intact.
 
 ## Work counts and measured performance
