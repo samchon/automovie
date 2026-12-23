@@ -17,6 +17,6 @@ export async function removeAbandonedRuns(cacheDir: string): Promise<void> {
   for (const name of await fs.promises.readdir(cacheDir)) {
     const pid: string | undefined = RUN_FOLDER.exec(name)?.[1];
     if (pid !== undefined && !isProcessAlive(Number(pid)))
-      await removeRunFolder(path.join(cacheDir, name));
+      removeRunFolder(path.join(cacheDir, name));
   }
 }

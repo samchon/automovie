@@ -21,8 +21,8 @@ import { settleCases } from "./settleCases.ts";
  *
  * Vitest runs the cases in one worker. A case that outlasts its own time limit
  * is stopped from here, since a synchronous case lets no timer of the worker
- * fire. A stopped case and one whose worker died fail by name, are never
- * repeated, and a new worker plays the cases that are left. Every verdict is
+ * fire. A stopped case is reported as not finished and one whose worker died as
+ * failed. Neither is ever repeated, and a new worker plays the cases that are left. Every verdict is
  * printed when it comes.
  *
  * @param root The package's folder.
@@ -73,7 +73,7 @@ export async function runCases(
       ? "The worker ended before the case did."
       : `Stopped after its limit of ${stopped[0]!.limitMs} ms.`;
     // Without this verdict the next worker would meet the same case again.
-    for (const row of code === 0 ? [] : settleCases(readRows(), step, reason))
+    for (const row of code === 0 ? [] : settleCases(readRows(), step, reason, stopped.length === 0 ? "failed" : "not finished"))
       appendJsonLine(ledger, row);
     const rows: IUnitRow[] = follow();
     if (rows.length === 0) break;

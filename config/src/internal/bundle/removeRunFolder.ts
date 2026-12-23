@@ -1,10 +1,11 @@
 import * as fs from "node:fs";
 
-/** Remove a run's folder, which a scanner may still hold open for a moment. */
-export function removeRunFolder(folder: string): Promise<void> {
-  return fs.promises.rm(folder, {
-    recursive: true,
-    force: true,
-    maxRetries: 3,
-  });
+/**
+ * Remove a run's folder.
+ *
+ * On Windows a scanner may hold a new file open for a moment. Node then waits
+ * a tenth of a second longer before each of three more attempts.
+ */
+export function removeRunFolder(folder: string): void {
+  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
 }

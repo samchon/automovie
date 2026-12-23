@@ -2,11 +2,14 @@ import * as path from "node:path";
 import type { ViteUserConfig } from "vitest/config";
 
 import { bundledTests } from "../bundle/bundledTests.ts";
+import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
+import { HANG_LIMIT_MS } from "./HANG_LIMIT_MS.ts";
 import { recordUnits } from "./recordUnits.ts";
 
 /** Build a package's unit configuration, with its ledger where one is asked for. */
 export function buildUnitConfig(
   root: string,
+  limitMs: number = HANG_LIMIT_MS,
 ): ViteUserConfig {
   const ledger: string | undefined = process.env.UNIT_LEDGER;
   return {
@@ -24,9 +27,9 @@ export function buildUnitConfig(
       // This cache keys a test file by its own text, so it would answer with an
       // earlier run's bundle after a source the test reaches has changed.
       fsModuleCache: false,
-      include: ["src/**/*.test.{ts,tsx}"],
+      include: [`src/**/*.test.{${SOURCE_ENDINGS.join(",")}}`],
       exclude: ["**/node_modules/**", "**/lib/**"],
-      testTimeout: 120_000,
+      testTimeout: limitMs,
       ...(ledger ? recordUnits(path.resolve(ledger, path.basename(root))) : {}),
     },
   };

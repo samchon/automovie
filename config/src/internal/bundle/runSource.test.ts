@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
+import { removeRunFolder } from "./removeRunFolder";
 import { workspaceEntries } from "./workspaceEntries";
 
 /** A package `app` that links `lib`, both published as TypeScript sources. */
@@ -17,6 +18,7 @@ function withWorkspace(run: (app: string, lib: string) => void): void {
     const [app, lib]: [string, string] = [path.join(root, "app"), path.join(root, "lib")];
     write(path.join(app, "package.json"), JSON.stringify({
       main: "main.ts",
+      engines: { node: ">=22" },
       dependencies: { lib: "workspace:*", vitest: "*", absent: "*" },
     }));
     write(path.join(lib, "package.json"), JSON.stringify({
@@ -34,7 +36,7 @@ function withWorkspace(run: (app: string, lib: string) => void): void {
     );
     run(app, lib);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    removeRunFolder(root);
   }
 }
 

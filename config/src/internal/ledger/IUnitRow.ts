@@ -14,13 +14,17 @@ export interface IUnitRow {
   /** The test's full name. */
   test?: string;
 
-  /** The verdict. A test whose worker died before its end did not run. */
-  state: "passed" | "failed" | "skipped" | "not run";
+  /**
+   * The verdict. A test whose worker died before its end did not run. One that
+   * reached its time limit is `not finished`: it hangs or is slow, and nothing
+   * says that its result is wrong. A run with one does not pass.
+   */
+  state: "passed" | "failed" | "not finished" | "skipped" | "not run";
 
   /** Elapsed milliseconds. */
   ms?: number;
 
-  /** Why a case failed. The unit suites leave it to Vitest's report. */
+  /** Why a case failed or did not finish. The unit suites leave it to Vitest's report. */
   reason?: string;
 
   /** Heap use, unknown where the worker died. */

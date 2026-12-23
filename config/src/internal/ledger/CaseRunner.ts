@@ -76,7 +76,7 @@ export default class CaseRunner extends TestRunner {
         if (test.result?.state === "skip" && test.result.attempts?.length)
           this.record({ ...this.name(test), state: "skipped" });
       const name: string = relativeFile(this.config.root, file.filepath);
-      const failed: boolean = this.rows.some((row: IUnitRow): boolean => row.file === name && row.state === "failed");
+      const failed: boolean = this.rows.some((row: IUnitRow): boolean => row.file === name && (row.state === "failed" || row.state === "not finished"));
       this.record({ file: name, ...readTaskOutcome(file), ...(failed ? { state: "failed" } : {}) });
     }
   }

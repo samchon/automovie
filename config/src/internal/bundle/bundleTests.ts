@@ -1,15 +1,17 @@
-import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { Esbuild } from "./Esbuild";
 import type { EsbuildMessage } from "./EsbuildMessage";
 import type { EsbuildOptions } from "./EsbuildOptions";
 import type { EsbuildPlugin } from "./EsbuildPlugin";
-import { LOCATION_MARKERS } from "./LOCATION_MARKERS.ts";
+import type { ILocationMarker } from "./ILocationMarker";
+import { defineLocations } from "./defineLocations.ts";
 import { installedPackages } from "./installedPackages.ts";
 import { loadEsbuild } from "./loadEsbuild.ts";
 import { locatedSources } from "./locatedSources.ts";
+import { nodeTarget } from "./nodeTarget.ts";
 import { recordBrokenSources } from "./recordBrokenSources.ts";
+import { removeRunFolder } from "./removeRunFolder.ts";
 import { rewrittenSources } from "./rewrittenSources.ts";
 
 /**
@@ -47,12 +49,11 @@ export async function bundleTests(
     splitting: true,
     format: "esm",
     platform: "node",
-    // The oldest Node the packages support, which has no `using` of its own.
-    target: "node22",
+    target: nodeTarget(root),
     // Node resolves with no "module" condition, which esbuild adds by default.
     conditions: [],
     external: ["vitest"],
-    define: LOCATION_MARKERS,
+    define: defineLocations(({ marker }: ILocationMarker): string => marker),
     jsx: "automatic",
     // Vitest maps a failure's stack to its source through the bundle's map.
     sourcemap: "linked",
@@ -76,7 +77,7 @@ export async function bundleTests(
     const before: number = located.size;
     for (const source of locatedSources(outdir)) located.add(source);
     if (located.size === before) break;
-    fs.rmSync(outdir, { recursive: true, force: true, maxRetries: 3 });
+    removeRunFolder(outdir);
   }
   return new Map(
     files.map((file: string, index: number): [string, string] => [

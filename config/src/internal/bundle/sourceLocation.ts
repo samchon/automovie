@@ -1,8 +1,9 @@
 import * as fs from "node:fs";
-import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Esbuild } from "./Esbuild";
+import type { ILocationMarker } from "./ILocationMarker";
+import { defineLocations } from "./defineLocations.ts";
 
 /**
  * Write a source's own location into it.
@@ -21,8 +22,6 @@ export async function sourceLocation(
   file: string,
 ): Promise<string> {
   const url: string = JSON.stringify(pathToFileURL(file).href);
-  const dirname: string = JSON.stringify(path.dirname(file));
-  const filename: string = JSON.stringify(file);
   const { code }: { code: string } = await esbuild.transform(
     await fs.promises.readFile(file, "utf8"),
     {
@@ -31,13 +30,7 @@ export async function sourceLocation(
       sourcefile: file,
       sourcemap: "inline",
       sourcesContent: false,
-      define: {
-        __dirname: dirname,
-        __filename: filename,
-        "import.meta.dirname": dirname,
-        "import.meta.filename": filename,
-        "import.meta.url": url,
-      },
+      define: defineLocations(({ value }: ILocationMarker): string => JSON.stringify(value(file))),
     },
   );
   if (!/\brequire\b/u.test(code)) return code;

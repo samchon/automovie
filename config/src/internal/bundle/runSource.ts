@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { bundleTests } from "./bundleTests.ts";
 import { loadEsbuild } from "./loadEsbuild.ts";
 import { removeAbandonedRuns } from "./removeAbandonedRuns.ts";
+import { removeRunFolder } from "./removeRunFolder.ts";
 import { workspaceEntries } from "./workspaceEntries.ts";
 
 /**
@@ -24,9 +25,7 @@ export async function runSource(root: string, entry: string): Promise<void> {
   await removeAbandonedRuns(cacheDir);
   fs.mkdirSync(cacheDir, { recursive: true });
   const outdir: string = fs.mkdtempSync(path.join(cacheDir, `bundle-${process.pid}-`));
-  process.once("exit", (): void =>
-    fs.rmSync(outdir, { recursive: true, force: true, maxRetries: 3 }),
-  );
+  process.once("exit", (): void => removeRunFolder(outdir));
   const program: string = fs.realpathSync(entry);
   const bundled: Map<string, string> = await bundleTests(
     root,
