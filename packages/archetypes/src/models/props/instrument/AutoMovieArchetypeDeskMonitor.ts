@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { MONITOR_BUILD } from "../../../internal/desk-monitor/MONITOR_BUILD";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
 import { createDeskMonitorArchetype } from "../../../internal/desk-monitor/createDeskMonitorArchetype";
 
@@ -32,6 +33,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
    * - `screen`, `secondScreen`: the display planes a gaze reads.
    * - `bezelGrip`, `secondBezelGrip`: the top edge of a panel.
    * - `powerButton`, `secondPowerButton`: buttons under a panel, pressed up.
+   * - `powerInlet`, `secondPowerInlet`: the sockets at the back that take a cord.
    * - `baseSupport`: the underside of the base.
    * - `height`, `tilt`: the column's draw and the panels' nod, positive forward.
    */
@@ -42,6 +44,8 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "secondBezelGrip"
     | "powerButton"
     | "secondPowerButton"
+    | "powerInlet"
+    | "secondPowerInlet"
     | "baseSupport"
     | "height"
     | "tilt";
@@ -74,7 +78,46 @@ export namespace AutoMovieArchetypeDeskMonitor {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** What the monitor is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a stand is made, in shares of the column's width unless stated. */
+  export interface IBuild {
+    /** The sleeve's bore. */
+    bore: number;
+
+    /** The column that slides in it. */
+    column: number;
+
+    /** The tilt head. */
+    head: IHead;
+
+    /** The crossbar of two panels. */
+    bar: IBar;
+
+    /** The power button's place from the middle, of the panel's width. */
+    button: number;
+
+    /** The power inlet's place below the middle, of the panel's height. */
+    inlet: number;
+  }
+
+  /** The tilt head behind the panel. */
+  export interface IHead {
+    width: number;
+    height: number;
+  }
+
+  /** The crossbar that carries two panels. */
+  export interface IBar {
+    height: number;
+    depth: number;
+  }
+
+  /** The build of a monitor whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = MONITOR_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

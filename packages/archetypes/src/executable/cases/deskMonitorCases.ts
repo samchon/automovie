@@ -127,6 +127,41 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
       y: EDGE - D.buttonDiameter / 2 + D.buttonTravel,
     }),
   },
+  "deskMonitor-large": {
+    create: () =>
+      AutoMovieArchetypeDeskMonitor.create({
+        location: { file: "src/executable/cases/deskMonitorCases.ts", line: 140, column: 7 },
+        kind: "single",
+        panelWidth: 0.7,
+        panelHeight: 0.4,
+        panelThickness: 0.03,
+        bezel: 0.01,
+        standHeight: 0.36,
+        sleeveHeight: 0.2,
+        columnTravel: 0.12,
+        columnWidth: 0.06,
+        baseWidth: 0.3,
+        baseDepth: 0.24,
+        baseThickness: 0.015,
+        tiltBack: 15,
+        tiltForward: 5,
+        buttonDiameter: 0.014,
+        buttonTravel: 0.001,
+        mass: 7,
+        build: { head: { width: 2, height: 1 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      columnInSleeve(0.2),
+      partReaches("panel", "y", "min", 0.175),
+      partReaches("tiltHead", "x", "max", 0.06),
+      facingPromise("powerInlet", "z", 180),
+    ],
+  },
+  "deskMonitor-tipped-into-its-base": {
+    create: () => monitor("single", { panelHeight: 0.54, baseDepth: 0.4, tiltForward: 40 }),
+    refused: true,
+  },
   "deskMonitor-gap-on-single": refusal({ screenGap: 0.02 }, OTHER_KIND_REASON),
   "deskMonitor-bezel-over-width": refusal(
     { panelWidth: 0.02 },
@@ -136,10 +171,10 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     { panelHeight: 0.02 },
     "The bezel leaves a screen down the panel.",
   ),
-  "deskMonitor-panel-on-base": refusal(
-    { panelHeight: 0.6 },
-    "The panel and its button clear the base.",
-  ),
+  "deskMonitor-panel-on-base": {
+    create: () => monitor("single", { panelHeight: 0.6 }),
+    refused: true,
+  },
   "deskMonitor-column-out-of-sleeve": refusal(
     { columnTravel: 0.15 },
     "The raised column stays in its sleeve.",

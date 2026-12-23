@@ -12,6 +12,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { MONITOR_BUILD } from "./MONITOR_BUILD";
 import { MONITOR_UNITS } from "./MONITOR_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskMonitor.Dimension;
@@ -44,6 +45,7 @@ const FIRST = {
   screen: "screen",
   bezelGrip: "bezelGrip",
   powerButton: "powerButton",
+  inlet: "powerInlet",
 } as const;
 const SECOND = {
   panel: "secondPanel",
@@ -53,6 +55,7 @@ const SECOND = {
   screen: "secondScreen",
   bezelGrip: "secondBezelGrip",
   powerButton: "secondPowerButton",
+  inlet: "secondPowerInlet",
 } as const;
 
 /**
@@ -66,6 +69,7 @@ export function createDeskMonitorArchetype(
   AutoMovieArchetypeDeskMonitor.Affordance,
   Dimension
 > {
+  const build = { ...MONITOR_BUILD, ...params.build };
   const panelWidth = quantity<Dimension>("panelWidth");
   const panelHeight = quantity<Dimension>("panelHeight");
   const panelThickness = quantity<Dimension>("panelThickness");
@@ -119,13 +123,6 @@ export function createDeskMonitorArchetype(
           minimum: 0,
           reason: "The bezel leaves a screen down the panel.",
         },
-        // @todo The compiler cannot refuse sizes at which declared parts meet.
-        // A relation that keeps a part clear of or inside another replaces the sums below.
-        {
-          terms: { standHeight: 1, panelHeight: -0.5, buttonDiameter: -0.5 },
-          minimum: 0,
-          reason: "The panel and its button clear the base.",
-        },
         {
           terms: { sleeveHeight: 1, columnTravel: -1.2 },
           minimum: 0,
@@ -149,6 +146,14 @@ export function createDeskMonitorArchetype(
       ],
     ),
     stands: true,
+    // Tipped either way and at either height, the panels clear the stand.
+    relations: [
+      {
+        type: "apart",
+        things: screens.flatMap(({ ids }) => [ids.panel, ids.frame, ids.cap]),
+        from: ["base", "sleeve"],
+      },
+    ],
     parts: [
       bevelledBlock(
         "base",
@@ -161,14 +166,19 @@ export function createDeskMonitorArchetype(
         scaled(0.5, columnWidth),
         quantity<Dimension>("sleeveHeight"),
         "#3a3d42",
-        scaled(0.42, columnWidth),
+        scaled(build.bore / 2, columnWidth),
       ),
-      roundPart("column", scaled(0.4, columnWidth), standHeight, "#55595f"),
+      roundPart(
+        "column",
+        scaled(build.column / 2, columnWidth),
+        standHeight,
+        "#55595f",
+      ),
       bevelledBlock(
         "tiltHead",
         {
-          x: scaled(1.6, columnWidth),
-          y: scaled(0.8, columnWidth),
+          x: scaled(build.head.width, columnWidth),
+          y: scaled(build.head.height, columnWidth),
           z: columnWidth,
         },
         scaled(0.08, columnWidth),
@@ -180,8 +190,8 @@ export function createDeskMonitorArchetype(
               "crossbar",
               {
                 x: pitch,
-                y: scaled(0.6, columnWidth),
-                z: scaled(0.5, columnWidth),
+                y: scaled(build.bar.height, columnWidth),
+                z: scaled(build.bar.depth, columnWidth),
               },
               scaled(0.06, columnWidth),
               "#55595f",
@@ -237,7 +247,7 @@ export function createDeskMonitorArchetype(
         placeAt<Dimension>(
           ids.cap,
           {
-            x: sum(x, scaled(0.35, panelWidth)),
+            x: sum(x, scaled(build.button, panelWidth)),
             y: difference(middle, scaled(0.5, panelHeight)),
             z: depthAt(0.5),
           },
@@ -328,6 +338,17 @@ export function createDeskMonitorArchetype(
           grip: "precision" as const,
           aperture: panelThickness,
           length: scaled<Dimension>(0.5, panelWidth),
+        },
+        {
+          id: ids.inlet,
+          kind: "socket" as const,
+          at: {
+            part: ids.panel,
+            align: { z: "min" as const },
+            offset: { y: scaled<Dimension>(-build.inlet, panelHeight) },
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          rides: "tilt" as const,
         },
       ]),
     ],
