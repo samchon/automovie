@@ -2,12 +2,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -82,7 +84,10 @@ export namespace AutoMovieMotionHumanGrappling {
     return contactPlay("clinch", props, parts, "ready", "relax");
   }
 
-  /** The forearm and opposite palm bear on separate authored sites. */
+  /**
+   * One arm round the partner's neck, the forearm across it, and the other palm on the
+   * back of the head.
+   */
   export function headlock(props: Timing & {
     partner: string; side: AutoMovieHumanSide; neck: string; backOfHead: string;
   }): IAutoMovieMotionHumanPlay {
@@ -111,10 +116,15 @@ export namespace AutoMovieMotionHumanGrappling {
     return grip("grab", props, []);
   }
 
-  /** Follow the staged pull after closing on the chosen hair site. */
-  export function hairPull(props: IGrab & {
-    pull: IAutoMovieMotionHumanReach.IStage<string>;
-  }): IAutoMovieMotionHumanPlay {
+  /**
+   * Close a hand in the partner's hair, keep it there while the head gives, and follow the
+   * staged pull. {@link hairPulled} is the partner's side: the head goes and the hand goes
+   * with it, so nobody's hair is torn at.
+   *
+   * @todo Waits for the load of a grip on another body. The pull of the hand then moves the
+   *   partner's head, and `hairPulled` states only how far it gives.
+   */
+  export function hairPull(props: IHairPull): IAutoMovieMotionHumanPlay {
     return contactSequence("hairPull", {
       phases: [
         { name: "approach", length: props.approach, fixed: true, event: false },
@@ -128,13 +138,46 @@ export namespace AutoMovieMotionHumanGrappling {
         {
           type: "goal", touch: true, start: "ready",
           goal: {
-            effector: { type: "hand", side: props.side, surface: "indexTip" },
-            target: props.target,
+            effector: { type: "hand", side: props.side, surface: "palm" },
+            target: props.target, align: "contact", track: "live",
           },
         },
-        props.pull,
+        ...(props.pull ? [props.pull] : []),
       ],
+    }), AutoMovieMotionHumanHand.close({
+      side: props.side, target: props.target, start: "ready", end: "relax", open: { start: "start" },
     })], "ready");
+  }
+
+  export interface IHairPull extends IGrab {
+    /** Where the closed hand goes next; it stays with the hair when absent. */
+    pull?: IAutoMovieMotionHumanReach.IStage<string>;
+  }
+
+  export interface IHairPulled extends Timing {
+    /** The place of the head that is held. */
+    point: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]>;
+
+    /** Where that place is drawn to. The hips and the spine share the way. */
+    to: IAutoMovieMotionFrameTarget;
+
+    /** Seconds the head takes to get there, of the `hold`. */
+    draw: number;
+  }
+
+  /** The partner of a {@link hairPull}, on its clock: the head goes where it is drawn and comes back. */
+  export function hairPulled(props: IHairPulled): IAutoMovieMotionHumanPlay {
+    return contactSequence("hairPulled", {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "ready", length: props.draw, fixed: true },
+        { name: "drawn", length: props.hold - props.draw, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+    }, [AutoMovieMotionHumanTrunk.head({
+      goal: { effector: { type: "head", point: props.point }, target: props.to, align: "frame", track: "frozen" },
+      start: "ready", time: "drawn", holdEnd: "relax", end: "end", lean: true,
+    })], "drawn");
   }
 
   function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): IAutoMovieMotionHumanPlay {

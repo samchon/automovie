@@ -60,7 +60,7 @@ export namespace captureFeatureCases {
     ],
     grapple: ["clinch-*", "grappling-clinch-*", "grappling-restrain", "grappling-stage-*"],
     "stage-fight": [
-      "stagefight-*", "grappling-grab", "grappling-hairPull", "grappling-headlock-*", "clinch-mutual-choke",
+      "stagefight-*", "grappling-grab", "grappling-hairPull*", "grappling-headlock-*", "clinch-mutual-choke",
       "weapon-club-*", "evade-*", "weapon-prop-cue", "scene-prop-cue-fall",
     ],
     dance: ["exercise-dance-*", "dance-*"],
