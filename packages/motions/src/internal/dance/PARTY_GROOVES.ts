@@ -2,6 +2,7 @@ import { AutoMovieMotionHumanGroove as Groove } from "../../primitives/human/aut
 import { GESTURE_FACES } from "../gesture/GESTURE_FACES";
 import { DANCE_HANDS } from "./DANCE_HANDS";
 import type { IDanceRoutine } from "./IDanceRoutine";
+import { handBeats } from "./handBeats";
 import { sideSteps } from "./sideSteps";
 
 /** Casual dances at a party. Every number of these tables is an authored choice. */
@@ -11,13 +12,13 @@ export const PARTY_GROOVES = {
     beats: 4, steps: sideSteps(0.7), lift: 0.02, face: GESTURE_FACES.grin,
     moves: [
       { type: "bounce", knee: 14, pitch: 2 },
-      {
-        type: "joints",
-        angles: { leftUpperArm: [70, 45, 0], leftLowerArm: [70, 0, 0], spine: [0, 4, 0] },
-        other: { rightUpperArm: [70, 45, 0], rightLowerArm: [70, 0, 0], spine: [0, -4, 0] },
-      },
+      { type: "joints", angles: { spine: [0, 4, 0] }, other: { spine: [0, -4, 0] } },
       Groove.shoulders({ degrees: 5 }),
       Groove.nod({ degrees: 6 }),
+    ],
+    hands: [
+      ...handBeats("left", [DANCE_HANDS.air, DANCE_HANDS.low, DANCE_HANDS.air, DANCE_HANDS.low]),
+      ...handBeats("right", [DANCE_HANDS.low, DANCE_HANDS.air, DANCE_HANDS.low, DANCE_HANDS.air]),
     ],
   },
 
@@ -25,7 +26,7 @@ export const PARTY_GROOVES = {
   swaySnap: {
     beats: 4, face: GESTURE_FACES.smile,
     moves: [
-      { type: "sway", shift: 0.04, twist: 8 },
+      { type: "sway", shift: { shares: { hipHalfWidth: 0.45 } }, twist: 8 },
       { type: "bounce", knee: 10, pitch: 0 },
       Groove.nod({ degrees: 5, pattern: [0.5, 1] }),
     ],

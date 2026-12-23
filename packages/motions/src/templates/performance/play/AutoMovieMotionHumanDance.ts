@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
@@ -11,9 +12,11 @@ import type {
 import { BALLET_POSITIONS } from "../../../internal/dance/BALLET_POSITIONS";
 import { BALLET_SHAPES } from "../../../internal/dance/BALLET_SHAPES";
 import { CELEBRATION_SHAPES } from "../../../internal/dance/CELEBRATION_SHAPES";
+import { CHARLESTON_MOVES } from "../../../internal/dance/CHARLESTON_MOVES";
 import { CHARLESTON_SHAPES } from "../../../internal/dance/CHARLESTON_SHAPES";
 import { CLUB_GROOVES } from "../../../internal/dance/CLUB_GROOVES";
 import { COUPLE_STYLES } from "../../../internal/dance/COUPLE_STYLES";
+import { FOOT_SHARES } from "../../../internal/dance/FOOT_SHARES";
 import { HEAD_BOB } from "../../../internal/dance/HEAD_BOB";
 import { HIP_HOP_GROOVES } from "../../../internal/dance/HIP_HOP_GROOVES";
 import type { IBalletPosition } from "../../../internal/dance/IBalletPosition";
@@ -24,6 +27,8 @@ import { POP_ROUTINES } from "../../../internal/dance/POP_ROUTINES";
 import { SALSA_FIGURES } from "../../../internal/dance/SALSA_FIGURES";
 import { SLOW_DANCE_STYLE } from "../../../internal/dance/SLOW_DANCE_STYLE";
 import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
+import { balletShapes } from "../../../internal/dance/balletShapes";
+import { bearingLeg } from "../../../internal/dance/bearingLeg";
 import { coupleDance } from "../../../internal/dance/coupleDance";
 import { dancePlay } from "../../../internal/dance/dancePlay";
 import { slowDance } from "../../../internal/dance/slowDance";
@@ -33,7 +38,6 @@ import type { contactPlay } from "../../../internal/play/contactPlay";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { AutoMovieMotionHumanGroove as Groove } from "../../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
 import { AutoMovieMotionHumanFaceAct as FaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
-import { AutoMovieMotionHumanFoot as Foot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLook as Look } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -49,7 +53,8 @@ type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
  *
  * A dance to music without `opening` and `release` starts half a beat ahead of its first beat
  * and ends half a beat after its last one with every part where it was, so it can be
- * played over and over.
+ * played over and over. A routine or a figure is danced whole: music that ends inside one
+ * is refused.
  */
 export namespace AutoMovieMotionHumanDance {
   /** The music, and a routine by name or by the author. */
@@ -84,7 +89,7 @@ export namespace AutoMovieMotionHumanDance {
     foot?: { side: AutoMovieHumanSide; /** Degrees the toes come up. */ degrees: number };
 
     /** The index finger of one hand taps the beat where the hand lies; it rests when absent. */
-    finger?: { side: AutoMovieHumanSide; /** Degrees it goes down. */ degrees: number };
+    finger?: { side: AutoMovieHumanSide; /** Degrees it comes up before each beat. */ degrees: number };
   }
 
   /** The routine of `musicHeadBob`. */
@@ -100,24 +105,14 @@ export namespace AutoMovieMotionHumanDance {
     const { foot, finger, routine = HEAD_BOB }: typeof p = p;
     return dancePlay({
       name: "musicHeadBob", music: p,
-      routine: finger === undefined ? routine : {
+      routine: {
         ...routine,
-        moves: [...routine.moves, {
-          type: "joints",
-          angles: finger.side === "left"
-            ? { leftIndexProximal: [finger.degrees, 0, 0] }
-            : { rightIndexProximal: [finger.degrees, 0, 0] },
-        }],
+        taps: [
+          ...(routine.taps ?? []),
+          ...(foot === undefined ? [] : [{ part: "foot" as const, ...foot }]),
+          ...(finger === undefined ? [] : [{ part: "finger" as const, ...finger }]),
+        ],
       },
-      ...(foot === undefined ? {} : {
-        more: ({ windows, last }) => [Foot.plant<string>({
-          side: foot.side, point: "heel", start: "start", end: "end", fall: 0,
-          // The toes are down on the beat and up between two.
-          turns: windows.flatMap(({ leave, time }) => [
-            { time: leave, rise: foot.degrees }, { time },
-          ]).concat({ time: last }),
-        })],
-      }),
     });
   }
 
@@ -175,6 +170,9 @@ export namespace AutoMovieMotionHumanDance {
   /** The shapes of `celebratoryDance`. */
   export const CELEBRATION: Readonly<Record<"loaded" | "air" | "turning", Shape>> = CELEBRATION_SHAPES;
 
+  /** The face of `celebratoryDance` and `jazzCharleston`. */
+  export const GRIN: IAutoMovieExpressionRecipe = GESTURE_FACES.grin;
+
   /** Inputs of `celebratoryDance`. */
   export interface ICelebration extends Omit<dancePlay.IMusic, "energy" | "meter"> {
     /** The foot the spin turns on. */
@@ -185,6 +183,9 @@ export namespace AutoMovieMotionHumanDance {
 
     /** The shapes passed through; `CELEBRATION` when absent. */
     shapes?: Readonly<Record<"loaded" | "air" | "turning", Shape>>;
+
+    /** The face from the first beat to the last; `GRIN` when absent. */
+    face?: IAutoMovieExpressionRecipe;
   }
 
   /**
@@ -198,15 +199,15 @@ export namespace AutoMovieMotionHumanDance {
    * @returns The dance.
    */
   export function celebratoryDance(p: ICelebration): IAutoMovieMotionHumanPlay {
-    const { pivot, hands, shapes = CELEBRATION_SHAPES }: typeof p = p;
+    const { pivot, hands, shapes = CELEBRATION_SHAPES, face = GRIN }: typeof p = p;
     const clock = Groove.clock({ ...p, count: p.bars * 4, parts: 4 });
     const { at } = clock;
     const bars: readonly { from: number; yaw: number }[] =
       Array.from({ length: p.bars }, (_, n) => ({ from: n * 16, yaw: n * 360 }));
+    // The turning shape is authored on the left foot, and the turn with it.
+    const own = pivot === "right" ? { mirrored: true } : {};
     const key = (part: number, shape: Shape, yaw: number): Key => ({
-      time: at(part), posture: { ...shape, trunk: { ...shape.trunk, yaw } },
-      // The turning shape is authored on the left foot.
-      ...(pivot === "right" ? { mirrored: true } : {}),
+      time: at(part), posture: { ...shape, trunk: { ...shape.trunk, yaw } }, ...own,
     });
     const foot = (side: AutoMovieHumanSide): readonly Contact[] => [
       ...bars.flatMap(({ from }): readonly Contact[] => [
@@ -236,7 +237,7 @@ export namespace AutoMovieMotionHumanDance {
             // The turn is over as the other foot comes down.
             key(from + 13, shapes.loaded, yaw + 360),
           ]),
-          { time: "end", posture: { trunk: { yaw: p.bars * 360 } }, stop: true },
+          { time: "end", posture: { trunk: { yaw: p.bars * 360 } }, ...own, stop: true },
         ],
         flights: bars.flatMap(({ from }) => [
           { start: at(from), end: at(from + 2) }, { start: at(from + 4), end: at(from + 6) },
@@ -249,7 +250,7 @@ export namespace AutoMovieMotionHumanDance {
           keys: ["beat.1", at(p.bars * 16 - 3)].map((time) => ({ time, digits: handDigits(side, hands), stop: true })),
         })),
         FaceAct.express<string>({
-          target: GESTURE_FACES.grin, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
+          target: face, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
         }),
       ],
     });
@@ -258,10 +259,19 @@ export namespace AutoMovieMotionHumanDance {
   /** The shapes of `jazzCharleston`. */
   export const CHARLESTON: Readonly<Record<"home" | "ahead" | "behind", Shape>> = CHARLESTON_SHAPES;
 
+  /** What the head and the shoulders do in `jazzCharleston`. */
+  export const CHARLESTON_OVER = CHARLESTON_MOVES;
+
   /** Inputs of `jazzCharleston`. */
   export interface ICharleston extends Omit<dancePlay.IMusic, "meter"> {
     /** The shapes passed through; `CHARLESTON` when absent. */
     shapes?: Readonly<Record<"home" | "ahead" | "behind", Shape>>;
+
+    /** What else moves on the beat; `CHARLESTON_OVER` when absent. */
+    moves?: readonly Groove.IMove[];
+
+    /** The face from the first beat to the last; `GRIN` when absent. */
+    face?: IAutoMovieExpressionRecipe;
   }
 
   /**
@@ -275,7 +285,7 @@ export namespace AutoMovieMotionHumanDance {
    * @returns The dance.
    */
   export function jazzCharleston(p: ICharleston): IAutoMovieMotionHumanPlay {
-    const { shapes = CHARLESTON_SHAPES }: typeof p = p;
+    const { shapes = CHARLESTON_SHAPES, moves = CHARLESTON_MOVES, face = GRIN }: typeof p = p;
     const clock = Groove.clock({ ...p, count: p.bars * 4, parts: 4 });
     const { at } = clock;
     const bars: readonly number[] = Array.from({ length: p.bars }, (_, n) => n * 16);
@@ -303,11 +313,11 @@ export namespace AutoMovieMotionHumanDance {
       }),
       work: [
         ...Groove.over({
-          beats: clock.windows, moves: [Groove.nod({ degrees: 6 }), Groove.shoulders({ degrees: 5 })],
+          beats: clock.windows, moves,
           ...(p.energy === undefined ? {} : { energy: p.energy }),
         }),
         FaceAct.express<string>({
-          target: GESTURE_FACES.grin, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
+          target: face, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
         }),
       ],
     });
@@ -336,8 +346,32 @@ export namespace AutoMovieMotionHumanDance {
     /** Whole turns of a pirouette; 1 when absent. */
     turns?: number;
 
-    /** Degrees the working leg goes up behind in an arabesque; 75 when absent. */
+    /**
+     * Degrees each leg is turned out at the hip, in the feet and in the shapes; 45 when absent.
+     *
+     * @minimum 35
+     * @maximum 90
+     */
+    turnout?: number;
+
+    /**
+     * Degrees the working leg goes up behind in an arabesque, from hanging down; 75 when absent.
+     *
+     * @minimum 30
+     * @maximum 90
+     */
     extensionDegrees?: number;
+
+    /**
+     * Degrees of `extensionDegrees` the hip itself opens; the pelvis tips ahead over the
+     * standing leg by the rest. 30 when absent, as far as a hip opens without it.
+     *
+     * @minimum 0
+     */
+    hipDegrees?: number;
+
+    /** The shapes passed through; `BALLET` when absent. */
+    shapes?: Readonly<Record<keyof typeof BALLET_SHAPES, Shape>>;
 
     /** What the eyes stay on through a turn; a point five metres ahead at eye height when absent. */
     spotTarget?: IAutoMovieMotionFrameTarget;
@@ -380,13 +414,27 @@ export namespace AutoMovieMotionHumanDance {
     const working: AutoMovieHumanSide = p.side ?? "right";
     const support: AutoMovieHumanSide = Side.other(working);
     const turns: number = p.turns ?? 1;
-    const { stand, demi, releve, passe, arabesque } = BALLET_SHAPES;
+    const { turnout = 45, extensionDegrees = 75, hipDegrees = 30 }: typeof p = p;
+    const { stand, demi, grand, releve, passe, arabesque } = p.shapes ?? balletShapes(turnout);
+    /**
+     * Degrees the pelvis and the trunk tip ahead over the standing leg.
+     *
+     * @todo Waits for a goal on the direction of a limb that the joints between it and the
+     *   bearing foot share. Then the figure states that direction alone and leaves the hip,
+     *   the pelvis and the back to the compiler.
+     */
+    const over: number = extensionDegrees - hipDegrees;
+    const extended: Shape = {
+      ...arabesque, trunk: { ...arabesque.trunk, pitch: over },
+      left: { ...arabesque.left, ...bearingLeg({ knee: 0, ankle: 0, turn: turnout, pitch: over }) },
+      right: { ...arabesque.right, hip: -hipDegrees },
+    };
     const turned = (shape: Shape, yaw: number): Shape => ({ ...shape, trunk: { ...shape.trunk, yaw } });
     // Toward the right for a right working leg; the mirrored postures turn the other way.
     const round: number = turns * -360;
     const figures: Readonly<Record<Exclude<IBallet["figure"], "phrase">, readonly IBalletBeat[]>> = {
       plie: [
-        { name: "sink", share: 1, shape: BALLET_SHAPES[p.depth ?? "demi"], stance: "both" },
+        { name: "sink", share: 1, shape: p.depth === "grand" ? grand : demi, stance: "both" },
         { name: "straighten", share: 1, shape: stand, stance: "both" },
       ],
       releve: [
@@ -405,14 +453,8 @@ export namespace AutoMovieMotionHumanDance {
         { name: "finish", share: 0.7, shape: turned(stand, round), stance: "both" },
       ],
       arabesque: [
-        {
-          name: "extend", share: 1.2, stance: "one",
-          shape: { ...arabesque, right: { ...arabesque.right, hip: -(p.extensionDegrees ?? 75) } },
-        },
-        {
-          name: "poise", share: 1, stance: "one",
-          shape: { ...arabesque, right: { ...arabesque.right, hip: -(p.extensionDegrees ?? 75) } },
-        },
+        { name: "extend", share: 1.2, shape: extended, stance: "one" },
+        { name: "poise", share: 1, shape: extended, stance: "one" },
       ],
     };
     const beats: readonly IBalletBeat[] = p.figure === "phrase"
@@ -433,8 +475,19 @@ export namespace AutoMovieMotionHumanDance {
       ? p.position
       : BALLET_POSITIONS[p.position ?? (p.figure === "pirouette" || p.figure === "phrase" ? "fourth" : "first")];
     const foot = (side: AutoMovieHumanSide): readonly Contact[] => {
-      const { out, ahead, turnout } = side === working ? position.working : position.support;
-      const sign: number = side === "left" ? 1 : -1;
+      const { out, ahead } = side === working ? position.working : position.support;
+      const sign: number = Side.sign(side);
+      const target: IAutoMovieMotionFrameTarget = {
+        type: "proportional", axes: "of",
+        // The heel stands in its place and the foot turns out about it.
+        of: {
+          type: "proportional", of: { type: "root" }, axes: "heading", yaw: turnout * sign,
+          ...(out === undefined ? {} : {
+            x: { shares: { footLength: sign * (out.footLength ?? 0), footBreadth: sign * (out.footBreadth ?? 0) } },
+          }), ...(ahead === undefined ? {} : { z: { shares: ahead } }),
+        },
+        z: { shares: { footLength: FOOT_SHARES.ball, footBreadth: -FOOT_SHARES.heelHalf } },
+      };
       const contacts: Contact[] = [{
         effector: { type: "foot", side }, start: "start", end: side === working ? "supportSet" : "shift",
       }];
@@ -448,12 +501,7 @@ export namespace AutoMovieMotionHumanDance {
         else contacts.push({
           effector: { type: "foot", side, point: "ball" }, kind, start: index === 0 ? placed : name, end: ends(index),
           ...(contacts.length > 1 ? {} : { lift: p.lift }),
-          ...(contacts.length > 1 && side === support ? {} : {
-            target: {
-              type: "proportional", of: { type: "root" }, axes: "heading",
-              x: { shares: { footLength: out * sign } }, z: { shares: { footLength: ahead } }, yaw: turnout * sign,
-            },
-          }),
+          ...(contacts.length > 1 && side === support ? {} : { target }),
         });
       }
       return contacts;
@@ -508,8 +556,8 @@ export namespace AutoMovieMotionHumanDance {
 
     /**
      * The figures in order, by name or by the author, danced over and over; the first
-     * named one of the dance when absent. A figure takes two bars, and one that no
-     * longer fits into the music is left out.
+     * named one of the dance when absent. A figure takes two bars, so the named ones
+     * need an even number of bars.
      */
     figures?: readonly (Figure | ICoupleFigure)[];
 

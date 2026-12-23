@@ -27,8 +27,9 @@ type Hold = IAutoMovieMotionHumanMeeting.ILinkHold<string>;
  * Dance figures one after another, the leader and the follower each on their own feet
  * around the same place.
  *
- * The figures are repeated in the order given, as long as a whole one still fits into the
- * music.
+ * The figures are repeated in the order given until the music is over, each of them whole.
+ * Music that ends inside a figure leaves its last steps no time, which the compiler
+ * refuses.
  *
  * @returns The leader's part, and the follower's when there is one.
  */
@@ -39,9 +40,9 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
   const { at, windows, last } = clock;
 
   const danced: { figure: ICoupleFigure; from: number }[] = [];
-  for (let from = 0, index = 0; props.figures.length > 0; ++index) {
-    const figure: ICoupleFigure = props.figures[index % props.figures.length]!;
-    if (from + figure.beats > count) break;
+  for (let from = 0, index = 0; from < count; ++index) {
+    const figure: ICoupleFigure | undefined = props.figures[index % props.figures.length];
+    if (figure === undefined) break;
     danced.push({ figure, from });
     from += figure.beats;
   }
@@ -103,8 +104,8 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
       ...(cast === undefined ? {} : { cast }),
       base: Base.footwork<string>({
         start: "start", end: "end", lift: { stature: style.lift },
-        steps: falls.map(({ side, leave, time, point, target }, index): IAutoMovieMotionHumanBase.IFootfall<string> => ({
-          side, point, target,
+        steps: falls.map(({ side, leave, time, point, target, stay }, index): IAutoMovieMotionHumanBase.IFootfall<string> => ({
+          side, point, target, ...(stay === undefined ? {} : { stay }),
           leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
           // The foot that landed on its heel rolls over its ball on the way out.
           ...(falls.slice(0, index).filter((fall) => fall.side === side).at(-1)?.point === "heel" ? { forefoot: true } : {}),
@@ -115,7 +116,7 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
           beats: windows, moves: style.moves[role],
           ...(music.energy === undefined ? {} : { energy: music.energy }),
         }),
-        ...(style.rise === undefined ? [] : risen(falls, style.rise, style.meter * 4, clock)),
+        ...(style.heels === undefined ? [] : risen(falls, style.heels, style.meter * 4, music.bars, clock)),
         ...(partner === undefined
           ? (["left", "right"] as const).map((side) => Reach.arm<string>({
             side, back: "end",
@@ -144,19 +145,18 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
   ];
 }
 
-/** The heels of the feet that stand, up while a bar rises and flat for its first step. */
+/** The heels of the feet that stand, each through the rows of the bars it stands in. */
 function risen(
-  falls: readonly coupleSteps.IFall[], rise: coupleDance.IRise, bar: number, clock: Groove.ITimed,
+  falls: readonly coupleSteps.IFall[], heels: readonly coupleDance.IHeels[], bar: number, bars: number, clock: Groove.ITimed,
 ): readonly Operand[] {
+  const rows = Array.from({ length: bars }, (_, n) => heels.map((row) => ({ ...row, at: n * bar + row.at }))).flat();
   return falls.flatMap(({ side, time, point, target }, index) => {
     if (time === undefined || point === "heel") return [];
     const until: number = falls.slice(index + 1).find((fall) => fall.side === side)?.leave ?? clock.total;
     return [Foot.plant<string>({
       side, target, point, start: clock.at(time), end: clock.at(until), fall: 0,
-      turns: Array.from({ length: Math.floor((until - time) / 2) + 1 }, (_, n) => time + n * 2).map((part) => ({
-        time: clock.at(part),
-        ...(part % bar >= rise.from && part % bar <= rise.until ? { rise: rise.degrees } : {}),
-      })),
+      turns: rows.filter((row) => row.at >= time && row.at <= until)
+        .map((row) => ({ time: clock.at(row.at), rise: row.degrees })),
     })];
   });
 }
@@ -177,12 +177,12 @@ function spots(
 export namespace coupleDance {
   export type Role = "lead" | "follow";
 
-  /** When the dancers are up on the balls of their feet, by even quarters of a beat from the start of a bar. */
-  export interface IRise {
-    readonly from: number;
-    readonly until: number;
+  /** How high the heels of the standing feet are at one instant of a bar. */
+  export interface IHeels {
+    /** Quarters of a beat from the start of the bar. State one wherever a foot lands or leaves. */
+    readonly at: number;
 
-    /** Degrees the heels are up. */
+    /** Degrees the heels are up over the balls of the feet. */
     readonly degrees: number;
   }
 
@@ -191,7 +191,7 @@ export namespace coupleDance {
     /** Beats of a bar. */
     readonly meter: number;
 
-    /** Quarters of a beat a foot is in the air; an even number for a dance with a rise. */
+    /** Quarters of a beat a foot is in the air. */
     readonly swing: number;
 
     /** The height of a step, a share of the stature. */
@@ -207,8 +207,8 @@ export namespace coupleDance {
     /** What the hips and the knees of each do on the beat. */
     readonly moves: Readonly<Record<Role, readonly Groove.IMove[]>>;
 
-    /** The rise in every bar; none when absent. */
-    readonly rise?: IRise;
+    /** The heels through every bar, in order; flat when absent. */
+    readonly heels?: readonly IHeels[];
 
     /** Where the hands of someone are who dances alone. */
     readonly alone: Readonly<Record<"left" | "right", Parameters<typeof handPlace>[1]>>;

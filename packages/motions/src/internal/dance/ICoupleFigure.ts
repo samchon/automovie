@@ -20,7 +20,7 @@ export interface ICoupleFigure {
    */
   readonly hold: "closed" | "open" | "arch";
 
-  /** The footfalls in order. A foot that is already there stays where it is. */
+  /** The footfalls in order. A foot that is already there is lifted and set down in place. */
   readonly steps: readonly ICoupleFigure.IStep[];
 
   /** Where the couple's frame is afterwards. The last step brings each dancer there. */
@@ -31,6 +31,9 @@ export interface ICoupleFigure {
 export namespace ICoupleFigure {
   /** Where the couple's frame has moved to from where the figure began. */
   export interface IFrame {
+    /** Degrees the couple turned before it moved, so that `aside` and `ahead` run along the turned frame; none when absent. */
+    readonly way?: number;
+
     /** To the leader's left. */
     readonly aside?: number;
 

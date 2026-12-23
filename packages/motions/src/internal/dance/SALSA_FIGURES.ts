@@ -5,7 +5,7 @@ import type { ICoupleFigure } from "./ICoupleFigure";
  * the steps are authored choices.
  */
 export const SALSA_FIGURES = {
-  /** Break ahead on one and back on five, with the other foot in place between. */
+  /** Break ahead on one and back on five, with a step in place between. */
   basic: {
     beats: 8, hold: "closed", end: {},
     steps: [
@@ -28,7 +28,8 @@ export const SALSA_FIGURES = {
     beats: 8, hold: "closed", end: { turn: 90 },
     steps: [
       { at: 0, lead: { ahead: 0.9, turn: 15 } }, { at: 1, lead: { turn: 30 } }, { at: 2, lead: { turn: 45 } },
-      { at: 4, lead: { aside: -0.64, ahead: -0.64, turn: 60 } }, { at: 5, lead: { turn: 75 } }, { at: 6, lead: { turn: 90 } },
+      // Back from where the first half has turned them.
+      { at: 4, lead: { way: 45, ahead: -0.9, turn: 60 } }, { at: 5, lead: { turn: 75 } }, { at: 6, lead: { turn: 90 } },
     ],
   },
 
@@ -37,7 +38,7 @@ export const SALSA_FIGURES = {
     beats: 8, hold: "closed", end: { turn: -90 },
     steps: [
       { at: 0, lead: { ahead: 0.9, turn: -15 } }, { at: 1, lead: { turn: -30 } }, { at: 2, lead: { turn: -45 } },
-      { at: 4, lead: { aside: 0.64, ahead: -0.64, turn: -60 } }, { at: 5, lead: { turn: -75 } }, { at: 6, lead: { turn: -90 } },
+      { at: 4, lead: { way: -45, ahead: -0.9, turn: -60 } }, { at: 5, lead: { turn: -75 } }, { at: 6, lead: { turn: -90 } },
     ],
   },
 

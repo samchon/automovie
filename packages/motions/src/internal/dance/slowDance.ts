@@ -47,10 +47,11 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
         start: "start", end: "end", lift: { stature: style.lift },
         steps: coupleSteps({
           role: role === "first" ? "lead" : "follow", leader: first.performer, floor: props.floor,
-          figures: Array.from({ length: music.bars }, () => figure), swing: style.swing,
+          // A couple that does not turn has nowhere to step to.
+          figures: turnDegrees === 0 ? [] : Array.from({ length: music.bars }, () => figure), swing: style.swing,
           stance: { ...style.stance, gapMetres: props.gapMetres },
-        }).map(({ side, point, target, leave, time }) => ({
-          side, point, target, leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
+        }).map(({ side, point, target, leave, time, stay }) => ({
+          side, point, target, ...(stay === undefined ? {} : { stay }), leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
         })),
       }),
       work: [

@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanGroove as Groove } from "../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
 import { AutoMovieMotionHumanFaceAct as FaceAct } from "../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
+import { AutoMovieMotionHumanFoot as Foot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand as Hand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose as Pose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -17,21 +18,25 @@ import { besideSole } from "../play/besideSole";
 import { supportedPlay } from "../play/supportedPlay";
 import type { IDanceRoutine } from "./IDanceRoutine";
 
-/** Dance a routine over and over for some bars, each part at its place in the music. */
+/**
+ * Dance a routine over and over for some bars, each part at its place in the music.
+ *
+ * Every repetition is danced whole. Music that ends inside one leaves its last steps no
+ * time, which the compiler refuses.
+ */
 export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
-  const { name, music, routine, more } = props;
+  const { name, music, routine } = props;
   const clock = Groove.clock({ ...music, count: music.bars * (music.meter ?? 4), parts: 4 });
-  const { at, total } = clock;
-  // Every repetition of a row, as far as it still ends inside the music.
+  const { at } = clock;
+  // Every repetition of a row.
   const each = <Row extends { readonly at: number }>(
-    rows: readonly Row[] | undefined, length: (row: Row) => number,
+    rows: readonly Row[] | undefined,
   ): readonly { row: Row; from: number }[] =>
     Array.from({ length: Math.ceil(clock.windows.length / routine.beats) }, (_, n) =>
       (rows ?? []).map((row) => ({ row, from: row.at + n * routine.beats * 4 })))
-      .flat()
-      .filter(({ row, from }) => from + length(row) <= total);
-  const steps = each(routine.steps, () => 0);
-  const hands = each(routine.hands, ({ at: start, until }) => until - start);
+      .flat();
+  const steps = each(routine.steps);
+  const hands = each(routine.hands);
   return supportedPlay({
     ...(music.manner === undefined ? {} : { manner: music.manner }),
     name,
@@ -65,7 +70,7 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
           })]),
         ];
       }),
-      ...each(routine.waves, ({ chain }) => chain.length).flatMap(({ row, from }) =>
+      ...each(routine.waves).flatMap(({ row, from }) =>
         row.chain.map((angles, joint) => Pose.add<string>({
           angles, start: at(from + joint - 1), end: at(from + joint + 1),
           rise: { start: at(from + joint - 1), end: at(from + joint) },
@@ -74,10 +79,27 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
       ...(routine.face === undefined ? [] : [FaceAct.express<string>({
         target: routine.face, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
       })]),
-      ...(more?.(clock) ?? []),
+      ...(routine.taps ?? []).flatMap((tap) => tapped(tap, clock)),
     ],
     decisive: "beat.1",
   });
+}
+
+/** What goes up in the half beat ahead of every beat and is down on it. */
+function tapped(
+  { part, side, degrees }: IDanceRoutine.ITap, { at, windows, last }: Groove.ITimed,
+): readonly IAutoMovieMotionHumanOperand<string>[] {
+  const taps = windows.map((_, beat) => ({ start: at(beat * 4 - 2), up: at(beat * 4 - 1), down: at(beat * 4) }));
+  if (part === "foot")
+    return [Foot.plant<string>({
+      side, point: "heel", start: "start", end: "end", fall: 0,
+      turns: taps.flatMap(({ start, up, down }) => [{ time: start }, { time: up, rise: degrees }, { time: down }])
+        .concat({ time: last }),
+    })];
+  return taps.map(({ start, up, down }) => Pose.add<string>({
+    angles: side === "left" ? { leftIndexProximal: [-degrees, 0, 0] } : { rightIndexProximal: [-degrees, 0, 0] },
+    start, end: down, rise: { start, end: up }, fall: { start: up, end: down },
+  }));
 }
 
 /** Companion types of {@link dancePlay}. */
@@ -114,8 +136,5 @@ export namespace dancePlay {
     readonly name: string;
     readonly music: IMusic;
     readonly routine: IDanceRoutine;
-
-    /** What else is done on the same clock. */
-    readonly more?: (clock: Groove.ITimed) => readonly IAutoMovieMotionHumanOperand<string>[];
   }
 }

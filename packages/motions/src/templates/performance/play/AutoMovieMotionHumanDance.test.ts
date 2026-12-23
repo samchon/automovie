@@ -44,14 +44,42 @@ test("fingers snap on two and four", () => {
   assert.deepEqual(snaps, ["beat.2", "beat.4"]);
 });
 
+test("a step and touch throws one arm and then the other in the air", () => {
+  const heights = (side: "left" | "right") => workOf(Dance.partyGroove(MUSIC)).flatMap((part) =>
+    part.type === "reachArm" && part.props.side === side
+      ? part.props.stages.map((stage) => {
+        assert.ok(stage.type === "goal" && "type" in stage.goal.target && stage.goal.target.type === "proportional");
+        const from = stage.goal.target.y?.from;
+        assert.ok(from !== undefined && "type" in from && from.type === "site");
+        return [stage.start, from.site];
+      })
+      : []);
+  assert.deepEqual(heights("left"), [["beat.1", "shoulderLeft"], ["beat.2", "hipLeft"], ["beat.3", "shoulderLeft"], ["beat.4", "hipLeft"]]);
+  assert.deepEqual(heights("right"), [["beat.1", "hipRight"], ["beat.2", "shoulderRight"], ["beat.3", "hipRight"], ["beat.4", "shoulderRight"]]);
+});
+
+test("music that ends inside a routine or a figure keeps every step it has no time for", () => {
+  // Three beats of a dance of four: the last step finds no second after the music.
+  const steps = footworkOf(Dance.partyGroove({ ...MUSIC, meter: 3 }));
+  assert.deepEqual(steps.map(({ side, leave, time }) => [side, leave, time]).at(-1), ["left", "end", "end"]);
+  const salsa = footworkOf(Dance.salsa({ ...PAIR, bars: 3 })[0]!);
+  assert.equal(salsa.filter(({ time }) => time === "release").length, 3);
+});
+
 test("a foot taps with its heel down and its toes down on every beat", () => {
   const work = workOf(Dance.musicHeadBob({ ...MUSIC, foot: { side: "left", degrees: 15 }, finger: { side: "right", degrees: 20 } }));
   const foot = work.find((part) => part.type === "footPlant");
   assert.ok(foot?.type === "footPlant");
   assert.equal(foot.props.point, "heel");
-  assert.deepEqual(foot.props.turns?.slice(0, 2), [{ time: "upbeat", rise: 15 }, { time: "beat.1" }]);
-  const taps = work.filter((part) => part.type === "add" && part.props.angles.rightIndexProximal?.[0] === 20);
-  assert.equal(taps.length, 4);
+  assert.deepEqual(foot.props.turns?.slice(0, 4), [
+    { time: "upbeat" }, { time: "upbeat.2", rise: 15 }, { time: "beat.1" }, { time: "beat.1.3" },
+  ]);
+  // The finger lies where the hand lies on the beat, and is off it only before.
+  const taps = work.flatMap((part) => part.type === "add" && "rightIndexProximal" in part.props.angles ? [part.props] : []);
+  assert.deepEqual(taps.map(({ start, end }) => [start, end]), [
+    ["upbeat", "beat.1"], ["beat.1.3", "beat.2"], ["beat.2.3", "beat.3"], ["beat.3.3", "beat.4"],
+  ]);
+  assert.ok(taps.every(({ angles }) => angles.rightIndexProximal?.[0] === -20));
 });
 
 test("a routine by the author replaces the named one", () => {
@@ -80,9 +108,32 @@ test("a disco finger is raised on one and three and down on two and four", () =>
   assert.deepEqual(arm.props.stages.map(({ start }) => start), ["beat.1", "beat.2", "beat.3", "beat.4"]);
 });
 
-test("a celebration flies twice in a bar with no foot down and turns once on its pivot", () => {
+/** Degrees the trunk has turned at each key that says so, with the turn of a mirrored key the other way. */
+const turnsOf = (play: IAutoMovieMotionHumanPlay) => (supportOf(play).keys ?? []).flatMap(({ posture, mirrored }) =>
+  typeof posture === "object" && "trunk" in posture && typeof posture.trunk?.yaw === "number"
+    ? [mirrored === true ? 0 - posture.trunk.yaw : posture.trunk.yaw] : []);
+
+test("a celebration turns one way from its first bar to its end on either foot", () => {
+  for (const pivot of ["left", "right"] as const) {
+    const turns = turnsOf(Dance.celebratoryDance({ ...MUSIC, bars: 2, pivot, hands: "fist" }));
+    const way: number = pivot === "left" ? 1 : -1;
+    assert.ok(turns.every((turn, index) => index === 0 || (turn - turns[index - 1]!) * way >= 0), pivot);
+    assert.equal(turns.at(-1), way * 720, pivot);
+  }
+});
+
+test("a celebration wears the face it is given", () => {
+  const face = { name: "calm", bases: [], channels: { mouthSmileLeft: 0.1 } };
+  const looks = (play: IAutoMovieMotionHumanPlay) => workOf(play).flatMap((part) =>
+    part.type === "expression" && part.props.face.type === "envelope" ? [part.props.face.target.channels] : []);
+  assert.deepEqual(looks(Dance.celebratoryDance({ ...MUSIC, pivot: "left", hands: "fist", face })), [face.channels]);
+  assert.deepEqual(looks(Dance.jazzCharleston({ ...MUSIC, face })), [face.channels]);
+  assert.deepEqual(looks(Dance.jazzCharleston(MUSIC)), [Dance.GRIN.channels]);
+});
+
+test("a celebration flies twice in a bar with no foot down and turns on its pivot alone", () => {
   const play = Dance.celebratoryDance({ ...MUSIC, bars: 2, pivot: "right", hands: "fist" });
-  const { flights, keys } = supportOf(play);
+  const { flights } = supportOf(play);
   assert.deepEqual(flights?.slice(0, 2), [{ start: "beat.1", end: "beat.1.3" }, { start: "beat.2", end: "beat.2.3" }]);
   assert.equal(flights?.length, 4);
   for (const side of ["left", "right"] as const)
@@ -94,15 +145,48 @@ test("a celebration flies twice in a bar with no foot down and turns once on its
     ["beat.3", "beat.4.2"], ["beat.7", "beat.8.2"],
   ]);
   assert.equal(feet(play, "left").some(({ kind }) => kind === "pivot"), false);
-  const last = keys?.at(-1)?.posture;
-  assert.ok(typeof last === "object" && "trunk" in last);
-  assert.equal(last.trunk?.yaw, 720);
+});
+
+test("a leg that bears is level over its sole under a leaning trunk", () => {
+  // The shank leans ahead by the ankle and the heel, the thigh back by the rest of the knee.
+  for (const { trunk, both } of [Dance.CELEBRATION.loaded, Dance.CHARLESTON.home, Dance.BALLET.demi, Dance.BALLET.grand]) {
+    const angle = (value: unknown): number => typeof value === "number" ? value * Math.PI / 180 : 0;
+    const thigh = [
+      Math.cos(angle(both?.spread)) * Math.sin(angle(both?.hip) - angle(trunk?.pitch)),
+      Math.sin(angle(both?.spread)),
+      Math.cos(angle(both?.spread)) * Math.cos(angle(both?.hip) - angle(trunk?.pitch)),
+    ];
+    const lean: number = angle(both?.knee) - angle(both?.ankle) - angle(both?.toes);
+    assert.ok(Math.abs(thigh[2]! - Math.cos(lean)) < 1e-12);
+    // The knee is over the toes.
+    assert.ok(Math.abs(Math.atan2(thigh[1]!, thigh[0]!) - angle(both?.turn)) < 1e-12);
+  }
 });
 
 test("a Charleston frees the right foot about one and the left one about three", () => {
   const play = Dance.jazzCharleston(MUSIC);
   assert.deepEqual(feet(play, "right").map(({ start, end }) => [start, end]), [["start", "upbeat.2"], ["beat.2", "end"]]);
   assert.deepEqual(feet(play, "left").map(({ start, end }) => [start, end]), [["start", "beat.2.4"], ["beat.4", "end"]]);
+});
+
+test("what moves over a Charleston is the author's", () => {
+  const nods = (play: IAutoMovieMotionHumanPlay) => workOf(play).filter((part) => part.type === "add").length;
+  assert.equal(nods(Dance.jazzCharleston({ ...MUSIC, moves: [] })), 0);
+  assert.equal(nods(Dance.jazzCharleston(MUSIC)), 8);
+});
+
+test("the heels of a position keep their place whatever the turnout is", () => {
+  const heels = (turnout: number) => (["left", "right"] as const).map((side) => {
+    const play = Dance.balletFundamentals({ figure: "plie", position: "second", turnout, lift: 0.03, prepare: 1, duration: 3 });
+    const target = feet(play, side).at(-1)?.target;
+    assert.ok(target !== undefined && "type" in target && target.type === "proportional" && target.of.type === "proportional");
+    return { x: target.of.x, yaw: target.of.yaw, ball: target.z };
+  });
+  const [left, right] = heels(45), [wide, narrow] = heels(60);
+  assert.deepEqual(left!.x, { shares: { footLength: 0.5, footBreadth: 0.35 } });
+  assert.deepEqual(right!.x, { shares: { footLength: -0.5, footBreadth: -0.35 } });
+  assert.deepEqual([left!.yaw, right!.yaw, wide!.yaw, narrow!.yaw], [45, -45, 60, -60]);
+  assert.deepEqual([wide!.x, wide!.ball], [left!.x, left!.ball]);
 });
 
 test("a pirouette keeps one foot down and the head on its spot for the last and the first quarter of each turn", () => {
@@ -129,8 +213,11 @@ test("a figure on the left leg is the mirrored one, and an arabesque takes the a
   assert.deepEqual(feet(play, "right").map(({ start, lift }) => [start, lift]), [["start", undefined], ["supportSet", 0.03]]);
   const top = supportOf(play).keys?.at(-1);
   assert.equal(top?.mirrored, true);
-  assert.ok(typeof top.posture === "object" && "right" in top.posture);
-  assert.equal(top.posture.right?.hip, -90);
+  assert.ok(typeof top.posture === "object" && "right" in top.posture && "trunk" in top.posture);
+  // The hip opens as far as it can and the pelvis tips by the rest, over a standing leg that stays upright.
+  assert.equal(top.posture.right?.hip, -30);
+  assert.equal(top.posture.trunk?.pitch, 60);
+  assert.equal(top.posture.left?.hip, 60);
 });
 
 test("a phrase goes from the plie to the arabesque in order", () => {
@@ -161,17 +248,22 @@ test("the follower of a waltz mirrors the leader's feet at the same instants", (
   const lead = footworkOf(leader!), follow = footworkOf(follower!);
   assert.deepEqual(lead.map(({ side, time }) => [side, time]), [
     ["left", "beat.1"], ["right", "beat.2"], ["left", "beat.3"], ["right", "beat.4"], ["left", "beat.5"], ["right", "beat.6"],
+    // It stands there after the box, so the compiler leaves it.
+    ["left", "end"],
   ]);
+  assert.deepEqual(lead.map(({ stay }) => stay), [undefined, undefined, undefined, undefined, undefined, undefined, 0.005]);
   assert.deepEqual(follow.map(({ time }) => time), lead.map(({ time }) => time));
   assert.ok(follow.every(({ side }, index) => side !== lead[index]!.side));
   // Whoever goes ahead on the first beat of a bar lands on the heel.
-  assert.deepEqual(lead.map(({ point }) => point), ["heel", "ball", "ball", "ball", "ball", "ball"]);
-  assert.deepEqual(follow.map(({ point }) => point), ["ball", "ball", "ball", "heel", "ball", "ball"]);
+  assert.deepEqual(lead.map(({ point }) => point), ["heel", "ball", "ball", "ball", "ball", "ball", "ball"]);
+  assert.deepEqual(follow.map(({ point }) => point), ["ball", "ball", "ball", "heel", "ball", "ball", "ball"]);
 });
 
 test("a waltz stands on the balls of the feet on three and flat before one", () => {
   const plants = workOf(Dance.waltz({ ...PAIR, bars: 2 })[0]!).flatMap((part) => part.type === "footPlant" ? [part.props] : []);
-  assert.deepEqual(plants[0]?.turns, [{ time: "beat.2" }, { time: "beat.2.3", rise: 25 }, { time: "beat.3", rise: 25 }, { time: "beat.3.3" }]);
+  assert.deepEqual(plants[0]?.turns, [
+    { time: "beat.2", rise: 0 }, { time: "beat.2.3", rise: 25 }, { time: "beat.3", rise: 25 }, { time: "beat.3.3", rise: 0 },
+  ]);
   assert.equal(plants[0]?.side, "right");
 });
 
@@ -196,6 +288,23 @@ test("an underarm turn goes once round to the right under hands above the crown,
   assert.deepEqual(looks, [["beat.6.3", "beat.7"], ["beat.11", "beat.12"]]);
 });
 
+test("a salsa steps on one, two, three, five, six and seven, in place too", () => {
+  for (const play of Dance.salsa({ ...PAIR, bars: 2 })) {
+    const steps = footworkOf(play);
+    assert.deepEqual(steps.map(({ time }) => time), ["beat.1", "beat.2", "beat.3", "beat.5", "beat.6", "beat.7", "end"]);
+    // The feet take turns, so the hips sway over a foot that has landed.
+    assert.ok(steps.every(({ side }, index) => index === 0 || side !== steps[index - 1]!.side));
+  }
+});
+
+test("the second half of a turning salsa goes back along the way the first half has turned to", () => {
+  const back = footworkOf(Dance.salsa({ ...PAIR, bars: 2, figures: ["turnLeft"] })[0]!)[3]!.target;
+  const frames: { yaw: number; ahead: number }[] = [];
+  for (let at = back as { type?: string; of?: unknown; yaw?: number; z?: { shares?: { footLength?: number } } }; at.type === "proportional"; at = at.of as typeof at)
+    frames.push({ yaw: at.yaw ?? 0, ahead: at.z?.shares?.footLength ?? 0 });
+  assert.deepEqual(frames.slice(2), [{ yaw: 15, ahead: -0.9 }, { yaw: 45, ahead: 0 }]);
+});
+
 test("a salsa rests on four and eight, and a crossbody lead leaves the couple turned half round", () => {
   const [leader, follower] = Dance.salsa({ ...PAIR, bars: 4, figures: ["crossbodyLead", "basic"] });
   for (const play of [leader!, follower!])
@@ -205,10 +314,9 @@ test("a salsa rests on four and eight, and a crossbody lead leaves the couple tu
   assert.equal(after(follower!).yaw, 360);
 });
 
-test("a figure that no longer fits is left out, and a leader alone holds an empty frame", () => {
-  const plays = Dance.salsa({ leader: PAIR.leader, floor: PAIR.floor, bpm: 180, opening: 1, release: 1, bars: 3 });
+test("a leader alone holds an empty frame", () => {
+  const plays = Dance.salsa({ leader: PAIR.leader, floor: PAIR.floor, bpm: 180, opening: 1, release: 1, bars: 2 });
   assert.equal(plays.length, 1);
-  assert.ok(footworkOf(plays[0]!).every(({ time }) => Number(time.split(".")[1]) <= 8));
   assert.equal(workOf(plays[0]!).filter((part) => part.type === "reachArm").length, 2);
   assert.equal(workOf(plays[0]!).some((part) => part.type === "meetingLink"), false);
 });

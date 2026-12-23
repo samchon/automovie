@@ -80,8 +80,10 @@ function judgeRefusal(
   const first = errors[0];
   const axis = !first ? undefined : "axis" in first ? first.axis :
     first.domain === "compiler" && first.producer.startsWith("motion.") &&
-    (first.kind === "reference" || first.kind === "reach" || first.kind === "range" || first.kind === "affordance")
-      ? first.segments.at(-1) : undefined;
+    (first.kind === "reference" || first.kind === "reach" || first.kind === "range" || first.kind === "affordance" ||
+      first.kind === "timing")
+      // The input is named by its field, whichever of its rows is refused.
+      ? first.segments.filter((segment) => typeof segment === "string").at(-1) : undefined;
   return {
     name: `refused on ${promise.axis}`,
     passed:

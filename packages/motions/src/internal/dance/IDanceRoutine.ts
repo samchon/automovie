@@ -33,6 +33,9 @@ export interface IDanceRoutine {
   /** Waves that run along an arm. */
   readonly waves?: readonly IDanceRoutine.IWave[];
 
+  /** What taps every beat, up between two of them and down on it; nothing when absent. */
+  readonly taps?: readonly IDanceRoutine.ITap[];
+
   /** The face through the dance; at rest when absent. */
   readonly face?: IAutoMovieExpressionRecipe;
 }
@@ -61,6 +64,15 @@ export namespace IDanceRoutine {
 
     /** The shape of the fingers; as they were when absent. */
     readonly emblem?: IAutoMovieMotionHumanHandShape.Emblem;
+  }
+
+  /** A foot that taps with its toes over a heel that stays, or an index finger over a hand that lies. */
+  export interface ITap {
+    readonly part: "foot" | "finger";
+    readonly side: AutoMovieHumanSide;
+
+    /** Degrees it comes up before each beat. */
+    readonly degrees: number;
   }
 
   /** Added angles that pass from joint to joint, a quarter of a beat apart. */
