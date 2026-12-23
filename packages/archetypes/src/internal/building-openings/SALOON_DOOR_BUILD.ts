@@ -1,0 +1,9 @@
+import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { SALOON_DOOR_SWING } from "./SALOON_DOOR_SWING";
+
+/** The build of a pair of saloon doors; the room round the leaves is authored. */
+export const SALOON_DOOR_BUILD: AutoMovieArchetypeSaloonDoor.IBuild = {
+  swing: SALOON_DOOR_SWING,
+  jamb: 0.005,
+  meeting: 0.003,
+};

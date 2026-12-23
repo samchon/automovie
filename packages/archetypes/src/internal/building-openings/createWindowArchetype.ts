@@ -5,8 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
-import { WINDOW_HANDLE_RADIUS } from "./WINDOW_HANDLE_RADIUS";
-import { WINDOW_SASH } from "./WINDOW_SASH";
+import { WINDOW_BUILD } from "./WINDOW_BUILD";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
 
@@ -28,6 +27,14 @@ export function createWindowArchetype(
     mass,
     fractureEnergy,
   } = params;
+  const build: AutoMovieArchetypeWindow.IBuild = {
+    ...WINDOW_BUILD,
+    ...params.build,
+  };
+  const { rail, handle } = build;
+  // Two sashes that share the opening have three rails across it.
+  const rails = (shared: AutoMovieArchetypeWindow.Kind): number =>
+    (params.kind === shared ? 3 : 2) * rail;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension> = {
     family: "window",
     units: WINDOW_UNITS,
@@ -45,19 +52,19 @@ export function createWindowArchetype(
     limits: {
       width: {
         required: true,
-        minimum: 2 * WINDOW_SASH.rail,
+        minimum: rails("sliding"),
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Opening width must exceed both sash stiles",
+        source: "Opening width must exceed the sashes' stiles",
       },
       height: {
         required: true,
-        minimum: 2 * WINDOW_SASH.rail,
+        minimum: rails("hung"),
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Opening height must exceed both sash rails",
+        source: "Opening height must exceed the sashes' rails",
       },
       sillHeight: {
         required: true,
@@ -83,24 +90,38 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
-    // A hung sash carries its handle on its bottom rail instead.
-    constraints:
-      params.kind === "hung"
+    // @todo The compiler cannot refuse sizes at which declared parts meet. A
+    // relation that keeps a part inside another, at rest and over its travel,
+    // replaces these sums.
+    constraints: [
+      // A hung sash carries its handle on its bottom rail instead.
+      ...(params.kind === "hung"
         ? []
         : [
-            // @todo The compiler cannot refuse sizes at which declared parts meet.
-            // A relation that keeps a part inside another replaces these sums.
             {
               terms: { handleHeight: 1, sillHeight: -1 },
-              minimum: WINDOW_HANDLE_RADIUS,
+              minimum: handle.radius,
               reason: "The handle stands above the sill.",
             },
             {
               terms: { handleHeight: 1, sillHeight: -1, height: -1 },
-              maximum: -WINDOW_HANDLE_RADIUS,
+              maximum: -handle.radius,
               reason: "The handle stands below the sash's top.",
             },
-          ],
+          ]),
+      ...(params.kind === "casement"
+        ? []
+        : [
+            {
+              terms: {
+                travel: 1,
+                [params.kind === "hung" ? "height" : "width"]: -0.5,
+              },
+              maximum: -rail / 2,
+              reason: "The sash stops inside its frame over the fixed one.",
+            },
+          ]),
+    ],
     choices: {
       kind: {
         value: params.kind,
@@ -148,5 +169,5 @@ export function createWindowArchetype(
       },
     },
   };
-  return declareWindow(params, draw);
+  return declareWindow(params, draw, build);
 }

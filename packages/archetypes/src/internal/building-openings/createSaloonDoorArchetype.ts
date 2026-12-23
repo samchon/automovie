@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
+import { SALOON_DOOR_BUILD } from "./SALOON_DOOR_BUILD";
 import { SALOON_DOOR_OPENINGS } from "./SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "./SALOON_DOOR_UNITS";
 import { declareSaloonDoor } from "./declareSaloonDoor";
@@ -17,13 +19,12 @@ export function createSaloonDoorArchetype(
   AutoMovieArchetypeSaloonDoor.Affordance,
   AutoMovieArchetypeSaloonDoor.Dimension
 > {
-  const { height, thickness, gap, mass } = params;
+  const { opening, height, thickness, gap, mass } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeSaloonDoor.Dimension> = {
     family: "saloonDoor",
     units: SALOON_DOOR_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { height, thickness, gap, mass },
-    bands: SALOON_DOOR_BANDS,
+    fixed: { opening, height, thickness, gap, mass },
     limits: {
       gap: {
         required: true,
@@ -41,7 +42,21 @@ export function createSaloonDoorArchetype(
         source: "Positive authored mass of the paired saloon door leaves",
       },
     },
-    choices: { size: { value: params.size, options: SALOON_DOOR_OPENINGS } },
+    choices: {
+      sizes: specimenChoice<AutoMovieArchetypeSaloonDoor.Dimension>(
+        params.sizes,
+        SALOON_DOOR_BANDS,
+        SALOON_DOOR_UNITS,
+        undefined,
+        {
+          choices: { size: { value: params.size, options: SALOON_DOOR_OPENINGS } },
+          fixes: ["opening"],
+        },
+      ),
+    },
   };
-  return declareSaloonDoor(params, draw);
+  return declareSaloonDoor(params, draw, {
+    ...SALOON_DOOR_BUILD,
+    ...params.build,
+  });
 }

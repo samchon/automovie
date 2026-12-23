@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
-import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 
 /**
  * A curb of four walls round the roof opening and a cover that rests on their
@@ -14,12 +13,13 @@ import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 export function declareHatch(
   params: AutoMovieArchetypeHatch.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHatch.Dimension>,
+  build: AutoMovieArchetypeHatch.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHatch.Affordance,
   AutoMovieArchetypeHatch.Dimension
 > {
   const { id = "hatch", location } = params;
-  const { width, length, curb, wall, cover, swing } = HATCH_DATA_HATCH;
+  const { width, length, curb, wall, cover, swing } = build;
   const outer: number = length + 2 * wall;
   const halfWidth: number = width / 2;
   const halfLength: number = length / 2;

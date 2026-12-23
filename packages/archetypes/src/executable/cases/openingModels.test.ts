@@ -214,6 +214,7 @@ describe("a gate", (): void => {
       if (kind === "turnstile") {
         const [low, high] = span(gate.reader, "y", ["arm"]);
         near((low + high) / 2, 0.838, "arm height");
+        near(high - low, 0.032, "arm diameter");
         near(
           span(gate.reader, "x", ["arm"])[1] - span(gate.reader, "x", ["cabinet-right"])[1],
           0.416,
@@ -260,7 +261,10 @@ describe("a gate", (): void => {
 });
 
 describe("a saloon door", (): void => {
-  test("hangs 40 in leaves of 3/4 in at half the opening, 125 degrees each way", (): void => {
+  // A leaf leaves 5 mm at its jamb and half of 3 mm at the middle.
+  const FREE: number = 0.0065;
+
+  test("hangs 40 in leaves of 3/4 in at half the opening less its play, 125 degrees each way", (): void => {
     const doors = build(
       AutoMovieArchetypeSaloonDoor.create(
         { location: LOCATION, ...BUILDING_INPUTS.saloonDoor },
@@ -268,7 +272,7 @@ describe("a saloon door", (): void => {
       ),
     );
     for (const [along, size] of [
-      ["x", site(doors.model.affordances, "passage").width! / 2],
+      ["x", site(doors.model.affordances, "passage").width! / 2 - FREE],
       ["y", 40 * IN],
       ["z", 0.75 * IN],
     ] as const) {
@@ -313,7 +317,7 @@ describe("a saloon door", (): void => {
     assert.ok(negative.errors.some((error) => error.segments.at(-1) === "gap"));
   });
 
-  test("swings each leaf a quarter turn out by its width from the mid-thickness axis, and back as far less its thickness", (): void => {
+  test("swings each leaf a quarter turn out and back as far, by its width from the mid-thickness axis", (): void => {
     const doors = build(
       AutoMovieArchetypeSaloonDoor.create(
         { location: LOCATION, ...BUILDING_INPUTS.saloonDoor },
@@ -326,8 +330,9 @@ describe("a saloon door", (): void => {
     const openState: IAutoMovieModelReader.IState = { leftLeaf: [90], rightLeaf: [90] };
     const backState: IAutoMovieModelReader.IState = { leftLeaf: [-90], rightLeaf: [-90] };
     for (const part of ["leaf-left", "leaf-right"]) {
-      near(span(doors.reader, "z", [part], openState)[1], opening / 2 + thick / 2, `${part} out`);
-      near(-span(doors.reader, "z", [part], backState)[0], opening / 2 - thick / 2, `${part} back`);
+      const reach: number = opening / 2 - FREE - thick / 2;
+      near(span(doors.reader, "z", [part], openState)[1], reach, `${part} out`);
+      near(-span(doors.reader, "z", [part], backState)[0], reach, `${part} back`);
     }
     const opened = requireArchetypeFixture(
       doors.reader.read({ type: "pose", state: openState }),
@@ -412,7 +417,10 @@ describe("a window", (): void => {
   ] as const;
   const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-  test("frames the pane in a sash of the window's width and height at both size ends of every kind", (): void => {
+  const RAIL: number = AutoMovieArchetypeWindow.BUILD.rail;
+  const DEPTH: number = AutoMovieArchetypeWindow.BUILD.depth;
+
+  test("frames each pane in a sash, one that fills the opening or two that share it and a rail", (): void => {
     const SASH: string[] = ["sash-left", "sash-right", "sash-bottom", "sash-top"];
     const within = (got: number, wanted: number, label: string): void =>
       assert.ok(Math.abs(got - wanted) <= 1e-9, `${label}: ${got}, ${wanted}`);
@@ -426,18 +434,29 @@ describe("a window", (): void => {
         );
         const label: string = `${kind} ${width}`;
         const sill: number = window.model.dimensions.sillHeight!;
-        // The sash fills the opening of the stated size above the sill.
+        // A casement fills the opening of the stated size above the sill; a
+        // hung sash its lower half and a sliding one its +X half, with a rail.
+        const start: number = kind === "sliding" ? -RAIL / 2 : -width / 2;
+        const top: number = sill + (kind === "hung" ? (height + RAIL) / 2 : height);
         const [left, right] = span(window.reader, "x", SASH);
-        within(left, -width / 2, `${label} sash -X`);
+        within(left, start, `${label} sash -X`);
         within(right, width / 2, `${label} sash +X`);
         const [foot, head] = span(window.reader, "y", SASH);
         within(foot, sill, `${label} sash foot`);
-        within(head, sill + height, `${label} sash head`);
+        within(head, top, `${label} sash head`);
+        if (kind !== "casement") {
+          const FIXED: string[] = SASH.map((part) => `fixed-${part}`);
+          within(span(window.reader, "x", FIXED)[0], -width / 2, `${label} fixed -X`);
+          within(span(window.reader, "x", FIXED)[1], kind === "sliding" ? RAIL / 2 : width / 2, `${label} fixed +X`);
+          within(span(window.reader, "y", FIXED)[0], kind === "hung" ? sill + (height - RAIL) / 2 : sill, `${label} fixed foot`);
+          within(span(window.reader, "y", FIXED)[1], sill + height, `${label} fixed head`);
+          within(span(window.reader, "z", FIXED)[1], span(window.reader, "z", SASH)[0], `${label} tracks`);
+        }
         // The stiles run its whole height and the rails span between them.
         for (const stile of ["sash-left", "sash-right"]) {
           const [low, high] = span(window.reader, "y", [stile]);
           within(low, sill, `${label} ${stile} foot`);
-          within(high, sill + height, `${label} ${stile} head`);
+          within(high, top, `${label} ${stile} head`);
         }
         for (const rail of ["sash-bottom", "sash-top"]) {
           within(span(window.reader, "x", [rail])[0], span(window.reader, "x", ["sash-left"])[1], `${label} ${rail} -X`);
@@ -503,7 +522,9 @@ describe("a window", (): void => {
           ["pose", "broken"],
         );
         const travel: number = kind === "casement" ? 90 : window.model.dimensions.travel!;
-        const middle: number = window.model.dimensions.sillHeight! + height / 2;
+        const middle: number =
+          window.model.dimensions.sillHeight! +
+          (kind === "hung" ? (height + RAIL) / 4 : height / 2);
         const opened = requireArchetypeFixture(
           window.reader.read({ type: "pose", state: { sash: [travel] } }),
         );
@@ -521,7 +542,11 @@ describe("a window", (): void => {
           placed(opened.parts, "pane"),
           kind === "casement"
             ? { x: width / 2, y: middle, z: -width / 2 }
-            : { x: kind === "sliding" ? -travel : 0, y: middle + (kind === "hung" ? travel : 0), z: 0 },
+            : {
+                x: kind === "sliding" ? (width - RAIL) / 4 - travel : 0,
+                y: middle + (kind === "hung" ? travel : 0),
+                z: DEPTH / 2,
+              },
           `${kind} ${width} pane`,
         );
         point(

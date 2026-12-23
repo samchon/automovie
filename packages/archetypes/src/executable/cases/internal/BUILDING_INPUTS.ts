@@ -10,6 +10,6 @@ export const BUILDING_INPUTS = {
   saloonDoor: { gap: 18 * 0.0254, mass: 8 },
   casement: { kind: "casement", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, swing: 90 },
   hung: { kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 },
-  sliding: { kind: "sliding", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.28 },
+  sliding: { kind: "sliding", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.25 },
   hatch: { mass: 66.5 },
 } as const;

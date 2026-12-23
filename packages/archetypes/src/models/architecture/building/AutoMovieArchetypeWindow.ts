@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
+import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
 
@@ -10,14 +11,14 @@ export namespace AutoMovieArchetypeWindow {
    * The kinds of window sash:
    *
    * - `casement`: a hinged casement turning about its right edge.
-   * - `hung`: a vertically hung sash sliding up.
-   * - `sliding`: a horizontally sliding sash moving along `-X`.
+   * - `hung`: a lower sash sliding up over a fixed upper one.
+   * - `sliding`: the `+X` sash sliding along `-X` over a fixed one.
    */
   export type Kind = "casement" | "hung" | "sliding";
 
   /**
    * Movable `sash`, its riding `handle`, fixed `sill` ledge and fixed frame
-   * `aperture`.
+   * `aperture`, the whole opening with every sash in it.
    */
   export type Affordance = "sash" | "handle" | "sill" | "aperture";
 
@@ -54,6 +55,9 @@ export namespace AutoMovieArchetypeWindow {
     /** Scene object ID, defaulting to `window`. */
     id?: string;
 
+    /** What the window is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /**
      * Optional finite positive scene-specific parameter for simulated pane
      * fracture, in joules.
@@ -63,11 +67,58 @@ export namespace AutoMovieArchetypeWindow {
     fractureEnergy?: number;
   }
 
+  /** What a window is made to, metres. */
+  export interface IBuild {
+    /** The face width of a sash's rails and stiles. */
+    rail: number;
+
+    /** The depth of a sash. */
+    depth: number;
+
+    /** The thickness of the glass. */
+    pane: number;
+
+    /** The depth of the wall and the frame. */
+    wall: number;
+
+    /** The face width of the frame round the opening. */
+    frame: number;
+
+    /** The bar a hand opens the sash by. */
+    handle: IHandle;
+  }
+
+  /** A sash's bar, metres. */
+  export interface IHandle {
+    /** Its radius. */
+    radius: number;
+
+    /** Its length. */
+    length: number;
+
+    /** Its middle from the edge of a casement or a sliding sash. */
+    inset: number;
+
+    /** Its height above the sill on a hung sash. */
+    rise: number;
+
+    /** From the sash's face out to its axis. */
+    stand: number;
+
+    /** The radius of the two mounts that hold it. */
+    mount: number;
+  }
+
+  /** The build a window takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = WINDOW_BUILD;
+
   /**
    * Build a casement, hung or sliding window above its floor-level base.
    *
    * A casement turns about its right edge on the `-Y` hinge axis. A hung sash
-   * slides along `+Y`, and a sliding sash moves along `-X`. The `handle`
+   * slides along `+Y`, and a sliding sash moves along `-X`, each on a track
+   * before the fixed sash's and at most until the two lie one over the other. The
+   * `handle`
    * travels with the sash. The `sill` and `aperture` stay fixed.
    *
    * @param params Required kind, optional scene ID, applicable measurements and

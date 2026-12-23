@@ -4,12 +4,22 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
-import { SALOON_DOOR_SWING } from "./SALOON_DOOR_SWING";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 
-/** Two leaves that meet mid-opening, each on its own double-acting hinge. */
+/**
+ * Two leaves that meet mid-opening, each on its own double-acting hinge in the
+ * middle of its thickness, half that thickness in from its edge.
+ *
+ * @todo A gravity hinge lifts its leaf as it turns, so that the leaf falls shut
+ *   from either side. The engine cannot turn a joint back by a spring or a
+ *   weight; a rest angle and its torque on these two joints replace the motion
+ *   that closes them now.
+ */
 export function declareSaloonDoor(
   params: AutoMovieArchetypeSaloonDoor.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeSaloonDoor.Dimension>,
+  build: AutoMovieArchetypeSaloonDoor.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSaloonDoor.Affordance,
   AutoMovieArchetypeSaloonDoor.Dimension
@@ -20,7 +30,10 @@ export function declareSaloonDoor(
   const thickness = { dimension: "thickness" } as const;
   const gap = { dimension: "gap" } as const;
   const mass = { dimension: "mass" } as const;
-  const half = { operator: "*", left: 0.5, right: opening } as const;
+  const half = difference<AutoMovieArchetypeSaloonDoor.Dimension>(
+    scaled(0.5, opening),
+    build.jamb + build.meeting / 2,
+  );
   const leaves = [
     { part: "leaf-left", hinge: "leftLeaf", push: "leftPush", sign: 1, jamb: "max" },
     { part: "leaf-right", hinge: "rightLeaf", push: "rightPush", sign: -1, jamb: "min" },
@@ -40,7 +53,10 @@ export function declareSaloonDoor(
       parent: {
         part: null,
         offset: {
-          x: { operator: "*", left: sign * 0.5, right: opening },
+          x: difference<AutoMovieArchetypeSaloonDoor.Dimension>(
+            scaled(sign * 0.5, opening),
+            sign * build.jamb,
+          ),
           y: gap,
         },
       },
@@ -51,14 +67,15 @@ export function declareSaloonDoor(
       kind: "hinge",
       at: {
         part,
-        align: { x: jamb, z: "max" },
+        align: { x: jamb },
+        offset: { x: scaled(-0.5 * sign, thickness) },
         facing: {
           out: { x: 0, y: sign, z: 0 },
           along: { x: -sign, y: 0, z: 0 },
         },
       },
-      travel: SALOON_DOOR_SWING,
-      reverse: SALOON_DOOR_SWING,
+      travel: build.swing,
+      reverse: build.swing,
       carries: [part],
       rides: null,
     })),

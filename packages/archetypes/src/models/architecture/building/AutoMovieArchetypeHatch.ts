@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
+import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";
 import { HATCH_UNITS } from "../../../internal/building-openings/HATCH_UNITS";
 import { createHatchArchetype } from "../../../internal/building-openings/createHatchArchetype";
 
@@ -12,12 +13,13 @@ export namespace AutoMovieArchetypeHatch {
   /**
    * Build a steel roof hatch with its curb at model Y zero.
    *
-   * The `hinge` runs along the `-Z` curb and turns the cover through 70 degrees
+   * The `hinge` runs along the `-Z` curb and turns the cover by the build's `swing`
    * around `-X`, raising the `+Z` edge. The underside `push` travels with the
    * cover. The opening stays on the fixed curb plane.
    *
-   * @param params Optional scene ID and finite mass within the band. The default
-   *   ID is `hatch`.
+   * @param params Optional scene ID, another size and the mass: within the band
+   *   for the maker's size, and always stated for another. The default ID is
+   *   `hatch`.
    * @param seed Compiler seed for free measurements and options. Supply all
    *   free inputs when no enclosing seed is available.
    * @returns A model declaration for the compiler.
@@ -43,15 +45,45 @@ export namespace AutoMovieArchetypeHatch {
     Record<Dimension, AutoMovieModelUnit>
   > = HATCH_UNITS;
 
-  /** Optional scene ID and finite mass in the hatch band. */
+  /** What a hatch is made to, metres unless stated. */
+  export interface IBuild {
+    /** The opening from the ladder's side to the hinge, along `Z`. */
+    width: number;
+
+    /** The opening along the hinge, `X`. */
+    length: number;
+
+    /** The height of the curb. */
+    curb: number;
+
+    /** The thickness of the curb's walls. */
+    wall: number;
+
+    /** The thickness of the cover. */
+    cover: number;
+
+    /** Degrees the cover opens. */
+    swing: number;
+  }
+
+  /** The maker's hatch, which is built where the author states no size. */
+  export const BUILD: Readonly<IBuild> = HATCH_DATA_HATCH;
+
+  /** Optional scene ID, size and mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hatch`. */
     id?: string;
+
+    /**
+     * Sizes of another hatch, over {@link BUILD}. The maker's band of mass is
+     * then not this hatch's, so its `mass` is required.
+     */
+    build?: Partial<IBuild>;
   }
 
-  /** The admitted 50 to 83 kilogram range for the fixed roof hatch. */
+  /** The admitted 50 to 83 kilogram range for the maker's hatch. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HATCH_BANDS;
 }

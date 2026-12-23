@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { GATE_BANDS } from "./GATE_BANDS";
+import { GATE_BUILD } from "./GATE_BUILD";
 import { GATE_PASSAGES } from "./GATE_PASSAGES";
 import { GATE_UNITS } from "./GATE_UNITS";
 import { declareGate } from "./declareGate";
@@ -17,12 +19,23 @@ export function createGateArchetype(
   AutoMovieArchetypeGate.Affordance,
   AutoMovieArchetypeGate.Dimension
 > {
-  const { width, height, length, barrier, reach, arm, wing, mass } = params;
+  const { passage, width, height, length, barrier, reach, arm, wing, mass } = params;
+  const sizes = (kind: AutoMovieArchetypeGate.Kind) =>
+    specimenChoice<AutoMovieArchetypeGate.Dimension>(
+      params.sizes,
+      GATE_BANDS[kind],
+      GATE_UNITS,
+      undefined,
+      {
+        choices: { lane: { value: params.lane, options: GATE_PASSAGES[kind] } },
+        fixes: ["passage"],
+      },
+    );
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeGate.Dimension> = {
     family: "gate",
     units: GATE_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { width, height, length, barrier, reach, arm, wing, mass },
+    fixed: { passage, width, height, length, barrier, reach, arm, wing, mass },
     limits: {
       mass: {
         required: true,
@@ -38,13 +51,9 @@ export function createGateArchetype(
         value: params.kind,
         options: {
           turnstile: {
-            bands: GATE_BANDS.turnstile,
-            choices: {
-              lane: { value: params.lane, options: GATE_PASSAGES.turnstile },
-            },
+            choices: { sizes: sizes("turnstile") },
           },
           speedGate: {
-            bands: GATE_BANDS.speedGate,
             limits: {
               wing: {
                 required: true,
@@ -55,13 +64,11 @@ export function createGateArchetype(
                 source: "Positive authored speed-gate wing thickness",
               },
             },
-            choices: {
-              lane: { value: params.lane, options: GATE_PASSAGES.speedGate },
-            },
+            choices: { sizes: sizes("speedGate") },
           },
         },
       },
     },
   };
-  return declareGate(params, draw);
+  return declareGate(params, draw, { ...GATE_BUILD, ...params.build });
 }

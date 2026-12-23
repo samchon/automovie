@@ -1,90 +1,141 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import { WINDOW_HANDLE_RADIUS } from "./WINDOW_HANDLE_RADIUS";
-import { WINDOW_SASH } from "./WINDOW_SASH";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeWindow.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** One paint covers the wall, the frame and both sashes. */
+const FRAME: string = "#d8d2c4";
+
+const GLASS: string = "#a9c8d8";
 
 /**
- * A piece of wall up to the sill, two jambs and a head round the opening, and a
- * sash of four rails round one pane.
+ * A piece of wall up to the sill, two jambs and a head round the opening, and
+ * its sashes, each of four rails round one pane.
  *
- * The handle stands on a hung sash's bottom rail, or at its own height on the
- * stile that leaves the frame: a casement's `-X` and a sliding sash's `+X`. Its
- * insets from the sash's edges are picture only. The pane breaks out alone.
+ * A casement's one sash fills the opening. A hung or a sliding window has two on
+ * neighbouring tracks, which overlap by a rail where they meet: the one nearer
+ * `+Z` moves over the fixed one behind it. The handle stands on a hung sash's
+ * bottom rail, or at its own height on the stile that leaves the frame: a
+ * casement's `-X` and a sliding sash's `+X`. The moving pane breaks out alone.
  */
 export function declareWindow(
   params: AutoMovieArchetypeWindow.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeWindow.Affordance,
-  AutoMovieArchetypeWindow.Dimension
-> {
-  type Node<T> = IAutoMovieModelDeclaration.INode<
-    T,
-    AutoMovieArchetypeWindow.Dimension
-  >;
-  type Anchor = IAutoMovieModelDeclaration.IBind<
-    IAutoMovieModelAnchor,
-    AutoMovieArchetypeWindow.Dimension
-  >;
-  type Length = IAutoMovieModelDeclaration.IBind<
-    number,
-    AutoMovieArchetypeWindow.Dimension
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypeWindow.IBuild,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWindow.Affordance, Dimension> {
   const { kind, id = "window", location, fractureEnergy } = params;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const sillHeight = { dimension: "sillHeight" } as const;
-  const handleHeight = { dimension: "handleHeight" } as const;
-  const swing = { dimension: "swing" } as const;
-  const travel = { dimension: "travel" } as const;
-  const mass = { dimension: "mass" } as const;
-  const { rail, depth, pane } = WINDOW_SASH;
-  const wall: number = 0.12;
-  // One paint covers the wall, the jambs and the sash.
-  const FRAME: string = "#d8d2c4";
+  const { rail, depth, pane, wall, frame, handle } = build;
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const sillHeight = quantity<Dimension>("sillHeight");
+  const right = scaled<Dimension>(0.5, width);
+  const left = scaled<Dimension>(-0.5, width);
+  const head = sum<Dimension>(sillHeight, height);
+  const jamb = sum<Dimension>(height, frame);
+  // Two sashes share the opening and a rail.
+  const shared = (whole: Length) =>
+    sum<Dimension>(scaled(0.5, whole), rail / 2);
+  const sashWidth: Length = kind === "sliding" ? shared(width) : width;
+  const sashHeight: Length = kind === "hung" ? shared(height) : height;
+  const track: number = kind === "casement" ? 0 : depth / 2;
   const box = (
     name: string,
     x: Length,
     y: Length,
     z: Length,
-    color: string,
+    color: string = FRAME,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
     color,
     shape: { type: "box", width: x, height: y, depth: z },
   });
-  const between: Length = { operator: "-", left: width, right: 2 * rail };
-  const right: Length = { operator: "*", left: 0.5, right: width };
-  const left: Length = { operator: "*", left: -0.5, right: width };
-  const sign: 1 | -1 = kind === "casement" ? -1 : 1;
-  // The handle's ends on the stile that leaves the frame, `x` off its middle.
-  const stile = (x: number): Length => ({
-    operator: "+",
-    left: { operator: "*", left: sign * 0.5, right: width },
-    right: x - sign * 0.07,
+  const sash = (name: string, glass: string): Node<IAutoMovieModelElement>[] => {
+    const clear = difference<Dimension>(sashWidth, 2 * rail);
+    return [
+      box(`${name}-left`, rail, sashHeight, depth),
+      box(`${name}-bottom`, clear, rail, depth),
+      box(`${name}-right`, rail, sashHeight, depth),
+      box(`${name}-top`, clear, rail, depth),
+      box(glass, clear, difference(sashHeight, 2 * rail), pane, GLASS),
+    ];
+  };
+  const place = (
+    part: string,
+    offset: Readonly<{ x?: Length; y: Length; z?: Length }>,
+    align: IAutoMovieModelConnection["child"]["align"],
+  ): Node<IAutoMovieModelConnection> => ({
+    parent: { part: null, offset },
+    child: { part, align },
   });
-  const grasp = (x: number): Anchor =>
+  /** A sash from its `-X` lower corner on its track. */
+  const seat = (
+    name: string,
+    glass: string,
+    corner: Readonly<{ x: Length; y: Length }>,
+    z: number,
+  ): Node<IAutoMovieModelConnection>[] => {
+    const { x, y } = corner;
+    const inner = sum<Dimension>(x, rail);
+    return [
+      place(`${name}-left`, { x, y, z }, { x: "min", y: "min" }),
+      place(
+        `${name}-right`,
+        { x: sum(x, sashWidth), y, z },
+        { x: "max", y: "min" },
+      ),
+      place(`${name}-bottom`, { x: inner, y, z }, { x: "min", y: "min" }),
+      place(
+        `${name}-top`,
+        { x: inner, y: sum(y, sashHeight), z },
+        { x: "min", y: "max" },
+      ),
+      place(glass, { x: inner, y: sum(y, rail), z }, { x: "min", y: "min" }),
+    ];
+  };
+  const moving = {
+    x: kind === "sliding" ? difference<Dimension>(right, sashWidth) : left,
+    y: sillHeight,
+  };
+  const fixed = {
+    x: left,
+    y: kind === "hung" ? difference<Dimension>(head, sashHeight) : sillHeight,
+  };
+  const paired: boolean = kind !== "casement";
+  // The handle's middle on the stile that leaves the frame, or on the rail.
+  const middle: Length =
     kind === "hung"
-      ? {
-          part: "wall",
-          align: { y: "max" },
-          offset: { x, y: 0.04, z: 0.035 },
-        }
-      : {
-          part: "wall",
-          align: { y: "min" },
-          offset: {
-            x: stile(x),
-            y: handleHeight,
-            z: 0.035,
-          },
-        };
+      ? 0
+      : kind === "casement"
+        ? sum<Dimension>(left, handle.inset)
+        : difference<Dimension>(right, handle.inset);
+  const grasp = (x: number, off: number): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: {
+      x: sum(middle, x),
+      y:
+        kind === "hung"
+          ? sum<Dimension>(sillHeight, handle.rise)
+          : quantity<Dimension>("handleHeight"),
+      z: track + depth / 2 + off,
+    },
+  });
+  const mounts = [
+    { id: "handle-mount-right", x: handle.radius - handle.length / 2 },
+    { id: "handle-mount-left", x: handle.length / 2 - handle.radius },
+  ];
   return {
     type: "model",
     id,
@@ -92,66 +143,42 @@ export function declareWindow(
     name: `${kind} window`,
     draw,
     parts: [
-      box("wall", { operator: "+", left: width, right: 0.2 }, sillHeight, wall, FRAME),
-      box("jamb-left", 0.1, { operator: "+", left: height, right: 0.1 }, wall, FRAME),
-      box("jamb-right", 0.1, { operator: "+", left: height, right: 0.1 }, wall, FRAME),
-      box("head", width, 0.1, wall, FRAME),
-      box("sash-left", rail, height, depth, FRAME),
-      box("sash-bottom", between, rail, depth, FRAME),
-      box("sash-right", rail, height, depth, FRAME),
-      box("sash-top", between, rail, depth, FRAME),
-      box(
-        "pane",
-        between,
-        { operator: "-", left: height, right: 2 * rail },
-        pane,
-        "#a9c8d8",
-      ),
+      box("wall", sum(width, 2 * frame), sillHeight, wall),
+      box("jamb-left", frame, jamb, wall),
+      box("jamb-right", frame, jamb, wall),
+      box("head", width, frame, wall),
+      ...sash("sash", "pane"),
+      ...(paired ? sash("fixed-sash", "fixed-pane") : []),
       {
         id: "handle",
         color: "#55595f",
         shape: {
           type: "strut",
-          radius: WINDOW_HANDLE_RADIUS,
-          from: grasp(-0.05),
-          to: grasp(0.05),
+          radius: handle.radius,
+          from: grasp(-handle.length / 2, handle.stand),
+          to: grasp(handle.length / 2, handle.stand),
         },
       },
+      ...mounts.map(
+        ({ id: mount, x }): Node<IAutoMovieModelElement> => ({
+          id: mount,
+          color: "#55595f",
+          shape: {
+            type: "strut",
+            radius: handle.mount,
+            from: grasp(x, 0),
+            to: grasp(x, handle.stand),
+          },
+        }),
+      ),
     ],
     connections: [
       { parent: { part: null }, child: { part: "wall", align: { y: "min" } } },
-      {
-        parent: { part: "wall", align: { y: "max" }, offset: { x: right } },
-        child: { part: "jamb-left", align: { x: "min", y: "min" } },
-      },
-      {
-        parent: { part: "wall", align: { y: "max" }, offset: { x: left } },
-        child: { part: "jamb-right", align: { x: "max", y: "min" } },
-      },
-      {
-        parent: { part: "wall", align: { y: "max" }, offset: { y: height } },
-        child: { part: "head", align: { y: "min" } },
-      },
-      {
-        parent: { part: "jamb-right", align: { x: "max", y: "min" } },
-        child: { part: "sash-left", align: { x: "min", y: "min" } },
-      },
-      {
-        parent: { part: "jamb-left", align: { x: "min", y: "min" } },
-        child: { part: "sash-right", align: { x: "max", y: "min" } },
-      },
-      {
-        parent: { part: "wall", align: { y: "max" } },
-        child: { part: "sash-bottom", align: { y: "min" } },
-      },
-      {
-        parent: { part: "head", align: { y: "min" } },
-        child: { part: "sash-top", align: { y: "max" } },
-      },
-      {
-        parent: { part: "sash-bottom", align: { y: "max" } },
-        child: { part: "pane", align: { y: "min" } },
-      },
+      place("jamb-left", { x: right, y: sillHeight }, { x: "min", y: "min" }),
+      place("jamb-right", { x: left, y: sillHeight }, { x: "max", y: "min" }),
+      place("head", { y: head }, { y: "min" }),
+      ...seat("sash", "pane", moving, track),
+      ...(paired ? seat("fixed-sash", "fixed-pane", fixed, -track) : []),
     ],
     joints: [
       {
@@ -164,6 +191,7 @@ export function declareWindow(
           "sash-top",
           "pane",
           "handle",
+          ...mounts.map((mount) => mount.id),
         ],
         ...(kind === "casement"
           ? {
@@ -176,7 +204,7 @@ export function declareWindow(
                   along: { x: -1, y: 0, z: 0 },
                 },
               },
-              travel: swing,
+              travel: quantity<Dimension>("swing"),
             }
           : {
               kind: "slider",
@@ -191,7 +219,7 @@ export function declareWindow(
                       : { x: -1, y: 0, z: 0 },
                 },
               },
-              travel,
+              travel: quantity<Dimension>("travel"),
             }),
       },
     ],
@@ -206,8 +234,8 @@ export function declareWindow(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
-        aperture: 2 * WINDOW_HANDLE_RADIUS,
-        length: 0.1,
+        aperture: 2 * handle.radius,
+        length: handle.length,
       },
       {
         id: "sill",
@@ -229,12 +257,12 @@ export function declareWindow(
     ],
     fragments: [{ id: "shards", parts: ["pane"] }],
     physics: {
-      mass,
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: "glass",
       ...(fractureEnergy === undefined
         ? {}
-        : { outcome: { fracture: { dimension: "fractureEnergy" } } }),
+        : { outcome: { fracture: quantity<Dimension>("fractureEnergy") } }),
     },
   };
 }

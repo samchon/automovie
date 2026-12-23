@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { IHatchDataHatch } from "./IHatchDataHatch";
+import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
 
 /**
  * A Bilco Type S hatch's sizes, metres and degrees, from the maker's sheet: the
@@ -11,7 +11,7 @@ import type { IHatchDataHatch } from "./IHatchDataHatch";
  * fiberglass insulation"; and the cover's `swing`, the section's 70 degrees
  * open.
  */
-export const HATCH_DATA_HATCH: Readonly<IHatchDataHatch> = {
+export const HATCH_DATA_HATCH: Readonly<AutoMovieArchetypeHatch.IBuild> = {
   width: 36 * AutoMovieArchetypeUnits.INCH,
   length: 30 * AutoMovieArchetypeUnits.INCH,
   curb: 12 * AutoMovieArchetypeUnits.INCH,
