@@ -69,6 +69,7 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("bassDrum", "z", 180),
       partReaches("throneSeat", "y", "max", K.throneHeight),
       partReaches("snareHead", "y", "max", K.snareHeight),
+      partReaches("tomHighHead", "y", "max", K.tomHeight),
       partReaches("bassDrumHead", "z", "min", 0),
       partReaches("beaterHead", "z", "max", -BEATER_BACK, 5e-4),
       {

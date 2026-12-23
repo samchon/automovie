@@ -82,15 +82,15 @@ export function createDrumKitArchetype(
   };
   const floorTomDepth = quantity<Dimension>("floorTomDepth");
   const floorTomBottom = difference(snareHeight, floorTomDepth);
-  // The high tom hangs beside a rod that rises from the bass drum's crown.
+  // An arm holds the high tom from a post on the bass drum's crown.
   const tomAt = {
-    x: sum(scaled(0.52, tomDiameter), pole),
-    z: scaled(0.5, bassDepth),
+    x: quantity<Dimension>("tomSide"),
+    z: quantity<Dimension>("tomFront"),
   };
   const tomDepth = quantity<Dimension>("tomDepth");
   const bassAxis = scaled(0.52, bassDiameter);
-  const bassTop = scaled(1.04, bassDiameter);
-  const tomBottom = sum(bassTop, scaled(0.1, tomDiameter));
+  const tomBottom = difference(quantity<Dimension>("tomHeight"), tomDepth);
+  const tomMiddle = sum(tomBottom, scaled(0.5, tomDepth));
   const drums = [
     declareDrum(
       "bassDrum",
@@ -279,9 +279,21 @@ export function createDrumKitArchetype(
         "tomHighStand",
         pole,
         { y: scaled(1.01, bassDiameter), z: tomAt.z },
-        { y: sum(tomBottom, tomDepth), z: tomAt.z },
+        { y: tomMiddle, z: tomAt.z },
         CHROME,
         true,
+      ),
+      rodPart(
+        "tomHighArm",
+        legRadius,
+        { y: tomMiddle, z: tomAt.z },
+        {
+          x: difference(tomAt.x, scaled(0.49, tomDiameter)),
+          y: tomMiddle,
+          z: tomAt.z,
+        },
+        CHROME,
+        false,
       ),
       rodPart(
         "snareStand",

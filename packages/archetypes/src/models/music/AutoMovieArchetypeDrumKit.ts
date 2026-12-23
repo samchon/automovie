@@ -56,15 +56,16 @@ export namespace AutoMovieArchetypeDrumKit {
 
   /**
    * Sizes in metres, `pedalTravel` in degrees and the mass in kilograms.
-   * Heights are of the seat's top, the snare drum's struck head, the upper
-   * hi-hat's lower face, both hung cymbals' lower faces and the middle of a
+   * Heights are of the seat's top, the struck heads of the snare drum and
+   * the high tom, the upper hi-hat's lower face, both hung cymbals' lower faces and the middle of a
    * level pedal. `hiHatGap` parts the open hi-hats. `standDiameter` is of every
    * stand's column and `standSpread` how far a cymbal stand's feet reach.
    *
    * Each piece stands where its author puts its middle: `Side` to the drummer's
    * side it belongs to, `Back` behind the batter head and `Front` before it. The
-   * snare, hi-hat and crash stand to the left, the floor tom and ride to the
-   * right. Nothing moves a piece out of another's way.
+   * snare, high tom, hi-hat and crash stand to the left, the floor tom and ride
+   * to the right. The kick pedal stands under its beater and the hi-hat's under
+   * its column. Nothing moves a piece out of another's way.
    */
   export type Dimension =
     | "throneHeight"
@@ -76,6 +77,7 @@ export namespace AutoMovieArchetypeDrumKit {
     | "snareHeight"
     | "tomDiameter"
     | "tomDepth"
+    | "tomHeight"
     | "floorTomDiameter"
     | "floorTomDepth"
     | "hiHatDiameter"
@@ -91,6 +93,8 @@ export namespace AutoMovieArchetypeDrumKit {
     | "standSpread"
     | "snareSide"
     | "snareBack"
+    | "tomSide"
+    | "tomFront"
     | "floorTomSide"
     | "floorTomBack"
     | "hiHatSide"
@@ -135,6 +139,7 @@ export namespace AutoMovieArchetypeDrumKit {
     snareHeight: 0.65,
     tomDiameter: 12 * INCH,
     tomDepth: 8 * INCH,
+    tomHeight: 0.82,
     floorTomDiameter: 16 * INCH,
     floorTomDepth: 15 * INCH,
     hiHatDiameter: 0.36,
@@ -150,6 +155,8 @@ export namespace AutoMovieArchetypeDrumKit {
     standSpread: 0.2,
     snareSide: 0.27,
     snareBack: 0.27,
+    tomSide: 0.19,
+    tomFront: 0.21,
     floorTomSide: 0.45,
     floorTomBack: 0.27,
     hiHatSide: 0.6,
