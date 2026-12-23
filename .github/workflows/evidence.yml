@@ -4,11 +4,7 @@ on:
     paths:
       - ".github/workflows/evidence.yml"
       - ".agents/skills/engine-contracts/**"
-      - "packages/archetypes/**"
-      - "packages/compiler/**"
-      - "packages/kinematics/**"
-      - "packages/motions/**"
-      - "packages/physics/**"
+      - "packages/**"
       - "config/src/evidence/**"
       - "config/src/internal/statements/**"
       - "config/package.json"
