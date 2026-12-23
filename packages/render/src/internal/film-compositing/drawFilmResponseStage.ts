@@ -46,6 +46,7 @@ export function drawFilmResponseStage(
     optics,
   );
   stage.final.uniforms.uAlpha!.value = props.alpha === undefined ? 0 : 1;
+  stage.final.uniforms.uBlock!.value = props.supersample ?? 1;
   const prior: IFilmResponseStagePrior = {
     target: renderer.getRenderTarget(),
     toneMapping: renderer.toneMapping,

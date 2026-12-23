@@ -37,5 +37,5 @@ export interface IMeasureCameraOcclusionPixelsProps {
   /**
    * Native Draw samples along a side of each delivered pixel.
    */
-  factor: 1 | 2;
+  factor: number;
 }

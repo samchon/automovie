@@ -75,6 +75,7 @@ uniform vec3 uOffset;
 uniform vec3 uPower;
 uniform float uSaturation;
 uniform int uAlpha;
+uniform int uBlock;
 in vec2 vUv;
 out vec4 outColor;
 ${THREE.ShaderChunk.tonemapping_pars_fragment}
@@ -86,7 +87,13 @@ vec3 encodeSrgb(vec3 c) {
 }
 
 void main() {
-  vec4 texel = texture(tLinear, vUv);
+  // The mean light of the samples of one output pixel.
+  ivec2 corner = ivec2(vUv * vec2(textureSize(tLinear, 0))) / uBlock * uBlock;
+  vec4 texel = vec4(0.0);
+  for (int y = 0; y < uBlock; ++y)
+    for (int x = 0; x < uBlock; ++x)
+      texel += texelFetch(tLinear, corner + ivec2(x, y), 0);
+  texel /= float(uBlock * uBlock);
   vec3 c = texel.rgb;
   float alpha = texel.a;
   if (uGlareStrength > 0.0) {

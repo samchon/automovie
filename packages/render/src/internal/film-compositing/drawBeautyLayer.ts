@@ -36,6 +36,9 @@ export function drawBeautyLayer(
       width: props.width,
       height: props.height,
       accumulated: sampled !== undefined,
+      ...(props.supersample === undefined
+        ? {}
+        : { supersample: props.supersample }),
       ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
     });
   }

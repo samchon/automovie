@@ -1,6 +1,6 @@
 /**
- * Side of the block the beauty pass is drawn at and averaged down from, so its
- * edges are antialiased by area: two, the supersampling the motion harness drew
- * its stills at.
+ * Beauty samples per side of an output pixel where a request states none: two,
+ * the fewest that reduce the flicker of shading inside a surface, which
+ * multisampling of its edges leaves.
  */
-export const SUPERSAMPLE = 2 as const;
+export const SUPERSAMPLE: number = 2;

@@ -10,9 +10,9 @@ import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 import { readDrawTargetPixels } from "./readDrawTargetPixels";
 
 /**
- * Filter and Y-flip a default framebuffer on the GPU with exact integer 1x or
- * 2x2 area filtering and straight-alpha conversion, and start reading back
- * top-down RGBA bytes through a pooled `PIXEL_PACK_BUFFER` and a fence.
+ * Average each `factor`-by-`factor` block of a default framebuffer on the GPU
+ * and flip it, by the rule of `packDrawPixels`, and start reading back top-down
+ * straight-alpha RGBA bytes through a pooled `PIXEL_PACK_BUFFER` and a fence.
  *
  * The GPU commands are queued and the renderer's state restored before this
  * returns, so the caller can assemble CPU-side results while the transfer
@@ -34,7 +34,7 @@ export function downsampleDrawCanvas(
     context === undefined ||
     !downsampler.enabled ||
     downsampler.disposed ||
-    (factor !== 1 && factor !== 2) ||
+    factor < 1 ||
     width <= 0 ||
     height <= 0 ||
     width % factor !== 0 ||
@@ -170,53 +170,37 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-// Bit-exact GLSL3 equivalent of `packDrawPixels` for `factor === 1` and
-// `factor === 2`: flips Y so the pack readback reads rows directly
-// in top-down order, sums premultiplied RGBA8 texels in integer domain, and
-// unpremultiplies via exact round-half-up integer division
-// `min(255, (sum.rgb * 510 + alpha) / (alpha * 2))`.
+// The rule of `packDrawPixels` in 32-bit floats: one sample keeps its bytes,
+// more are averaged as light, weighted by their alpha.
 const FRAGMENT_SHADER: string = `precision highp float;
 precision highp int;
 uniform highp sampler2D source;
 uniform int sourceHeight;
 uniform int factor;
 out vec4 fragColor;
+vec3 decode(vec3 c) {
+  return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045))));
+}
+vec3 encode(vec3 c) {
+  return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, 12.92 * c, vec3(lessThanEqual(c, vec3(0.0031308))));
+}
 void main() {
-  int dstX = int(gl_FragCoord.x);
-  int dstY = int(gl_FragCoord.y);
-  ivec4 result;
+  ivec2 corner = ivec2(gl_FragCoord.xy) * factor;
   if (factor == 1) {
-    int srcY = sourceHeight - 1 - dstY;
-    ivec4 p = ivec4(floor(texelFetch(source, ivec2(dstX, srcY), 0) * 255.0 + 0.5));
-    int alpha = p.a;
-    if (alpha == 255) {
-      result = p;
-    } else if (alpha > 0) {
-      ivec3 rgb = min(ivec3(255), (p.rgb * 510 + alpha) / (alpha * 2));
-      result = ivec4(rgb, alpha);
-    } else {
-      result = ivec4(0);
-    }
-  } else {
-    int srcX = dstX * 2;
-    int srcYTop = sourceHeight - 1 - dstY * 2;
-    int srcYBottom = srcYTop - 1;
-    ivec4 p00 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYTop), 0) * 255.0 + 0.5));
-    ivec4 p10 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYTop), 0) * 255.0 + 0.5));
-    ivec4 p01 = ivec4(floor(texelFetch(source, ivec2(srcX, srcYBottom), 0) * 255.0 + 0.5));
-    ivec4 p11 = ivec4(floor(texelFetch(source, ivec2(srcX + 1, srcYBottom), 0) * 255.0 + 0.5));
-    ivec4 sum = p00 + p10 + p01 + p11;
-    int alpha = sum.a;
-    if (alpha == 1020) {
-      result = ivec4((sum.rgb + 2) >> 2, 255);
-    } else if (alpha > 0) {
-      ivec3 rgb = min(ivec3(255), (sum.rgb * 510 + alpha) / (alpha * 2));
-      result = ivec4(rgb, (alpha + 2) >> 2);
-    } else {
-      result = ivec4(0);
-    }
+    vec4 one = texelFetch(source, ivec2(corner.x, sourceHeight - 1 - corner.y), 0);
+    fragColor = one.a > 0.0 ? vec4(min(vec3(1.0), one.rgb / one.a), one.a) : vec4(0.0);
+    return;
   }
-  fragColor = vec4(result) / 255.0;
+  vec3 light = vec3(0.0);
+  float alpha = 0.0;
+  for (int y = 0; y < factor; ++y)
+    for (int x = 0; x < factor; ++x) {
+      vec4 texel = texelFetch(source, ivec2(corner.x + x, sourceHeight - 1 - corner.y - y), 0);
+      if (texel.a <= 0.0) continue;
+      light += texel.a * decode(min(vec3(1.0), texel.rgb / texel.a));
+      alpha += texel.a;
+    }
+  fragColor = alpha > 0.0 ? vec4(encode(light / alpha), alpha / float(factor * factor)) : vec4(0.0);
 }`;
 
 type IDownsampleRenderer = IAutoMovieRenderFramebufferRenderer &

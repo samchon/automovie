@@ -83,6 +83,7 @@ export function createFilmResponseStage(): IFilmResponseStage {
       uPower: { value: power },
       uSaturation: { value: 1 },
       uAlpha: { value: 0 },
+      uBlock: { value: 1 },
     },
   );
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =

@@ -40,7 +40,7 @@ export interface IRenderCameraOcclusionMasksProps {
   /**
    * Native Draw samples along a side of each delivered pixel.
    */
-  factor: 1 | 2;
+  factor: number;
 
   /**
    * Depth bits of the delivered canvas, which the scratch target must match.

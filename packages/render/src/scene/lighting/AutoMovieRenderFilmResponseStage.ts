@@ -187,6 +187,14 @@ export namespace AutoMovieRenderFilmResponseStage {
      */
     accumulated?: boolean;
     /**
+     * Drawn pixels per side of an output pixel, which `width` and `height`
+     * include; one when absent. The linear light of each such block is averaged
+     * before the response, so a lamp's edge keeps its share of the light, and
+     * every pixel of the block takes the answer. The overlays keep the drawn
+     * raster.
+     */
+    supersample?: number;
+    /**
      * How the picture's alpha is kept, for a picture drawn over a transparent
      * clear; absent writes an opaque picture, alpha 1, as before alpha was
      * carried.

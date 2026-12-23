@@ -10,7 +10,7 @@ export function countCameraOcclusionPixels(
   const { bytes, sampleWidth, sampleHeight, factor, isolated, pack } = props;
   const byteCount: number = 4 * sampleWidth * sampleHeight;
   if (
-    (factor !== 1 && factor !== 2) ||
+    factor < 1 ||
     sampleWidth < 1 ||
     sampleHeight < 1 ||
     sampleWidth % factor !== 0 ||

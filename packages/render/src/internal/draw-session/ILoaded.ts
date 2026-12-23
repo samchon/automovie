@@ -74,7 +74,7 @@ export interface ILoaded {
    */
   queue: Promise<undefined>;
 
-  /** Lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper. */
+  /** Lazy WebGL2 GPU area filter and async PBO readback helper. */
   downsampler?: IDrawDownsampler;
 
   /** Lazy pipeline the structural passes draw through. */

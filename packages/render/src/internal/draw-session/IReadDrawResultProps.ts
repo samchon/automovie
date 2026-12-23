@@ -112,7 +112,7 @@ export interface IReadDrawResultProps extends IInstanceInspection {
   packedBuffer?: Uint8Array;
 
   /**
-   * Optional lazy WebGL2 GPU 2x2 area-filter downsampler.
+   * Optional lazy WebGL2 GPU area-filter downsampler.
    */
   downsampler?: IDrawDownsampler;
 }

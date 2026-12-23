@@ -66,7 +66,7 @@ export function measureCameraOcclusionPixels(
     );
   }
   if (
-    (factor !== 1 && factor !== 2) ||
+    factor < 1 ||
     width <= 0 ||
     height <= 0 ||
     sampleWidth * sampleHeight * 4 <= 0

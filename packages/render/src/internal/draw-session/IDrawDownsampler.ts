@@ -3,7 +3,7 @@ import type * as THREE from "three";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 
 /**
- * Reusable WebGL2 GPU resources for bit-exact 1x / 2x2 area-filter
+ * Reusable WebGL2 GPU resources for area-filter
  * downsampling, straight-alpha unpremultiplication, Y-flipping and async
  * readback through pooled `PIXEL_PACK_BUFFER`s.
  */
@@ -35,7 +35,7 @@ export interface IDrawDownsampler {
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 
-  /** GLSL3 exact integer 1x / 2x2 filter and unpremultiply shader. */
+  /** GLSL3 area filter and unpremultiply shader. */
   material: THREE.RawShaderMaterial | undefined;
 
   /** Scene holding the single full-screen quad. */

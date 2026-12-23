@@ -75,6 +75,22 @@ describe("drawFilmResponseStage", (): void => {
     }
   });
 
+  test("averages the samples of an output pixel in the response", (): void => {
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    try {
+      for (const supersample of [undefined, 1, 5]) {
+        drawFilmResponseStage(stage, {
+          ...props(createHost(THREE.NoToneMapping, 1), scene, { ev100: 0, toneMapping: "agx" }),
+          ...(supersample === undefined ? {} : { supersample }),
+        });
+        assert.equal(stage.final.uniforms.uBlock?.value, supersample ?? 1);
+      }
+    } finally {
+      disposeFilmResponseStage(stage);
+    }
+  });
+
   test("restores the renderer and the scene's background after a failed draw", (): void => {
     const host: IResponseHost = createHost(THREE.AgXToneMapping, 1.5);
     const failure: Error = new Error("context lost");

@@ -82,10 +82,15 @@ export async function submitDrawCall(
     call.background === "transparent" ? "transparent" : undefined;
 
   // The supersampled surface keeps marks at the requested output-pixel width.
-  const beautyScale: 1 | 2 = call.supersample ?? SUPERSAMPLE;
+  const beautyScale: number = call.supersample ?? SUPERSAMPLE;
   const factor: number = shade === "beauty" ? beautyScale : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
+  const side: number = renderer.capabilities.maxTextureSize;
+  if (factor < 1 || factor % 1 !== 0 || Math.max(width, height) > side)
+    throw new RangeError(
+      `${factor} samples per side of a ${call.width}x${call.height} picture need a ${width}x${height} target; samples are a whole number and the device draws up to ${side} pixels a side`,
+    );
   function configureRaster(hookCanReadCanvas: boolean): void {
     configureDrawRaster(
       renderer,
@@ -139,6 +144,7 @@ export async function submitDrawCall(
   )[] = [];
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, shade, width, height },
+    ...{ supersample: factor },
     beauty: port,
     seconds: call.seconds,
     ...(alpha === undefined ? {} : { alpha }),

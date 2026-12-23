@@ -33,5 +33,8 @@ export function drawBeautyPlate(
     width: props.width,
     height: props.height,
     alpha: "coverage",
+    ...(props.supersample === undefined
+      ? {}
+      : { supersample: props.supersample }),
   });
 }

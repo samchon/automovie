@@ -180,6 +180,13 @@ export namespace AutoMovieRenderDrawFilm {
     /** Drawn raster height in pixels. */
     height: number;
 
+    /**
+     * Drawn pixels per side of an output pixel, which the raster includes; one
+     * when absent. With optics each such block is averaged as linear light
+     * before the camera's response.
+     */
+    supersample?: number;
+
     /** How a beauty picture's alpha is kept; absent draws it opaque. */
     alpha?: AutoMovieRenderFilmAlpha;
 

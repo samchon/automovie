@@ -20,7 +20,7 @@ export interface ICountCameraOcclusionPixelsProps {
   /**
    * Whole native samples along a side of a delivered pixel.
    */
-  factor: 1 | 2;
+  factor: number;
 
   /**
    * Whether a later composite pass needs the packed occupancy of this read.

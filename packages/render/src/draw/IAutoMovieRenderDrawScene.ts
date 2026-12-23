@@ -270,6 +270,6 @@ export namespace IAutoMovieRenderDrawScene {
     readonly renderer: THREE.WebGLRenderer;
 
     /** Native samples along each side of an output pixel. */
-    readonly factor: 1 | 2;
+    readonly factor: number;
   };
 }

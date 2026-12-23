@@ -40,39 +40,30 @@ describe("draw pixel encoding", () => {
       16, 8, 32, 64, 0, 16, 32, 64, 255, 0, 1, 2, 0, 7, 0, 0,
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ]);
-    const pixels: readonly number[] = [
-      32, 48, 128, 32, 255, 255, 128, 1,
-      0, 0, 0, 0, 5, 9, 14, 255,
-    ];
+    const pixels: readonly number[] = [44, 51, 128, 32, 255, 0, 128, 1, 0, 0, 0, 0, 5, 10, 16, 255];
     assert.equal(
       encodeDrawPixels(samples, 4, 4, 2),
       btoa(String.fromCharCode(...pixels)),
     );
   });
 
-  test("matches exact rounded division across every 2x2 opaque sum and mixed-alpha blocks", () => {
-    // 1021 distinct opaque 2x2 blocks cover every possible channel sum 0..1020.
-    const width: number = 2042;
-    const height: number = 2;
-    const samples: Uint8Array = new Uint8Array(width * height * 4);
-    const expected: number[] = [];
-    for (let sum: number = 0; sum <= 1020; sum++) {
-      const a: number = Math.min(255, sum);
-      const b: number = Math.min(255, sum - a);
-      const c: number = Math.min(255, sum - a - b);
-      const d: number = sum - a - b - c;
-      const topRow: number = (1 * width + sum * 2) * 4;
-      const bottomRow: number = (0 * width + sum * 2) * 4;
-      samples.set([a, b, c, 255, b, c, d, 255], topRow);
-      samples.set([c, d, a, 255, d, a, b, 255], bottomRow);
-      const rounded: number = Math.min(255, Math.round((sum * 255) / 1020));
-      expected.push(rounded, rounded, rounded, 255);
+  test("keeps a block of one byte as it is and halves the light of a half covered block", () => {
+    for (const factor of [2, 3]) {
+      const samples: Uint8Array = new Uint8Array(256 * factor * factor * 4);
+      for (let at: number = 0; at < samples.length; at += 4) {
+        const byte: number = Math.floor(((at / 4) % (256 * factor)) / factor);
+        samples.set([byte, byte, byte, 255], at);
+      }
+      assert.deepEqual(
+        [...Buffer.from(encodeDrawPixels(samples, 256 * factor, factor, factor), "base64")],
+        Array.from({ length: 256 }, (_: unknown, byte: number): number[] => [byte, byte, byte, 255]).flat(),
+      );
     }
-    const decoded: Buffer = Buffer.from(
-      encodeDrawPixels(samples, width, height, 2),
-      "base64",
-    );
-    assert.deepEqual([...decoded], expected);
+    // Half the light is 1.055 * 0.5 ^ (1 / 2.4) - 0.055 = 0.7354 of the byte range.
+    const half: Uint8Array = new Uint8Array(16).fill(255);
+    half.set([0, 0, 0], 0);
+    half.set([0, 0, 0], 8);
+    assert.deepEqual([...Buffer.from(encodeDrawPixels(half, 2, 2, 2), "base64")], [188, 188, 188, 255]);
   });
 
   test("refuses short RGBA data and indivisible sample dimensions", () => {

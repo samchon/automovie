@@ -21,6 +21,9 @@ export function renderDrawFilmLayer<
       seconds: props.seconds,
       width: props.width,
       height: props.height,
+      ...(props.supersample === undefined
+        ? {}
+        : { supersample: props.supersample }),
     });
   else
     props.beauty.draw({
@@ -30,6 +33,9 @@ export function renderDrawFilmLayer<
       width: props.width,
       height: props.height,
       sampled,
+      ...(props.supersample === undefined
+        ? {}
+        : { supersample: props.supersample }),
       ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
     });
 }
