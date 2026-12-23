@@ -1,6 +1,9 @@
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPartReachFace,
@@ -16,6 +19,8 @@ import type {
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
+import { skinPlace } from "../../../../internal/gesture/skinPlace";
+
 /**
  * Declares where an arm or a leg goes, when, and what it keeps clear of.
  *
@@ -28,6 +33,8 @@ import type {
  *   a place.
  * - `leg` places a foot, a knee or a shin off the ground. A foot that bears
  *   weight is planted with `AutoMovieMotionHumanFoot`.
+ * - `face` visits a place on the performer's own face, `wipe` draws over it and
+ *   `drink` tips a held vessel at the mouth.
  * - `strike` meets a goal at speed.
  * - `AutoMovieMotionHumanGrip` closes the hand on an object and
  *   `AutoMovieMotionHumanHand` shapes it without moving the arm.
@@ -208,19 +215,28 @@ export namespace AutoMovieMotionHumanReach {
     };
   }
 
+  /** The inputs of {@link face}. */
+  export type IFace<Instant extends string> =
+    & Omit<IAutoMovieMotionHumanReach.IFace<Instant>, "phases">
+    & Pick<IWipe<Instant>, "stroke">;
+
   /**
    * Bring one hand or its held prop to a region of the face.
    *
    * `touch` meets the region with the index tip, `cover` with the palm and
-   * `wipe` draws the palm across it once. `drink` brings a vessel's rim to the
-   * mouth and tips the head. `phone` lays the prop's `screen` site on an ear.
+   * `wipe` draws the palm or the prop across it once, as {@link wipe} does.
+   * `drink` brings a vessel's rim to the region and holds it there upright; use
+   * {@link drink} to tip it. `phone` lays the prop's `screen` site on an ear.
    * Without a prop, `drink` and `phone` are mimed.
    *
-   * @param props The instants, the hand, the region, the contact and the prop.
+   * @param props The instants, the hand, the region, the contact, the prop and
+   *   the wipe's way.
    */
   export function face<Instant extends string>(
-    { contact, ...props }: Omit<IAutoMovieMotionHumanReach.IFace<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartReachFace<Instant> {
+    { contact, stroke, ...props }: IFace<Instant>,
+  ): IAutoMovieMotionHumanPartReachFace<Instant> | IAutoMovieMotionHumanPartReachArm<Instant | "end"> {
+    if (contact === "wipe")
+      return wipe<Instant>({ ...props, ...(stroke === undefined ? {} : { stroke }) });
     const grip: boolean = props.prop !== undefined || contact === "phone" || contact === "drink";
     return {
       type: "reachFace",
@@ -229,6 +245,158 @@ export namespace AutoMovieMotionHumanReach {
         surface: grip ? "grip" : contact === "touch" ? "indexTip" : "palm",
         bearing: !grip,
         oppose: contact === "phone",
+      },
+    };
+  }
+
+  /** The inputs of {@link wipe}. */
+  export interface IWipe<Instant extends string> {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The region of the performer's own head that is wiped. */
+    region: AutoMovieHumanoidRegion;
+
+    /** The hand or the prop arrives at the first place. */
+    start: Instant;
+
+    /** It leaves from the last place; the action's end when absent. */
+    end?: Instant;
+
+    /**
+     * The first and the last place, along the skin from the region. When absent,
+     * the hand is drawn over half its own breadth toward its own side, so that
+     * the palm covers the region at both ends.
+     */
+    stroke?: Readonly<Record<"from" | "to", skinPlace.IOffset>>;
+
+    /** A held cloth or tool that wipes instead of the palm; none when absent. */
+    prop?: string;
+
+    /** The prop's working site, +Y out of it; the prop's own origin when absent. */
+    site?: string;
+  }
+
+  /**
+   * Draw the palm or a held prop once over a region of the performer's own head.
+   *
+   * It lies on the first place at `start`, on the last one at `end`, and moves
+   * from one to the other between them.
+   *
+   * @param props The hand, the region, the instants, the way and the prop.
+   */
+  export function wipe<Instant extends string>(
+    props: IWipe<Instant>,
+  ): IAutoMovieMotionHumanPartReachArm<Instant | "end"> {
+    const { side, region, start, end, prop, site } = props;
+    const { from, to }: Readonly<Record<"from" | "to", skinPlace.IOffset>> = props.stroke ?? (side === "right"
+      ? { from: { left: { shares: { handBreadth: -0.25 } } }, to: { left: { shares: { handBreadth: 0.25 } } } }
+      : { from: { left: { shares: { handBreadth: 0.25 } } }, to: { left: { shares: { handBreadth: -0.25 } } } });
+    const at = (offset: skinPlace.IOffset): IAutoMovieMotionHumanEffectorGoal => ({
+      effector: prop === undefined
+        ? { type: "hand", side, surface: "palm" }
+        : { type: "held", prop, ...(site === undefined ? {} : { site }) },
+      target: skinPlace(region, offset),
+      align: "contact",
+      track: "live",
+      // A flat face may turn on the skin it lies on.
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
+    });
+    return {
+      type: "reachArm",
+      props: {
+        side,
+        stages: [
+          { type: "goal", start, goal: at(from) },
+          { type: "goal", start: end ?? "end", goal: at(to) },
+        ],
+        ...(end === undefined ? {} : { back: "end" }),
+      },
+    };
+  }
+
+  /** The inputs of {@link drink}. */
+  export interface IDrink<Instant extends string> {
+    /** The hand that holds the vessel. */
+    side: AutoMovieHumanSide;
+
+    /** The held vessel. */
+    prop: string;
+
+    /**
+     * The site on the rim that is drunk from: +Y up out of the vessel and +Z away
+     * from its middle.
+     */
+    site: string;
+
+    /** How far the rim is ahead of the mouth; none when absent. */
+    ahead?: IAutoMovieMotionFrameTargetProportional.ILength;
+
+    /** The upright rim is at the mouth. */
+    start: Instant;
+
+    /** How the vessel is tipped at the mouth. */
+    tip: {
+      /** The vessel is tipped. */
+      start: Instant;
+
+      /** It begins to come upright again. */
+      end: Instant;
+
+      /**
+       * How far its top leans toward the performer, degrees.
+       *
+       * @exclusiveMinimum 0
+       * @maximum 180
+       */
+      degrees: number;
+    };
+
+    /** The vessel is upright again and leaves the mouth. */
+    end: Instant;
+  }
+
+  /**
+   * Drink from a held vessel: bring its rim to the mouth, tip it about the rim,
+   * bring it upright and take it away.
+   *
+   * The rim stays at the mouth from `start` to `end` and follows the head. The
+   * head itself does not move; tip it with `AutoMovieMotionHumanBend`. The level
+   * in the vessel does not change.
+   *
+   * @param props The vessel, its rim, the tip and the instants.
+   */
+  export function drink<Instant extends string>(
+    props: IDrink<Instant>,
+  ): IAutoMovieMotionHumanPartReachArm<Instant | "end"> {
+    const { side, prop, site, ahead, start, tip, end } = props;
+    const mouth: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
+    const rim = (degrees: number): IAutoMovieMotionHumanEffectorGoal => ({
+      effector: { type: "held", prop, site },
+      target: {
+        type: "proportional",
+        of: { type: "link", link: "head" },
+        axes: "heading",
+        x: { from: mouth },
+        y: { from: mouth },
+        z: { from: mouth, ...ahead },
+        // The rim's outward side faces the performer, and its top leans that way.
+        yaw: 180,
+        pitch: degrees,
+      },
+      align: "frame",
+      track: "live",
+    });
+    return {
+      type: "reachArm",
+      props: {
+        side,
+        stages: [
+          { type: "goal", start, goal: rim(0) },
+          { type: "goal", start: tip.start, end: tip.end, goal: rim(tip.degrees) },
+          { type: "goal", start: end, goal: rim(0) },
+        ],
+        back: "end",
       },
     };
   }

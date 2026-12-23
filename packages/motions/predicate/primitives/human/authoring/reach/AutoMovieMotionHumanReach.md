@@ -32,13 +32,59 @@ It is admitted in the shared test of this suite. Two hands on one work are playe
 
 A region of the face, a contact and perhaps a prop are named. How the hand comes to this face and turns is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-From the kind of contact follow the surface of the hand and whether it bears. These are the meanings of the words.
+From the kind of contact follow the surface of the hand and whether it bears. These are the meanings of the words. A wipe is handed to `wipe`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is admitted, and the gesture and reach cases touch, cover and wipe faces with it.
+A case covers the forehead with the palm and reads the two places. The wipe is played with each hand on two bodies and must keep the palm on the skin and carry it across. A rim or a phone brought to the face by this function is read by no case of its own.
+
+- satisfied: false
+
+# src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.wipe
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+Two places on the skin and two instants are declared, and the compiler finds the arm. The part that waits is the way between them: `internal/gesture/skinPlace.ts` states both places on the plane that touches the skin, because the engine takes no path stated on a surface. A long wipe over a round head would leave the skin in the middle.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+When no way is given, the hand is drawn over half its own breadth. The rule and its reason stand in the parameter's description, and it holds for every hand.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+Both hands of two bodies wipe a forehead: the palm must stay on the skin and go at least 3 centimetres toward its own side. A second case gives the way down a cheek and reads its length and direction.
+
+- satisfied: true
+
+# src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.drink
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+The rim of the vessel is given a frame at the mouth, upright, tipped and upright again. The arm and the hand that bring it there are solved.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The degrees of the tip, the distance ahead of the mouth and every instant are the author's. That the rim faces the drinker is what drinking from it means.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+Two bodies drink from a held cup. Its rim must stay on the mouth, its body ahead of the lips, and its middle must rise as it is tipped and sink as it comes upright.
+
+- satisfied: true
 
 # src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.leg
 

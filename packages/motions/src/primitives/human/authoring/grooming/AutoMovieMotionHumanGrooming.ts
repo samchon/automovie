@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPartCustodyMove,
   IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPartHandShape,
-  IAutoMovieMotionHumanPartReachFace,
   IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanTrace,
 } from "@automovie/interface";
@@ -31,7 +30,8 @@ import { AutoMovieMotionHumanTrace } from "../contact/AutoMovieMotionHumanTrace"
  */
 export namespace AutoMovieMotionHumanGrooming {
   /** A hand's or a held tool's visit to a region of the performer's own head or face. */
-  export interface IHeadTouch<Instant extends string> {
+  export interface IHeadTouch<Instant extends string>
+    extends Pick<AutoMovieMotionHumanReach.IWipe<Instant>, "stroke"> {
     /** The acting hand. */
     side: AutoMovieHumanSide;
 
@@ -61,13 +61,14 @@ export namespace AutoMovieMotionHumanGrooming {
    * Bring the fingertips, palm or a held tool to the performer's own head or
    * face along the named face contact.
    *
-   * @param props The hand, the region, the contact, the prop and the window.
-   * @returns The face-region reach.
+   * @param props The hand, the region, the contact, the wipe's way, the prop and
+   *   the window.
+   * @returns The reach: held on the region, or drawn over it for a wipe.
    */
   export function head<Instant extends string>(
-    { contact, ...props }: IHeadTouch<Instant>,
-  ): IAutoMovieMotionHumanPartReachFace<Instant> {
-    return AutoMovieMotionHumanReach.face<Instant>({ ...props, contact });
+    props: IHeadTouch<Instant>,
+  ): ReturnType<typeof AutoMovieMotionHumanReach.face<Instant>> {
+    return AutoMovieMotionHumanReach.face<Instant>(props);
   }
 
   /**

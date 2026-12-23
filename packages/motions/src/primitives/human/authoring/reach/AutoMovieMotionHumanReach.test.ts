@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
@@ -12,7 +13,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanReach as Reach } from "../../../../index";
+import { AutoMovieMotionHumanObject, AutoMovieMotionHumanReach as Reach } from "../../../../index";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
@@ -124,6 +125,106 @@ describe("AutoMovieMotionHumanReach", () => {
           maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         } as IMotionFeaturePromise,
       ],
+    }));
+    assert.deepEqual(
+      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),
+      Object.fromEntries(cases.map(({ name }) => [name, []])),
+    );
+  });
+
+  test("wipe draws the palm over the region toward the hand's own side on both bodies and both hands", () => {
+    const at = (event: string) => ({ type: "event", subject: "a", event, action: "act" }) as const;
+    const cases = BODIES.flatMap((body) => (["left", "right"] as const).map((side) => {
+      const palm = { type: "region", region: side === "left" ? "palmLeft" : "palmRight" } as const;
+      return {
+        name: `reach-wipe-${side}-${body}`,
+        location,
+        performers: [{ subject: "a", body }],
+        phases: REACH_PHASES,
+        declare: () => [Reach.face<string>({ side, region: "forehead", contact: "wipe", start: "hold", end: "back" })],
+        promises: [
+          {
+            type: "meet", on: "surface", a: palm, b: { type: "region", region: "forehead" },
+            during: { type: "between", from: at("hold"), to: at("back") }, within: 0.01,
+          },
+          {
+            // Half the breadth of either body's hand is more than 3 centimetres.
+            type: "travel", point: palm, from: at("hold"), to: at("back"),
+            along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.03,
+          },
+        ] satisfies readonly IMotionFeaturePromise[],
+      };
+    }));
+    assert.deepEqual(
+      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),
+      Object.fromEntries(cases.map(({ name }) => [name, []])),
+    );
+  });
+
+  test("a wipe follows the way it is given", () => {
+    const at = (event: string) => ({ type: "event", subject: "a", event, action: "act" }) as const;
+    const palm = { type: "region", region: "palmRight" } as const;
+    assert.deepEqual(playHumanOperand({
+      name: "reach-wipe-down-the-cheek",
+      location,
+      phases: REACH_PHASES,
+      declare: () => [Reach.wipe<string>({
+        side: "right", region: "cheekRight", start: "hold", end: "back",
+        stroke: { from: { up: { metres: 0.02 } }, to: { up: { metres: -0.02 } } },
+      })],
+      promises: [
+        {
+          type: "travel", point: palm, from: at("hold"), to: at("back"), measure: "height",
+          minimum: -0.045, maximum: -0.025,
+        },
+        { type: "travel", point: palm, from: at("hold"), to: at("back"), minimum: 0.035, maximum: 0.045 },
+      ],
+    }, session), []);
+  });
+
+  test("drink holds the rim at the mouth while the cup is tipped and comes upright", () => {
+    const at = (event: string) => ({ type: "event", subject: "a", event, action: "act" }) as const;
+    const lip = { type: "site", prop: "cup", site: "lip" } as const;
+    const middle = { type: "site", prop: "cup", site: "body" } as const;
+    const cases = BODIES.map((body) => ({
+      name: `reach-drink-${body}`,
+      location,
+      performers: [{ subject: "a", body }],
+      props: [{
+        ...AutoMovieMotionHumanObject.prop({
+          id: "cup",
+          location,
+          subject: AutoMovieArchetypeDrinkware.create({
+            location, kind: "cup", wall: 0.004, handleDiameter: 0.008, handleLoop: 0.025, handleOpening: 0.018, mass: 0.18,
+          }, 1),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+        }),
+        held: { subject: "a", side: "right" as const, site: "body" },
+      }],
+      phases: [
+        { name: "raise", length: 0.8 },
+        { name: "atLips", length: 0.5, event: true },
+        { name: "tipped", length: 0.6, event: true },
+        { name: "righting", length: 0.5, event: true },
+        { name: "upright", length: 0.8, event: true },
+      ],
+      declare: () => [Reach.drink<string>({
+        side: "right", prop: "cup", site: "lip", start: "atLips",
+        tip: { start: "tipped", end: "righting", degrees: 40 }, end: "upright",
+      })],
+      promises: [
+        {
+          type: "meet", a: lip, b: { type: "region", region: "mouth" },
+          during: { type: "between", from: at("atLips"), to: at("upright") },
+        },
+        // The cup stands ahead of the lips, and its middle comes up as it is tipped about the rim.
+        {
+          type: "past", point: middle, of: lip, along: { x: 0, y: 0, z: 1 }, minimum: 0.02,
+          during: { type: "at", instants: [at("atLips"), at("tipped"), at("righting"), at("upright")] },
+        },
+        { type: "travel", point: middle, from: at("atLips"), to: at("tipped"), measure: "height", minimum: 0.02 },
+        { type: "travel", point: middle, from: at("tipped"), to: at("upright"), measure: "height", maximum: -0.02 },
+      ] satisfies readonly IMotionFeaturePromise[],
     }));
     assert.deepEqual(
       Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),

@@ -30,11 +30,15 @@ Both grooming cases hold such a shape while the hand moves. Nothing asserts the 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A region of the performer's own head and a kind of contact are named, for fingertips, a palm or a tool. The reach to it is solved on this head.
+A region of the performer's own head and a kind of contact are named, for fingertips, a palm or a tool. The reach to it is solved on this head. A wipe is stated as two places on the skin, on the plane that touches it, until the engine takes a path on a surface.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The contact is only put back among the other props.
+Everything is handed on. The default way of a wipe is the rule of `Reach.wipe`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
