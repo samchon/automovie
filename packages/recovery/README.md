@@ -140,7 +140,17 @@ If you have board observations, call `AutoMovieRecoveryPhotoCalibration.prepare`
 
 Use `correct(capture, pixel)` for the camera anchors. Pass the remaining original points, optional labelled mask and pose to `AutoMovieRecoveryPhotoCalibration.observe`. Reuse its corrected view with `project` for every candidate. The mask sampler pulls from the nearest original cell and excludes pixels outside the verified region. A failed point correction rejects the observation set so a candidate cannot benefit from a missing point.
 
-With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibration.locate` estimates translation from two corresponding 3D sites and corrected pixels. Supply a third site away from their common line to check orientation. Use `suppliedDistance: null` when scale is unknown. For a measured distance, supply its provenance, value in metres, uncertainty if known and local measurement revision. Refit after changing a measurement. The result is conditional on the supplied orientation and scale. Reserve other sites for evaluating the regenerated subject.
+`AutoMovieRecoveryPhotoCalibration.locate` finds the camera of a photo from 3D sites of any subject and their corrected pixels. State what you know of the camera's orientation:
+
+| Orientation | Supply | Anchors |
+| --- | --- | --- |
+| known exactly | `rotation` | at least 2 |
+| known approximately | `rotation` and `rotationUncertaintyRadians`, with a pixel uncertainty on the view or on each anchor | at least 2 |
+| unknown | nothing | at least 3 |
+
+Three anchors without an orientation can fit up to four cameras. The other cameras stand in `alternatives`, and a fourth anchor or a `validation` site decides between them. `validation` lists sites that take no part in the fit. Each anchor also reports `heldOutErrorPx`, the pixels by which the camera fitted without that anchor misses it, or `null` if too few anchors remain.
+
+The pose uses the unit of your sites. If the sites are in metres, set `siteUnitM: 1`. To learn the unit, list measured lengths between two sites in `distances`, each with its source and its error bound in metres. `scale` then gives the metres per unit and its bounds. Lengths that contradict each other or the stated unit are refused by name. Without lengths or a unit, `scale` is `null`. Refit after changing a measurement, and reserve other sites for evaluating the regenerated subject.
 
 ### Export an MPFB preview
 
