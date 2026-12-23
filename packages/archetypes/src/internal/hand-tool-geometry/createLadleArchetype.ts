@@ -1,10 +1,18 @@
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
-/** A steel ladle, its handle from Y zero and its rounded bowl beyond. */
+/**
+ * A steel hook ladle, its hook turning back from Y zero and its hollow bowl at
+ * the far end.
+ */
 export function createLadleArchetype(
   params: AutoMovieArchetypeLadle.IParams,
   seed?: number,
@@ -12,14 +20,14 @@ export function createLadleArchetype(
   AutoMovieArchetypeLadle.Affordance,
   HandToolDrawDimension
 > {
-  const length = { dimension: "length" } as const;
-  const bowl = { dimension: "bowl" } as const;
-  const mass = { dimension: "mass" } as const;
+  const wire = scaled<HandToolDrawDimension>(0.5, quantity("gripDiameter"));
+  const hook = quantity<HandToolDrawDimension>("hook");
+  const start = sum<HandToolDrawDimension>(hook, wire);
   const handle = declareToolHandle(
-    { operator: "-", left: length, right: bowl },
-    { steel: true, precision: true },
+    difference(quantity("length"), quantity("bowl")),
+    { steel: true, precision: true, start },
   );
-  const round = { operator: "*", left: 0.5, right: bowl } as const;
+  const bowl = declareCutleryBowl();
   return {
     type: "model",
     id: params.id ?? "tool",
@@ -28,34 +36,36 @@ export function createLadleArchetype(
     draw: drawHandTool("ladle", params, seed),
     parts: [
       handle.part,
+      bowl.part,
       {
-        id: "bowl",
-        shape: { type: "sphere", radius: round },
+        // Half a turn from the handle's end round to behind it.
+        id: "hook",
+        shape: {
+          type: "torus",
+          radius: hook,
+          tube: wire,
+          arc: { from: 90, to: 270 },
+          segments: 12,
+          round: true,
+        },
         color: "#b9bcc0",
         surface: "steel",
       },
     ],
     connections: [
+      bowl.connection,
       {
-        parent: { part: "handle", align: { y: "max" } },
-        child: { part: "bowl", align: { y: "min" } },
-      },
-    ],
-    sites: [
-      handle.site,
-      {
-        id: "face",
-        kind: "surface",
-        direction: "normal",
-        at: {
-          part: "bowl",
-          align: { z: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 } },
+        parent: {
+          part: null,
+          offset: { y: start, z: scaled(-1, hook) },
+          turn: { z: 90 },
         },
+        child: { part: "hook" },
       },
     ],
+    sites: [handle.site, bowl.site],
     physics: {
-      mass,
+      mass: quantity("mass"),
       material: "composite",
       acoustic: "metal",
       rests: "steel",

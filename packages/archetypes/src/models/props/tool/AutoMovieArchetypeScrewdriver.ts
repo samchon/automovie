@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeScrewdriver {
    * Build a screwdriver with its handle from Y zero and shank along `+Y`.
    *
    * The power `grip` faces `-Z` and wraps the round handle. The axial `face`
-   * sits at the far end of the shank.
+   * sits at the far end of the shank, on a crossed or a flat point.
    *
    * @param params Source location and measured inputs for this specimen.
    * @param seed Select omitted catalogue values where available.
@@ -29,10 +29,18 @@ export namespace AutoMovieArchetypeScrewdriver {
   export type Affordance = "face" | "grip";
 
   /**
-   * Overall length, shank length as `blade` and grip diameter in metres. Mass
-   * is in kilograms.
+   * The dimensions a screwdriver reads, its shank's length as `blade`, as
+   * `AutoMovieArchetypeTool.Dimension` states them.
    */
-  export type Dimension = "blade" | "gripDiameter" | "length" | "mass";
+  export type Dimension =
+    | "blade"
+    | "shankDiameter"
+    | "tipLength"
+    | "tipThickness"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind">;
 }

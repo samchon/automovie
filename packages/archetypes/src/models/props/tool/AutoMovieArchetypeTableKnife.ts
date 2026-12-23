@@ -32,12 +32,14 @@ export namespace AutoMovieArchetypeTableKnife {
   /**
    * Length and blade length follow Y. Blade width spans Z from spine to edge.
    * The handle diameter and blade measurements use metres and the model's mass
-   * uses kilograms.
+   * uses kilograms. A size the author states takes the place of the model's.
    */
   export type Dimension =
     | "blade"
     | "bladeWidth"
+    | "bladeThickness"
     | "gripDiameter"
+    | "gripLength"
     | "length"
     | "mass";
 

@@ -135,6 +135,105 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 134, column: 19 },  ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
     refused: "Value outside Measure the selected tool in metres.",
   },
+  "tableware-carving-fork": {
+    // Two long tines on an author's own plate.
+    create: () =>
+      AutoMovieArchetypeFork.create({
+        location: { file: "src/executable/cases/tablewareCases.ts", line: 142, column: 7 },
+        length: 0.28,
+        blade: 0.1,
+        bladeWidth: 0.022,
+        gripDiameter: 0.014,
+        mass: 0.12,
+        tines: 2,
+        tineLength: 0.09,
+        sheet: 0.003,
+      }),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the plate is as wide as stated",
+        read: { type: "extent", parts: ["tines"], along: "x" },
+        equals: 0.022,
+        within: 1e-9,
+      },
+      ...working("tines", "y"),
+    ],
+  },
+  "tableware-fork-tines-as-long-as-the-plate-refused": {
+    create: () =>
+      AutoMovieArchetypeFork.create({
+        location: { file: "src/executable/cases/tablewareCases.ts", line: 167, column: 7 },
+        ...TOOL_INPUTS.fork,
+        tineLength: TOOL_INPUTS.fork.blade,
+      }),
+    refused: "Value outside",
+  },
+  "tableware-table-spoon": {
+    // A longer spoon with an oval bowl of an author's sizes.
+    create: () =>
+      AutoMovieArchetypeSpoon.create({
+        location: { file: "src/executable/cases/tablewareCases.ts", line: 177, column: 7 },
+        length: 0.2,
+        bowl: 0.065,
+        bowlWidth: 0.044,
+        bowlDepth: 0.011,
+        sheet: 0.0012,
+        gripLength: 0.09,
+        gripDiameter: 0.0095,
+        mass: 0.06,
+      }),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the bowl is narrower than it is long",
+        read: { type: "extent", parts: ["bowl"], along: "x" },
+        equals: 0.044,
+        within: 1e-9,
+      },
+      {
+        name: "the bowl is as deep as stated",
+        read: { type: "extent", parts: ["bowl"], along: "z" },
+        equals: 0.011,
+        within: 1e-9,
+      },
+      ...working("bowl", "z"),
+    ],
+  },
+  "tableware-gravy-ladle": {
+    // A small ladle of an author's sizes with an oval bowl.
+    create: () =>
+      AutoMovieArchetypeLadle.create({
+        location: { file: "src/executable/cases/tablewareCases.ts", line: 209, column: 7 },
+        gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
+        length: 0.26,
+        bowl: 0.07,
+        bowlWidth: 0.08,
+        bowlDepth: 0.025,
+        sheet: 0.0015,
+        hook: 0.02,
+        mass: 0.15,
+      }),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the bowl is wider than it is long",
+        read: { type: "extent", parts: ["bowl"], along: "x" },
+        equals: 0.08,
+        within: 1e-9,
+      },
+      ...working("bowl", "z"),
+    ],
+  },
+  "tableware-ladle-hook-as-long-as-its-handle-refused": {
+    create: () =>
+      AutoMovieArchetypeLadle.create({
+        location: { file: "src/executable/cases/tablewareCases.ts", line: 234, column: 7 },
+        ...TOOL_INPUTS.ladle,
+        hook: 0.24,
+      }),
+    refused: "leave a handle",
+  },
   "tableware-ladle": {
     create: () => AutoMovieArchetypeLadle.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 138, column: 19 },  ...TOOL_INPUTS.ladle }, 1),
     promises: [

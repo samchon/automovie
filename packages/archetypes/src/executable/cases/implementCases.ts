@@ -110,17 +110,13 @@ const SLEDGE_LOCATION = {
 function sledge(
   params: AutoMovieArchetypeSledgehammer.IParams,
   out: IArchetypePromise.Bound,
+  up: IArchetypePromise.Bound,
 ): IArchetypeCase {
   return {
     create: () => AutoMovieArchetypeSledgehammer.create(params),
     promises: [
       reaches("y"),
-      apart(null, "face", "y", {
-        equals: {
-          read: { type: "extent", parts: ["head"], along: "y" },
-          times: 0.5,
-        },
-      }),
+      apart(null, "face", "y", { equals: up }),
       apart(null, "face", "z", { equals: out }),
     ],
   };
@@ -179,6 +175,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       mass: 4.5,
     },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
+    { read: { type: "extent", parts: ["head"], along: "y" }, times: 0.5 },
   ),
   "implement-pickaxe": sledge(
     {
@@ -196,6 +193,51 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         along: "z",
       },
     },
+    // The arms fall by 0.42 of the 8 cm eye from its middle.
+    0.04 - 0.42 * 0.08,
+  ),
+  "implement-pickaxe-of-its-author": sledge(
+    {
+      location: SLEDGE_LOCATION,
+      kind: "pickaxe",
+      length: 0.95,
+      head: 0.7,
+      headWidth: 0.05,
+      headHeight: 0.07,
+      droop: 0.02,
+      handleDiameter: 0.032,
+      headMass: 3.2,
+      mass: 4.2,
+    },
+    0.35,
+    0.035 - 0.02,
+  ),
+  "implement-pickaxe-arms-below-its-eye-refused": {
+    create: () =>
+      AutoMovieArchetypeSledgehammer.create({
+        location: SLEDGE_LOCATION,
+        kind: "pickaxe",
+        length: 0.9,
+        headMass: 3.5,
+        mass: 4.5,
+        droop: 0.06,
+      }),
+    refused: "below what carries the model",
+  },
+  "implement-sledgehammer-of-its-author": sledge(
+    {
+      location: SLEDGE_LOCATION,
+      kind: "sledgehammer",
+      length: 0.8,
+      head: 0.16,
+      headWidth: 0.06,
+      headHeight: 0.06,
+      handleDiameter: 0.034,
+      headMass: 2.7,
+      mass: 3.6,
+    },
+    0.08,
+    0.03,
   ),
   "implement-sledgehammer-whole-as-light-as-its-head-refused": {
     // The whole weighs at least its head and its hickory handle.

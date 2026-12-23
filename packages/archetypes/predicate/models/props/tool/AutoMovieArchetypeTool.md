@@ -4,13 +4,13 @@
 
 Hand tools and cutlery can be asked for by kind through this one entry, which returns the declaration of that kind's own family untouched.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Only the selection happens here. Which measures a hammer, saw, spoon or priming wire needs is said by the family behind each kind.
+Only the selection happens here. Which measures a hammer, saw, spoon or priming wire needs, and which of its forms it can take, is said by the family behind each kind.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

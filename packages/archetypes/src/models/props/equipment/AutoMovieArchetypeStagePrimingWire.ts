@@ -34,8 +34,11 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    */
   export type Affordance = "face" | "grip";
 
-  /** The overall `length` in metres and the `mass` in kilograms. */
-  export type Dimension = "length" | "mass";
+  /**
+   * The overall `length`, the `wire`'s thickness, the `ring` across and the
+   * sharpened `pointLength` in metres, and the `mass` in kilograms.
+   */
+  export type Dimension = "length" | "wire" | "ring" | "pointLength" | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "primingWire" }>, "kind">;
 }

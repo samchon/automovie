@@ -6,7 +6,8 @@ import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/creat
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
 export namespace AutoMovieArchetypeSpoon {
   /**
-   * Build a steel spoon from a cylindrical handle and a flat bowl proxy.
+   * Build a steel spoon from a cylindrical handle and a hollow bowl, round
+   * unless the author states its `bowlWidth`.
    *
    * The handle runs along `+Y` from its butt at the origin. The bowl's outer
    * rim marks the spoon's full length and its `face` points `+Z`.
@@ -28,8 +29,16 @@ export namespace AutoMovieArchetypeSpoon {
   /** Precision `grip` facing `-Z` and `face` on the bowl's `+Z` side. */
   export type Affordance = "face" | "grip";
 
-  /** Overall Y length and handle diameter in metres. Mass is in kilograms. */
-  export type Dimension = "bowl" | "gripDiameter" | "length" | "mass";
+  /** The dimensions a spoon reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  export type Dimension =
+    | "bowl"
+    | "bowlWidth"
+    | "bowlDepth"
+    | "sheet"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind">;
 }

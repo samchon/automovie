@@ -10,6 +10,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 
@@ -36,6 +37,74 @@ function near(
 }
 
 describe("AutoMovieArchetypeScrewdriver", (): void => {
+  test("cuts a cross or a slot at the tip of a shank of the author's sizes", (): void => {
+    for (const own of [
+      {},
+      {
+        length: 0.3,
+        blade: 0.2,
+        mass: 0.18,
+        shankDiameter: 0.008,
+        tipLength: 0.01,
+        tipThickness: 0.0016,
+      },
+    ])
+      for (const tip of ["cross", "slot"] as const) {
+        const declaration = AutoMovieArchetypeScrewdriver.create({
+          location: LOCATION,
+          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
+          tip,
+          ...own,
+        });
+        const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+        const reader = requireArchetypeFixture(
+          compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+        );
+        const size = publication.model.dimensions;
+        for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
+        const blade = archetypeExtent(reader, "y", ["tip"]);
+        assert.ok(Math.abs(blade.high - size.length!) <= 1e-9, `${tip} ends the length`);
+        assert.ok(Math.abs(blade.size - size.tipLength!) <= 1e-9, `${tip} length`);
+        const count = crossedFaces(declaration);
+        const parts = tip === "cross" ? ["shank", "tip", "tipAcross"] : ["shank", "tip"];
+        const y: number = size.length! - 0.5 * size.tipLength!;
+        const far: number = 0.3 * size.shankDiameter!;
+        const down = (x: number, z: number): number =>
+          count(parts, { x, y, z: z - 0.02 }, { x, y, z: z + 0.02 });
+        assert.ok(down(far, 0) >= 2, `${tip} has a blade along X`);
+        const beside: number = count(
+          parts,
+          { x: -0.02, y, z: far },
+          { x: 0.02, y, z: far },
+        );
+        if (tip === "cross") assert.ok(beside >= 2, "a cross has one along Z too");
+        else assert.equal(beside, 0, "a slot has none along Z");
+        assert.equal(
+          count(parts, { x: far, y, z: far }, { x: 0.02, y, z: 0.02 }),
+          0,
+          `${tip} is cut away between its blades`,
+        );
+      }
+    for (const [change, reason] of [
+      [{ blade: 0.3 }, "leaves a handle"],
+      [{ shankDiameter: 0.04 }, "enters the handle"],
+      [{ tipThickness: 0.006 }, "cut from the shank"],
+    ] as const) {
+      const refused = compiler.model.compile(
+        AutoMovieArchetypeScrewdriver.create({
+          location: LOCATION,
+          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
+          ...change,
+        }),
+      );
+      assert.ok(
+        !refused.success &&
+          refused.errors.some((error) => error.reason.includes(reason)),
+        reason,
+      );
+    }
+  });
+
   test("builds Klein's 603-4 unseeded, the shank from the handle's top to the overall length", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(

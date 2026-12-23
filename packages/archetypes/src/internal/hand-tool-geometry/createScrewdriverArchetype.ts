@@ -1,10 +1,23 @@
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import { difference } from "../authored-measures/difference";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sectionBar } from "../device-parts/sectionBar";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
-/** A screwdriver, its butt on the origin and its steel shank toward `+Y`. */
+/** The bright steel of the shank and its point. */
+const STEEL: string = "#b9bcc0";
+
+/**
+ * A screwdriver, its butt on the origin and its steel shank toward `+Y`.
+ *
+ * The shank thins to a core over the point, and one or two tapering blades across
+ * it enter a slotted or a crossed screw.
+ */
 export function createScrewdriverArchetype(
   params: AutoMovieArchetypeScrewdriver.IParams,
   seed?: number,
@@ -12,12 +25,41 @@ export function createScrewdriverArchetype(
   AutoMovieArchetypeScrewdriver.Affordance,
   HandToolDrawDimension
 > {
-  const length = { dimension: "length" } as const;
-  const blade = { dimension: "blade" } as const;
-  const mass = { dimension: "mass" } as const;
-  const handle = declareToolHandle(
-    { operator: "-", left: length, right: blade },
-    { round: true },
+  const blade = quantity<HandToolDrawDimension>("blade");
+  const shank = quantity<HandToolDrawDimension>("shankDiameter");
+  const thickness = quantity<HandToolDrawDimension>("tipThickness");
+  const cross: boolean = (params.tip ?? "cross") === "cross";
+  const handle = declareToolHandle(difference(quantity("length"), blade), {
+    round: true,
+    density: MATERIAL_DENSITIES.acetal,
+  });
+  const blades = (cross ? (["tip", "tipAcross"] as const) : (["tip"] as const)).map(
+    (id, index) => ({
+      part: {
+        ...sectionBar<HandToolDrawDimension>(
+          id,
+          [
+            { y: 0, width: shank, depth: thickness },
+            {
+              y: quantity("tipLength"),
+              // A crossed point narrows; a flat one keeps the shank's width.
+              width: cross ? scaled(0.4, shank) : shank,
+              depth: scaled(0.6, thickness),
+            },
+          ],
+          STEEL,
+        ),
+        density: MATERIAL_DENSITIES.steel,
+      },
+      connection: {
+        parent: {
+          part: "shank",
+          align: { y: "max" as const },
+          turn: { y: 90 * index },
+        },
+        child: { part: id, align: { y: "max" as const } },
+      },
+    }),
   );
   return {
     type: "model",
@@ -30,15 +72,28 @@ export function createScrewdriverArchetype(
       {
         id: "shank",
         shape: {
-          type: "strut",
-          radius: 0.003,
-          from: { part: "handle", align: { y: "max" } },
-          to: { part: "handle", align: { y: "max" }, offset: { y: blade } },
+          type: "tube",
+          stations: [
+            { y: 0, outer: scaled(0.5, shank) },
+            {
+              y: difference(blade, quantity("tipLength")),
+              outer: scaled(0.5, shank),
+            },
+            // The core stays inside the blades.
+            { y: blade, outer: scaled(0.3, thickness) },
+          ],
         },
-        color: "#b9bcc0",
-        // Authored, against the other parts: steel beside the handle.
-        density: 11,
+        color: STEEL,
+        density: MATERIAL_DENSITIES.steel,
       },
+      ...blades.map(({ part }) => part),
+    ],
+    connections: [
+      {
+        parent: { part: "handle", align: { y: "max" } },
+        child: { part: "shank", align: { y: "min" } },
+      },
+      ...blades.map(({ connection }) => connection),
     ],
     sites: [
       handle.site,
@@ -50,6 +105,10 @@ export function createScrewdriverArchetype(
         at: { part: "shank", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

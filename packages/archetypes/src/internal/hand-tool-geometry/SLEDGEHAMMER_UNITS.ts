@@ -8,6 +8,10 @@ export const SLEDGEHAMMER_UNITS: Readonly<
 > = {
   length: "m",
   head: "m",
+  headWidth: "m",
+  headHeight: "m",
+  droop: "m",
+  handleDiameter: "m",
   headMass: "kg",
   mass: "kg",
 };

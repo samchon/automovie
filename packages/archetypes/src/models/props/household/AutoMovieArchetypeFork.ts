@@ -6,7 +6,8 @@ import { createForkArchetype } from "../../../internal/hand-tool-geometry/create
 /** Constructs a steel fork with a precision grip and axial tines contact. */
 export namespace AutoMovieArchetypeFork {
   /**
-   * Build a steel fork with its butt at Y zero and tines toward `+Y`.
+   * Build a steel fork with its butt at Y zero and its parted tines, four unless
+   * the author states another number, toward `+Y`.
    *
    * @param params Source location and measured inputs for this specimen.
    * @param seed Select omitted catalogue values where available.
@@ -25,8 +26,16 @@ export namespace AutoMovieArchetypeFork {
   /** Precision `grip` near the tines and axial `face` at their positive-Y tip. */
   export type Affordance = "face" | "grip";
 
-  /** Overall Y length and handle diameter in metres. Mass is in kilograms. */
-  export type Dimension = "blade" | "bladeWidth" | "gripDiameter" | "length" | "mass";
+  /** The dimensions a fork reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  export type Dimension =
+    | "blade"
+    | "bladeWidth"
+    | "tineLength"
+    | "sheet"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "fork" }>, "kind">;
 }

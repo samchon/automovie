@@ -8,6 +8,7 @@ import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovie
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
 import { AutoMovieArchetypeLongTool } from "../../models/props/tool/AutoMovieArchetypeLongTool";
 import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
@@ -16,6 +17,7 @@ import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovie
 import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { AutoMovieArchetypeStageHammerProp } from "../../models/props/tool/AutoMovieArchetypeStageHammerProp";
+import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -57,6 +59,24 @@ function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
     knobLength: 0.035,
     guide: 0.016,
     line: 0.0004,
+    ...change,
+  });
+}
+
+/** An engineer's hammer with a ball peen, of an author's sizes. */
+function ownHammer(change: Partial<AutoMovieArchetypeHammer.IParams>) {
+  return AutoMovieArchetypeHammer.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 68, column: 10 },
+    length: 0.36,
+    gripDiameter: 0.032,
+    mass: 0.95,
+    headMass: 0.68,
+    headHeight: 0.036,
+    headWidth: 0.034,
+    headSpan: 0.125,
+    peen: "ball",
+    peenLength: 0.055,
+    gripLength: 0.14,
     ...change,
   });
 }
@@ -235,6 +255,112 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "workshop-slotted-screwdriver": {
+    // A long driver with a flat point, of an author's sizes.
+    create: () =>
+      AutoMovieArchetypeScrewdriver.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 262, column: 7 },
+        gripDiameter: 0.035,
+        tip: "slot",
+        length: 0.3,
+        blade: 0.2,
+        mass: 0.18,
+        shankDiameter: 0.008,
+        tipLength: 0.01,
+        tipThickness: 0.0016,
+      }),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("y", "tipLength", ["tip"]),
+      spans("z", "tipThickness", ["tip"]),
+    ],
+  },
+  "workshop-screwdriver-all-shank-refused": {
+    create: () =>
+      AutoMovieArchetypeScrewdriver.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 282, column: 7 },
+        gripDiameter: 0.035,
+        blade: 0.3,
+      }),
+    refused: "leaves a handle",
+  },
+  "workshop-ball-peen-hammer": {
+    create: () => ownHammer({}),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("z", "headSpan", ["head", "neck", "ball"]),
+      {
+        name: "block, neck and ball share the head's mass",
+        read: { type: "mass", parts: ["head", "neck", "ball"] },
+        equals: { read: { type: "dimension", id: "headMass" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "workshop-hammer-all-claw-refused": {
+    create: () => ownHammer({ peen: "claw", peenLength: 0.125 }),
+    refused: "striking block is a part",
+  },
+  "workshop-dinner-knife-of-its-author": {
+    create: () =>
+      AutoMovieArchetypeTableKnife.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 312, column: 7 },
+        gripDiameter: 0.0095,
+        length: 0.21,
+        blade: 0.11,
+        bladeWidth: 0.02,
+        bladeThickness: 0.0015,
+        mass: 0.07,
+      }),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("y", "blade", ["blade"]),
+      spans("z", "bladeWidth", ["blade"]),
+      spans("x", "bladeThickness", ["blade"]),
+    ],
+  },
+  "workshop-table-knife-all-tip-refused": {
+    create: () =>
+      AutoMovieArchetypeTableKnife.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 332, column: 7 },
+        gripDiameter: 0.0095,
+        model: "eichenlaub",
+        blade: 0.015,
+      }),
+    refused: "straight edge",
+  },
+  "workshop-rip-saw-of-its-author": {
+    // A short saw with 40 coarse teeth.
+    create: () =>
+      AutoMovieArchetypeHandSaw.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 343, column: 7 },
+        ...TOOL_INPUTS.saw,
+        teeth: 40,
+        toothDepth: 0.006,
+        sheet: 0.0015,
+        gripLength: 0.1,
+        length: 0.5,
+        blade: 0.4,
+      }),
+    promises: [
+      tops("blade", "length"),
+      spans("y", "blade", ["blade"]),
+      spans("x", "sheet", ["blade"]),
+      spans("z", "bladeWidth", ["teeth"]),
+    ],
+  },
+  "workshop-saw-teeth-as-deep-as-its-blade-refused": {
+    create: () =>
+      AutoMovieArchetypeHandSaw.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 363, column: 7 },
+        ...TOOL_INPUTS.saw,
+        toothDepth: TOOL_INPUTS.saw.bladeWidth,
+      }),
+    refused: "cut into the blade",
   },
   "workshop-hand-saw": {
     create: () => AutoMovieArchetypeHandSaw.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 145, column: 19 },  ...TOOL_INPUTS.saw }, 1),
