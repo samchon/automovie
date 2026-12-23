@@ -4,7 +4,7 @@
 
 A deck and a lid of equal plan are joined by a hinge along the rear edge, whose travel is the stated opening and ends with the lid on the deck. Keys, trackpad and palm rest are places on the deck; the power key alone presses.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

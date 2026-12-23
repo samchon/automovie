@@ -10,10 +10,10 @@ One round bar and one flat bar are declared with the width, height and spacing t
 
 The flats run between planes cast onto the first and the last compiled bar, so no end is worked out from a count. Rows say that two bars fit the cell, that neighbours stand apart and that a flat bar lies below the ceiling. A flat bar's width is authored, since the rules give its thickness only.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The cell cases stand 7/8 inch bars 8 ft tall and 4 inches apart, centred across the reference cell and a wider one, and a measured grille at its author's sizes. A cell with room for one bar, bars or flats that meet and a grille without a brace are refused. The cases are written and not run.
 
-- satisfied: true
+- satisfied: false

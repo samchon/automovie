@@ -10,10 +10,10 @@ Four kinds share the family: a handheld microphone, a boom stand, a lavalier and
 
 The stand's travel is its highest less its lowest clip height, and its rows keep the tube off the floor, its overlap at full extension and its hub below the sleeve. The back jaw's travel ends where its lever meets the front jaw, which the compiler finds. The desk stand's base has its own mass in kilograms, and two rows keep the mute button on the flat top and clear of the gooseneck. The published sizes of one handheld microphone and one boom stand are bands; `size: "specimen"` takes the author's instead.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The test `AutoMovieArchetypeMicrophone.test.ts` draws both measured kinds over 200 seeds, stands the tripod on three feet with one under the boom, and raises clip and boom together through the whole travel. It keeps the mass centre of the stand and a mounted microphone over the feet with the boom level, up and down, tilts the boom about the clamp, opens the lavalier's jaws until the lever stops, and weighs the desk stand's base. It takes authored sizes and refuses a missing one, a button off the flat top or into the gooseneck, and a button that sinks through the top. The microphone cases press the mute button and refuse one kind's dimension on another. They are written and not run.
 
-- satisfied: true
+- satisfied: false

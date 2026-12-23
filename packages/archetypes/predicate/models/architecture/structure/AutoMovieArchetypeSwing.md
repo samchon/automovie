@@ -4,7 +4,7 @@
 
 Two posts and a beam are declared as the frame, with a socket on the beam's axis for each chain. The seat is a model of its own that hangs from them, and the ground belongs to the place.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,7 +16,7 @@ Every measure is the author's and a dimension of the draw. The posts stand an au
 
 The test `AutoMovieArchetypeSwing.test.ts` hangs the chains at the frame's two sockets. It refuses a seat on the ground, over its pivot, too wide for its posts or unable to hang below its chain grips. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat
 
@@ -36,4 +36,4 @@ Its hanging length is one law, the pivot less the clearance. Everything below is
 
 The unit test hangs the seat by that length and shows that clearance, depth and grip each change the compiled model. The seat case compares its width and depth with the swing's. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

@@ -16,4 +16,4 @@ The bare shaft is the length less the head. The declaration marks where the flam
 
 The torch stands at its length with the hand's grip clear below the head, and a head that leaves no shaft is refused.
 
-- satisfied: true
+- satisfied: false

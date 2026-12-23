@@ -4,10 +4,16 @@
 
 Red foot, white shaft and grip stand on one line without a folding joint. Sweeping it is a motion's concern; the tip is the surface that meets the ground.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The length is held to a cited range, and shaft and grip sizes and the weight are measured inputs. A constraint keeps the grip above the 0.25 m foot.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 One test holds the cane round the middle of the handle that tops its length. The other runs the red foot from the floor up to where the white begins.
+
+- satisfied: true

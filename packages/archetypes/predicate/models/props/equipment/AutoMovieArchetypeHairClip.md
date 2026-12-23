@@ -16,4 +16,4 @@ Teeth, wings and the pin's crimps are placed by shares of the clip's measures th
 
 Closed teeth of the two jaws pass beside each other under the middle, squeezed wings leave that middle free, and the jaw refuses to open past its stop. A jaw angle that would turn the wings through each other is refused for two clips of different proportions. A headband leaves its width free inside, and a pin without room for hair is refused. They are written and not run.
 
-- satisfied: true
+- satisfied: false

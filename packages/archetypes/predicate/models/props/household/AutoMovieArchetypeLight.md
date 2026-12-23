@@ -10,13 +10,13 @@ Candle, fire torch, pendant, table lamp, floor lamp and lantern each keep their 
 
 The request is handed on with its seed. Light output, colour and fire are nowhere computed.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The lamps and the pendant come out at the sizes and weights IKEA prints and the lantern at its maker's, all built through this entry. Each missing or non-positive measure is refused independently, and so is each of nine misfits of a specimen. The light lies in a hollow in the product and in the specimen. These tests are written and not run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.candle
 
@@ -36,7 +36,7 @@ Length and diameter reach the candle as the author wrote them, because the table
 
 The light test builds the candle by its family and by its kind, and expects one model.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.fireTorch
 
@@ -56,7 +56,7 @@ Head and bare shaft divide the length in the torch's own declaration. The table 
 
 The light test measures the torch's grip below its head and equates the torch's family with the saved kind.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.pendant
 
@@ -64,7 +64,7 @@ The light test measures the torch's grip below its head and equates the torch's 
 
 This function hangs a lamp from the ceiling hook at the model's origin, so a scene places it from above.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -76,7 +76,7 @@ The cord's length is not known to the getter, which returns the pendant lamp's f
 
 The light test turns the pendant's light downward and compares its family with the recipe.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.tableLamp
 
@@ -96,7 +96,7 @@ Nothing fills in the missing mass at this entry. The compiler refuses the lamp w
 
 The light test keeps an authored 0.75 kg as the table lamp's weight and finds the family equal to the kind.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.floorLamp
 
@@ -116,7 +116,7 @@ Stem, plate and shade are shaped after the call. The two lamp keys point at the 
 
 A test sums the floor lamp's weight from its body and its 0.49 kg shade. Another builds it both ways from one seed.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.lantern
 
@@ -124,7 +124,7 @@ A test sums the floor lamp's weight from its body and its 0.49 kg shade. Another
 
 An oil lantern with a hinged bail is declared by the function at this key, out of the equipment props.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -136,4 +136,4 @@ Fount, globe and wire stay parameters of the lantern's family, and none is touch
 
 The light test moves the globe with an authored fount and the grip with an authored wire. It also equates the lantern's family with its kind.
 
-- satisfied: true
+- satisfied: false

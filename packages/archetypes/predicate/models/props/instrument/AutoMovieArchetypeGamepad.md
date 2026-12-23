@@ -16,4 +16,4 @@ Each measure is required from the author. Where the sticks, pad and buttons lie 
 
 The gamepad cases rest the controller, hold a pulled trigger off the table and find the pad's up key nearer the triggers. Refusals keep the controls on the body and apart, a tilted stick's cap above the keys and a pressed button proud of the body. The test varies the tilt, the depth of the body and the spread of the sticks. They are written and not run.
 
-- satisfied: true
+- satisfied: false

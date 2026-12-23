@@ -16,4 +16,4 @@ The two places stand at the wick's end and at half the length. The wax is the le
 
 The candle stands its measured length tall with its wick at the top, on the wax, and the hand halfway up. A length or diameter that is not positive and a wick as long as the candle are refused. These tests are written and not run.
 
-- satisfied: true
+- satisfied: false

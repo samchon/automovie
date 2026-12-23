@@ -10,10 +10,10 @@ Two Maglite sizes give the flashlight's length, two diameters and mass, the auth
 
 The barrel is the length less the head, and the radius is half the diameter. A switch whose author gives no diameter is 12 mm wide, an authored size. The lens is a place that faces ahead; no beam is modelled.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The two-cell and the three-cell torch come out at the length, weight and head diameter their maker prints. The button is drawn where it is pressed. Head, switch and travel follow the author, and each is refused when missing, not positive or outside the barrel, a travel past the axis among them. These tests are written and not run.
 
-- satisfied: true
+- satisfied: false

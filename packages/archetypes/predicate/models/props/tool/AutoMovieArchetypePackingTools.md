@@ -4,7 +4,7 @@
 
 A snap-off cutter slides its blade with its thumb slider, and a tape gun turns its roll by a ratio to its rubber roller. Both motions are joints with a stated travel or relation, which the compiler moves.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,4 +16,4 @@ The roll's ratio is the two diameters divided in the open, and the tape's path i
 
 The retracted blade ends at the nose and comes out by the slider's travel, lying free in its channel. One turn of the roller draws its own girth off the roll. Blades that outgrow the body, an empty roll and a cutter inside the roller are among the refused sizes. The thumb's place lies in the slider's hollow and goes forward with it.
 
-- satisfied: true
+- satisfied: false

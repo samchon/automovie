@@ -10,10 +10,10 @@ A cord runs down from the ceiling hook at the origin to a shade closed above and
 
 The shade starts where the cord ends, and its wall and closed top have one thickness. The maker's page gives the shade and the cord's length; the cord's diameter, the wall and the swing are marked as authored. The shade's weight keeps the cord taut, so one straight bar stands for it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 Nothing rises over the hook, the shade hangs at the cord's end, and the lamp reaches as far down and as wide as IKEA prints. The light lies inside a ring of wall cells under the closed top, in the product and in a specimen. The lamp swings 60 degrees each way about both axes below the ceiling. A specimen without any one size and a wall as thick as the shade are refused. These tests are written and not run.
 
-- satisfied: true
+- satisfied: false

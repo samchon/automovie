@@ -4,7 +4,7 @@
 
 A shell open to the front carries a curved door on a hinge at its top edge, and a push latch rides on that door. All sizes are the author's, as no bin was read. The latch is a push button. No catch holds the closed door and no strut the open one, and neither is declared.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,4 +16,4 @@ Inner outlines are the outer ones less the wall. Rows over the sizes give the re
 
 The bin cases hang the underside at the mounting height, close the door without a slit, open it above the opening with the latch on it, and refuse a turn past the stop, a thick wall, a latch higher than the curved door seats and a latch pushed through the door. The test accepts that higher latch on a flatter door. They are written and not run.
 
-- satisfied: true
+- satisfied: false

@@ -16,4 +16,4 @@ The author gives the turn from one key to the next and every other size. The pla
 
 Every key hangs on the wire clear of its neighbour, and the last one swings out alone. A wire thicker than a bow's hole, more keys than one turn holds and keys too thick to hang side by side are refused, while one such key alone, or thick keys set further apart, are accepted. They are written and not run.
 
-- satisfied: true
+- satisfied: false

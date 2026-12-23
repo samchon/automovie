@@ -10,10 +10,10 @@ A wall is one slab. One with a breach is the compiler's masonry shape: this decl
 
 Halves of the height and the thickness place the contacts. The energy that breaks a block is the author's calibration for the stated breach and is never estimated.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The test `fixtureModels.test.ts` tiles a breaking wall in half-bond courses, breaks off each breached block at its calibrated energy, and refuses a breach without a calibration or off the face. It is written and not run.
 
-- satisfied: true
+- satisfied: false

@@ -10,10 +10,10 @@ The floor bowl is a hollow cone on a rubber ring, and the scoop a hollow cup wit
 
 Sums and halves of the author's thicknesses place the wall, rim and foot, and the bag's food fills the width and depth left between its walls. The bowl's weight is its stated mass; its wide base is a constraint, and whether it tips is not asked here. The bag can be held anywhere along its side, so no hand's place or size stands in it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The pet-bowl cases drop a line through either mouth to the floor without crossing the vessel, compare the hollow's depth with the author's figures and weigh both. They measure the bag, its fill and the open space above the food. They are written and not run. They refuse a foot ring without a middle, a rim wider than the base, a cup shallower than its wall, one that narrows to its rim and a bag filled above its top.
 
-- satisfied: true
+- satisfied: false
