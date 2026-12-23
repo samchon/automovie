@@ -22,15 +22,27 @@ export namespace IAutoMovieAuditEncodedPresentationProbe {
     height?: number;
     /** Average video frame rate, when present. */
     avg_frame_rate?: string;
+    /** Pixel format, when present. */
+    pix_fmt?: string;
+    /** Colour primaries, when tagged. */
+    color_primaries?: string;
+    /** Colour transfer function, when tagged. */
+    color_transfer?: string;
+    /** Colour matrix, when tagged. */
+    color_space?: string;
+    /** Colour range, when tagged. */
+    color_range?: string;
     /** Audio sample rate, when present. */
     sample_rate?: string;
     /** Audio channel count, when present. */
     channels?: number;
+    /** Audio channel layout, when present. */
+    channel_layout?: string;
     /** Stream time base as a rational string. */
     time_base: string;
-    /** Duration in native time-base ticks. */
-    duration_ts: number | string;
-    /** Stream start time in seconds. */
-    start_time: string;
+    /** Duration in native time-base ticks, when known. */
+    duration_ts?: number | string;
+    /** Stream start time in seconds, when known. */
+    start_time?: string;
   }
 }

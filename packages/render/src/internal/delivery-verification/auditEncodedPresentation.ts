@@ -3,69 +3,31 @@ import type {
   IAutoMovieAuditEncodedPresentationProbe,
 } from "@automovie/interface";
 
-import type { IProbedEncodedStream } from "./IProbedEncodedStream";
+import { compareEncodedPresentation } from "./compareEncodedPresentation";
 
 /**
- * Check an encoded delivery's probe against its commissioned profile.
+ * Check an encoded delivery's probe against its order.
  *
- * The profile is exactly one H.264 video stream of the raster and integer
- * frame rate and one AAC audio stream of the sample rate and channel count,
- * each starting at zero and presenting exactly the commissioned whole seconds
- * in its own rational time base, so AAC end padding never passes for film
- * duration. The audit refuses missing or extra streams, wrong codecs, rasters
- * or rates, and truncated or extended presentations. It cannot establish
- * listening or picture quality.
+ * The file must hold the ordered streams and no other, each of the ordered
+ * format, starting at zero and lasting the ordered duration in its own clock,
+ * so sound padding passes only as far as the order allows it. The audit cannot
+ * establish listening or picture quality.
  *
  * @param probe FFprobe `-show_streams -of json` output, parsed.
- * @param expected The commissioned profile.
- * @throws When the duration is under one second, or the streams, codecs,
- *   rasters, rates or presentations differ from the profile.
+ * @param expected The order.
+ * @throws When the file differs from its order, naming every difference.
  */
 export function auditEncodedPresentation(
   probe: IAutoMovieAuditEncodedPresentationProbe,
   expected: IAutoMovieAuditEncodedPresentationExpected,
 ): void {
-  if (expected.durationSeconds < 1)
-    throw new Error("Invalid encoded presentation audit input");
-  const records: readonly IProbedEncodedStream[] = probe.streams;
-  if (records.length !== 2)
-    throw new Error("Delivery requires exactly a video and an audio stream");
-  const video: IProbedEncodedStream | undefined = records.find(
-    (s: IProbedEncodedStream): boolean => s.codec_type === "video",
-  );
-  const audio: IProbedEncodedStream | undefined = records.find(
-    (s: IProbedEncodedStream): boolean => s.codec_type === "audio",
-  );
-  if (
-    video === undefined ||
-    audio === undefined ||
-    video.codec_name !== "h264" ||
-    video.width !== expected.width ||
-    video.height !== expected.height ||
-    video.avg_frame_rate !== `${expected.fps}/1` ||
-    audio.codec_name !== "aac" ||
-    audio.sample_rate !== String(expected.sampleRate ?? 48000) ||
-    audio.channels !== (expected.channels ?? 2)
-  )
+  const differences: IAutoMovieAuditEncodedPresentationExpected.IDifference[] =
+    compareEncodedPresentation(probe, expected);
+  if (differences.length > 0)
     throw new Error(
-      "Encoded presentation differs from the commissioned media profile",
+      `Encoded presentation differs from its order: ${differences
+        .map((one: IAutoMovieAuditEncodedPresentationExpected.IDifference): string =>
+          `${one.path} expected ${one.expected}, observed ${one.observed}`)
+        .join("; ")}.`,
     );
-  for (const stream of records) {
-    const base: RegExpExecArray | null = /^(\d+)\/(\d+)$/u.exec(
-      String(stream.time_base),
-    );
-    const duration: string = String(stream.duration_ts);
-    if (
-      base === null ||
-      !/^\d+$/u.test(duration) ||
-      Number(stream.start_time) !== 0 ||
-      BigInt(base[1]!) < 1n ||
-      BigInt(base[2]!) < 1n ||
-      BigInt(duration) * BigInt(base[1]!) !==
-        BigInt(expected.durationSeconds) * BigInt(base[2]!)
-    )
-      throw new Error(
-        "Encoded stream has a nonzero start or an inexact commissioned duration",
-      );
-  }
 }

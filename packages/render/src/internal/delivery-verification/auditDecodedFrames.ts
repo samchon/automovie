@@ -11,15 +11,21 @@ import { statelessFilm } from "../compiler-services/statelessFilm";
 /**
  * Check decoded frame intervals on the stream's native tick grid.
  *
- * Require a stream-zero time base and exactly `expectedFrames` consecutive
- * half-open intervals starting at zero. Report adjacent equal hashes as holds.
+ * Require a stream-zero time base no coarser than a frame and exactly
+ * `expectedFrames` consecutive half-open intervals starting at zero. Frame `i`
+ * is stamped with the tick nearest to its exact time and lasts its exact length
+ * to under a tick, so a clock that holds the rate exactly admits only exact
+ * frames. Report adjacent equal hashes as holds.
  */
 export function auditDecodedFrames(
   text: string,
   expectedFrames: number,
-  fps: number,
+  frameRate: number | IAutoMovieProductionFrameRate,
 ): IAutoMovieDecodedFrameAudit {
-  if (expectedFrames < 1 || fps < 1)
+  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const rate: IAutoMovieProductionFrameRate | null =
+    typeof frameRate === "number" ? clock.rate(frameRate).value : frameRate;
+  if (expectedFrames < 1 || rate === null)
     throw new Error("A decoded audit requires a positive frame count and rate");
   const frames: IAutoMovieDecodedFrame[] = [];
   const repeatedImages: number[] = [];
@@ -70,20 +76,24 @@ export function auditDecodedFrames(
     throw new Error(
       "Decoded video is missing its time base or commissioned frames",
     );
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const rate: IAutoMovieProductionFrameRate | null = clock.rate(fps).value;
-  const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+  // One tick and one frame in a common unit of time.
+  const tick: bigint = BigInt(timeBase[0]) * BigInt(rate.numerator);
+  const step: bigint = BigInt(timeBase[1]) * BigInt(rate.denominator);
   for (const [index, frame] of frames.entries())
     if (
-      step === null ||
-      frame.pts !== clock.boundary(index, step).value ||
-      frame.duration !== step
+      tick > step ||
+      2n * distance(BigInt(frame.pts) * tick, BigInt(index) * step) > tick ||
+      distance(BigInt(frame.duration) * tick, step) >= tick
     )
       throw new Error(
         `Decoded frame ${index} does not cover its exact presentation interval`,
       );
-  const durationSeconds: number | null = rate && clock.seconds(expectedFrames, rate).value;
+  const durationSeconds: number | null = clock.seconds(expectedFrames, rate).value;
   if (durationSeconds === null)
     throw new Error("Decoded video duration exceeds the output clock");
   return { frameCount: frames.length, durationSeconds, timeBase, frames, repeatedImages };
+}
+
+function distance(a: bigint, b: bigint): bigint {
+  return a > b ? a - b : b - a;
 }

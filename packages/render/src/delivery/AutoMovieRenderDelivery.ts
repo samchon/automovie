@@ -7,6 +7,7 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionFrameRate,
   IAutoMovieProductionPngProfile,
   IAutoMovieProductionVideoProfile,
   IAutoMovieResolveProductionPngProfileProps,
@@ -16,6 +17,7 @@ import type {
 import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
 import { auditDeliveryContent } from "../internal/delivery-verification/auditDeliveryContent";
 import { auditEncodedPresentation } from "../internal/delivery-verification/auditEncodedPresentation";
+import { compareEncodedPresentation } from "../internal/delivery-verification/compareEncodedPresentation";
 import { isBlockingInspectionFinding } from "../internal/delivery-verification/isBlockingInspectionFinding";
 import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/isUnresolvedRequiredCoverage";
 import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
@@ -56,20 +58,22 @@ export class AutoMovieRenderDelivery {
    * Verify an FFmpeg framemd5 listing against the exact presentation grid.
    *
    * Require one stream-zero time base and the commissioned frame count.
-   * Each frame must cover `[i / fps, (i + 1) / fps)` in native ticks.
+   * Each frame must cover `[i / rate, (i + 1) / rate)` to the nearest native
+   * tick, and exactly where the time base holds the rate exactly.
    * Report adjacent equal hashes as holds.
    *
    * @param text Complete FFmpeg framemd5 output.
    * @param expectedFrames Commissioned frame count, a positive safe integer.
-   * @param fps Commissioned frames per second, a positive safe integer.
+   * @param frameRate Commissioned frames per second, as a number or its exact
+   *   ratio.
    * @returns The admitted frames and holds.
    */
   public static auditDecodedFrames(
     text: string,
     expectedFrames: number,
-    fps: number,
+    frameRate: number | IAutoMovieProductionFrameRate,
   ): IAutoMovieDecodedFrameAudit {
-    return auditDecodedFrames(text, expectedFrames, fps);
+    return auditDecodedFrames(text, expectedFrames, frameRate);
   }
 
   /** Audit decoded delivery evidence against its commissioned content rules. */
@@ -80,9 +84,17 @@ export class AutoMovieRenderDelivery {
   }
 
   /**
-   * Audit an encoded file against its commissioned stream profile and exact
-   * duration.
+   * List every difference between an encoded file and its order: the streams
+   * and the exact duration it was commissioned with.
    */
+  public static compareEncodedPresentation(
+    probe: IAutoMovieAuditEncodedPresentationProbe,
+    expected: IAutoMovieAuditEncodedPresentationExpected,
+  ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] {
+    return compareEncodedPresentation(probe, expected);
+  }
+
+  /** Refuse an encoded file that differs from its order. */
   public static auditEncodedPresentation(
     probe: IAutoMovieAuditEncodedPresentationProbe,
     expected: IAutoMovieAuditEncodedPresentationExpected,
