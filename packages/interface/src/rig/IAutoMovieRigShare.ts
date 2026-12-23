@@ -26,7 +26,8 @@ export namespace IAutoMovieRigShare {
 
     /**
      * Its share of the whole. All shares of one division are stated and sum to
-     * 1, or all are absent and follow from the stiffness of each coordinate.
+     * 1, or all are absent. The parts then have the least sum of their `comfort`,
+     * and where no part states it, each takes what the inertia behind it lets it.
      */
     readonly share?: number;
   }

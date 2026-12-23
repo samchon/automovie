@@ -13,9 +13,9 @@ export interface IAutoMovieStagingBaseCorrection {
   readonly root?: boolean;
 
   /**
-   * How dearly a coordinate leaves the base. One that is not listed costs as
-   * much as its stiffness in the rig. When no coordinate of the body states a
-   * stiffness, each costs the inertia that it moves. A body with neither is
+   * How dearly a coordinate leaves the base. One that is not listed costs what
+   * the `comfort` of the rig says of its change. When no coordinate of the body
+   * states a comfort, each costs the inertia that it moves. A body with neither is
    * refused.
    */
   readonly costs?: readonly IAutoMovieStagingBaseCorrection.ICost[];
@@ -34,8 +34,8 @@ export namespace IAutoMovieStagingBaseCorrection {
     readonly coordinate: IAutoMovieCoordinateReference;
 
     /**
-     * Weight of its squared change, in the unit of a stiffness: newton metres
-     * per radian or newtons per metre.
+     * Weight of its squared change, for each squared radian or squared metre, on
+     * the scale of the comfort of the rig.
      *
      * @exclusiveMinimum 0
      */

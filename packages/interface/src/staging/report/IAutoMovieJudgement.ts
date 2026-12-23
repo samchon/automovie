@@ -1,0 +1,38 @@
+import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieStagingOutcome } from "./IAutoMovieStagingOutcome";
+
+/** When a predicate is true over an interval. */
+export interface IAutoMovieJudgement {
+  /**
+   * They cover the interval in order and without a gap, or the part of it up to
+   * `first` when that alone was asked.
+   */
+  readonly windows: readonly IAutoMovieJudgement.IWindow[];
+
+  /**
+   * The first second at which it is true. It is never later than the real one and
+   * at most the tolerance of time earlier. `null` when there is none, when it
+   * cannot be told or when it was not asked.
+   */
+  readonly first: number | null;
+}
+export namespace IAutoMovieJudgement {
+  /** A part of the time with one answer. */
+  export interface IWindow {
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** `met` where it is true. */
+    readonly outcome: IAutoMovieStagingOutcome;
+
+    /**
+     * Which measure of the predicate decided it, counted from 0 in the order in
+     * which the declaration lists them, inner ones where they stand. `null` when
+     * no measure did.
+     */
+    readonly measure: number | null;
+
+    /** The second at which it is worst, or `null` for an untested one. */
+    readonly worst: number | null;
+  }
+}

@@ -3,6 +3,9 @@
  *
  * What the touch does to their motion follows from masses and materials, except
  * where a member states it otherwise.
+ *
+ * It never makes a movement take another way. A blow that is known to be stopped
+ * is stopped. Only a pair that is to stay `clear` is gone around.
  */
 export interface IAutoMovieStagingMeetingSolid {
   /** The variant. */

@@ -8,6 +8,7 @@ on:
       - "packages/compiler/**"
       - "packages/kinematics/**"
       - "packages/motions/**"
+      - "packages/physics/**"
       - "config/src/evidence/**"
       - "config/src/internal/statements/**"
       - "config/package.json"

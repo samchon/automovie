@@ -37,6 +37,13 @@ export interface IAutoMovieResolvedStatement {
   /** Number of its last moment. For a single moment it equals `from`. */
   readonly to: number;
 
+  /**
+   * Numbers of the moments at which a group around it is called off. It ends at the
+   * first of them that comes, and does not happen when that is no later than its
+   * begin.
+   */
+  readonly cuts: Int32Array;
+
   /** Every frame that it names, in the order of its fields. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
 

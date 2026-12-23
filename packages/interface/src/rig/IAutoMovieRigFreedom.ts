@@ -1,5 +1,6 @@
 import type { IAutoMovieRigComfort } from "./IAutoMovieRigComfort";
 import type { IAutoMovieRigRange } from "./IAutoMovieRigRange";
+import type { IAutoMovieRigRangeBy } from "./IAutoMovieRigRangeBy";
 import type { IAutoMovieRigStrength } from "./IAutoMovieRigStrength";
 
 /**
@@ -10,10 +11,17 @@ import type { IAutoMovieRigStrength } from "./IAutoMovieRigStrength";
  */
 export interface IAutoMovieRigFreedom {
   /**
-   * Admitted values. `null` states that there is no bound. Equal bounds lock
-   * the coordinate.
+   * Admitted values. `null` states that there is no bound: a turn goes round and
+   * round, and a slide goes on. Equal bounds lock the coordinate.
    */
   readonly range: IAutoMovieRigRange | null;
+
+  /**
+   * Narrower ranges at values of another coordinate, such as a turn that reaches
+   * further while its neighbour is bent. `range` encloses them all. Absent,
+   * `range` holds everywhere.
+   */
+  readonly rangeBy?: IAutoMovieRigRangeBy;
 
   /** The value taken when nothing else asks for one. */
   readonly rest: number;
@@ -25,9 +33,10 @@ export interface IAutoMovieRigFreedom {
   readonly comfort?: IAutoMovieRigComfort;
 
   /**
-   * Moment per radian, or force per metre, that draws it back to `rest`. It
-   * also divides a common turn among joints. Absent, it is unknown, and a solve
-   * that needs it refuses.
+   * Moment per radian, or force per metre, that draws it back to `rest`, as a
+   * spring does. Loose parts and pushes read it. It says nothing of what the body
+   * likes, which is `comfort`. Absent, it is unknown, and a solve that needs it
+   * refuses.
    *
    * @minimum 0
    */

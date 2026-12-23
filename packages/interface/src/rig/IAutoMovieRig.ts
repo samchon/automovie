@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerNode } from "../compiler/IAutoMovieCompilerNode";
-import type { IAutoMoviePhysicalMaterial } from "../physics/IAutoMoviePhysicalMaterial";
 import type { IAutoMovieRigCarrier } from "./IAutoMovieRigCarrier";
 import type { IAutoMovieRigChannel } from "./IAutoMovieRigChannel";
 import type { IAutoMovieRigCoupling } from "./IAutoMovieRigCoupling";
@@ -8,6 +7,8 @@ import type { IAutoMovieRigHabit } from "./IAutoMovieRigHabit";
 import type { IAutoMovieRigJoint } from "./IAutoMovieRigJoint";
 import type { IAutoMovieRigLink } from "./IAutoMovieRigLink";
 import type { IAutoMovieRigLoose } from "./IAutoMovieRigLoose";
+import type { IAutoMovieRigMaterial } from "./IAutoMovieRigMaterial";
+import type { IAutoMovieRigRelation } from "./IAutoMovieRigRelation";
 import type { IAutoMovieRigShare } from "./IAutoMovieRigShare";
 import type { IAutoMovieRigSite } from "./IAutoMovieRigSite";
 import type { IAutoMovieRigSymmetry } from "./IAutoMovieRigSymmetry";
@@ -68,7 +69,13 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
   readonly loose?: readonly IAutoMovieRigLoose[];
 
   /** Surface responses that sites, solids and loose parts name. */
-  readonly materials?: readonly IAutoMoviePhysicalMaterial[];
+  readonly materials?: readonly IAutoMovieRigMaterial[];
+
+  /**
+   * What its parts keep to each other in every pose. A motion keeps it like a
+   * range, and a question about the rig alone can prove it.
+   */
+  readonly relations?: readonly IAutoMovieRigRelation[];
 
   /** Rest rhythms and amplitudes, for whoever writes additions for this rig. */
   readonly habits?: readonly IAutoMovieRigHabit[];

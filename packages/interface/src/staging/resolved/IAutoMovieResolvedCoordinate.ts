@@ -25,4 +25,17 @@ export interface IAutoMovieResolvedCoordinate {
 
   /** Rest value. */
   readonly rest: number;
+
+  /** What narrows its bounds, or `null` when nothing does. */
+  readonly by: IAutoMovieResolvedCoordinate.IBy | null;
+}
+export namespace IAutoMovieResolvedCoordinate {
+  /** Bounds over the value of another coordinate. */
+  export interface IBy {
+    /** Number of the other coordinate. */
+    readonly coordinate: number;
+
+    /** Its value, the least and the greatest one there in turn, its value rising. */
+    readonly rows: Float64Array;
+  }
 }

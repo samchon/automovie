@@ -44,6 +44,14 @@ export interface IAutoMovieRigSite {
   readonly load?: number;
 
   /**
+   * Greatest force that it can hold against its normal, newtons, such as a grip
+   * or a hook. Absent, no limit is stated and none is assumed.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly pull?: number;
+
+  /**
    * Corners of the part of the surface on which the body presses by habit, in
    * the site's frame, metres. Absent, the whole surface counts alike.
    *

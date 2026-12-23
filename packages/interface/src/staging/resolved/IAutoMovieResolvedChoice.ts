@@ -13,6 +13,9 @@ export interface IAutoMovieResolvedChoice {
   /** Number of the moment of choice. */
   readonly moment: number;
 
+  /** Number of the last moment of the group that will be taken. */
+  readonly end: number;
+
   /** The statements of each group, in the order of the groups. */
   readonly groups: readonly (readonly IAutoMovieResolvedStatement[])[];
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieEffector } from "../../entity/IAutoMovieEffector";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
 
 /**
  * What motion laws read of a body that moves itself: its link vocabulary, its
@@ -28,6 +29,9 @@ export interface IAutoMovieModelEntity {
 
   /** Where it touches the world. */
   effectors: readonly IAutoMovieModelEntity.IEffector[];
+
+  /** What a staging needs of its rig beside what follows from the parts. */
+  rig?: IAutoMovieModelRig;
 }
 export namespace IAutoMovieModelEntity {
   /**

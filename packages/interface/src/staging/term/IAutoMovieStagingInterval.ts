@@ -13,6 +13,9 @@ export interface IAutoMovieStagingInterval {
   /** The first moment, included. */
   readonly from: IAutoMovieInstantReference;
 
-  /** The moment it ends, excluded. `null` lasts to the end of the staging. */
+  /**
+   * The moment it ends, excluded. `null` lasts to the end of the staging, and so
+   * does a moment that never comes.
+   */
   readonly to: IAutoMovieInstantReference | null;
 }

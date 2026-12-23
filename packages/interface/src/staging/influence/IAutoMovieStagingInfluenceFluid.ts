@@ -40,6 +40,50 @@ export interface IAutoMovieStagingInfluenceFluid {
   /** Its flow in the axes of `surface`, metres per second. */
   readonly flow: IAutoMovieVector3;
 
+  /** How the flow grows with the height above `surface`. Absent, it is even. */
+  readonly shear?: IAutoMovieStagingInfluenceFluid.IShear;
+
+  /** How it swells and falls beside its mean. Absent, it is steady. */
+  readonly gusts?: IAutoMovieStagingInfluenceFluid.IGusts;
+
   /** Size of the flow over time. Absent, 1. */
   readonly size?: IAutoMovieStagingScalar;
+}
+export namespace IAutoMovieStagingInfluenceFluid {
+  /** `flow` times `(height / reference) ^ exponent`, 0 at the surface. */
+  export interface IShear {
+    /**
+     * Height at which `flow` holds, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly reference: number;
+
+    /**
+     * The exponent.
+     *
+     * @minimum 0
+     */
+    readonly exponent: number;
+  }
+
+  /** Changes that follow from a seed alone and are a function of time and place. */
+  export interface IGusts {
+    /**
+     * Their mean size as a share of the flow.
+     *
+     * @minimum 0
+     */
+    readonly intensity: number;
+
+    /**
+     * Metres over which the flow changes.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+
+    /** The seed. */
+    readonly seed: string;
+  }
 }

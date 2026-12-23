@@ -11,6 +11,7 @@ import type { AutoMovieCompilerFindingKind } from "../../compiler/AutoMovieCompi
  * - `ambiguous`: a name or a leader has several meanings here.
  * - `budget`: the answer would be larger than the caller allows.
  * - `damaged`: stored bytes were cut or changed.
+ * - `undecided`: the work reached its stated end without a proof of either answer.
  */
 export type AutoMovieStagingFindingKind =
   | AutoMovieCompilerFindingKind
@@ -19,4 +20,5 @@ export type AutoMovieStagingFindingKind =
   | "missed"
   | "ambiguous"
   | "budget"
-  | "damaged";
+  | "damaged"
+  | "undecided";

@@ -5,7 +5,8 @@ import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantRefere
  * The first moment at which something becomes true, such as the first meeting
  * of two surfaces.
  *
- * An event that never comes is reported, and what waits for it does not happen.
+ * An event that never comes is reported, and what waits for it to begin does not
+ * happen. What it would have ended lasts on.
  */
 export interface IAutoMovieStagingInstantEvent {
   /** The variant. */

@@ -1,7 +1,12 @@
 export type * from "./AutoMovieStagingFindingKind";
+export type * from "./IAutoMovieJudgement";
+export type * from "./IAutoMovieMeasured";
+export type * from "./IAutoMovieMeasuredKnown";
+export type * from "./IAutoMovieMeasuredUnknown";
 export type * from "./IAutoMovieStagingAddress";
 export type * from "./IAutoMovieStagingAnswer";
 export type * from "./IAutoMovieStagingCompilation";
+export type * from "./IAutoMovieStagingHeld";
 export type * from "./IAutoMovieStagingOpponent";
 export type * from "./IAutoMovieStagingOpponentLimit";
 export type * from "./IAutoMovieStagingOpponentStatement";

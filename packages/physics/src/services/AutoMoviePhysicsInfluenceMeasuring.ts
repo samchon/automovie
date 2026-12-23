@@ -1,0 +1,127 @@
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
+import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+
+/** Tell what stated forces do to bodies whose movement is known. */
+export namespace AutoMoviePhysicsInfluenceMeasuring {
+  /** What is asked. */
+  export interface IProps {
+    /** The bodies. */
+    readonly bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[];
+
+    /** Movement of each root in the world, in the order of `bodies`. */
+    readonly roots: readonly AutoMoviePhysicsInfluencePreparing.IMove[];
+
+    /** Everything that acts. */
+    readonly laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[];
+
+    /** Acceleration of free fall, metres per second squared. */
+    readonly gravity: IAutoMovieVector3;
+
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * Greatest error of a force as a share of the weight of its body.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+  }
+
+  /** What acts on the bodies. */
+  export interface IMeasured {
+    /** Forces over time, one for each statement and link that it reaches. */
+    readonly applied: readonly IApplied[];
+
+    /** Pushes at single seconds, in order of time. */
+    readonly pushes: readonly IPushed[];
+
+    /** Ties that parted, in order of time. */
+    readonly parted: readonly IParted[];
+
+    /**
+     * Numbers about a stream that no rig stated and that were taken from what is
+     * published, with their error as a share.
+     */
+    readonly assumed: readonly IAssumed[];
+  }
+
+  /** The force of one statement on one link. */
+  export interface IApplied {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
+
+    /** Newtons in world axes. */
+    readonly force: IAutoMovieStagedCurve;
+
+    /** Newton metres about the origin of the link, in world axes. */
+    readonly moment: IAutoMovieStagedCurve;
+  }
+
+  /** A push with its second. */
+  export interface IPushed {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The push. */
+    readonly push: AutoMoviePhysicsImpact.IPush;
+  }
+
+  /** The end of a tie. */
+  export interface IParted {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the statement. */
+    readonly statement: number;
+  }
+
+  /** A number that nobody stated. */
+  export interface IAssumed {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
+
+    /** Its error as a share of the force. */
+    readonly error: number;
+  }
+
+  /**
+   * Compute force and moment over time on every link.
+   *
+   * It is the same law as for a body that flies freely, read along a movement that
+   * is known. So a limb that is led through water and a stone that sinks beside it
+   * feel one fluid. A solve reads the answer as something that is given.
+   *
+   * Between the seconds that were computed the curves stay within the tolerance. A
+   * tie that is pulled beyond its limit parts and does nothing afterwards. The cost
+   * grows with the faces, with the pieces of the movements and with the tolerance.
+   */
+  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
+    // @todo Read each law along the movements and write its force as curves. The
+    // movement of the mass, the effort of the joints and loads all take it over.
+    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsInfluenceMeasuring.measure", props);
+  }
+}

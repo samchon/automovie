@@ -1,0 +1,39 @@
+import type { IAutoMovieStagedMotion, IAutoMovieStagingReport } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { writeBoom } from "../internal/test/writeBoom";
+import { AutoMovieKinematicsStagingReporting } from "./AutoMovieKinematicsStagingReporting";
+
+describe("What a motion shows of its staging", (): void => {
+  const report = (highest: number, laid: IAutoMovieStagedMotion | null = null): IAutoMovieStagingReport => {
+    const { staging, schedule, motion } = writeBoom(highest);
+    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [] }));
+  };
+
+  test("a range that is left between two knots stands in it", (): void => {
+    const found = report(50).limits.find(({ limit }) => limit.body === "excavator" && limit.part === "boom");
+    assert.ok(found);
+    assert.notEqual(found.answer.outcome.type, "met");
+  });
+
+  test("a motion inside every range has no limit to report", (): void => {
+    const { limits, motion } = report(30);
+    assert.equal(limits.filter(({ limit }) => limit.part === "boom" && limit.field === "range").length, 0);
+    assert.equal(motion, writeBoom(30).motion.digest);
+  });
+
+  test("every instant has its entry", (): void => {
+    assert.equal(report(30).statements.length, writeBoom(30).staging.statements.length);
+  });
+
+  test("the difference to the motion before is measured at its greatest", (): void => {
+    const { corrections } = report(33, writeBoom(30).motion);
+    assert.equal(corrections.length, 1);
+    const [only] = corrections;
+    assert.equal(only?.coordinate?.of, "boom");
+    assert.ok(only && Math.abs(Math.abs(only.most.value) - 3) < 0.01 && Math.abs(only.worst - 3) < 0.1);
+    assert.equal(report(30, writeBoom(30).motion).corrections.length, 0);
+  });
+});

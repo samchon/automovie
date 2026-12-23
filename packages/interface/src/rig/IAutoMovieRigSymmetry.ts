@@ -20,6 +20,13 @@ export interface IAutoMovieRigSymmetry {
    * listed keeps its value.
    */
   readonly values: readonly IAutoMovieRigSymmetry.IValue[];
+
+  /**
+   * Ids of the members of its pairs that the body prefers. Of two equal answers
+   * that this map turns into each other, the one that uses them is taken. Absent,
+   * the member that is listed first in the rig.
+   */
+  readonly preferred?: readonly string[];
 }
 export namespace IAutoMovieRigSymmetry {
   /** One part and its image. */

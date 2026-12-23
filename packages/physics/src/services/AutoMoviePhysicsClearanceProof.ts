@@ -1,0 +1,160 @@
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+
+/** Prove how near solids come to each other over a time or over a range of joints. */
+export namespace AutoMoviePhysicsClearanceProof {
+  /** What is asked. */
+  export interface IProps {
+    /** The solids. */
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+
+    /** The pairs. */
+    readonly pairs: readonly IPair[];
+
+    /**
+     * One range for each parameter of the pose: seconds, or radians and metres of
+     * joints.
+     */
+    readonly domain: readonly IRange[];
+
+    /**
+     * Place all links at one point of the domain: x, y, z in metres and x, y, z, w
+     * of the attitude for each link, in the world. The same point always gives the
+     * same numbers.
+     */
+    readonly place: (at: Float64Array, out: Float64Array) => void;
+
+    /**
+     * Bound the motion of all links against their parents between two points of the
+     * domain, three numbers for each link: the metres of its slides, the radians of
+     * its turns, and the greatest distance in metres from its origin to the point
+     * about which it turns. Infinity where no bound is known.
+     */
+    readonly vary: (from: Float64Array, to: Float64Array, out: Float64Array) => void;
+
+    /**
+     * Metres by which a proof may leave a pair short of its gap.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly slack: number;
+
+    /** Width of each parameter below which the end of a breach is not refined. */
+    readonly resolution: Float64Array;
+
+    /** Whether a pair stops at its first breach. Only with one parameter. */
+    readonly until: "first" | "whole";
+
+    /**
+     * Greatest number of poses that are placed.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly most: number;
+  }
+
+  /** The least and the greatest value of a parameter. */
+  export interface IRange {
+    /** Least value. */
+    readonly from: number;
+
+    /** Greatest value. */
+    readonly to: number;
+  }
+
+  /** What two links keep to each other. */
+  export interface IPair {
+    /** `inside`: the solids of `a` stay inside those of `b`. */
+    readonly type: "apart" | "inside";
+
+    /** Number of one link. */
+    readonly a: number;
+
+    /** Number of the other link. */
+    readonly b: number;
+
+    /** Metres. A negative number admits that depth. */
+    readonly gap: number;
+  }
+
+  /** What is known of one pair. */
+  export interface IAnswer {
+    /** Number of the pair. */
+    readonly pair: number;
+
+    /**
+     * - `clear`: proven to keep its gap less the slack everywhere.
+     * - `below`: a pose was found that misses it.
+     * - `undecided`: the poses were used up before either was known.
+     * - `untested`: no bound of the motion or no distance of these solids exists.
+     */
+    readonly type: "clear" | "below" | "undecided" | "untested";
+
+    /** Proven least distance over the domain, metres. Negative infinity if unknown. */
+    readonly least: number;
+
+    /** Everything that was not proven, in rising order. Empty when clear. */
+    readonly spans: readonly ISpan[];
+
+    /** Why it was not tested or not decided, else `null`. */
+    readonly reason: string | null;
+  }
+
+  /** A part of the domain in which the gap is not proven. */
+  export interface ISpan {
+    /** The least corner of it. */
+    readonly from: Float64Array;
+
+    /** The greatest corner of it. */
+    readonly to: Float64Array;
+
+    /** The deepest breach that was read, or `null` when none was found. */
+    readonly worst: IWorst | null;
+  }
+
+  /** One pose that misses the gap. */
+  export interface IWorst {
+    /** The point of the domain. */
+    readonly at: Float64Array;
+
+    /** Metres, negative for a depth. */
+    readonly distance: number;
+
+    /** Nearest point of `a`, or its deepest one, in the world. */
+    readonly pointA: IAutoMovieVector3;
+
+    /** The same of `b`. */
+    readonly pointB: IAutoMovieVector3;
+
+    /** Unit direction from `a` to `b` in which they part soonest. */
+    readonly normal: IAutoMovieVector3;
+  }
+
+  /**
+   * Prove the gap of each pair, or say where it is missed or not known.
+   *
+   * Two surfaces come no nearer to each other than the motion of their points
+   * allows. So the distances at two poses and a bound of the motion between them
+   * prove every pose in between. Where that is not enough, it halves. A thing that
+   * is thinner than any step between two pictures is therefore not passed through,
+   * and nothing is called clear because it was only looked at.
+   *
+   * The motion is taken from the last link that carries both, so two parts of one
+   * body that moves as a whole cost nothing. One rule serves a film, where the
+   * parameter is time, and a mechanism, where the parameters are its joints.
+   *
+   * It moves nothing. Answers stand in the order of the pairs. The cost grows with
+   * the pairs that are near each other and with the logarithm of the slack, and
+   * not with the length of time in which they are far apart.
+   */
+  export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
+    // @todo Walk the domain from known poses with the bound of the motion, halve
+    // what stays open and keep the deepest breach of each span. The search for a
+    // way, the check of a movement, the judgement and the questions about a rig
+    // all ask it.
+    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsClearanceProof.prove", props);
+  }
+}

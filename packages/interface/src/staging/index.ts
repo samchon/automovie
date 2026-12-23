@@ -9,6 +9,7 @@ export type * from "./addition";
 export type * from "./base";
 export type * from "./change";
 export type * from "./choice";
+export type * from "./clip";
 export type * from "./compiled";
 export type * from "./condition";
 export type * from "./cycle";

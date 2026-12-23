@@ -3,7 +3,12 @@ import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 
-/** An acceleration that depends on the place, such as that of a far mass. */
+/**
+ * An acceleration that depends on the place, such as that of a far mass.
+ *
+ * It moves a stone and a leaf alike. Wind does not: it is the flow of a fluid
+ * without a surface.
+ */
 export interface IAutoMovieStagingInfluenceField {
   /** The variant. */
   readonly type: "field";

@@ -47,4 +47,27 @@ export interface IAutoMovieRigLooseSheet extends IAutoMovieRigLooseMatter {
    * Pressure inside a closed sheet above that outside, pascals. Absent, none.
    */
   readonly pressure?: number;
+
+  /**
+   * Direction of the first thread of each triangle at rest, as x, y, z in turn,
+   * for cloth that stretches along its threads and shears across them. Absent, it
+   * is alike in all directions, and `shear` must fit `stretch` as it does in even
+   * matter.
+   */
+  readonly thread?: Float64Array;
+
+  /**
+   * Ids of loose sheets of the rig that lie below this one. Sheets that overlap at
+   * the start are refused without it.
+   */
+  readonly over?: readonly string[];
+
+  /**
+   * Push of a stream that meets it squarely, as a multiple of
+   * `½ density speed² area`. Absent, a published number counts, and the report
+   * names it.
+   *
+   * @minimum 0
+   */
+  readonly face?: number;
 }

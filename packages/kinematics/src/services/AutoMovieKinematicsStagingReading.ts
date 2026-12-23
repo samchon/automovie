@@ -47,7 +47,11 @@ export namespace AutoMovieKinematicsStagingReading {
    *
    * It refuses unknown and ambiguous names, a reference into a cycle without its
    * pass, a body that nothing places, a leader that nothing decides, a body that
-   * exists twice, and a statement that needs a value its rig does not state. All
+   * exists twice, and a statement that needs a value its rig does not state. It
+   * also refuses a moment that depends on itself, through what an event reads, a
+   * frame that is held at a later moment or a choice. A moment at which something is
+   * only called off is no such dependence, because an event reads what lies before
+   * it. All
    * are returned together in the author's order. A field that no variant reads
    * is an error too, so nothing is dropped in silence.
    *

@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 
 /**
  * Statements that belong together under one id, such as those that one builder
@@ -17,4 +18,12 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
 
   /** The statements. */
   readonly statements: readonly IAutoMovieStagingStatement[];
+
+  /**
+   * Moment at which the group is called off, such as the first touch that stops a
+   * movement. What is in force ends there, and what would begin later does not
+   * happen. A moment that never comes cuts nothing. An event may read the very
+   * statements that it cuts, because it reads only what lies before it.
+   */
+  readonly until?: IAutoMovieInstantReference;
 }

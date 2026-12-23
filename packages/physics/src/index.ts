@@ -6,4 +6,5 @@ export * from "./garment/AutoMoviePhysicsGarmentFabric";
 export * from "./garment/AutoMoviePhysicsGarmentMotion";
 export * from "./operations";
 export * from "./physics";
+export * from "./services";
 export * from "./soft";

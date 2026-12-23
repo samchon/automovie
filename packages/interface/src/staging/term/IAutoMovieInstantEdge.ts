@@ -3,7 +3,11 @@ export interface IAutoMovieInstantEdge {
   /** The variant. */
   readonly type: "edge";
 
-  /** Id of a statement with an interval. */
+  /**
+   * Id of a statement with an interval, or of a choice. A choice begins at its
+   * moment and ends with the last moment of the group that was taken, so what
+   * follows every outcome is stated once.
+   */
   readonly statement: string;
 
   /** Which edge. */

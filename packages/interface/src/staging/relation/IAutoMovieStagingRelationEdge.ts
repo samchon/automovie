@@ -1,3 +1,5 @@
+import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
+
 /** How a relation begins or ends. */
 export interface IAutoMovieStagingRelationEdge {
   /**
@@ -25,4 +27,10 @@ export interface IAutoMovieStagingRelationEdge {
    * @minimum 0
    */
   readonly speed?: number;
+
+  /**
+   * Coordinates that stand firm at that impact, so that more of the body's mass is
+   * behind it. Absent, every coordinate gives way.
+   */
+  readonly stiff?: readonly IAutoMovieCoordinateReference[];
 }

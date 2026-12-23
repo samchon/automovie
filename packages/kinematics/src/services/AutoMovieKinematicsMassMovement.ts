@@ -75,6 +75,13 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Mass of the bodies with everything they carry, kilograms. */
     readonly mass: number;
 
+    /**
+     * Mass of a fluid that has to move along with them, as the nine numbers of a
+     * symmetric matrix in world axes, kilograms. It resists a change of motion and
+     * has no weight. Absent, none.
+     */
+    readonly carried?: Float64Array;
+
     /** What bears them. An empty list is a flight. */
     readonly contacts: readonly IContact[];
 

@@ -1,3 +1,4 @@
+import type { IAutoMovieRigFlow } from "./IAutoMovieRigFlow";
 import type { IAutoMovieRigMass } from "./IAutoMovieRigMass";
 import type { IAutoMovieRigSolid } from "./IAutoMovieRigSolid";
 
@@ -26,4 +27,10 @@ export interface IAutoMovieRigLink {
    * @minimum 0
    */
   readonly drawn?: number;
+
+  /**
+   * How a fluid pushes it. Absent, published numbers for its solids count, and
+   * the report names them with their error.
+   */
+  readonly flow?: IAutoMovieRigFlow;
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
@@ -20,6 +21,12 @@ export interface IAutoMovieStagingAimFrame {
 
   /** Its speed relative to `in` and in the axes of `in`. Absent, any. */
   readonly velocity?: IAutoMovieStagingVelocity;
+
+  /**
+   * How often it turns on its way there. Two attitudes do not tell it. Absent, it
+   * takes the shortest turn.
+   */
+  readonly turns?: IAutoMovieStagingAimFrame.ITurns;
 
   /**
    * How hard it stands against being pushed away. Absent, the strength
@@ -45,4 +52,19 @@ export interface IAutoMovieStagingAimFrame {
    * @exclusiveMinimum 0
    */
   readonly turnTolerance?: number;
+}
+export namespace IAutoMovieStagingAimFrame {
+  /** Turns that are made before the wanted attitude. */
+  export interface ITurns {
+    /** Unit axis in the axes of `in` about which it turns. */
+    readonly axis: IAutoMovieVector3;
+
+    /**
+     * Whole turns beside the part turn that remains, negative for the other way.
+     * They count from the last moment at which something held it.
+     *
+     * @multipleOf 1
+     */
+    readonly count: number;
+  }
 }

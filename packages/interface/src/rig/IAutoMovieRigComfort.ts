@@ -1,41 +1,16 @@
-import type { IAutoMovieRigCoordinate } from "./IAutoMovieRigCoordinate";
-import type { IAutoMovieRigFactor } from "./IAutoMovieRigFactor";
+import type { IAutoMovieRigComfortRows } from "./IAutoMovieRigComfortRows";
+import type { IAutoMovieRigComfortSquare } from "./IAutoMovieRigComfortSquare";
 
 /**
  * How unwelcome the values of one coordinate are to its body.
  *
  * It is a cost and no limit: of several answers that serve every wish equally,
- * the one with the least sum over all coordinates is taken. It is measured or
- * published for the body, and never set for an act.
+ * the one with the least sum over all coordinates is taken. It is a number
+ * without a unit of its own, and those of all coordinates of one rig share one
+ * scale. It is measured or published for the body, and never set for an act. The
+ * moment that draws a joint back is no measure of it.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared.
  */
-export interface IAutoMovieRigComfort {
-  /**
-   * The cost over the coordinate's value, linear between rows and constant
-   * beyond them. 0 is wholly comfortable. The numbers of all coordinates of one
-   * rig share one scale.
-   *
-   * @minItems 1
-   */
-  readonly rows: readonly IAutoMovieRigFactor[];
-
-  /**
-   * The cost at other values of another coordinate, such as a turn that is only
-   * easy while a neighbour is bent. Each row holds the factor on the cost above.
-   * Absent, no other coordinate matters.
-   */
-  readonly by?: readonly IAutoMovieRigComfort.IBy[];
-}
-export namespace IAutoMovieRigComfort {
-  /** The influence of another coordinate. */
-  export interface IBy {
-    /** The other coordinate. */
-    readonly coordinate: IAutoMovieRigCoordinate;
-
-    /**
-     * The factor over that coordinate's value.
-     *
-     * @minItems 1
-     */
-    readonly rows: readonly IAutoMovieRigFactor[];
-  }
-}
+export type IAutoMovieRigComfort = IAutoMovieRigComfortSquare | IAutoMovieRigComfortRows;

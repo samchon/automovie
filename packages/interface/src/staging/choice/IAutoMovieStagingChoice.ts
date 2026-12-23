@@ -10,6 +10,11 @@ import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantRefere
  * Without a seed the first of them is taken. With a seed one is drawn by
  * weight, and the draw depends on the seed, the id and the pass alone. Choices
  * are made in the order of time, so a later one sees what an earlier one took.
+ *
+ * Conditions are read just before the moment, so a speed is the one before an
+ * impact that happens at it. What has made the moment, such as a touch, counts as
+ * true. What a group causes begins at the moment and changes nothing before it.
+ *
  * When no group can be taken, or a condition is undecided, the choice is
  * reported and nothing happens.
  */

@@ -39,4 +39,12 @@ export interface IAutoMovieRigEnd {
    * @exclusiveMinimum 0
    */
   readonly cadence?: number;
+
+  /**
+   * Greatest force with which the chain can press its site away from `from`,
+   * newtons. Absent, no limit is stated and none is assumed.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly push?: number;
 }
