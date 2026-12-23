@@ -542,7 +542,14 @@ export namespace AutoMovieMotionHumanKitchen {
     caught: { ahead: 0, up: 0.07, pitch: 0, seconds: 0.35 },
   } as const satisfies IFlip["toss"];
 
-  /** What lies in a pan thrown over with a snap of the wrist. The contents are not thrown here. */
+  /**
+   * What lies in a pan thrown over with a snap of the wrist.
+   *
+   * What the scene mounts on the pan rides with it and stays on it.
+   *
+   * @todo Waits for the launch of a thing from a place of another held one. Then the contents
+   *   leave the pan at `snapped1`, turn over in their flight and are met by it at `caught1`.
+   */
   export interface IFlip extends IShared {
     readonly mode: "flip";
 

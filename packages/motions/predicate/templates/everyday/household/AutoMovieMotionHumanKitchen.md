@@ -44,15 +44,27 @@ The case `kitchen-knead` checks the order of two rounds, palms at the stated hei
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Stirring and swirling are courses of a held prop, a toss is three goals of the pan, and the pan is taken and set down by the grip and custody primitives behind `handledBeat`. The other hand steadies the vessel by a bracing grip.
+Stirring and swirling are courses of a held prop, a toss is three goals of the pan, and the pan is taken and set down by the grip and custody primitives behind `handledBeat`. The other hand steadies the vessel by a bracing grip. What the scene mounts on the pan rides with it.
+
+Broken: the contents do not leave the pan in a toss. Repair: the launch of a thing from a place of another held one, which the engine lacks. The place that waits is tagged in the source.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The round is written as two waves of a course with the author's radius and turns. A toss passes the author's three places in the frame of the stove; the way ahead and the pitch change sign because the handle, and with it that frame, looks at the performer.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `kitchen-stir` checks the radius of the round and that half a round crosses it, a still pan and a hand on its handle. `kitchen-swirl-pan` checks the same of the pan itself and its return to where it stood. `kitchen-flip-pan` checks in both tosses the rise, the way back, the fall into the catch, the far edge that goes down before the snap and up with it, and the time of the snap. Food is not thrown and not judged.
+The case `kitchen-stir` checks the radius of the round and that half a round crosses it, a still pan and a hand on its handle. `kitchen-swirl-pan` checks the same of the pan itself and its return to where it stood. `kitchen-flip-pan` checks in both tosses the rise, the way back, the fall into the catch, the far edge that goes down before the snap and up with it, and the time of the snap.
+
+Broken: no contents are thrown, so none are judged. Repair: a promise on their flight once they can be launched.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/everyday/household/AutoMovieMotionHumanKitchen.ts#AutoMovieMotionHumanKitchen.tasteAndPlate
 
