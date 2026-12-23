@@ -653,6 +653,9 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
           above: 0,
           reason: "a measure is positive",
         }),
+        ...garmentLimits(side, s, ["lowered", "forward"], {
+          reason: "an arm is held at a finite angle",
+        }),
         {
           path: `${side}.ease`,
           value: s.ease,
