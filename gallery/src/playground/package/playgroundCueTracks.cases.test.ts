@@ -1,17 +1,17 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
+import { test } from "vitest";
 
-import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { GALLERY_GAITS } from "../scenes/data/GALLERY_ANIMALS";
-import { SceneBuild } from "../scenes/data/SceneBuild";
-import { requireSceneResult } from "./requireSceneResult";
+import { requireSceneResult } from "../../checks/requireSceneResult";
+import { GALLERY_GAITS } from "../../scenes/data/GALLERY_ANIMALS";
+import { SceneBuild } from "../../scenes/data/SceneBuild";
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundPerformance } from "./PlaygroundPerformance";
 
 /** The film second the ridden horse sets off. */
 const DEPART: number = 1;
 
-/** Check authored cue tracks, an animal's gait cue, and an unknown track. */
-export function checkPlaygroundCues(): void {
+test("a performance answers authored cues and an animal's gait changes, and refuses an unknown track", (): void => {
   const composition: IPlaygroundComposition = {
     version: 3,
     seed: "cues",
@@ -86,4 +86,4 @@ export function checkPlaygroundCues(): void {
   } finally {
     compiler.close();
   }
-}
+});

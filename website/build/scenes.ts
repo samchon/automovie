@@ -6,9 +6,9 @@
 // gallery, then reads the displayed contacts, props and refusals the named
 // checks pin: the office switch and lamp, Fall and Rise's recovery and hip
 // hold, Farewell's kisses and hand meetings, the Tourists camera, the
-// screwdriver's tip, the low five, the vehicles' seats, controls and treads,
-// and the playground's cue tracks. No browser is involved, so this runs
-// anywhere the packages build; CI runs it after the smoke test.
+// screwdriver's tip, the low five and the vehicles' seats, controls and treads.
+// No browser is involved, so this runs anywhere the packages build; CI runs it
+// after the smoke test.
 //
 // Every take, with the named checks' readings of it, and every check's probe
 // runs once in order. The monitor reports stalled jobs before the CI step ends.

@@ -19,8 +19,6 @@ import { checkMartialForms } from "./checkMartialForms";
 import { checkMeeting } from "./checkMeeting";
 import { checkParkourCourse } from "./checkParkourCourse";
 import { checkPartnerContacts } from "./checkPartnerContacts";
-import { checkPlaygroundCues } from "./checkPlaygroundCues";
-import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import { checkPropGrips } from "./checkPropGrips";
 import { checkReadOrder } from "./checkReadOrder";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -127,12 +125,6 @@ export namespace sceneChecks {
       readers: checkVehicleScenes.READERS,
       probe: checkVehicleScenes.probe,
     },
-    { name: "playground cue tracks", readers: [], probe: checkPlaygroundCues },
-    {
-      name: "playground schedule cuts",
-      readers: [],
-      probe: checkPlaygroundScheduleCuts,
-    },
   ];
 
   /**
@@ -172,7 +164,7 @@ export namespace sceneChecks {
           }
     // Every human take is read in three orders, whether or not a named check
     // reads it. An entity study keeps no live reader past its track, so
-    // `checkReadOrder.test.ts` reads those studies from their own preparation.
+    // `checkReadOrder.cases.test.ts` reads those studies from their own preparation.
     const { performance, ...played } = result.value;
     if (performance !== undefined)
       try {
