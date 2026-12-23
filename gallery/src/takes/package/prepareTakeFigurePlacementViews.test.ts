@@ -5,7 +5,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareTakeFigurePlacements } from "./prepareTakeFigurePlacements";
 import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
 
 type ActorSample = Pick<IAutoMoviePerformanceReader.ISubject, "id" | "polygon">;
@@ -32,13 +31,13 @@ function countedActor(
   };
 }
 
-describe("prepareTakeFigurePlacements", () => {
-  test("extracts ordered and reversed casts in linear id reads without mutating source frames", () => {
+describe("prepareTakeFigurePlacementViews", () => {
+  test("extracts ordered and reversed casts in linear id reads", () => {
     const count: number = 64;
     const figures = Array.from({ length: count }, (_: unknown, i: number) => ({
       subject: `actor-${i}`,
     }));
-    const resolve = prepareTakeFigurePlacements(figures);
+    const resolve = prepareTakeFigurePlacementViews(figures);
 
     const orderedCounter = { reads: 0 };
     const orderedActors: ActorSample[] = figures.map(({ subject }, i) =>
@@ -51,8 +50,6 @@ describe("prepareTakeFigurePlacements", () => {
       ordered.map((bones) => bones[0]!.position.x),
       figures.map((_: unknown, i: number) => i),
     );
-    ordered[0]![0]!.position.x = 999;
-    assert.equal(orderedActors[0]!.polygon![0]!.position.x, 0, "returned placements are cloned");
 
     const reversedCounter = { reads: 0 };
     const reversedActors: ActorSample[] = [...figures]
@@ -79,18 +76,18 @@ describe("prepareTakeFigurePlacements", () => {
     const onlyB: ActorSample = { id: "b", polygon: [placement("hips", 3)] };
 
     // Extra duplicate in actors.
-    const single = prepareTakeFigurePlacements([{ subject: "a" }]);
+    const single = prepareTakeFigurePlacementViews([{ subject: "a" }]);
     assert.equal(single([firstA, lastA], 0)[0]![0]!.position.x, 2);
 
     // Duplicate figure subjects with equal-length duplicate actors.
-    const dupFigures = prepareTakeFigurePlacements([{ subject: "a" }, { subject: "a" }]);
+    const dupFigures = prepareTakeFigurePlacementViews([{ subject: "a" }, { subject: "a" }]);
     assert.deepEqual(
       dupFigures([firstA, lastA], 0).map((bones) => bones[0]!.position.x),
       [2, 2],
     );
 
     // Permuted cast with duplicate actor id.
-    const pair = prepareTakeFigurePlacements([{ subject: "b" }, { subject: "a" }]);
+    const pair = prepareTakeFigurePlacementViews([{ subject: "b" }, { subject: "a" }]);
     assert.deepEqual(
       pair([firstA, onlyB, lastA], 0).map((bones) => bones[0]!.position.x),
       [3, 2],
@@ -98,7 +95,7 @@ describe("prepareTakeFigurePlacements", () => {
   });
 
   test("preserves missing-polygon diagnostics in figure order on ordered, reversed and duplicate inputs", () => {
-    const pair = prepareTakeFigurePlacements([{ subject: "a" }, { subject: "b" }]);
+    const pair = prepareTakeFigurePlacementViews([{ subject: "a" }, { subject: "b" }]);
 
     // Ordered null polygon on second figure.
     assert.throws(
@@ -127,7 +124,7 @@ describe("prepareTakeFigurePlacements", () => {
     );
   });
 
-  test("views share actor polygons without per-bone cloning while preserving lookup and diagnostics", () => {
+  test("shares each actor's polygon instead of copying it", () => {
     const firstA: ActorSample = { id: "a", polygon: [placement("hips", 1)] };
     const lastA: ActorSample = { id: "a", polygon: [placement("hips", 2)] };
     const onlyB: ActorSample = { id: "b", polygon: [placement("hips", 3)] };
