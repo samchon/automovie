@@ -73,6 +73,8 @@ export type * from "./IAutoMovieRenderWaterBody";
 export type * from "./IAutoMovieResolveProductionPngProfileProps";
 export type * from "./IAutoMovieResolveShadowProfile";
 export type * from "./IAutoMovieRetainedWorldRootComparison";
+export type * from "./IAutoMovieRoomVisibility";
+export type * from "./IAutoMovieRoomVisibilityQuery";
 export type * from "./IAutoMovieSealRenderTarget";
 export type * from "./IAutoMovieSemanticMask";
 export type * from "./IAutoMovieSemanticMaskBinding";
