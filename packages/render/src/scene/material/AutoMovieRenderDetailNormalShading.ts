@@ -1,8 +1,8 @@
 import type * as THREE from "three";
 
+import { editShader } from "../../internal/shader-program/editShader";
 import { applyDetailNormalShading } from "../../internal/surface-shaders/applyDetailNormalShading";
 import { createDetailNormalShaderPatch } from "../../internal/surface-shaders/createDetailNormalShaderPatch";
-import { spliceDetailTangentNormal } from "../../internal/surface-shaders/spliceDetailTangentNormal";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
 
 /** Public operations for Auto Movie Render Detail Normal Shading. */
@@ -55,6 +55,6 @@ export namespace AutoMovieRenderDetailNormalShading {
     fragmentShader: string,
     code: string,
   ): string {
-    return spliceDetailTangentNormal(fragmentShader, code);
+    return editShader(fragmentShader, [{ place: "tangentNormal", before: code }]);
   }
 }

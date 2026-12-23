@@ -1,4 +1,4 @@
-import { SUBSURFACE_TARGET } from "../../internal/subsurface-scattering/SUBSURFACE_TARGET";
+import { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
 
 /**
  * The line of three's physical program that subsurface shading follows: the sum
@@ -6,4 +6,4 @@ import { SUBSURFACE_TARGET } from "../../internal/subsurface-scattering/SUBSURFA
  * place in a beauty draw.
  */
 export const AutoMovieRenderSubsurfaceTarget: "vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;" =
-  SUBSURFACE_TARGET;
+  SHADER_LINES.diffuseSum.text;

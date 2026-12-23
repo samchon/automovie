@@ -1,16 +1,13 @@
+import { editShader } from "../shader-program/editShader";
+
 /**
  * Interpolate the mesh's reliefWeight attribute into the fragment stage. The
  * owning mesh supplies the attribute; this transformation adds no fallback
  * value that could conceal an absent per-vertex input.
  */
 export function reliefWeightVertex(vertexShader: string): string {
-  return vertexShader
-    .replace(
-      "#include <common>",
-      "#include <common>\nattribute float reliefWeight;\nvarying float vReliefWeight;",
-    )
-    .replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n\tvReliefWeight = reliefWeight;",
-    );
+  return editShader(vertexShader, [
+    { place: "common", after: "attribute float reliefWeight;\nvarying float vReliefWeight;" },
+    { place: "begin_vertex", after: "vReliefWeight = reliefWeight;" },
+  ]);
 }

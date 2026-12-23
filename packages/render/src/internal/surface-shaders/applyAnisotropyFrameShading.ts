@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { editShader } from "../shader-program/editShader";
 import { ANISOTROPY_FRAME_GLSL } from "./ANISOTROPY_FRAME_GLSL";
 
 /**
@@ -15,15 +16,9 @@ export function applyAnisotropyFrameShading(material: THREE.Material): void {
   addRenderShaderPatch(material, {
     key: "automovie-anisotropy-frame",
     apply: (shader): void => {
-      const target: string = "#include <lights_physical_fragment>";
-      if (!shader.fragmentShader.includes(target))
-        throw new Error(
-          "The physical lighting chunk is not where the anisotropy frame applies.",
-        );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        target,
-        `${target}\n${ANISOTROPY_FRAME_GLSL}`,
-      );
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        { place: "lights_physical_fragment", after: ANISOTROPY_FRAME_GLSL },
+      ]);
     },
   });
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * Compose Three's mask operations in MeshPhysicalMaterial order. Normal
@@ -9,17 +10,14 @@ export function applyMaskCoverage(
   shader: IAutoMovieRenderMaterialShaderSource,
   pass: "normal" | "guide" | "shadow",
 ): void {
-  shader.vertexShader = shader.vertexShader
-    .replace("#include <uv_pars_vertex>", "#include <uv_pars_vertex>\n#include <color_pars_vertex>")
-    .replace("#include <uv_vertex>", "#include <uv_vertex>\n#include <color_vertex>")
-    .replace(
-      "#include <morphinstance_vertex>",
-      "#include <morphinstance_vertex>\n#include <morphcolor_vertex>",
-    );
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <uv_pars_fragment>",
-    [
-      "#include <uv_pars_fragment>",
+  shader.vertexShader = editShader(shader.vertexShader, [
+    { place: "uv_pars_vertex", after: "#include <color_pars_vertex>" },
+    { place: "uv_vertex", after: "#include <color_vertex>" },
+    { place: "morphinstance_vertex", after: "#include <morphcolor_vertex>" },
+  ]);
+  shader.fragmentShader = editShader(shader.fragmentShader, [{
+    place: "uv_pars_fragment",
+    after: [
       "#include <color_pars_fragment>",
       ...(pass !== "shadow" ? [
         "#include <map_pars_fragment>",
@@ -33,24 +31,20 @@ export function applyMaskCoverage(
         "#endif",
       ]),
     ].join("\n"),
-  );
-  if (pass !== "shadow") {
-    const anchor: string = pass === "guide"
-      ? "#include <clipping_planes_fragment>"
-      : "#include <normal_fragment_begin>";
-    shader.fragmentShader = shader.fragmentShader.replace(
-      anchor,
-      [
+  }, pass !== "shadow"
+    ? {
+      place: pass === "guide" ? "clipping_planes_fragment" : "normal_fragment_begin",
+      before: [
         "#include <map_fragment>",
         "#include <color_fragment>",
         "#include <alphamap_fragment>",
         "#include <alphatest_fragment>",
-        anchor,
       ].join("\n"),
-    );
-  } else
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      "diffuseColor.a = opacity;\n#include <map_fragment>\n#include <color_fragment>",
-    );
+    }
+    : {
+      place: "map_fragment",
+      before: "diffuseColor.a = opacity;",
+      after: "#include <color_fragment>",
+    },
+  ]);
 }

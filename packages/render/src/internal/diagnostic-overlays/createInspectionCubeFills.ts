@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { editShader } from "../shader-program/editShader";
 import { COLOR } from "./COLOR";
 import type { IInspectionCubeFills } from "./IInspectionCubeFills";
 import { INSPECTION_CUBE_STROKES } from "./INSPECTION_CUBE_STROKES";
@@ -35,19 +36,16 @@ export function createInspectionCubeFills(
     key: "automovie-inspection-cube-fill",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       shader.uniforms.uInspectionHeight = height;
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nuniform float uInspectionHeight;",
-        )
-        .replace(
-          "#include <project_vertex>",
-          [
+      shader.vertexShader = editShader(shader.vertexShader, [
+        { place: "common", after: "uniform float uInspectionHeight;" },
+        {
+          place: "project_vertex",
+          before: [
             "vec4 automovieCentre = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );",
             `transformed *= ${half} * ${inspectionPixelShader("automovieCentre", "uInspectionHeight")};`,
-            "#include <project_vertex>",
           ].join("\n"),
-        );
+        },
+      ]);
     },
   });
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

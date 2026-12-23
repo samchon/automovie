@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { editShader } from "../shader-program/editShader";
 import type { IStrandCells } from "./IStrandCells";
 import { STRAND_OFFSET } from "./STRAND_OFFSET";
 
@@ -29,40 +30,24 @@ export function createStrandPatch(
     key: `automovie-strand-${part}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, cells);
-      shader.vertexShader = put(
-        put(CENTROID_OUT + shader.vertexShader, MAIN, `${VERTEX}\nvoid main() {`),
-        "#include <project_vertex>",
-        `#include <project_vertex>\n${COVERAGE}${part === "thin" ? WIDEN : ""}`,
-      );
-      const fragment: string = put(
-        put(
-          CENTROID_IN + shader.fragmentShader,
-          MAIN,
-          "varying float vAutomovieStrandCoverage;\nvoid main() {",
-        ),
-        "#include <clipping_planes_fragment>",
-        `#include <clipping_planes_fragment>\nif (vAutomovieStrandCoverage ${part === "thin" ? ">=" : "<"} ${WHOLE}) discard;`,
-      );
-      shader.fragmentShader =
-        part === "thin"
-          ? put(
-              fragment,
-              "#include <opaque_fragment>",
-              "diffuseColor.a *= vAutomovieStrandCoverage;\n#include <opaque_fragment>",
-            )
-          : fragment;
+      shader.vertexShader = editShader(CENTROID_OUT + shader.vertexShader, [
+        { place: "main", before: VERTEX },
+        { place: "project_vertex", after: `${COVERAGE}${part === "thin" ? WIDEN : ""}` },
+      ]);
+      shader.fragmentShader = editShader(CENTROID_IN + shader.fragmentShader, [
+        { place: "main", before: "varying float vAutomovieStrandCoverage;" },
+        {
+          place: "clipping_planes_fragment",
+          after: `if (vAutomovieStrandCoverage ${part === "thin" ? ">=" : "<"} ${WHOLE}) discard;`,
+        },
+        {
+          place: "opaque_fragment",
+          before: part === "thin" ? "diffuseColor.a *= vAutomovieStrandCoverage;" : "",
+        },
+      ]);
     },
   };
-
-  function put(source: string, at: string | RegExp, text: string): string {
-    const result: string = source.replace(at, (): string => text);
-    if (result === source)
-      throw new Error(`The strand program found no "${at}" to change`);
-    return result;
-  }
 }
-
-const MAIN: RegExp = /void\s+main\s*\(\s*\)\s*\{/u;
 
 /** Interpolated coverage of a piece whose every corner has 1 may round below it. */
 const WHOLE: string = "0.999";

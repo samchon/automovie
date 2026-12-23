@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { SHADER_LINES } from "../shader-program/SHADER_LINES";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { SUBSURFACE_TARGET } from "./SUBSURFACE_TARGET";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
 import { applySubsurfaceShading } from "./applySubsurfaceShading";
 
@@ -30,7 +30,7 @@ describe("applySubsurfaceShading", (): void => {
     const order: number[] = [
       "vec3 subsurfaceColor = diffuseColor.rgb;",
       "#include <lights_physical_fragment>",
-      SUBSURFACE_TARGET,
+      SHADER_LINES.diffuseSum.text,
       "totalDiffuse = subsurfaceTexel.rgb * subsurfaceColor;",
       "gl_FragColor = vec4( totalDiffuse, 1.0 );",
     ].map((text: string): number => {
@@ -45,6 +45,6 @@ describe("applySubsurfaceShading", (): void => {
     applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
     assert.throws((): void => {
       compileMaterialShaderSource(material, { vertexShader: "", fragmentShader: "void main() {}" });
-    }, /no longer has the diffuse sum/u);
+    }, /0 times.*diffuseSum/u);
   });
 });

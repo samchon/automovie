@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { editShader } from "../shader-program/editShader";
 import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
-import { SUBSURFACE_TARGET } from "./SUBSURFACE_TARGET";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
 
 /**
@@ -28,36 +28,29 @@ export function applySubsurfaceShading(
     key: "automovie-subsurface",
     uniforms: { ...SUBSURFACE_UNIFORMS, subsurfaceRadius: own },
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      if (!shader.fragmentShader.includes(SUBSURFACE_TARGET))
-        throw new Error(
-          "The physical program no longer has the diffuse sum subsurface shading replaces.",
-        );
       Object.assign(shader.uniforms, SUBSURFACE_UNIFORMS, {
         subsurfaceRadius: own,
       });
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "void main() {",
-          [
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        {
+          place: "main",
+          before: [
             "uniform vec3 subsurfaceRadius;",
             "uniform int subsurfaceMode;",
             "uniform highp sampler2D subsurfaceLight;",
             "layout( location = 1 ) out highp vec4 subsurfaceSpread;",
-            "void main() {",
           ].join("\n"),
-        )
-        .replace(
-          "#include <lights_physical_fragment>",
-          [
+        },
+        {
+          place: "lights_physical_fragment",
+          before: [
             "vec3 subsurfaceColor = diffuseColor.rgb;",
             "if ( subsurfaceMode == 1 ) diffuseColor.rgb = vec3( 1.0 );",
-            "#include <lights_physical_fragment>",
-          ].join("\n\t"),
-        )
-        .replace(
-          SUBSURFACE_TARGET,
-          [
-            SUBSURFACE_TARGET,
+          ].join("\n"),
+        },
+        {
+          place: "diffuseSum",
+          after: [
             // Spread light of another surface behind an edge stays out.
             "float subsurfaceReach = 3.0 * max( subsurfaceRadius.r, max( subsurfaceRadius.g, subsurfaceRadius.b ) ) + 2.0 * fwidth( vViewPosition.z );",
             "if ( subsurfaceMode == 2 ) {",
@@ -65,16 +58,16 @@ export function applySubsurfaceShading(
             "\tif ( subsurfaceTexel.a > 0.0 && abs( subsurfaceTexel.a - vViewPosition.z ) <= subsurfaceReach )",
             "\t\ttotalDiffuse = subsurfaceTexel.rgb * subsurfaceColor;",
             "}",
-          ].join("\n\t"),
-        )
-        .replace(
-          "#include <dithering_fragment>",
-          [
-            "#include <dithering_fragment>",
+          ].join("\n"),
+        },
+        {
+          place: "dithering_fragment",
+          after: [
             "if ( subsurfaceMode == 1 ) gl_FragColor = vec4( totalDiffuse, 1.0 );",
             "subsurfaceSpread = vec4( subsurfaceRadius, 1.0 );",
-          ].join("\n\t"),
-        );
+          ].join("\n"),
+        },
+      ]);
     },
   });
 }

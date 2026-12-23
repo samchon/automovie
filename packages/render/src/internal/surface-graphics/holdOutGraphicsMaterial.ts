@@ -4,6 +4,7 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * The holdout of one material: what it lets through of the graphics behind it.
@@ -62,14 +63,13 @@ export function holdOutGraphicsMaterial(
   addRenderShaderPatch(holdout, {
     key: `automovie-graphics-holdout-${blended ? "blended" : "opaque"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <colorspace_fragment>",
-        [
-          "#include <colorspace_fragment>",
+      shader.fragmentShader = editShader(shader.fragmentShader, [{
+        place: "colorspace_fragment",
+        after: [
           `gl_FragColor.rgb = mix( vec3( 1.0 ), gl_FragColor.rgb, ${opacity} );`,
           "gl_FragColor.a = max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) );",
         ].join("\n"),
-      );
+      }]);
     },
   });
   return holdout;

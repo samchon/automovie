@@ -44,7 +44,7 @@ describe("applyProceduralSurfaceShading", (): void => {
 
   test("samples the object-space position, then sets colour, roughness and bump from one pattern value", (): void => {
     const [, shader] = compile(surface);
-    assert.ok(shader.vertexShader.includes("#include <begin_vertex>\n\tvAutoMovieProceduralPoint = position;"));
+    assert.ok(shader.vertexShader.includes("#include <begin_vertex>\nvAutoMovieProceduralPoint = position;"));
     assert.ok(shader.fragmentShader.includes(PROCEDURAL_NOISE_GLSL));
     assert.ok(shader.fragmentShader.includes(proceduralPatternGlsl(surface.pattern).source));
     const value: number = shader.fragmentShader.indexOf("float autoMovieProceduralValue = autoMovieProceduralPattern( vAutoMovieProceduralPoint );");

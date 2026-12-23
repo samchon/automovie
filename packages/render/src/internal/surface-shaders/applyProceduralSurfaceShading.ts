@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { editShader } from "../shader-program/editShader";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
@@ -90,11 +91,10 @@ export function applyProceduralSurfaceShading(
     key: `automovie-procedural${piece === undefined ? "" : "-piece"}\n${pattern.source}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "#include <common>",
-          [
-            "#include <common>",
+      shader.vertexShader = editShader(shader.vertexShader, [
+        {
+          place: "common",
+          after: [
             "varying vec3 vAutoMovieProceduralPoint;",
             ...(piece === undefined
               ? []
@@ -104,21 +104,19 @@ export function applyProceduralSurfaceShading(
                   "uniform vec3 uProceduralPieceOffset;",
                 ]),
           ].join("\n"),
-        )
-        .replace(
-          "#include <begin_vertex>",
-          [
-            "#include <begin_vertex>",
+        },
+        {
+          place: "begin_vertex",
+          after:
             piece === undefined
               ? "vAutoMovieProceduralPoint = position;"
               : "vAutoMovieProceduralPoint = vec3( ( uProceduralUvTransform * vec3( uv, 1.0 ) ).xy * uProceduralTile, dot( position, normal ) ) + uProceduralPieceOffset;",
-          ].join("\n\t"),
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          [
-            "#include <common>",
+        },
+      ]);
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        {
+          place: "common",
+          after: [
             PROCEDURAL_NOISE_GLSL,
             pattern.source,
             "varying vec3 vAutoMovieProceduralPoint;",
@@ -137,29 +135,23 @@ export function applyProceduralSurfaceShading(
             "\treturn normalize( abs( det ) * normal - gradient );",
             "}",
           ].join("\n"),
-        )
-        .replace(
-          "#include <map_fragment>",
-          [
-            "#include <map_fragment>",
+        },
+        {
+          place: "map_fragment",
+          after: [
             "float autoMovieProceduralValue = autoMovieProceduralPattern( vAutoMovieProceduralPoint );",
             "diffuseColor.rgb = mix( uProceduralColor0, uProceduralColor1, autoMovieProceduralValue );",
-          ].join("\n\t"),
-        )
-        .replace(
-          "#include <roughnessmap_fragment>",
-          [
-            "#include <roughnessmap_fragment>",
-            "roughnessFactor = mix( uProceduralRoughness.x, uProceduralRoughness.y, autoMovieProceduralValue );",
-          ].join("\n\t"),
-        )
-        .replace(
-          "#include <normal_fragment_maps>",
-          [
-            "#include <normal_fragment_maps>",
-            "normal = autoMovieProceduralBump( - vViewPosition, normal, vec2( dFdx( autoMovieProceduralValue ), dFdy( autoMovieProceduralValue ) ) * uProceduralRelief, faceDirection );",
-          ].join("\n\t"),
-        );
+          ].join("\n"),
+        },
+        {
+          place: "roughnessmap_fragment",
+          after: "roughnessFactor = mix( uProceduralRoughness.x, uProceduralRoughness.y, autoMovieProceduralValue );",
+        },
+        {
+          place: "normal_fragment_maps",
+          after: "normal = autoMovieProceduralBump( - vViewPosition, normal, vec2( dFdx( autoMovieProceduralValue ), dFdy( autoMovieProceduralValue ) ) * uProceduralRelief, faceDirection );",
+        },
+      ]);
     },
   });
 }

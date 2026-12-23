@@ -22,7 +22,8 @@ export interface IAutoMovieRenderMaterialShaderPatch {
   uniforms?: IAutoMovieRenderMaterialShaderSource["uniforms"];
 
   /**
-   * Edits the program's source and uniforms in registration order. A thrown
+   * Edits the program's source and uniforms in registration order.
+   * `AutoMovieRenderMaterial.editShader` puts code at a named place. A thrown
    * error stops subsequent operations without rolling back prior edits.
    */
   apply: (shader: IAutoMovieRenderMaterialShaderSource) => void;

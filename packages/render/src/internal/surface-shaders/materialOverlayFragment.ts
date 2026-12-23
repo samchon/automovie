@@ -1,5 +1,5 @@
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShape";
-import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * The fragment shader compositing each overlay's colour, roughness and slopes.
@@ -56,24 +56,10 @@ export function materialOverlayFragment(
       }
     },
   );
-  let shader: string = fragmentShader
-    .replace(
-      "#include <common>",
-      ["#include <common>", ...declarations].join("\n"),
-    )
-    .replace(
-      "#include <color_fragment>",
-      ["#include <color_fragment>", ...colours].join("\n\t"),
-    );
-  if (roughnesses.length > 0)
-    shader = shader.replace(
-      "#include <roughnessmap_fragment>",
-      ["#include <roughnessmap_fragment>", ...roughnesses].join("\n\t"),
-    );
-  if (normals.length > 0)
-    shader = spliceDetailTangentNormal(
-      shader,
-      normals.join("\n\t"),
-    );
-  return shader;
+  return editShader(fragmentShader, [
+    { place: "common", after: declarations.join("\n") },
+    { place: "color_fragment", after: colours.join("\n") },
+    { place: "roughnessmap_fragment", after: roughnesses.join("\n") },
+    { place: "tangentNormal", before: normals.join("\n") },
+  ]);
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShape";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * The vertex shader passing each overlay image's transformed UV.
@@ -29,13 +30,8 @@ export function materialOverlayVertex(
       }
     },
   );
-  return vertexShader
-    .replace(
-      "#include <common>",
-      ["#include <common>", ...declarations].join("\n"),
-    )
-    .replace(
-      "#include <uv_vertex>",
-      ["#include <uv_vertex>", ...assignments].join("\n\t"),
-    );
+  return editShader(vertexShader, [
+    { place: "common", after: declarations.join("\n") },
+    { place: "uv_vertex", after: assignments.join("\n") },
+  ]);
 }

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
+import { editShader } from "../shader-program/editShader";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import { INSPECTION_DEPTH_STEPS } from "./INSPECTION_DEPTH_STEPS";
 import { inspectionLeadShader } from "./inspectionLeadShader";
@@ -52,16 +53,15 @@ export function createInspectionDotsImplementation(
       key: "automovie-inspection-dot-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead the view-space position toward the eye, then project it again.
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <project_vertex>",
-          [
-            "#include <project_vertex>",
+        shader.vertexShader = editShader(shader.vertexShader, [{
+          place: "project_vertex",
+          after: [
             // three.js keeps half the picture's height in `scale`.
             inspectionLeadShader("mvPosition", "( 2.0 * scale )", material.size),
             "gl_Position = projectionMatrix * mvPosition;",
             INSPECTION_DEPTH_STEPS,
           ].join("\n"),
-        );
+        }]);
       },
     });
 

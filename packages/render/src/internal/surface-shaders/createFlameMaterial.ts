@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { editShader } from "../shader-program/editShader";
 import type { IFlameColor } from "./IFlameColor";
 
 /**
@@ -36,24 +37,20 @@ export function createFlameMaterial(
   addReadableVertexPatch(material, {
     key: "automovie-flame-edge",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nvarying vec3 vFlameNormal;\nvarying vec3 vFlameView;",
-        )
-        .replace(
-          "#include <project_vertex>",
-          "#include <project_vertex>\nvFlameNormal = normalize( normalMatrix * normal );\nvFlameView = -mvPosition.xyz;",
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nvarying vec3 vFlameNormal;\nvarying vec3 vFlameView;",
-        )
-        .replace(
-          "#include <opaque_fragment>",
-          "outgoingLight *= pow( abs( dot( normalize( vFlameNormal ), normalize( vFlameView ) ) ), 1.5 );\n#include <opaque_fragment>",
-        );
+      shader.vertexShader = editShader(shader.vertexShader, [
+        { place: "common", after: "varying vec3 vFlameNormal;\nvarying vec3 vFlameView;" },
+        {
+          place: "project_vertex",
+          after: "vFlameNormal = normalize( normalMatrix * normal );\nvFlameView = -mvPosition.xyz;",
+        },
+      ]);
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        { place: "common", after: "varying vec3 vFlameNormal;\nvarying vec3 vFlameView;" },
+        {
+          place: "opaque_fragment",
+          before: "outgoingLight *= pow( abs( dot( normalize( vFlameNormal ), normalize( vFlameView ) ) ), 1.5 );",
+        },
+      ]);
     },
   });
   return material;

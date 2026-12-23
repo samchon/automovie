@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { editShader } from "../shader-program/editShader";
 import type { IShadowMask } from "./IShadowMask";
 
 /**
@@ -16,9 +17,10 @@ export function ditherShadowCoverage(
   mask: Pick<IShadowMask, "passing">,
 ): void {
   shader.uniforms.automovieShadowPassing = mask.passing;
-  shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", `#include <common>\n${THRESHOLD}`)
-    .replace("#include <alphatest_fragment>", `#include <alphatest_fragment>\n${DISCARD}`);
+  shader.fragmentShader = editShader(shader.fragmentShader, [
+    { place: "common", after: THRESHOLD },
+    { place: "alphatest_fragment", after: DISCARD },
+  ]);
 }
 
 /** The matrix by its recursion: each finer level adds a quarter of the last. */

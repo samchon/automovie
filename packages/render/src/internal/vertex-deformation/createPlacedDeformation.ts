@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { editShader } from "../shader-program/editShader";
 import type { ICreatePlacedDeformationProps } from "./ICreatePlacedDeformationProps";
 import type { IPlacedDeformation } from "./IPlacedDeformation";
 
@@ -22,23 +23,12 @@ export function createPlacedDeformation(
     uniforms: props.uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, props.uniforms);
-      if (!MAIN.test(shader.vertexShader))
-        throw new Error(
-          `Vertex deformation "${props.key}" found no main function in the vertex program`,
-        );
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          MAIN,
-          (): string => `${props.declarations}\nvoid main() {\n${props.prepare}`,
-        )
-        .replace(
-          "#include <beginnormal_vertex>",
-          (): string => `#include <beginnormal_vertex>\n${props.normal}`,
-        )
-        .replace(
-          "#include <begin_vertex>",
-          (): string => `#include <begin_vertex>\n${props.position}`,
-        );
+      shader.vertexShader = editShader(shader.vertexShader, [
+        { place: "main", before: props.declarations, after: props.prepare },
+        // Points and lines have no normal.
+        { place: "beginnormal_vertex", after: props.normal, optional: true },
+        { place: "begin_vertex", after: props.position },
+      ]);
     },
   };
   return {
@@ -49,5 +39,3 @@ export function createPlacedDeformation(
       addRenderShaderPatch(material, patch),
   };
 }
-
-const MAIN: RegExp = /void\s+main\s*\(\s*\)\s*\{/u;

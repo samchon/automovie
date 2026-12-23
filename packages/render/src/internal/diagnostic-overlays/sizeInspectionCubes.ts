@@ -3,9 +3,9 @@ import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { editShader } from "../shader-program/editShader";
 import { EDGES } from "./EDGES";
 import { INSPECTION_CUBE_STROKES } from "./INSPECTION_CUBE_STROKES";
-import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
 import { inspectionPixelShader } from "./inspectionPixelShader";
 
 /**
@@ -37,24 +37,23 @@ export function sizeInspectionCubes(
   addRenderShaderPatch(strokes.material, {
     key: "automovie-inspection-cube-size",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "attribute vec3 instanceEnd;",
-          [
-            "attribute vec3 instanceEnd;",
+      shader.vertexShader = editShader(shader.vertexShader, [
+        {
+          place: "lineEnd",
+          after: [
             "attribute vec3 instanceCornerStart;",
             "attribute vec3 instanceCornerEnd;",
           ].join("\n"),
-        )
-        .replace(
-          VIEW_SPACE_ENDS,
-          [
-            VIEW_SPACE_ENDS,
+        },
+        {
+          place: "lineEnds",
+          after: [
             `float automovieHalfSide = ${half} * ${inspectionPixelShader("start", "resolution.y")};`,
             "start.xyz += mat3( viewMatrix ) * instanceCornerStart * automovieHalfSide;",
             "end.xyz += mat3( viewMatrix ) * instanceCornerEnd * automovieHalfSide;",
           ].join("\n"),
-        );
+        },
+      ]);
     },
   });
 }

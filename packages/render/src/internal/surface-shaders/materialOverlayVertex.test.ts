@@ -18,12 +18,10 @@ describe("materialOverlayVertex", (): void => {
         "varying vec2 vOverlayNormalUv0;",
         "uniform mat3 overlayColorTransform1;",
         "varying vec2 vOverlayColorUv1;",
-        [
-          "#include <uv_vertex>",
-          "vOverlayColorUv0 = ( overlayColorTransform0 * vec3( uv, 1.0 ) ).xy;",
-          "vOverlayNormalUv0 = ( overlayNormalTransform0 * vec3( uv, 1.0 ) ).xy;",
-          "vOverlayColorUv1 = ( overlayColorTransform1 * vec3( uv, 1.0 ) ).xy;",
-        ].join("\n\t"),
+        "#include <uv_vertex>",
+        "vOverlayColorUv0 = ( overlayColorTransform0 * vec3( uv, 1.0 ) ).xy;",
+        "vOverlayNormalUv0 = ( overlayNormalTransform0 * vec3( uv, 1.0 ) ).xy;",
+        "vOverlayColorUv1 = ( overlayColorTransform1 * vec3( uv, 1.0 ) ).xy;",
       ].join("\n"),
     );
   });

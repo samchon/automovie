@@ -5,9 +5,9 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
+import { editShader } from "../shader-program/editShader";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import { INSPECTION_DEPTH_STEPS } from "./INSPECTION_DEPTH_STEPS";
-import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
 import { inspectionLeadShader } from "./inspectionLeadShader";
 
 /**
@@ -62,19 +62,16 @@ export function createInspectionStrokes(
       key: "automovie-inspection-stroke-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead both view-space ends toward the eye before the segment is widened.
-        shader.vertexShader = shader.vertexShader
-          .replace(
-            VIEW_SPACE_ENDS,
-            [
-              VIEW_SPACE_ENDS,
+        shader.vertexShader = editShader(shader.vertexShader, [
+          {
+            place: "lineEnds",
+            after: [
               inspectionLeadShader("start", "resolution.y", options.stroke),
               inspectionLeadShader("end", "resolution.y", options.stroke),
             ].join("\n"),
-          )
-          .replace(
-            "gl_Position = clip;",
-            ["gl_Position = clip;", INSPECTION_DEPTH_STEPS].join("\n"),
-          );
+          },
+          { place: "lineClip", after: INSPECTION_DEPTH_STEPS },
+        ]);
       },
     });
 

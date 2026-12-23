@@ -1,4 +1,5 @@
-import { DQ_SKINNING_REQUIRED_CHUNKS } from "./DQ_SKINNING_REQUIRED_CHUNKS";
+import { editShader } from "../shader-program/editShader";
+
 
 /**
  * Extend Three's linear blend skinning vertex shader to sum the second four
@@ -6,26 +7,19 @@ import { DQ_SKINNING_REQUIRED_CHUNKS } from "./DQ_SKINNING_REQUIRED_CHUNKS";
  * whenever `AUTOMOVIE_SKINNING_8` is defined.
  */
 export function eightSlotLinearSkinningVertex(vertexShader: string): string {
-  for (const marker of DQ_SKINNING_REQUIRED_CHUNKS)
-    if (!vertexShader.includes(marker))
-      throw new Error(
-        `Eight-slot linear skinning needs the ${marker} chunk in the vertex shader.`,
-      );
-  return vertexShader
-    .replace(
-      "#include <skinning_pars_vertex>",
-      `#include <skinning_pars_vertex>
-#ifdef USE_SKINNING
+  return editShader(vertexShader, [
+    {
+      place: "skinning_pars_vertex",
+      after: `#ifdef USE_SKINNING
 #ifdef AUTOMOVIE_SKINNING_8
 	attribute vec4 skinIndex1;
 	attribute vec4 skinWeight1;
 #endif
 #endif`,
-    )
-    .replace(
-      "#include <skinbase_vertex>",
-      `#include <skinbase_vertex>
-#ifdef USE_SKINNING
+    },
+    {
+      place: "skinbase_vertex",
+      after: `#ifdef USE_SKINNING
 #ifdef AUTOMOVIE_SKINNING_8
 	mat4 boneMatX1 = getBoneMatrix( skinIndex1.x );
 	mat4 boneMatY1 = getBoneMatrix( skinIndex1.y );
@@ -33,10 +27,11 @@ export function eightSlotLinearSkinningVertex(vertexShader: string): string {
 	mat4 boneMatW1 = getBoneMatrix( skinIndex1.w );
 #endif
 #endif`,
-    )
-    .replace(
-      "#include <skinnormal_vertex>",
-      `#ifdef USE_SKINNING
+    },
+    {
+      place: "skinnormal_vertex",
+      optional: true,
+      replace: `#ifdef USE_SKINNING
 	mat4 skinMatrix = mat4( 0.0 );
 	skinMatrix += skinWeight.x * boneMatX;
 	skinMatrix += skinWeight.y * boneMatY;
@@ -54,10 +49,10 @@ export function eightSlotLinearSkinningVertex(vertexShader: string): string {
 		objectTangent = vec4( skinMatrix * vec4( objectTangent, 0.0 ) ).xyz;
 	#endif
 #endif`,
-    )
-    .replace(
-      "#include <skinning_vertex>",
-      `#ifdef USE_SKINNING
+    },
+    {
+      place: "skinning_vertex",
+      replace: `#ifdef USE_SKINNING
 	vec4 skinVertex = bindMatrix * vec4( transformed, 1.0 );
 	vec4 skinned = vec4( 0.0 );
 	skinned += boneMatX * skinVertex * skinWeight.x;
@@ -72,5 +67,6 @@ export function eightSlotLinearSkinningVertex(vertexShader: string): string {
 	#endif
 	transformed = ( bindMatrixInverse * skinned ).xyz;
 #endif`,
-    );
+    },
+  ]);
 }
