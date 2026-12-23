@@ -17,9 +17,6 @@ export function phonemesToVisemes(
           `Phoneme chunk ${index} must span an increasing sample interval, not ${chunk.startSample} to ${chunk.endSample}.`,
         );
       const phonemes: ReturnType<typeof readPhonemes> = readPhonemes(chunk.phonemes, index);
-      // @todo A chunk times its whole text only. Once the speech generator gives
-      // the time of each phoneme they are taken from it, and until then the
-      // result should carry a mark that these equal shares are estimated.
       const share: number =
         (chunk.endSample - chunk.startSample) / Math.max(1, phonemes.length);
       phonemes.forEach((phoneme, order: number): void => {
@@ -30,6 +27,7 @@ export function phonemesToVisemes(
             order + 1 === phonemes.length
               ? chunk.endSample
               : chunk.startSample + share * (order + 1),
+          ...(phonemes.length === 1 ? {} : { estimated: true as const }),
         });
       });
     },
