@@ -979,8 +979,8 @@ export namespace AutoMovieGeometrySweep {
    * Fit Catmull-Clark controls in place while keeping pinned targets.
    *
    * Overwrite the caller's scratch and positions. Return the largest free
-   * residual in target units after 2,000 sweeps or the extent-scaled
-   * tolerance. Return zero when all targets are held.
+   * residual in target units, which lies within the extent-scaled tolerance.
+   * Return zero when all targets are held. Throw when the targets cannot be met.
    *
    * @param props.stencil Limit stencils of the cage; only read.
    * @param props.targets Packed targets `[x, y, z, ...]`; only read.

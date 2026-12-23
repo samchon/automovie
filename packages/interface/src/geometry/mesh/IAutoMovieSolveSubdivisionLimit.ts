@@ -9,16 +9,11 @@ export namespace IAutoMovieSolveSubdivisionLimit {
    * Solve, in place, the control positions whose Catmull-Clark limit points are
    * the targets.
    *
-   * The free vertices satisfy `L P = T` for the limit stencils `L`, solved by
-   * Jacobi iteration `P <- P + (T - L P)` from `P = T`; held vertices keep
-   * their target as their control position. The iteration converges when every
-   * eigenvalue of `L` lies between 0 and 2; on a regular grid they lie between
-   * 1/9 and 1. It stops when the largest residual of a free vertex falls below
-   * 1e-10 of the targets' extent or after 2,000 sweeps, and returns that
-   * residual, so a caller can refuse a fit that did not converge. At the
-   * iteration cap, one final residual evaluation measures the returned controls
-   * after the last update. Empty or entirely held systems return zero. No input
-   * validation or buffer allocation occurs in this kernel.
+   * The free vertices satisfy `L P = T` for the limit stencils `L`; held
+   * vertices keep their target as their control position. The solve ends when the
+   * largest residual of a free vertex falls below 1e-10 of the targets' extent,
+   * and returns that residual. It throws when the targets cannot be met. Empty or
+   * entirely held systems return zero. No input is validated.
    */
   export interface IProps {
     /**
@@ -33,8 +28,8 @@ export namespace IAutoMovieSolveSubdivisionLimit {
      */
     targets: ArrayLike<number>;
     /**
-     * Per-vertex mask: zero holds a control at its target, nonzero allows
-     * Jacobi updates. Caller provides one entry per stencil vertex; the
+     * Per-vertex mask: zero holds a control at its target, nonzero solves
+     * it. Caller provides one entry per stencil vertex; the
      * conventional values are 0 and 1.
      */
     free: Uint8Array;
@@ -45,9 +40,8 @@ export namespace IAutoMovieSolveSubdivisionLimit {
      */
     positions: IPropsPositions;
     /**
-     * Separate writable buffer with at least 3 * stencil.count slots. It
-     * alternates with positions during Jacobi updates and has unspecified
-     * contents on return.
+     * Separate writable buffer with at least 3 * stencil.count slots, with
+     * unspecified contents on return.
      */
     scratch: IPropsScratch;
   }
