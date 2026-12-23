@@ -7,6 +7,8 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
+
 /** Tell over an interval whether bodies stay on their contacts. */
 export namespace AutoMovieKinematicsMassProof {
   /** What is asked, within one phase. */
@@ -26,8 +28,18 @@ export namespace AutoMovieKinematicsMassProof {
     /** Number of the phase. */
     readonly phase: number;
 
+    /** Forces and moments on the bodies from outside other than weight. */
+    readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+
     /** Greatest error of the reserve, metres. */
     readonly tolerance: number;
+
+    /**
+     * Metres at which the proof of a part ends, once its reserve is shown to be
+     * greater. A check that only asks whether something tips over passes 0. Absent,
+     * the reserve is found to `tolerance` everywhere.
+     */
+    readonly enough?: number;
   }
 
   /** The reserve over a part of the phase. */
@@ -35,7 +47,10 @@ export namespace AutoMovieKinematicsMassProof {
     /** Seconds. */
     readonly interval: IAutoMovieMotionInterval;
 
-    /** Least reserve in it, metres, negative by what is missing. */
+    /**
+     * Least reserve in it, metres, negative by what is missing. With `enough` it may
+     * be greater than stated.
+     */
     readonly reserve: number;
 
     /** Whether the reserve is a bound over the whole interval or read at samples. */

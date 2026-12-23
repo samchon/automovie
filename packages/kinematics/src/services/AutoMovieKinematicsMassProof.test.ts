@@ -27,7 +27,7 @@ describe("Support over an interval", (): void => {
       still: Float64Array.from(body.rig.coordinates, (one) => (one.of === "boom" ? -20 : one.of === "stick" ? 70 : one.of === "bucket" ? 30 : one.rest)),
       coordinates: body.rig.coordinates.map(() => null),
     }));
-    return { staging, schedule: cutStaged(staging, 6), pieces, bodies: Int32Array.of(1), phase: 0, tolerance: 1e-3 };
+    return { staging, schedule: cutStaged(staging, 6), pieces, bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-3 };
   };
 
   test("a machine at rest keeps one reserve for the whole phase", (): void => {

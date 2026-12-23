@@ -4,9 +4,10 @@ import type { IAutoMovieQuantity } from "../term/IAutoMovieQuantity";
 import type { IAutoMovieStagingOpponent } from "./IAutoMovieStagingOpponent";
 
 /**
- * How far the played motion left the base over one interval.
+ * How far the played motion left the base, or the way that was laid for a wish, over
+ * one interval.
  *
- * An interval that no correction names was played as the base states it.
+ * An interval that no correction names was played as it was laid.
  */
 export interface IAutoMovieStagingReportCorrection {
   /** Id of the body. */

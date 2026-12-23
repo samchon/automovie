@@ -34,4 +34,22 @@ export interface IAutoMovieEffectSample {
    *   the kept share.
    */
   particles: IAutoMovieEffectParticle[];
+
+  /**
+   * Live particles that a limit left out. Absent, the producer did not count them.
+   *
+   * @todo Every producer has to count them, and then the field is required. A film
+   *   whose smoke is thinned by its budget must be able to say so.
+   */
+  omitted?: IAutoMovieEffectSample.IOmitted;
+}
+export namespace IAutoMovieEffectSample {
+  /** Numbers of particles that were left out, by reason. */
+  export interface IOmitted {
+    /** Left out because the camera is far away. */
+    distance: number;
+
+    /** Left out because the greatest number was reached. */
+    budget: number;
+  }
 }

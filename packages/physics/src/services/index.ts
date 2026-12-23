@@ -1,5 +1,6 @@
 export * from "./AutoMoviePhysicsClearancePreparing";
 export * from "./AutoMoviePhysicsClearanceProof";
+export * from "./AutoMoviePhysicsClearanceReading";
 export * from "./AutoMoviePhysicsFlight";
 export * from "./AutoMoviePhysicsFlightTiming";
 export * from "./AutoMoviePhysicsImpact";

@@ -1,7 +1,8 @@
 import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedFrameLoose,
+  IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
@@ -13,8 +14,14 @@ import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSwee
 export namespace AutoMovieKinematicsFrameReading {
   /** What is asked, at one moment. */
   export interface IProps {
-    /** The staging that was read, for its bodies, relations and surfaces. */
-    readonly staging: IAutoMovieResolvedStaging;
+    /** The bodies, by their numbers. Those of a staging that was read will do. */
+    readonly bodies: readonly IBody[];
+
+    /** The relations that hold at this moment, for what a body carries. */
+    readonly relations: readonly IRelation[];
+
+    /** Sites on loose parts that the frames read. */
+    readonly loose: readonly ILoose[];
 
     /** The frames. */
     readonly frames: readonly IAutoMovieResolvedFrame[];
@@ -32,6 +39,36 @@ export namespace AutoMovieKinematicsFrameReading {
     readonly kept: readonly IKept[];
   }
 
+  /** What is read of a body. */
+  export interface IBody {
+    /** Its rig. */
+    readonly rig: IAutoMovieResolvedRig;
+  }
+
+  /** What is read of a relation. */
+  export interface IRelation {
+    /** Its first frame. */
+    readonly a: IAutoMovieResolvedFrame;
+
+    /** Its second frame. */
+    readonly b: IAutoMovieResolvedFrame;
+
+    /** Share of the place of `b` that `a` gives, 0 to 1. */
+    readonly lead: number;
+  }
+
+  /** A site that moves with the points of a loose part. */
+  export interface ILoose {
+    /** The frame that reads it. */
+    readonly frame: IAutoMovieResolvedFrameLoose;
+
+    /** Where it is in the world. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /** Its velocity in world axes, or `null` when the points have none. */
+    readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+  }
+
   /** The place that a frame had. */
   export interface IKept {
     /** The frame that stays. */
@@ -39,6 +76,12 @@ export namespace AutoMovieKinematicsFrameReading {
 
     /** Where it was in the world. */
     readonly at: IAutoMovieRigidTransform;
+
+    /**
+     * Its velocity in world axes, for a frame that is read from a movement without some
+     * statements. Absent, it stands still.
+     */
+    readonly velocity?: Required<IAutoMovieStagingVelocity>;
   }
 
   /** One frame in the world. */
@@ -57,7 +100,8 @@ export namespace AutoMovieKinematicsFrameReading {
   /**
    * Give the place and the velocity of frames.
    *
-   * It is the only place that says what a frame means: fixed to a link, to a loose
+   * It needs no staging, so a stored motion is read by it too. It is the only place
+   * that says what a frame means: fixed to a link, to a loose
    * part, on a common mass, beside, between or turned toward others, laid onto a
    * surface, kept from another moment, or where a base alone would have it. The
    * solve, the measures, the player and the judge all read it here.

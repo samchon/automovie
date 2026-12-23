@@ -24,9 +24,10 @@ export namespace AutoMovieKinematicsPhaseCut {
    *
    * The phases follow each other without a gap from begin to end. Two moments
    * within the tolerance of time are one cut, the smaller number names it, and
-   * both have the same second to the last bit in the answer. A
-   * relation that would last less than the tolerance is refused, because no
-   * phase could hold it. A statement whose moments never come is in no phase.
+   * both have the same second to the last bit in the answer. A relation that would
+   * last less than the tolerance is refused, because no phase could hold it. A
+   * staging whose end is its begin has one phase without length, in which all holds
+   * that is stated there. A statement whose moments never come is in no phase.
    *
    * It also checks what only times can show: that an interval does not end
    * before it begins, that bodies exist while a statement needs them, that the

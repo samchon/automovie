@@ -38,7 +38,8 @@ export interface IAutoMovieStagingApproach {
    *
    * How far back follows from the speed that it has at the wish, the time between
    * both moments and the share of the pace: it is the way on which that speed comes
-   * about in that time. A wish without speed is refused. Where a range of the body
+   * about in that time. The speed is that of the wish or of another wish at the same
+   * moment, such as one on the measure `rate`. Without any it is refused. Where a range of the body
    * ends before that, the turn lies at the end of the range, and the report states
    * the speed that is then missing. Absent, there is no such turn. A turning point
    * whose pose is known is a wish of its own.

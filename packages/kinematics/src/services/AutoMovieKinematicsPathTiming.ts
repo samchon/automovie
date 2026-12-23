@@ -44,7 +44,10 @@ export namespace AutoMovieKinematicsPathTiming {
 
   /** One curve and its limits. Absent limits do not bound. */
   export interface ITrack {
-    /** Values over the parameter. */
+    /**
+     * Values over the parameter. The limits of a place count along its length and
+     * those of an attitude along its angle.
+     */
     readonly curve: IAutoMovieStagedCurve;
 
     /** Greatest speed, metres or degrees or units of a channel per second. */
@@ -131,12 +134,13 @@ export namespace AutoMovieKinematicsPathTiming {
    * The way itself is never changed. No limit is exceeded at any time between
    * begin and end, not only at samples. The speed at the begin is the one that
    * is there, so a way that starts out of a motion does not jump. At every place
-   * in `rests` the speed is 0. Between two marks at one place the way stands, and
-   * it never runs back.
+   * in `rests` the speed is 0. Marks are passed with the least squared acceleration,
+   * as long as the parameter does not run back. Where it would, its rate is bounded
+   * so that it does not. So between two marks at one place the way stands.
    *
    * The fastest pace has the least duration that was found under all limits. It is
-   * exact on a way whose limits do not change along it. The others
-   * have the stated duration or, without one, the least at which they keep the
+   * exact on a straight way and where a place alone has limits. Elsewhere it may be a
+   * little longer than the best. The others have the stated duration or, without one, the least at which they keep the
    * limits. A stated duration or mark that the limits forbid is refused as
    * `missed`, with the least duration and the limit that forbids it. A speed at
    * the begin from which the limits cannot be kept is refused too.

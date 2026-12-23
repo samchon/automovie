@@ -16,6 +16,12 @@ export interface IAutoMovieResolvedChoice {
   /** Number of the last moment of the group that will be taken. */
   readonly end: number;
 
+  /**
+   * When each group can be taken, in the order of the groups: a condition at the
+   * moment of choice, with its names already found, or `null` for always.
+   */
+  readonly when: readonly (IAutoMovieResolvedStatement | null)[];
+
   /** The statements of each group, in the order of the groups. */
   readonly groups: readonly (readonly IAutoMovieResolvedStatement[])[];
 }

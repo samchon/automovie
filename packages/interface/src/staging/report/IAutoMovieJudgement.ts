@@ -11,7 +11,8 @@ export interface IAutoMovieJudgement {
 
   /**
    * The first second at which it is true. It is never later than the real one and
-   * at most the tolerance of time earlier. `null` when there is none, when it
+   * at most the tolerance of time earlier, and there no measure misses its bound by
+   * more than a quarter of its tolerance. `null` when there is none, when it
    * cannot be told or when it was not asked.
    */
   readonly first: number | null;

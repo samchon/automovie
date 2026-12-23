@@ -9,6 +9,7 @@ const config = {
       files: [
         "services/AutoMoviePhysicsClearancePreparing.ts",
         "services/AutoMoviePhysicsClearanceProof.ts",
+        "services/AutoMoviePhysicsClearanceReading.ts",
         "services/AutoMoviePhysicsFlight.ts",
         "services/AutoMoviePhysicsFlightTiming.ts",
         "services/AutoMoviePhysicsImpact.ts",

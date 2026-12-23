@@ -26,7 +26,8 @@ export namespace AutoMovieKinematicsHolderReading {
 
     /**
      * Number of the relation in whose frame its root is curved, or -1 for the
-     * world. It is a relation only when that one alone gives the whole place.
+     * world. It is a relation only when that one alone gives the whole place, or when
+     * all that give it lie on one link, and then it is the first of them.
      */
     readonly holder: number;
 

@@ -31,6 +31,21 @@ export namespace AutoMovieKinematicsMomentTimes {
      * entry counts as that of its measured case.
      */
     readonly wanted: readonly IWanted[];
+
+    /** Statements that a moment calls off, so that they press on nothing after it. */
+    readonly cuts: readonly ICut[];
+  }
+
+  /** One statement that may be called off. */
+  export interface ICut {
+    /** Number of the moment that calls it off. */
+    readonly moment: number;
+
+    /** Number of its first moment. */
+    readonly from: number;
+
+    /** Number of its last moment. */
+    readonly to: number;
   }
 
   /** The seconds that are wanted for one duration. */
@@ -58,13 +73,20 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** Preferred durations that gave way. */
     readonly missed: readonly IAutoMovieResolvedSchedule.IMiss[];
+
+    /**
+     * Numbers of durations that a limit of a body alone decides, because nobody wanted
+     * any. The movement is then the hardest effort, which is worth a warning.
+     */
+    readonly hurried: Int32Array;
   }
 
   /**
    * Find seconds that meet every bound and come nearest to every preference.
    *
-   * Bounds never give way. They come first, then what is preferred, then the wish
-   * to be short, and a later one never costs an earlier one anything. Among the
+   * Bounds never give way. They come first, then what is preferred, and then what only
+   * a limit bounds becomes as short as it may. A later one never costs an earlier one
+   * anything. Among the
    * times that the bounds allow, the greatest change of a preferred duration in
    * proportion to it is least, then the next greatest, and so on. So one set of
    * times is the answer, whatever the order of the lists.

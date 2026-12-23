@@ -23,7 +23,7 @@ export interface IAutoMovieStagedCurve {
 
   /**
    * Seconds, strictly rising, one more than there are pieces. There is at least
-   * one piece. Several curves may share one array.
+   * one piece, and in a motion without length it reaches beyond the end. Several curves may share one array.
    */
   readonly times: Float64Array;
 

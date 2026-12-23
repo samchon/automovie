@@ -90,5 +90,11 @@ export namespace IAutoMovieClipFitReport {
 
     /** Metres that it left the support at most. */
     readonly lift: number;
+
+    /**
+     * Greatest speed along the normal with which it arrived, metres per second of the
+     * staging. A blow in the recording needs it as the speed of the relation's begin.
+     */
+    readonly arrives: number;
   }
 }

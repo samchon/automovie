@@ -4,7 +4,11 @@ import type { IAutoMovieClipFitReport } from "./IAutoMovieClipFitReport";
 
 /** A recording as statements for one body. */
 export interface IAutoMovieClipFit {
-  /** Relations, ways and keys, to be put into a staging as they are. */
+  /**
+   * Relations, a way of the root and a base of the joints, to be put into a staging as
+   * they are. The recorded angles are a base and no wishes, so they are played as they
+   * stand, and only what does not hold on them is solved.
+   */
   readonly statements: readonly IAutoMovieStagingStatement[];
 
   /** How the body begins. */

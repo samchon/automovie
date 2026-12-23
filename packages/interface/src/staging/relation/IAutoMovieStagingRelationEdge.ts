@@ -30,6 +30,13 @@ export interface IAutoMovieStagingRelationEdge {
   readonly speed?: number;
 
   /**
+   * Greatest error of that speed, metres per second. Required with `speed`.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly speedTolerance?: number;
+
+  /**
    * Coordinates that stand firm at that impact, so that more of the body's mass is
    * behind it. Absent, every coordinate gives way.
    */

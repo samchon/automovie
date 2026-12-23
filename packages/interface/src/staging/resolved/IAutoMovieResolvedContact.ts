@@ -29,6 +29,12 @@ export interface IAutoMovieResolvedContact {
   /** Greatest force along the normal, newtons. `null` when no limit is stated. */
   readonly most: number | null;
 
+  /**
+   * Greatest force against the normal, newtons, by which it holds on. 0 when it only
+   * bears, `null` when nobody states it.
+   */
+  readonly pull: number | null;
+
   /** Its declared part of the whole load, 0 to 1, or `null` when it is open. */
   readonly share: number | null;
 

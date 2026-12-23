@@ -38,7 +38,11 @@ export namespace IAutoMovieStagingCoursePoints {
     /** Its place, metres. */
     readonly place: IAutoMovieVector3;
 
-    /** When it is passed. Only read by a keyed pace, which needs the last one. */
+    /**
+     * When it is passed. Only read by a keyed pace, which needs the last one. Two
+     * neighbours at one place with two moments say that the frame stands there from
+     * one to the other.
+     */
     readonly at?: IAutoMovieInstantReference;
 
     /**

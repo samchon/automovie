@@ -2,7 +2,8 @@
  * Unit of one number in a rig, a staging or a report.
  *
  * Turns are degrees and lengths are metres everywhere in these contracts. A
- * `share` is a ratio without a unit, where 1 is the whole.
+ * `share` is a ratio without a unit, where 1 is the whole. `1` is a number without a
+ * unit that has no whole, such as a comfort.
  */
 export type AutoMovieStagingUnit =
   | "m"
@@ -20,4 +21,5 @@ export type AutoMovieStagingUnit =
   | "N*m*s"
   | "W"
   | "Pa"
-  | "share";
+  | "share"
+  | "1";

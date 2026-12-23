@@ -53,8 +53,10 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
   readonly symmetry?: string;
 
   /**
-   * Seconds from its begin over which it takes over from the base before it.
-   * Absent, 0, and a jump between the two is reported.
+   * Seconds from its begin over which it takes over from the base before it. A stated
+   * state at the begin of the staging counts as the base before the first one, and so
+   * does the state from which a staging goes on. Absent, 0, and a jump between the two
+   * is reported.
    *
    * @minimum 0
    */

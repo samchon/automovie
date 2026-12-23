@@ -9,4 +9,10 @@ export interface IAutoMovieStagingMeetingClear {
    * @minimum 0
    */
   readonly margin?: number;
+
+  /**
+   * Who leaves its way when they come too near. Absent, the one that stands later in
+   * the staging, and both where that does not suffice.
+   */
+  readonly yields?: "a" | "b" | "both";
 }

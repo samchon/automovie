@@ -7,6 +7,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAnswer,
+  IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -33,7 +34,10 @@ export namespace AutoMovieKinematicsMassMovement {
     readonly tolerance: number;
   }
 
-  /** A hold between two groups. */
+  /**
+   * A hold between two groups, whose force is unknown. A push that is stated is no
+   * hold but a force that is applied to each of them.
+   */
   export interface IHold {
     /** Number of the relation. */
     readonly relation: number;
@@ -115,8 +119,8 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Mass of a fluid that has to move along with them, as the nine numbers of a
-     * symmetric matrix in world axes, kilograms. It resists a change of motion and
-     * has no weight. Absent, none.
+     * symmetric matrix in world axes, kilograms. It resists a change of motion at the
+     * centre of mass and has no weight. Absent, none.
      */
     readonly carried?: Float64Array;
 
@@ -212,11 +216,11 @@ export namespace AutoMovieKinematicsMassMovement {
     readonly turning: IAutoMovieVector3 | null;
 
     /**
-     * Where the force of all contacts together passes their plane, metres in the
-     * world. A movement that goes on from another one states it, so that the load on
-     * the contacts does not jump. Absent, it is free.
+     * Its acceleration, metres per second squared, or `null` when free. A movement
+     * that goes on from another one states it, so that the load on the contacts jumps
+     * neither in size nor in place.
      */
-    readonly press?: IAutoMovieVector3;
+    readonly acceleration: IAutoMovieVector3 | null;
   }
 
   /** A place that is wanted at one second. */
@@ -254,6 +258,9 @@ export namespace AutoMovieKinematicsMassMovement {
     /** How far each wish was reached, in the order of `wishes`, metres. */
     readonly missed: Float64Array;
 
+    /** What stands against each wish that is missed, in the same order. */
+    readonly held: readonly (readonly IAutoMovieStagingOpponent[])[];
+
     /**
      * Least reserve against tipping in each phase, metres, negative by what is
      * missing. Infinite in a flight.
@@ -287,9 +294,9 @@ export namespace AutoMovieKinematicsMassMovement {
    * that can stand alone do not lean on each other, and one that is carried by the
    * other is no other case. A lean is a wish for a place of the mass.
    *
-   * It is computed once for groups that depend on each other. The unknowns are a few numbers for each
-   * phase, whatever the bodies are, so the cost grows with the phases and with
-   * the corners of the contacts.
+   * It is computed once for groups that depend on each other. The unknowns are a few
+   * numbers for each phase, whatever the bodies are, so the cost grows with the
+   * phases and with the corners of the contacts.
    */
   export function move(props: IProps): IAutoMovieStagingResult<IAnswer> {
     // @todo State each phase as one formula with few unknown numbers, bind them

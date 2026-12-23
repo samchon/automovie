@@ -10,7 +10,7 @@ const gravity = { x: 0, y: -9.81, z: 0 };
 const still = { x: 0, y: 0, z: 0 };
 const region = (relation: number, x: number, half: number): AutoMovieKinematicsMassMovement.IContact => ({
   at: {
-    relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null,
+    relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null, pull: null,
     corners: [{ x: x - half, y: 0, z: -half }, { x: x + half, y: 0, z: -half }, { x: x + half, y: 0, z: half }, { x: x - half, y: 0, z: half }],
   },
   moves: null,
@@ -35,7 +35,7 @@ describe("Movement of a common mass", (): void => {
     for (const mass of [0.2, 72, 20000]) {
       const { masses } = alone({
         bodies: Int32Array.of(0), phases: [phase(0, 1, 1.6, mass, [])], end: null, wishes: [],
-        start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 2, y: 3, z: 0 }, turning: still },
+        start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 2, y: 3, z: 0 }, turning: still, acceleration: null },
       });
       const [flight] = masses;
       assert.ok(flight);
@@ -47,7 +47,7 @@ describe("Movement of a common mass", (): void => {
   });
 
   test("a mass that rests over one region keeps its reserve", (): void => {
-    const rest = { centre: { x: 0.05, y: 1, z: 0 }, velocity: still, turning: still };
+    const rest = { centre: { x: 0.05, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null };
     const { masses, reserves } = alone({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 2, 480, [region(3, 0, 0.2)])], start: rest, end: rest, wishes: [],
     });
@@ -62,8 +62,8 @@ describe("Movement of a common mass", (): void => {
     const { masses, reserves } = alone({
       bodies: Int32Array.of(0), wishes: [],
       phases: [phase(0, 0, 1, 72, [left]), phase(1, 1, 1.4, 72, [left, right]), phase(2, 1.4, 2.4, 72, [right])],
-      start: { centre: { x: -0.3, y: 1, z: 0 }, velocity: still, turning: still },
-      end: { centre: { x: 0.3, y: 1, z: 0 }, velocity: still, turning: still },
+      start: { centre: { x: -0.3, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null },
+      end: { centre: { x: 0.3, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null },
     });
     reserves.forEach((reserve) => assert.ok(reserve >= -1e-3));
     const [first, second, third] = masses;
@@ -75,7 +75,7 @@ describe("Movement of a common mass", (): void => {
   test("a wish that would tip the bodies over is missed and stated", (): void => {
     const { missed, reserves } = alone({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 4, 72, [region(0, 0, 0.1)])], end: null,
-      start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: still },
+      start: { centre: { x: 0, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null },
       wishes: [{ second: 4, centre: [0.5, null, null], statement: 7, rank: 1000, weight: 1 }],
     });
     assert.ok((missed[0] ?? 0) > 0.1);
@@ -85,15 +85,15 @@ describe("Movement of a common mass", (): void => {
   test("a flight that cannot arrive is refused with what is missing", (): void => {
     const [error] = refuseStaged(move({
       bodies: Int32Array.of(0), phases: [phase(0, 0, 1, 72, [])], wishes: [],
-      start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still },
-      end: { centre: { x: 1, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still },
+      start: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still, acceleration: null },
+      end: { centre: { x: 1, y: 1, z: 0 }, velocity: { x: 1, y: 0, z: 0 }, turning: still, acceleration: null },
     }));
     assert.equal(error?.kind, "missed");
   });
 
   test("two that lean back on one hold pull with equal and opposite forces", (): void => {
     const lean = (side: number, relation: number): AutoMovieKinematicsMassMovement.IGroup => {
-      const rest = { centre: { x: 0.7 * side, y: 1, z: 0 }, velocity: still, turning: still };
+      const rest = { centre: { x: 0.7 * side, y: 1, z: 0 }, velocity: still, turning: still, acceleration: null };
       return { bodies: Int32Array.of(relation), phases: [phase(0, 0, 2, 72, [region(relation, 0.5 * side, 0.05)])], start: rest, end: rest, wishes: [] };
     };
     const at: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0) };

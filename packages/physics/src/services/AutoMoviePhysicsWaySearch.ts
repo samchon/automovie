@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
@@ -24,19 +25,28 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly stages: readonly IStage[];
 
     /**
-     * The directions in which the movement may leave its way, one to three.
+     * The coordinates that may leave their way.
      *
      * @minItems 1
-     * @maxItems 3
      */
     readonly freedoms: readonly IFreedom[];
 
     /**
-     * Place all links at a second when the movement leaves its way by so many
-     * steps in each freedom, as in the proof. False when no pose exists there. The
-     * same input gives the same pose.
+     * Place all links at a second when the coordinates leave their way by so many
+     * radians or metres, as in the proof. Where contacts hold, it gives the nearest
+     * pose that keeps them. False when no pose exists there. The same input gives the
+     * same pose.
      */
     readonly pose: (second: number, departures: Float64Array, out: Float64Array) => boolean;
+
+    /**
+     * Tell how a point in the world, taken as a point of a link, moves with each
+     * freedom at that pose: metres along x, y and z for each radian or metre.
+     */
+    readonly lean: (second: number, departures: Float64Array, link: number, point: IAutoMovieVector3, out: Float64Array) => void;
+
+    /** Give the least and the greatest departure of each freedom at a second. */
+    readonly room: (second: number, out: Float64Array) => void;
 
     /**
      * Metres that the found way keeps beyond each gap.
@@ -66,22 +76,14 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly pairs: readonly AutoMoviePhysicsClearanceProof.IPair[];
   }
 
-  /** One direction in which the movement may leave its way. */
+  /** One coordinate that may leave its way. */
   export interface IFreedom {
     /**
-     * Departure of one step, in the unit of the caller.
+     * Cost of its squared departure, as in the solve of a pose. Only ratios count.
      *
      * @exclusiveMinimum 0
      */
-    readonly step: number;
-
-    /**
-     * Greatest number of steps to each side.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly steps: number;
+    readonly cost: number;
   }
 
   /** A gap that is larger for a time. */
@@ -102,8 +104,8 @@ export namespace AutoMoviePhysicsWaySearch {
     readonly type: "found";
 
     /**
-     * How far it leaves the declared way in each freedom, in the freedom's unit. It
-     * is 0 with the rate 0 at both ends.
+     * How far each freedom leaves its way, radians or metres. It is 0 with the rate 0
+     * at both ends.
      */
     readonly departures: readonly IAutoMovieStagedCurve[];
 
@@ -116,8 +118,8 @@ export namespace AutoMoviePhysicsWaySearch {
     /**
      * - `blocked`: a pair misses its gap at an end, where the way must be the
      *   declared one.
-     * - `none`: every state that can be reached was visited. It speaks of these
-     *   freedoms and steps, and not of the world.
+     * - `none`: no side that was tried leads past. It does not say that there is no
+     *   way.
      * - `undecided`: the poses were used up.
      */
     readonly type: "blocked" | "none" | "undecided";
@@ -136,25 +138,26 @@ export namespace AutoMoviePhysicsWaySearch {
   }
 
   /**
-   * Search a departure from a way over a short time and few directions.
+   * Find a departure from a way over a short time.
    *
    * It is asked only where a proof found a breach, for the few seconds around it,
-   * and never for a whole body or a whole film. Which side is the shorter one can
-   * seldom be told from the breach alone, so both are looked at.
+   * and never for a whole film. Which side is the shorter one can seldom be told from
+   * the breach alone, so several are looked at. A way past something is one more pose
+   * that is passed without a stop.
    *
-   * Among the ways that were found, the one that departs least is taken, and of
-   * two equal ones that of the first freedom to its positive side. What moves
-   * meanwhile is where it is at each second, so a way behind something that passes
-   * is found too. The found way is read at poses and not proven: a proof follows
+   * Among the ways that were found, the one with the least squared acceleration of
+   * the departures by their costs is taken, and of two equal ones the one that was
+   * tried first. What moves meanwhile is where it is at each second, so a way behind
+   * something that passes is found too. The found way is read at poses and not proven: a proof follows
    * it, and what that proof misses comes back as a larger gap.
    *
-   * It is a search over seconds times departures and nothing else, so the cost is
-   * bounded by `most` and grows with the product of the freedoms' steps.
+   * It looks at a fixed number of sides and is no search over all states, so the cost
+   * is bounded by `most` and grows with the freedoms times the sides.
    */
   export function find(props: IProps): IAutoMovieStagingResult<IFound> {
-    // @todo Try a smooth departure to each side first, then search the states of
-    // seconds and steps for the least one. Ways around obstacles that move, and
-    // limbs that would pass through a body, need it.
+    // @todo Lay the smooth departure that keeps each gap at its worst second, try a
+    // pose on each side of the obstacle, and take the cheapest that reads clear. Ways
+    // around obstacles that move, and limbs that would pass through a body, need it.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsWaySearch.find", props);
   }
 }

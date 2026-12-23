@@ -22,6 +22,17 @@ export interface IAutoMovieStagingReportStatement {
    */
   readonly unread: readonly string[];
 
+  /**
+   * What the author left open and the compiler had to assume, although nothing that
+   * was measured decides it.
+   *
+   * - `duration`: nobody wanted a duration, so the movement takes the least time that
+   *   its limits allow.
+   * - `costs`: the rig states no comfort for what a correction moved, so all turns
+   *   cost the same.
+   */
+  readonly assumed: readonly ("duration" | "costs")[];
+
   /** Greatest share of an addition that was taken away, or `null` for others. */
   readonly removed: number | null;
 }

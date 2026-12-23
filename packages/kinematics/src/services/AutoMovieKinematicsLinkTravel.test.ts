@@ -8,7 +8,7 @@ import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
 describe("How far links move against each other", (): void => {
   const travel = (): AutoMovieKinematicsLinkTravel.ITravel => {
     const { staging, pieces, interval } = raiseBoom(30);
-    return acceptStaged(AutoMovieKinematicsLinkTravel.prepare({ staging, pieces, interval, bodies: Int32Array.of(1) }));
+    return acceptStaged(AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "pieces", staging, pieces }, interval, bodies: Int32Array.of(1) }));
   };
 
   test("a way there and back is counted whole", (): void => {

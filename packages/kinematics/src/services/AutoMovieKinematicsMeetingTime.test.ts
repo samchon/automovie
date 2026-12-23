@@ -8,12 +8,12 @@ import { AutoMovieKinematicsMeetingTime } from "./AutoMovieKinematicsMeetingTime
 
 describe("The first meeting with a moving target", (): void => {
   const goer: AutoMovieKinematicsMeetingTime.IGoer = {
-    leaves: 0, at: { x: 0, y: 0, z: 0 }, start: 2, end: 2, speed: 2, acceleration: 1000, braking: 1000, detour: 1,
+    leaves: 0, at: { x: 0, y: 0, z: 0 }, start: 2, end: 2, speed: 2, acceleration: 1000, braking: 1000, detour: 1, wants: null,
   };
-  const find = (from: number, speed: number): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting> =>
+  const find = (from: number, speed: number, wants: AutoMovieKinematicsMeetingTime.IGoer["wants"] = null): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting> =>
     AutoMovieKinematicsMeetingTime.find({
       target: { kind: "place", width: 3, times: Float64Array.of(0, 20), coefficients: Float64Array.of(from, speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
-      goers: [goer], interval: { start: 0, end: 20 }, tolerance: 1e-4,
+      goers: [{ ...goer, wants }], interval: { start: 0, end: 20 }, tolerance: 1e-4,
     });
 
   test("the distance and both speeds give the second", (): void => {
@@ -22,6 +22,12 @@ describe("The first meeting with a moving target", (): void => {
       assert.ok(Math.abs(meeting.second - second) < 1e-3);
       assert.ok(Math.abs(meeting.at.x - (from + speed * second)) < 1e-2);
     }
+  });
+
+  test("one that wants more time meets it later", (): void => {
+    // It wants 2 seconds for each metre, and the target comes nearer by 1 metre a second.
+    const meeting = acceptStaged(find(6, -1, { distance: 1, seconds: 2, power: 1 }));
+    assert.ok(Math.abs(meeting.second - 4) < 1e-3);
   });
 
   test("a target that is faster is never reached, and the distance is told", (): void => {

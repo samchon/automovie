@@ -19,7 +19,11 @@ export interface IAutoMovieStagingAimFrame {
   /** What is wanted in each direction. Absent, all six at 0. */
   readonly hold?: IAutoMovieDirections;
 
-  /** Its speed relative to `in` and in the axes of `in`. Absent, any. */
+  /**
+   * Its speed relative to `in` and in the axes of `in`, in all directions together.
+   * Absent, any. A speed along one line alone leaves the joints far more freedom. It
+   * is a wish on the measure `rate` of the distance along that line.
+   */
   readonly velocity?: IAutoMovieStagingVelocity;
 
   /**

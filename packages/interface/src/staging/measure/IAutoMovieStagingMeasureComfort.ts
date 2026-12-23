@@ -3,8 +3,8 @@ import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinate
 /**
  * How unwelcome the pose of a body is, as the `comfort` of its rig says.
  *
- * It is the sum over the coordinates that state one. It has no unit of its own and
- * compares poses of one body, and never two bodies. A rig that states no comfort
+ * It is the sum over the coordinates that state one, in the unit `1`, and compares
+ * poses of one body, and never two bodies. A rig that states no comfort
  * has no value.
  */
 export interface IAutoMovieStagingMeasureComfort {

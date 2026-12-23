@@ -30,6 +30,9 @@ export interface IAutoMovieResolvedFrameDerived {
   /** Numbers of the bodies that the rule names. */
   readonly bodies: Int32Array;
 
+  /** Numbers of the statements that the rule leaves out. */
+  readonly statements: Int32Array;
+
   /**
    * Number of the moment that the rule reads, -1 when it reads none. In a compiled
    * motion it is the number of the entry in its `instants`.

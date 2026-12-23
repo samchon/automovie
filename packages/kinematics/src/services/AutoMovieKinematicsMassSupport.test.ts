@@ -8,7 +8,7 @@ import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport
 
 const zero = { x: 0, y: 0, z: 0 };
 const pad = (relation: number, x: number, more: Partial<IAutoMovieResolvedContact> = {}): IAutoMovieResolvedContact => ({
-  relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null,
+  relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null, pull: null,
   corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([dx = 0, dz = 0]) => ({ x: x + dx, y: 0, z: dz })), ...more,
 });
 const measure = (contacts: readonly IAutoMovieResolvedContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
@@ -53,7 +53,7 @@ describe("What contacts can bear", (): void => {
 
   test("two walls hold a mass by friction alone, and smooth ones do not", (): void => {
     const wall = (relation: number, side: number, friction: number): IAutoMovieResolvedContact => ({
-      relation, normal: { x: -side, y: 0, z: 0 }, friction, most: null, share: null, force: null, habit: null,
+      relation, normal: { x: -side, y: 0, z: 0 }, friction, most: null, share: null, force: null, habit: null, pull: null,
       corners: [[0.9, -0.1], [1.1, -0.1], [1.1, 0.1], [0.9, 0.1]].map(([y = 0, z = 0]) => ({ x: side, y, z })),
     });
     assert.ok(acceptStaged(measure([wall(0, -1, 0.5), wall(1, 1, 0.5)])).loads);

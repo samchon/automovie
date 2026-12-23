@@ -17,6 +17,7 @@ export type * from "./IAutoMovieStagingOutcomeNearest";
 export type * from "./IAutoMovieStagingOutcomeUndecided";
 export type * from "./IAutoMovieStagingOutcomeUntested";
 export type * from "./IAutoMovieStagingReport";
+export type * from "./IAutoMovieStagingReportComfort";
 export type * from "./IAutoMovieStagingReportCorrection";
 export type * from "./IAutoMovieStagingReportLimit";
 export type * from "./IAutoMovieStagingReportPair";

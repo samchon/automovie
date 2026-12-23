@@ -62,8 +62,8 @@ export namespace AutoMovieKinematicsClipFitting {
    * compilation finds. So a rig of another build does not slide, and nothing of the
    * recorded movement is lost beyond the reported errors.
    *
-   * The answer is ordinary statements with the fewest keys that stay within the
-   * tolerance. An author can read, change and mix them with others, and nothing of
+   * The answer is ordinary statements: a base of the joints with the fewest keys that
+   * stay within the tolerance, a way of the root and the relations. An author can read, change and mix them with others, and nothing of
    * the recording is needed later.
    *
    * It refuses a map that names what does not exist, a link that two entries move

@@ -73,6 +73,16 @@ export namespace IAutoMovieStagingManner {
 
     /** Metres in the axes of the frame in which the place is stated. Absent, 0. */
     readonly place?: IPlace;
+
+    /**
+     * Spread of a change of the pose that moves nothing which is held or wished,
+     * degrees for a joint and metres for a slide. Each coordinate draws a number of its
+     * own, and what would move a contact or a wish is taken out. The draw is smooth
+     * from one wish to the next. Absent, 0.
+     *
+     * @minimum 0
+     */
+    readonly free?: number;
   }
 
   /** Metres along each axis. An absent one is 0. */

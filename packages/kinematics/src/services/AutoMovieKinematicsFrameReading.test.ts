@@ -31,7 +31,7 @@ describe("Where a frame is", (): void => {
       assert.ok(on?.type === "link");
       return { type: "fixed", body: 1, link: staging.bodies[1]?.rig.sites[number]?.link ?? -1, site: number, transform: on.frame };
     };
-    return AutoMovieKinematicsFrameReading.place({ staging, frames: frames(find), links, bases: null, kept: [] });
+    return AutoMovieKinematicsFrameReading.place({ bodies: staging.bodies, relations: [], loose: [], frames: frames(find), links, bases: null, kept: [] });
   };
 
   test("a frame between two sites lies in their middle, on any rig", (): void => {
@@ -41,7 +41,7 @@ describe("Where a frame is", (): void => {
     for (const [declared, one, two] of cases) {
       const [first, second, middle] = acceptStaged(place(declared, (find) => {
         const of = [find(one), find(two)];
-        return [...of, { type: "derived", of, bodies: new Int32Array(), moment: -1, rule: { type: "between", members: [one, two].map((frame) => ({ frame: { type: "body", body: "x", frame }, weight: 1 })) } }];
+        return [...of, { type: "derived", of, bodies: new Int32Array(), statements: new Int32Array(), moment: -1, rule: { type: "between", members: [one, two].map((frame) => ({ frame: { type: "body", body: "x", frame }, weight: 1 })) } }];
       }));
       assert.ok(first && second && middle);
       for (const axis of ["x", "y", "z"] as const)

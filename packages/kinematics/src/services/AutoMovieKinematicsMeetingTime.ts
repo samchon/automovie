@@ -60,6 +60,24 @@ export namespace AutoMovieKinematicsMeetingTime {
      * @minimum 1
      */
     readonly detour: number;
+
+    /**
+     * How long it wants to take, or `null` for the least time. It is `seconds` times
+     * `(distance now / distance)^power`, and never less than the limits allow.
+     */
+    readonly wants: IWanted | null;
+  }
+
+  /** A measured time for a measured distance. */
+  export interface IWanted {
+    /** Metres in the measured case. */
+    readonly distance: number;
+
+    /** Seconds in the measured case. */
+    readonly seconds: number;
+
+    /** How the time grows with the distance. */
+    readonly power: number;
   }
 
   /** The meeting. */
@@ -74,8 +92,8 @@ export namespace AutoMovieKinematicsMeetingTime {
   /**
    * Find the first second at which the target is within reach of who goes there.
    *
-   * No earlier second in the interval is possible under the limits, whatever the
-   * target does between two readings, because its own speed bounds each step. So
+   * No earlier second in the interval is possible under the limits and with the time
+   * that each wants to take, whatever the target does between two readings, because its own speed bounds each step. So
    * the author names a moving target and no second, and gets the earliest one. A
    * later target place changes the answer by itself.
    *

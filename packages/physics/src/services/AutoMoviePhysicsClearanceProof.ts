@@ -35,6 +35,16 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly vary: (from: Float64Array, to: Float64Array, out: Float64Array) => void;
 
     /**
+     * Bound how all links move against their parents between two seconds, four numbers
+     * for each link: greatest speed and acceleration of its slides, metres, and of its
+     * turns, radians. The second derivative of a rotation is at most its turning
+     * acceleration and the square of its turning speed together. It makes a close
+     * passage cheaper. Only with one parameter that is
+     * time. Absent, `vary` alone counts.
+     */
+    readonly bend?: (from: number, to: number, out: Float64Array) => void;
+
+    /**
      * Metres by which a proof may leave a pair short of its gap.
      *
      * @exclusiveMinimum 0

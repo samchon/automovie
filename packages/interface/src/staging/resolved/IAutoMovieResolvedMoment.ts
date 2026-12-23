@@ -13,6 +13,12 @@ export interface IAutoMovieResolvedMoment {
 
   /** The two moments between which it lies at a fixed share, else `null`. */
   readonly between: IAutoMovieResolvedMoment.IBetween | null;
+
+  /**
+   * Seconds by which a manner moves this moment alone, 0 without one. It acts after
+   * all seconds are found and within the bounds.
+   */
+  readonly shift: number;
 }
 export namespace IAutoMovieResolvedMoment {
   /** Its second is `(1 - share)` times that of `from` plus `share` times that of `to`. */

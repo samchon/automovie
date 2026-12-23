@@ -25,9 +25,9 @@ export namespace AutoMovieCompilerRigReading {
   /**
    * Register the reading and return the function that reads one declaration.
    *
-   * A declared rig is returned as it is. A model gives a link for each of its
-   * nodes, with the node's id and its frame at rest, and its joints, sites, solids
-   * and masses under their own names. An environment gives one link that never
+   * A declared rig is returned as it is. A model gives a link for its root and for
+   * each of its joints, and its sites, solids and masses under their own names. A node
+   * that no joint moves rides on the link before it. An environment gives one link that never
    * moves, with a solid for each thing that is met and a site for each named
    * place. Any other declaration gives the rig that the package which owns it
    * makes.

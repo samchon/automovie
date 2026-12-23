@@ -5,8 +5,9 @@ import type { IAutoMovieStagedMotion } from "./IAutoMovieStagedMotion";
  *
  * Nothing of the earlier staging goes on by itself, and none of its moments can be
  * named. A relation that shall last is stated again. Its directions that are kept
- * take the place that the bodies have at `second`, which is the earlier one up to
- * the rounding of the read pose.
+ * take the place that the bodies have at `second`. A body that one relation holds in
+ * all directions keeps its place in its holder to the last bit. Any other kept place
+ * is the earlier one up to the rounding of the read pose.
  */
 export interface IAutoMovieStagingContinuation {
   /** The motion that went before. It is only read. */

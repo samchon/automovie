@@ -158,7 +158,8 @@ export namespace AutoMovieKinematicsPathLaying {
    * A bank that balances weight and turning depends on the speed. It is returned
    * upright here and is added when time runs along the way.
    *
-   * It refuses points that coincide, a surface on which no way joins two places,
+   * Neighbours at one place are one point of the way, which has two moments. It
+   * refuses them when they do not state both, a surface on which no way joins two places,
    * and a first direction that the first point forbids. The cost grows with the
    * points and the pieces.
    */

@@ -44,7 +44,7 @@ describe("A recording on another body", (): void => {
 
   test("its hinges have the recorded angles", (): void => {
     const { statements, start } = fit();
-    const keys = statements.flatMap((statement) => (statement.type === "keys" ? statement.keys : []));
+    const keys = statements.flatMap((statement) => (statement.type === "base" ? statement.keys : []));
     const middle = keys.find((key) => key.at.type === "instant" && key.at.offset === 1);
     const value = (values: readonly IAutoMovieStagingValue[] | undefined, of: string): number => Number(values?.find((one) => one.of === of)?.value);
     assert.ok(Math.abs(value(middle?.values, "boom") - -30) < 0.2);

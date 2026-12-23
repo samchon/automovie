@@ -42,13 +42,15 @@ export namespace AutoMovieKinematicsFramePlaying {
    * Prepare a reader for some frames of a motion.
    *
    * It takes any frame that a staging can name, and gives each in the order of
-   * the request, or `null` while its body does not exist. The same frame has the
+   * the request, or `null` while its body does not exist or where it has no place,
+   * such as a line that meets nothing or an aim at its own origin. The same frame has the
    * same place here as in the state of the whole body. Only the links above the
    * asked frames are computed, so a camera, a light or a sound that follows one
    * place pays for one chain.
    *
-   * A frame that names a moment reads it there, and an unknown name is refused
-   * with the field that states it.
+   * A frame that names a moment reads it there. An unknown name is refused with the
+   * field that states it. So is a frame where only a base would have it, because a
+   * motion does not keep its bases.
    */
   export function prepare(
     props: IProps,

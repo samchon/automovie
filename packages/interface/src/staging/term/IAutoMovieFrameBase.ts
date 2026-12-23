@@ -14,4 +14,11 @@ export interface IAutoMovieFrameBase {
 
   /** The frame. */
   readonly frame: IAutoMovieFrameBody;
+
+  /**
+   * Ids of statements and groups. The frame is then where its body would be if these
+   * did not exist and all others did, which costs their solve once more. Absent, only
+   * base and additions place it.
+   */
+  readonly without?: readonly string[];
 }

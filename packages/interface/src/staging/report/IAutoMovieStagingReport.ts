@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingReportComfort } from "./IAutoMovieStagingReportComfort";
 import type { IAutoMovieStagingReportCorrection } from "./IAutoMovieStagingReportCorrection";
 import type { IAutoMovieStagingReportLimit } from "./IAutoMovieStagingReportLimit";
 import type { IAutoMovieStagingReportPair } from "./IAutoMovieStagingReportPair";
@@ -40,6 +41,9 @@ export interface IAutoMovieStagingReport {
 
   /** Pairs of bodies that came near each other or were not tested. */
   readonly pairs: readonly IAutoMovieStagingReportPair[];
+
+  /** Ease of every body whose rig states a comfort, in the order of the bodies. */
+  readonly comfort: readonly IAutoMovieStagingReportComfort[];
 
   /** Rounds that were used up before the result settled. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];

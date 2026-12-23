@@ -43,7 +43,8 @@ export namespace AutoMovieKinematicsStagingReading {
    * The first moment is the begin and the second one the end. The others follow
    * in the author's order, then by pass. An offset or a share of a time is a
    * moment of its own that durations tie to its origin. A rank that is absent
-   * takes the default of its kind.
+   * takes the default of its kind. A staging whose end is its begin is one still
+   * pose and no error.
    *
    * It refuses unknown and ambiguous names, a reference into a cycle without its
    * pass, a body that nothing places, a leader that nothing decides, a body that
@@ -51,8 +52,7 @@ export namespace AutoMovieKinematicsStagingReading {
    * also refuses a moment that depends on itself, through what an event reads, a
    * frame that is held at a later moment or a choice. A moment at which something is
    * only called off is no such dependence, because an event reads what lies before
-   * it. All
-   * are returned together in the author's order. A field that no variant reads
+   * it. All are returned together in the author's order. A field that no variant reads
    * is an error too, so nothing is dropped in silence.
    *
    * The cost grows with the occurrences of the statements.

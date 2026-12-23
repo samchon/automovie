@@ -19,6 +19,13 @@ export interface IAutoMovieStagedLoose {
   /** Number of points. */
   readonly points: number;
 
+  /**
+   * For each point its number in the block before, where the part was torn or joined at
+   * the begin of this one. Two points may come from one. Absent, the points are the
+   * same.
+   */
+  readonly from?: Int32Array;
+
   /** Number of the link whose frame the places use, or -1 for the world. */
   readonly link: number;
 

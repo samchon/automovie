@@ -11,7 +11,7 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMomentTimes";
 
-const moment = (second: number | null = null): IAutoMovieResolvedMoment => ({ statement: null, side: "at", second, between: null });
+const moment = (second: number | null = null): IAutoMovieResolvedMoment => ({ statement: null, side: "at", second, between: null, shift: 0 });
 const bound = (
   from: number, to: number, least: number, most: number, prefers: number | null = null,
 ): IAutoMovieResolvedDuration => ({ from, to, least, most, prefers, statement: { path: [`${from}-${to}`], passes: [] }, limit: null });
@@ -23,7 +23,7 @@ describe("Seconds of all moments", (): void => {
     events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [],
     wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[] = [],
   ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
-    AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted });
+    AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted, cuts: [] });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
     expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-6, `${index}`));
 
