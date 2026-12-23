@@ -20,7 +20,7 @@ Recheck before acceptance if a repair changes the tested cue or how it will be c
 
 ### First programming assignment
 
-At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the people and props that affect contact, placement or visibility. Mark layout-only participants separately.
+At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the performers and props that affect contact, placement or visibility. Mark layout-only participants separately.
 
 Require a [one-actor check](../motion/passage.md#stage-the-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
 
@@ -47,7 +47,7 @@ Recheck the witness in the production after the repair. Trace changes to every a
 
 Inspect each handoff against the commission and stage requirements. Check the artifact, subject records, cited studies and [commissioned references](../review/delivery-review.md#assets) firsthand. Use reports to locate problems and match each verdict to the revision inspected. Leave unobserved work pending.
 
-Read supplied and authored screenplays in viewing order. Follow people and props through time and space and judge the intended effect. Test standalone assets in their commissioned use and record your judgment.
+Read supplied and authored screenplays in viewing order. Follow performers and props through time and space and judge the intended effect. Test standalone assets in their commissioned use and record your judgment.
 
 Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
 

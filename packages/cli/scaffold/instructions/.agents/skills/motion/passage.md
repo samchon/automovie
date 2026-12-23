@@ -10,7 +10,7 @@ Name the change the audience must see and the cue that makes it happen. In the r
 
 <!-- @reference Installed action, event and attachment declarations. -->
 
-Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of the hand. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
+Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of what grips it. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
 
 Keep an object carried through every handover. Begin the new holder's grip before the previous one ends, or let a support carry the object between them. Give two holders at once separate handles. Read both holds from the events their actions publish.
 
