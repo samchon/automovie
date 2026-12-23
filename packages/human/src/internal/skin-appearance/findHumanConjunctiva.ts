@@ -6,10 +6,11 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 /**
  * Find the triangles of the wall behind the lids, which is conjunctiva.
  *
- * The wall faces the middle of the eyeball. At the posterior edge of the lid
- * margin the surface turns by a right angle, so a triangle belongs to the wall
- * up to 45 degrees from that direction. The owners alone do not tell the edge,
- * because a cut gives each vertex on it to either side.
+ * A triangle with a corner that only the hollow's own triangles surround lies
+ * inside it, whichever way it faces. The owners do not tell the edge, because a
+ * cut gives each vertex on it to either side. There the wall faces the middle of
+ * the eyeball and turns by a right angle into the lid margin, so a triangle at
+ * the edge belongs to the wall up to 45 degrees from that direction.
  *
  * @param skin The prepared rest generation.
  * @param positions Its flat rest positions, metres.
@@ -29,8 +30,16 @@ export function findHumanConjunctiva(
     skin.owners, (name: string): number => Number(HUMAN_EYE_POCKET_OWNERS.has(name)),
   );
   const owned = (corner: number): boolean => pocket[skin.coordinates[3 * corners[corner]!]!] === 1;
+  const edge: Uint8Array = new Uint8Array(positions.length / 3);
+  for (let t: number = 0; t < wall.length; ++t)
+    if (!owned(3 * t) || !owned(3 * t + 1) || !owned(3 * t + 2))
+      for (let i: number = 3 * t; i < 3 * t + 3; ++i) edge[corners[i]!] = 1;
   for (let t: number = 0; t < wall.length; ++t) {
     if (!owned(3 * t) && !owned(3 * t + 1) && !owned(3 * t + 2)) continue;
+    if (edge[corners[3 * t]!]! + edge[corners[3 * t + 1]!]! + edge[corners[3 * t + 2]!]! < 3) {
+      wall[t] = 1;
+      continue;
+    }
     const [a, b, c]: [number, number, number] = [3 * corners[3 * t]!, 3 * corners[3 * t + 1]!, 3 * corners[3 * t + 2]!];
     const [ax, ay, az]: [number, number, number] = [positions[a]!, positions[a + 1]!, positions[a + 2]!];
     const [ux, uy, uz]: [number, number, number] = [positions[b]! - ax, positions[b + 1]! - ay, positions[b + 2]! - az];

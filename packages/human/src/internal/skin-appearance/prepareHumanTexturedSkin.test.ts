@@ -19,6 +19,7 @@ import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMes
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
+import { sampleHumanSclera } from "./sampleHumanSclera";
 
 type ISkin = Parameters<typeof prepareHumanTexturedSkin>[0];
 type IAuthor = Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">;
@@ -369,4 +370,60 @@ test("omitted groups keep the prepared look and impossible layouts are refused",
   assert.deepEqual(bare.model.images, []);
   assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish(), 16), RangeError);
   assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish({ wrinkles: -1 }), SIZE), RangeError);
+});
+
+test("the wall behind the lids continues the eyeball up to the edge of the margin", (): void => {
+  const skin: ISkin = fixture(true);
+  // Spreading the mesh below takes its typed buffers away, so they are read first.
+  const { positions, normals, indices } = readPreparedMeshBuffers(skin.bodyMesh)!;
+  // A cup behind one eye. The edge it shares with the margin has one corner of either owner.
+  const count: number = positions!.length / 3;
+  const cup: readonly (readonly number[])[] = [
+    [0.06, 1.63, 0.021], [0.06, 1.65, 0.021], [0.06, 1.65, 0.041], [0.06, 1.63, 0.041],
+    // The margin runs from the shared edge towards the front.
+    [0.09, 1.65, 0.021], [0.09, 1.65, 0.041],
+    // The floor turns away from the eyeball, and stays wall because no margin touches this corner.
+    [0.09, 1.63, 0.031],
+  ];
+  const wall: number[] = [0, 1, 2, 0, 2, 3, 0, 3, 6].map((v: number): number => v + count);
+  const margin: number[] = [2, 1, 5, 1, 4, 5].map((v: number): number => v + count);
+  const extended = (values: ArrayLike<number>, rows: readonly (readonly number[])[]): Float32Array =>
+    Float32Array.from([...Array.from(values), ...rows.flat()]);
+  const bodyMesh: IAutoMovieMesh = {
+    ...skin.bodyMesh,
+    targets: undefined, contact: undefined,
+    skin: {
+      ...skin.bodyMesh.skin!,
+      boneIndices: Uint16Array.from([...skin.bodyMesh.skin!.boneIndices, ...cup.flatMap((): number[] => [0, 0, 0, 0])]),
+      weights: extended(skin.bodyMesh.skin!.weights, cup.map((): number[] => [1, 0, 0, 0])),
+    },
+  };
+  delete bodyMesh.targets;
+  delete bodyMesh.contact;
+  attachPreparedMeshBuffers(bodyMesh, {
+    positions: extended(positions!, cup),
+    normals: extended(normals!, cup.map((): number[] => [1, 0, 0])),
+    indices: Uint32Array.from([...indices!, ...wall, ...margin]),
+  });
+  const owners: string[] = [...skin.owners, "eye.pocket", "eyelid.right"];
+  const coordinates: Float64Array = Float64Array.from([
+    ...skin.coordinates, ...cup.flatMap((_: readonly number[], v: number): number[] => [v === 1 || v === 4 || v === 5 ? 3 : 2, 0, 0]),
+  ]);
+  const model: IAutoMovieModel = {
+    ...skin.model,
+    parts: skin.model.parts.map((part: IAutoMovieModel["parts"][number]): IAutoMovieModel["parts"][number] =>
+      part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part),
+  };
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({ ...skin, bodyMesh, owners, coordinates, model }, finish(), SIZE);
+  const buffers: NonNullable<ReturnType<typeof readPreparedMeshBuffers>> = readPreparedMeshBuffers(mesh(drawn))!;
+  const { r, g, b }: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
+  const corner: [number, number, number] = [0, 0, 0];
+  sampleHumanSclera(1.95, 0, 0.001, 12 / 5.85, [0.94, 0.94, 0.95], corner);
+  const first: number = indices!.length;
+  for (let i: number = 0; i < 15; ++i) {
+    const v: number = buffers.indices![first + i]!;
+    const color: number[] = [r, g, b].map((base: number, c: number): number => base * buffers.colors![3 * v + c]!);
+    const same: boolean = color.every((value: number, c: number): boolean => nclose(value, corner[c]!, 1e-6));
+    assert.equal(same, i < 9, `corner ${i}`);
+  }
 });
