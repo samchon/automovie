@@ -51,6 +51,9 @@ export namespace AutoMovieArchetypeSled {
    * - `height`: the poles' tops above the floor.
    * - `spacing`: between the poles' axes.
    * - `length`, `width`: the base's.
+   * - `base`: the base's height.
+   * - `pole`, `hand`: a pole's thickness and the part of it each hand takes.
+   * - `poleMass`: one pole's, kilograms, a part of `mass`.
    * - `mass`: kilograms, unloaded.
    */
   export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "hand" | "poleMass" | "mass";
@@ -80,10 +83,18 @@ export namespace AutoMovieArchetypeSled {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = SLED_MODELS;
 
-  /** Measured push poles and base for the selected sled. */
-  export interface IParams extends Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number> {
+  /**
+   * The measured push poles and base, metres and kilograms, and the author's own
+   * sizes in place of the named sled's.
+   */
+  export interface IParams
+    extends Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
+      Partial<Record<"length" | "width" | "height" | "mass", number>> {
     location: IAutoMovieCompilerLocation;
-    /** Rogue's sled; drawn from the seed when absent. */
+    /**
+     * Rogue's sled, which gives the length, width, height and mass the author
+     * leaves out; drawn from the seed when absent.
+     */
     model?: Model;
 
     /** The model's id, unique in a scene; `sled` when absent. */

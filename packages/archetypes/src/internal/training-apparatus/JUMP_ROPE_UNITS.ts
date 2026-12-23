@@ -9,5 +9,6 @@ export const JUMP_ROPE_UNITS: Readonly<
   length: "m", stock: "m", separation: "m", reach: "m", halfSpan: "m", leg: "m",
   handleLength: "m",
   gripDiameter: "m",
+  cord: "m",
   mass: "kg",
 };

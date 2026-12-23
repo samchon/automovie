@@ -17,7 +17,11 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * leg reaching toward `+Z`, the side the trainee stands on. Its affordances are
    * the surfaces a strike lands on: `trunk`, the trunk's face between the upper
    * and middle arms; `armLeft` and `armRight`, the upper arms' ends, `armMiddle`
-   * the middle arm's, and `leg`, the leg's knee where it bends down. The upright trunk faces forward and the arm contacts lie on the top rims. The shoulder height and limb placement come from the mounted specimen.
+   * the middle arm's, and `leg`, the leg's knee where it bends down. The upright
+   * trunk faces forward and the arm contacts lie on the top rims. The shoulder
+   * height and limb placement come from the mounted specimen. A `mount` carries the
+   * trunk on two slats between two posts; without one, what carries it is the
+   * scene's to show.
    *
    * @param params Measurements and source for one apparatus.
    * @param seed Selects any unspecified catalogue or regulation dimensions.
@@ -40,13 +44,17 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * - `armLeft`, `armRight`: the top of each upper arm near its end.
    * - `armMiddle`: the top of the middle arm near its end.
    * - `leg`: the leg's knee, facing up and forward.
+   * - `armLeftSway` and its like: an arm turning toward `+X` about its root, or
+   *   toward `-X` by a negative travel, when the arms have play.
+   * - `armLeftLift` and its like: the same arm turning up, or down.
    */
   export type Affordance =
     | "trunk"
     | "armLeft"
     | "armRight"
     | "armMiddle"
-    | "leg";
+    | "leg"
+    | `${"armLeft" | "armRight" | "armMiddle"}${"Sway" | "Lift"}`;
 
   /**
    * The free dimensions, metres unless stated:
@@ -56,7 +64,14 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * - `arm`: how far an arm protrudes from the trunk.
    * - `leg`: how far the leg reaches forward of the trunk.
    * - `shoulder`: the upper arms' height above the floor.
-   * - `mass`: kilograms.
+   * - `upperDrop`, `lowerDrop`: the middle arm below the upper pair, and the leg
+   *   below the middle arm.
+   * - `root`, `tip`: an upper arm's root and tip beside the trunk's middle.
+   * - `kneeReach`: the leg's knee ahead of the trunk.
+   * - `mountSpan`, `mountUpper`, `mountLower`, `slat`, `slatDepth`, `post`: the
+   *   mount's, as `IMount` names them.
+   * - `play`: an arm's turn in its root to either side, degrees.
+   * - `mass`: everything's, the mount's too, kilograms.
    */
   export type Dimension =
     | "height"
@@ -64,7 +79,8 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "arm"
     | "leg"
     | "shoulder"
-    | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "mass";
+    | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "mass"
+    | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -72,10 +88,41 @@ export namespace AutoMovieArchetypeWoodenDummy {
   > = WOODEN_DUMMY_UNITS;
 
   /** Measurements of the installed apparatus. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<
+      Exclude<Dimension, "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "play">, number
+    > {
     location: IAutoMovieCompilerLocation;
+
+    /** What carries the trunk; not shown when absent. */
+    mount?: IMount;
+
+    /** How far each arm turns in its root to every side, degrees; fast when absent. */
+    play?: number;
+
     /** The model's id, unique in a scene; `woodenDummy` when absent. */
     id?: string;
+  }
+
+  /** Two slats through the trunk on two floor posts, metres. */
+  export interface IMount {
+    /** Between the middles of the two posts. */
+    span: number;
+
+    /** The upper slat's middle above the floor. */
+    upper: number;
+
+    /** The lower slat's middle above the floor. */
+    lower: number;
+
+    /** A slat's height. */
+    slat: number;
+
+    /** A slat's thickness, front to back. */
+    slatDepth: number;
+
+    /** Side of a square post. */
+    post: number;
   }
 
   /** The band of each free dimension. */

@@ -40,6 +40,7 @@ export function declareBench(
         id: "pad",
         color: "#2c2f33",
         shape: { type: "box", width, height: pad, depth: length },
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...corners.map(({ name, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.

@@ -25,6 +25,8 @@ export function createTightrope(
       postRadius: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured postRadius of the installed apparatus." },
       overhang: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured overhang of the installed apparatus." },
     },
+    // @todo Waits for geometry's relation between parts: the wire stays above what
+    // carries the model and below both post tops. It replaces these inequalities.
     constraints: [
       { terms: { height: 2, diameter: -1 }, minimum: 0, reason: "The full wire clears the floor." },
       { terms: { overhang: 2, diameter: -1 }, minimum: 0, reason: "The wire lies below both post tops." },

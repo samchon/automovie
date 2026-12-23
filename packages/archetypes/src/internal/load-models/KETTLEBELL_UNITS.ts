@@ -10,4 +10,5 @@ export const KETTLEBELL_UNITS: Readonly<
   diameter: "m",
   handleDiameter: "m",
   mass: "kg",
+  base: "m",
 };

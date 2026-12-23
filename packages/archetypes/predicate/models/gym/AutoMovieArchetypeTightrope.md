@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The wire in `balance-apparatus/declareTightrope.ts` is a straight, stiff bar between two posts, walked along its whole span. A real wire, and a slackline more so, sags and sways under its walker. A cable that yields to a load by its tension and stiffness replaces the bar.
+The wire in `src/internal/balance-apparatus/declareTightrope.ts` is a straight, stiff bar between two posts, walked along its whole span. A real wire, and a slackline more so, sags and sways under its walker. A cable that yields to a load by its tension and stiffness replaces the bar, as the `@todo` there says.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each post stands one radius past the wire's end and reaches the floor by a cast. The two `constraints` in `balance-apparatus/createTightrope.ts` restate by hand that the wire clears the floor and lies below the post tops. A general check of parts against the floor and against each other replaces them.
+Each post stands one radius past the wire's end and reaches the floor by a cast. Two inequalities written by hand in `src/internal/balance-apparatus/createTightrope.ts` say that the wire clears the floor and lies below the post tops; geometry's relation between parts replaces them.
 
 - satisfied: false
 

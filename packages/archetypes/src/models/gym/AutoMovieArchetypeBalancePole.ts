@@ -14,7 +14,8 @@ export namespace AutoMovieArchetypeBalancePole {
    *
    * Its middle is at the origin, the pole along `X`. `leftGrip` and `rightGrip`
    * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
-   * the left at `+X`.
+   * the left at `+X`. A pole with a measured `drop` runs level between the hands and
+   * its ends hang by that much.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -36,12 +37,14 @@ export namespace AutoMovieArchetypeBalancePole {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: end to end.
+   * - `length`: end to end, measured level.
+   * - `hand`: along the pole under each hand.
+   * - `drop`: how far each end hangs below the hands while the pole is held still.
    * - `diameter`: the rod's thickness.
    * - `grip`: between the two grips.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "diameter" | "grip" | "hand" | "mass";
+  export type Dimension = "length" | "diameter" | "grip" | "hand" | "mass" | "drop";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -49,7 +52,7 @@ export namespace AutoMovieArchetypeBalancePole {
   > = BALANCE_POLE_UNITS;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Exclude<Dimension, "drop">, number>, Partial<Record<"drop", number>> {
     location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `balancePole` when absent. */
     id?: string;

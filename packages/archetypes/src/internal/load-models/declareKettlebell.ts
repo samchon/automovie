@@ -11,7 +11,8 @@ import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArc
  * A round body with a level handle on two horns over its top.
  *
  * One hand takes the whole handle, two share it by halves, or each hand takes
- * the bare part of one horn, from the handle down to the body.
+ * the bare part of one horn, from the handle down to the body. With a `base` it
+ * stands on a flat foot, a disc that reaches up to where the ball is as wide.
  */
 export function declareKettlebell(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeKettlebell.Dimension>,
@@ -25,6 +26,8 @@ export function declareKettlebell(
   const handleDiameter = { dimension: "handleDiameter" } as const;
   const mass = { dimension: "mass" } as const;
   const window = { dimension: "window" } as const;
+  const base = { dimension: "base" } as const;
+  type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension>;
   const slim = { operator: "*", left: 0.5, right: handleDiameter } as const;
   const under = { operator: "*", left: -0.5, right: handleDiameter } as const;
   // The handle tops out at the height, and its ends lie its radius beyond the
@@ -53,6 +56,25 @@ export function declareKettlebell(
         color: "#ecbe23",
         shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: diameter } },
       },
+      ...(params.base === undefined ? [] : [{
+        id: "foot",
+        color: "#ecbe23",
+        shape: {
+          type: "strut" as const,
+          radius: { operator: "*", left: 0.5, right: base } as const,
+          from: { part: null },
+          to: {
+            part: "body",
+            cast: {
+              from: { part: null, offset: { x: { operator: "*", left: 0.5, right: base }, y: { operator: "*", left: 0.5, right: diameter } } },
+              toward: { x: 0, y: -1, z: 0 },
+              stop: "exit",
+            },
+            offset: { x: { operator: "*", left: -0.5, right: base } },
+            axes: "model",
+          },
+        },
+      } satisfies Part]),
       {
         id: "handle",
         color: "#b8bcc2",

@@ -15,7 +15,9 @@ export namespace AutoMovieArchetypeStilt {
    *
    * It stands on its tip at the origin, the pole along `Y`. `foot` is the
    * platform's top at the pole's head, `+Y` up, `+Z` the toes' way: the sole
-   * stands there. `tip` is the pole's foot on the floor.
+   * stands there. `tip` is the pole's foot on the floor. A `strap` holds the foot down
+   * and a `brace` holds the calf in `calf`; its bar stands at `+X`, so it lies outside
+   * a left leg.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -33,18 +35,25 @@ export namespace AutoMovieArchetypeStilt {
 
   /**
    * The affordance ids: `foot`, the platform's top; `tip`, the pole's foot on
-   * the floor.
+   * the floor; `calf`, the middle of the brace's cuff, `+Y` up along the shin.
    */
-  export type Affordance = "foot" | "tip";
+  export type Affordance = "foot" | "tip" | "calf";
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `height`: the platform's top above the tip.
-   * - `length`: the platform's, heel to toe.
+   * - `length`, `width`, `platform`: the platform's, heel to toe, across and thick.
+   * - `poleDiameter`: the pole's thickness.
+   * - `strapWidth`, `strapRise`, `strapThickness`: the strap's, as `IStrap` names them.
+   * - `brace`, `braceDiameter`, `cuff`, `cuffHeight`, `cuffWall`: the brace's, as
+   *   `IBrace` names them.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "width" | "platform" | "poleDiameter" | "mass";
+  export type Dimension =
+    | "height" | "length" | "width" | "platform" | "poleDiameter" | "mass"
+    | "strapWidth" | "strapRise" | "strapThickness"
+    | "brace" | "braceDiameter" | "cuff" | "cuffHeight" | "cuffWall";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -52,10 +61,48 @@ export namespace AutoMovieArchetypeStilt {
   > = STILT_UNITS;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<"height" | "length" | "width" | "platform" | "poleDiameter" | "mass", number> {
     location: IAutoMovieCompilerLocation;
+
+    /** The strap over the foot; none when absent. */
+    strap?: IStrap;
+
+    /** The brace beside the shin; none when absent. */
+    brace?: IBrace;
+
     /** The model's id, unique in a scene; `stilt` when absent. */
     id?: string;
+  }
+
+  /** A band over the foot from edge to edge of the platform, metres. */
+  export interface IStrap {
+    /** Along the foot. */
+    width: number;
+
+    /** Its middle's underside above the platform: the instep's height with the shoe. */
+    rise: number;
+
+    /** The band's thickness. */
+    thickness: number;
+  }
+
+  /** A bar from the platform to a cuff round the calf, metres. */
+  export interface IBrace {
+    /** The cuff's middle above the platform. */
+    height: number;
+
+    /** The bar's thickness. */
+    diameter: number;
+
+    /** Clear width of the cuff. */
+    cuff: number;
+
+    /** The cuff's height along the shin. */
+    cuffHeight: number;
+
+    /** The cuff's wall. */
+    wall: number;
   }
 
   /** This apparatus has no measured sampling bands. */

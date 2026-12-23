@@ -81,6 +81,7 @@ export function declareAdjustableBench(
   ] as const;
   const held = params.rollerLength !== undefined;
   const tilts = params.tilt !== 0;
+  const gives = params.squeeze === undefined ? {} : { yields: params.squeeze };
   return {
     type: "model",
     location: params.location,
@@ -88,8 +89,8 @@ export function declareAdjustableBench(
     name: "adjustable weight bench",
     draw,
     parts: [
-      { id: "back-pad", color: PAD, shape: { type: "box", width, height: pad, depth: back } },
-      { id: "seat-pad", color: PAD, shape: { type: "box", width, height: pad, depth: seat } },
+      { id: "back-pad", color: PAD, shape: { type: "box", width, height: pad, depth: back }, ...gives },
+      { id: "seat-pad", color: PAD, shape: { type: "box", width, height: pad, depth: seat }, ...gives },
       ...feet.map(({ name, span }): Part => ({
         id: name,
         color: STEEL,

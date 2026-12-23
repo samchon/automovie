@@ -1,18 +1,34 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A foot platform on an upright pole that stands on its tip. */
+type Dimension = AutoMovieArchetypeStilt.Dimension;
+
+/** The part of the circle a cuff covers, open in front, degrees from `+X` toward `+Z`. */
+const CUFF = { from: 140, to: 400 } as const;
+
+/**
+ * A foot platform on an upright pole that stands on its tip.
+ *
+ * A strap arches over the foot from edge to edge. A brace rises from the
+ * platform's outer edge to a cuff that is open in front.
+ */
 export function declareStilt(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStilt.Dimension>,
-  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id" | "strap" | "brace">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
+  type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;
@@ -20,6 +36,14 @@ export function declareStilt(
   const platform = { dimension: "platform" } as const;
   const poleDiameter = { dimension: "poleDiameter" } as const;
   const radius = { operator: "*", left: 0.5, right: poleDiameter } as const;
+  const { strap, brace } = params;
+  const half = scaled(0.5, width);
+  const rise = quantity<Dimension>("strapRise");
+  const band = quantity<Dimension>("strapThickness");
+  const cuff = scaled(0.5, quantity<Dimension>("cuff"));
+  const wall = quantity<Dimension>("cuffWall");
+  const cuffHeight = quantity<Dimension>("cuffHeight");
+  const calf = { part: null, offset: { y: sum(height, quantity<Dimension>("brace")) } } as const;
 
   return {
     type: "model", location: params.location, id: params.id ?? "stilt",
@@ -46,8 +70,40 @@ export function declareStilt(
           depth: length,
         },
       },
+      ...(strap === undefined ? [] : [{
+        id: "strap", color: "#2b2b2e", surface: "leather",
+        shape: {
+          type: "extrusion", depth: quantity<Dimension>("strapWidth"),
+          outer: [
+            { center: { x: 0, y: 0 }, radii: { x: half, y: sum(rise, band) }, from: 0, to: 180, segments: 12 },
+            { center: { x: 0, y: 0 }, radii: { x: difference(half, band), y: rise }, from: 180, to: 0, segments: 12 },
+          ],
+        },
+      } satisfies Part]),
+      ...(brace === undefined ? [] : [
+        {
+          id: "brace", color: "#b8bcc2", surface: "aluminium",
+          shape: {
+            type: "strut", radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
+            from: { part: "platform", align: { x: "max", y: "center" } },
+            // It ends in the cuff's wall, on the outer side.
+            to: { ...calf, offset: { ...calf.offset, x: sum(cuff, scaled(0.5, wall)) } },
+          },
+        } satisfies Part,
+        {
+          id: "cuff", color: "#2b2b2e",
+          shape: {
+            type: "tube", segments: 13, arc: CUFF,
+            stations: [-0.5, 0.5].map((share) => ({ y: scaled(share, cuffHeight), outer: sum(cuff, wall), inner: cuff })),
+          },
+        } satisfies Part,
+      ]),
     ],
     connections: [
+      ...(strap === undefined ? [] : [
+        { parent: { part: "platform", align: { y: "max" as const } }, child: { part: "strap" } },
+      ]),
+      ...(brace === undefined ? [] : [{ parent: calf, child: { part: "cuff" } }]),
       {
         parent: { part: null, offset: { y: height } },
         child: { part: "platform", align: { y: "max" } },
@@ -68,6 +124,12 @@ export function declareStilt(
         width: poleDiameter,
         depth: poleDiameter,
       },
+      ...(brace === undefined ? [] : [{
+        id: "calf" as const,
+        kind: "circular-aperture" as const,
+        at: { part: "cuff" },
+        radius: cuff,
+      }]),
     ],
     physics: { mass, material: "wood" },
   };

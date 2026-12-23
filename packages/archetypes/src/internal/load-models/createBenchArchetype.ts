@@ -1,6 +1,6 @@
-import { BENCH_IPF } from "./BENCH_IPF";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { createAdjustableBench } from "./createAdjustableBench";
@@ -26,13 +26,15 @@ export function createBenchArchetype(
     ...(seed === undefined ? {} : { seed }),
     fixed: { length, width, height, mass, leg, pad, inset, seat },
     limits: {
-      length: { required: true, minimum: 1.22, maximum: null, unit: "m", source: BENCH_IPF },
+      length: measured,
       mass: { ...measured, unit: "kg", source: "Weighed bench." },
       leg: measured,
       pad: { ...measured, maximum: "height", open: "both" },
       inset: { minimum: "leg", maximum: null, required: true, unit: "m", source: "Keep the foot under the pad." },
       seat: { ...measured, maximum: "length" },
     },
+    // @todo Waits for geometry's relation between parts: the legs stand apart and
+    // wholly under the pad. It replaces these inequalities and the bound by `leg`.
     constraints: [
       { terms: { leg: 4, width: -1 }, maximum: 0, reason: "Two legs fit across the pad." },
       { terms: { inset: 2, leg: 2, length: -1 }, maximum: 0, reason: "The front and rear feet must not overlap." },
@@ -40,7 +42,9 @@ export function createBenchArchetype(
     choices: {
       kind: {
         value: params.kind,
-        options: { flat: { bands: BENCH_BANDS.flat } },
+        options: {
+          flat: statedOrPublished<AutoMovieArchetypeBench.Dimension>(BENCH_BANDS.flat, BENCH_UNITS, { width, height }),
+        },
       },
     },
   }, params);

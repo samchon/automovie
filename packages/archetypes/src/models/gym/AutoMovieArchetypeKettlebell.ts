@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypeKettlebell {
    * hand or both.
    *
    * It stands on the floor at the origin, the body a ball whose lowest point is
-   * the origin, the handle a level bar along `X` at the top joined to the body
-   * by two uprights. The round envelope represents the 16 kg Eleiko 3085430
-   * specimen. One hand takes `grip`; two hands take `gripLeft` and
+   * the origin, on a flat foot when a `base` is given, the handle a level bar along `X` at the top joined to the body
+   * by two uprights. Its height, handle and mass are those of the 16 kg Eleiko
+   * 3085430 bell where the author states none. One hand takes `grip`; two hands take `gripLeft` and
    * `gripRight`, side by side on the bar, or `hornLeft` and `hornRight`.
    *
    * @param params The kind and any dimension the author fixes.
@@ -62,16 +62,18 @@ export namespace AutoMovieArchetypeKettlebell {
    * - `height`: from the floor to the handle's top.
    * - `diameter`: the body's.
    * - `handleDiameter`: the handle's thickness.
+   * - `window`: clear between the two uprights.
+   * - `base`: across the flat foot it stands on.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "handleDiameter" | "mass" | "window";
+  export type Dimension = "height" | "diameter" | "handleDiameter" | "mass" | "window" | "base";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = KETTLEBELL_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /** The parameters: the measured body and handle, and any size in place of the published. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     /** Measured body diameter and clear span between horns in metres. */

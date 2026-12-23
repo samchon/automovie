@@ -6,6 +6,8 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBench } from "./AutoMovieArchetypeBench";
 
 const LEGS = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"] as const;
@@ -46,6 +48,44 @@ function near(actual: number, expected: number, what: string): void {
 }
 
 describe("AutoMovieArchetypeBench", (): void => {
+  test("builds a flat bench of another make than the powerlifting rule's", (): void => {
+    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 54, column: 22 };
+    // A short, low and narrow step bench.
+    const own = {
+      kind: "flat", length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
+    } as const;
+    const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ location, ...own }));
+    near(archetypeExtent(reader, "z", ["pad"]).size, own.length, "length");
+    near(archetypeExtent(reader, "x", ["pad"]).size, own.width, "width");
+    near(archetypeExtent(reader, "y", ["pad"]).high, own.height, "height");
+    near(archetypeExtent(reader, "y", ["pad"]).size, own.pad, "pad");
+    near(model.properties!.mass, own.mass, "mass");
+    near(site("seat").z, (own.length - own.seat) / 2, "seat at the front end");
+    near(affordance("seat").depth!, own.seat, "seat");
+    for (const id of LEGS) {
+      near(archetypeExtent(reader, "y", [id]).low, 0, `${id} on the floor`);
+      const x = archetypeExtent(reader, "x", [id]);
+      near(Math.abs(x.low + x.high) / 2, own.width / 2 - own.leg, `${id} under the pad's edge`);
+    }
+    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /Two legs fit across the pad/);
+    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /feet must not overlap/);
+  });
+
+  test("gives only in its pads and only as it was measured", (): void => {
+    const location = { file: "src/models/gym/AutoMovieArchetypeBench.test.ts", line: 81, column: 22 };
+    const squeeze = {
+      type: "squeeze", area: 0.03, readings: [{ load: 600, depth: 0.012 }], greatest: 0.04,
+      source: "authored reading for this test",
+    } as const;
+    for (const given of [undefined, squeeze])
+      for (const { parts } of [
+        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.bench, squeeze: given }, 1),
+        AutoMovieArchetypeBench.create({ location, ...GYM_INPUTS.adjustableBench, squeeze: given }),
+      ])
+        for (const part of parts)
+          assert.deepEqual(part.yields, part.id === "pad" || part.id.endsWith("-pad") ? given : undefined, part.id);
+  });
+
   test("lays the two level pads at the stated height with the stated gap over a base on the floor", (): void => {
     for (const changes of [{}, { width: 0.36, height: 0.5, gap: 0.06, back: 0.9 }]) {
       const inputs = { ...GYM_INPUTS.adjustableBench, ...changes };

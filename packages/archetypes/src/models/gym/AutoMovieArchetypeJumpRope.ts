@@ -21,8 +21,9 @@ export namespace AutoMovieArchetypeJumpRope {
    * is a rigid loop cut from the chosen cable, which revolves about the axis the
    * two handles share.
    *
-   * @param params The rope's mass, with the products to choose.
-   * @param seed Chooses a cable or handle that is left out.
+   * @param params The rope's mass, with the products to choose or the author's
+   *   own lengths in their place.
+   * @param seed Chooses a cable or handle that neither names nor states.
    */
   export function create(
     params: AutoMovieArchetypeJumpRope.IParams,
@@ -52,6 +53,7 @@ export namespace AutoMovieArchetypeJumpRope {
    *
    * - `length`: the cable cut between the handles.
    * - `stock`: the cable it is cut from.
+   * - `cord`: the cable's diameter.
    * - `handleLength`, `gripDiameter`: each handle's.
    * - `separation`, `reach`: a swung loop's, as `ISwing` states them.
    * - `halfSpan`, `leg`: half that separation, and each straight side of the loop.
@@ -61,6 +63,7 @@ export namespace AutoMovieArchetypeJumpRope {
     | "length"
     | "handleLength"
     | "gripDiameter"
+    | "cord"
     | "mass"
     | "stock"
     | "separation"
@@ -96,14 +99,26 @@ export namespace AutoMovieArchetypeJumpRope {
   > = JUMP_ROPE_HANDLES;
 
   /**
-   * The parameters: the cable, the handle, and any free dimension fixed to a
-   * value inside its band.
+   * The parameters: the rope's mass, a named cable and handle or the author's own
+   * lengths in their place, metres.
    */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     /** Weighed mass of both handles and the installed cable, kilograms. */
     mass: number;
+
+    /** A handle's diameter; Rogue's 7/8 in when absent. */
     gripDiameter?: number;
+
+    /** The cable's diameter; `CORD` when absent. */
+    cord?: number;
+
+    /** The whole cable's length, in place of a named `cable`. */
+    stock?: number;
+
+    /** A handle's length, in place of a named `handle`. */
+    handleLength?: number;
+
     /** Rogue's cable; drawn from the seed when absent. */
     cable?: Cable;
 

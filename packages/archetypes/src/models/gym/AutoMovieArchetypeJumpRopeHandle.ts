@@ -13,17 +13,16 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
    * the end. Pass `dimensions.handleLength` in metres to the rope-skip sampler
    * when posing two matching handles.
    *
-   * @param params The measured handle family, optional grip diameter in metres,
-   *   the individual handle mass in kilograms, location and scene id.
-   * @param seed Draws the handle family when omitted from params. Without a
-   *   seed, specify the handle.
+   * @param params The handle's name or its own length in metres, an optional grip
+   *   diameter in metres, the individual handle mass in kilograms, location and
+   *   scene id.
+   * @param seed Draws the handle when params give neither name nor length.
    * @returns A handle declaration with its own measured mass.
-
    */
   export function create(
     params: Pick<
       AutoMovieArchetypeJumpRope.IParams,
-      "handle" | "id" | "gripDiameter" | "location" | "mass"
+      "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass"
     >,
     seed?: number,
   ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {

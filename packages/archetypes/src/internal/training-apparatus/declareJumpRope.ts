@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
-import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
 /**
  * Two handles along X joined by a cord.
@@ -13,6 +14,10 @@ import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
  * Without a swing the cord lies straight on the floor. With one, two straight
  * legs and a half circle rise over the handles' common axis, about which they
  * turn.
+ *
+ * @todo The cord keeps its arch and never lags, whips or touches down. The
+ *   engine's loose cord replaces the stiff pieces and their crank, and with them
+ *   the loop's length law and the row that holds it within the cable.
  */
 export function declareJumpRope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeJumpRope.Dimension>,
@@ -29,6 +34,7 @@ export function declareJumpRope(
   const halfSpan = { dimension: "halfSpan" } as const;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeJumpRope.Dimension>;
   const { swing } = params;
+  const thin = scaled(0.5, quantity<AutoMovieArchetypeJumpRope.Dimension>("cord"));
   const inner = swing === undefined ? { operator: "*" as const, left: 0.5, right: length } : halfSpan;
   const thick = { operator: "*", left: 0.5, right: gripDiameter } as const;
   const level = swing === undefined ? thick : 0;
@@ -47,7 +53,7 @@ export function declareJumpRope(
         color: "#d4a017",
         shape: {
           type: "strut",
-          radius: JUMP_ROPE_CORD / 2,
+          radius: thin,
           from: { part: null, offset: { x: end } },
           to: { part: null, offset: { x: end, y: leg } },
         },
@@ -64,7 +70,7 @@ export function declareJumpRope(
               color: "#d4a017",
               shape: {
                 type: "strut" as const,
-                radius: JUMP_ROPE_CORD / 2,
+                radius: thin,
                 from: {
                   part: null,
                   offset: {
@@ -84,7 +90,7 @@ export function declareJumpRope(
               shape: {
                 type: "torus" as const,
                 radius: inner,
-                tube: JUMP_ROPE_CORD / 2,
+                tube: thin,
                 arc: { from: 0, to: 180 },
               },
             },
@@ -153,7 +159,7 @@ export function declareJumpRope(
               at: {
                 part: null,
                 offset: {
-                  y: { operator: "+" as const, left: reach, right: JUMP_ROPE_CORD / 2 },
+                  y: { operator: "+" as const, left: reach, right: thin },
                 },
               },
               rides: "ropeTurn" as const,

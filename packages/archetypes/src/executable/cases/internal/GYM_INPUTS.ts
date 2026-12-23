@@ -10,7 +10,11 @@ const CABLE_COLUMN = {
 export const GYM_INPUTS = {
   climbingRope: { anchor: 5, length: 4, mass: 3.6, diameter: 0.04 },
   balancePole: { length: 6, grip: 0.6, hand: 0.12, diameter: 0.03, mass: 8 },
-  stilt: { height: 0.65, width: 0.1, length: 0.27, poleDiameter: 0.05, platform: 0.03, mass: 2.5 },
+  stilt: { height: 0.65, width: 0.1, length: 0.27, poleDiameter: 0.05, platform: 0.03, mass: 2.5,
+    // Authored: a strap over a shod instep and a cuff round a calf.
+    strap: { width: 0.04, rise: 0.09, thickness: 0.004 },
+    brace: { height: 0.32, diameter: 0.014, cuff: 0.13, cuffHeight: 0.06, wall: 0.004 },
+  },
   tightrope: { height: 1.2, span: 8, diameter: 0.022, postRadius: 0.06, overhang: 0.1, mass: 87 },
   plyo: { kind: "wood", height: 0.6, width: 0.7, depth: 0.55, mass: 19 },
   rhythmic: { mass: 0.41 },
@@ -22,6 +26,8 @@ export const GYM_INPUTS = {
     height: 1.45, diameter: 0.21, shoulder: 1.3, arm: 0.3, leg: 0.635, mass: 35,
     upperDrop: 0.24, lowerDrop: 0.33, armRadius: 0.025, legRadius: 0.035,
     root: 0.06, tip: 0.12, kneeReach: 0.28,
+    // Authored: two slats through the trunk, and arms that rattle in their mortises.
+    mount: { span: 1.1, upper: 1.75, lower: 0.9, slat: 0.06, slatDepth: 0.03, post: 0.09 }, play: 3,
   },
   trampoline: { mass: 125, railRadius: 0.035, bedThickness: 0.01 },
   balanceBeam: { mass: 85 },
@@ -271,7 +277,8 @@ export const GYM_INPUTS = {
     diameter: 0.45, thickness: 0.035, bore: 0.0505, mass: 20, material: "iron",
     openings: { inner: 0.13, outer: 0.185, span: 50, rise: 25 },
   },
-  kettlebell: { kind: "competition", diameter: 0.21, window: 0.12 },
+  // The foot's width is authored.
+  kettlebell: { kind: "competition", diameter: 0.21, window: 0.12, base: 0.11 },
   rings: { mass: 147, ringMass: 0.3, strapMass: 0.15, cableMass: 0.3 },
   parallel: {
     parallelBars: { kind: "parallelBars", spacing: 0.5, upright: 0.025, mass: 150 },

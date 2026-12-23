@@ -14,6 +14,6 @@ The declaration names steel's density, the head's proportion and a least radius.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym case builds a 1 kg dumbbell, whose heads stay as thick as the handle, carry half the remaining mass each and start at the handle's ends. The family has no bands to sweep.
+The gym case builds a 1 kg dumbbell, whose heads stay as thick as the handle, carry half the remaining mass each and start at the handle's ends. A unit test builds 4, 14 and 45 kg ones on three handles, reads each head's thickness against its radius and its mass against its volume, and finds the heavier larger. The family has no bands to sweep. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

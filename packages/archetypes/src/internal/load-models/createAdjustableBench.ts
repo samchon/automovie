@@ -12,7 +12,7 @@ export function createAdjustableBench(
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
-  const { location: _location, id: _id, kind: _kind, ...fixed } = params;
+  const { location: _location, id: _id, kind: _kind, squeeze: _squeeze, ...fixed } = params;
   const span = {
     minimum: 0, maximum: null, required: true, unit: "m",
     source: "Measured adjustable bench dimensions.",

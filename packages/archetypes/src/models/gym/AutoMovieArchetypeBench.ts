@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
@@ -23,7 +24,8 @@ export namespace AutoMovieArchetypeBench {
    * The sites on a pad go with it.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws any unfixed IPF width and height.
+   * @param seed Draws a flat bench's width and height within the powerlifting
+   *   rule where the author states none.
    * @returns A bench declaration.
    */
   export function create(
@@ -104,6 +106,9 @@ export namespace AutoMovieArchetypeBench {
 
     /** Thickness of a pad. */
     pad: number;
+
+    /** How deep a pad gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** A flat bench. An absent width or height is drawn from its band. */

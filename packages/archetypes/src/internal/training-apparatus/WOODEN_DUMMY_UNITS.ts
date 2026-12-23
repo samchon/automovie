@@ -19,4 +19,11 @@ export const WOODEN_DUMMY_UNITS: Readonly<
   tip: "m",
   kneeReach: "m",
   mass: "kg",
+  mountSpan: "m",
+  mountUpper: "m",
+  mountLower: "m",
+  slat: "m",
+  slatDepth: "m",
+  post: "m",
+  play: "degrees",
 };

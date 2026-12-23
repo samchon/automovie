@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { figuresLeft } from "../authored-measures/figuresLeft";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
@@ -21,10 +22,7 @@ export function createRowingMachineArchetype(
   const { location, id, legs, fan, ...sizes } = params;
   const { bands, limits } = statedOrPublished<Dimension>(ROWING_MACHINE_BANDS, ROWING_MACHINE_UNITS, sizes);
   // The legs give what the author leaves out of the seat's height and the mass.
-  const given = (["seatHeight", "mass"] as const).filter((key) => sizes[key] === undefined);
-  const figures = (name: AutoMovieArchetypeRowingMachine.Legs) => ({
-    figures: Object.fromEntries(given.map((key) => [key, ROWING_MACHINE_LEGS[name][key]])) as Partial<Record<Dimension, number>>,
-  });
+  const options = figuresLeft<AutoMovieArchetypeRowingMachine.Legs, Dimension>(ROWING_MACHINE_LEGS, sizes);
   const measured = {
     required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured RowingMachine geometry.",
   } as const;
@@ -81,8 +79,6 @@ export function createRowingMachineArchetype(
       ]),
     ],
     bands,
-    choices: given.length === 0
-      ? {}
-      : { legs: { value: legs, options: { standard: figures("standard"), tall: figures("tall") } } },
+    choices: options === undefined ? {} : { legs: { value: legs, options } },
   }, { chain: CHAIN }), params);
 }
