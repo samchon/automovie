@@ -13,6 +13,7 @@ import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShado
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 
@@ -78,7 +79,9 @@ export function renderScenePass(
     if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
     mode = applyRenderMode(scene, pass);
-    renderer.render(scene, camera);
+    if (pass === "beauty")
+      drawWithStrands(scene, (): void => renderer.render(scene, camera));
+    else renderer.render(scene, camera);
   } catch (error) {
     failures.push(error);
   }

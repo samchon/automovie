@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 
@@ -31,16 +32,19 @@ export function renderCrossDissolve(
   renderHalf: (render: () => void) => void = (render: () => void): void =>
     render(),
 ): void {
+  function draw(): void {
+    drawWithStrands(scene, (): void => renderer.render(scene, camera));
+  }
   return renderCrossDissolveFrames(
     renderer,
     compositor,
     (): void => {
       poseOutgoing();
-      renderHalf((): void => renderer.render(scene, camera));
+      renderHalf(draw);
     },
     (): void => {
       poseIncoming();
-      renderHalf((): void => renderer.render(scene, camera));
+      renderHalf(draw);
     },
     alpha,
   );

@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieRenderStrandsObject } from "../../scene/mesh/IAutoMovieRenderStrandsObject";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
+import { STRAND_OFFSET } from "./STRAND_OFFSET";
+import { bindStrands } from "./bindStrands";
+import { drawWithStrands } from "./drawWithStrands";
+
+/**
+ * What a scene of strands is during and after a beauty draw. The blended
+ * picture itself needs a GPU.
+ */
+describe("drawWithStrands", (): void => {
+  interface IStage {
+    scene: THREE.Scene;
+    mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
+    material: THREE.MeshStandardMaterial;
+    strands: IAutoMovieRenderStrandsObject;
+  }
+
+  function stage(): IStage {
+    const geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(0.0001, 1);
+    geometry.setAttribute(
+      STRAND_OFFSET,
+      new THREE.BufferAttribute(new Float32Array(12), 3),
+    );
+    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const mesh: IStage["mesh"] = new THREE.Mesh(geometry, material);
+    mesh.name = "lock";
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(mesh);
+    return { scene, mesh, material, strands: bindStrands(mesh) };
+  }
+
+  /** The materials the mesh draws with inside one beauty draw. */
+  function drawn({ scene, mesh }: IStage): THREE.Material[] {
+    let materials: THREE.Material[] = [];
+    drawWithStrands(scene, (): void => {
+      materials = [mesh.material].flat();
+    });
+    return materials;
+  }
+
+  test("draws the same triangles as a solid and a blended group, then gives the mesh back", (): void => {
+    const set: IStage = stage();
+    const { scene, mesh, material } = set;
+    let calls: number = 0;
+    drawWithStrands(scene, (): void => {
+      ++calls;
+      const [solid, thin]: THREE.Material[] = [mesh.material].flat();
+      assert.deepEqual(
+        [solid!.transparent, solid!.depthWrite, thin!.transparent, thin!.depthWrite],
+        [false, true, true, false],
+      );
+      assert.deepEqual(mesh.geometry.groups, [
+        { start: 0, count: Infinity, materialIndex: 0 },
+        { start: 0, count: Infinity, materialIndex: 1 },
+      ]);
+    });
+    assert.equal(calls, 1);
+    assert.equal(mesh.material, material);
+    assert.deepEqual(mesh.geometry.groups, []);
+
+    const failure: Error = new Error("lost context");
+    assert.throws(
+      (): void =>
+        drawWithStrands(scene, (): void => {
+          throw failure;
+        }),
+      failure,
+    );
+    assert.equal(mesh.material, material);
+    assert.deepEqual(mesh.geometry.groups, []);
+  });
+
+  test("splits each group of a mesh with several materials", (): void => {
+    const set: IStage = stage();
+    const { scene, mesh, material } = set;
+    const other: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    mesh.material = [material, other];
+    mesh.geometry.addGroup(0, 3, 1);
+    mesh.geometry.addGroup(3, 3, 0);
+    drawWithStrands(scene, (): void => {
+      assert.deepEqual(
+        [mesh.material].flat().map(({ type }: THREE.Material): string => type),
+        ["MeshStandardMaterial", "MeshStandardMaterial", "MeshBasicMaterial", "MeshBasicMaterial"],
+      );
+      assert.deepEqual(mesh.geometry.groups, [
+        { start: 0, count: 3, materialIndex: 2 },
+        { start: 0, count: 3, materialIndex: 3 },
+        { start: 3, count: 3, materialIndex: 0 },
+        { start: 3, count: 3, materialIndex: 1 },
+      ]);
+    });
+  });
+
+  test("follows the edits of the source and its shader patches", (): void => {
+    const set: IStage = stage();
+    const first: THREE.Material[] = drawn(set);
+    set.material.color.set(0x123456);
+    const second: THREE.Material[] = drawn(set);
+    assert.deepEqual(second, first);
+    for (const made of second)
+      assert.equal((made as THREE.MeshStandardMaterial).color.getHex(), 0x123456);
+
+    addRenderShaderPatch(set.material, { key: "film", apply: (): void => {} });
+    const third: THREE.Material[] = drawn(set);
+    assert.ok(third.every((made, i: number): boolean => made !== second[i]));
+    assert.deepEqual(
+      third.map((made): string[] => readMaterialShaderPatches(made).map(({ key }) => key)),
+      [["film", "automovie-strand-solid"], ["film", "automovie-strand-thin"]],
+    );
+  });
+
+  test("compiles both parts from three's own programs", (): void => {
+    const set: IStage = stage();
+    for (const made of drawn(set))
+      for (const { vertexShader, fragmentShader } of [
+        THREE.ShaderLib.physical, THREE.ShaderLib.basic, THREE.ShaderLib.lambert, THREE.ShaderLib.phong,
+      ])
+        for (const patch of readMaterialShaderPatches(made))
+          assert.doesNotThrow((): void =>
+            patch.apply({ vertexShader, fragmentShader, uniforms: {} }));
+  });
+
+  test("releases its materials with the source and with the binding", (): void => {
+    const set: IStage = stage();
+    let released: number = 0;
+    function watch(): void {
+      for (const made of drawn(set))
+        made.addEventListener("dispose", (): void => {
+          ++released;
+        });
+    }
+    watch();
+    set.material.dispose();
+    assert.equal(released, 2);
+    watch();
+    set.strands.dispose();
+    assert.equal(released, 4);
+    set.strands.dispose();
+    assert.equal(released, 4);
+    assert.deepEqual(drawn(set), [set.material]);
+  });
+
+  test("refuses strands without offsets and leaves a custom program as it is", (): void => {
+    const set: IStage = stage();
+    set.mesh.geometry.deleteAttribute(STRAND_OFFSET);
+    assert.throws((): void => drawWithStrands(set.scene, (): void => {}), /"lock"/u);
+    const custom: THREE.ShaderMaterial = new THREE.ShaderMaterial();
+    set.mesh.material = custom;
+    assert.deepEqual(drawn(set), [custom]);
+    assert.throws((): unknown => bindStrands(set.mesh), /bound already/u);
+    for (const width of [0, -1, Infinity, NaN])
+      assert.throws((): void => {
+        set.strands.width = width;
+      }, RangeError);
+  });
+});
