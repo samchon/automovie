@@ -84,6 +84,7 @@ const focused = (end: "travel" | "reverse"): IArchetypeCase => ({
         Math.sin(radians(R.focusTravel)),
       1e-6,
     ),
+    facingPromise("focusGrip", "y", 180 - R.focusTravel),
   ],
 });
 
@@ -145,6 +146,12 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       facingPromise("viewfinder", "z", 180),
       facingPromise("focusRing", "z", 0),
+      facingPromise("focusGrip", "y", 180),
+      ...placedAt("focusGrip", {
+        x: 0,
+        y: R.headHeight + 2 * R.columnDiameter + R.cameraHeight / 2,
+        z: R.cameraDepth / 2 + 0.475 * R.lensLength,
+      }),
       partReaches("camera", "y", "min", R.headHeight + 2 * R.columnDiameter),
       partReaches("lensHood", "z", "max", R.cameraDepth / 2 + R.lensLength),
       TIPPED_CLEAR,

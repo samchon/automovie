@@ -33,8 +33,9 @@ export namespace AutoMovieArchetypeProductionGear {
    * - Clapperboard: `slateGrip`, `stickGrip` and the `hinge` of its clap stick.
    * - Boom pole: `lowerGrip`, `upperGrip`, `micCapsule` and the `extension`
    *   slider.
-   * - Camera rig: `panHandle`, `viewfinder`, and the `pan`, `tilt` and
-   *   `focusRing` joints.
+   * - Camera rig: `panHandle`, `viewfinder`, the `pan`, `tilt` and `focusRing`
+   *   joints, and `focusGrip`, the finger grip round the focus ring from below,
+   *   clear of the tab on its top. It turns with the ring.
    */
   export type Affordance =
     | "slateGrip"
@@ -48,7 +49,8 @@ export namespace AutoMovieArchetypeProductionGear {
     | "viewfinder"
     | "pan"
     | "tilt"
-    | "focusRing";
+    | "focusRing"
+    | "focusGrip";
 
   /**
    * Sizes in metres, each joint's limits in degrees and the mass in kilograms.

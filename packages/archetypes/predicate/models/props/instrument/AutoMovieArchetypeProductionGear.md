@@ -10,4 +10,4 @@ All measures and travels are the author's. Three legs are one leg repeated round
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The production cases leave more than a hand's width between the pole's grips, keep the drawn tube in its sleeve, turn the ring clear of the lens and tip the camera clear of base and legs. They refuse drawing the inner tube out of the outer one.
+The production cases leave more than a hand's width between the pole's grips, keep the drawn tube in its sleeve, turn the ring clear of the lens with the grip on it, and tip the camera clear of base and legs. They refuse drawing the inner tube out of the outer one.

@@ -272,6 +272,22 @@ export function declareTripodCameraRig(
         length: scaled(0.3, handleLength),
       },
       {
+        id: "focusGrip",
+        kind: "handle",
+        // The tab on the ring's top leaves the hand one turn: from below.
+        symmetry: "none",
+        at: {
+          part: "ring",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        rides: "focusRing",
+        grip: "precision",
+        aperture: scaled(0.96, lensDiameter),
+        length: scaled(0.25, lensLength),
+      },
+      {
         id: "viewfinder",
         kind: "surface",
         direction: "normal",
