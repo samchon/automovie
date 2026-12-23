@@ -26,8 +26,10 @@ import type {
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
 import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
+import { formatCaptureAddress } from "../internal/capture-host/formatCaptureAddress";
 import { formatCapturePlanInspection } from "../internal/capture-host/formatCapturePlanInspection";
 import { formatCapturePlanRequest } from "../internal/capture-host/formatCapturePlanRequest";
+import { parseCaptureAddress } from "../internal/capture-host/parseCaptureAddress";
 import { parseCapturePlanRequest } from "../internal/capture-host/parseCapturePlanRequest";
 import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
 import { planCaptureReviewFrames } from "../internal/capture-host/planCaptureReviewFrames";
@@ -120,6 +122,27 @@ export namespace AutoMovieRenderCapture {
     source: IAutoMovieCaptureRequestSource,
   ): IAutoMovieCapturePlanRequest {
     return parseCapturePlanRequest(source);
+  }
+
+  /**
+   * Write a request as the query of an address, without a leading `?`. The
+   * grammar's own marks stay readable, and `parsePlanAddress` reads the text
+   * back to an equal request.
+   */
+  export function formatPlanAddress(
+    request: IAutoMovieCapturePlanRequest,
+  ): string {
+    return formatCaptureAddress(request);
+  }
+
+  /**
+   * Read a request from the query of an address, with or without its leading
+   * `?`, refusing what `parsePlanRequest` refuses.
+   */
+  export function parsePlanAddress(
+    text: string,
+  ): IAutoMovieCapturePlanRequest {
+    return parseCaptureAddress(text);
   }
 
   /**

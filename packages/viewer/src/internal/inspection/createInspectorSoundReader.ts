@@ -9,8 +9,10 @@ export function createInspectorSoundReader(
   base: string,
 ): (path: string) => Promise<Uint8Array> {
   return async (path: string): Promise<Uint8Array> => {
+    // Only what would end the path is escaped beyond `encodeURI`: a file server
+    // that decodes with `decodeURI` leaves an escaped `&`, `+` or `,` as it is.
     const address: URL = new URL(
-      path.split("/").map(encodeURIComponent).join("/"),
+      `./${encodeURI(path).replace(/[?#]/gu, encodeURIComponent)}`,
       base,
     );
     const response: Response = await fetch(address);

@@ -8,6 +8,7 @@ import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { findProductionViteConfig } from "../page/findProductionViteConfig";
+import { formatPageFileBase } from "../page/formatPageFileBase";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
 
@@ -28,7 +29,7 @@ export async function serveInspectorPage(
       title: "AutoMovie inspector",
       body: `<div id="root"></div>`,
       script: (specifier: string): string =>
-        `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n});\n`,
+        `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n  readSound: AutoMovieViewerInspector.createSoundReader(window.location.origin + ${JSON.stringify(formatPageFileBase(path.resolve(props.root)))}),\n});\n`,
     }, configFile);
   let skin: IHumanSkinCachePlugin | undefined;
   let server: IViteCreateServerResult | undefined;

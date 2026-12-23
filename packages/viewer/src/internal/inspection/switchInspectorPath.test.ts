@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import { AutoMovieRenderInspectionPath } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderInspectionPath,
+} from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
 import { createCaptureRequest } from "../test/viewer/createCaptureRequest";
-import { formatInspectorAddress } from "./formatInspectorAddress";
 import { readInspectorAddress } from "./readInspectorAddress";
 import { reduceInspectorState } from "./reduceInspectorState";
 import { switchInspectorPath } from "./switchInspectorPath";
@@ -50,7 +52,9 @@ describe("switchInspectorPath", (): void => {
           `${pattern} on ${other}`,
         );
       assert.deepEqual(
-        readInspectorAddress(formatInspectorAddress(hidden)),
+        readInspectorAddress(
+          AutoMovieRenderCapture.formatPlanAddress(hidden),
+        ),
         hidden,
       );
       assert.deepEqual(hide(hidden, path, false), empty);

@@ -2,7 +2,10 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
-import { type IAutoMovieRenderDrawSubject } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  type IAutoMovieRenderDrawSubject,
+} from "@automovie/render";
 
 import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspectorCanvasHost";
 import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey";
@@ -11,7 +14,6 @@ import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPat
 import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
 import { createInspectorSoundReader } from "../internal/inspection/createInspectorSoundReader";
 import { createInspectorState } from "../internal/inspection/createInspectorState";
-import { formatInspectorAddress } from "../internal/inspection/formatInspectorAddress";
 import { formatInspectorCommand } from "../internal/inspection/formatInspectorCommand";
 import { mountInspectorScene } from "../internal/inspection/mountInspectorScene";
 import { readInspectorAddress } from "../internal/inspection/readInspectorAddress";
@@ -287,7 +289,7 @@ export namespace AutoMovieViewerInspector {
   export function formatAddress(
     request: IAutoMovieCapturePlanRequest,
   ): string {
-    return formatInspectorAddress(request);
+    return AutoMovieRenderCapture.formatPlanAddress(request);
   }
 
   /** Read address query text through the capture request grammar. */

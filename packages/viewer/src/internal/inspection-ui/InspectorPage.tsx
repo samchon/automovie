@@ -5,6 +5,7 @@ import type {
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderCapture,
   AutoMovieRenderDraw,
   type IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
@@ -34,7 +35,6 @@ import { createInspectorState } from "../inspection/createInspectorState";
 import { describeInspectorFinding } from "../inspection/describeInspectorFinding";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
 import { describeInspectorTime } from "../inspection/describeInspectorTime";
-import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
@@ -206,7 +206,7 @@ export function InspectorPage(
   // Every request reaches the scene and the page's address.
   useEffect((): void => {
     scene.current?.apply(request);
-    onRequestChange?.(formatInspectorAddress(request));
+    onRequestChange?.(AutoMovieRenderCapture.formatPlanAddress(request));
   }, [request, onRequestChange]);
 
   // The column of sections moves under the transport when the inspector is

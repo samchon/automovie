@@ -39,8 +39,10 @@ export async function runInspectCommand(
         props: options.props,
       }),
     });
+  const address: string =
+    render.AutoMovieRenderCapture.formatPlanAddress(request);
   process.stdout.write(
-    `inspect ${options.module}: ${AutoMovieHostInspect.formatUrl(page.url, render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
+    `inspect ${options.module}: ${page.url}${address && `?${address}`}\nPress Ctrl+C to stop.\n`,
   );
 
   // Serve until interrupted.

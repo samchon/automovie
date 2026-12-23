@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
+import { formatPageFileBase } from "../page/formatPageFileBase";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
@@ -101,6 +102,11 @@ describe("serveInspectorPage", () => {
       assert.match(
         script,
         /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u,
+      );
+      assert.ok(
+        script.includes(
+          `readSound: AutoMovieViewerInspector.createSoundReader(window.location.origin + ${JSON.stringify(formatPageFileBase(root))})`,
+        ),
       );
 
       await page.close();
