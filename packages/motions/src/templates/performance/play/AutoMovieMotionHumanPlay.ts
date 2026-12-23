@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
@@ -25,7 +24,6 @@ import { pressedBeat } from "../../../internal/work/pressedBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanLook as Look } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -134,6 +132,9 @@ export namespace AutoMovieMotionHumanPlay {
       readonly button: string;
     };
 
+    /** The rest of the body meanwhile, such as what the eyes are on. */
+    readonly body?: besides.IBody;
+
     readonly seconds: IPieceMove.ISeconds;
   }
 
@@ -180,7 +181,7 @@ export namespace AutoMovieMotionHumanPlay {
    * @returns The play. The piece is held from `pieceTaken` and stands at `piecePlaced`; a
    *   captured one is held from `capturedTaken` and lies at `capturedPlaced`.
    */
-  export function movePiece({ hand, piece, from, to, lift, captured, clock, seconds, manner }: IPieceMove): IAutoMovieMotionHumanPlay {
+  export function movePiece({ hand, piece, from, to, lift, captured, clock, body, seconds, manner }: IPieceMove): IAutoMovieMotionHumanPlay {
     /** One piece over the board, straight up and straight down. */
     const carried = (
       name: string, prop: string, square: IAutoMovieMotionFrameTarget, onto: IAutoMovieMotionFrameTarget, stays: boolean,
@@ -203,7 +204,7 @@ export namespace AutoMovieMotionHumanPlay {
         ...(captured === undefined ? [] : [handledBeat(carried("captured", captured.piece, to, captured.aside, true), "start", first)]),
         handledBeat(carried("piece", piece, from, to, clock !== undefined), first, last),
         ...(clock === undefined ? [] : [pressedBeat({ ...clock, name: "clock", hand, keys: [clock.button] }, last, "end")]),
-        { phases: [], operations: [Look.at<string>({ target: to, recruit: "head", start: "start", end: "piecePlaced" })] },
+        { phases: [], operations: besides({ ...body, reached: captured === undefined ? "pieceTaken" : "capturedTaken", leave: "piecePlaced" }) },
       ],
     });
   }
@@ -372,6 +373,9 @@ export namespace AutoMovieMotionHumanPlay {
      */
     readonly times: number;
 
+    /** The rest of the body meanwhile, such as what the eyes are on. */
+    readonly body?: besides.IBody;
+
     readonly seconds: {
       /**
        * To the deck.
@@ -427,6 +431,9 @@ export namespace AutoMovieMotionHumanPlay {
      */
     readonly packets: readonly number[];
 
+    /** The rest of the body meanwhile, such as what the eyes are on. */
+    readonly body?: besides.IBody;
+
     readonly seconds: {
       /**
        * To the deck.
@@ -462,8 +469,8 @@ export namespace AutoMovieMotionHumanPlay {
   export interface ISquareDeck extends IAutoMovieMotionHumanTemplateParams {
     readonly deck: IAutoMoviePropRef<"leftHalf" | "rightHalf">;
 
-    /** Metres from the middle of the deck's length to each hand; the left hand is toward +Z of the deck. */
-    readonly apart: number;
+    /** What each hand holds: a half of the deck, and how many metres from the middle of its length along the deck's +Z. */
+    readonly holds: Readonly<Record<AutoMovieHumanSide, { readonly site: "leftHalf" | "rightHalf"; readonly along: number }>>;
 
     /** Where the deck lies, before and after. */
     readonly rest: IAutoMovieMotionFrameTarget;
@@ -479,6 +486,9 @@ export namespace AutoMovieMotionHumanPlay {
      * @multipleOf 1
      */
     readonly taps: number;
+
+    /** The rest of the body meanwhile, such as what the eyes are on. */
+    readonly body?: besides.IBody;
 
     readonly seconds: {
       /**
@@ -621,7 +631,7 @@ export namespace AutoMovieMotionHumanPlay {
    * @returns The play. The halves are apart at `cut1`, have run together at `run1` and are one deck at
    *   `closed1`, and so on.
    */
-  export function riffleShuffle({ deck, draws, cut, corners, times, seconds, manner }: IRiffle): IAutoMovieMotionHumanPlay {
+  export function riffleShuffle({ deck, draws, cut, corners, times, body, seconds, manner }: IRiffle): IAutoMovieMotionHumanPlay {
     const rounds: readonly number[] = Array.from({ length: times }, (_, i) => i + 1);
     const phases: Phase[] = [{ name: "start", length: seconds.reach }, { name: "taken", length: seconds.cut }];
     const travels: { time: string; travel: number; stop: true }[] = [{ time: "taken", travel: 0, stop: true }];
@@ -655,7 +665,7 @@ export namespace AutoMovieMotionHumanPlay {
           ...heldDrive({
             prop: deck, articulation: "cut", handle: "rightHalf", side: draws, keys: travels, start: "start", time: "taken", release: last, end: "end",
           }),
-          thumbed(draws, corners.upper), thumbed(keeps, corners.lower), watched(deck, "topCard"),
+          thumbed(draws, corners.upper), thumbed(keeps, corners.lower), ...besides({ ...body, reached: "taken", leave: last }),
         ],
       }],
     });
@@ -667,7 +677,7 @@ export namespace AutoMovieMotionHumanPlay {
    * @param props The deck, the hands, the packets and the seconds.
    * @returns The play. A packet is out at `drawn1` and back at `dropped1`, and so on.
    */
-  export function overhandShuffle({ deck, hand, at, packets, seconds, manner }: IOverhand): IAutoMovieMotionHumanPlay {
+  export function overhandShuffle({ deck, hand, at, packets, body, seconds, manner }: IOverhand): IAutoMovieMotionHumanPlay {
     const holding: AutoMovieHumanSide = other(hand);
     return workPlay({
       name: "overhandShuffle", decisive: "dropped1", ...(manner === undefined ? {} : { manner }),
@@ -690,7 +700,7 @@ export namespace AutoMovieMotionHumanPlay {
                 goal: { effector: { type: "held", prop: deck, site: "leftHalf" }, target: heldPlace(holding, at), align: "frame" },
               }],
             }),
-            watched(deck, "topCard"),
+            ...besides({ ...body, reached: "packetHeld", leave: "packetLeft" }),
           ],
         },
       ],
@@ -703,7 +713,7 @@ export namespace AutoMovieMotionHumanPlay {
    * @param props The deck, its attitudes, the taps and the seconds.
    * @returns The play. The edge strikes at `tap1`, and so on, and the deck lies again at `laid`.
    */
-  export function squareDeck({ deck, apart, rest, above, edge, taps, seconds, manner }: ISquareDeck): IAutoMovieMotionHumanPlay {
+  export function squareDeck({ deck, holds, rest, above, edge, taps, body, seconds, manner }: ISquareDeck): IAutoMovieMotionHumanPlay {
     const strokes: readonly number[] = Array.from({ length: taps }, (_, i) => i + 1);
     return workPlay({
       name: "squareDeck", decisive: "tap1", ...(manner === undefined ? {} : { manner }),
@@ -719,8 +729,8 @@ export namespace AutoMovieMotionHumanPlay {
           Custody.share<string>({
             prop: deck, approach: "together", frame: WORLD_FRAME,
             holders: [
-              { side: "left", site: "leftHalf", along: apart, start: "taken", end: "laid" },
-              { side: "right", site: "rightHalf", along: -apart, start: "taken", end: "laid" },
+              { side: "left", ...holds.left, start: "taken", end: "laid" },
+              { side: "right", ...holds.right, start: "taken", end: "laid" },
             ],
             path: [
               { time: "taken", pose: rest }, { time: "turned", pose: above },
@@ -728,7 +738,7 @@ export namespace AutoMovieMotionHumanPlay {
               { time: "laid", pose: rest },
             ],
           }),
-          watched(deck, "topCard"),
+          ...besides({ ...body, reached: "taken", leave: "laid" }),
         ],
       }],
     });
@@ -779,11 +789,6 @@ export namespace AutoMovieMotionHumanPlay {
         { phases: [{ name: "lowered", length: seconds.lower }], operations: [] },
       ],
     });
-  }
-
-  /** The eyes stay on the cards. */
-  function watched(entity: string, site: string): IAutoMovieMotionHumanOperand<string> {
-    return Look.at<string>({ target: { type: "site", entity, site }, recruit: "head", start: "start", end: "end" });
   }
 
   /** Usual shuffles of a deck whose cards are 6 cm wide. The numbers are authored choices. */

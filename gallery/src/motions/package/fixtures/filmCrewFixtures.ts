@@ -25,7 +25,7 @@ export function filmCrewFixtures(): readonly MotionFixture[] {
       // The slate faces the lens ahead, so its hinge is at the performer's right.
       props: [inHand("slate", create({ location: LOCATION, id: "slate", kind: "clapperboard", ...REFERENCE.clapperboard }), "right", "slateGrip")],
       play: act("clapSlate", {
-        slate: "slate", hand: "left", shown: world(0, 1.2, 0.42), open: 45,
+        slate: "slate", hand: "left", shown: world(0, 1.2, 0.42), open: 45, body: { gaze: { target: siteOf("slate", "stickGrip"), recruit: "head" } },
         seconds: { raise: 0.8, reach: 0.5, lift: 0.35, ready: 0.8, snap: 0.12, pause: 0.3, lower: 0.5 },
         // Bent and with the hips low, so that the head goes out under the lens.
         exit: { target: world(1.6, 0, 0.2, 90), gait: { lean: 14, bob: { mean: -0.12, amplitude: 0 } } },

@@ -11,6 +11,7 @@ import type {
   IAutoMoviePropRef,
 } from "@automovie/interface";
 
+import { besides } from "../../../internal/gesture/besides";
 import { heldDrive } from "../../../internal/play/heldDrive";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handWay } from "../../../internal/work/handWay";
@@ -46,6 +47,9 @@ export namespace AutoMovieMotionHumanProduction {
 
     /** Degrees the stick is lifted. */
     readonly open: number;
+
+    /** The rest of the body while the slate is shown, such as what the eyes are on. */
+    readonly body?: besides.IBody;
 
     readonly seconds: {
       /**
@@ -236,7 +240,7 @@ export namespace AutoMovieMotionHumanProduction {
    *   way out both hands are down at `lowered`.
    */
   export function clapSlate(props: IClap): IAutoMovieMotionHumanPlay {
-    const { slate, hand, shown, open, seconds, exit, manner } = props;
+    const { slate, hand, shown, open, body, seconds, exit, manner } = props;
     const { raise, reach, lift, ready, snap, pause, lower } = seconds;
     const down: string = exit === undefined ? "end" : "lowered";
     const base = exit === undefined
@@ -263,9 +267,7 @@ export namespace AutoMovieMotionHumanProduction {
                 type: "goal", start: "shown", end: "stickLeft", goal: { effector: { type: "held", prop: slate }, target: shown, align: "frame" },
               }],
             }),
-            AutoMovieMotionHumanLook.at<string>({
-              target: { type: "site", entity: slate, site: "stickGrip" }, recruit: "head", start: "start", end: down,
-            }),
+            ...besides({ ...body, reached: "shown", leave: "stickLeft", end: down }),
           ],
         },
       ],

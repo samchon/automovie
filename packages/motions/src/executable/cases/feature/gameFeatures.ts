@@ -42,7 +42,7 @@ function capture(): IMotionFeatureCase {
       { type: "past", point: siteAt("white", "base"), of: siteAt("between", "grip"), along: UP, during: actingDuring("pieceLifted", "pieceOver"), minimum: 0.03 },
       still("white", "base", "start", "pieceTaken"),
       { type: "apart", a: region("indexPadRight"), b: siteAt("clock", "leftButton"), during: actingAt("clock1"), maximum: 0.01 },
-      touches("right", "clock", false, actingAt("end")),
+      touches("right", "clock", false, actingAt("end")), eyesOn("board", "d3", actingAt("pieceTaken", "pieceOver")),
     ],
   });
 }
@@ -79,7 +79,7 @@ function riffle(): IMotionFeatureCase {
         still("deck", "rightHalf", i === 1 ? "taken" : "closed1", `closed${i}`),
         ...(["Left", "Right"] as const).flatMap((side) => [thumb(side, `cut${i}`, 0.007, 0.013), thumb(side, `run${i}`, -0.003, 0.003)]),
       ]),
-      still("deck", "leftHalf", "start", "end"),
+      still("deck", "leftHalf", "start", "end"), eyesOn("deck", "topCard", actingAt("cut1", "run2")),
     ],
   });
 }
@@ -92,6 +92,7 @@ function overhand(): IMotionFeatureCase {
     promises: [
       actingOrder(...packets.flatMap((_, i) => [`drawn${i + 1}`, `dropped${i + 1}`])),
       gripsOn("right", "deck", "rightHalf", "packetHeld", "packetLeft"), owns("deck", actingDuring("start", "end")),
+      eyesOn("deck", "topCard", actingAt("drawn1", "packetLeft")),
       ...packets.map((metres, i): IMotionFeaturePromise => ({
         // The packet comes up off the rest of the deck by its own length.
         type: "past", point: siteAt("deck", "rightHalf"), of: siteAt("deck", "leftHalf"), along: UP, during: actingAt(`drawn${i + 1}`),
@@ -110,6 +111,7 @@ function squareDeck(): IMotionFeatureCase {
       still("deck", "leftHalf", "tap1", "tap2"), still("deck", "topCard", "taken", "laid"),
       touches("left", "deck", true, actingAt("tap1", "tap2")), touches("right", "deck", true, actingAt("tap1", "tap2")),
       touches("left", "deck", false, actingAt("end")), touches("right", "deck", false, actingAt("end")),
+      eyesOn("deck", "topCard", actingAt("turned", "laid")),
     ],
   });
 }
@@ -135,6 +137,11 @@ function playFromFan(): IMotionFeatureCase {
   });
 }
 
+/** The eyes rest on a site. */
+const eyesOn = (prop: string, site: string, during: IMotionFeatureCase.Span): IMotionFeaturePromise => ({
+  type: "aim", bone: "leftEye", at: siteAt(prop, site), during, maximum: 10,
+});
+
 /** The board lies before the player, whose own side has the rank 1. */
 const BOARD = { square: 0.055, border: 0.02, thickness: 0.015, mass: 1.2 } as const;
 
@@ -157,6 +164,7 @@ const CAPTURE = {
   hand: "right", piece: "white", from: siteOf("board", "e2"), to: siteOf("board", "d3"), lift: 0.08,
   captured: { piece: "black", aside: world(-0.3, TOP, 0.46) },
   clock: { prop: "clock", button: "leftButton", digit: "indexPad", travel: Social.REFERENCE.chessClock.buttonTravel, reach: 0.5, dwell: 0.12, gap: 0.1, withdraw: 0.6 },
+  body: { gaze: { target: siteOf("board", "d3"), recruit: "head" } },
   seconds: { reach: 0.6, lift: 0.3, carry: 0.4, withdraw: 0.4 },
 } as const satisfies Play.IPieceMove;
 
@@ -182,6 +190,7 @@ const corner = (half: "leftHalf" | "rightHalf", inner: 1 | -1, metres: number) =
 } as const);
 const RIFFLED = {
   deck: "deck", draws: "right", ...Play.SHUFFLES.riffle,
+  body: { gaze: { target: siteOf("deck", "topCard"), recruit: "head" } },
   corners: {
     upper: { up: corner("rightHalf", 1, 0.01), down: corner("rightHalf", 1, 0) }, lower: { up: corner("leftHalf", -1, 0.01), down: corner("leftHalf", -1, 0) },
   },
@@ -217,12 +226,15 @@ const FAN = {
 } as const satisfies Play.IFanCards;
 
 const SQUARED = {
-  deck: "deck", apart: 0.02, rest: world(0, TOP, 0.45), above: onEdge(0.04), edge: onEdge(0), taps: 2,
+  deck: "deck", holds: { left: { site: "leftHalf", along: 0.02 }, right: { site: "rightHalf", along: -0.02 } },
+  body: { gaze: { target: siteOf("deck", "topCard"), recruit: "head" } },
+  rest: world(0, TOP, 0.45), above: onEdge(0.04), edge: onEdge(0), taps: 2,
   seconds: { reach: 0.7, turn: 0.5, tap: 0.15, withdraw: 0.6 },
 } as const satisfies Play.ISquareDeck;
 
 const OVERHAND = {
   deck: "deck", hand: "right",
+  body: { gaze: { target: siteOf("deck", "topCard"), recruit: "head" } },
   // The deck stands on its long edge in the palm, and the packets come up out of it.
   at: { out: 0.2, up: -0.5, ahead: 0.85, y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 0, z: -1 } }, ...Play.SHUFFLES.overhand,
 } as const satisfies Play.IOverhand;

@@ -12,6 +12,13 @@ const phases = (play: IAutoMovieMotionHumanPlay) => {
   return timing.phases;
 };
 const names = (play: IAutoMovieMotionHumanPlay) => phases(play).map(({ name }) => name);
+const looks = (play: IAutoMovieMotionHumanPlay) => work(play).flatMap((part) => part.type === "lookAt" ? [part.props.target] : []);
+
+const SQUARED = {
+  deck: "deck", holds: { left: { site: "leftHalf", along: 0.02 }, right: { site: "rightHalf", along: -0.02 } },
+  rest: site("table", "rest"), above: site("table", "above"), edge: site("table", "edge"), taps: 2,
+  seconds: { reach: 0.7, turn: 0.5, tap: 0.15, withdraw: 0.6 },
+} as const satisfies Play.ISquareDeck;
 
 test("the fist comes down as often as the author says and each way has its own seconds", () => {
   const round = Play.rockPaperScissors({
@@ -112,14 +119,35 @@ test("each packet is drawn by its own length while the other hand holds the deck
   assert.ok(arm?.type === "reachArm" && arm.props.side === "right");
 });
 
+test("the eyes go where the author sends them and stay free without a word", () => {
+  const across = { type: "world", transform: { position: { x: 0, y: 1.2, z: 1.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
+  const corners = { upper: { up: site("deck", "a"), down: site("deck", "b") }, lower: { up: site("deck", "c"), down: site("deck", "d") } };
+  const at = { ahead: 0.9, y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 0, z: 1 } };
+  const move = {
+    hand: "right", piece: "pawn", from: site("board", "e2"), to: site("board", "e4"), lift: 0.08, seconds: { lift: 0.3, carry: 0.4, withdraw: 0.4 },
+  } as const;
+  const plays = (own: { readonly body?: Play.IPieceMove["body"] }) => [
+    Play.movePiece({ ...move, ...own }), Play.riffleShuffle({ deck: "deck", draws: "left", corners, ...Play.SHUFFLES.riffle, ...own }),
+    Play.overhandShuffle({ deck: "deck", hand: "left", at, ...Play.SHUFFLES.overhand, ...own }), Play.squareDeck({ ...SQUARED, ...own }),
+  ];
+  assert.deepEqual(plays({}).map(looks), [[], [], [], []]);
+  assert.deepEqual(plays({ body: { gaze: { target: across, recruit: "head" } } }).map(looks), [[across], [across], [across], [across]]);
+});
+
 test("a deck is tapped as often as the author says and comes back to where it lay", () => {
-  const [rest, above, edge] = [site("table", "rest"), site("table", "above"), site("table", "edge")];
-  const play = Play.squareDeck({ deck: "deck", apart: 0.02, rest, above, edge, taps: 2, seconds: { reach: 0.7, turn: 0.5, tap: 0.15, withdraw: 0.6 } });
-  const share = work(play).find((part) => part.type === "custodyShare");
+  const { rest, above, edge } = SQUARED;
+  const share = work(Play.squareDeck(SQUARED)).find((part) => part.type === "custodyShare");
   assert.ok(share?.type === "custodyShare");
   assert.deepEqual(share.props.path.map(({ time, pose }) => [time, pose]), [
     ["taken", rest], ["turned", above], ["tap1", edge], ["tap1Up", above], ["tap2", edge], ["tap2Up", above], ["laid", rest],
   ]);
+});
+
+test("whoever sits across takes the same deck by its other halves", () => {
+  const { left, right } = SQUARED.holds;
+  const share = work(Play.squareDeck({ ...SQUARED, holds: { left: right, right: left } })).find((part) => part.type === "custodyShare");
+  assert.ok(share?.type === "custodyShare");
+  assert.deepEqual(share.props.holders.map((holder) => [holder.side, holder.site, holder.along]), [["left", "rightHalf", -0.02], ["right", "leftHalf", 0.02]]);
 });
 
 test("a hand of cards without a draw is fanned, looked at and lowered", () => {

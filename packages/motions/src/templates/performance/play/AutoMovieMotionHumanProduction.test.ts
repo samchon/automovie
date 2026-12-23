@@ -33,6 +33,13 @@ test("the stick is lifted and is shut at its own zero as the clap sounds", () =>
   ]);
 });
 
+test("a clapper looks where the author says until the stick is let go", () => {
+  const looks = (play: IAutoMovieMotionHumanPlay) => operations(play).flatMap((part) => part.type === "lookAt" ? [[part.props.target, part.props.end]] : []);
+  const lens = place(0, 1.5, 2);
+  assert.deepEqual(looks(Production.clapSlate(CLAP)), []);
+  assert.deepEqual(looks(Production.clapSlate({ ...CLAP, body: { gaze: { target: lens, recruit: "head" } } })), [[lens, "stickLeft"]]);
+});
+
 test("a clapper who leaves the frame walks once the hands are down", () => {
   const stays = Production.clapSlate(CLAP);
   assert.equal(stays.binding?.operands?.support?.type, "stand");

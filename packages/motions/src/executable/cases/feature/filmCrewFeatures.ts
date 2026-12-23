@@ -26,7 +26,7 @@ function clap(): IMotionFeatureCase {
     name: "film-crew-clapperboard",
     props: [inHand("slate", Gear.create({ location: LOCATION, id: "slate", kind: "clapperboard", ...Gear.REFERENCE.clapperboard }), "right", "slateGrip")],
     play: Production.clapSlate({
-      slate: "slate", hand: "left", shown: world(0, 1.2, 0.42), open: 45,
+      slate: "slate", hand: "left", shown: world(0, 1.2, 0.42), open: 45, body: { gaze: { target: siteOf("slate", "stickGrip"), recruit: "head" } },
       seconds: { raise: 0.8, reach: 0.5, lift: 0.35, ready: 0.8, snap: 0.12, pause: 0.3, lower: 0.5 },
       // Bent and with the hips low, so that the head goes out under the lens.
       exit: { target: world(1.6, 0, 0.2, 90), gait: { lean: 14, bob: { mean: -0.12, amplitude: 0 } } },
@@ -37,6 +37,7 @@ function clap(): IMotionFeatureCase {
       // The stick opens, is shut in an instant and lies again where it lay.
       goesTo("slate", "stickGrip", "stickHeld", "opened", UP, 0.15), goesTo("slate", "stickGrip", "openedLeft", "clap", DOWN, 0.15),
       still("slate", "stickGrip", "clap", "stickLeft"), still("slate", "slateGrip", "shown", "stickLeft"),
+      { type: "aim", bone: "leftEye", at: siteAt("slate", "stickGrip"), during: actingAt("stickHeld", "clap"), maximum: 10 },
       { type: "travel", point: siteAt("slate", "stickGrip"), from: actingEvent("shown"), to: actingEvent("clap"), maximum: 0.005 },
       { type: "last", from: actingEvent("openedLeft"), to: actingEvent("clap"), maximum: 0.15 },
       { type: "travel", point: region("sternum"), from: actingEvent("lowered"), to: actingEvent("end"), along: X, minimum: 1.3 },

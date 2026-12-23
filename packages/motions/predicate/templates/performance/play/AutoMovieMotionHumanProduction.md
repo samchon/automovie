@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One hand keeps the slate at its place by `Reach.arm` while the other one moves the hinge by `Mechanism.drive` under a `Grip.on`, and `Look.at` keeps the eyes on the stick. The way out is a `Base.travel` on the last phase.
+One hand keeps the slate at its place by `Reach.arm` while the other one moves the hinge by `Mechanism.drive` under a `Grip.on`. What the eyes and the trunk do meanwhile comes from `besides`. The way out is a `Base.travel` on the last phase.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The slate's place, the degrees, the seconds of each part and the way out with its gait are the author's. The stick is shut at the zero of its own hinge. A walk takes its length from the route.
+The slate's place, the degrees, what the eyes are on, the seconds of each part and the way out with its gait are the author's. The stick is shut at the zero of its own hinge. A walk takes its length from the route.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`film-crew-clapperboard` asks for a stick that opens at least 15 cm, is shut within 0.15 s where it lay before and rests there, for both hands on the slate, and for a body that then walks at least 1.3 m aside with the head at least 5 cm lower. The tests beside the file compare the travels of the hinge and a clapper who stays with one who leaves.
+`film-crew-clapperboard` asks for a stick that opens at least 15 cm, is shut within 0.15 s where it lay before and rests there, for both hands on the slate, for eyes on the stick, and for a body that then walks at least 1.3 m aside with the head at least 5 cm lower. The tests beside the file compare the travels of the hinge, where the clapper looks, and one who stays with one who leaves.
 
 - satisfied: true
 

@@ -22,19 +22,19 @@ The three `play-rock-paper-scissors-*` cases ask for a palm that goes down and u
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A piece is one `Grip.on` whose stages bring its base over the squares and whose end is a rest on the second one. The captured piece goes the same way before it, and the clock is a row of one key for `Hand.pressSites`. The eyes go to the target square through `Look.at`.
+A piece is one `Grip.on` whose stages bring its base over the squares and whose end is a rest on the second one. The captured piece goes the same way before it, and the clock is a row of one key for `Hand.pressSites`. What the eyes and the trunk do meanwhile comes from `besides`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The squares are the author's targets, and the height a piece is lifted to is a number the author gives, not one found from the pieces between them. The function puts that height over each square and orders the capture, the move and the clock.
+The squares are the author's targets, and the height a piece is lifted to is a number the author gives, not one found from the pieces between them. The eyes stay free unless the author sends them somewhere. The function puts that height over each square and orders the capture, the move and the clock.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`game-chess-capture` asks for both pieces to rise 79 mm on one spot before they cross the board, for the foot of the carried one to pass over a pawn beside its way, for the piece on its new square to the end, for the captured one beside the board and for the fingertip on the clock. The tests beside the file compare a move with and without a capture and a clock.
+`game-chess-capture` asks for both pieces to rise 79 mm on one spot before they cross the board, for the foot of the carried one to pass over a pawn beside its way, for the piece on its new square to the end, for the captured one beside the board, for the fingertip on the clock and for eyes on the square. The tests beside the file compare a move with and without a capture and a clock.
 
 - satisfied: true
 
@@ -62,13 +62,13 @@ The speed of each die as it leaves, the two places of the shake, their number, t
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The cut of the deck is a joint of the prop, moved by `Mechanism.drive` with a `Grip.on` that goes along, and the other half is held by a `Grip.on` of its own. The thumbs are contacts of `Hand.sequence` with the two corners. The cards themselves neither bend nor run into one another: the thumbs go down along corners that stay flat, and the upper half slides back over the lower one. The member `corners` in the source carries the tag for cards that bend and interleave under a load, which replace that slide.
+The cut of the deck is a joint of the prop, moved by `Mechanism.drive` with a `Grip.on` that goes along, and the other half is held by a `Grip.on` of its own. The thumbs are contacts of `Hand.sequence` with the two corners, and the rest of the body comes from `besides`. The cards themselves neither bend nor run into one another: the thumbs go down along corners that stay flat, and the upper half slides back over the lower one. The member `corners` in the source carries the tag for cards that bend and interleave under a load, which replace that slide.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hand that draws, the travel of the cut, the corners, the number of times and the seconds come from the author, and `SHUFFLES` has chosen numbers for the cut and the seconds. The function repeats the round and names its instants.
+The hand that draws, the travel of the cut, the corners, the number of times, what the eyes are on and the seconds come from the author, and `SHUFFLES` has chosen numbers for the cut and the seconds. The function repeats the round and names its instants.
 
 - satisfied: true
 
@@ -82,19 +82,19 @@ The hand that draws, the travel of the cut, the corners, the number of times and
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The packets are travels of one joint of the deck, moved by `Mechanism.drive` with a `Grip.on` that goes along. The hand that holds the deck keeps it in its place by a goal of `Reach.arm`, and `Look.at` keeps the eyes on it.
+The packets are travels of one joint of the deck, moved by `Mechanism.drive` with a `Grip.on` that goes along. The hand that holds the deck keeps it in its place by a goal of `Reach.arm`, and the rest of the body comes from `besides`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Each packet is a number in the author's list, and the deck stands closed between two of them. The place of the deck and the seconds are given, and `SHUFFLES` has chosen numbers for five packets.
+Each packet is a number in the author's list, and the deck stands closed between two of them. The place of the deck, what the eyes are on and the seconds are given, and `SHUFFLES` has chosen numbers for five packets.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`game-overhand-shuffle` asks for each packet to come up off the lower half by its own number, for the drawing hand on the upper half meanwhile and for a deck that never leaves the hands. The test beside the file compares the travels with the author's list.
+`game-overhand-shuffle` asks for each packet to come up off the lower half by its own number, for the drawing hand on the upper half meanwhile, for a deck that never leaves the hands and for eyes on it. The test beside the file compares the travels with the author's list.
 
 - satisfied: true
 
@@ -102,19 +102,19 @@ Each packet is a number in the author's list, and the deck stands closed between
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-`Custody.share` carries the deck between both hands through the author's attitudes, and `Look.at` keeps the eyes on it.
+`Custody.share` carries the deck between both hands through the author's attitudes, and the rest of the body comes from `besides`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The deck lying, over the table and with its edge on it are three targets of the author, as are the distance of the hands, the number of taps and the seconds. The function repeats the tap and names its instants.
+The deck lying, over the table and with its edge on it are three targets of the author, as are the half and the place each hand holds, the number of taps, what the eyes are on and the seconds. The function repeats the tap and names its instants.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`game-square-deck` asks for two taps of 39 mm that end at one place, for both hands on the deck at each, for a deck that lies where it lay and for hands that have left it. The test beside the file compares the path.
+`game-square-deck` asks for two taps of 39 mm that end at one place, for both hands on the deck at each, for a deck that lies where it lay, for hands that have left it and for eyes on it. The tests beside the file compare the path, the hands of whoever sits across, and eyes that are sent somewhere with eyes that are not.
 
 - satisfied: true
 
