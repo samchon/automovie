@@ -1,0 +1,26 @@
+import type { IAutoMovieFrameAimed } from "./IAutoMovieFrameAimed";
+import type { IAutoMovieFrameBetween } from "./IAutoMovieFrameBetween";
+import type { IAutoMovieFrameBody } from "./IAutoMovieFrameBody";
+import type { IAutoMovieFrameHeld } from "./IAutoMovieFrameHeld";
+import type { IAutoMovieFrameMass } from "./IAutoMovieFrameMass";
+import type { IAutoMovieFrameOffset } from "./IAutoMovieFrameOffset";
+import type { IAutoMovieFrameProjected } from "./IAutoMovieFrameProjected";
+import type { IAutoMovieFrameWorld } from "./IAutoMovieFrameWorld";
+
+/**
+ * A frame in which something is placed or which something else must meet.
+ *
+ * Every reference is read at the instant of the statement that uses it, so it
+ * moves with what carries it. `IAutoMovieFrameHeld` alone reads another
+ * instant. Axes are right-handed. On a site `+Y` is the outward normal of its
+ * surface, and in the world `+Y` points up.
+ */
+export type IAutoMovieFrameReference =
+  | IAutoMovieFrameWorld
+  | IAutoMovieFrameBody
+  | IAutoMovieFrameMass
+  | IAutoMovieFrameOffset
+  | IAutoMovieFrameBetween
+  | IAutoMovieFrameAimed
+  | IAutoMovieFrameProjected
+  | IAutoMovieFrameHeld;

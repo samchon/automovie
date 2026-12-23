@@ -1,0 +1,17 @@
+export type * from "./IAutoMovieStagingAddress";
+export type * from "./IAutoMovieStagingAnswer";
+export type * from "./IAutoMovieStagingCompilation";
+export type * from "./IAutoMovieStagingOpponent";
+export type * from "./IAutoMovieStagingOpponentLimit";
+export type * from "./IAutoMovieStagingOpponentStatement";
+export type * from "./IAutoMovieStagingOutcome";
+export type * from "./IAutoMovieStagingOutcomeImpossible";
+export type * from "./IAutoMovieStagingOutcomeMet";
+export type * from "./IAutoMovieStagingOutcomeNearest";
+export type * from "./IAutoMovieStagingOutcomeUndecided";
+export type * from "./IAutoMovieStagingOutcomeUntested";
+export type * from "./IAutoMovieStagingReport";
+export type * from "./IAutoMovieStagingReportLimit";
+export type * from "./IAutoMovieStagingReportPair";
+export type * from "./IAutoMovieStagingReportRound";
+export type * from "./IAutoMovieStagingReportStatement";

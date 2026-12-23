@@ -32,6 +32,7 @@ export type * from "./IAutoMovieCompilerOccurrenceKey";
 export type * from "./IAutoMovieCompilerOwner";
 export type * from "./IAutoMovieCompilerQueryContext";
 export type * from "./IAutoMovieCompilerReader";
+export type * from "./IAutoMovieCompilerRecords";
 export type * from "./IAutoMovieCompilerReference";
 export type * from "./IAutoMovieCompilerRegistry";
 export type * from "./IAutoMovieCompilerRequest";

@@ -1,0 +1,31 @@
+import type { IAutoMovieFrameAimed } from "../term/IAutoMovieFrameAimed";
+import type { IAutoMovieFrameBetween } from "../term/IAutoMovieFrameBetween";
+import type { IAutoMovieFrameHeld } from "../term/IAutoMovieFrameHeld";
+import type { IAutoMovieFrameMass } from "../term/IAutoMovieFrameMass";
+import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
+import type { IAutoMovieFrameProjected } from "../term/IAutoMovieFrameProjected";
+import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
+
+/** A frame that a rule makes from other frames. */
+export interface IAutoMovieResolvedFrameDerived {
+  /** The variant. */
+  readonly type: "derived";
+
+  /** The rule with its numbers, as it was declared. */
+  readonly rule:
+    | IAutoMovieFrameMass
+    | IAutoMovieFrameOffset
+    | IAutoMovieFrameBetween
+    | IAutoMovieFrameAimed
+    | IAutoMovieFrameProjected
+    | IAutoMovieFrameHeld;
+
+  /** The frames that the rule names, in the order of its fields. */
+  readonly of: readonly IAutoMovieResolvedFrame[];
+
+  /** Numbers of the bodies that the rule names. */
+  readonly bodies: Int32Array;
+
+  /** Number of the moment that the rule reads, -1 when it reads none. */
+  readonly moment: number;
+}

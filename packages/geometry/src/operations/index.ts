@@ -73,6 +73,7 @@ export * from "./AutoMovieGeometryPriorityQueueOperations";
 export * from "./AutoMovieGeometryProductionModelOperations";
 export * from "./AutoMovieGeometryQuadraticProgramOperations";
 export * from "./AutoMovieGeometryRadialFieldOperations";
+export * from "./AutoMovieGeometryRefusalOperations";
 export * from "./AutoMovieGeometryRenderIdEncodingOperations";
 export * from "./AutoMovieGeometryRenderInventoryOperations";
 export * from "./AutoMovieGeometryRenderMaterialOperations";

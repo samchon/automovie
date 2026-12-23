@@ -1,0 +1,72 @@
+import type { IAutoMovieCompilerNode } from "../compiler/IAutoMovieCompilerNode";
+import type { IAutoMoviePhysicalMaterial } from "../physics/IAutoMoviePhysicalMaterial";
+import type { IAutoMovieRigCarrier } from "./IAutoMovieRigCarrier";
+import type { IAutoMovieRigChannel } from "./IAutoMovieRigChannel";
+import type { IAutoMovieRigCoupling } from "./IAutoMovieRigCoupling";
+import type { IAutoMovieRigEnd } from "./IAutoMovieRigEnd";
+import type { IAutoMovieRigHabit } from "./IAutoMovieRigHabit";
+import type { IAutoMovieRigJoint } from "./IAutoMovieRigJoint";
+import type { IAutoMovieRigLink } from "./IAutoMovieRigLink";
+import type { IAutoMovieRigLoose } from "./IAutoMovieRigLoose";
+import type { IAutoMovieRigShare } from "./IAutoMovieRigShare";
+import type { IAutoMovieRigSite } from "./IAutoMovieRigSite";
+import type { IAutoMovieRigSymmetry } from "./IAutoMovieRigSymmetry";
+
+/**
+ * One jointed body as data: anything that moves, carries or is touched.
+ *
+ * A rig states a tree of links with their joints, and everything a solve may
+ * ask about them. No field has a default taken from a kind of body. A field
+ * that may be absent says what its absence means, and a solve that needs an
+ * absent value refuses with the name of that field.
+ *
+ * Ids of links, sites and loose parts share one namespace, because frames name
+ * them. Ids of joints, shares and channels share another one, because
+ * coordinates name them.
+ *
+ * An absent list states that the rig has none of its members.
+ */
+export interface IAutoMovieRig extends IAutoMovieCompilerNode {
+  /** The root's tag. */
+  readonly type: "rig";
+
+  /**
+   * The links. Exactly one of them is no joint's child, and it is the root.
+   *
+   * @minItems 1
+   */
+  readonly links: readonly IAutoMovieRigLink[];
+
+  /** The joints, each the only one that leads to its child. */
+  readonly joints?: readonly IAutoMovieRigJoint[];
+
+  /** Named scalars that move no link. */
+  readonly channels?: readonly IAutoMovieRigChannel[];
+
+  /** What several coordinates owe each other. */
+  readonly couplings?: readonly IAutoMovieRigCoupling[];
+
+  /** Turns or lengths that several joints divide among them. */
+  readonly shares?: readonly IAutoMovieRigShare[];
+
+  /** Named frames with the surfaces that touch, hold and are held. */
+  readonly sites?: readonly IAutoMovieRigSite[];
+
+  /** Chains that end at a site. */
+  readonly ends?: readonly IAutoMovieRigEnd[];
+
+  /** Links whose place follows from the ends they stand on. */
+  readonly carriers?: readonly IAutoMovieRigCarrier[];
+
+  /** Maps of the rig onto itself. */
+  readonly symmetries?: readonly IAutoMovieRigSymmetry[];
+
+  /** Parts that move by their own mechanics. */
+  readonly loose?: readonly IAutoMovieRigLoose[];
+
+  /** Surface responses that sites, solids and loose parts name. */
+  readonly materials?: readonly IAutoMoviePhysicalMaterial[];
+
+  /** Rest rhythms and amplitudes, for whoever writes additions for this rig. */
+  readonly habits?: readonly IAutoMovieRigHabit[];
+}

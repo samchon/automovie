@@ -1,0 +1,54 @@
+import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
+import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieStagingValue } from "../IAutoMovieStagingValue";
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+import type { IAutoMovieStagingPace } from "../term/IAutoMovieStagingPace";
+import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
+
+/**
+ * Values of a body's coordinates at moments.
+ *
+ * A coordinate that no key names is open: relations and goals decide it, and
+ * its rest value counts last.
+ */
+export interface IAutoMovieStagingKeys
+  extends IAutoMovieCompilerNode, IAutoMovieStagingStatement.IWish {
+  /** The variant. */
+  readonly type: "keys";
+
+  /** The body. */
+  readonly body: string;
+
+  /**
+   * The keys. Between two keys that both name a coordinate it follows `pace`.
+   *
+   * @minItems 1
+   */
+  readonly keys: readonly IAutoMovieStagingKeys.IKey[];
+
+  /** How time runs between the keys. A keyed pace joins them by cubics. */
+  readonly pace: IAutoMovieStagingPace;
+
+  /** Id of a symmetry of the rig through which the keys are read. */
+  readonly symmetry?: string;
+
+  /**
+   * Greatest error of a coordinate that turns, degrees, and of one that slides,
+   * metres. An absent member is the staging's.
+   */
+  readonly tolerance?: Partial<IAutoMovieTolerance>;
+}
+export namespace IAutoMovieStagingKeys {
+  /** The values at one moment. */
+  export interface IKey {
+    /** When. */
+    readonly at: IAutoMovieInstantReference;
+
+    /**
+     * The coordinates and their values.
+     *
+     * @minItems 1
+     */
+    readonly values: readonly IAutoMovieStagingValue[];
+  }
+}

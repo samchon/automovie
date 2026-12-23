@@ -1,0 +1,24 @@
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+
+/**
+ * How long after another moment this one comes.
+ *
+ * Equal bounds state an exact duration. A preferred duration gives way, and the
+ * report states by how many seconds. A bound never gives way.
+ */
+export interface IAutoMovieStagingInstantBound {
+  /** The other moment. */
+  readonly after: IAutoMovieInstantReference;
+
+  /** Least seconds after it, negative for before. Absent, no lower bound. */
+  readonly least?: number;
+
+  /** Greatest seconds after it. Absent, no upper bound. */
+  readonly most?: number;
+
+  /**
+   * Seconds that are wanted within the bounds. Absent, the least time that the
+   * limits allow.
+   */
+  readonly prefers?: number;
+}

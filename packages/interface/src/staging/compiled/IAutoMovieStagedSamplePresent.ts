@@ -1,0 +1,27 @@
+/** The state of a body that exists. */
+export interface IAutoMovieStagedSamplePresent {
+  /** The variant. */
+  readonly type: "present";
+
+  /**
+   * Seven numbers for each link in the order of the rig: place x, y, z in the
+   * world, metres, then the unit quaternion x, y, z, w into the world.
+   */
+  readonly frames: Float64Array;
+
+  /**
+   * Six numbers for each link when rates were asked for: velocity of its origin
+   * in world axes, metres per second, then turning speed in world axes, degrees
+   * per second. `null` when they were not.
+   */
+  readonly velocities: Float64Array | null;
+
+  /** The value of each coordinate, in its own unit. */
+  readonly values: Float64Array;
+
+  /** The rate of each coordinate per second, or `null` when not asked for. */
+  readonly rates: Float64Array | null;
+
+  /** Points of each loose part in the world, metres, in the order of the rig. */
+  readonly loose: readonly Float32Array[];
+}

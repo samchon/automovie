@@ -1,0 +1,19 @@
+import type { IAutoMovieQuantity } from "../term/IAutoMovieQuantity";
+
+/** A limit of a rig. */
+export interface IAutoMovieStagingOpponentLimit {
+  /** The variant. */
+  readonly type: "limit";
+
+  /** The body. */
+  readonly body: string;
+
+  /** Coordinate, coupling, carrier, end or site whose limit is met. */
+  readonly part: string;
+
+  /** Name of the field that states the limit. */
+  readonly field: string;
+
+  /** The limit. */
+  readonly limit: IAutoMovieQuantity;
+}
