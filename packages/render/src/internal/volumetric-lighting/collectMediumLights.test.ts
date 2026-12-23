@@ -5,10 +5,10 @@ import * as THREE from "three";
 import { collectMediumLights } from "./collectMediumLights";
 import type { IMediumLight } from "./IMediumLight";
 
-const close = (actual: THREE.Vector3, expected: readonly number[]): void =>
+const close = (actual: number | THREE.Vector3 | undefined, expected: readonly number[]): void =>
   assert.ok(
-    actual.toArray().every((value: number, i: number): boolean => Math.abs(value - expected[i]) < 1e-12),
-    `${actual.toArray()} != ${expected}`,
+    actual instanceof THREE.Vector3 && actual.toArray().every((value: number, i: number): boolean => Math.abs(value - expected[i]!) < 1e-12),
+    `${actual} != ${expected}`,
   );
 
 /** A planar shadow map shaped as three 0.187 WebGLShadowMap allocates it for each filter. */
@@ -20,33 +20,33 @@ function planarMap(filter: "pcf" | "vsm" | "basic"): THREE.WebGLRenderTarget {
 }
 
 describe("collectMediumLights", (): void => {
-  test("reads each light's colour times intensity, world position and the direction toward its target", (): void => {
+  test("reads each light's colour times intensity and the direction toward its target", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const sun: THREE.DirectionalLight = new THREE.DirectionalLight(new THREE.Color(0.5, 0.25, 1), 2);
     sun.position.set(0, 10, 0);
     scene.add(sun, sun.target);
     const [read]: IMediumLight[] = collectMediumLights(scene, false);
-    assert.equal(read.kind, "directional");
-    close(read.color, [1, 0.5, 2]);
-    close(read.position, [0, 10, 0]);
-    close(read.direction, [0, -1, 0]);
-    assert.equal(read.shadow, null);
+    assert.equal(read!.kind.type, "directional");
+    close(read!.values.uColor, [1, 0.5, 2]);
+    close(read!.values.uDirection, [0, -1, 0]);
+    assert.equal(read!.shadow, null);
   });
 
-  test("gives a spot its range and the cosine of its half angle, and a point its range", (): void => {
+  test("gives a spot its place, its range and the cosines of its half angles, and a point its range", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
-    const spot: THREE.SpotLight = new THREE.SpotLight(0xffffff, 1, 7, Math.PI / 3);
+    const spot: THREE.SpotLight = new THREE.SpotLight(0xffffff, 1, 7, Math.PI / 3, 0.5);
     spot.position.set(3, 4, 0);
     spot.target.position.set(3, 0, 0);
     scene.add(spot, spot.target, new THREE.PointLight(0xffffff, 1, 5));
     const [spotRead, pointRead]: IMediumLight[] = collectMediumLights(scene, false);
-    assert.equal(spotRead.kind, "spot");
-    assert.equal(spotRead.range, 7);
-    assert.ok(Math.abs(spotRead.cone - 0.5) < 1e-12);
-    close(spotRead.direction, [0, -1, 0]);
-    assert.equal(pointRead.kind, "point");
-    assert.equal(pointRead.range, 5);
-    assert.equal(pointRead.cone, -1);
+    assert.equal(spotRead!.kind.type, "spot");
+    assert.equal(spotRead!.values.uRange, 7);
+    assert.ok(Math.abs(Number(spotRead!.values.uCone) - 0.5) < 1e-12);
+    assert.ok(Math.abs(Number(spotRead!.values.uInnerCone) - Math.sqrt(3) / 2) < 1e-12);
+    close(spotRead!.values.uPosition, [3, 4, 0]);
+    close(spotRead!.values.uDirection, [0, -1, 0]);
+    assert.equal(pointRead!.kind.type, "point");
+    assert.equal(pointRead!.values.uRange, 5);
   });
 
   test("spans a panel by its rotated half width and half height and faces it along its rotated -Z", (): void => {
@@ -55,10 +55,10 @@ describe("collectMediumLights", (): void => {
     panel.rotation.y = Math.PI / 2;
     scene.add(panel);
     const [read]: IMediumLight[] = collectMediumLights(scene, false);
-    assert.equal(read.kind, "area");
-    close(read.direction, [-1, 0, 0]);
-    close(read.across, [0, 0, -2]);
-    close(read.up, [0, 1, 0]);
+    assert.equal(read!.kind.type, "area");
+    close(read!.values.uDirection, [-1, 0, 0]);
+    close(read!.values.uAcross, [0, 0, -2]);
+    close(read!.values.uUp, [0, 1, 0]);
   });
 
   test("skips hidden lights, lights under a hidden parent, and objects that are not lights", (): void => {
@@ -117,11 +117,11 @@ describe("collectMediumLights", (): void => {
     flat.shadow.map = planarMap("pcf");
     scene.add(cube, flat);
     const [cubeRead, flatRead]: IMediumLight[] = collectMediumLights(scene, true);
-    const shadow: IMediumLight["shadow"] = cubeRead.shadow;
+    const shadow: IMediumLight["shadow"] = cubeRead!.shadow;
     assert.ok(shadow !== null);
     assert.equal(shadow.kind, "point");
     assert.equal(shadow.map, cube.shadow.map.depthTexture);
     assert.ok(shadow.matrix.equals(new THREE.Matrix4()));
-    assert.equal(flatRead.shadow, null);
+    assert.equal(flatRead!.shadow, null);
   });
 });

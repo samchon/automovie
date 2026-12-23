@@ -4,6 +4,7 @@ import type { IAutoMovieMedium } from "@automovie/interface";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import * as THREE from "three";
 
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import type { IMediumLight } from "./IMediumLight";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
@@ -18,14 +19,8 @@ function linear(): THREE.WebGLRenderTarget {
 
 function light(shadow: IMediumLightShadow["kind"] | null): IMediumLight {
   return {
-    kind: shadow === "point" ? "point" : "spot",
-    color: new THREE.Vector3(1, 2, 3),
-    position: new THREE.Vector3(4, 5, 6),
-    direction: new THREE.Vector3(0, -1, 0),
-    range: 12,
-    cone: 0.5,
-    across: new THREE.Vector3(1, 0, 0),
-    up: new THREE.Vector3(0, 0, 1),
+    kind: LIGHT_KINDS[shadow === "point" ? "point" : "spot"],
+    values: { uColor: new THREE.Vector3(1, 2, 3), uRange: 12 },
     shadow:
       shadow === null
         ? null
@@ -84,8 +79,8 @@ describe("buildFilmMediumUniforms", (): void => {
     );
     for (const [i, source] of lights.entries())
       assert.deepEqual(
-        ["uColor", "uPosition", "uDirection", "uRange", "uCone", "uAcross", "uUp"].map((name: string): unknown => bound(uniforms, `${name}${i}`)),
-        [source.color, source.position, source.direction, 12, 0.5, source.across, source.up],
+        [bound(uniforms, `uColor${i}`), bound(uniforms, `uRange${i}`)],
+        [source.values.uColor, 12],
       );
     const shadows: string[] = Object.keys(uniforms)
       .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|Bias|NearFar)\d$/u.test(name))

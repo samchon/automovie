@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMedium } from "@automovie/interface";
+import type { IAutoMovieLight, IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IMediumLight } from "./IMediumLight";
@@ -10,16 +12,11 @@ import type { IMediumLightShadow } from "./IMediumLightShadow";
 
 const medium: IAutoMovieMedium = { scattering: 0.1, absorption: 0.2, anisotropy: 0 };
 
-function light(kind: IMediumLight["kind"], shadow: IMediumLightShadow["kind"] | null): IMediumLight {
+function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"] | null = null): IMediumLight {
+  const kind: ILightKind = LIGHT_KINDS[type];
   return {
     kind,
-    color: new THREE.Vector3(1, 1, 1),
-    position: new THREE.Vector3(),
-    direction: new THREE.Vector3(0, 0, -1),
-    range: 0,
-    cone: -1,
-    across: new THREE.Vector3(),
-    up: new THREE.Vector3(),
+    values: { uColor: new THREE.Vector3(1, 1, 1), ...kind.medium.values(kind.create()) },
     shadow:
       shadow === null
         ? null
@@ -68,8 +65,8 @@ describe("buildMediumShader", (): void => {
     assert.equal(types.get("uShadow1"), "sampler2D");
     assert.equal(types.get("uShadow2"), "sampler2D");
     assert.equal(types.get("uShadow3"), "samplerCubeShadow");
-    assert.match(shader, /float flatShadow0\(vec3 x\)/u);
-    assert.match(shader, /float pointShadow3\(vec3 x\)/u);
+    assert.match(shader, /float shadow0\(vec3 x\)/u);
+    assert.match(shader, /float shadow3\(vec3 x\)/u);
   });
 
   test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
@@ -79,8 +76,10 @@ describe("buildMediumShader", (): void => {
     const [spot = "", point = "", sun = ""] = terms;
     assert.match(spot, /uCone0/u);
     assert.doesNotMatch(point, /uCone1/u);
+    assert.equal(shader.split("float window(").length, 2);
+    assert.doesNotMatch(shader, /float panel\(/u);
     assert.match(spot, /float visible = 1\.0;/u);
-    assert.match(point, /float visible = pointShadow1\(x\);/u);
+    assert.match(point, /float visible = shadow1\(x\);/u);
     assert.match(sun, /vec3 toward = -uDirection2;/u);
   });
 

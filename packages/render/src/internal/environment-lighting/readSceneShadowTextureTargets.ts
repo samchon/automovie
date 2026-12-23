@@ -6,10 +6,9 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderShadowTextureHost } from "../../scene/lighting/IAutoMovieRenderShadowTextureHost";
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
@@ -70,18 +69,9 @@ export function readSceneShadowTextureTargets(
   const { enabled, type } = profile.value!;
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
-    // A recorded source is a point, directional or spot light, the lights
-    // that own a shadow.
-    if (
-      !isDirectionalLight(light) &&
-      !isSpotLight(light) &&
-      !isPointLight(light)
-    )
-      continue;
-    const shadow:
-      | THREE.DirectionalLight["shadow"]
-      | THREE.SpotLight["shadow"]
-      | THREE.PointLight["shadow"] = light.shadow;
+    const kind: ILightKind = LIGHT_KINDS[source.type];
+    const shadow: ReturnType<ILightKind["shadow"]> = kind.shadow(light);
+    if (shadow === null) continue;
     const retained: Map<"map" | "blur", IAutoMovieRenderTextureTarget> =
       new Map<"map" | "blur", IAutoMovieRenderTextureTarget>();
     for (const [role, target] of [
@@ -107,7 +97,7 @@ export function readSceneShadowTextureTargets(
         scope,
         id,
         shadow,
-        source.type === "point",
+        kind.faces === 6,
         type,
         role,
         renderer.capabilities.maxTextureSize,

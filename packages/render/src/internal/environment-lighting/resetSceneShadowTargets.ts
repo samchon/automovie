@@ -2,10 +2,10 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/lighting/IAutoMovieRenderShadowRetirementHost";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { readLightKind } from "../light-kinds/readLightKind";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
+import { isLight } from "../three-kinds/isLight";
 import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { readShadowCubeDepth } from "./readShadowCubeDepth";
@@ -46,14 +46,9 @@ export function resetSceneShadowTargets(
   const shadows: Array<THREE.LightShadow> = [];
   const targets: Set<THREE.RenderTarget> = new Set<THREE.RenderTarget>();
   scene.traverse((object: THREE.Object3D): void => {
-    // The lights that own a shadow: directional, point and spot.
-    if (
-      !isDirectionalLight(object) &&
-      !isPointLight(object) &&
-      !isSpotLight(object)
-    )
-      return;
-    const shadow: THREE.LightShadow = object.shadow;
+    if (!isLight(object)) return;
+    const shadow: ReturnType<ILightKind["shadow"]> = readLightKind(object)?.shadow(object) ?? null;
+    if (shadow === null) return;
     shadows.push(shadow);
     for (const target of [shadow.map, shadow.mapPass])
       if (target !== null) {

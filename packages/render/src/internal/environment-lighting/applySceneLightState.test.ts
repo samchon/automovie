@@ -37,6 +37,10 @@ describe("applySceneLightState", (): void => {
     assert.equal(spot.distance, 12);
     assert.ok(Math.abs(spot.angle - Math.PI / 6) <= ANGLE_TOLERANCE);
 
+    assert.equal(spot.penumbra, 0);
+    applySceneLightState(spot, { ...base, type: "spot", range: 12, coneAngle: 30, innerConeAngle: 20 });
+    assert.ok(Math.abs(spot.angle * (1 - spot.penumbra) - Math.PI / 9) <= ANGLE_TOLERANCE);
+
     // Range 0 is three.js's unbounded falloff, not a fallback.
     const point: THREE.PointLight = new THREE.PointLight();
     point.distance = 10;

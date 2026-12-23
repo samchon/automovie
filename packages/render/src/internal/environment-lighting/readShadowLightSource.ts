@@ -1,25 +1,20 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { readLightKind } from "../light-kinds/readLightKind";
+
 /**
- * Project one actual punctual light into the Engine's shadow-caster identity.
- * The caller supplies the authored or runtime identity. Native class markers
- * own the kind and castShadow owns participation, independent of visibility.
- * Other scene objects and non-punctual lights return null rather than a
- * fabricated shadow source. Admission and allocation formulas stay in Engine.
+ * Name one light of a scene for the shadow admission, by the identity the
+ * caller gives. `castShadow` states whether it takes part, hidden or not. Any
+ * object that is no light with a shadow gives null.
  */
 export function readShadowLightSource(
   id: string,
   object: THREE.Object3D,
 ): Pick<IAutoMovieLight, "id" | "type" | "castShadow"> | null {
-  const light: THREE.Object3D = object;
-  const type: "point" | "directional" | "spot" | null =
-    light.isPointLight === true
-      ? "point"
-      : light.isDirectionalLight === true
-        ? "directional"
-        : light.isSpotLight === true
-          ? "spot"
-          : null;
-  return type === null ? null : { id, type, castShadow: light.castShadow };
+  const kind: ILightKind | null = readLightKind(object);
+  return kind === null || kind.filters.length === 0
+    ? null
+    : { id, type: kind.type, castShadow: object.castShadow };
 }

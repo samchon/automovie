@@ -11,7 +11,7 @@ export function readMediumLightSignature(
   return lights
     .map(
       (light: IMediumLight): string =>
-        `${light.kind}:${light.shadow?.kind ?? "none"}`,
+        `${light.kind.type}:${light.shadow?.kind ?? "none"}`,
     )
     .join(",");
 }

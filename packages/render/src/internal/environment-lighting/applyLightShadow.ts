@@ -1,11 +1,9 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { readLightKind } from "../light-kinds/readLightKind";
 import { SHADOW_MAP_REQUESTS } from "./SHADOW_MAP_REQUESTS";
-import { anchorDirectionalShadow } from "./anchorDirectionalShadow";
 
 /** Write a staged light's shadow casting and shadow map settings. */
 export function applyLightShadow(
@@ -13,23 +11,14 @@ export function applyLightShadow(
   light: IAutoMovieLight,
 ): void {
   built.castShadow = light.castShadow ?? false;
-  const changed: boolean = isDirectionalLight(built) &&
-    anchorDirectionalShadow(built, light.shadow?.directional);
-  if (changed && light.shadow === undefined && isDirectionalLight(built))
-    built.shadow.camera.updateProjectionMatrix();
-  if (
-    light.shadow === undefined ||
-    !(
-      isDirectionalLight(built) ||
-      isPointLight(built) ||
-      isSpotLight(built)
-    )
-  )
+  const kind: ILightKind | null = readLightKind(built);
+  const shadow: ReturnType<ILightKind["shadow"]> = kind?.shadow(built) ?? null;
+  if (kind === null || shadow === null) return;
+  const changed: boolean = kind.frameShadow(built, light.shadow);
+  if (light.shadow === undefined) {
+    if (changed) shadow.camera.updateProjectionMatrix();
     return;
-  const shadow:
-    | THREE.SpotLightShadow
-    | THREE.DirectionalLightShadow
-    | THREE.PointLightShadow = built.shadow;
+  }
   const requested: number = light.shadow.mapSize;
   if (SHADOW_MAP_REQUESTS.get(shadow) !== requested) {
     SHADOW_MAP_REQUESTS.set(shadow, requested);

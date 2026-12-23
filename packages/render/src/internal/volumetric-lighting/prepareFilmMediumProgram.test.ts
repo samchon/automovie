@@ -1,24 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IMediumLight } from "./IMediumLight";
 import { prepareFilmMediumProgram } from "./prepareFilmMediumProgram";
 
-function light(kind: IMediumLight["kind"]): IMediumLight {
-  return {
-    kind,
-    color: new THREE.Vector3(),
-    position: new THREE.Vector3(),
-    direction: new THREE.Vector3(0, 0, -1),
-    range: 0,
-    cone: -1,
-    across: new THREE.Vector3(),
-    up: new THREE.Vector3(),
-    shadow: null,
-  };
+function light(type: IAutoMovieLight["type"]): IMediumLight {
+  return { kind: LIGHT_KINDS[type], values: {}, shadow: null };
 }
 
 describe("prepareFilmMediumProgram", (): void => {

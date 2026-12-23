@@ -23,6 +23,8 @@ export interface IAutoMovieStageLightSpot extends IAutoMovieStageLight.IBase {
   /**
    * Cone half-angle in degrees, within (0, 90].
    *
+   * @todo Waits for the compiler to lower `innerConeAngle` of
+   *   `IAutoMovieSpotLight` from a stage. Then this declaration gets the field.
    * @exclusiveMinimum 0
    * @maximum 90
    */

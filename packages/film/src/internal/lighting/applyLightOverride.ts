@@ -34,6 +34,7 @@ export function applyLightOverride(
         type: "spot",
         range: override.range ?? light.range,
         coneAngle: override.coneAngle ?? light.coneAngle,
+        ...(light.innerConeAngle === undefined ? {} : { innerConeAngle: light.innerConeAngle }),
       };
     case "area":
       return {

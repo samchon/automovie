@@ -1,5 +1,5 @@
 import type { IMediumLight } from "./IMediumLight";
-import { mediumShadowTest } from "./mediumShadowTest";
+import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 
 /**
  * The GLSL ES 3.00 fragment program that marches a participating medium over
@@ -49,38 +49,26 @@ export function buildMediumShader(
     "kind" | "shadow"
   >[],
 ): string {
-  const uniforms: string[] = [];
+  const functions: Set<string> = new Set();
+  const declarations: string[] = [];
   const terms: string[] = [];
-  lights.forEach(
-    (
-      light: Pick<IMediumLight, "kind" | "shadow">,
-      i: number,
-    ): void => {
-      uniforms.push(
-        `uniform vec3 uColor${i};`,
-        `uniform vec3 uPosition${i};`,
-        `uniform vec3 uDirection${i};`,
-        `uniform float uRange${i};`,
-        `uniform float uCone${i};`,
-        `uniform vec3 uAcross${i};`,
-        `uniform vec3 uUp${i};`,
-      );
-      const shadow: string = mediumShadowTest(light, i, uniforms);
-      const irradiance: string =
-        light.kind === "directional"
-          ? `vec3 toward = -uDirection${i}; vec3 e = uColor${i};`
-          : light.kind === "area"
-            ? `vec3 toward = normalize(uPosition${i} - x); vec3 e = uColor${i} * panel(x, uPosition${i}, uAcross${i}, uUp${i}, uDirection${i});`
-            : `vec3 offset = uPosition${i} - x; float d2 = dot(offset, offset); vec3 toward = offset * inversesqrt(max(d2, 1e-12));` +
-              ` vec3 e = uColor${i} * window(sqrt(d2), uRange${i}) / max(d2, 0.01);` +
-              (light.kind === "spot"
-                ? ` if (!(dot(-toward, uDirection${i}) > uCone${i})) e = vec3(0.0);`
-                : "");
-      terms.push(
-        `  { ${irradiance} float visible = ${shadow}; light += visible * phase(dot(-toward, -rayDir)) * e; }`,
-      );
-    },
-  );
+  lights.forEach(({ kind, shadow }: Pick<IMediumLight, "kind" | "shadow">, i: number): void => {
+    function own(text: string): string {
+      return text.replaceAll("#", String(i));
+    }
+    for (const text of kind.medium.functions) functions.add(text);
+    declarations.push(own(kind.medium.uniforms));
+    if (shadow !== null) {
+      const { sampler, uniforms, visible } = MEDIUM_SHADOWS[shadow.kind];
+      declarations.push(own(
+        `uniform float uBias#;\nuniform ${sampler} uShadow#;\n${uniforms}\nfloat shadow#(vec3 x) {\n  ${visible}\n}`,
+      ));
+    }
+    terms.push(own(
+      `  { ${kind.medium.statements} float visible = ${shadow === null ? "1.0" : "shadow#(x)"};` +
+      " light += visible * phase(dot(-toward, -rayDir)) * e; }",
+    ));
+  });
   return /* glsl */ `
 precision highp float;
 precision highp sampler2DShadow;
@@ -96,7 +84,7 @@ uniform float uExtinction;
 uniform float uAnisotropy;
 uniform float uShift;
 uniform int uMatte;
-${uniforms.join("\n")}
+${declarations.join("\n")}
 in vec2 vUv;
 out vec4 outColor;
 
@@ -109,27 +97,7 @@ float phase(float cosTheta) {
   return (1.0 - g * g) / (4.0 * PI * denominator * sqrt(denominator));
 }
 
-float window(float d, float r) {
-  if (r <= 0.0) return 1.0;
-  float ratio = d / r;
-  float fade = clamp(1.0 - ratio * ratio * ratio * ratio, 0.0, 1.0);
-  return fade * fade;
-}
-
-float panel(vec3 x, vec3 centre, vec3 across, vec3 up, vec3 front) {
-  if (dot(x - centre, front) <= 0.0) return 0.0;
-  vec3 normal = normalize(centre - x);
-  vec3 corners[4] = vec3[4](centre - across - up, centre + across - up, centre + across + up, centre - across + up);
-  float sum = 0.0;
-  for (int k = 0; k < 4; ++k) {
-    vec3 a = corners[k] - x;
-    vec3 b = corners[(k + 1) % 4] - x;
-    vec3 c = cross(a, b);
-    float sine = length(c);
-    if (sine > 0.0) sum += atan(sine, dot(a, b)) * dot(c, normal) / sine;
-  }
-  return abs(sum) * 0.5;
-}
+${[...functions].join("\n\n")}
 
 vec3 world(vec2 uv, float depth) {
   vec4 view = uProjectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);

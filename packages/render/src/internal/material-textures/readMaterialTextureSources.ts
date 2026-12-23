@@ -5,9 +5,9 @@ import {
 import * as THREE from "three";
 
 import type { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
+import { readLightKind } from "../light-kinds/readLightKind";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import type { IObservedRuntimeTexture } from "./IObservedRuntimeTexture";
 import { listEffectTextures } from "./listEffectTextures";
 import { readSceneTextureSource } from "./readSceneTextureSource";
@@ -102,7 +102,7 @@ export function readMaterialTextureSources(
   let area: boolean = false;
   let pbr: boolean = false;
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (isRectAreaLight(object)) area = true;
+    if (readLightKind(object)?.areaTables) area = true;
     if (!isDrawn(object)) return;
     if (Array.isArray(object.material)) {
       for (const material of object.material) visitMaterial(material);

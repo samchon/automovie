@@ -1,12 +1,12 @@
 import type { IAutoMovieRenderCapabilities } from "@automovie/interface";
 
-/**
- * Shadow filters three.js draws for each kind of light: its variance filter
- * blurs one plane, so a point light's cube takes none, and a rectangular area
- * light casts no shadow.
- */
-export const SHADOW_FILTERS: IAutoMovieRenderCapabilities["shadowFilters"] = {
-  directional: ["pcf", "vsm"],
-  spot: ["pcf", "vsm"],
-  point: ["pcf"],
-};
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
+
+/** Shadow filters that three.js draws, for each kind of light with a shadow. */
+export const SHADOW_FILTERS: IAutoMovieRenderCapabilities["shadowFilters"] =
+  Object.fromEntries(
+    Object.values(LIGHT_KINDS)
+      .filter(({ filters }: ILightKind): boolean => filters.length > 0)
+      .map(({ type, filters }: ILightKind) => [type, [...filters]]),
+  );
