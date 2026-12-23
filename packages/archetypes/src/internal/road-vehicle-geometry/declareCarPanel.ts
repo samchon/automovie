@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { CarDimension } from "./CarDimension";
+import { viewCarAnchor } from "./viewCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, CarDimension>;
@@ -26,7 +27,8 @@ type Sheet = Omit<IAutoMovieModelElement, "shape"> & {
 
 /**
  * An upright sheet along the car, whose outline runs in the car's side view: X
- * along the car from the middle of the wheelbase and Y up from the ground.
+ * along the car from the middle of the wheelbase and Y up from the ground. A
+ * corner given as an anchor is a place of the car, read in that view.
  */
 export function declareCarPanel(
   sheet: Sheet & {
@@ -41,7 +43,12 @@ export function declareCarPanel(
 ): ISheet {
   const { outer, sign, inside, thickness, ...part } = sheet;
   return {
-    part: { ...part, shape: { type: "extrusion", outer, depth: thickness } },
+    part: { ...part, shape: {
+        type: "extrusion",
+        outer: outer.map((corner) => ("part" in corner ? viewCarAnchor(corner) : corner)),
+        depth: thickness,
+      },
+    },
     connection: {
       parent: {
         part: null,
