@@ -10,6 +10,7 @@ import type {
 import type { IScene } from "../structures/IScene";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { SceneFloor } from "./SceneFloor";
 import { stockBallRadius } from "./stockBallRadius";
 import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
@@ -17,34 +18,6 @@ import { SCENE_GESTURES } from "./SCENE_GESTURES";
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-const CHEST_PASS_MARKS = {
-  ready: { x: 0, y: -0.2, z: 0.31 },
-  stroke: { x: 0, y: -0.25, z: 0.76 },
-  strokeEnd: { x: 0.06, y: -0.25, z: 0.84 },
-} as const;
-
-const CONTEST_MARKS = {
-  elbow: { x: 0.35, y: -0.25, z: 0.15 },
-  ready: { x: 0.1, y: 0.34, z: 0.175 },
-  raised: { x: 0.1, y: 0.73, z: 0.21 },
-} as const;
-
-const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 120,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
-};
-
-const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 180,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
-};
 
 const STANDING_GET_UP: {
   lead: "right";
@@ -350,11 +323,10 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "chestPass",
           {
-            prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
+            hold: 0.85,
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
             flightDuration: 0.42,
-            marks: CHEST_PASS_MARKS,
           },
           { anchor: "chest" },
         ),
@@ -368,8 +340,6 @@ export const SCENES_FIELD: readonly IScene[] = [
           "highHandContest",
           {
             at: { x: 0, y: 1.9, z: 4 },
-            prepare: 0.34, attack: 0.55, follow: 0.22, hold: 0.24, relax: 0.34, depth: 0.05, pitch: 7,
-            ...CONTEST_MARKS,
           },
           { anchor: "contest" },
         ),
@@ -467,10 +437,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("tumble", { ...frontHandspring("right", -0.8, -1.89, 270), blend: 0.15 }),
         act("handstand", {
           hold: 0.5,
-          foldSeconds: 0.7,
-          invertSeconds: 1.0,
-          folded: HANDSTAND_FOLDED,
-          inverted: HANDSTAND_INVERTED,
+          ...SceneFloor.HANDSTAND,
         }),
         act("cheer", SCENE_GESTURES.cheer),
       ]),
