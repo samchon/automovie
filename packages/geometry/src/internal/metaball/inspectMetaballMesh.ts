@@ -9,7 +9,7 @@ import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 
-/** Reuse the standard nanometre weld, component fans and strict crossing test. */
+/** Reuse the standard weld, component fans and strict crossing test. */
 export function inspectMetaballMesh(mesh: IAutoMovieMesh): string | null {
   const welded: IWeldMeshCornersResult = weldMeshCorners(mesh, "mesh topology");
   const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);

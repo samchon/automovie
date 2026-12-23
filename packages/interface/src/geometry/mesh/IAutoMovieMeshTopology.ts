@@ -5,17 +5,17 @@
 export interface IAutoMovieMeshTopology {
   /**
    * Count of source triangles in the admitted index run, including
-   * lattice-collapsed triangles.
+   * collapsed triangles.
    */
   triangles: number;
 
   /**
-   * Count of triangles whose positions round onto fewer than three distinct
-   * lattice cells. Their edges are excluded.
+   * Count of triangles whose corners stand at fewer than three distinct
+   * points once welded. Their edges are excluded.
    */
   degenerate: number;
 
-  /** Ascending zero-based source triangle ordinals for lattice-collapsed faces. */
+  /** Ascending zero-based source triangle ordinals for collapsed faces. */
   degenerateTriangles: number[];
 
   /**

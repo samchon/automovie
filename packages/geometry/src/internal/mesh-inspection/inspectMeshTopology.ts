@@ -3,7 +3,6 @@ import type {
   IAutoMovieMeshTopology,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
@@ -14,15 +13,9 @@ export function inspectMeshTopology(
   welded?: IWeldMeshCornersResult,
 ): IAutoMovieMeshTopology {
   const p: number[] = mesh.positions;
-  let overflowingVertices: Set<number> | undefined;
   let largest: number = 0;
   for (let i: number = 0; i < p.length; ++i) {
-    const coordinate: number = p[i]!;
-    // Detects overflow of this code's own weld-grid scaling, not an invalid
-    // input. The refusal is deferred until the index run is admitted.
-    if (overflowsBinary64(coordinate * AutoMovieGeometryMeshWeldGrid))
-      (overflowingVertices ??= new Set()).add(Math.floor(i / 3));
-    const absCoord: number = Math.abs(coordinate);
+    const absCoord: number = Math.abs(p[i]!);
     if (absCoord > largest) largest = absCoord;
   }
   const {
@@ -31,11 +24,6 @@ export function inspectMeshTopology(
     degenerate: degenerateTriangles,
     identities,
   }: IWeldMeshCornersResult = welded ?? weldMeshCorners(mesh, "mesh topology");
-  if (
-    overflowingVertices !== undefined &&
-    indices.some((index: number): boolean => overflowingVertices!.has(index))
-  )
-    throw new Error("mesh topology uses an unrepresentable weld cell");
 
   const firstEdge: Int32Array = new Int32Array(identities).fill(-1);
   let edgeCap: number = Math.max(

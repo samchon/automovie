@@ -1300,11 +1300,11 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Resolve actual source-point aliases and current-position legacy vertices.
+   * Resolve actual source-point aliases, and the other vertices by position.
    * Source pairs are interned in first render occurrence order, independently
-   * of ID magnitude or table order. Legacy labels use the existing nanometre
-   * grid and never share an identity with an explicit source point. Each source
-   * alias must agree on that same grid in the mesh's local metre frame.
+   * of ID magnitude or table order. A vertex known by position never shares an
+   * identity with an explicit source point. The aliases of one source must stand
+   * at one point, within the distance `weldMeshVertices` holds for one point.
    *
    * Omitted correspondence delegates exactly to position welding. Explicit
    * correspondence needs dense aligned arrays, finite XYZ, nonblank domains,
@@ -1707,12 +1707,11 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Intern finite XYZ tuples in first-occurrence order using nanometre
-   * topology-grid identity. Invalid tuple cardinality and holes throw. Safe
-   * rounded grid indexes keep their integer labels and signed-zero convention.
-   * Larger coordinates use an axis-local exact-coordinate label: adjacent
-   * binary64 values there are farther apart than one grid cell, so distinct
-   * coordinates cannot weld.
+   * Number the distinct points of finite XYZ tuples in first-occurrence order.
+   * A vertex as close to an earlier point along each axis as 1e-12 of the
+   * largest coordinate, the rounding positions of that size bring, stands at
+   * that point. An incomplete tuple throws. A label is the exact position of
+   * the first vertex at its point, and both signs of zero read `0`.
    *
    * @param positions Flat XYZ triples in metres.
    * @returns Owned identity labels and one identity index per source vertex.

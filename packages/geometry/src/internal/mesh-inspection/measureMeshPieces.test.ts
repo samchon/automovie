@@ -30,7 +30,7 @@ function grid(columns: number, rows: number, holes: readonly number[] = []) {
 }
 
 describe("measureMeshPieces", () => {
-  test("measures exact seams independently of the weld grid and physical labels", () => {
+  test("measures exact seams independently of the weld distance and physical labels", () => {
     const quad = mesh([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], null);
     const vertices: number[] = [0, 1, 2, 3, 4, 5];
     const labelled = {

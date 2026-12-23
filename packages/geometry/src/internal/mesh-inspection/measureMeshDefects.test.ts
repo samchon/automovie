@@ -40,7 +40,7 @@ describe("measureMeshDefects", () => {
   });
 
   test("keeps a welded-degenerate triangle out of the edge table and flags slivers above the limit", () => {
-    // Vertex 3 shares vertex 0's weld cell.
+    // Vertex 3 stands at vertex 0.
     const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0];
     assert.deepEqual(measureMeshDefects({ positions, indices: [0, 1, 3] }), [{ kind: "degenerate", vertices: [0, 1, 3] }]);
     // Right isosceles legs 1 have aspect 2.
@@ -60,16 +60,19 @@ describe("measureMeshDefects", () => {
       defects,
     );
     // The aspect is dimensionless, so legs of 1e160 or 1e-180 keep it at 2.
-    for (const [edge, weld] of [[1e160, 1e9], [1e-180, 1e200]] as const)
-      assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, edge, 0, 0, 0, edge, 0], indices: null }, { weld, sliver: 1.5 }), defects);
+    for (const edge of [1e160, 1e-180])
+      assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, edge, 0, 0, 0, edge, 0], indices: null }, { sliver: 1.5 }), defects);
+    // A weld distance of its own joins corners a tenth apart.
+    assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, 1, 0, 0, 0, 0.1, 0], indices: null }, { weld: 0.2 }), [{ kind: "degenerate", vertices: [0, 1, 2] }]);
     // A collinear triangle has infinite aspect, still a sliver.
     assert.deepStrictEqual(measureMeshDefects({ positions: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: null }, { sliver: 3 }), defects);
     assert.deepStrictEqual(measureMeshDefects({ positions: [], indices: [] }), []);
   });
 
-  test("refuses a used vertex whose weld cell overflows and an option at or below zero", () => {
+  test("measures the largest coordinates and refuses a foreign index and an option at or below zero", () => {
     const triangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
-    assert.throws(() => measureMeshDefects({ positions: [Number.MAX_VALUE, ...triangle.slice(1)], indices: [0, 1, 2] }), /has no lattice cell/);
+    // Beside a corner this far away the other two part by less than its rounding.
+    assert.deepEqual(measureMeshDefects({ positions: [Number.MAX_VALUE, ...triangle.slice(1)], indices: [0, 1, 2] }), [{ kind: "degenerate", vertices: [0, 1, 2] }]);
     assert.throws(() => measureMeshDefects({ positions: triangle, indices: [3, 1, 2] }), /at corner 0/);
     for (const invalid of [0, -1])
       for (const options of [{ weld: invalid }, { sliver: invalid }])
@@ -79,7 +82,7 @@ describe("measureMeshDefects", () => {
   test("refuses malformed buffers, options and indices", () => {
     assert.throws(() => measureMeshDefects({ positions: [0, 0, 0, 1], indices: null }), /whole xyz triples/);
     assert.throws(() => measureMeshDefects({ positions: CUBE, indices: [0, 1] }), /not in threes/);
-    assert.throws(() => measureMeshDefects({ positions: CUBE.slice(0, 9), indices: null }, { weld: 0 }), /positive cell count/);
+    assert.throws(() => measureMeshDefects({ positions: CUBE.slice(0, 9), indices: null }, { weld: 0 }), /positive distance/);
     assert.throws(() => measureMeshDefects({ positions: CUBE.slice(0, 9), indices: null }, { sliver: 0 }), /positive aspect/);
     assert.throws(() => measureMeshDefects({ positions: CUBE, indices: [0, 1, 8] }), /not one of the 8 vertices/);
   });

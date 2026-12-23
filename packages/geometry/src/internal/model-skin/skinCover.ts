@@ -1,7 +1,8 @@
 import type { IAutoMovieModelShapeSkin, IAutoMovieVector3 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
-import { axisLabel } from "../mesh-topology/physicalMeshPartition/axisLabel";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import { weldPoints } from "../mesh-topology/weldPoints";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -19,17 +20,7 @@ export function skinCover(
   if (!parts.length || !bones.length || bones.length > 4 || new Set(bones).size !== bones.length)
     throw new RangeError("A cover needs solids and one to four distinct bones");
   const bars = bones.map((id) => skinBar(part(id)));
-  const corners: IAutoMovieVector3[] = [];
-  // Independent transforms can round a shared seam in different directions.
-  // Use the mesh's physical grid before triangulation so a seam contributes
-  // one heat row and no sliver triangles. Keep the original coordinates.
-  const seams = new Set<string>();
-  function append(point: IAutoMovieVector3): void {
-    const key = `${axisLabel(point.x)},${axisLabel(point.y)},${axisLabel(point.z)}`;
-    if (seams.has(key)) return;
-    seams.add(key);
-    corners.push(point);
-  }
+  const placed: IAutoMovieVector3[] = [];
   for (const id of parts) {
     const { forms, frame } = part(id);
     for (const form of forms) {
@@ -37,12 +28,20 @@ export function skinCover(
       const place = preparePoint({ position: translation, rotation });
       const solid = form.solid;
       if (form.cell) {
-        for (const p of form.cell.points) append(place(p));
+        for (const p of form.cell.points) placed.push(place(p));
       } else if (solid?.kind === "box") {
-        for (const p of boxCorners(scale(solid.halfExtents, -1), solid.halfExtents)) append(place(p));
+        for (const p of boxCorners(scale(solid.halfExtents, -1), solid.halfExtents)) placed.push(place(p));
       } else throw new RangeError(`Cover part ${id} needs a solid with flat faces`);
     }
   }
+  // Independent transforms can round a shared seam in different directions.
+  // Weld as the mesh is welded before triangulation, so a seam contributes
+  // one heat row and no sliver triangles. Keep the original coordinates.
+  const positions: number[] = placed.flatMap(({ x, y, z }): number[] => [x, y, z]);
+  const points: Int32Array = weldPoints(positions, meshWeldDistance(positions));
+  const corners: IAutoMovieVector3[] = [];
+  for (let i: number = 0; i < placed.length; ++i)
+    if (points[i] === corners.length) corners.push(placed[i]!);
   const hull = buildPhysicalHullFaces(corners, false);
   if (hull.depth <= 0) throw new RangeError("Cover corners must enclose a volume");
   // Keep the hull's shared corners through the heat solve. A per-face

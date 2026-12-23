@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import type {
   IAutoMovieMeasureMeshDefects,
   IAutoMovieMeshDefect,
@@ -9,7 +8,8 @@ import { SLIVER } from "./SLIVER";
 import { SOUND } from "./SOUND";
 import { aspectOf } from "./aspectOf";
 import { edgeKindOf } from "./edgeKindOf";
-import { weldCells } from "./weldCells";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import { weldPoints } from "../mesh-topology/weldPoints";
 
 export function measureMeshDefects(
   mesh: IAutoMovieMeasureMeshDefects.IMesh,
@@ -26,9 +26,9 @@ export function measureMeshDefects(
   const indices: ArrayLike<number> | null = mesh.indices;
 
   /*
-   * Lattice cells per unit of length.
+   * Distance within which two vertices are one corner.
    */
-  const weld: number = options?.weld ?? AutoMovieGeometryMeshWeldGrid;
+  const weld: number | undefined = options?.weld;
 
   /*
    * Aspect limit, or undefined when slivers are not asked about.
@@ -55,9 +55,9 @@ export function measureMeshDefects(
     throw new Error(
       `measureAutoMovieMeshDefects: ${cornerCount} triangle corners are not in threes`,
     );
-  if (weld <= 0)
+  if (weld !== undefined && weld <= 0)
     throw new Error(
-      `measureAutoMovieMeshDefects: weld ${weld} is not a positive cell count`,
+      `measureAutoMovieMeshDefects: weld ${weld} is not a positive distance`,
     );
   if (sliver !== undefined && sliver <= 0)
     throw new Error(
@@ -81,7 +81,7 @@ export function measureMeshDefects(
   /*
    * Welded corner id of every vertex.
    */
-  const cellOf: Int32Array = weldCells(positions, vertexCount, weld);
+  const pointOf: Int32Array = weldPoints(positions, weld ?? meshWeldDistance(positions));
 
   /*
    * Triangles in the measured run.
@@ -162,11 +162,10 @@ export function measureMeshDefects(
       throw new Error(
         `measureAutoMovieMeshDefects: index ${v2} at corner ${base + 2} is not one of the ${vertexCount} vertices`,
       );
-    const c0: number = cellOf[v0]!;
-    const c1: number = cellOf[v1]!;
-    const c2: number = cellOf[v2]!;
-
-    // Two corners in one cell leave no triangle and no edge between them, so the triangle stays out of the edge table.
+    const c0: number = pointOf[v0]!;
+    const c1: number = pointOf[v1]!;
+    const c2: number = pointOf[v2]!;
+    // Two corners at one point leave no triangle and no edge between them, so the triangle stays out of the edge table.
     if (c0 === c1 || c1 === c2 || c2 === c0) {
       shape[triangle] = DEGENERATE;
       continue;

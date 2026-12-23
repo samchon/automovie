@@ -195,22 +195,24 @@ describe("sampleSketchSection", () => {
     assert.ok(Math.abs(atStart.dy - 8 * weight) <= 1e-12);
   });
 
-  test("admits closure within the shared weld cell and refuses a larger gap", () => {
-    const loop = (gap: number): IAutoMovieSweepSectionSketch => ({
+  test("admits closure within the weld distance of its size and refuses a larger gap", () => {
+    const loop = (gap: number, size: number): IAutoMovieSweepSectionSketch => ({
       type: "sketch",
       parameterization: "segment",
       segments: [
-        { kind: "line", p0: { x: 0, y: 0 }, p1: { x: 1, y: 0 } },
-        { kind: "line", p0: { x: 1, y: 0 }, p1: { x: 1, y: 1 } },
-        { kind: "line", p0: { x: 1, y: 1 }, p1: { x: 0, y: 1 } },
-        { kind: "line", p0: { x: 0, y: 1 }, p1: { x: 0, y: gap } },
+        { kind: "line", p0: { x: 0, y: 0 }, p1: { x: size, y: 0 } },
+        { kind: "line", p0: { x: size, y: 0 }, p1: { x: size, y: size } },
+        { kind: "line", p0: { x: size, y: size }, p1: { x: 0, y: size } },
+        { kind: "line", p0: { x: 0, y: size }, p1: { x: 0, y: gap * size } },
       ],
     });
-    assert.doesNotThrow(() => prepareSketchSection(loop(1e-9)));
-    assert.throws(
-      () => prepareSketchSection(loop(2e-9)),
-      /does not close/,
-    );
+    for (const size of [2 ** -40, 1, 2 ** 40]) {
+      assert.doesNotThrow(() => prepareSketchSection(loop(5e-13, size)));
+      assert.throws(
+        () => prepareSketchSection(loop(2e-12, size)),
+        /does not close/,
+      );
+    }
   });
 
   test("refuses a closed loop whose total length overflows", () => {

@@ -6,13 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import type { AutoMovieGeometrySolidSplit } from "../../geometry/solid/AutoMovieGeometrySolidSplit";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { weldPoints } from "../mesh-topology/weldPoints";
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 import type { ISolidSplitMeshWriter } from "./ISolidSplitMeshWriter";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
@@ -20,7 +21,6 @@ import type { SolidSplitScalar } from "./SolidSplitScalar";
 import { solidSplitClosed } from "./solidSplitClosed";
 import { solidSplitIntersect } from "./solidSplitIntersect";
 import { solidSplitKey } from "./solidSplitKey";
-import { solidSplitPointKey } from "./solidSplitPointKey";
 import { solidSplitPrepareDistance } from "./solidSplitPrepareDistance";
 import { solidSplitTriple } from "./solidSplitTriple";
 import { solidSplitWriteCaps } from "./solidSplitWriteCaps";
@@ -75,7 +75,8 @@ export function solidSplitSplitByPlane(
   const negative: ISolidSplitMeshWriter = solidSplitWriteMesh(mesh);
   const positive: ISolidSplitMeshWriter = solidSplitWriteMesh(mesh);
   const referenced: Map<number, ISolidSplitVertex> = new Map();
-  const welded: Map<string, ISolidSplitVertex> = new Map();
+  const points: Int32Array = weldPoints(mesh.positions, meshWeldDistance(mesh.positions));
+  const welded: Map<number, ISolidSplitVertex> = new Map();
   const crossing: Map<number | string, ISolidSplitVertex> = new Map();
   const edgeKey: (a: number, b: number) => number | string =
     AutoMovieGeometryMath.createMeshEdgeKey(mesh.positions.length / 3);
@@ -87,12 +88,7 @@ export function solidSplitSplitByPlane(
     const saved: ISolidSplitVertex | undefined = referenced.get(index);
     if (saved !== undefined) return { success: true, value: saved };
     const point: IAutoMovieVector3 = solidSplitTriple(mesh.positions, index);
-    const cell: string = solidSplitPointKey(
-      Math.round(point.x * AutoMovieGeometryMeshWeldGrid),
-      Math.round(point.y * AutoMovieGeometryMeshWeldGrid),
-      Math.round(point.z * AutoMovieGeometryMeshWeldGrid),
-    );
-    const previous: ISolidSplitVertex | undefined = welded.get(cell);
+    const previous: ISolidSplitVertex | undefined = welded.get(points[index]!);
     if (
       previous !== undefined &&
       (previous.point.x !== point.x ||
@@ -122,7 +118,7 @@ export function solidSplitSplitByPlane(
         : { relief: mesh.reliefWeights[index]! }),
       distance: signed,
     };
-    if (previous === undefined) welded.set(cell, result);
+    if (previous === undefined) welded.set(points[index]!, result);
     referenced.set(index, result);
     return { success: true, value: result };
   }

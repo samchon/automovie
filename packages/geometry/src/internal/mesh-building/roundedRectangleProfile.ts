@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import { positive } from "../geometry-admission/positive";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import { weldPoints } from "../mesh-topology/weldPoints";
 
 /**
  * Sample one quarter circle and reflect it across both axes.
@@ -54,9 +54,10 @@ export function roundedRectangleProfile(
 
   // At extreme scales an arc sample can round onto its neighbour or chord.
   // Check the ordered ring in linear time before a consumer builds a hull.
-  // A turn can survive in binary64 while its endpoints share a weld cell.
-  // Use the XY part of weldMeshCorners at either cap, including the seam.
-  const cells: Set<string> = new Set();
+  // A turn can survive in binary64 while a mesh welds its two endpoints.
+  const flat: number[] = ring.flatMap(({ x, y }): number[] => [x, y, 0]);
+  if (weldPoints(flat, meshWeldDistance(flat)).some((point: number, i: number): boolean => point !== i))
+    throw new Error("rounded profile points coincide within the mesh weld distance");
   let a: IAutoMovieProfilePoint = ring[ring.length - 2]!;
   let b: IAutoMovieProfilePoint = ring[ring.length - 1]!;
   for (const c of ring) {
@@ -64,14 +65,6 @@ export function roundedRectangleProfile(
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (turn <= 0)
       throw new Error("rounded profile loses strict convexity at this scale");
-    const u: number = Math.round(c.x * AutoMovieGeometryMeshWeldGrid);
-    const v: number = Math.round(c.y * AutoMovieGeometryMeshWeldGrid);
-    if (overflowsBinary64(u) || overflowsBinary64(v))
-      throw new Error("rounded profile exceeds the mesh weld grid");
-    const cell: string = `${u},${v}`;
-    if (cells.has(cell))
-      throw new Error("rounded profile points coincide on the mesh weld grid");
-    cells.add(cell);
     a = b;
     b = c;
   }

@@ -37,25 +37,24 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    * that `validateMeshTopology`, and so `validateModel`, refuses, plus
    * triangles no camera reaches that a budget still counts.
    *
-   * Wall extents, opening origins and opening far edges are canonicalized to
-   * cells of the shared mesh weld lattice, `AutoMovieGeometryMeshWeldGrid`, by the
-   * same rounding `weldMeshCorners` applies to output coordinates. Two authored
-   * edges in one cell are one edge: touching openings and an opening at a wall
-   * end therefore share an exact cut instead of leaving a sub-cell column or
-   * overlap. Every cell corner is computed once from its canonical lattice
-   * coordinate, so the face two adjacent cells share reads the same pair of
+   * An opening edge as close to a wall end or an earlier edge as a mesh of this
+   * size welds, 1e-12 of the wall's largest dimension, takes its place:
+   * touching openings and an opening at a wall
+   * end therefore share an exact cut instead of leaving a column without width
+   * or an overlap. Every cut is computed once, so the face two adjacent
+   * cells share reads the same pair of
    * doubles from both sides and welds exactly. The result is centred on the
-   * wall and spans the canonical extents; it carries flat per-face normals and
+   * wall and spans its extents; it carries flat per-face normals and
    * no texture coordinates, because which cell a point belongs to depends on
    * the opening list, and an atlas laid on that lattice would shift whenever an
    * opening moves.
    *
-   * All openings are admitted and canonicalized before the lattice is built, so
+   * All openings are admitted and their edges joined before the mesh is built, so
    * a refusal never leaves a partial mesh. Refused: a non-finite or nonpositive
-   * wall size or one below one weld cell; an opening with a repeated id, a
-   * non-finite origin, a nonpositive size below one weld cell, or a rectangle
-   * outside the wall after canonicalization; two overlapping openings after
-   * canonicalization; openings meeting only at a corner, which would pinch the
+   * wall size or one within the weld distance; an opening with a repeated id, a
+   * non-finite origin, a size that is not positive or within the weld distance, or
+   * a rectangle outside the wall; two overlapping openings;
+   * openings meeting only at a corner, which would pinch the
    * wall to a line that needs a general boolean this kernel does not have; and
    * openings that remove the whole wall. Opening records are only read.
    *
@@ -226,7 +225,7 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    *
    * @throws Error for invalid dimensions or segment counts, or when the
    *   sampled corners lose strict convexity at floating-point precision
-   *   or cannot occupy distinct cells on the 1 nm mesh weld grid.
+   *   or lie within the distance a mesh of this size welds.
    */
   export const roundedRectangleProfile = internalRoundedRectangleProfile;
 

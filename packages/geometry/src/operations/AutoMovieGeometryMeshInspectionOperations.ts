@@ -17,6 +17,7 @@ import { onTriangle as internalOnTriangle } from "../internal/mesh-winding/onTri
 import { subjectBoxesOverlap as internalSubjectBoxesOverlap } from "../internal/mesh-measures/subjectBoxesOverlap";
 import { measureFeatureEdges as internalMeasureFeatureEdges } from "../internal/feature-edges/measureFeatureEdges";
 import { inspectMeshTopology as internalInspectMeshTopology } from "../internal/mesh-inspection/inspectMeshTopology";
+import { meshWeldDistance as internalMeshWeldDistance } from "../internal/mesh-topology/meshWeldDistance";
 import { measureMeshPieces as internalMeasureMeshPieces } from "../internal/mesh-inspection/measureMeshPieces";
 import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "../internal/mesh-inspection/weldedDegenerateTriangles";
 
@@ -40,6 +41,8 @@ export namespace AutoMovieGeometryMeshInspectionOperations {
   export const prepareSegmentTriangleDistance = internalSegmentTriangleDistance;
   export const inspectMeshTopology = internalInspectMeshTopology;
   export const measureMeshPieces = internalMeasureMeshPieces;
+  /** Distance within which mesh topology takes two of these positions for one point. */
+  export const meshWeldDistance = internalMeshWeldDistance;
   export const weldedDegenerateTriangles = internalWeldedDegenerateTriangles;
   export const measureFeatureEdges = internalMeasureFeatureEdges;
   export const subjectBoxesOverlap = internalSubjectBoxesOverlap;

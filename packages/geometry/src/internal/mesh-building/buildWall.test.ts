@@ -70,13 +70,13 @@ describe("buildWall", (): void => {
     assertRefused(wall([opening("a", 0, 0, 1, 1), opening("b", 1, 1, 1, 1)]), /^wall openings meet at \(1, 1\) and pinch the wall to a line$/);
   });
 
-  test("refuses non-positive, overflow, sub-cell and unrepresentable wall or opening values", (): void => {
+  test("refuses non-positive, overflowing and inseparable wall or opening values", (): void => {
     const cases: Array<[ReturnType<typeof buildWall>, RegExp]> = [
       [buildWall({ width: 3, height: 3, depth: -1, openings: [] }), /wall depth must be > 0/],
-      [buildWall({ width: 1e-12, height: 3, depth: 1, openings: [] }), /wall width must span at least one mesh weld cell/],
-      [buildWall({ width: Number.MAX_VALUE, height: 3, depth: 1, openings: [] }), /wall width must span a safe number of mesh weld cells/],
-      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, 1e-12)] }), /wall opening\[0\] height must span at least one mesh weld cell/],
-      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", Number.MAX_VALUE, 0, Number.MAX_VALUE, 1)] }), /wall opening "a" must lie on safe mesh weld cells/],
+      [buildWall({ width: 1e-12, height: 3, depth: 1, openings: [] }), /wall width must exceed the mesh weld distance 3e-12/],
+      [buildWall({ width: Number.MAX_VALUE, height: 3, depth: 1, openings: [] }), /wall height must exceed the mesh weld distance/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, 1e-12)] }), /wall opening\[0\] height must exceed the wall's mesh weld distance/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", Number.MAX_VALUE, 0, Number.MAX_VALUE, 1)] }), /wall opening "a" must stay inside the wall/],
     ];
     for (const [result, reason] of cases) assertRefused(result, reason);
   });
@@ -108,7 +108,7 @@ describe("buildWall", (): void => {
     assert.ok(Math.abs(signedVolume(mesh) - 7) < 1e-12, `volume ${signedVolume(mesh)}`);
   });
 
-  test("canonicalizes touching opening edges onto the shared weld lattice", (): void => {
+  test("cuts touching opening edges once", (): void => {
     const wall = (x: number): IAutoMovieMesh =>
       requireWall(
         buildWall({
@@ -130,7 +130,7 @@ describe("buildWall", (): void => {
     }
   });
 
-  test("canonicalizes an opening at a wall end in x and y and rounded far edges", (): void => {
+  test("cuts an opening at a wall end in x and y and rounded far edges once", (): void => {
     const wall = (
       x: number,
       y: number,
@@ -163,7 +163,30 @@ describe("buildWall", (): void => {
     assert.ok(Math.abs(signedVolume(atStart) - 8) < 1e-12);
   });
 
-  test("keeps distinct lattice cells apart and refuses a real overlap", (): void => {
+  test("builds the same wall at every size", (): void => {
+    const wall = (size: number): IAutoMovieMesh =>
+      requireWall(
+        buildWall({
+          width: 3 * size,
+          height: 2 * size,
+          depth: size,
+          openings: [
+            opening("left", 0, 0, 0.9 * size, size),
+            opening("right", 0.9000000000000002 * size, 0, 0.5 * size, size),
+          ],
+        }),
+      );
+    const unit: IAutoMovieMesh = wall(1);
+    assertClosed(unit);
+    for (const size of [2 ** -40, 2 ** 40]) {
+      const mesh: IAutoMovieMesh = wall(size);
+      assertClosed(mesh);
+      assert.deepEqual(mesh.indices, unit.indices);
+      assert.deepEqual(mesh.positions.map((at: number): number => at / size), unit.positions);
+    }
+  });
+
+  test("keeps separate edges apart and refuses a real overlap", (): void => {
     const wall = (x: number): ReturnType<typeof buildWall> =>
       buildWall({
         width: 3,
@@ -174,16 +197,16 @@ describe("buildWall", (): void => {
           opening("right", x, 0, 0.5, 1),
         ],
       });
-    const gap: IAutoMovieMesh = requireWall(wall(0.9 + 2e-9));
+    const gap: IAutoMovieMesh = requireWall(wall(0.9 + 2e-11));
     assertClosed(gap);
     assert.ok(signedVolume(gap) > signedVolume(requireWall(wall(0.9))));
     assertRefused(
-      wall(0.9 - 2e-9),
+      wall(0.9 - 2e-11),
       /^wall openings "left" and "right" overlap$/,
     );
   });
 
-  test("canonicalizes wall extents and refuses non-finite or sub-cell dimensions", (): void => {
+  test("keeps wall extents and refuses non-finite or inseparable dimensions", (): void => {
     const mesh: IAutoMovieMesh = requireWall(
       buildWall({
         width: 2.0000000000000004,

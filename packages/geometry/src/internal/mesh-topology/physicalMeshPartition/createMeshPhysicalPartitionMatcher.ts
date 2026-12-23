@@ -12,7 +12,7 @@ import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
 /**
  * Capture mesh connectivity, physical source meaning and the position partition
  * before reusing an earlier topology admission. Source aliases still need
- * current-grid agreement; vertices known by position are rewelded on every candidate.
+ * one current point; vertices known by position are rewelded on every candidate.
  * Coordinate-collapsed face ordinals are also captured: a formerly redundant
  * triangle becoming active changes incidence even with fixed source
  * identities. A source ID/domain mutation invalidates reuse even if incidence
