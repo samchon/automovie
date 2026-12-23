@@ -446,7 +446,8 @@ export namespace TakeCompute {
             objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
           );
           const plants = prepareTakePlants(
-            ready.performance.contacts, ready.figures, { orders, values, frames: count }, time,
+            ready.performance.contacts, subjects, ready.figures.length,
+            { orders, values, frames: count, attachments }, time,
           );
           const figures: ITake.IFigure[] = ready.figures.map(
             (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
