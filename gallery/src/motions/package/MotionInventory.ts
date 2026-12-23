@@ -247,6 +247,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanCar: {
       getIn: "getIn",
+      getOut: "getOut",
     },
     AutoMovieMotionHumanCarrier: {
       approachCart: "approachCart",
@@ -894,6 +895,9 @@ export namespace MotionInventory {
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
       pilot: "pilot",
+      seatbeltFastenUnfasten: "seatbeltFastenUnfasten",
+      ignitionAndControls: "ignitionAndControls",
+      steerAndDrive: "steerAndDrive",
     },
     AutoMovieMotionHumanVehicleRiding: {
       rollerSkate: "rollerSkate",

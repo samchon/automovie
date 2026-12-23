@@ -2,7 +2,9 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanPlay,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -115,4 +117,41 @@ test("the driver sits through the specified aperture before the trailing foot en
   ).sort((a, b) => a - b);
   assert.ok(Math.abs(seconds[0]! - times.get("seated")!) < 1e-8);
   assert.ok(Math.abs(seconds[1]! - times.get("swung")!) < 1e-8);
+});
+
+/** The exit by a door on one side, both soles on the ground beside the car. */
+const exit = (side: "left" | "right", close?: AutoMovieMotionHumanCar.IShutting) => {
+  const ground = (z: number): IAutoMovieMotionFrameTargetProportional => ({
+    type: "proportional", of: { type: "world", transform: movementRig.ORIGIN }, x: { metres: 1 }, y: { metres: 0 }, z: { metres: z },
+  });
+  const play = AutoMovieMotionHumanCar.getOut({
+    car: "car", door: side === "left" ? "driver" : "passenger", side, ...AutoMovieMotionHumanCar.EXIT,
+    stance: { left: ground(-0.12), right: ground(0.12) }, ...(close === undefined ? {} : { close }),
+  });
+  const base = play.binding?.operands?.support;
+  assert.ok(base?.type === "support");
+  return { play, base: base.props };
+};
+
+test("the foot beside the door goes out first and the hips stay down until both soles stand", () => {
+  for (const side of ["left", "right"] as const) {
+    const { base } = exit(side);
+    const { contacts = [] } = base;
+    const landed = contacts.flatMap(({ effector, start }) => effector.type === "foot" && start !== undefined ? [[effector.side, start]] : []);
+    assert.deepEqual(landed, [[side, "leadPlanted"], [side === "left" ? "right" : "left", "planted"]]);
+    assert.equal(contacts.find(({ effector }) => effector.type === "pelvis")?.end, "lifted");
+    assert.equal(base.ends, "standing");
+    assert.ok(base.keys?.filter(({ posture }) => posture !== "entered").every(({ mirrored }) => mirrored === (side === "right")));
+  }
+});
+
+test("the door is shut to its own zero only when asked", () => {
+  const leaf = (play: IAutoMovieMotionHumanPlay) => Object.values(play.binding?.groups ?? {}).flat()
+    .flatMap((part) => part.type === "drive" && part.props.articulation === "driverDoor" ? part.props.keys : []).at(-1);
+  assert.deepEqual(leaf(exit("left").play), { time: "opened", travel: 60, stop: true });
+  const target = { type: "world", transform: movementRig.ORIGIN } as const;
+  const { play } = exit("left", {
+    stance: { left: target, right: target }, hand: "left", seconds: { step: 0.6, reach: 0.5, swing: 0.7, settle: 0.15, withdraw: 0.5 },
+  });
+  assert.deepEqual(leaf(play), { time: "doorShut", travel: "rest", stop: true });
 });

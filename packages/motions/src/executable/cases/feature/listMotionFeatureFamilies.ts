@@ -184,6 +184,7 @@ const FAMILIES: readonly Family[] = [
   ["household", async (stage) => (await import("./householdFeatures")).householdFeatures(stage.household)],
   ["faceRest", async (stage) => (await import("./faceRestFeatures")).faceRestFeatures(stage.faceRest)],
   ["assistive", async () => (await import("./assistiveFeatures")).assistiveFeatures()],
+  ["cabin", async () => (await import("./cabinFeatures")).cabinFeatures()],
   ["filmCrew", async () => (await import("./filmCrewFeatures")).filmCrewFeatures()],
   ["game", async () => (await import("./gameFeatures")).gameFeatures()],
   ["craft", async () => (await import("./craftFeatures")).craftFeatures()],
