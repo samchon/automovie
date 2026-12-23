@@ -95,4 +95,23 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
       ) <= 1e-12,
     );
   });
+
+  test("carries a mark on the head at the distance its author states", (): void => {
+    for (const mark of [0.12, 0.07]) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypePotteryWheel.create({
+            location: LOCATION,
+            fixed: { mark },
+          }),
+        ),
+      );
+      const site = publication.model.affordances.find(({ id }) => id === "mark");
+      assert.ok(site !== undefined);
+      assert.equal(site.rides, "head");
+      assert.ok(Math.abs(site.frame.translation.x) <= 1e-12);
+      assert.ok(Math.abs(site.frame.translation.y - 0.45) <= 1e-12);
+      assert.ok(Math.abs(site.frame.translation.z - mark) <= 1e-12);
+    }
+  });
 });

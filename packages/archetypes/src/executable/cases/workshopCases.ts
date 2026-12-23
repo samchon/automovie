@@ -19,6 +19,19 @@ import { AutoMovieArchetypeStageHammerProp } from "../../models/props/tool/AutoM
 import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { refusalCases } from "./internal/refusalCases";
+
+/** The potter's wheel with some sizes of its author's. */
+function potteryWheel(fixed: Partial<AutoMovieArchetypePotteryWheel.ISize>) {
+  return AutoMovieArchetypePotteryWheel.create({
+    location: {
+      file: "src/executable/cases/workshopCases.ts",
+      line: 26,
+      column: 10,
+    },
+    fixed,
+  });
+}
 
 /** The model's lowest point is on the surface it stands on. */
 const RESTING: IArchetypePromise = {
@@ -249,8 +262,144 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
       }),
-    promises: [RESTING, tops("head", "height")],
+    promises: [
+      RESTING,
+      tops("head", "height"),
+      spans("x", "head", ["head"]),
+      {
+        name: "the clay is open down to its floor",
+        read: {
+          type: "crossings",
+          from: { at: { y: 0.52 } },
+          to: { at: { y: 0.6 } },
+        },
+        equals: 0,
+      },
+    ],
   },
+  "workshop-pottery-wheel-turned": {
+    create: () => potteryWheel({}),
+    state: { head: 90 },
+    promises: [
+      {
+        name: "a quarter turn brings the mark from +Z to +X",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "mark" },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "mark" } },
+        within: 1e-9,
+      },
+      {
+        name: "the mark's outward direction turns with it",
+        read: { type: "angle", from: { site: "mark", axis: "z" }, to: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "workshop-pottery-wheel-raised": {
+    create: () => potteryWheel({}),
+    state: { raise: 0.1 },
+    promises: [
+      {
+        name: "the wall's top is drawn up by the whole rise",
+        read: {
+          type: "distance",
+          from: { parts: ["head"], align: { y: "max" } },
+          to: { site: "outside" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "start" },
+          plus: { read: { type: "dimension", id: "rise" } },
+        },
+      },
+    ],
+  },
+  "workshop-pottery-wheel-by-its-author": {
+    create: () =>
+      potteryWheel({
+        height: 0.52,
+        head: 0.36,
+        headThickness: 0.02,
+        column: 0.2,
+        clay: 0.1,
+        floor: 0.012,
+        wall: 0.01,
+        start: 0.05,
+        rise: 0.15,
+        mark: 0.16,
+        mass: 55,
+      }),
+    promises: [
+      RESTING,
+      tops("head", "height"),
+      spans("x", "head", ["head"]),
+      spans("y", "headThickness", ["head"]),
+      spans("x", "column", ["stand"]),
+      spans("y", "floor", ["lump"]),
+      {
+        name: "the fingers meet through the wall's thickness",
+        read: {
+          type: "distance",
+          from: { site: "inside" },
+          to: { site: "outside" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "wall" } },
+      },
+      {
+        name: "the wall rises by the author's rise",
+        read: { type: "size", site: "raise", of: "travel" },
+        equals: { read: { type: "dimension", id: "rise" } },
+      },
+      {
+        name: "the mark lies the author's distance from the axis",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "mark" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "mark" } },
+      },
+      {
+        name: "the model weighs what its author states",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(potteryWheel, {
+    "workshop-pottery-wheel-mark-off-the-head": [
+      { mark: 0.16 },
+      "The mark lies on the head.",
+    ],
+    "workshop-pottery-wheel-clay-off-the-head": [
+      { clay: 0.16 },
+      "The clay stands on the head.",
+    ],
+    "workshop-pottery-wheel-solid-clay": [
+      { wall: 0.061 },
+      "The clay is open inside its wall.",
+    ],
+    "workshop-pottery-wheel-without-a-wall": [
+      { start: 0.029 },
+      "The wall stands up from the clay's floor.",
+    ],
+    "workshop-pottery-wheel-head-on-the-floor": [
+      { height: 0.029 },
+      "The column carries the head above the floor.",
+    ],
+    "workshop-pottery-wheel-column-beyond-the-head": [
+      { column: 0.31 },
+      "The head covers its column.",
+    ],
+  }),
   "workshop-folding-knife": {
     create: () =>
       AutoMovieArchetypeFoldingKnife.create({

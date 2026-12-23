@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A turning head on a column bears a clay foot and, on it, a solid cylinder for the wall. Raising the wall slides that cylinder up out of the clay; it neither hollows nor thins. Fingers meet the rim at an outer and an inner socket.
+A head on a crank turns on its column under a clay floor and a hollow wall, and a mark on it goes round at the distance its author states. The wall's slide lifts it off its floor whole, as no declared part grows taller and thinner; that place waits for the engine's yielding clay.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Sizes come from one constant record. The inner socket is the clay's radius less the wall thickness, and the wall begins at the starting height less its foot.
+All eleven sizes are dimensions, authored once and replaced by whatever the caller fixes. Six rows compare head, column, clay, wall, floor and mark by hand. They stand until the geometry can be asked whether one named part lies on or inside another.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests turn the 300 mm head at 450 mm under centred clay, and raise the rim 100 mm between two fingers set 8 mm apart.
+The wheel's own test turns a 300 mm head at 450 mm under centred clay, sets two fingers 8 mm apart and finds the mark at two stated distances. The workshop cases turn the mark a quarter round, draw the wall up, build a second wheel at an author's sizes and refuse six that cannot stand. The new ones have not run.
 
-- satisfied: true
+- satisfied: false
