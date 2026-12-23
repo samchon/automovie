@@ -20,17 +20,12 @@ import type {
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
-import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
-import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
-import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
-import { normalizeRecoveryLandmarkWeights } from "../internal/human-photo/normalizeRecoveryLandmarkWeights";
 import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
 import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecoveryShapeMetric";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
-import { validateRecoveryPhotoSharing } from "../internal/human-photo/validateRecoveryPhotoSharing";
 import type { IPhotoComparison } from "./IPhotoComparison";
 import type { IPhotoMarks } from "./IPhotoMarks";
 import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
@@ -129,36 +124,6 @@ export namespace AutoMovieRecoveryHumanPhoto {
     union: number;
     /** Null without a foreground union on valid pixels. */
     iou: number | null;
-  }
-
-  /**
-   * Normalize positive 2D landmark fitting weights in log space by tempered
-   * median and squared bounding-box diagonal for detector-scale and
-   * image-resolution invariance. Keep unweighted reprojection reporting in
-   * `project` separate from these fitting weights.
-   */
-  export function normalizeLandmarkWeights(
-    input: ILandmarkWeightNormalizationInput,
-  ): IAutoMovieResult<
-    ILandmarkWeightNormalizationResult,
-    IAutoMovieRecoveryError.IUndecided,
-    ILandmarkWeightNormalizationResult
-  > {
-    return normalizeRecoveryLandmarkWeights(input);
-  }
-
-  /**
-   * Validate canonical `(P, F, U)` sharing invariants across persons, frames
-   * and camera views before assembling multi-view photo recovery residuals.
-   */
-  export function validateSharing(
-    spec: IRecoveryPhotoSharingSpec,
-  ): IAutoMovieResult<
-    IRecoveryPhotoSharingSpec,
-    IAutoMovieRecoveryError.IAdmission,
-    null
-  > {
-    return validateRecoveryPhotoSharing(spec);
   }
 
   /**
