@@ -1,7 +1,7 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ITimeGroup } from "./ITimeGroup";
-import { locatePiece } from "./locatePiece";
 
 /**
  * Write the value of every component at a second and, when asked, its rate.
@@ -17,19 +17,12 @@ export function evaluateGroups(
   rates: Float64Array | null,
 ): void {
   for (const { times, width, coefficients, slots } of groups) {
-    const pieces: number = times.length - 1;
-    const piece: number = locatePiece(times, pieces, second, side);
-    const start: number = times[0]!;
-    const end: number = times[pieces]!;
-    const inside: boolean = side === "right" ? second >= start && second < end : second > start && second <= end;
-    const u: number = (inside ? second : second <= start ? start : end) - times[piece]!;
+    const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side);
     for (let component: number = 0; component < width; ++component) {
       const first: number = 4 * (width * piece + component);
-      const k1: number = coefficients[first + 1]!;
-      const k2: number = coefficients[first + 2]!;
-      const k3: number = coefficients[first + 3]!;
-      values[slots[component]!] = ((k3 * u + k2) * u + k1) * u + coefficients[first]!;
-      if (rates) rates[slots[component]!] = inside ? (3 * k3 * u + 2 * k2) * u + k1 : 0;
+      const slot: number = slots[component]!;
+      values[slot] = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first, seconds);
+      if (rates) rates[slot] = outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, first, seconds);
     }
   }
 }

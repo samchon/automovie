@@ -1,4 +1,5 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 /**
  * A curve through drawn values with drawn rates at each time, continuous in both.
@@ -28,12 +29,17 @@ export function drawCurve(draw: () => number, kind: IAutoMovieStagedCurve["kind"
     } else rates.push(rate);
     values.push(value);
   }
-  const coefficients: readonly number[] = times.slice(1).flatMap((end, piece) => {
-    const h: number = end - times[piece]!;
-    return Array.from({ length: width }, (_, axis) => {
-      const [a, b, v, w] = [values[piece]![axis]!, values[piece + 1]![axis]!, rates[piece]![axis]!, rates[piece + 1]![axis]!];
-      return [a, v, (3 * (b - a) - h * (2 * v + w)) / (h * h), (2 * (a - b) + h * (v + w)) / (h * h * h)];
-    }).flat();
-  });
-  return { kind, width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+  const coefficients: Float64Array = new Float64Array(4 * width * (times.length - 1));
+  for (const [piece, end] of times.slice(1).entries())
+    for (let axis: number = 0; axis < width; ++axis)
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+        coefficients,
+        4 * (width * piece + axis),
+        end - times[piece]!,
+        values[piece]![axis]!,
+        rates[piece]![axis]!,
+        values[piece + 1]![axis]!,
+        rates[piece + 1]![axis]!,
+      );
+  return { kind, width, times: Float64Array.from(times), coefficients };
 }

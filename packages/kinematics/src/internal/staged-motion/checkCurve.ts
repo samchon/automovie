@@ -1,4 +1,5 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ReportDamage } from "./ReportDamage";
 
@@ -33,7 +34,7 @@ export function checkCurve(
     const [begin, middle, end] = [0, span / 2, span].map((u) => {
       let squared: number = 0;
       for (let first: number = 16 * i; first < 16 * (i + 1); first += 4) {
-        const value: number = ((coefficients[first + 3]! * u + coefficients[first + 2]!) * u + coefficients[first + 1]!) * u + coefficients[first]!;
+        const value: number = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first, u);
         squared += value * value;
       }
       return Math.sqrt(squared);
