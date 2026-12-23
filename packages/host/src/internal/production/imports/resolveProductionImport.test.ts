@@ -69,6 +69,23 @@ describe("resolveProductionImport", () => {
     });
   });
 
+  test("finds every ending in the compiler's order", () => {
+    withProduction((root: string, parent: string): void => {
+      const next: Next = (specifier: string) => {
+        if (specifier === "./Panel") throw missing("ERR_MODULE_NOT_FOUND");
+        return { url: "file:///" + specifier, shortCircuit: true };
+      };
+      // Written from the last ending to the first, so each one takes over.
+      for (const ending of ["mjs", "mts", "jsx", "js", "tsx", "ts"]) {
+        fs.writeFileSync(path.join(root, "src", `Panel.${ending}`), "");
+        assert.equal(
+          resolveProductionImport(root, parent, "./Panel", CONTEXT, next).url,
+          `file:///./Panel.${ending}`,
+        );
+      }
+    });
+  });
+
   test("retries for an importing file named through a link to the production", () => {
     withProduction((root: string): void => {
       fs.writeFileSync(path.join(root, "src", "util.ts"), "");

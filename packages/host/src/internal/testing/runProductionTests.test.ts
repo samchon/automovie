@@ -73,9 +73,9 @@ describe("runTestCommand", () => {
       assert.equal(status, 1);
       assert.equal(
         stdout,
-        "FAIL test_broken.ts (import)\nPASS test_fine (t ms)\n1/2 passed in t ms\n",
+        "FAIL test/features/test_broken.ts (import)\nPASS test_fine (t ms)\n1/2 passed in t ms\n",
       );
-      assert.match(stderr, /^test_broken\.ts\nError: cannot load/u);
+      assert.match(stderr, /^test\/features\/test_broken\.ts\nError: cannot load/u);
     });
   });
 
@@ -95,10 +95,8 @@ describe("runTestCommand", () => {
 
   test("refuses an empty suite", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const location: string = path.join(root, "test", "features");
-      await assert.rejects(runTestCommand(root, []), {
-        message: `No test file named test_*.ts under ${location}. Add a test before running the suite.`,
-      });
+      const message: string = `No test file matches test/features/**/test_*.ts in ${root}. Add a test, or set automovie.tests in package.json to the patterns of the test files.`;
+      await assert.rejects(runTestCommand(root, []), { message });
       // Declaration files and other names are not test files.
       await write(root, "test_types.d.ts", "export {};\n");
       await write(
@@ -106,13 +104,52 @@ describe("runTestCommand", () => {
         "helper.ts",
         "export function test_hidden(): void {}\n",
       );
-      await assert.rejects(runTestCommand(root, []), {
-        message: `No test file named test_*.ts under ${location}. Add a test before running the suite.`,
-      });
-      await write(root, "test_empty.ts", "export const value = 1;\n");
-      await assert.rejects(runTestCommand(root, []), {
-        message: "The selected files exported no test functions.",
-      });
+      await assert.rejects(runTestCommand(root, []), { message });
+    });
+  });
+
+  test("fails a selected file that exports no case and names it", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await write(root, "test_empty.ts", "export const test_value = 1;\n");
+      await write(root, "test_fine.ts", "export function testFine(): void {}\n");
+      const { status, stdout, stderr } = await run(root);
+      assert.equal(status, 1);
+      assert.equal(
+        stdout,
+        "FAIL test/features/test_empty.ts (import)\nPASS testFine (t ms)\n1/2 passed in t ms\n",
+      );
+      assert.match(stderr, /test_empty\.ts exports no test\./u);
+    });
+  });
+
+  test("runs the files the production's manifest names, wherever they are", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await fs.writeFile(
+        path.join(root, "package.json"),
+        '{"type":"module","automovie":{"tests":["checks/**/*.test.ts"]}}',
+      );
+      await write(root, "test_old.ts", "export function test_old(): void {}\n");
+      await fs.mkdir(path.join(root, "checks", "deep"), { recursive: true });
+      await fs.writeFile(
+        path.join(root, "checks", "deep", "walk.test.ts"),
+        "export function test_walk(): void {}\n",
+      );
+      const { status, stdout } = await run(root);
+      assert.equal(status, 0);
+      assert.equal(stdout, "PASS test_walk (t ms)\n1/1 passed in t ms\n");
+    });
+  });
+
+  test("refuses patterns that are not a list", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await fs.writeFile(
+        path.join(root, "package.json"),
+        '{"automovie":{"tests":"checks"}}',
+      );
+      await assert.rejects(
+        runTestCommand(root, []),
+        /automovie\.tests must be a list of glob patterns/u,
+      );
     });
   });
 });

@@ -6,7 +6,7 @@ import { TEST_OPTIONS } from "./TEST_OPTIONS";
 export const TEST_COMMAND: IHostCommand = {
   name: "test",
   summary:
-    "Run the exported test_ functions of the production's test/features folder.",
+    "Run the exported test functions of the files automovie.tests in package.json names.",
   forms: ["test [options]"],
   options: TEST_OPTIONS,
   async run({ root, args }: IHostCommandContext): Promise<number> {

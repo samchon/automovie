@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
+import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 import { pathToFileURL } from "node:url";
 
-import { importProductionCheckEntry } from "#production-check-entry";
+import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "./withProductionImports";
 
 describe("withProductionImports", () => {
@@ -62,6 +63,31 @@ describe("withProductionImports", () => {
       } finally {
         fs.unlinkSync(alias);
       }
+    });
+  });
+
+  test("compiles a JSX source with the production's esbuild", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}\n');
+      fs.mkdirSync(path.join(root, "node_modules"));
+      fs.symlinkSync(
+        path.dirname(
+          createRequire(__filename).resolve("esbuild/package.json"),
+        ),
+        path.join(root, "node_modules", "esbuild"),
+        "junction",
+      );
+      const entry: string = path.join(root, "entry.mjs");
+      fs.writeFileSync(entry, 'export { value } from "./Panel";\n');
+      fs.writeFileSync(
+        path.join(root, "Panel.tsx"),
+        "/** @jsx tag */\nconst tag = (name: string): string => name;\nexport const value: string = <p />;\n",
+      );
+      const loaded = (await withProductionImports(
+        root,
+        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(entry).href),
+      )) as { value: string };
+      assert.equal(loaded.value, "p");
     });
   });
 

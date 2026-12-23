@@ -1,21 +1,22 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
-import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
 import type { AutoMovieHostTest } from "../../testing/AutoMovieHostTest";
 import { importProductionModule } from "../production/imports/importProductionModule";
+import { listProductionTestFiles } from "./listProductionTestFiles";
 
+/**
+ * Run the cases of the selected test files.
+ *
+ * A case is an exported function named `test` and then `_` or a capital
+ * letter. A selected file that does not load or holds no case is a failure
+ * under the file's path, so a misspelled case never passes unseen.
+ */
 export async function runProductionTests(
   root: string,
   options: AutoMovieHostTest.IOptions,
 ): Promise<AutoMovieHostTest.IReport> {
-  const location: string = path.join(root, "test", "features");
-  const files: string[] = listTestFiles(location);
-  if (files.length === 0)
-    throw new Error(
-      `No test file named test_*.ts under ${location}. Add a test before running the suite.`,
-    );
+  const files: string[] = listProductionTestFiles(root);
   const selected: ReadonlySet<string> = options.select(
     files.map((file: string): string => path.basename(file)),
   );
@@ -23,23 +24,36 @@ export async function runProductionTests(
   const started: number = performance.now();
   const failures: AutoMovieHostTest.IReport["failures"] = [];
   let executed: number = 0;
+  function failFile(file: string, error: unknown): void {
+    ++executed;
+    failures.push({ name: file, error });
+    options.observe?.({ name: file, failed: true, duration: null });
+  }
   for (const file of files) {
     if (!selected.has(path.basename(file))) continue;
     let exports: Record<string, unknown>;
     try {
       exports = await importProductionModule<Record<string, unknown>>(
         root,
-        path.join(location, file),
+        path.join(root, file),
       );
     } catch (error) {
-      ++executed;
-      failures.push({ name: file, error });
-      options.observe?.({ name: file, failed: true, duration: null });
+      failFile(file, error);
       continue;
     }
-    for (const [name, value] of Object.entries(exports)) {
-      // A module namespace is external input: only exported functions are cases.
-      if (!name.startsWith("test_") || typeof value !== "function") continue;
+    // A module namespace is external input: only exported functions are cases.
+    const cases: [string, unknown][] = Object.entries(exports).filter(
+      ([name, value]: [string, unknown]): boolean =>
+        typeof value === "function" && /^test[_\p{Lu}]/u.test(name),
+    );
+    if (cases.length === 0)
+      failFile(
+        file,
+        new Error(
+          `${file} exports no test. Name a case test_ or test with a capital letter after it.`,
+        ),
+      );
+    for (const [name, value] of cases) {
       ++executed;
       const begin: number = performance.now();
       let failed: boolean = false;
@@ -52,27 +66,5 @@ export async function runProductionTests(
       options.observe?.({ name, failed, duration: performance.now() - begin });
     }
   }
-  if (executed === 0)
-    throw new Error("The selected files exported no test functions.");
-
   return { executed, failures, elapsed: performance.now() - started };
-}
-
-/**
- * Return relative `test_*.ts` paths in code-unit order for
- * platform-independent execution.
- */
-function listTestFiles(location: string): string[] {
-  if (!fs.existsSync(location)) return [];
-  return fs
-    .readdirSync(location, { recursive: true, encoding: "utf8" })
-    .filter((file: string): boolean => {
-      const name: string = path.basename(file);
-      return (
-        name.startsWith("test_") &&
-        name.endsWith(".ts") &&
-        !name.endsWith(".d.ts")
-      );
-    })
-    .sort(AutoMovieGeometryText.compareCodeUnits);
 }

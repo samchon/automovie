@@ -1,6 +1,9 @@
 import { realpathSync } from "node:fs";
 import {
   registerHooks,
+  type LoadFnOutput,
+  type LoadHookContext,
+  type LoadHookSync,
   type ModuleHooks,
   type ResolveFnOutput,
   type ResolveHookContext,
@@ -9,6 +12,7 @@ import {
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { awaitProductionLoad } from "./awaitProductionLoad";
+import { loadProductionJsx } from "./loadProductionJsx";
 import { resolveProductionImport } from "./resolveProductionImport";
 
 /** Keep project-local resolution active while executing a source producer. */
@@ -41,6 +45,14 @@ export async function withProductionImports<T>(
             context,
           );
     },
+    load: (
+      url: string,
+      context: LoadHookContext,
+      next: Parameters<LoadHookSync>[2],
+    ): LoadFnOutput =>
+      (url.startsWith("file:")
+        ? loadProductionJsx(directory, fileURLToPath(url))
+        : undefined) ?? next(url, context),
   });
   try {
     return await (signal ? awaitProductionLoad(signal, load) : load());
