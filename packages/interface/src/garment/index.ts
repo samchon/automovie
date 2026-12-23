@@ -8,6 +8,7 @@ export type * from "./IAutoMovieGarmentDeclaration";
 export type * from "./IAutoMovieGarmentDetail";
 export type * from "./IAutoMovieGarmentEdge";
 export type * from "./IAutoMovieGarmentFabric";
+export type * from "./IAutoMovieGarmentFinish";
 export type * from "./IAutoMovieGarmentFold";
 export type * from "./IAutoMovieGarmentHistory";
 export type * from "./IAutoMovieGarmentLayer";

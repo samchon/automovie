@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentFinish,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentSeam,
@@ -79,6 +80,10 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         errors.push(familyFinding("garment.cut", "range", [field], value,
           "Invalid material " + field + ".", "Choose a positive " + field + "."));
     }
+    for (const [i, { spacing }] of garment.pieces.entries())
+      if (spacing !== undefined && spacing <= 0)
+        errors.push(familyFinding("garment.cut", "range", ["pieces", i, "spacing"], spacing,
+          "Invalid spacing of a piece.", "Choose a positive spacing, or leave it to the garment."));
     if (errors.length) return { success: false, value: null, errors };
     path = ["pieces"];
     const charts: Map<string, ICutChart> = fitPanels(garment, values);
@@ -161,6 +166,15 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           "The site has a repeated or empty name.", "Name each site of the garment once."));
       else sites.set(site.id, cutSite(site, reversed, charts, new Set(openings.keys()), values));
     }
+    const finishes: readonly IAutoMovieGarmentFinish[] = garment.finishes ?? [];
+    for (const [i, { opening, plies }] of finishes.entries()) {
+      if ((!openings.has(opening) && !overlays.has(opening)) || finishes.findIndex((one) => one.opening === opening) !== i)
+        errors.push(familyFinding("garment.cut", "reference", ["finishes", i, "opening"], opening,
+          "The finish names no edge of this cut, or one that is finished already.", "Name each finished opening or overlay once."));
+      if (plies < 1)
+        errors.push(familyFinding("garment.cut", "range", ["finishes", i, "plies"], plies,
+          "An edge has at least its own cloth.", "Count the cloths that lie on each other at the edge."));
+    }
     if (errors.length) return { success: false, value: null, errors };
     path = ["seams"];
     const seams: IAutoMovieGarmentSeam[] = garment.seams.map(
@@ -170,7 +184,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     );
     const closures = garment.closures ?? [];
     const sewn: ReturnType<typeof sewPanels> = sewPanels(
-      panels, seams, [...overlays.values()], [...folds.values()], closures, garment.density, garment.spacing,
+      panels, seams, [...overlays.values()], [...folds.values()], closures, finishes, garment.density, garment.spacing,
     );
     const places: IAutoMovieGarmentTopology.ISite[] = [];
     if (sewn.topology) for (const [id, site] of sites) {

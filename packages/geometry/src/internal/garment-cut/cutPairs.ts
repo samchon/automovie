@@ -5,7 +5,8 @@ import type { ICutStitch } from "./ICutStitch";
  * Match two sewn sides station by station, and restart at every notch.
  *
  * The sides share the union of their relative subdivisions. Any difference in
- * length is spread evenly between two notches.
+ * length is spread evenly between two notches. Between corners they get stations at the
+ * finest spacing of the pieces that they belong to.
  *
  * @param mark Whether `b` receives each notch of `a` at the same distance.
  * @reference GarmentCode d44962997902 (MIT), `pygarment/garmentcode/connector.py` 7-119.
@@ -15,9 +16,9 @@ export function cutPairs(
   a: ICutSide,
   b: ICutSide,
   mark: boolean,
-  spacing?: number,
 ): ICutStitch {
   const pairs: { a: number; b: number; id: string | null }[] = [];
+  const spacing: number = [...a.spans, ...b.spans].reduce((least, { run }) => Math.min(least, run.spacing ?? Infinity), Infinity);
   for (const [notch, distance] of a.marks) {
     const other: number | undefined = b.marks.get(notch) ?? (mark ? distance : undefined);
     if (other === undefined || other > b.length + 2e-12)
@@ -56,7 +57,7 @@ export function cutPairs(
     for (let k: number = 1; k < stops.length; ++k) {
       const [from, to] = [stops[k - 1]!, stops[k]!];
       const reach: number = Math.max((to[0] - from[0]) * da, (to[1] - from[1]) * db);
-      const steps: number = spacing ? Math.ceil(reach / spacing) : 1;
+      const steps: number = Math.max(1, Math.ceil(reach / spacing));
       if (steps >= 0xffffffff) throw new RangeError("Too many seam stations");
       for (let j: number = 1; j <= steps; ++j) {
         const [s, t] = j === steps ? to : [0, 1].map((side) => from[side]! + (to[side]! - from[side]!) * (j / steps));

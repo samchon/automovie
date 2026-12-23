@@ -4,7 +4,7 @@ import type { ICutRun } from "./ICutRun";
  * Subdivide an open run between its stations. It comes after every line and
  * seam has set its own, so no regular station lands beside one of those.
  */
-export function cutOpening({ edge, stations, length }: ICutRun, spacing: number): void {
+export function cutOpening({ edge, stations, length, spacing = Infinity }: ICutRun): void {
   if (!edge.opening) return;
   let start: number = 0;
   for (const end of [...stations.keys()].sort((a: number, b: number): number => a - b)) {

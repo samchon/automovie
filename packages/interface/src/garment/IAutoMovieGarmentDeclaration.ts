@@ -9,6 +9,7 @@ import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2"
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
+import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
@@ -60,6 +61,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /** Buttons and zipper teeth that join after sewing. */
   readonly closures?: readonly IAutoMovieGarmentClosure[];
+
+  /** Turned edges of openings and overlays. An edge that none names is cut. */
+  readonly finishes?: readonly IAutoMovieGarmentFinish[];
 
   /** Openings that a body part must pass. */
   readonly passages?: readonly IAutoMovieGarmentDeclaration.IPassage[];
@@ -345,6 +349,15 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /** Wedges cut out and sewn closed. The worn garment has none of their cloth. */
     readonly darts?: readonly IDart[];
+
+    /**
+     * The garment's `spacing` for this piece, such as a finer one for a collar that has
+     * to roll over within a few centimetres. A seam takes the finest of the pieces it joins.
+     * Defaults to the garment's.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing?: number;
 
     /** Where the flat piece stands before it is sewn. Required to wear the cut. */
     readonly placement?: IPlacement;

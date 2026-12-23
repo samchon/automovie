@@ -38,5 +38,5 @@ export function cutRun(
     previous = dart.to;
   }
   for (const mark of marks) cutMark({ stations, length }, mark);
-  return { panel: panel.id, edge, length, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
+  return { panel: panel.id, edge, length, spacing, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
 }

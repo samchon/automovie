@@ -503,3 +503,55 @@ test("a quadratic station uses arc length and refuses two crossings", (): void =
   assert.equal(cutParameter(control, "fraction", 0.25), 0.5);
   assert.equal(cutParameter([{ x: 1, y: 0 }, { x: -1, y: 1 }, { x: 1, y: 2 }], "x", 0.25), undefined);
 });
+
+test("a piece with a finer spacing passes it to its seam, and leaves the rest of its neighbour coarse", (): void => {
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map((id) => {
+    const p: IAutoMovieGarmentDeclaration.IPiece = rectangle(id);
+    return { ...p, ...(id === "a" && { spacing: 0.1 }), runs: p.runs.map((run) => run.id === (id === "a" ? "right" : "left")
+      ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  });
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces, spacing: 0.4, seams: [{ id: "join", a: [{ panel: "a", edge: "right", from: 0, to: 1 }],
+      b: [{ panel: "b", edge: "left", from: 1, to: 0 }] }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, indices, panels, seams } = result.value.topology!;
+  const lengths: Record<string, number[]> = { a: [], b: [] };
+  for (const [i, v] of indices.entries()) {
+    const w: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
+    lengths[panels[v]!]!.push(Math.hypot(flat[v]!.x - flat[w]!.x, flat[v]!.y - flat[w]!.y));
+  }
+  assert.ok(Math.max(...lengths.a!) <= 1.43 * 0.1 + 1e-9);
+  assert.ok(Math.max(...lengths.b!) > 0.2 && Math.max(...lengths.b!) <= 1.43 * 0.4 + 1e-9);
+  // One metre of seam.
+  assert.equal(seams[0]!.a.length, 11);
+  const refused = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...rectangle("a"), spacing: 0 }] } });
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors.map(({ segments }) => segments), [["pieces", 0, "spacing"]]);
+});
+
+test("the cut names the corners of its free edges and its finishes, and refuses a finish of no edge", (): void => {
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map((id) => {
+    const p: IAutoMovieGarmentDeclaration.IPiece = rectangle(id);
+    return { ...p, runs: p.runs.map((run) => run.id === (id === "a" ? "right" : "left")
+      ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  });
+  const garment = { ...base, pieces, spacing: 0.4, seams: [{ id: "join", a: [{ panel: "a", edge: "right", from: 0, to: 1 }],
+    b: [{ panel: "b", edge: "left", from: 1, to: 0 }] }] };
+  const result = cutGarment({ sections: {}, garment: { ...garment, finishes: [{ opening: "hem", plies: 3 }] } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { corners, finishes, flat, particles } = result.value.topology!;
+  // The hem and the waist run on across the seam. Only the four outer corners turn.
+  const places: string[] = corners!.map((corner) => {
+    const v: number = particles.indexOf(corner);
+    return `${flat[v]!.x + 0}:${flat[v]!.y + 0}`;
+  });
+  assert.deepEqual(places.sort(), ["0:0", "0:1", "2:0", "2:1"]);
+  assert.deepEqual(finishes, [{ opening: "hem", plies: 3 }]);
+  const refuse = (finish: { opening: string; plies: number }[]): (string | number)[][] => {
+    const refused = cutGarment({ sections: {}, garment: { ...garment, finishes: finish } });
+    return refused.success ? [] : refused.errors.map(({ segments }) => [...segments]);
+  };
+  assert.deepEqual(refuse([{ opening: "cuff", plies: 0 }]), [["finishes", 0, "opening"], ["finishes", 0, "plies"]]);
+  assert.deepEqual(refuse([{ opening: "hem", plies: 1 }, { opening: "hem", plies: 3 }]), [["finishes", 1, "opening"]]);
+});

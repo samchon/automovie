@@ -7,13 +7,13 @@ import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
 
 test("space stitches between mandatory corners without overlaying another grid", (): void => {
-  const a: ICutRun = side("a", 0.0605);
-  const b: ICutRun = side("b", 0.05);
+  const a: ICutRun = side("a", 0.0605, 0.03);
+  const b: ICutRun = side("b", 0.05, 0.03);
   const seam = cutStitch({
     id: "join",
     a: [{ panel: "a", edge: "side", from: 0, to: 1 }],
     b: [{ panel: "b", edge: "side", from: 1, to: 0 }],
-  }, new Map([["a", new Map([["side", a]])], ["b", new Map([["side", b]])]]), 0.03);
+  }, new Map([["a", new Map([["side", a]])], ["b", new Map([["side", b]])]]));
   // The reverse corner lies at 40 mm. Only the first span needs a subdivision.
   const expected = [0, 0.02, 0.04, 0.0605, 0.09];
   assert.equal(seam.a.length, expected.length);
@@ -51,10 +51,10 @@ test("corners of the two sides a hundredth of the seam apart are one stitch, eac
   near(stitch(0.031), [[0, 0], [0.059, 0.059], [0.0605, 0.0605], [0.09, 0.09]]);
 });
 
-function side(id: string, corner: number): ICutRun {
+function side(id: string, corner: number, spacing?: number): ICutRun {
   const edge: IAutoMovieGarmentEdge = {
     id: "side", allowance: 0,
     points: [{ x: 0, y: 0 }, { x: corner, y: 0 }, { x: 0.09, y: 0 }],
   };
-  return cutRun({ id, grain: { x: 1, y: 0 }, edges: [edge] }, edge, 0.03);
+  return cutRun({ id, grain: { x: 1, y: 0 }, edges: [edge] }, edge, spacing);
 }

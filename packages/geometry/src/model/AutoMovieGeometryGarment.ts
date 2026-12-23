@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
+import { finishGarment } from "../internal/garment-finish/finishGarment";
 import { installCut } from "../internal/garment-cut/installCut";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
 
@@ -29,6 +30,23 @@ export namespace AutoMovieGeometryGarment {
     spacing: number,
   ): IAutoMovieResult<IAutoMovieGarmentControl, IAutoMovieGeometryError, null> {
     return coarsenGarment(cut, spacing);
+  }
+
+  /**
+   * Prepare a sewn cloth for a picture. Its faces are divided `levels` times along the curve
+   * of the cloth, and its free edges are as thick as their finish states. Contacts, strains
+   * and coverage stay those of the solved cloth.
+   *
+   * @param thickness Metres of one cloth.
+   * @param tolerance Metres by which the flat faces of an edge may miss its round.
+   * @returns The faces and flat coordinates in metres, and a function that takes the solved
+   *   particles, three coordinates each, and returns the positions of the vertices.
+   */
+  export function prepareFinish(
+    topology: IAutoMovieGarmentTopology,
+    { thickness, levels, tolerance }: { thickness: number; levels: number; tolerance: number },
+  ): ReturnType<typeof finishGarment> {
+    return finishGarment(topology, thickness, levels, tolerance);
   }
 
   /**

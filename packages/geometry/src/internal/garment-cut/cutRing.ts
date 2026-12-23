@@ -6,6 +6,7 @@ import { cutCross } from "./cutCross";
 import { cutPoint } from "./cutPoint";
 import { cutStation } from "./cutStation";
 
+/** @param corners Receives each vertex at a corner of the piece's drawn outline. */
 export function cutRing(
   runs: ReadonlyMap<string, ICutRun>,
   flat: IAutoMovieVector2[],
@@ -13,6 +14,7 @@ export function cutRing(
   stitches: ICutStitch[],
   open: [number, number, string][],
   laid: [number, number, string][],
+  corners: number[],
   overlaid: (edge: string, at: number) => string | undefined,
   spacing?: number,
   lines: readonly (readonly IAutoMovieVector2[])[] = [],
@@ -30,6 +32,7 @@ export function cutRing(
       }
       if (end !== 1) throw new RangeError(`Unsewn edge ${run.panel}.${edge.id}`);
     }
+    const bends: IAutoMovieVector2[] = edge.sampled ? [] : edge.points.slice(1, -1);
     const stops: number[] = [...stations.keys()].sort((a: number, b: number): number => a - b);
     let skip: number = 0;
     for (const [i, t] of stops.entries()) {
@@ -39,6 +42,7 @@ export function cutRing(
       if (t === 1) continue;
       const p: IAutoMovieVector2 = t === 0 ? edge.points[0]! : cutStation(edge.points, t * length);
       append(p, run.panel);
+      if (t === 0 || bends.some((bend) => Math.hypot(bend.x - p.x, bend.y - p.y) <= 2e-12)) corners.push(station.index);
       const dart: IAutoMovieGarmentDart | undefined = darts.find(
         (item: IAutoMovieGarmentDart): boolean => item.from === t,
       );

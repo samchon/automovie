@@ -31,7 +31,6 @@ export function cutLay(
   { id, runs: sewn, points }: Pick<IAutoMovieGarmentCut.IOverlay, "id" | "runs" | "points">,
   panel: IAutoMovieGarmentPanel,
   runs: ReadonlyMap<string, Map<string, ICutRun>>,
-  spacing?: number,
 ): { pairs: ICutStitch; lines: { points: IAutoMovieVector2[]; stations: { index: number }[] }[] } {
   const owner: string = `Overlay ${id}`;
   const loop: Map<string, ICutRun> = runs.get(panel.id)!;
@@ -64,12 +63,12 @@ export function cutLay(
 
   const below: Map<string, ICutRun> = new Map(stretches.map((points, i): [string, ICutRun] => {
     const edge: IAutoMovieGarmentEdge = { id: `${id}.${i}`, points, allowance: 0 };
-    return [edge.id, cutRun({ id: panel.id, grain: panel.grain, edges: [edge] }, edge)];
+    return [edge.id, cutRun({ id: panel.id, grain: panel.grain, edges: [edge] }, edge, loop.values().next().value!.spacing)];
   }));
   const pairs: ICutStitch = cutPairs(
     id, cutSide(sewn, runs),
     cutSide([...below.keys()].map((edge) => ({ panel: panel.id, edge, from: 0, to: 1 })), new Map([[panel.id, below]])),
-    true, spacing,
+    true,
   );
   return { pairs, lines: Array.from(below.values(), ({ edge, length, stations }) => {
     const order: number[] = [...stations.keys()].sort((s: number, t: number): number => s - t);

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGarmentControl,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentPanel,
   IAutoMovieGarmentTopology,
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -29,8 +30,9 @@ export function coarsenGarment(
   if (!full) return refuseGeometry("mesh", "A flat pattern has no sewn cloth to coarsen.", { path: "cut.topology" });
   let topology: IAutoMovieGarmentTopology;
   try {
-    const sewn = sewPanels(cut.pattern.panels, cut.seams, cut.overlays, cut.folds, cut.closures,
-      cut.density, spacing).topology!;
+    const panels: IAutoMovieGarmentPanel[] = cut.pattern.panels.map(({ spacing: _, ...panel }) => panel);
+    const sewn = sewPanels(panels, cut.seams, cut.overlays, cut.folds, cut.closures,
+      full.finishes ?? [], cut.density, spacing).topology!;
     const sites = cut.sites.map((site) => cutPlace(site, sewn));
     topology = { ...sewn, ...(sites.length && { sites }) };
   } catch (error) {

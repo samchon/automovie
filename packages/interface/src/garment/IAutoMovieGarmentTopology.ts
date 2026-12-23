@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentRim } from "./IAutoMovieGarmentRim";
 import type { IAutoMovieGarmentStitch } from "./IAutoMovieGarmentStitch";
 
@@ -15,6 +16,12 @@ export interface IAutoMovieGarmentTopology {
   readonly masses: readonly number[];
   readonly seams: readonly IAutoMovieGarmentStitch[];
   readonly rims: readonly IAutoMovieGarmentRim[];
+
+  /** Particles at which an unsewn edge turns a corner that its piece was drawn with. Absent: none. */
+  readonly corners?: readonly number[];
+
+  /** Turned edges, named as the rims name them. Absent: every edge is cut. */
+  readonly finishes?: readonly IAutoMovieGarmentFinish[];
 
   /** Where the cloth rests folded. Absent: every piece rests flat. */
   readonly folds?: readonly IAutoMovieGarmentTopology.IFold[];

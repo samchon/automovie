@@ -15,4 +15,9 @@ export interface IAutoMovieGarmentPanel {
    */
   readonly edges: readonly IAutoMovieGarmentEdge[];
   readonly darts?: readonly IAutoMovieGarmentDart[];
+  /**
+   * Largest distance between neighbouring vertices of this panel, as the
+   * declaration states it for its piece. Absent: that of the garment.
+   */
+  readonly spacing?: number;
 }

@@ -10,7 +10,6 @@ import { cutSide } from "./cutSide";
 export function cutStitch(
   seam: IAutoMovieGarmentSeam,
   runs: ReadonlyMap<string, Map<string, ICutRun>>,
-  spacing?: number,
 ): ICutStitch {
   const a: ICutSide = cutSide(seam.a, runs);
   const b: ICutSide = cutSide(seam.b, runs);
@@ -18,5 +17,5 @@ export function cutStitch(
     throw new RangeError(`Ease mismatch on seam ${seam.id}`);
   if ((seam.a[0]!.to - seam.a[0]!.from) * (seam.b[0]!.to - seam.b[0]!.from) >= 0)
     throw new RangeError(`Seam ${seam.id} must join oppositely directed runs`);
-  return cutPairs(seam.id, a, b, seam.mark ?? false, spacing);
+  return cutPairs(seam.id, a, b, seam.mark ?? false);
 }
