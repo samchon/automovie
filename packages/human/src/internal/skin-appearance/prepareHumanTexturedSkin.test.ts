@@ -313,6 +313,7 @@ test("each finish control changes only its own output", (): void => {
   assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
   assert.equal(material(plain).ior, 1.4);
   assert.equal(material(plain).specularIntensity, 0.4);
+  assert.ok(material(plain).subsurfaceRadius!.r > material(plain).subsurfaceRadius!.g);
   const oily: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ oiliness: 1 }), SIZE);
   assert.equal(material(oily).specularIntensity, 1);
   assert.deepEqual(oily.model.images, plain.model.images);
@@ -326,7 +327,7 @@ test("each finish control changes only its own output", (): void => {
     let sum: number = 0;
     for (let i: number = 0; i < pixels.length; i += 3)
       sum += Math.hypot(pixels[i]! - 128, pixels[i + 1]! - 128);
-    return sum;
+    return sum * material(drawn).normalScale!;
   }
   const young: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: 0 }), SIZE);
   assert.ok(tilt(young) > 0 && tilt(old) > 1.5 * tilt(plain) && tilt(plain) > 2 * tilt(young));

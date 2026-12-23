@@ -245,6 +245,13 @@ textures, measured data or learned weights.
   bindHumanBrowHairs and shadeHumanBrowHairs
   From: src/hair-studio, src/portrait/brows.js, eyes.js and hair.js
 
+  Files: internal/skin-relief/prepareHumanMicroRelief,
+  internal/skin-appearance/weighHumanFaceOil and HUMAN_SHADE_REFLECTANCE
+  From: scripts/skin/micro.mjs, src/skin/micro.js and src/skin/material.js
+  Changes: the relief is generated here, not copied, kept as a height and baked
+  into the skin's normal image. The places on the face follow the wearer's eyes
+  and lips.
+
   File: internal/body-correctives/deriveHumanSkinFolds
   From: src/body/creases.js, makeFairing
   Changes: the shares, extents, bend ranges and number of passes are kept. The

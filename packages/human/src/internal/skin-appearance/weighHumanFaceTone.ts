@@ -14,7 +14,7 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * lips. The source multiplies the colour directly. Here the weights blend toward
  * colours of `prepareHumanSkinTone`, so they hold for every pigmentation.
  *
- * ESTIMATE: the nose's flush, and the mottling's size in units of the flush.
+ * ESTIMATE: the nose's flush.
  *
  * @param face Wearer's landmarks.
  * @param x Forward rest place, metres.
@@ -66,10 +66,13 @@ const EYE: readonly [number, number] = [32.8, 1597.7];
 const SEAM: number = 1538;
 
 /**
- * ESTIMATE: spread of the mottling over the flush it breaks up. It stays under
- * half of it, so a flushed cheek shows one soft patch and no blotches.
+ * Spread of the mottling over the flush it breaks up. The source spreads green,
+ * where blood shows most, by 0.31 octaves at full strength and draws people
+ * from none to 0.85 of it. The middle of them, 0.0913 in natural logarithm, is
+ * divided by the 0.22 that the full flush of `HUMAN_SKIN_REGION_PIGMENT` takes
+ * from green at the blood of `humanSkinReflectance`'s ordinary skin, 0.02.
  */
-const UNEVEN: number = 0.4;
+const UNEVEN: number = 0.415;
 
 /** Own: noise stream. */
 const MOTTLE: number = 53;

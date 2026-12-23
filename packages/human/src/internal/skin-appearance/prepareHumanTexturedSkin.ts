@@ -25,7 +25,9 @@ import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
+import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
@@ -34,6 +36,7 @@ import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
 import { bakeHumanEyeGloss } from "./bakeHumanEyeGloss";
 import { bakeHumanIris } from "./bakeHumanIris";
 import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
@@ -42,6 +45,7 @@ import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
+import { weighHumanFaceOil } from "./weighHumanFaceOil";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
 
 /**
@@ -197,6 +201,7 @@ interface IDrawn {
     | "normalTexture"
     | "specularIntensity"
     | "specularIntensityTexture"
+    | "subsurfaceRadius"
   >>;
 }
 
@@ -211,6 +216,13 @@ const UMA_TEXEL: number = 0.00016;
 
 /** Image edge UMA bakes its face at, pixels. */
 const UMA_SIZE: number = 4096;
+
+/**
+ * Strength of the fine relief's slopes: `1.34 * 0.65`, the normals of a face at the
+ * defaults of Humanoit's src/skin/material.js at ab8ca9cf (MIT), times the 0.79
+ * its cheeks take.
+ */
+const MICRO_SCALE: number = 0.688;
 
 /**
  * Iris image edge, pixels. The iris spans about 225 of them, so each of UMA's
@@ -319,6 +331,7 @@ function drawSkin(
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
+  const texel: number = (UMA_TEXEL * UMA_SIZE) / size;
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
     corners,
@@ -327,7 +340,7 @@ function drawSkin(
     }).vertices,
     active,
     size,
-    (UMA_TEXEL * UMA_SIZE) / size,
+    texel,
   );
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const skin: {
@@ -337,7 +350,8 @@ function drawSkin(
     normalTexture?: IAutoMovieTextureReference;
     specularIntensity?: number;
     specularIntensityTexture?: IAutoMovieTextureReference;
-  } = {};
+    subsurfaceRadius: IAutoMovieMaterial["subsurfaceRadius"];
+  } = { subsurfaceRadius: HUMAN_SKIN_DIFFUSION };
 
   if (regions.nail.vertices.length > 0) {
     const plate: Float32Array = new Float32Array(positions.length / 3);
@@ -346,7 +360,14 @@ function drawSkin(
         plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
     const ratio: number = HUMAN_GLOSS_ROUGHNESS.nail / roughness;
     const gloss: ReturnType<typeof bakeHumanNailGloss> =
-      bakeHumanNailGloss(unwrap, owners, plate, ratio, finish.oiliness);
+      bakeHumanNailGloss(unwrap, owners, plate, ratio, Float32Array.from(
+        plate,
+        (_: number, v: number): number => Math.min(1, finish.oiliness * (face === null
+          ? 1
+          : weighHumanFaceOil(
+              face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
+            ))),
+      ));
     skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [String(ratio)]);
     // The image can only lower the strength, so the material takes the nail's.
     skin.specularIntensity = 1;
@@ -358,6 +379,13 @@ function drawSkin(
   if (face !== null) {
     const height: ReturnType<typeof prepareHumanSkinRelief> =
       prepareHumanSkinRelief(face, finish.wrinkles, seed);
+    // Attenuate young-skin normal scale smoothly by wrinkle depth so 0.1 mm
+    // primary lines stay delicate while old skin keeps full relief. The grain is
+    // the same at every age.
+    const scale: number = 0.42 + 0.58 * finish.wrinkles;
+    const micro: ReturnType<typeof prepareHumanMicroRelief> =
+      prepareHumanMicroRelief(texel);
+    const grain: number = MICRO_SCALE / scale;
     skin.normalTexture = carry("relief", bakeHumanSkinRelief(
       unwrap, owners, positions, normals, active,
       (point, normal, triangle, weights): number => {
@@ -369,12 +397,13 @@ function drawSkin(
           w0 * sites.lip[corners[tri]!]! +
           w1 * sites.lip[corners[tri + 1]!]! +
           w2 * sites.lip[corners[tri + 2]!]!;
-        return height(point[0]!, point[1]!, point[2]!, normal[0]!, lip < 1 ? lip : 1);
+        const vermilion: number = lip < 1 ? lip : 1;
+        return height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+          grain * (1 - vermilion) *
+            weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro(point, normal);
       },
     ), size, "linear", [String(seed), String(finish.wrinkles)]);
-    // Attenuate young-skin micro-relief normal scale smoothly by wrinkle depth
-    // so 0.1 mm primary lines stay delicate while old skin keeps full relief.
-    skin.normalScale = 0.42 + 0.58 * finish.wrinkles;
+    skin.normalScale = scale;
   }
 
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({

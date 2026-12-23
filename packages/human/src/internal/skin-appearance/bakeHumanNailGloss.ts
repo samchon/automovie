@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 
 /**
- * Bake the gloss of the nails into two images over the skin's material.
+ * Bake the gloss of the skin and its nails into two images over the skin's material.
  *
  * One multiplies the roughness in green. The other multiplies the strength of the
  * reflection in alpha, so that skin reflects by its oil and a nail in full. A
@@ -15,7 +17,8 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
  * @param owners Triangle per texel.
  * @param nail Share of nail per prepared vertex, 0 to 1.
  * @param ratio Roughness of a nail over that of the skin, 0 to 1.
- * @param oil Strength of the skin's reflection over that of a nail, 0 to 1.
+ * @param oil Strength of the skin's reflection over that of a nail per prepared
+ *   vertex, 0 to 1.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */
@@ -24,23 +27,31 @@ export function bakeHumanNailGloss(
   owners: Int32Array,
   nail: Float32Array,
   ratio: number,
-  oil: number,
+  oil: Float32Array,
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
   const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
-  const bare: number = Math.round(255 * oil);
   for (let i: number = 0; i < owners.length; ++i) {
-    strength[2 * i + 1] = bare;
     const t: number = owners[i]!;
     if (t < 0) continue;
     const a: number = indices[3 * t]!;
     const b: number = indices[3 * t + 1]!;
     const c: number = indices[3 * t + 2]!;
-    const na: number = nail[sources[a]!]!;
-    const nb: number = nail[sources[b]!]!;
-    const nc: number = nail[sources[c]!]!;
-    if (na === 0 && nb === 0 && nc === 0) continue;
+    const sa: number = sources[a]!;
+    const sb: number = sources[b]!;
+    const sc: number = sources[c]!;
+    const na: number = nail[sa]!;
+    const nb: number = nail[sb]!;
+    const nc: number = nail[sc]!;
+    const oa: number = oil[sa]!;
+    const ob: number = oil[sb]!;
+    const oc: number = oil[sc]!;
+    const bare: boolean = na === 0 && nb === 0 && nc === 0;
+    if (bare && oa === ob && ob === oc) {
+      strength[2 * i + 1] = Math.round(255 * oa);
+      continue;
+    }
     const u0: number = uvs[2 * a]!;
     const v0: number = uvs[2 * a + 1]!;
     const ux: number = uvs[2 * b]! - u0;
@@ -52,11 +63,16 @@ export function bakeHumanNailGloss(
     const py: number = (Math.floor(i / size) + 0.5) / size - v0;
     const w1: number = (px * vy - py * vx) / area;
     const w2: number = (ux * py - uy * px) / area;
+    const own: number = AutoMovieGeometryMath.clamp((1 - w1 - w2) * oa + w1 * ob + w2 * oc, 0, 1);
+    if (bare) {
+      strength[2 * i + 1] = Math.round(255 * own);
+      continue;
+    }
     // The smoothstep clamps a texel of the gutter, outside the triangle.
     const cover: number =
       smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc);
     roughness[3 * i + 1] = Math.round(255 * (1 + cover * (ratio - 1)));
-    strength[2 * i + 1] = Math.round(255 * (oil + cover * (1 - oil)));
+    strength[2 * i + 1] = Math.round(255 * (own + cover * (1 - own)));
   }
   return { roughness, strength };
 }
