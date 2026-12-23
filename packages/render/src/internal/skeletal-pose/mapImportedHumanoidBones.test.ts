@@ -50,12 +50,11 @@ describe("mapImportedHumanoidBones", (): void => {
     ]);
   });
 
-  test("maps Blender, Mixamo and Unreal aliases to their normalized slot", (): void => {
+  test("maps Blender and Mixamo aliases to their normalized slot", (): void => {
     const cases: readonly (readonly [string, AutoMovieHumanoidBone])[] = [
       ["Pelvis", "hips"],
       ["LeftForeArm", "leftLowerArm"],
       ["mixamorig:RightUpLeg", "rightUpperLeg"],
-      ["spine_01", "spine"],
       ["Spine2", "upperChest"],
     ];
     for (const [name, slot] of cases) {

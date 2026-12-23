@@ -53,12 +53,6 @@ const RIGS: Record<string, Rig> = {
     ...limbs("mixamorig:Hips", "mixamorig:Spine2", (part, side): string =>
       `mixamorig:${side === "left" ? "Left" : "Right"}${{ shoulder: "Shoulder", upperArm: "Arm", lowerArm: "ForeArm", hand: "Hand", upperLeg: "UpLeg", lowerLeg: "Leg", foot: "Foot", toes: "ToeBase" }[part]}`),
   ],
-  Unreal: [
-    ["pelvis", null, "hips"], ["spine_01", "pelvis", "spine"], ["spine_02", "spine_01", "chest"],
-    ["spine_03", "spine_02", "upperChest"], ["neck_01", "spine_03", "neck"], ["head", "neck_01", "head"],
-    ...limbs("pelvis", "spine_03", (part, side): string =>
-      `${{ shoulder: "clavicle", upperArm: "upperarm", lowerArm: "lowerarm", hand: "hand", upperLeg: "thigh", lowerLeg: "calf", foot: "foot", toes: "ball" }[part]}_${side === "left" ? "l" : "r"}`),
-  ],
 };
 
 describe("claimHumanoidBones", (): void => {

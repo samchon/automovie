@@ -230,8 +230,8 @@ function bipedBone(name: string): AutoMovieHumanoidBone | undefined {
  * The rows of every named convention are ported from the mapping files of
  * saturday06's VRM-Addon-for-Blender at a10784be18,
  * `src/io_scene_vrm/common/human_bone_mapper`, except its MikuMikuDance table,
- * which reads a Blender property no glTF or BVH file carries, and its MPFB game
- * engine table, which repeats Unreal's. MIT License, Copyright (c) 2018 iCyP,
+ * which reads a Blender property no glTF or BVH file carries, and its two game
+ * engine tables, whose rigs are not read. MIT License, Copyright (c) 2018 iCyP,
  * Copyright (c) 2022 saturday06. `VRM` holds the bone names of the VRM
  * specification itself.
  *
@@ -273,30 +273,6 @@ export const HUMANOID_NAME_TABLES: readonly IHumanoidNameTable[] = [
         ...digits(
           (digit: number, joint: number): string =>
             `finger${digit + 1}-${joint + 1}.*`,
-        ),
-      ],
-    }),
-    table("Unreal", {
-      center: [
-        ["pelvis", "hips"],
-        ["spine_01", "spine"],
-        ["spine_02", "chest"],
-        ["spine_03", "upperChest"],
-        ["neck_01", "neck"],
-        ["head", "head"],
-      ],
-      sided: [
-        ["clavicle_*", "Shoulder"],
-        ["upperarm_*", "UpperArm"],
-        ["lowerarm_*", "LowerArm"],
-        ["hand_*", "Hand"],
-        ["thigh_*", "UpperLeg"],
-        ["calf_*", "LowerLeg"],
-        ["foot_*", "Foot"],
-        ["ball_*", "Toes"],
-        ...digits(
-          (digit: number, joint: number): string =>
-            `${FIVE[digit]!.toLowerCase()}_0${joint + 1}_*`,
         ),
       ],
     }),

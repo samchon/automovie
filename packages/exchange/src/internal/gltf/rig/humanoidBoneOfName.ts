@@ -6,8 +6,8 @@ import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
 /**
  * Resolves glTF joint names through the supported humanoid aliases.
  *
- * Ignores case, separators and the Mixamo prefix. Supports Blender, Mixamo,
- * VRM-style names and Unreal spine chains. Hands map as single slots.
+ * Ignores case, separators and the Mixamo prefix. Supports Blender, Mixamo and
+ * VRM-style names. Hands map as single slots.
  */
 export function humanoidBoneOfName(
   name: string,
