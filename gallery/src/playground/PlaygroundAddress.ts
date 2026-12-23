@@ -1,6 +1,7 @@
 import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import LZString from "lz-string";
+import { SavedMotionNames } from "./package/SavedMotionNames";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
 /**
@@ -38,7 +39,8 @@ export namespace PlaygroundAddress {
    * Read the composition of a fragment.
    *
    * @param hash The address's fragment, with or without its leading `#`.
-   * @returns The composition, or null when the fragment carries none.
+   * @returns The composition, with every motion saved under an earlier name
+   *   under its present one, or null when the fragment carries none.
    * @throws {Error} When the fragment's composition or a cut cannot be read, or
    *   is of another version, naming the version it needs.
    */
@@ -94,7 +96,7 @@ export namespace PlaygroundAddress {
       throw new Error("The address carries a composition that cannot be read");
     admitForces(composition);
     validateCuts(composition);
-    return composition;
+    return SavedMotionNames.composition(composition);
   }
 
   /** Check the stored entity-motion envelope before preparing any law. */

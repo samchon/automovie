@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { SavedMotionNames } from "./SavedMotionNames";
 
@@ -15,6 +16,14 @@ const EARLIER = {
   fingerSnap: "snapFingers", airQuotes: "gestureAirQuotes",
   countOne: "gesture", countTwo: "gesture", countThree: "gesture", countFour: "gesture", countFive: "gesture",
 } as const;
+
+/** One actor's saved actions. */
+function solo(actions: IPlaygroundComposition.IAction[]): IPlaygroundComposition {
+  return {
+    version: 3, seed: "saved", mutuals: [],
+    performers: [{ subject: "actor", body: "m1", x: 0, z: 0, yaw: 0, proficiency: "trained", actions }],
+  };
+}
 
 describe("SavedMotionNames", () => {
   test("an earlier name plays the public template of its gesture and is no inventory name", () => {
@@ -38,25 +47,40 @@ describe("SavedMotionNames", () => {
     assert.equal(three.shape, "count3");
   });
 
-  test("the anchor and the overlays stay, and a present action comes back as it is", () => {
-    const over = [{ name: "gestureNod", params: {} }];
-    const saved = SavedMotionNames.action({ name: "gestureStopPalm", params: {}, anchor: "halt", over });
+  test("an anchor stays, and an action saved under a present name is unchanged", () => {
+    const saved = SavedMotionNames.action({ name: "gestureStopPalm", params: {}, anchor: "halt" });
     assert.equal(saved.anchor, "halt");
-    assert.equal(saved.over, over);
-    const walk = { name: "walk", params: { distance: 2 } };
-    assert.equal(SavedMotionNames.action(walk), walk);
+    const walk = { name: "walk", params: { distance: 2 }, until: { type: "event", event: "strokeStart" } } as const;
+    assert.deepEqual(SavedMotionNames.action(walk), walk);
   });
 
-  test("a saved chain resolves an earlier name in the performance and in its overlays", () => {
-    const built = PlaygroundChain.build({
-      version: 3, seed: "saved", mutuals: [],
-      performers: [{
-        subject: "actor", body: "m1", x: 0, z: 0, yaw: 0, proficiency: "trained",
-        actions: [{ name: "gestureStopPalm", params: { hold: 2 }, over: [{ name: "gestureNod", params: {} }] }],
-      }],
-    });
+  test("a saved composition plays an earlier name in its chain and in its overlays", () => {
+    const resolved = SavedMotionNames.composition(solo([
+      { name: "gestureStopPalm", params: { hold: 2 }, over: [{ name: "gestureNod", params: {} }] },
+    ]));
+    assert.deepEqual(resolved.performers[0]!.actions.map(({ name, over }) => [name, over!.map((nested) => nested.name)]), [
+      ["stopPalm", ["nod"]],
+    ]);
+    const built = PlaygroundChain.build(resolved);
     assert.ok(built.success);
     assert.equal(built.value.get("actor")?.actions.length, 1);
+  });
+
+  test("an earlier instant is named anew in the action's own cut and in every cue on it", () => {
+    const { actions } = SavedMotionNames.composition(solo([
+      { name: "gestureCheer", params: { count: 2 }, anchor: "cheer", until: { type: "event", event: "strokeEnd" } },
+      { name: "stand", params: { hold: 1 }, sync: { of: "cheer", event: "strokeStart" } },
+      { name: "gestureStopPalm", params: {}, sync: { of: "cheer", event: "retract", align: "strokeStart" } },
+      { name: "stand", params: { hold: 1 }, until: { type: "anchor-event", of: "cheer", event: "strokeEnd" } },
+      { name: "stand", params: { hold: 1 }, sync: { of: "other", event: "strokeStart" } },
+    ])).performers[0]!;
+    assert.deepEqual(actions.map(({ until, sync }) => until ?? sync), [
+      { type: "event", event: "pump2" },
+      { of: "cheer", event: "raised" },
+      { of: "cheer", event: "cheered", align: "stroke" },
+      { type: "anchor-event", of: "cheer", event: "pump2" },
+      { of: "other", event: "strokeStart" },
+    ]);
   });
 
   test("an earlier round of rock, paper, scissors is a tie of two rocks at the saved seconds", () => {
@@ -73,7 +97,7 @@ describe("SavedMotionNames", () => {
     assert.deepEqual([seconds.raise, seconds.pump, seconds.withdraw], [0.4, 0.5, 0.35]);
     assert.ok(!("strokes" in params));
 
-    const parts = PlaygroundChain.parts(saved, []);
+    const parts = PlaygroundChain.parts(SavedMotionNames.mutual(saved), []);
     assert.ok(parts.success);
     assert.deepEqual(parts.value.map(({ subject }) => subject), ["a", "b"]);
 

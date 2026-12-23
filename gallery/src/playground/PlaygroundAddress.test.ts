@@ -149,6 +149,15 @@ describe("PlaygroundAddress", (): void => {
       );
   });
 
+  test("opens an address saved under an earlier gesture name with the present one", (): void => {
+    const { name, params, over }: IPlaygroundComposition.IAction = firstAction(saved(composition(3, [
+      { name: "gestureBow", params: { depth: 20 }, over: [{ name: "gestureNod", params: {} }] },
+    ])));
+    assert.equal(name, "bow");
+    assert.equal(params.degrees, 20);
+    assert.equal(over![0]!.name, "nod");
+  });
+
   test("round-trips tagged authored impulses and refuses untagged, damaged or unowned ones", (): void => {
     const region = { kind: "impulse", subject: "ana", time: 1, at: { type: "region", region: "chest" }, impulse: { x: 1, y: 0, z: 0 } };
     const point = { kind: "impulse", subject: "ana", time: 2, at: { type: "bone", bone: "head", point: { x: 0, y: 0.1, z: 0 } }, impulse: { x: 0, y: 0, z: 1 } };

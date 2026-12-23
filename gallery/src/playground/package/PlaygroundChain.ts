@@ -15,7 +15,6 @@ import { playgroundActionIds } from "./playgroundActionIds";
 import { playgroundCues } from "./playgroundCues";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { SavedMotionNames } from "./SavedMotionNames";
 
 /** Bind the playground's saved action names to the templates played by the SDK. */
 export namespace PlaygroundChain {
@@ -49,8 +48,7 @@ export namespace PlaygroundChain {
       subject: string,
     ): AutoMovieMotionHumanChainCore {
       let next = chain;
-      for (const saved of actions) {
-        const action = SavedMotionNames.action(saved);
+      for (const action of actions) {
         const binding = MotionInventory.templates.get(action.name);
         if (binding === undefined) {
           errors.push(missingAction(action.name, MotionInventory.missingAction(action.name), subject));
@@ -147,12 +145,11 @@ export namespace PlaygroundChain {
 
   /** Select each mutual role's play before handing it to together. */
   export function parts(
-    saved: IPlaygroundComposition.IMutual,
+    mutual: IPlaygroundComposition.IMutual,
     objects: readonly IPlaygroundComposition.IObject[],
     models?: ReadonlyMap<string, SceneArchetype.Model>,
     occurrence?: number,
   ): IAutoMovieResult<IPart[], IAutoMovieError, null> {
-    const mutual = SavedMotionNames.mutual(saved);
     const binding = MotionInventory.mutual(mutual.name);
     if (binding === undefined)
       return {

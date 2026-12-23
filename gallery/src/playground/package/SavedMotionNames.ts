@@ -10,24 +10,62 @@ import { SCENE_GESTURES } from "../../scenes/data/SCENE_GESTURES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 
 /**
- * Motions of saved compositions under names or inputs the inventory no longer has.
+ * Motions of saved compositions under names, instants or inputs the inventory no
+ * longer has.
  *
  * An address outlives a renamed motion. Each earlier name leads to the one public
  * template that plays the same gesture, with the hand, count, hold and depth the
- * address carries. The earlier names are no inventory names: nothing new is
- * authored, listed or profiled under them.
+ * address carries, and each earlier instant to the one that means the same in it.
+ * The earlier names are no inventory names: nothing new is authored, listed or
+ * profiled under them.
  */
 export namespace SavedMotionNames {
   /**
-   * Resolve a saved action.
+   * Resolve every action, overlay, mutual action and cue of a saved composition.
    *
-   * @param action The action as the address carries it.
-   * @returns The same action under its present name and inputs, or the action itself
-   *   when its name was never replaced. Its anchor, cut, sync and overlays stay.
+   * @param saved The composition as the address carries it.
+   * @returns The same composition under present names, inputs and instants. Whatever
+   *   was saved under a present name stays as it is.
    */
-  export function action(action: IPlaygroundComposition.IAction): IPlaygroundComposition.IAction {
-    const present = GESTURES.get(action.name)?.(action.params as ISavedGesture);
-    return present === undefined ? action : { ...action, name: present.name, params: { ...present.params } };
+  export function composition(saved: IPlaygroundComposition): IPlaygroundComposition {
+    const instants: Map<string, Instants> = new Map();
+    function index(actions: readonly IPlaygroundComposition.IAction[]): void {
+      for (const { name, anchor, params, over } of actions) {
+        if (anchor !== undefined && GESTURES.has(name)) instants.set(anchor, instantsOf(name, params as ISavedGesture));
+        if (over !== undefined) index(over);
+      }
+    }
+    for (const { actions } of saved.performers) index(actions);
+    const resolved: IPlaygroundComposition = {
+      ...saved,
+      performers: saved.performers.map((performer) => ({ ...performer, actions: performer.actions.map(action) })),
+      mutuals: saved.mutuals.map(mutual),
+    };
+    return instants.size === 0 ? resolved : cues(resolved, instants) as IPlaygroundComposition;
+  }
+
+  /**
+   * Resolve a saved action and the actions performed over it.
+   *
+   * @param saved The action as the address carries it.
+   * @returns The same action under its present name and inputs, cut and aligned at the
+   *   present names of its own instants. Its anchor stays, and so does the instant of
+   *   another action that it waits for, which {@link composition} resolves.
+   */
+  export function action(saved: IPlaygroundComposition.IAction): IPlaygroundComposition.IAction {
+    const over = saved.over === undefined ? {} : { over: saved.over.map(action) };
+    const present = GESTURES.get(saved.name)?.(saved.params as ISavedGesture);
+    if (present === undefined) return { ...saved, ...over };
+    const own: Instants = instantsOf(saved.name, saved.params as ISavedGesture);
+    const { until, sync } = saved;
+    return {
+      ...saved,
+      ...over,
+      name: present.name,
+      params: { ...present.params },
+      ...(until?.type === "event" ? { until: { ...until, event: own[until.event] ?? until.event } } : {}),
+      ...(sync?.align === undefined ? {} : { sync: { ...sync, align: own[sync.align] ?? sync.align } }),
+    };
   }
 
   /**
@@ -80,6 +118,47 @@ export namespace SavedMotionNames {
   }
 
   type Resolve = (saved: ISavedGesture) => MotionInventory.IActionEntry;
+
+  /** What the instants of an earlier gesture are called now. */
+  type Instants = Readonly<Record<string, string>>;
+
+  /** Every earlier gesture that repeats between its stroke and the stroke's end. */
+  const REPEATED: Instants = { prepare: "start", strokeStart: "stroke", retract: "strokeLeave" };
+
+  /** The earlier gestures reached at their stroke and held, whose stroke ended where it began. */
+  const HELD: ReadonlySet<string> = new Set([
+    "gestureBow", "gesturePalmsUp", "gestureStopPalm", "crossedFingers", "dontKnow", "okSign",
+    "palmsTogether", "thumbsDown", "thumbsUp", "victorySign",
+  ]);
+
+  /** The earlier gestures whose instants kept their names. */
+  const UNCHANGED: ReadonlySet<string> = new Set([
+    "gestureNod", "gestureChinLift", "countOne", "countTwo", "countThree", "countFour", "countFive",
+  ]);
+
+  /** The present names of an earlier gesture's instants, by the inputs saved with it. */
+  function instantsOf(name: string, params: ISavedGesture): Instants {
+    if (UNCHANGED.has(name)) return {};
+    if (name === "fingerSnap")
+      return { prepare: "start", strokeStart: "snap1", strokeEnd: "snap1", retract: "snap1Leave" };
+    if (name === "gestureCheer") {
+      const { count = SCENE_GESTURES.cheer.count } = params;
+      return { prepare: "start", strokeStart: "raised", strokeEnd: `pump${count}`, retract: "cheered" };
+    }
+    return HELD.has(name) ? { ...REPEATED, strokeEnd: "stroke" } : REPEATED;
+  }
+
+  /** Name the instants of renamed gestures anew wherever a record waits for an anchor's instant. */
+  function cues(value: unknown, instants: ReadonlyMap<string, Instants>): unknown {
+    if (Array.isArray(value)) return value.map((item: unknown): unknown => cues(item, instants));
+    if (typeof value !== "object" || value === null) return value;
+    const row: Record<string, unknown> = Object.fromEntries(
+      Object.entries(value).map(([key, item]): [string, unknown] => [key, cues(item, instants)]),
+    );
+    const { of, event } = row;
+    if (typeof of !== "string" || typeof event !== "string") return row;
+    return { ...row, event: instants.get(of)?.[event] ?? event };
+  }
 
   const GESTURES: ReadonlyMap<string, Resolve> = new Map<string, Resolve>([
     ["gestureWave", (saved) => ({
@@ -148,7 +227,8 @@ export namespace SavedMotionNames {
       name: "snapFingers", params: { ...SCENE_GESTURES.snapFingers, side: hand(saved), ...held(saved) },
     })],
     ["airQuotes", (saved) => ({
-      name: "gestureAirQuotes", params: { ...SCENE_GESTURES.airQuotes, ...held(saved) },
+      name: "gestureAirQuotes",
+      params: { ...SCENE_GESTURES.airQuotes, repeat: repeat(SCENE_GESTURES.airQuotes, saved), ...held(saved) },
     })],
     ["countOne", number("count1")],
     ["countTwo", number("count2")],
