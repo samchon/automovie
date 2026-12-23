@@ -26,6 +26,10 @@ export const LIGHT_UNITS: Readonly<
   spoke: "m",
   tube: "m",
   lift: "m",
+  sway: "degrees",
+  swayRest: "degrees",
+  swayDrop: "m",
+  swayRise: "m",
   shadeMass: "kg",
   mass: "kg",
 };

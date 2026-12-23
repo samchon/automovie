@@ -16,7 +16,7 @@ const SHADE: string = "#d9d4c7";
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
  * origin, about which the whole lamp swings both ways until the shade's upper
- * rim meets the ceiling.
+ * rim meets the ceiling, or as far as its author's `sway`.
  *
  * The shade's weight keeps the cord taut, so the two swing as one piece.
  */
@@ -31,10 +31,13 @@ export function createPendantLampArchetype(
   const wall: Bind = quantity("wall");
   const shade: Bind = scaled(0.5, quantity("shade"));
   /** Where a swing ends, by the side of the shade's upper rim that leads it. */
-  const ceiling = (align: Readonly<{ x?: "min" | "max"; z?: "min" | "max" }>) => ({
-    point: { part: "shade", align: { y: "max" as const, ...align } },
-    plane: { part: null },
-  });
+  const end = (align: Readonly<{ x?: "min" | "max"; z?: "min" | "max" }>) =>
+    params.sway === undefined
+      ? {
+          point: { part: "shade", align: { y: "max" as const, ...align } },
+          plane: { part: null },
+        }
+      : quantity<Dimension>("sway");
   return {
     type: "model",
     location: params.location,
@@ -81,8 +84,8 @@ export function createPendantLampArchetype(
           part: null,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: ceiling({ z: "min" }),
-        reverse: ceiling({ z: "max" }),
+        travel: end({ z: "min" }),
+        reverse: end({ z: "max" }),
         carries: [],
         rides: null,
       },
@@ -90,8 +93,8 @@ export function createPendantLampArchetype(
         id: "swayZ",
         kind: "hinge",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
-        travel: ceiling({ x: "max" }),
-        reverse: ceiling({ x: "min" }),
+        travel: end({ x: "max" }),
+        reverse: end({ x: "min" }),
         carries: ["cord", "shade", "lid"],
         rides: "swayX",
       },

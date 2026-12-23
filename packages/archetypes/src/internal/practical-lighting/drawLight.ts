@@ -134,6 +134,26 @@ const FITS: Readonly<
   ],
 };
 
+/** An author's farthest swing of a pendant. */
+const SWING: IAutoMovieModelLimit<Dimension> = {
+  required: true,
+  unit: "degrees",
+  minimum: 0,
+  maximum: 90,
+  open: "both",
+  source: "The lamp swings below the ceiling it hangs from.",
+};
+
+/**
+ * How far below the hook a swing leaves the shade's upper end, and how far it
+ * lifts the shade's rim across it.
+ */
+const SWAY: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
+  swayRest: { operator: "-", left: 90, right: { dimension: "sway" } },
+  swayDrop: { type: "projection", length: "cord", angle: "sway" },
+  swayRise: { type: "projection", length: "shade", angle: "swayRest" },
+};
+
 /** The dimensions and required authored limits of a practical light. */
 export function drawLight(
   kind: AutoMovieArchetypeLight.Kind,
@@ -143,6 +163,8 @@ export function drawLight(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const { size, ...fixed } = params;
+  // A pendant whose author states no swing swings up to the ceiling.
+  const swung: boolean = kind === "pendant" && params.sway !== undefined;
   const product = (
     name: AutoMovieArchetypeLight.Kind,
     limits: IAutoMovieModelOption<Dimension>["limits"] = {},
@@ -161,7 +183,18 @@ export function drawLight(
     units: LIGHT_UNITS,
     seed,
     fixed,
-    constraints: FITS[kind],
+    laws: swung ? SWAY : undefined,
+    constraints: swung
+      ? [
+          ...FITS[kind],
+          {
+            // The rim stands half the shade's width out from the cord.
+            terms: { swayDrop: 2, swayRise: -1 },
+            minimum: 0,
+            reason: "The farthest swing leaves the shade under the ceiling.",
+          },
+        ]
+      : FITS[kind],
     choices: {
       kind: {
         value: kind,
@@ -186,7 +219,10 @@ export function drawLight(
               mass: positiveMass,
             },
           },
-          pendant: product("pendant", { mass: positiveMass }),
+          pendant: product("pendant", {
+            mass: positiveMass,
+            ...(swung ? { sway: SWING } : {}),
+          }),
           tableLamp: product("tableLamp", { mass: positiveMass, ...SPOKES }),
           floorLamp: product("floorLamp", SPOKES),
           lantern: product("lantern", {

@@ -516,6 +516,35 @@ test("swings the pendant as one piece until its shade meets the ceiling, and fol
     }
   }
 
+  // An author's stiff lamp swings less, and never through the ceiling.
+  const stiff = prepareStationery(
+    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, sway: 25 }),
+    true,
+  );
+  for (const joint of ["swayX", "swayZ"] as const) {
+    const { travel, reverse } = stationerySite(stiff.model, joint);
+    assert.equal(travel, 25);
+    assert.equal(reverse, 25);
+    assert.ok(
+      archetypeExtent(stiff.reader, "y", ["shade"], { [joint]: [25] }).high < 0,
+      `${joint} stays under the ceiling`,
+    );
+  }
+  for (const [sway, reason] of [
+    [85, "leaves the shade under the ceiling"],
+    [90, "swings below the ceiling"],
+    [0, "swings below the ceiling"],
+  ] as const) {
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, sway }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some((error) => error.reason.includes(reason)),
+      `sway ${sway}`,
+    );
+  }
+
   const lantern = prepareStationery(OWN.lantern(1), true);
   const travel: number = stationerySite(lantern.model, "bail").travel!;
   assert.ok(travel > 90 && travel < 180, `bail turns ${travel}`);
