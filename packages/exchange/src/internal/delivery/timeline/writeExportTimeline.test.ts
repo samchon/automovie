@@ -147,13 +147,16 @@ function take(frames: number): IAutoMovieExportTimeline.IShot {
 }
 
 // The document is read back as plain JSON, as a recipient reads it.
-function write(props: IAutoMovieExportTimeline): {
+function write(
+  props: IAutoMovieExportTimeline,
+  options?: AutoMovieExport.ITimelineOptions,
+): {
   losses: IAutoMovieExportTimeline.ILoss[];
   timeline: any;
   video: any[];
 } {
   const result: ReturnType<typeof AutoMovieExport.timeline> =
-    AutoMovieExport.timeline(props);
+    AutoMovieExport.timeline(props, options);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const timeline: any = JSON.parse(
     new TextDecoder().decode(result.value.file.bytes),
@@ -445,7 +448,7 @@ describe("AutoMovieExport.timeline", (): void => {
     assert.deepEqual(AutoMovieExport.timeline(props), AutoMovieExport.timeline(props));
   });
 
-  test("nests the reference implementation's schemas at the 0.18.1 versions", (): void => {
+  test("nests the reference implementation's schemas at their newest versions", (): void => {
     const { timeline } = write(
       propsOf(
         [
@@ -514,7 +517,67 @@ describe("AutoMovieExport.timeline", (): void => {
     });
   });
 
-  test("refuses another schema family, a foreign sequence, rows that miss a frame and a path that escapes", (): void => {
+  test("writes the older clip that a recipient names, with its one media reference", (): void => {
+    const props = propsOf([{ shot: "a", frames: 24 }], {
+      type: "delivered",
+      path: "film.mp4",
+    });
+    const [clip] = write(props, { schemas: { Clip: 1 } }).video;
+    assert.equal(clip.OTIO_SCHEMA, "Clip.1");
+    assert.deepEqual(
+      [clip.media_reference.OTIO_SCHEMA, clip.media_reference.target_url],
+      ["ExternalReference.1", "film.mp4"],
+    );
+    assert.equal("media_references" in clip, false);
+    assert.equal("active_media_reference_key" in clip, false);
+    const newest = write(props, { schemas: { Clip: 2 } });
+    assert.deepEqual(newest.timeline, write(props).timeline);
+    const refused: readonly Record<string, number>[] = [
+      { Clip: 7 }, { Clip: 1.5 }, { Title: 1 }, { toString: 1 },
+    ];
+    for (const schemas of refused) {
+      const result = AutoMovieExport.timeline(props, { schemas });
+      if (result.success) assert.fail();
+      assert.deepEqual(
+        result.errors.map(({ path }): string => path),
+        [`schemas["${Object.keys(schemas)[0]}"]`],
+      );
+    }
+  });
+
+  test("writes the color and the comment that a marker is given, and none by itself", (): void => {
+    const mark = {
+      id: "tip",
+      label: "Tip-off",
+      startSeconds: 0,
+      endSeconds: 0,
+      entry: 0,
+      shot: "a",
+      retainedStartSeconds: 0,
+      retainedEndSeconds: 0,
+      outputStartSeconds: 0,
+      outputEndSeconds: 0,
+    };
+    const props = propsOf(
+      [{ shot: "a", frames: 24 }],
+      { type: "delivered", path: "film.mp4" },
+      { markers: [mark, { ...mark, id: "end" }] },
+    );
+    const plain = write(props).video[0].markers;
+    assert.deepEqual(
+      plain.map((marker: any): boolean => "color" in marker || "comment" in marker),
+      [false, false],
+    );
+    const given = write(props, {
+      marker: ({ id }) => (id === "tip" ? { color: "RED", comment: "Too early" } : {}),
+    }).video[0].markers;
+    assert.deepEqual(
+      given.map((marker: any): unknown => [marker.color, marker.comment]),
+      [["RED", "Too early"], [undefined, undefined]],
+    );
+  });
+
+  test("refuses a foreign sequence, rows that miss a frame and a path that escapes", (): void => {
     const good = propsOf([{ shot: "a", frames: 24 }, { shot: "b", frames: 24 }], {
       type: "delivered",
       path: "film.mp4",
@@ -524,7 +587,6 @@ describe("AutoMovieExport.timeline", (): void => {
       assert.equal(result.success, false);
       return result.success ? [] : result.errors.map(({ path }) => path);
     }
-    assert.deepEqual(refuse({ schema: "0.19.0" }), ["schema"]);
     assert.deepEqual(
       refuse({ cut: [good.cut[0]!, { ...good.cut[1]!, liveFrames: [25, 48] }] }),
       ["cut[1].liveFrames"],

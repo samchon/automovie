@@ -304,7 +304,7 @@ Check the recipient's own frame mapping. The Blender 5.2.6 glTF node importer pl
 
 ## Hand the cut to an editing application
 
-`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO 0.18.1 JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
+`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
 
 ```powershell
 pnpm exec automovie export --module cut.ts --preview
@@ -317,6 +317,8 @@ pnpm exec automovie export --module cut.ts --out cut --report audit.json
 | `shots` | Each entry's range of its shot's take, with handles, on one video track | Written as editable transitions and time warps |
 
 Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
+
+The file states each schema at its newest version. For an older reader pass `{ schemas: { Clip: 1 } }` as the second argument. A marker has no color of its own. Pass `marker: (play) => ({ color: "RED", comment: "Too early" })` to state one.
 
 Read `losses` before handing over the file. A fade becomes a custom transition that an application may ignore. A missing take becomes a missing reference. A take too short for its clip and transition, a boundary between two media frames and a marker outside every clip are also listed. `--strict` refuses a cut with any loss. Grades, dialogue, captions and stems stay outside the file.
 

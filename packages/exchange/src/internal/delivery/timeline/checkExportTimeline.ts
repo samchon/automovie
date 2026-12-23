@@ -11,9 +11,9 @@ import { exportError } from "../admission/exportError";
 import { roundoff } from "./roundoff";
 
 /**
- * List why a cut cannot be written: another schema family, a rate that is not
- * a ratio of positive whole numbers, rows that do not belong to the sequence,
- * rows that do not tile the film, or a media path that leaves the delivery.
+ * List why a cut cannot be written: a rate that is not a ratio of positive
+ * whole numbers, rows that do not belong to the sequence, rows that do not tile
+ * the film, or a media path that leaves the delivery.
  */
 export function checkExportTimeline(
   props: IAutoMovieExportTimeline,
@@ -23,17 +23,6 @@ export function checkExportTimeline(
   // A time of the cut sums the lengths and handles of up to all rows before it.
   const longest: number = cut.at(-1)?.activeEnd ?? 0;
   const operations: number = 4 * (cut.length + 2);
-  if (props.schema !== "0.18.1")
-    errors.push(
-      exportError(
-        "policy",
-        "schema",
-        props.schema,
-        "0.18.1",
-        "The writer knows the schema versions of one OpenTimelineIO release.",
-        'Request schema "0.18.1".',
-      ),
-    );
 
   function checkRate(rate: IAutoMovieProductionFrameRate, path: string): void {
     for (const key of ["numerator", "denominator"] as const)

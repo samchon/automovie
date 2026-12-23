@@ -14,6 +14,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMoviePlaybackEditorialMarker,
   IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieTransform,
@@ -187,15 +188,45 @@ export namespace AutoMovieExport {
    * let the editor replace one shot and keep its trim, blends and retimes. The
    * result lists every loss. A cut whose rows do not belong to its sequence or
    * do not cover the film is refused before anything is written.
+   *
+   * @param options Older schema versions for the recipient, and what the markers say.
    */
   export function timeline(
     props: IAutoMovieExportTimeline,
+    options?: ITimelineOptions,
   ): IAutoMovieResult<
     IAutoMovieExportTimeline.IDelivery,
     IAutoMovieExportError,
     null
   > {
-    return writeExportTimeline(props);
+    return writeExportTimeline(props, options);
+  }
+
+  /** How the file of a cut is written. */
+  export interface ITimelineOptions {
+    /**
+     * OpenTimelineIO schema versions for a recipient that does not read the newest, by
+     * the name of the schema, such as `{ Clip: 1 }`. A schema that is left out has its
+     * newest version. A version that the writer cannot state is refused.
+     */
+    readonly schemas?: Readonly<Record<string, number>>;
+
+    /** State the color and the comment of a marker. Omit to leave both out. */
+    readonly marker?: (
+      marker: IAutoMoviePlaybackEditorialMarker,
+    ) => ITimelineMarker;
+  }
+
+  /** What an editing application shows of a marker beside its name and range. */
+  export interface ITimelineMarker {
+    /**
+     * Color. OpenTimelineIO names `PINK`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`,
+     * `BLUE`, `PURPLE`, `MAGENTA`, `BLACK` and `WHITE` and permits other text.
+     */
+    readonly color?: string;
+
+    /** Note for the editor. */
+    readonly comment?: string;
   }
 
   /** An evaluated master mesh. Its owner can reuse the arrays after capture. */
