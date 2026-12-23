@@ -5,11 +5,11 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 export namespace IAutoMovieMatrix4 {
   /**
    * Fresh mutable translation, orientation and scale records extracted from a
-   * column-major affine matrix. For finite, right-handed unsheared inputs with
-   * representable column norms, composition reproduces each nonzero basis
-   * column to rounding. Mirrored or sheared inputs have no exact decomposition
-   * here and may produce a nonunit approximate rotation; decompose performs no
-   * admission and extreme finite components can overflow a column norm.
+   * column-major affine matrix. For finite unsheared inputs with representable
+   * column norms, composition reproduces each nonzero basis column to rounding.
+   * Sheared inputs have no exact decomposition; their rotation keeps the X axis
+   * and the plane of X and Y. Decompose performs no admission and extreme finite
+   * components can overflow a column norm.
    *
    * Collapsed columns are completed from surviving axes: two survivors use
    * their right-handed cross product, one uses the shortest-arc rotation from
@@ -24,15 +24,15 @@ export namespace IAutoMovieMatrix4 {
     position: IAutoMovieVector3;
 
     /**
-     * Dimensionless x,y,z,w orientation in the matrix destination frame; unit
-     * length requires unsheared right-handed input and representable column
-     * normalization.
+     * Dimensionless x,y,z,w orientation in the matrix destination frame, of
+     * unit length when every column can be normalized.
      */
     rotation: IAutoMovieQuaternion;
 
     /**
-     * Nonnegative dimensionless lengths of the three basis columns; zero
-     * represents a collapsed axis.
+     * Dimensionless lengths of the three basis columns; zero represents a
+     * collapsed axis. X is negative where the matrix mirrors, whichever axis was
+     * mirrored, because a turn carries one mirror into another.
      */
     scale: IAutoMovieVector3;
   }

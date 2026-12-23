@@ -419,9 +419,8 @@ describe("AutoMovieGeometryMatrix4.decompose collapsed axes", (): void => {
         3,
         1,
       ]);
-    assert.ok(vclose(reflected.scale, { x: least, y: 1, z: 1 }, 0) &&
-        vclose(reflected.rotation, { x: 0, y: 0, z: 0 }, 0) &&
-        nclose(reflected.rotation.w, half, 1e-15), "a reflected weak axis retains the original approximate rotation");
+    assert.ok(vclose(reflected.scale, { x: -least, y: 1, z: 1 }, 0) &&
+        qclose(reflected.rotation, identity, 0), "a mirrored weak axis has a negative scale and no turn");
 
     const uncertain: ReturnType<typeof AutoMovieGeometryMatrix4.decompose> =
       AutoMovieGeometryMatrix4.decompose([
@@ -443,7 +442,6 @@ describe("AutoMovieGeometryMatrix4.decompose collapsed axes", (): void => {
         1,
       ]);
     assert.ok(vclose(uncertain.scale, { x: least, y: least, z: 1 }, 0) &&
-        vclose(uncertain.rotation, { x: 0.25, y: 0, z: 0.25 }, 0) &&
-        nclose(uncertain.rotation.w, 1, 0), "two thin columns retain the existing indeterminate approximation");
+        qunit(uncertain.rotation, 1e-14), "two thin columns that shear give a rotation of unit length");
   });
 });
