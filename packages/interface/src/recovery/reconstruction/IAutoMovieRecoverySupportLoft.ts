@@ -24,7 +24,7 @@ export interface IAutoMovieRecoverySupportLoft {
   loft: IAutoMovieConvexSupportLoft;
 
   /**
-   * Width, depth, and height factors, each in [0.25, 4]. Width and depth scale
+   * Width, depth, and height factors, each positive. Width and depth scale
    * about the X/Z origin, and height about the first saved Y endpoint.
    */
   dimensions: IAutoMovieRecoveryDimensionScales;

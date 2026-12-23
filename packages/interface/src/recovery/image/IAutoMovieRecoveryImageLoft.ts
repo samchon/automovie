@@ -21,7 +21,7 @@ export interface IAutoMovieRecoveryImageLoft {
   loft: IAutoMovieEllipticLoft;
 
   /**
-   * Independent width, depth, and height factors, each in [0.25, 4]. Width and
+   * Independent width, depth, and height factors, each positive. Width and
    * depth scale about the X/Z origin, and height about the first saved Y
    * endpoint.
    */
