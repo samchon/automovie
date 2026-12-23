@@ -24,8 +24,24 @@ test("straight spans use metres and outgoing tangents at corners", () => {
   assert.deepEqual(path.at(5).position, c);
   assert.deepEqual(path.at(-1).position, a);
   assert.equal(Path.prepare({ points: [a, a] }), null);
-  assert.equal(Path.prepare({ points: [a, up] }), null);
+  assert.equal(Path.prepare({ points: [a, up], up }), null);
   assert.equal(Path.prepare({ points: [a, b], tilt: [0] }), null);
+});
+
+test("a path without a declared guide begins in any direction", () => {
+  for (const end of [
+    up, V.scale(up, -1), { x: 1e-9, y: 1, z: 0 }, { x: 0, y: 1, z: -1e-9 }, { x: 0.4, y: 1, z: 0.3 }, b, c,
+  ]) {
+    const path: IAutoMovieGeometryPath | null = Path.prepare({ points: [a, end] });
+    assert.ok(path);
+    const { rotation } = path.at(0);
+    assert.ok(V.distance(Q.rotateVector(rotation, b), V.normalize(end)) <= 1e-12);
+    assert.ok(nclose(Q.dot(rotation, rotation), 1));
+  }
+  // A lift that starts straight up and one that leans by a hair turn alike.
+  const straight = Path.prepare({ points: [a, up] })!.at(0).rotation;
+  const leaning = Path.prepare({ points: [a, { x: 1e-9, y: 1, z: -1e-9 }] })!.at(0).rotation;
+  assert.ok(Math.abs(Math.abs(Q.dot(straight, leaning)) - 1) <= 1e-12);
 });
 
 // TinySpline bb3b02cd test/c/rmf.c:14-72 checks orthogonality and position.
