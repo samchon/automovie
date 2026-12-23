@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeVase {
    * supported inside floor point toward `+Y`.
    *
    * @param params Optional scene ID and finite outside span and height in
-   *   metres or mass in kilograms. The ID defaults to `vessel`.
+   *   metres or mass in kilograms. The ID defaults to `vase`.
    * @param seed Numeric seed for omitted values. Without it an omitted value is
    *   refused.
    * @returns The admitted model or independent authored input findings.

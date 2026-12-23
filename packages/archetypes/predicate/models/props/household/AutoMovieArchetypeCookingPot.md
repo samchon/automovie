@@ -2,11 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A saucepan has one straight rod out from its wall and a stockpot two bars, each on two arms. Both share a steel well of a round floor and four straight walls, and neither has a lid. The compiler spreads the author's mass over the parts.
+A saucepan has one straight rod out from its wall and a stockpot two bars, each on two arms. Both share a steel well of a round floor and an upright round wall, and neither has a lid. Rod and arms start inside the wall's thickness; the compiler finds where each arm meets the curve and spreads the author's mass over the parts.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rod's 18 cm and the stockpot bars' length and stand-off are named design constants. Their heights are declared a grip's width below the rim.
+The rod's 18 cm and the stockpot bars' length and stand-off are named design constants. Their heights are declared a grip's width below the rim, and the arms' roots are casts onto the wall that the compiler solves.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

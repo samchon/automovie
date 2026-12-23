@@ -9,11 +9,11 @@ export namespace AutoMovieArchetypeCookingPot {
    * Build a floor-supported steel cooking vessel with an open top.
    *
    * The saucepan's 0.18 metre grip extends along `+X`. Stockpot grips run along
-   * Z on opposite X sides and have two attachments to the walls. Both forms
+   * Z on opposite X sides and have two attachments to the wall. Both forms
    * expose an upward rim and supported inner floor.
    *
    * @param params Required saucepan or stockpot kind, optional scene ID and
-   *   dimensions in its bands. The ID defaults to `vessel`.
+   *   dimensions in its bands. The ID defaults to the kind.
    * @param seed Numeric seed for an omitted mass. Without it an omitted mass
    *   is refused.
    * @returns The admitted model or independent authored input findings.

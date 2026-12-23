@@ -8,13 +8,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
 /** A cooking pot's body, without its handles. */
-const POT_BODY: string[] = [
-  "floor",
-  "wallFront",
-  "wallBack",
-  "wallLeft",
-  "wallRight",
-];
+const POT_BODY: string[] = ["floor", "wall"];
 
 /** The butt stands at the origin and the far end marks the whole length. */
 const HANDLED_LENGTH: readonly IArchetypePromise[] = [
@@ -67,7 +61,7 @@ function working(
   ];
 }
 
-/** The rim is at the pot's height, over a floor and walls of its diameter. */
+/** The rim is at the pot's height, over a round floor and wall of its diameter. */
 const POT_SPAN: readonly IArchetypePromise[] = [
   {
     name: "the pot stands on the floor",
@@ -89,6 +83,12 @@ const POT_SPAN: readonly IArchetypePromise[] = [
   {
     name: "the vessel spans its diameter",
     read: { type: "extent", parts: POT_BODY, along: "x" },
+    equals: { read: { type: "dimension", id: "diameter" } },
+    within: 1e-9,
+  },
+  {
+    name: "the vessel is as deep as it is wide",
+    read: { type: "extent", parts: POT_BODY, along: "z" },
     equals: { read: { type: "dimension", id: "diameter" } },
     within: 1e-9,
   },
@@ -162,7 +162,12 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
       ...POT_SPAN,
       {
         name: "the single grip runs 18 cm out from the wall",
-        read: { type: "extent", parts: ["handle"], along: "x" },
+        read: {
+          type: "distance",
+          from: { parts: ["wall"], align: { x: "max" } },
+          to: { parts: ["handle"], align: { x: "max" } },
+          along: "x",
+        },
         equals: 0.18,
         within: 1e-9,
       },

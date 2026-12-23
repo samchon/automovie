@@ -10,14 +10,7 @@ import { VESSEL_WALL } from "./VESSEL_WALL";
 
 type Dimension = AutoMovieArchetypeVessel.Dimension;
 
-const WALLS = [
-  { id: "wallFront", edge: { z: "max" } },
-  { id: "wallBack", edge: { z: "min" } },
-  { id: "wallLeft", edge: { x: "max" } },
-  { id: "wallRight", edge: { x: "min" } },
-] as const;
-
-/** An open vessel's round floor, four walls, rim and supported inside. */
+/** An open vessel's round floor and wall, its rim and its supported inside. */
 interface IVesselWell {
   parts: readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
@@ -33,83 +26,80 @@ interface IVesselWell {
   >[];
 }
 
-/** The floor, walls, rim and inside every vessel shares. */
-export function declareVesselWell(color: string): IVesselWell {
-  const diameter: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
-    dimension: "diameter",
+/**
+ * The floor, wall, rim and inside every vessel shares.
+ *
+ * @param foot The floor's diameter as a share of the rim's. The wall flares
+ *   straight from the one to the other.
+ */
+export function declareVesselWell(color: string, foot: number): IVesselWell {
+  const radius: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: { dimension: "diameter" },
+    right: 0.5,
+  };
+  const base: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: radius,
+    right: foot,
   };
   const height: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
     dimension: "height",
-  };
-  const radius: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "*",
-    left: diameter,
-    right: 0.5,
   };
   const tall: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
     operator: "-",
     left: height,
     right: VESSEL_WALL,
   };
-  const inner: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "-",
-    left: diameter,
-    right: 2 * VESSEL_WALL,
-  };
   return {
     parts: [
       {
         id: "floor",
-        shape: { type: "cylinder", radius, height: VESSEL_WALL },
+        shape: { type: "cylinder", radius: base, height: VESSEL_WALL },
         color,
       },
-      ...WALLS.map(
-        (
-          wall,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
-          id: wall.id,
-          shape: {
-            type: "box",
-            width: "z" in wall.edge ? diameter : VESSEL_WALL,
-            height: tall,
-            depth: "z" in wall.edge ? VESSEL_WALL : inner,
-          },
-          color,
-        }),
-      ),
+      {
+        id: "wall",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: base, inner: within(base) },
+            { y: tall, outer: radius, inner: within(radius) },
+          ],
+        },
+        color,
+      },
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...WALLS.map(
-        (
-          wall,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelConnection,
-          Dimension
-        > => ({
-          parent: { part: "floor", align: { ...wall.edge, y: "max" } },
-          child: { part: wall.id, align: { ...wall.edge, y: "min" } },
-        }),
-      ),
+      {
+        parent: { part: "floor", align: { y: "max" } },
+        child: { part: "wall", align: { y: "min" } },
+      },
     ],
     sites: [
       {
         id: "rim",
         kind: "surface",
         at: { part: null, offset: { y: height } },
-        width: diameter,
-        depth: diameter,
+        width: { dimension: "diameter" },
+        depth: { dimension: "diameter" },
       },
       {
         id: "inside",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
-        cover: { clear: WALLS.map((wall) => wall.id) },
+        cover: { clear: ["wall"] },
       },
     ],
   };
+}
+
+/** The wall's inner radius under one outer radius. */
+function within(
+  outer: IAutoMovieModelDeclaration.IArithmetic<Dimension>,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> {
+  return { operator: "-", left: outer, right: VESSEL_WALL };
 }

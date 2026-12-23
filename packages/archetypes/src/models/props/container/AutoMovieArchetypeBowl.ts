@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeBowl {
    * round floor, and the two-hand `body` grips from underneath.
    *
    * @param params Optional scene ID and a complete bowl catalogue model. The
-   *   default ID is `vessel`.
+   *   default ID is `bowl`.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
    *   is refused.
    * @returns The admitted model or independent authored input findings.

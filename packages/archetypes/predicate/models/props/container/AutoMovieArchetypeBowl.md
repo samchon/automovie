@@ -2,11 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This is one named ceramic bowl of the maker, open at the top and held from beneath in two hands. Its floor is round but its walls are four upright boards, so the curve of a real bowl is not there.
+This is one named ceramic bowl of the maker, open at the top and held from beneath in two hands. A round wall flares straight from the round floor to the rim, and the floor is half as wide as the rim, a share the package chose because no opened product page states a foot. The compiler fits the `inside` rectangle and shares the mass over the parts.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Diameter, height and mass are one row of the maker's. Walls lose the floor's thickness and nothing else is worked out.
+Diameter, height and mass are one row of the maker's. Halving the diameter, taking the foot's share of it and leaving out the wall's 5 mm are single operations on those values, declared for the compiler to resolve.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

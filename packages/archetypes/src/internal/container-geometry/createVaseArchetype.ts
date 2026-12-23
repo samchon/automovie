@@ -13,7 +13,7 @@ export function createVaseArchetype(
   AutoMovieArchetypeVase.Affordance,
   AutoMovieArchetypeVase.Dimension
 > {
-  const well = declareVesselWell(VESSEL_COLORS.vase);
+  const well = declareVesselWell(VESSEL_COLORS.vase, 1);
   return {
     type: "model",
     location: params.location,

@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Bowl, ashtray, saucepan, stockpot and vase are saved under one family. Three producers build them on the same open well of a floor and four walls.
+Bowl, ashtray, saucepan, stockpot and vase are saved under one family. Three producers build them on the same open well of a round floor and a round wall.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,7 +18,9 @@ The unit tests set every kind beside its own family from the same seed and find 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The maker's ceramic bowl is declared by the function under this key, with the straight walls that its family admits to.
+The maker's ceramic bowl is declared by the function under this key, with the straight flare from foot to rim that its family states.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

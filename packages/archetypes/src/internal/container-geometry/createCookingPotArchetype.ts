@@ -33,8 +33,8 @@ const BAR: number = 0.1;
 const STAND: number = 0.03;
 const BLACK: string = "#2c2f33";
 const SIDES = [
-  { id: "leftHandle", wall: "wallLeft", edge: "max", out: 1 },
-  { id: "rightHandle", wall: "wallRight", edge: "min", out: -1 },
+  { id: "leftHandle", edge: "max", out: 1 },
+  { id: "rightHandle", edge: "min", out: -1 },
 ] as const;
 const ARMS = [
   { id: "Front", end: 1 },
@@ -52,7 +52,7 @@ export function createCookingPotArchetype(
   AutoMovieArchetypeCookingPot.Affordance,
   AutoMovieArchetypeCookingPot.Dimension
 > {
-  const well = declareVesselWell(VESSEL_COLORS[params.kind]);
+  const well = declareVesselWell(VESSEL_COLORS[params.kind], 1);
   const handles: Declared =
     params.kind === "saucepan" ? SAUCEPAN_HANDLE : STOCKPOT_HANDLES;
   return {
@@ -68,7 +68,7 @@ export function createCookingPotArchetype(
   };
 }
 
-/** One rod straight out from the wall, a grip's width below the rim. */
+/** One rod rooted in the wall and running straight out, a grip below the rim. */
 const SAUCEPAN_HANDLE: Declared = {
   parts: [
     {
@@ -77,12 +77,12 @@ const SAUCEPAN_HANDLE: Declared = {
         type: "strut",
         radius: GRIP_RADIUS,
         from: {
-          part: "wallLeft",
+          part: "wall",
           align: { x: "max", y: "max" },
-          offset: { y: -VESSEL_GRIP },
+          offset: { x: -0.5 * VESSEL_WALL, y: -VESSEL_GRIP },
         },
         to: {
-          part: "wallLeft",
+          part: "wall",
           align: { x: "max", y: "max" },
           offset: { x: VESSEL_HANDLE, y: -VESSEL_GRIP },
         },
@@ -98,6 +98,8 @@ const SAUCEPAN_HANDLE: Declared = {
       at: {
         part: "handle",
         axes: "model",
+        // The middle of the exposed length: the root lies half a wall inside.
+        offset: { x: 0.25 * VESSEL_WALL },
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "power",
@@ -107,7 +109,7 @@ const SAUCEPAN_HANDLE: Declared = {
   ],
 };
 
-/** Two bars along Z, each held off its wall by two arms. */
+/** Two bars along Z, each held off the wall by two arms rooted in it. */
 const STOCKPOT_HANDLES: Declared = {
   parts: SIDES.flatMap(
     (
@@ -117,7 +119,7 @@ const STOCKPOT_HANDLES: Declared = {
       AutoMovieArchetypeCookingPot.Dimension
     >[] => {
       const at = {
-        part: side.wall,
+        part: "wall",
         align: { x: side.edge, y: "max" },
       } as const;
       return [
@@ -159,12 +161,17 @@ const STOCKPOT_HANDLES: Declared = {
                 type: "strut",
                 radius: GRIP_RADIUS,
                 from: {
-                  ...at,
-                  offset: {
-                    x: side.out * -0.5 * VESSEL_WALL,
-                    y: -VESSEL_GRIP,
-                    z,
+                  part: "wall",
+                  cast: {
+                    from: {
+                      part: "wall",
+                      align: { y: "max" },
+                      offset: { y: -VESSEL_GRIP, z },
+                    },
+                    toward: { x: side.out, y: 0, z: 0 },
+                    stop: "exit",
                   },
+                  offset: { y: -0.5 * VESSEL_WALL },
                 },
                 to: {
                   ...at,

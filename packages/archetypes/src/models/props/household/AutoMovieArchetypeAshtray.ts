@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeAshtray {
    * thickness from below, toward `-Y`.
    *
    * @param params Optional scene ID and complete glass ashtray model. The
-   *   default ID is `vessel`.
+   *   default ID is `ashtray`.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
    *   is refused.
    * @returns The admitted model or independent authored input findings.

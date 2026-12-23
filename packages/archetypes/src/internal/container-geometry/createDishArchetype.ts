@@ -6,6 +6,9 @@ import { VESSEL_WALL } from "./VESSEL_WALL";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
 
+/** A foot half as wide as a bowl's rim, authored; an ashtray's wall is upright. */
+const FOOT = { bowl: 0.5, ashtray: 1 } as const;
+
 /**
  * A ceramic bowl held from beneath in two hands, or a glass ashtray pinched from
  * below.
@@ -18,7 +21,7 @@ export function createDishArchetype(
   "rim" | "inside" | "body",
   AutoMovieArchetypeVessel.Dimension
 > {
-  const well = declareVesselWell(VESSEL_COLORS[kind]);
+  const well = declareVesselWell(VESSEL_COLORS[kind], FOOT[kind]);
   return {
     type: "model",
     location: params.location,
