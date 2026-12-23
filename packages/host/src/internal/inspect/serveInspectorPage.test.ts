@@ -216,7 +216,7 @@ describe("serveInspectorPage", () => {
       const skinPlugin: IPageArchivePlugin | undefined =
         configs[0]?.plugins.find(
           (plugin: { readonly name?: string }): boolean =>
-            plugin.name === "automovie-human-skin",
+            plugin.name === "automovie-archive",
         ) as IPageArchivePlugin | undefined;
       assert.ok(skinPlugin !== undefined);
       let handler:

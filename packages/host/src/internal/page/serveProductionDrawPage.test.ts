@@ -287,7 +287,7 @@ describe("serveProductionDrawPage", () => {
           });
         const config: IServerConfig = configs[0]!;
         const skinPlugin = config.plugins.find(
-          (plugin): boolean => plugin.name === "automovie-human-skin",
+          (plugin): boolean => plugin.name === "automovie-archive",
         );
         assert.ok(skinPlugin !== undefined);
         let handler:
