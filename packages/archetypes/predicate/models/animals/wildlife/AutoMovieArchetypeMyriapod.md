@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Twelve round links joined by eleven hinges are declared, and eleven of them carry two jointed legs with a foot each. The wave through the legs and the following of the path are the travel's to work out.
+Twelve round links joined by eleven hinges are declared, and eleven of them carry two jointed legs with a foot each. A knee only flexes, in its leg's upright plane; that flexion and the hip have no limit, as no measured range was found. The wave through the legs belongs to the travel.
 
 - satisfied: false
 

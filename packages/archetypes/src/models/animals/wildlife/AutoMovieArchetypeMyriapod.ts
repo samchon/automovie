@@ -41,7 +41,8 @@ export namespace AutoMovieArchetypeMyriapod {
    *   ahead, about `+Y`, 60 degrees either way. The first segment rides the
    *   root.
    * - `<side>Leg<n>Joint1` and `<side>Leg<n>Joint2`: the hip and knee of the
-   *   legs on segment `n + 1`.
+   *   legs on segment `n + 1`. The hip turns every way; the knee only flexes,
+   *   in the leg's own upright plane.
    * - The feet are the entity's effectors `leftLeg1` to `rightLeg11`.
    */
   export type Affordance = `segment${number}` | `${string}Joint${number}`;

@@ -19,6 +19,13 @@ type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  * Bone `k` of leg `leftLeg1` is the part `leftLeg1Bone<k>` on the joint
  * `leftLeg1Joint<k>`, from 1 at the body. The foot takes the leg's own id.
  *
+ * Every joint flexes about the level direction square to the way from the leg's
+ * root to its foot, so the leg bends in its own upright plane. The first joint
+ * is the hip and turns about all three axes. Each later one is a hinge, as the
+ * knee of an arthropod's leg is: it neither bends sideways nor twists. No
+ * measured range was found for these joints, so neither the hip nor a knee's
+ * flexion has a limit.
+ *
  * @param legs The legs.
  * @param size What the shares are of.
  * @param radius A bone's radius.
@@ -39,6 +46,11 @@ export function declareJointedLegs<D extends string>(
     id,
     side,
     rides,
+    lateral: {
+      x: points[0]![2] - points.at(-1)![2],
+      y: 0,
+      z: points.at(-1)![0] - points[0]![0],
+    },
     bones: points.slice(1).map((to, index) => ({
       part: `${id}Bone${index + 1}`,
       joint: `${id}Joint${index + 1}` as const,
@@ -72,7 +84,10 @@ export function declareJointedLegs<D extends string>(
         id: joint,
         kind: "ball" as const,
         at: { part, align: { y: "min" as const } },
-        lateral: { x: 0, y: 0, z: 1 },
+        lateral: leg.lateral,
+        ...(parent === undefined
+          ? {}
+          : { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }),
         carries: [part],
         rides: (parent ?? leg.rides) as `${string}Joint${number}` | null,
       })),

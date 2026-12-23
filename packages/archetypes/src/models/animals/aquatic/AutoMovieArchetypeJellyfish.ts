@@ -36,7 +36,8 @@ export namespace AutoMovieArchetypeJellyfish {
    * Places and controls:
    *
    * - `tentacle1` to `tentacle8`: a tentacle's ball joint at the margin, from
-   *   `+X` toward `+Y`.
+   *   `+X` toward `+Y`. It swings and twists without a limit: a tentacle is
+   *   soft and has no joint that would stop it.
    */
   export type Affordance = `tentacle${number}`;
 
