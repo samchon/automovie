@@ -6,7 +6,8 @@ import { parseReceiptJson } from "./parseReceiptJson";
 /**
  * Parse the receipt of a generated line: what every record of a line states, and
  * the request and revision of its generator. Any other spoken line has an
- * `IAutoMovieProductionLineReceipt`, which `admitRecordedLine` admits.
+ * `IAutoMovieProductionLineReceipt`, which `admitRecordedLine` admits. The phonemes are
+ * left to `checkLinePhonemes`, which needs the length of the sound.
  */
 export function parseReceipt(
   bytes: Uint8Array,
@@ -78,6 +79,6 @@ export function parseReceipt(
   )
     fail("aligner", "must be { model, revision } with string values.");
 
-  // Every field read above has its declared type, so the record is the receipt.
+  // Every field but the phonemes has its declared type.
   return record as unknown as IAutoMovieProductionTtsReceipt;
 }

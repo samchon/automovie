@@ -12,6 +12,7 @@ import type {
 import { formatCount } from "../text/formatCount";
 import { decodeWaveAudio } from "../wave/decodeWaveAudio";
 import { resampleProductionAudio } from "../wave/resampleProductionAudio";
+import { checkLinePhonemes } from "./checkLinePhonemes";
 import { parseReceipt } from "./parseReceipt";
 
 /** Check that the supplied speech receipt belongs to this dialogue request. */
@@ -52,6 +53,7 @@ export function admitDialogueReceipt(
       "sourceSamples",
       `records ${formatCount(receipt.sourceSamples, "sample")}, but "${props.pcmPath}" holds ${native.sourceFrames}.`,
     );
+  checkLinePhonemes(receipt.phonemeChunks, receipt.sourceSamples, fail);
   const bytes: Uint8Array = new Uint8Array(native.samples.length * 4);
   const view: DataView = new DataView(bytes.buffer);
   native.samples.forEach((sample: number, index: number): void =>

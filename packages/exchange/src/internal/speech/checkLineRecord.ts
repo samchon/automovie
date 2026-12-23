@@ -1,11 +1,10 @@
-import type {
-  IAutoMovieProductionLineReceipt,
-  IAutoMovieProductionPhonemeChunk,
-} from "@automovie/interface";
+import type { IAutoMovieProductionLineReceipt } from "@automovie/interface";
 
 /**
  * Check what every record of a spoken line states, whoever made it: the line and
- * its text, the rate and length of the sound, and optional phonemes in order.
+ * its text, and the rate and length of the sound. `checkLinePhonemes` checks the
+ * phonemes once the length is compared with the file, so a wrong length is not
+ * reported as a wrong phoneme.
  */
 export function checkLineRecord(
   record: Record<string, unknown>,
@@ -15,7 +14,7 @@ export function checkLineRecord(
   Pick<
     IAutoMovieProductionLineReceipt,
     "line" | "text" | "sourceSampleRate" | "sourceSamples"
-  > & { phonemeChunks?: IAutoMovieProductionPhonemeChunk[] } {
+  > {
   for (const field of ["line", "text"])
     if (typeof record[field] !== "string" || record[field] === "")
       fail(field, "must be a nonempty string.");
@@ -34,33 +33,4 @@ export function checkLineRecord(
       "text",
       `records the text ${JSON.stringify(record.text)}, but line "${line.id}" says ${JSON.stringify(line.text)}.`,
     );
-  const chunks: unknown = record.phonemeChunks;
-  if (chunks === undefined) return;
-  if (!Array.isArray(chunks))
-    fail(
-      "phonemeChunks",
-      "must be an array of { phonemes, startSample, endSample } records.",
-    );
-  const samples: number = record.sourceSamples as number;
-  let previousEnd: number = 0;
-  for (const [index, chunk] of (chunks as unknown[]).entries()) {
-    const { phonemes, startSample, endSample }: Record<string, unknown> =
-      typeof chunk === "object" && chunk !== null
-        ? (chunk as Record<string, unknown>)
-        : {};
-    const held: boolean =
-      typeof phonemes === "string" &&
-      phonemes.trim().length !== 0 &&
-      Number.isSafeInteger(startSample) &&
-      Number.isSafeInteger(endSample) &&
-      (startSample as number) >= previousEnd &&
-      (endSample as number) > (startSample as number) &&
-      (endSample as number) <= samples;
-    if (!held)
-      fail(
-        `phonemeChunks[${index}]`,
-        `spans samples ${String(startSample)} to ${String(endSample)} with phonemes ${JSON.stringify(phonemes)}; a chunk carries phonemes over a nonempty interval inside [0, ${samples}] that starts at or after the previous chunk's end ${previousEnd}.`,
-      );
-    previousEnd = endSample as number;
-  }
 }
