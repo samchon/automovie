@@ -152,6 +152,27 @@ describe("fitRecoveryBezierPolyline", (): void => {
     assert.equal(fit.curve.spans.length, spans.length);
   });
 
+  test("fits an unevenly observed quarter circle in one span", (): void => {
+    // The best cubic of a quarter circle strays about 0.02 % of the radius, so 0.0028 mm holds
+    // for a radius of 10 mm. Points that crowd at one end must not cost a second span.
+    for (const power of [1, 1.7, 3]) {
+      const points: AutoMovieVector3Tuple[] = Array.from({ length: 513 }, (_, i: number): AutoMovieVector3Tuple => {
+        const angle: number = (Math.PI / 2) * (i / 512) ** power;
+        return [10 * Math.cos(angle), 10 * Math.sin(angle), 0];
+      });
+      const parameters: number[][] = [];
+      const fit: IAutoMoviePolylineFit = requireRecoveryValue(fitRecoveryBezierPolyline(
+        path(points, { toleranceMm: 0.0028 }),
+        (_span: number, _first: number, _last: number, u: readonly number[]): void => {
+          parameters.push([...u]);
+        },
+      ));
+      assert.equal(fit.curve.spans.length, 1);
+      assert.ok(fit.toleranceMet);
+      assert.ok(parameters[0]!.every((u: number, i: number): boolean => i === 0 || u > parameters[0]![i - 1]!));
+    }
+  });
+
   test("reports undecided when a curved path needs more spans than the budget", (): void => {
     const result = fitRecoveryBezierPolyline(path(quarterCircle(9), { toleranceMm: 0.001, maxSpans: 1 }));
     assert.ok(!result.success);

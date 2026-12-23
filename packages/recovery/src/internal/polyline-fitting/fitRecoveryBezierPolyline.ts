@@ -23,9 +23,12 @@ import { undecidedRecoveryFinding } from "../operation-results/undecidedRecovery
  * a repeated closing point and keep neighbours distinct. Declared corners use
  * independent tangents.
  *
- * A two-point span may exceed tolerance. The bound covers correspondence to
- * source chords. The observer receives accepted spans immediately, even before
- * a later failure.
+ * Each span starts from a least-squares fit at the given parameterization. It is
+ * then moved towards the points by tangent distance minimization until it is
+ * within tolerance or no step lowers the sum of squares, and is divided in the
+ * second case. A two-point span may exceed tolerance. The bound covers
+ * correspondence to source chords. The observer receives accepted spans
+ * immediately, even before a later failure.
  */
 export function fitRecoveryBezierPolyline(
   input: IAutoMoviePolylineFitInput,
@@ -214,56 +217,24 @@ export function fitRecoveryBezierPolyline(
     if (initial === null)
       return retain(refuse(`$input.pointsMm[${job.first}]`, { first: job.first, last: job.last }, "Curve fitting arithmetic is unresolved"));
     let errors: IFitErrors = initial;
-    for (
-      let round: number = 0;
-      round < 4 && errors.bound > input.toleranceMm;
-      round++
-    ) {
-      const d: AutoMovieBernsteinPolynomial64 =
-          AutoMovieGeometryBernsteinAlgebra64.tangent(controls),
-        dd: AutoMovieBernsteinPolynomial64 =
-          AutoMovieGeometryBernsteinAlgebra64.tangent(d);
-      const next: number[] = u.slice();
-      for (let i: number = 1; i < u.length - 1; i++) {
-        const q: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.sub(
-          AutoMovieGeometryBernsteinAlgebra64.value(controls, u[i]!),
-          p[i]!,
-        );
-        const v: AutoMovieVector3Tuple =
-            AutoMovieGeometryBernsteinAlgebra64.value(d, u[i]!),
-          a: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-            dd,
-            u[i]!,
-          );
-        const denominator: number = dot(v, v) + dot(q, a);
-        const candidate: number = u[i]! - dot(q, v) / denominator;
-        if (candidate > u[i - 1]! && candidate < u[i + 1]!) next[i] = candidate;
-      }
-      if (
-        !next.every(
-          (x: number, i: number): boolean => i === 0 || x > next[i - 1]!,
-        )
-      )
-        break;
-      const attempted: ISolveResult = solve(
-        p,
-        next,
-        weights,
-        job.left,
-        job.right,
-      );
-      const candidate: AutoMovieBernsteinPolynomial64 = attempted.controls;
-      if (attempted.fallback) handleFallbacks++;
-      const candidateError: IFitErrors | null = error(p, next, candidate);
-      if (candidateError === null)
+    let parameters: readonly number[] = u;
+    let current: IFitState = { u, controls, cost: cost(p, u, weights, controls) };
+    while (errors.bound > input.toleranceMm) {
+      const next: IFitState | null = improve(p, weights, job.left, job.right, current);
+      if (next === null) break;
+      current = next;
+      const nextErrors: IFitErrors | null = error(p, next.u, next.controls);
+      if (nextErrors === null)
         return retain(refuse(`$input.pointsMm[${job.first}]`, { first: job.first, last: job.last }, "Curve fitting arithmetic is unresolved"));
-      if (candidateError.bound >= errors.bound) break;
-      for (let i: number = 0; i < u.length; i++) u[i] = next[i]!;
-      controls = candidate;
-      errors = candidateError;
+      // The sum of squares falls in every round, the largest error need not.
+      if (nextErrors.bound < errors.bound) {
+        parameters = next.u;
+        controls = next.controls;
+        errors = nextErrors;
+      }
     }
     if (errors.bound <= input.toleranceMm || p.length === 2) {
-      observeCorrespondence?.(spans.length, job.first, job.last, u.slice());
+      observeCorrespondence?.(spans.length, job.first, job.last, parameters.slice());
       // A cubic fit carries exactly four Bernstein controls.
       spans.push([controls[0]!, controls[1]!, controls[2]!, controls[3]!]);
       retainedThrough = job.last;
@@ -311,7 +282,7 @@ export function fitRecoveryBezierPolyline(
  */
 function solve(
   p: AutoMovieVector3Tuple[],
-  u: number[],
+  u: readonly number[],
   weights: number[],
   left: AutoMovieVector3Tuple,
   right: AutoMovieVector3Tuple,
@@ -379,12 +350,169 @@ function solve(
 }
 
 /**
+ * One Gauss-Newton step on the two handle lengths, or null when no part of the
+ * step lowers the weighted sum of squares.
+ *
+ * Sliding a point's foot along the curve is free, so only the part of each
+ * distance across the tangent counts: the distance to the tangent line at the
+ * foot. This is the tangent distance minimization of Wang, Pottmann and Liu,
+ * "Fitting B-spline curves to point clouds by curvature-based squared distance
+ * minimization", ACM Transactions on Graphics 25 (2006), which converges
+ * quadratically where refitting at fixed parameters converges linearly.
+ */
+function improve(
+  p: AutoMovieVector3Tuple[],
+  weights: number[],
+  left: AutoMovieVector3Tuple,
+  right: AutoMovieVector3Tuple,
+  from: IFitState,
+): IFitState | null {
+  const [start, first, second, end] = from.controls as [
+    AutoMovieVector3Tuple,
+    AutoMovieVector3Tuple,
+    AutoMovieVector3Tuple,
+    AutoMovieVector3Tuple,
+  ];
+  const derivative: AutoMovieBernsteinPolynomial64 =
+    AutoMovieGeometryBernsteinAlgebra64.tangent(from.controls);
+  let aa: number = 0,
+    ab: number = 0,
+    bb: number = 0,
+    ar: number = 0,
+    br: number = 0;
+  for (let i: number = 1; i < p.length - 1; i++) {
+    const t: number = from.u[i]!,
+      s: number = 1 - t;
+    const tangent: AutoMovieVector3Tuple | null = unit(
+      AutoMovieGeometryBernsteinAlgebra64.value(derivative, t),
+    );
+    // A foot at a cusp has no tangent and constrains the whole distance.
+    const across = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      tangent === null
+        ? v
+        : AutoMovieGeometryCurveMath64.sub(
+            v,
+            AutoMovieGeometryCurveMath64.scale(tangent, dot(v, tangent)),
+          );
+    const a: AutoMovieVector3Tuple = across(
+      AutoMovieGeometryCurveMath64.scale(left, 3 * t * s * s),
+    );
+    const b: AutoMovieVector3Tuple = across(
+      AutoMovieGeometryCurveMath64.scale(right, 3 * t * t * s),
+    );
+    const r: AutoMovieVector3Tuple = across(
+      AutoMovieGeometryCurveMath64.sub(
+        p[i]!,
+        AutoMovieGeometryBernsteinAlgebra64.value(from.controls, t),
+      ),
+    );
+    const weight: number = weights[i]!;
+    aa += weight * dot(a, a);
+    ab += weight * dot(a, b);
+    bb += weight * dot(b, b);
+    ar += weight * dot(a, r);
+    br += weight * dot(b, r);
+  }
+  const determinant: number = aa * bb - ab * ab;
+  if (!(determinant > 64 * Number.EPSILON * aa * bb)) return null;
+  const da: number = (ar * bb - br * ab) / determinant,
+    db: number = (br * aa - ar * ab) / determinant;
+  // Handles that reach zero length or beyond would reverse the end tangents.
+  const alpha: number = distance(start, first),
+    beta: number = distance(end, second);
+  for (
+    let part: number = 1;
+    alpha + part * da !== alpha || beta + part * db !== beta;
+    part /= 2
+  ) {
+    if (alpha + part * da <= 0 || beta + part * db <= 0) continue;
+    const controls: AutoMovieBernsteinPolynomial64 = [
+      start,
+      AutoMovieGeometryCurveMath64.add(
+        start,
+        AutoMovieGeometryCurveMath64.scale(left, alpha + part * da),
+      ),
+      AutoMovieGeometryCurveMath64.add(
+        end,
+        AutoMovieGeometryCurveMath64.scale(right, beta + part * db),
+      ),
+      end,
+    ];
+    const u: number[] | null = feet(p, from.u, controls);
+    if (u === null) continue;
+    const next: number = cost(p, u, weights, controls);
+    if (next < from.cost) return { u, controls, cost: next };
+  }
+  return null;
+}
+
+/**
+ * Move every interior parameter by one Newton step towards the foot of its
+ * point.
+ *
+ * Points may move past the old places of their neighbours, but not past each
+ * other. Where the full steps would change the order, each step is kept only as
+ * far as it stays between its old neighbours. Null when even that fails.
+ */
+function feet(
+  p: AutoMovieVector3Tuple[],
+  u: readonly number[],
+  controls: AutoMovieBernsteinPolynomial64,
+): number[] | null {
+  const d: AutoMovieBernsteinPolynomial64 =
+      AutoMovieGeometryBernsteinAlgebra64.tangent(controls),
+    dd: AutoMovieBernsteinPolynomial64 =
+      AutoMovieGeometryBernsteinAlgebra64.tangent(d);
+  const free: number[] = u.slice(),
+    bounded: number[] = u.slice();
+  for (let i: number = 1; i < u.length - 1; i++) {
+    const q: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.sub(
+      AutoMovieGeometryBernsteinAlgebra64.value(controls, u[i]!),
+      p[i]!,
+    );
+    const v: AutoMovieVector3Tuple =
+        AutoMovieGeometryBernsteinAlgebra64.value(d, u[i]!),
+      a: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
+        dd,
+        u[i]!,
+      );
+    const candidate: number = u[i]! - dot(q, v) / (dot(v, v) + dot(q, a));
+    free[i] = candidate;
+    if (candidate > u[i - 1]! && candidate < u[i + 1]!) bounded[i] = candidate;
+  }
+  return increasing(free) ? free : increasing(bounded) ? bounded : null;
+}
+
+/** Whether every parameter exceeds the one before it. */
+function increasing(u: readonly number[]): boolean {
+  return u.every((x: number, i: number): boolean => i === 0 || x > u[i - 1]!);
+}
+
+/** Weighted sum of squared distances between the points and their feet. */
+function cost(
+  p: AutoMovieVector3Tuple[],
+  u: readonly number[],
+  weights: number[],
+  controls: AutoMovieBernsteinPolynomial64,
+): number {
+  let sum: number = 0;
+  for (let i: number = 0; i < p.length; i++) {
+    const r: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.sub(
+      p[i]!,
+      AutoMovieGeometryBernsteinAlgebra64.value(controls, u[i]!),
+    );
+    sum += weights[i]! * dot(r, r);
+  }
+  return sum;
+}
+
+/**
  * Restrict each matched chord interval and bound its elevated polynomial
  * difference.
  */
 function error(
   p: AutoMovieVector3Tuple[],
-  u: number[],
+  u: readonly number[],
   controls: AutoMovieBernsteinPolynomial64,
 ): IFitErrors | null {
   let sample: number = 0,
@@ -456,6 +584,12 @@ interface IFitErrors {
   sample: number;
   bound: number;
   split: number;
+}
+
+interface IFitState {
+  u: readonly number[];
+  controls: AutoMovieBernsteinPolynomial64;
+  cost: number;
 }
 
 interface ISolveResult {
