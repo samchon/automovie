@@ -1,4 +1,6 @@
 import { cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
+import { fitSurfaceNormal } from "./fitSurfaceNormal";
 import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
   IAutoMoviePreparedSurfaceFrame,
@@ -13,18 +15,44 @@ export function prepareSurfaceFrame(
   points: readonly IAutoMovieVector3[],
   referenceNormal?: IAutoMovieVector3,
 ): IAutoMoviePreparedSurfaceFrame {
-  if (points.length !== 3)
-    throw new Error("Surface preparation requires exactly three points.");
-
-  const first: IAutoMovieVector3 = subtract(points[1], points[0]);
-  const second: IAutoMovieVector3 = subtract(points[2], points[0]);
-
+  if (points.length < 3)
+    throw new Error("Surface preparation requires at least three points.");
+  const edges: IAutoMovieVector3[] = points
+    .slice(1)
+    .map(
+      (point: IAutoMovieVector3): IAutoMovieVector3 =>
+        subtract(point, points[0]!),
+    );
   // Detects overflow of this code's own point differences, not an invalid
   // input.
-  if (!representableVector(first) || !representableVector(second))
+  if (!edges.every(representableVector))
     throw new Error("Surface point differences overflow.");
-
-  let normal: IAutoMovieVector3 = cross(normalize(first), normalize(second));
+  const first: IAutoMovieVector3 = edges[0]!;
+  // Divide before addition so a representable centroid need not overflow its sum.
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const point of points) {
+    origin.x += point.x / points.length;
+    origin.y += point.y / points.length;
+    origin.z += point.z / points.length;
+  }
+  let normal: IAutoMovieVector3;
+  if (points.length === 3)
+    normal = cross(normalize(first), normalize(edges[1]!));
+  else {
+    const fit: ISurfaceNormalFit | undefined = fitSurfaceNormal(
+      points.map(
+        (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          subtract(point, origin),
+      ),
+    );
+    if (fit === undefined)
+      throw new Error("Surface points spread over no single plane.");
+    if (!fit.wound && referenceNormal === undefined)
+      throw new Error(
+        "Surface points in an order without a winding need a reference normal.",
+      );
+    normal = fit.normal;
+  }
   if (referenceNormal !== undefined) {
     if (length(referenceNormal) === 0)
       throw new Error("Surface reference normal must be nonzero.");
@@ -38,12 +66,6 @@ export function prepareSurfaceFrame(
     if (alignment < 0) normal = scale(normal, -1);
   }
 
-  // Divide before addition so a representable centroid need not overflow its sum.
-  const origin: IAutoMovieVector3 = {
-    x: points[0].x / 3 + points[1].x / 3 + points[2].x / 3,
-    y: points[0].y / 3 + points[1].y / 3 + points[2].y / 3,
-    z: points[0].z / 3 + points[1].z / 3 + points[2].z / 3,
-  };
   const basis: IAutoMovieSweepFrame = normalizeSurfaceFrame({
     origin,
     forward: first,
@@ -71,8 +93,5 @@ export function prepareSurfaceFrame(
     forward: basis.x,
     normal: basis.normal,
   };
-  return {
-    frame,
-    offsets: [offsets[0], offsets[1], offsets[2]] as const,
-  };
+  return { frame, offsets };
 }

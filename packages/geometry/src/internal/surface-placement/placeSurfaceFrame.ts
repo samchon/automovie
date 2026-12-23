@@ -11,9 +11,9 @@ import { place } from "./place";
 export function placeSurfaceFrame(
   prepared: IAutoMoviePreparedSurfaceFrame,
   target: IAutoMovieSurfaceFrame,
-): [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] {
+): IAutoMovieVector3[] {
   const basis: IAutoMovieSweepFrame = normalizeSurfaceFrame(target);
-  const points: IAutoMovieVector3[] = prepared.offsets.map(
+  return prepared.offsets.map(
     (point: Readonly<IAutoMovieVector3>): IAutoMovieVector3 => {
       const out: IAutoMovieVector3 = {
         x: place(basis.origin.x, [
@@ -35,5 +35,4 @@ export function placeSurfaceFrame(
       return out;
     },
   );
-  return [points[0], points[1], points[2]];
 }
