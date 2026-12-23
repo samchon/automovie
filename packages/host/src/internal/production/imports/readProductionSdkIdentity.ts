@@ -4,14 +4,15 @@ import { existsSync, type Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashPresentFile } from "../../file/hashPresentFile";
+import { hashInstalledFile } from "../../file/hashInstalledFile";
 import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
 /**
- * Identify the resolved SDK's runtime bytes and linked workspace sources.
+ * Identify the runtime bytes and linked sources of every package the program
+ * can load, the SDK's and other authors' alike.
  * Use process lookup for draw hosts that load SDK packages from the enclosing
  * workspace. Production validation receipts start with declared dependencies.
  */
@@ -175,7 +176,7 @@ async function readCheckout(
     await Promise.all(
       changed.map(
         async (file: string) =>
-          [file, await hashPresentFile(path.join(checkout, file))] as const,
+          [file, await hashInstalledFile(path.join(checkout, file))] as const,
       ),
     ),
   ];
@@ -208,7 +209,7 @@ async function readFiles(
       isRuntimeFile(relative) &&
       (accepts === undefined || accepts(relative))
     )
-      rows.push([relative, await hashPresentFile(path.join(root, relative))]);
+      rows.push([relative, await hashInstalledFile(path.join(root, relative))]);
   }
   return rows;
 }

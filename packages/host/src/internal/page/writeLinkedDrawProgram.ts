@@ -6,7 +6,7 @@ import { isProcessAlive } from "../file/isProcessAlive";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 
 /**
- * Write the page program of a production that links the SDK to its sources.
+ * Write the page program of a production that links packages to their sources.
  *
  * Vite pre-bundles installed packages but serves a linked one file by file,
  * which for the whole SDK is thousands of requests a page (Vite, "Dependency
@@ -23,14 +23,12 @@ import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
  * @param root The production's folder.
  * @param module The subject module, relative to `root`.
  * @param script Writes the program from the subject module's specifier.
- * @returns The program, or `undefined` when the SDK is installed.
  */
 export function writeLinkedDrawProgram(
   root: string,
   module: string,
   script: (specifier: string) => string,
-): ILinkedDrawProgram | undefined {
-  if (!isRenderLinked(root)) return undefined;
+): ILinkedDrawProgram {
   const packages: string = path.join(
     root, "node_modules", ".cache", "automovie", "draw", "node_modules",
   );
@@ -63,24 +61,7 @@ export function writeLinkedDrawProgram(
   };
 }
 
-/** Whether the page's `@automovie/render` is a source outside `node_modules`. */
-function isRenderLinked(root: string): boolean {
-  let folder: string = path.resolve(root);
-  while (!fs.existsSync(path.join(folder, RENDER))) {
-    const parent: string = path.dirname(folder);
-    if (parent === folder) return false;
-    folder = parent;
-  }
-  return !fs
-    .realpathSync(path.join(folder, RENDER))
-    .split(path.sep)
-    .includes("node_modules");
-}
-
 /** Remove a folder that a scanner may still hold open for a moment. */
 function removeFolder(folder: string): void {
   fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
 }
-
-/** Where a folder keeps the package that draws the page. */
-const RENDER: string = path.join("node_modules", "@automovie", "render");

@@ -65,7 +65,7 @@ export namespace AutoMovieHostProductionPage {
 
   /** The packages Vite resolves from the page root for every importer. */
   export interface IResolveOptions {
-    /** Three when it is available from the page root. */
+    /** The libraries packages expect their host to share, where installed. */
     dedupe: string[];
   }
 
@@ -136,8 +136,8 @@ export namespace AutoMovieHostProductionPage {
   /**
    * Plan the Vite config that serves or bundles a written module page.
    *
-   * Vite merges the page's Three deduplication with the production's resolver
-   * options when the page root can resolve Three.
+   * Vite merges the deduplicated libraries with the production's own resolver
+   * options.
    */
   export function planViteConfig(
     page: AutoMovieHostProductionPage.IPageConfig,

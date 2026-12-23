@@ -16,6 +16,7 @@ import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { findProductionViteConfig } from "./findProductionViteConfig";
+import { isProductionLinked } from "./isProductionLinked";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
 import { writeLinkedDrawProgram } from "./writeLinkedDrawProgram";
@@ -35,7 +36,7 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * server has transformed the page's static graph and committed its
  * dependency bundles (`settleProductionPageDependencies`).
  *
- * A production that links the SDK to its sources gets its whole page as one
+ * A production that links a package to its sources gets its whole page as one
  * bundle built for this run (`writeLinkedDrawProgram`).
  */
 export async function serveProductionDrawPage(
@@ -47,11 +48,9 @@ export async function serveProductionDrawPage(
     vite,
     props.root,
   );
-  const linked: ILinkedDrawProgram | undefined = writeLinkedDrawProgram(
-    props.root,
-    props.module,
-    writeDrawProgram,
-  );
+  const linked: ILinkedDrawProgram | undefined = isProductionLinked(props.root)
+    ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
+    : undefined;
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,

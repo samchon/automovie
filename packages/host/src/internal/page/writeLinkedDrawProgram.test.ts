@@ -6,10 +6,11 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
+import { isProductionLinked } from "./isProductionLinked";
 import { writeLinkedDrawProgram } from "./writeLinkedDrawProgram";
 
 describe("writeLinkedDrawProgram", () => {
-  /** A production in a workspace whose root holds the given render package. */
+  /** A production in a workspace whose root holds a package of any author. */
   function withProduction(
     linked: boolean,
     run: (production: string) => void,
@@ -19,20 +20,28 @@ describe("writeLinkedDrawProgram", () => {
     );
     try {
       const production: string = path.join(root, "production");
-      const scope: string = path.join(root, "node_modules", "@automovie");
+      const packages: string = path.join(root, "node_modules");
       const source: string = linked
-        ? path.join(root, "render")
-        : path.join(root, "node_modules", ".pnpm", "render");
-      for (const folder of [production, scope, source])
+        ? path.join(root, "dragon-body")
+        : path.join(packages, ".pnpm", "dragon-body");
+      for (const folder of [production, packages, source])
         fs.mkdirSync(folder, { recursive: true });
-      fs.symlinkSync(source, path.join(scope, "render"), "junction");
+      fs.writeFileSync(
+        path.join(production, "package.json"),
+        '{"dependencies":{"dragon-body":"1"}}',
+      );
+      fs.writeFileSync(
+        path.join(source, "package.json"),
+        '{"name":"dragon-body","version":"1.0.0"}',
+      );
+      fs.symlinkSync(source, path.join(packages, "dragon-body"), "junction");
       run(production);
     } finally {
       fs.rmSync(root, { recursive: true });
     }
   }
 
-  const write = (production: string): ILinkedDrawProgram | undefined =>
+  const write = (production: string): ILinkedDrawProgram =>
     writeLinkedDrawProgram(
       production,
       path.join("src", "subjects.ts"),
@@ -46,8 +55,7 @@ describe("writeLinkedDrawProgram", () => {
 
   test("writes a package that imports the subject module, and removes it with its cache", () => {
     withProduction(true, (production: string): void => {
-      const program: ILinkedDrawProgram | undefined = write(production);
-      assert.ok(program !== undefined);
+      const program: ILinkedDrawProgram = write(production);
       const folder: string = path.join(packagesOf(production), program.name);
       const manifest: { name: string; main: string } = JSON.parse(
         fs.readFileSync(path.join(folder, "package.json"), "utf8"),
@@ -67,20 +75,20 @@ describe("writeLinkedDrawProgram", () => {
     });
   });
 
-  test("writes nothing when the SDK is installed", () => {
-    withProduction(false, (production: string): void => {
-      assert.equal(write(production), undefined);
-      assert.deepEqual(fs.readdirSync(production), []);
-    });
+  test("tells a linked package of any author from an installed one", () => {
+    for (const linked of [true, false])
+      withProduction(linked, (production: string): void => {
+        assert.equal(isProductionLinked(production), linked);
+      });
   });
 
   test("removes the programs of ended processes and keeps those of running ones", () => {
     withProduction(true, (production: string): void => {
       const ended: number = spawnSync(process.execPath, ["--version"]).pid;
       const packages: string = packagesOf(production);
-      const running: ILinkedDrawProgram = write(production)!;
+      const running: ILinkedDrawProgram = write(production);
       fs.mkdirSync(path.join(packages, `draw-program-${ended}-killed`));
-      const next: ILinkedDrawProgram = write(production)!;
+      const next: ILinkedDrawProgram = write(production);
       assert.deepEqual(
         fs.readdirSync(packages).sort(),
         [running.name, next.name].sort(),
