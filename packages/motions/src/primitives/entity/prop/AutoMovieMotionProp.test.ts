@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeFlower, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { nclose, qclose, vclose } from "@automovie/config";
 
 import type {
@@ -28,6 +29,7 @@ import {
   playMovementRig,
 } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
+import { AutoMovieMotionRail } from "../vehicle/AutoMovieMotionRail";
 
 /**
  * The stock daisy's stem, driven by a wind on its own hinge: the stem's base
@@ -119,12 +121,18 @@ test("articulate moves each named link along its track and holds the end", (): v
           link: "shoulder",
           profile: { type: "minimum-jerk", from: 0, to: 45, start: 0, end: 2 },
         },
+        {
+          link: "shoulder",
+          profile: { type: "minimum-jerk", from: 45, to: -10, start: 4, end: 5 },
+        },
       ],
     }),
     model,
   );
   assert.ok(Math.abs(plan.pose(1).travels.shoulder! - 22.5) <= 1e-6, `${plan.pose(1).travels.shoulder}`);
   assert.ok(Math.abs(plan.pose(3).travels.shoulder! - 45) <= 1e-6, `${plan.pose(3).travels.shoulder}`);
+  // A second track of the same link goes on from where the first one ended.
+  assert.ok(Math.abs(plan.pose(6).travels.shoulder! + 10) <= 1e-6, `${plan.pose(6).travels.shoulder}`);
 });
 
 function solid(
@@ -160,22 +168,25 @@ function moments({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: (y * y + z * z) / 3, y: (x * x + z * z) / 3, z: (x * x + y * y) / 3 };
 }
 
-function deckMovement(): IAutoMovieMotionMovementRigid {
+/** A lane 2 m wide from z = -4 to 0 with a ball rolled along it at 2 m/s and one pin. */
+function deckMovement(
+  { ball: from = -2.4, pin: { x, z } = { x: 0, z: -1.6 } }: { ball?: number; pin?: { x: number; z: number } } = {},
+): IAutoMovieMotionMovementRigid {
   const shape = { material: "solid", transform: ORIGIN };
   const half = { x: 1, y: 0.05, z: 2 };
   const surface = solid("lane", { x: 0, y: -half.y, z: -2 }, { ...shape, id: "bed", kind: "box", halfExtents: half }, moments(half));
   const radius = 0.1;
   const moment = 0.4 * radius * radius;
   const ballRigid: IAutoMovieMotionHumanPrecisionDeck.IBall = {
-    ...solid("ball", { x: 0, y: radius, z: -0.4 }, { ...shape, id: "ball", kind: "sphere", radius }, { x: moment, y: moment, z: moment }),
+    ...solid("ball", { x: 0, y: radius, z: from }, { ...shape, id: "ball", kind: "sphere", radius }, { x: moment, y: moment, z: moment }),
     velocity: { x: 0, y: 0, z: 2 },
   };
   const pinHalf = { x: 0.05, y: 0.17, z: 0.05 };
   const points: IAutoMovieVector3[] = [];
-  for (const x of [-pinHalf.x, pinHalf.x])
-    for (const y of [-pinHalf.y, pinHalf.y])
-      for (const z of [-pinHalf.z, pinHalf.z]) points.push({ x, y, z });
-  const pin = solid("pin", { x: 0, y: pinHalf.y, z: 0.4 }, { ...shape, id: "pin", kind: "hull", points }, moments(pinHalf));
+  for (const right of [-pinHalf.x, pinHalf.x])
+    for (const up of [-pinHalf.y, pinHalf.y])
+      for (const ahead of [-pinHalf.z, pinHalf.z]) points.push({ x: right, y: up, z: ahead });
+  const pin = solid("pin", { x, y: pinHalf.y, z }, { ...shape, id: "pin", kind: "hull", points }, moments(pinHalf));
   return AutoMovieMotionProp.bake({
     release: 0,
     end: 1,
@@ -194,6 +205,12 @@ test("bake runs a released ball over its fixed surface into the target", (): voi
   const ballBody = moved.value.bodies[1]!;
   assert.ok(ballBody.pose(1).root.position.z > ballBody.pose(0).root.position.z + 0.1);
   assert.deepEqual(moved.value.bodies[0]!.pose(0).root, moved.value.bodies[0]!.pose(1).root);
+  // The ball rolls the 0.65 m between them in 0.33 s, meets the pin and moves it.
+  const hit = ballBody.instants.find(({ name }) => name === "impact:pin");
+  assert.ok(hit && Math.abs(hit.time - 0.325) <= 0.02, JSON.stringify(ballBody.instants));
+  const pin = moved.value.bodies[2]!;
+  assert.ok(AutoMovieGeometryVector3.distance(pin.pose(0).root.position, pin.pose(0.3).root.position) <= 0.002, "the pin moves before it is met");
+  assert.ok(pin.pose(1).root.position.z > pin.pose(0).root.position.z + 0.05, "the pin is not driven on");
 });
 
 /** A toppling watch adds the named standing body over the deck without moving it. */
@@ -201,81 +218,113 @@ test("toppled reports the named standing pins from the deck", (): void => {
   const deck = deckMovement();
   const watched = AutoMovieMotionProp.toppled({ deck, pins: ["pin"] });
   assert.deepEqual(watched.bodies, deck.bodies);
-  const moved = playMovement(watched);
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.ok(moved.value.bodies.length >= 3);
+  const falls = (delivery: IAutoMovieMotionMovementRigid): string[] => {
+    const moved = playMovement(delivery);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.bodies.flatMap(({ instants }) => instants.map(({ name }) => name)).filter((name) => name.startsWith("topple"));
+  };
+  assert.deepEqual(falls(watched), ["topple:pin"]);
+  // A pin beside the ball's way is left standing, and nobody asks about it unwatched.
+  assert.deepEqual(falls(AutoMovieMotionProp.toppled({ deck: deckMovement({ pin: { x: 0.6, z: -1.6 } }), pins: ["pin"] })), []);
+  assert.deepEqual(falls(deck), []);
 });
 
 /** A pocketed watch credits the named balls at the authored pocket mouths. */
 test("pocketed watches the credited balls at the deck pockets", (): void => {
-  const deck = deckMovement();
+  // The ball runs over the lane's end at z = 0 and is below the bed 0.4 m on.
+  const deck = deckMovement({ ball: -0.4, pin: { x: 0.8, z: -3 } });
   const watched = AutoMovieMotionProp.pocketed({
     deck,
     balls: ["ball"],
-    pockets: [{ id: "cup", point: { x: 0, y: 0, z: 0.4 }, reach: 0.2 }],
+    pockets: [
+      { id: "cup", point: { x: 0, y: 0, z: 0.4 }, reach: 0.2 },
+      { id: "corner", point: { x: 0.8, y: 0, z: 0.4 }, reach: 0.2 },
+    ],
   });
   assert.deepEqual(watched.bodies, deck.bodies);
   const moved = playMovement(watched);
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.deepEqual(moved.value.bodies[1]!.instants.map(({ name }) => name).filter((name) => name.startsWith("cross")), ["cross:ball:cup"]);
 });
 
 /** A goal watch adds the crossing of the thrown ball through the fixed mouth. */
 test("goals watches the thrown ball through a fixed goal", (): void => {
-  const flight: IAutoMovieMotionMovementRigid = {
+  const thrown = (x: number): IAutoMovieMotionMovementRigid => ({
     type: "rigid",
     bodies: [{
       model: BALL.reference,
       shape: { type: "round", radius: 0.12, gyration: 2 / 3 },
-      from: { position: { x: 0, y: 0.2, z: 0 }, rotation: IDENTITY },
+      from: { position: { x, y: 0.2, z: 0 }, rotation: IDENTITY },
       velocity: { x: 0, y: 0, z: 4 },
       start: 0,
     }],
     planes: [{ point: ZERO, normal: { x: 0, y: 1, z: 0 }, friction: 0.1 }],
     end: 2,
-  };
+  });
   const goal: IAutoMovieMotionPerformance.IProp = stageProp(
     "goal",
     [{ id: "mouth", kind: "aperture", frame: FRAME, extent: null, width: 2, height: 2 }],
     {},
   );
-  const watched = AutoMovieMotionProp.goals({ flight, ball: "ball", goal: goal.id });
-  const moved = playPlacedMovement(watched, {
-    performance: {
-      type: "performance",
-      id: "goal-shot",
-      location,
-      performers: [],
-      props: [{
-        ...goal,
-        fixed: true,
-        frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
-      }],
-    },
-  }, BALL);
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  const scored = (x: number): string[] => {
+    const moved = playPlacedMovement(AutoMovieMotionProp.goals({ flight: thrown(x), ball: "ball", goal: goal.id }), {
+      performance: {
+        type: "performance",
+        id: "goal-shot",
+        location,
+        performers: [],
+        props: [{
+          ...goal,
+          fixed: true,
+          frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+        }],
+      },
+    }, BALL);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.bodies[0]!.instants.map(({ name }) => name).filter((name) => name.startsWith("cross"));
+  };
+  assert.deepEqual(scored(0), ["cross:ball:goal"]);
+  assert.deepEqual(scored(3), [], "a ball two metres wide of the post scores");
 });
 
 /** A rolling ball stays above its support, moves forward and comes to rest. */
 test("roll moves a round body forward over its support plane", (): void => {
-  const moved = playMovement(
-    AutoMovieMotionProp.roll({
-      model: BALL.reference,
-      motion: {
-        from: { position: { x: 0, y: 0.12, z: -2 }, rotation: IDENTITY },
-        radius: 0.12,
-        gyration: 2 / 3,
-        velocity: { x: 0, y: 0, z: 1.6 },
-        surface: { point: ZERO, normal: { x: 0, y: 1, z: 0 }, friction: 0.2, resistance: 0.02 },
-        start: 0,
-        end: 3,
-      },
-    }),
-    BALL,
-  );
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  const body = moved.value.bodies[0]!;
-  assert.ok(body.pose(1).root.position.z > body.pose(0).root.position.z);
-  assert.ok(body.pose(1).root.position.y >= 0.12 - 1e-2);
+  const roll = (spin?: IAutoMovieVector3) => {
+    const moved = playMovement(
+      AutoMovieMotionProp.roll({
+        model: BALL.reference,
+        motion: {
+          from: { position: { x: 0, y: 0.12, z: -2 }, rotation: IDENTITY },
+          radius: 0.12,
+          gyration: 2 / 3,
+          velocity: { x: 0, y: 0, z: 1.6 },
+          ...(spin === undefined ? {} : { spin }),
+          surface: { point: ZERO, normal: { x: 0, y: 1, z: 0 }, friction: 0.2, resistance: 0.02 },
+          start: 0,
+          end: 30,
+        },
+      }),
+      BALL,
+    );
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.bodies[0]!;
+  };
+  const body = roll();
+  const z = (time: number): number => body.pose(time).root.position.z + 2;
+  for (const time of [0, 1, 3, 20])
+    assert.ok(Math.abs(body.pose(time).root.position.y - 0.12) <= 1e-3, `it leaves its support at ${time} s`);
+  // Without slip it turns by the way it goes over its radius.
+  const turned: number = AutoMovieGeometryQuaternion.angle(IDENTITY, body.pose(0.1).root.rotation);
+  assert.ok(z(0.1) > 0.1 && Math.abs(turned - z(0.1) / 0.12) <= 0.01, `it turns ${turned} rad over ${z(0.1)} m`);
+  // Rolling resistance of 0.02 stops it within v² / 2a of a sliding body and
+  // of a ball that also has its spin to lose.
+  const rest: number = body.instants.find(({ name }) => name === "rest")!.time;
+  assert.ok(z(rest) > 6 && z(rest) < 11.5, `it comes to rest after ${z(rest)} m`);
+  assert.ok(Math.abs(z(rest + 1) - z(rest)) <= 1e-6, "it does not stay at rest");
+  // Let go without spin it slips first.
+  const slipping = roll(ZERO);
+  assert.ok(slipping.instants.find(({ name }) => name === "rolling")!.time > 0.05, "it rolls at once");
+  assert.ok(slipping.pose(1).root.position.z < body.pose(1).root.position.z, "slipping costs it no speed");
 });
 
 /** A sliding prop keeps its upright attitude while friction brings it to rest. */
@@ -295,8 +344,13 @@ test("slide moves an upright prop along its plane and holds its attitude", (): v
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body = moved.value.bodies[0]!;
-  assert.ok(body.pose(1).root.position.z > 0);
-  assert.ok(Math.abs(body.pose(1).root.rotation.w - 1) <= 1e-9);
+  // Friction of 0.2 takes 1.2 m/s in 0.61 s and 0.367 m.
+  const rest: number = body.instants.find(({ name }) => name === "rest")!.time;
+  const slid: number = body.pose(rest).root.position.z;
+  assert.ok(rest > 0.5 && rest <= 0.62 && slid > 0.32 && slid <= 0.37, `${slid} m in ${rest} s`);
+  assert.ok(Math.abs(body.pose(2).root.position.z - slid) <= 1e-9, "it does not stay at rest");
+  for (const time of [0, 0.3, 1])
+    assert.ok(Math.abs(body.pose(time).root.rotation.w - 1) <= 1e-9, `it turns at ${time} s`);
 });
 
 /** A leaning disc spins down on its rim to lay flat at the end of the take. */
@@ -318,6 +372,13 @@ test("spinDown lays a leaning disc flat on its support", (): void => {
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length === 1);
+  const body = moved.value.bodies[0]!;
+  // The disc's axis is +Y, so it stands 18 degrees off level and ends level.
+  const tilt = (time: number): number =>
+    Math.acos(Math.min(1, AutoMovieGeometryQuaternion.rotateVector(body.pose(time).root.rotation, { x: 0, y: 1, z: 0 }).y)) * 180 / Math.PI;
+  const flat: number = body.instants.find(({ name }) => name === "flat")!.time;
+  assert.ok(Math.abs(tilt(0) - 18) <= 0.1 && tilt(flat) <= 0.5, `${tilt(0)}, then ${tilt(flat)} degrees`);
+  assert.ok(tilt(flat / 2) < 18 && tilt(flat / 2) > 0.5, "it does not lean less and less");
 });
 
 /** A falling plate descends to the ground and lands at its authored height. */
@@ -340,7 +401,10 @@ test("flutter drops a thin plate through still air to its landing", (): void => 
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body = moved.value.bodies[0]!;
-  assert.ok(body.pose(3).root.position.y < body.pose(0.25).root.position.y);
+  const landing: number = body.instants.find(({ name }) => name === "landing")!.time;
+  // The air holds a card back against the 0.59 s of a free fall.
+  assert.ok(landing - 0.25 > Math.sqrt(2 * 1.7 / 9.80665), `it falls 1.7 m in ${landing - 0.25} s`);
+  assert.ok(Math.abs(body.pose(landing).root.position.y) <= 0.1, `it lands at ${body.pose(landing).root.position.y} m`);
 });
 
 /** A plate dropped in wind drifts downwind while it falls. */
@@ -393,7 +457,7 @@ test("fracture splits a convex prop in place at its cue", (): void => {
   const moved = playMovement(
     AutoMovieMotionProp.fracture({
       source: fractureSource(),
-      time: 0,
+      time: 0.3,
       geometry: { corners: CORNERS, sites: SITES },
     }),
     BALL,
@@ -401,6 +465,12 @@ test("fracture splits a convex prop in place at its cue", (): void => {
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
   assert.equal(pieces.length, 2);
+  const whole = playMovementRig(fractureSource(), BALL).pose(0.3).root;
+  for (const piece of pieces) {
+    assert.deepEqual(piece.instants, [{ name: "fracture", time: 0.3 }]);
+    for (const time of [0.3, 0.9])
+      assert.ok(vclose(piece.pose(time).root.position, whole.position) && qclose(piece.pose(time).root.rotation, whole.rotation), `it moves by ${time} s`);
+  }
 });
 
 /** Fracture falls drop each piece from rest onto the authored level floor. */
@@ -410,7 +480,7 @@ test("fractureFall drops every piece onto the level floor", (): void => {
       source: fractureSource(),
       time: 0,
       geometry: { corners: CORNERS, sites: SITES },
-      end: 0.5,
+      end: 3,
       floor: 0,
     }),
     BALL,
@@ -418,25 +488,37 @@ test("fractureFall drops every piece onto the level floor", (): void => {
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
   assert.equal(pieces.length, 2);
-  assert.ok(pieces.every((piece) => piece.pose(0.5).root.position.y >= 0));
+  // They fall 2 m freely from rest and lie on the floor.
+  for (const piece of pieces) {
+    assert.ok(Math.abs(piece.pose(0.4).root.position.y - (2 - 9.80665 * 0.08)) <= 0.005, "it does not fall freely");
+    assert.ok(Math.abs(piece.pose(3).root.position.y) <= 0.005, "it does not reach the floor");
+  }
 });
 
 /** Fracture separation sends pieces off at their own authored horizontal rates. */
 test("fractureSeparate sends every piece at its authored horizontal velocity", (): void => {
-  const moved = playMovement(
-    AutoMovieMotionProp.fractureSeparate({
-      source: fractureSource(),
-      time: 0,
-      geometry: { corners: CORNERS, sites: SITES },
-      end: 0.5,
-      floor: 0,
-      velocities: [{ x: -0.4, z: 0 }, { x: 0.4, z: 0 }],
-    }),
-    BALL,
-  );
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
-  assert.ok(pieces[0]!.pose(0.4).root.position.x < pieces[1]!.pose(0.4).root.position.x);
+  const separate = (friction?: number) => {
+    const moved = playMovement(
+      AutoMovieMotionProp.fractureSeparate({
+        source: fractureSource(),
+        time: 0,
+        geometry: { corners: CORNERS, sites: SITES },
+        end: 3,
+        floor: 0,
+        ...(friction === undefined ? {} : { friction }),
+        velocities: [{ x: -0.4, z: 0 }, { x: 0.4, z: 0.2 }],
+      }),
+      BALL,
+    );
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.bodies.filter((body) => body.piece !== undefined);
+  };
+  const pieces = separate();
+  const at = (body: typeof pieces[number], time: number): IAutoMovieVector3 => body.pose(time).root.position;
+  assert.ok(Math.abs(at(pieces[0]!, 0.4).x + 0.16) <= 1e-6 && Math.abs(at(pieces[0]!, 0.4).z) <= 1e-6);
+  assert.ok(Math.abs(at(pieces[1]!, 0.4).x - 0.16) <= 1e-6 && Math.abs(at(pieces[1]!, 0.4).z - 0.08) <= 1e-6);
+  // On a floor with friction a piece slides on after it lands.
+  assert.ok(at(separate(0.1)[1]!, 3).x > at(pieces[1]!, 3).x + 0.01, "it does not slide on");
 });
 
 /** A fracture settling brings every piece to rest on contact with the floor. */
@@ -454,6 +536,14 @@ test("fractureSettle brings each piece to rest where it meets the floor", (): vo
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
   assert.equal(pieces.length, 2);
+  // Every piece stops when it has fallen its 2 m and stays there.
+  const rests = moved.value.fracture!.layout(null).rests;
+  assert.equal(rests.length, 2);
+  for (const [i, rest] of rests.entries()) {
+    assert.ok(rest !== null && Math.abs(rest - Math.sqrt(4 / 9.80665)) <= 0.01, `piece ${i} rests at ${rest} s`);
+    assert.ok(AutoMovieGeometryVector3.distance(pieces[i]!.pose(rest).root.position, pieces[i]!.pose(1).root.position) <= 1e-6);
+    assert.ok(Math.abs(pieces[i]!.pose(1).root.position.y) <= 0.005, `piece ${i} stops above the floor`);
+  }
 });
 
 /** An unbound branch bends with the wind and carries that wind on its outcome. */
@@ -532,8 +622,9 @@ test("vegetationSiblingPose bends every branch on the fixed plant in one wind", 
   );
   for (const t of [0.5, 1, 2]) {
     assert.ok(plan.pose(t).travels.a !== undefined && plan.pose(t).travels.b !== undefined);
-    assert.ok(Math.abs(plan.pose(t).travels.a!) > 1e-6);
-    assert.ok(Math.abs(plan.pose(t).travels.b!) > 1e-6);
+    // Branches along +X turn negatively about +Y to give way toward +Z.
+    assert.ok(plan.pose(t).travels.a! < -1e-6);
+    assert.ok(plan.pose(t).travels.b! < -1e-6);
   }
 });
 
@@ -637,7 +728,7 @@ test("sheathe seats a blade in the carrier and reports the staged pair", (): voi
 
 /** A line movement carries its rope radius, color and places between two targets. */
 test("line declares a taut cord through the authored world targets", (): void => {
-  const moved = playMovement(
+  const draw = (length: number) => playMovement(
     AutoMovieMotionProp.line({
       id: "lead",
       radius: 0.012,
@@ -645,11 +736,18 @@ test("line declares a taut cord through the authored world targets", (): void =>
         { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY } },
         { type: "world", transform: { position: { x: 1, y: 1, z: 0 }, rotation: IDENTITY } },
       ],
-      length: 1.5,
+      length,
       color: "#8a5a2b",
     }),
   );
+  const moved = draw(1.5);
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  const cord = moved.value.line!;
+  assert.deepEqual([cord.id, cord.radius, cord.color], ["lead", 0.012, "#8a5a2b"]);
+  const points = cord.points(0)!;
+  assert.ok(vclose(points[0]!, { x: 0, y: 1, z: 0 }) && vclose(points.at(-1)!, { x: 1, y: 1, z: 0 }), JSON.stringify(points));
+  // A cord shorter than the way between its guides is refused.
+  assert.equal(draw(0.8).success, false);
 });
 
 /** A drawn load trails behind its leader on the authored draught length. */
@@ -671,10 +769,10 @@ test("drag trails a ground load behind its moving leader", (): void => {
   );
   const horse: IMovementModel = movementModel(leaderEntity);
   const load: IMovementModel = movementModel(loadEntity);
-  const leader: IAutoMovieMotionMovement = AutoMovieMotionProp.articulate({
-    model: horse.reference,
-    placement: ORIGIN,
-    tracks: [],
+  const leader: IAutoMovieMotionMovement = AutoMovieMotionRail.tram({
+    car: { model: horse.reference, length: 2 },
+    path: { points: [ZERO, { x: 0, y: 0, z: 20 }], join: "straight" },
+    run: { from: 2, to: 12, start: 0, rate: 2, acceleration: 2, jerk: 4 },
   });
   const moved = playMovement(
     AutoMovieMotionProp.drag({
@@ -691,4 +789,12 @@ test("drag trails a ground load behind its moving leader", (): void => {
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length === 2);
+  const [pulled, dragged] = moved.value.bodies;
+  for (const time of [0, 1, 2, 4]) {
+    const collar = pulled!.frame("site", "collar", time)!.position;
+    const hitch = dragged!.frame("site", "hitch", time)!.position;
+    assert.ok(Math.abs(AutoMovieGeometryVector3.distance(collar, hitch) - 1.5) <= 0.005, `the trace gives at ${time} s`);
+    assert.ok(hitch.z < collar.z && Math.abs(hitch.y) <= 0.005, `the load does not trail on the ground at ${time} s`);
+  }
+  assert.ok(dragged!.pose(4).root.position.z > dragged!.pose(0).root.position.z + 3, "the load stays behind");
 });

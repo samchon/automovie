@@ -2,7 +2,6 @@ import { AutoMovieArchetypeHelicopter } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieRigidTransform,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +12,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
+import { readRig } from "../../../internal/test/motions/readRig";
 
 /**
  * The stock helicopter autorotates from 5 m to the ground: it touches down with
@@ -129,7 +129,7 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
     ),
   ]);
   const model: IMovementModel = movementModel(entity);
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const fly = (waypoints: readonly AutoMovieMotionRotorcraft.IWaypoint[]) => playMovementRig(
     AutoMovieMotionRotorcraft.flight({
       model: model.reference,
       start: 0,
@@ -137,11 +137,7 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
         mass: 4,
         inertia: { x: 1, y: 1, z: 1 },
         tilt: 30,
-        waypoints: [
-          { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
-          { time: 1, position: { x: 0, y: 4, z: 0 } },
-          { time: 2, position: { x: 0, y: 7, z: 0 }, velocity: { x: 0, y: 4, z: 0 } },
-        ],
+        waypoints,
         rotors: spin.map(({ link, position, spin: direction }) => ({
           link,
           position,
@@ -154,7 +150,26 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
     }),
     model,
   );
-  assert.ok(plan.pose(2).root.position.y > plan.pose(0).root.position.y);
-  for (const { link } of spin)
-    assert.ok(Math.abs(plan.pose(2).travels[link] ?? 0) > 1, `${link} did not turn`);
+  const climb: readonly AutoMovieMotionRotorcraft.IWaypoint[] = [
+    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
+    { time: 1, position: { x: 0, y: 4, z: 0 } },
+    { time: 2, position: { x: 0, y: 7, z: 0 }, velocity: { x: 0, y: 4, z: 0 } },
+  ];
+  const plan = fly(climb);
+  for (const { time, position } of climb)
+    assert.ok(readRig.meets(plan.pose(time).root.position, position, 0.005), `it misses its waypoint at ${time} s`);
+  // Seen from above a clockwise blade turns negatively about +Y.
+  for (const { link, spin: direction } of spin) {
+    const turned: number = plan.pose(2).travels[link] ?? 0;
+    assert.ok(direction === "clockwise" ? turned < -1 : turned > 1, `${link} turned ${turned}`);
+  }
+  // To move aside it leans that way first and brakes by leaning back.
+  const aside = fly([
+    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
+    { time: 2, position: { x: 2, y: 3, z: 0 }, velocity: zero },
+  ]);
+  const up = (time: number): IAutoMovieVector3 => readRig.axis(aside, yAxis, time);
+  assert.ok(up(0.3).x > 0.01 && up(1.7).x < -0.01, `${up(0.3).x}, ${up(1.7).x}`);
+  for (const time of readRig.times(0, 2, 41))
+    assert.ok(up(time).y >= Math.cos(30 * Math.PI / 180) - 1e-6, `it tilts past its limit at ${time} s`);
 });

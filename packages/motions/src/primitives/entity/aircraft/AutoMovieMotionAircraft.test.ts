@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeAircraft } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionTrajectory,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,7 +9,8 @@ import { test } from "vitest";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionAircraft } from "./AutoMovieMotionAircraft";
-import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { readRig } from "../../../internal/test/motions/readRig";
 
 /**
  * The stock aircraft takes off: it rolls on the runway until rotation, then
@@ -53,7 +53,7 @@ const AIRCRAFT_INPUT = {
 
 test("the flight takes the stock aircraft archetype off the runway", (): void => {
   const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: here() }, 1));
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan = playMovementRig(
     AutoMovieMotionAircraft.flight({
       model: model.reference,
       course: {
@@ -91,7 +91,17 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
     Math.abs(rolling.root.position.y) <= 1e-9,
     `${rolling.root.position.y}`,
   );
-  assert.ok(plan.pose(plan.end).root.position.y > 10);
+  const speed = (time: number): number => {
+    const [from, to] = [plan.pose(time - 0.01).root.position, plan.pose(time).root.position];
+    return Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / 0.01;
+  };
+  assert.ok(Math.abs(speed(rotate) - 28) <= 0.1, `it rotates at ${speed(rotate)} m/s`);
+  assert.ok(Math.abs(speed(plan.end) - 32) <= 0.1, `it climbs away at ${speed(plan.end)} m/s`);
+  assert.ok(Math.abs(readRig.pitch(plan, plan.instants[2]!.time) - 8) <= 0.1, "its nose is not raised to 8 degrees");
+  assert.ok(Math.abs(plan.pose(plan.end).root.position.y - 15) <= 0.005);
+  // The path climbs at 10 degrees.
+  const [below, above] = [plan.pose(plan.end - 0.1).root.position, plan.pose(plan.end).root.position];
+  assert.ok(Math.abs(Math.atan2(above.y - below.y, above.z - below.z) * 180 / Math.PI - 10) <= 0.1);
   assert.deepEqual(plan.pose(plan.end).travels, {});
 });
 
@@ -106,21 +116,29 @@ test("along carries the aircraft along its trajectory at cruise propeller speed"
     endSpeed: 8,
     legs: [{ kind: "turn", radius: 16, angle: 65 }],
   };
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
-    AutoMovieMotionAircraft.along({
-      model: model.reference,
-      propeller: {
-        link: "propeller",
-        unit: "rpm",
-        keys: [{ at: "start", rate: 1200 }],
-      },
-      trajectory,
-      bank: 30,
-    }),
-    model,
-  );
+  const along = (bank: number) => AutoMovieMotionAircraft.along({
+    model: model.reference,
+    propeller: {
+      link: "propeller",
+      unit: "rpm",
+      keys: [{ at: "start", rate: 1200 }],
+    },
+    trajectory,
+    bank,
+  });
+  const plan = playMovementRig(along(30), model);
   const start: IAutoMovieVector3 = plan.pose(0).root.position;
   const later: IAutoMovieVector3 = plan.pose(2).root.position;
   assert.ok(Math.hypot(later.x - start.x, later.z - start.z) > 10);
-  assert.ok(Math.abs(plan.pose(2).travels.propeller ?? 0) > 1);
+  // 1200 turns a minute are 7200 degrees a second.
+  assert.ok(Math.abs(Math.abs(plan.pose(2).travels.propeller ?? 0) - 14400) <= 1);
+  assert.ok(Math.abs(Math.abs(readRig.yaw(plan, plan.end)) - 65) <= 0.1, "it does not turn by 65 degrees");
+  // A level turn of 16 m at 8 m/s balances at atan(v² / rg), leaning inward.
+  const up: IAutoMovieVector3 = readRig.axis(plan, { x: 0, y: 1, z: 0 }, 1.1);
+  const lean: number = Math.acos(up.y) * 180 / Math.PI;
+  assert.ok(Math.abs(lean - Math.atan(64 / (16 * 9.80665)) * 180 / Math.PI) <= 0.1, `it banks ${lean} degrees`);
+  const [from, to] = [readRig.axis(plan, { x: 0, y: 0, z: 1 }, 1), readRig.axis(plan, { x: 0, y: 0, z: 1 }, 1.2)];
+  assert.ok(up.x * (to.x - from.x) + up.z * (to.z - from.z) > 0, "it banks out of the turn");
+  // A turn that needs more bank than allowed is refused.
+  assert.equal(playMovement(along(15), model).success, false);
 });

@@ -9,12 +9,19 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSpacecraft } from "./AutoMovieMotionSpacecraft";
-import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
+import { readRig } from "../../../internal/test/motions/readRig";
 
 const craft: IMovementModel = movementModel(movementRig.entity("craft", [
   movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
 ]));
+
+/** Metres a craft covers in a hundredth of a second up to a film second, per second. */
+const velocity = (plan: IAutoMovieMotionEntityPlan, time: number): IAutoMovieVector3 =>
+  AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.subtract(plan.pose(time).root.position, plan.pose(time - 0.01).root.position), 100,
+  );
 
 /**
  * A craft turning in place keeps its position and ends at the asked attitude.
@@ -53,31 +60,41 @@ test("a slew turns the craft in place from one attitude to the other", (): void 
     (AutoMovieGeometryQuaternion.angle(a, b) * 180) / Math.PI;
   assert.ok(degrees(plan.pose(0).root.rotation, from) <= 1e-6);
   assert.ok(degrees(plan.pose(20).root.rotation, to) <= 1e-6);
+  let turned: number = 0;
+  for (let t: number = 1; t < 10; t += 0.1) {
+    const step: number = degrees(plan.pose(t).root.rotation, plan.pose(t + 0.1).root.rotation);
+    assert.ok(step <= 30 * 0.1 + 1e-6, `it turns ${step * 10} degrees a second at ${t} s`);
+    turned += step;
+  }
+  assert.ok(Math.abs(turned - 90) <= 1e-3, `it takes ${turned} degrees for a quarter turn`);
 });
 
 /** A powered landing reaches its pad at the authored touchdown. */
 test("a powered landing sets the craft on its pad at touchdown", (): void => {
   const pad: IAutoMovieVector3 = { x: 5, y: 0, z: 0 };
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
-    AutoMovieMotionSpacecraft.land({
-      model: craft.reference,
-      course: {
-        from: {
-          position: { x: 0, y: 100, z: 0 },
-          velocity: { x: 0, y: -5, z: 0 },
-        },
-        start: 0,
-        pad,
-        touchdown: 20,
-        sink: 1,
-        minimum: 0,
-        maximum: 30,
-        tilt: 45,
-        gravity: 9.81,
+  const land = (maximum: number) => AutoMovieMotionSpacecraft.land({
+    model: craft.reference,
+    course: {
+      from: {
+        position: { x: 0, y: 100, z: 0 },
+        velocity: { x: 0, y: -5, z: 0 },
       },
-    }),
-    craft,
-  );
+      start: 0,
+      pad,
+      touchdown: 20,
+      sink: 1,
+      minimum: 0,
+      maximum,
+      tilt: 45,
+      gravity: 9.81,
+    },
+  });
+  const plan = playMovementRig(land(30), craft);
+  assert.ok(AutoMovieGeometryVector3.distance(velocity(plan, 20), { x: 0, y: -1, z: 0 }) <= 0.05, "it does not sink at 1 m/s");
+  for (const time of readRig.times(0, 20, 81))
+    assert.ok(readRig.axis(plan, { x: 0, y: 1, z: 0 }, time).y >= Math.cos(Math.PI / 4) - 1e-6, `it tilts too far at ${time} s`);
+  // An engine weaker than gravity cannot brake the fall.
+  assert.equal(playMovement(land(9), craft).success, false);
   const landed: IAutoMovieVector3 = plan.pose(20).root.position;
   assert.ok(
     AutoMovieGeometryVector3.distance(landed, pad) <= 1e-6,
@@ -110,6 +127,21 @@ test("orbit coasts on authored elements at their radial distance", (): void => {
   assert.ok(Math.abs(AutoMovieGeometryVector3.length(first) - 20) <= 1e-6, `${AutoMovieGeometryVector3.length(first)}`);
   assert.ok(Math.abs(AutoMovieGeometryVector3.length(later) - 20) <= 1e-6, `${AutoMovieGeometryVector3.length(later)}`);
   assert.ok(AutoMovieGeometryVector3.distance(first, later) > 1);
+  // An ellipse of eccentricity one half swings from 10 m out to 30 m in half
+  // its period, and an upright orbit leaves the level plane.
+  const ellipse = playMovementRig(AutoMovieMotionSpacecraft.orbit({
+    model: craft.reference,
+    course: {
+      epoch: 0,
+      mu: 160,
+      elements: { semiMajor: 20, eccentricity: 0.5, inclination: 90, node: 0, periapsis: 90, anomaly: 0 },
+    },
+  }), craft);
+  const half: number = Math.PI * Math.sqrt(20 ** 3 / 160);
+  const radius = (time: number): number => AutoMovieGeometryVector3.length(ellipse.pose(time).root.position);
+  assert.ok(Math.abs(radius(0) - 10) <= 1e-6 && Math.abs(radius(half) - 30) <= 1e-3, `${radius(0)}, ${radius(half)}`);
+  assert.ok(readRig.times(0, half, 21).some((time) => Math.abs(ellipse.pose(time).root.position.y) > 5));
+  assert.ok(readRig.times(0, half, 21).every((time) => Math.abs(plan.pose(time).root.position.y) <= 1e-6));
 });
 
 /** An orbit entered from a position and velocity follows the same circle. */
@@ -128,12 +160,15 @@ test("orbitFromState derives the coast from the authored entry state", (): void 
   );
   assert.ok(AutoMovieGeometryVector3.distance(plan.pose(0).root.position, { x: 0, y: 0, z: 20 }) <= 1e-6);
   assert.ok(Math.abs(AutoMovieGeometryVector3.length(plan.pose(5).root.position) - 20) <= 1e-6);
+  // A quarter of the period later it has gone the way it was sent.
+  const quarter: number = Math.PI / 2 * Math.sqrt(20 ** 3 / 160);
+  assert.ok(AutoMovieGeometryVector3.distance(plan.pose(quarter).root.position, { x: 20, y: 0, z: 0 }) <= 1e-3);
 });
 
 /** A staged launch lifts the craft off its pad and pitches it over on the heading. */
 test("launch climbs from the pad through its staged thrust", (): void => {
   const pad: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan = playMovementRig(
     AutoMovieMotionSpacecraft.launch({
       model: craft.reference,
       course: {
@@ -150,6 +185,11 @@ test("launch climbs from the pad through its staged thrust", (): void => {
   );
   assert.ok(AutoMovieGeometryVector3.distance(plan.pose(0.25).root.position, pad) <= 1e-6);
   assert.ok(plan.pose(3).root.position.y > 0.1);
+  const up = (time: number): IAutoMovieVector3 => readRig.axis(plan, { x: 0, y: 1, z: 0 }, time);
+  assert.ok(up(1.2).y > 1 - 1e-9, "it leans before its pitch-over");
+  // Heading 90 is +X. The kick of 15 degrees starts a turn that gravity continues.
+  assert.ok(up(4).x >= Math.sin(14.9 * Math.PI / 180) && Math.abs(up(4).z) <= 1e-6, `(${up(4).x}, ${up(4).z})`);
+  assert.ok(plan.pose(4).root.position.x > 0.05 && Math.abs(plan.pose(4).root.position.z) <= 1e-6);
 });
 
 /** A docking approach closes onto the port and touches it at the authored instant. */
@@ -173,4 +213,10 @@ test("dock reaches the port at contact along the approach axis", (): void => {
     craft,
   );
   assert.ok(AutoMovieGeometryVector3.distance(plan.pose(12).root.position, port) <= 1e-4);
+  assert.ok(AutoMovieGeometryVector3.distance(plan.pose(5).root.position, { x: 0, y: 0, z: -5 }) <= 0.005, "it misses the corridor");
+  for (const time of readRig.times(5, 12, 29)) {
+    const { x, y } = plan.pose(time).root.position;
+    assert.ok(Math.hypot(x, y) <= 0.02, `it leaves the approach axis at ${time} s`);
+  }
+  assert.ok(AutoMovieGeometryVector3.distance(velocity(plan, 12), { x: 0, y: 0, z: 0.25 }) <= 0.01, "it does not close at 0.25 m/s");
 });

@@ -109,8 +109,16 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
   assert.equal(moved.value.bodies.length, 2);
   const names = moved.value.bodies[0]!.instants.map(({ name }) => name);
   assert.deepEqual(names, ["grip", "release"]);
-  assert.notDeepEqual(
-    moved.value.bodies[1]!.pose(0).root,
-    moved.value.bodies[1]!.pose(3).root,
-  );
+  const parcel = (time: number) => moved.value.bodies[1]!.pose(time).root.position;
+  const near = (time: number, x: number, y: number): void => {
+    const at = parcel(time);
+    assert.ok(Math.hypot(at.x - x, at.y - y, at.z) <= 1e-6, `the load is at (${at.x}, ${at.y}) at ${time} s`);
+  };
+  // It waits, is lifted a metre, carried two and set down, and stays there.
+  near(0.5, 0, 1);
+  near(1, 0, 1);
+  near(2, 0, 2);
+  near(3, 2, 2);
+  near(4, 2, 1);
+  near(5, 2, 1);
 });

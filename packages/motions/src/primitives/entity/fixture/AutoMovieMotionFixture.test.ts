@@ -189,7 +189,7 @@ test("a pogo hops on its spring for the authored count", (): void => {
     movementRig.bone("base", null, { x: 0, y: 0, z: 0 }, { type: "fixed" }),
     movementRig.bone("tip", "base", { x: 0, y: -0.8, z: 0 }, movementRig.prismatic(Y, 0, 0.8)),
   ]));
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan = playMovementRig(
     AutoMovieMotionFixture.pogo({
       model: model.reference,
       tip: "tip",
@@ -207,13 +207,22 @@ test("a pogo hops on its spring for the authored count", (): void => {
   );
   let high: number = -Infinity;
   let low: number = Infinity;
-  for (let t: number = 0; t <= plan.end; t += 0.05) {
+  for (let t: number = 0; t <= plan.end; t += 0.005) {
     const y: number = plan.pose(t).root.position.y;
     high = Math.max(high, y);
     low = Math.min(low, y);
   }
-  assert.ok(high - low > 0.1, `the pogo rises only ${high - low} m`);
-  assert.ok(plan.end > 1, `the two hops take ${plan.end} s`);
+  // Its spring's free length of 0.8 m leaves the ground, and it rises 0.25 m more.
+  assert.ok(Math.abs(high - 1.05) <= 0.005, `it rises to ${high} m`);
+  assert.ok(low < 0.8, "the spring never gives");
+  const tip = (t: number): number => plan.frame("link", "tip", t)!.position.y;
+  let flights: number = 0;
+  for (let t: number = 0.001; t < plan.end; t += 0.001) {
+    const airborne: boolean = tip(t) > 0.005;
+    if (airborne && tip(t - 0.001) <= 0.005) ++flights;
+    assert.ok(tip(t) >= -1e-6, `the tip sinks into the ground at ${t} s`);
+  }
+  assert.equal(flights, 2);
 });
 
 /** An elevator rides its trips between landings and opens only its own doors. */

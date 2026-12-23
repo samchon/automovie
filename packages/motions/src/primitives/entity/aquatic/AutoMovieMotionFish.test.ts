@@ -135,11 +135,12 @@ test("bodyTail swims a linked chain as a transverse wave", (): void => {
     }),
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.ok(moved.value.bodies.length >= 1);
-  assert.ok(
-    moved.value.bodies.some(
-      (part) => JSON.stringify(part.pose(0).root) !== JSON.stringify(part.pose(0.125).root),
-    ),
-    "no link moves with the wave",
-  );
+  assert.equal(moved.value.bodies.length, 3);
+  // Each link swings further than the one before it, and all repeat at 2 Hz.
+  const swings: number[] = moved.value.bodies.map((part) =>
+    Math.max(...Array.from({ length: 41 }, (_, i) => Math.abs(part.pose(i / 80).root.position.x))));
+  assert.ok(swings[0]! < swings[1]! && swings[1]! < swings[2]! && swings[2]! <= 0.2 + 1e-6, `${swings}`);
+  for (const part of moved.value.bodies)
+    for (const t of [0.1, 0.2, 0.35])
+      assert.ok(Math.abs(part.pose(t).root.position.x - part.pose(t + 0.5).root.position.x) <= 1e-9, `not 2 Hz at ${t} s`);
 });

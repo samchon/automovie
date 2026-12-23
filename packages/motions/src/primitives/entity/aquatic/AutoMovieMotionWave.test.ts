@@ -100,5 +100,8 @@ test("spray advances the authored fluid domain with its spray emitter", (): void
   const moved = playMovement(AutoMovieMotionWave.spray({ domain: DOMAIN, start: 0.5 }));
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.spray !== undefined);
-  assert.ok(moved.value.spray(1) !== null);
+  const sample = moved.value.spray(1);
+  assert.ok(sample !== null && sample.particles.length > 0, "nothing flies half a second after the start");
+  assert.ok(sample.particles.some(({ position }) => position.y > 1), "no drop rises above the water");
+  assert.equal(moved.value.spray(0.4)?.particles.length ?? 0, 0, "water flies before the start");
 });

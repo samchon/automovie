@@ -73,7 +73,15 @@ test("a train keeps its cars coupled along the track in head-to-tail order", ():
   assert.equal(moved.value.bodies.length, 2);
   const head = moved.value.bodies[0]!;
   const tail = moved.value.bodies[1]!;
-  assert.ok(head.pose(3).root.position.z > tail.pose(3).root.position.z);
+  const arrive: number = head.instants.find((instant) => instant.name === "arrive")!.time;
+  // Two cars of 4 m with a gap of 1 m keep their middles 5 m apart.
+  for (let i: number = 0; i <= 20; ++i) {
+    const time: number = arrive * i / 20;
+    const [front, rear] = [head.pose(time).root.position, tail.pose(time).root.position];
+    assert.ok(Math.abs(front.z - rear.z - 5) <= 1e-6, `${front.z - rear.z} m apart at ${time} s`);
+    assert.ok(Math.abs(front.x) <= 1e-9 && Math.abs(rear.x) <= 1e-9, `off the track at ${time} s`);
+  }
+  assert.ok(Math.abs(head.pose(arrive).root.position.z - head.pose(0).root.position.z - 32) <= 1e-6);
 });
 
 /** A cable carriage rides its authored cable path between two stations. */
@@ -97,6 +105,10 @@ test("a cable car follows its guide path over the run", (): void => {
     model,
   );
   const arrive: number = plan.instants.find((instant) => instant.name === "arrive")!.time;
-  assert.ok(plan.pose(arrive).root.position.y > 5);
-  assert.ok(plan.pose(arrive).root.position.z > 20);
+  for (let i: number = 0; i <= 20; ++i) {
+    const { x, y, z } = plan.pose(arrive * i / 20).root.position;
+    assert.ok(Math.abs(x) <= 1e-9 && Math.abs(y - z / 4) <= 1e-6, `it leaves its cable at (${x}, ${y}, ${z})`);
+  }
+  const { y, z } = plan.pose(arrive).root.position;
+  assert.ok(Math.abs(Math.hypot(y, z) - 40) <= 1e-6, `it travels ${Math.hypot(y, z)} m`);
 });

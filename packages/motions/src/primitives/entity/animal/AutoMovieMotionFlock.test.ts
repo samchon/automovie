@@ -132,8 +132,8 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
   }
 });
 
-/** A steered flock turns toward its goal and stays apart over its window. */
-test("plan steers a flock toward its goal course", (): void => {
+/** A steered flock gets nearer to its goal and flies round what stands in its way. */
+test("plan steers a flock toward its goal course and round an obstacle", (): void => {
   const moved = playMovement(
     AutoMovieMotionFlock.plan({
       agents: AGENTS,
@@ -145,29 +145,32 @@ test("plan steers a flock toward its goal course", (): void => {
       vision: 360,
       noise: 10,
       seed: "flock-plan",
-      goal: {
-        type: "placement",
-        placement: {
-          position: { x: 0, y: 1.5, z: 6 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      },
+      goal: standing(GOAL),
+      lead: 1,
+      obstacles: [{ centre: standing(TREE), radius: 0.4, fear: 0.4 }],
       start: 0,
-      end: 2,
+      end: 5,
     }),
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, AGENTS.length);
-  assert.ok(
-    separation(
-      moved.value.bodies[0]!.pose(2).root.position,
-      AGENTS[0]!.at,
-    ) > SITE,
-  );
+  for (const [i, body] of moved.value.bodies.entries()) {
+    const nearer: number = separation(AGENTS[i]!.at, GOAL) - separation(place(body, 5), GOAL);
+    assert.ok(nearer > 2, `bird ${i} comes ${nearer} m nearer in 5 s at 1 m/s`);
+    for (let t = 0; t <= 5; t += 0.1)
+      assert.ok(separation(place(body, t), TREE) >= 0.4 - SITE, `bird ${i} flies into the obstacle at ${t} s`);
+  }
 });
 
-/** Birds following a guide course start at their places and advance along it. */
-test("birds follows a guide course with one body per authored bird", (): void => {
+const GOAL: IAutoMovieVector3 = { x: 0, y: 1.5, z: 6 };
+const TREE: IAutoMovieVector3 = { x: 0, y: 1.5, z: 2.5 };
+
+function standing(position: IAutoMovieVector3) {
+  return { type: "placement" as const, placement: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+}
+
+/** Birds start at their places and go the way of their guide, whichever way that is. */
+test.each([[0, 1], [180, -1]] as const)("birds follow a guide that flies on heading %s", (heading, way): void => {
   const moved = playMovement(
     AutoMovieMotionFlock.birds({
       agents: AGENTS,
@@ -179,9 +182,10 @@ test("birds follows a guide course with one body per authored bird", (): void =>
       vision: 360,
       noise: 10,
       seed: "guided-flock",
+      lead: 1,
       guide: {
         type: "flight",
-        start: { time: 0, position: { x: 0, y: 1.5, z: -3 }, heading: 0, climb: 0, speed: 2 },
+        start: { time: 0, position: { x: 0, y: 1.5, z: way }, heading, climb: 0, speed: 2 },
         legs: [{ type: "climb", length: 6, angle: 0, speed: 2 }],
         acceleration: 2,
         deceleration: 2,
@@ -190,12 +194,11 @@ test("birds follows a guide course with one body per authored bird", (): void =>
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, AGENTS.length);
-  assert.ok(
-    separation(
-      moved.value.bodies[0]!.pose(2.5).root.position,
-      AGENTS[0]!.at,
-    ) > SITE,
-  );
+  for (const [i, body] of moved.value.bodies.entries()) {
+    assert.ok(separation(place(body, 0), AGENTS[i]!.at) <= SITE, `bird ${i} does not start at its place`);
+    const along: number = (place(body, 3).z - AGENTS[i]!.at.z) * way;
+    assert.ok(along > 1.5, `bird ${i} goes ${along} m after its guide in 3 s at 1 m/s`);
+  }
 });
 
 /** A fish school stays between its bottom and surface throughout its window. */
@@ -211,16 +214,17 @@ test("school keeps every fish between its floor and ceiling", (): void => {
       vision: 360,
       noise: 10,
       seed: "fish-school",
-      bottom: 1,
-      surface: 2,
+      // Narrow enough that the free school would leave it.
+      bottom: 1.4,
+      surface: 1.6,
       start: 0,
       end: 4,
     }),
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   for (const body of moved.value.bodies)
-    for (const t of [0, 1, 2, 3, 4]) {
+    for (let t = 0; t <= 4; t += 0.1) {
       const y = body.pose(t).root.position.y;
-      assert.ok(y >= 1 - 1e-6 && y <= 2 + 1e-6, `fish y=${y} at ${t} s`);
+      assert.ok(y >= 1.4 - 1e-6 && y <= 1.6 + 1e-6, `fish y=${y} at ${t} s`);
     }
 });

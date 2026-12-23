@@ -213,6 +213,17 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.surface !== undefined);
+  const { surface } = moved.value;
+  const plan = playMovementRig(source, model);
+  // The middle of the outline, where a wheel stands after a second.
+  const pressed = (wheel: string, time: number): number => {
+    const { x, z } = plan.frame("link", wheel, 1)!.position;
+    return surface.at(time)(x + 0.05, z + 0.1).height;
+  };
+  assert.ok(Math.abs(pressed("rearLeftSpin", 0.2)) <= 1e-6, "the track is there before the wheel");
+  assert.ok(pressed("rearLeftSpin", 1.8) < -0.0005, `the track is ${pressed("rearLeftSpin", 1.8)} m deep`);
+  assert.ok(Math.abs(pressed("rearLeftSpin", 4) - pressed("rearLeftSpin", 1.8)) <= 1e-6, "the track does not stay");
+  assert.ok(pressed("rearRightSpin", 4) > -1e-6, "a wheel presses outside its section");
 });
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
@@ -279,9 +290,13 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length >= 2);
   const [drawn, trailed] = moved.value.bodies;
-  assert.ok(
-    AutoMovieGeometryVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
-  );
+  for (const time of [0, 1, 2, 4]) {
+    const hitch = drawn!.frame("site", "hitch", time)!.position;
+    const coupling = trailed!.frame("site", "coupling", time)!.position;
+    assert.ok(AutoMovieGeometryVector3.distance(hitch, coupling) <= 0.005, `the cart leaves the hitch at ${time} s`);
+    assert.ok(trailed!.pose(time).root.position.z < hitch.z, `the cart does not trail at ${time} s`);
+  }
+  assert.ok(trailed!.pose(4).root.position.z > trailed!.pose(0).root.position.z + 5, "the cart stays behind");
 });
 
 test("an independent joint track cannot take control of a rolling wheel", (): void => {

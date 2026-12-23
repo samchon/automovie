@@ -592,5 +592,14 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
     );
     assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
     assert.ok(moved.value.surface !== undefined);
+    const { surface } = moved.value;
+    const plan = playMovementRig(source, HORSE);
+    const depth = (time: number, aside: number = 0): number => Math.min(...HOOVES.map((hoof) => {
+      const { x, z } = readRig.effector(plan, hoof, plan.start);
+      return surface.at(time)(x + aside, z).height;
+    }));
+    // One of the first stances is printed and stays; the ground beside it is level.
+    assert.ok(depth(plan.end) < -0.001, `the print is ${depth(plan.end)} m deep`);
+    assert.ok(depth(plan.end, 1) > -1e-6, "the ground is pressed beside the horse");
   });
 });

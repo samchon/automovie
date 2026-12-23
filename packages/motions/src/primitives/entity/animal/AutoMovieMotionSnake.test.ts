@@ -128,11 +128,14 @@ test("serpentine moves a linked chain as a travelling serpenoid wave", (): void 
     }),
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.ok(moved.value.bodies.length >= 1);
-  assert.ok(
-    moved.value.bodies.some(
-      (part) => JSON.stringify(part.pose(0).root) !== JSON.stringify(part.pose(0.25).root),
-    ),
-    "no link moves with the wave",
-  );
+  assert.equal(moved.value.bodies.length, 3);
+  // The curve winds to one side and half a period later to the other.
+  const x = (part: number, time: number): number => moved.value.bodies[part]!.pose(time).root.position.x;
+  const widest: number = Math.max(...Array.from({ length: 41 }, (_, i) => Math.abs(x(2, i / 40))));
+  assert.ok(widest > 0.05, `the tail winds ${widest} m aside`);
+  for (const part of [0, 1, 2])
+    for (const t of [0.1, 0.3, 0.45]) {
+      assert.ok(Math.abs(x(part, t) + x(part, t + 0.5)) <= 1e-6, `link ${part} at ${t} s is not mirrored`);
+      assert.ok(Math.abs(x(part, t) - x(part, t + 1)) <= 1e-9, `link ${part} at ${t} s is not 1 Hz`);
+    }
 });
