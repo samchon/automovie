@@ -153,6 +153,10 @@ export namespace AutoMovieMotionSiege {
   /**
    * Wind a trebuchet, let its beam go and throw the stone from the pouch until
    * it strikes the wall or the floor.
+   *
+   * @todo Waits for a body that rides at a site until it departs from it. Then
+   *   the stone lies in the pouch while the beam is wound and swings; today it
+   *   hangs where it will be let go.
    */
   export function trebuchet<
     TrebuchetLink extends string,

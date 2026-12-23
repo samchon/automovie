@@ -194,7 +194,7 @@ The author's `bound` is called a length in the operation.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Fores and hinds have to move as pairs, one pair bearing at every time, and both leave the ground. The length of a bound is not compared, nor is a bank under it. On both horses it is red: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
+Fores and hinds have to move as pairs, one pair bearing at every time, and both leave the ground. The length of a bound is not compared, nor is a bank under it. On both horses it is red: The engine finds no height of the trunk that lets the fore hooves reach. Whether the joints' ranges admit the bound is not established.
 
 - satisfied: false
 

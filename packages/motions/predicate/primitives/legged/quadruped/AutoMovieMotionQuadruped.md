@@ -14,7 +14,7 @@ The author's instants become keys, and the attention is handed on.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Before the cue the neck is still, then the face has to point at the target within the stated angle, and the haunches to touch the ground. The aim to the side fails until the engine shares it. Sitting: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
+Before the cue the neck is still, then the face has to point at the target within the stated angle, and the haunches to touch the ground. The aim to the side fails until the engine shares it. Sitting: The engine refuses a horse's sit, its hind hoof 0.31 to 0.39 m short. Poses close to the place exist within the joints' ranges, so its limb solve stops early; the case is red until that is repaired.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ It adds one field to a copy.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The sitting is kept and the face has to point at the target. The aim to the side fails until the engine shares it over the chain. Sitting: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
+The sitting is kept and the face has to point at the target. The aim to the side fails until the engine shares it over the chain. Sitting: The engine refuses a horse's sit, its hind hoof 0.31 to 0.39 m short. Poses close to the place exist within the joints' ranges, so its limb solve stops early; the case is red until that is repaired.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ Two keys are written.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The haunches have to touch the ground at the end, with the fore hooves in place and the tail at its seated turn. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
+The haunches have to touch the ground at the end, with the fore hooves in place and the tail at its seated turn. The engine refuses a horse's sit, its hind hoof 0.31 to 0.39 m short. Poses close to the place exist within the joints' ranges, so its limb solve stops early; the case is red until that is repaired.
 
 - satisfied: false
 
@@ -114,6 +114,6 @@ It is the sit with its two keys exchanged.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It begins with the haunches on the ground and ends level on its feet. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
+It begins with the haunches on the ground and ends level on its feet. The engine refuses a horse's sit, its hind hoof 0.31 to 0.39 m short. Poses close to the place exist within the joints' ranges, so its limb solve stops early; the case is red until that is repaired.
 
 - satisfied: false

@@ -181,7 +181,8 @@ function deckMovement(
     ...solid("ball", { x: 0, y: radius, z: from }, { ...shape, id: "ball", kind: "sphere", radius }, { x: moment, y: moment, z: moment }),
     velocity: { x: 0, y: 0, z: 2 },
   };
-  const pinHalf = { x: 0.05, y: 0.17, z: 0.05 };
+  // As narrow and as tall as a tenpin on its base, 2.03 in by 15 in.
+  const pinHalf = { x: 0.026, y: 0.19, z: 0.026 };
   const points: IAutoMovieVector3[] = [];
   for (const right of [-pinHalf.x, pinHalf.x])
     for (const up of [-pinHalf.y, pinHalf.y])
@@ -205,9 +206,14 @@ test("bake runs a released ball over its fixed surface into the target", (): voi
   const ballBody = moved.value.bodies[1]!;
   assert.ok(ballBody.pose(1).root.position.z > ballBody.pose(0).root.position.z + 0.1);
   assert.deepEqual(moved.value.bodies[0]!.pose(0).root, moved.value.bodies[0]!.pose(1).root);
-  // The ball rolls the 0.65 m between them in 0.33 s, meets the pin and moves it.
+  // The ball starts without spin. Friction of 0.2 brings it to rolling at 5/7 of
+  // its speed, and it meets the pin 0.674 m on.
+  const braking: number = 0.2 * 9.80665;
+  const slipping: number = 2 * 2 / (7 * braking);
+  const slipped: number = 2 * slipping - braking * slipping ** 2 / 2;
+  const met: number = slipping + (0.674 - slipped) / (2 * 5 / 7);
   const hit = ballBody.instants.find(({ name }) => name === "impact:pin");
-  assert.ok(hit && Math.abs(hit.time - 0.325) <= 0.02, JSON.stringify(ballBody.instants));
+  assert.ok(hit && Math.abs(hit.time - met) <= 0.02, `${met}, not ${JSON.stringify(ballBody.instants)}`);
   const pin = moved.value.bodies[2]!;
   assert.ok(AutoMovieGeometryVector3.distance(pin.pose(0).root.position, pin.pose(0.3).root.position) <= 0.002, "the pin moves before it is met");
   assert.ok(pin.pose(1).root.position.z > pin.pose(0).root.position.z + 0.05, "the pin is not driven on");
@@ -728,7 +734,7 @@ test("sheathe seats a blade in the carrier and reports the staged pair", (): voi
 
 /** A line movement carries its rope radius, color and places between two targets. */
 test("line declares a taut cord through the authored world targets", (): void => {
-  const draw = (length: number) => playMovement(
+  const draw = (length?: number) => playMovement(
     AutoMovieMotionProp.line({
       id: "lead",
       radius: 0.012,
@@ -736,16 +742,25 @@ test("line declares a taut cord through the authored world targets", (): void =>
         { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY } },
         { type: "world", transform: { position: { x: 1, y: 1, z: 0 }, rotation: IDENTITY } },
       ],
-      length,
+      ...(length === undefined ? {} : { length }),
       color: "#8a5a2b",
     }),
   );
-  const moved = draw(1.5);
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  const cord = moved.value.line!;
-  assert.deepEqual([cord.id, cord.radius, cord.color], ["lead", 0.012, "#8a5a2b"]);
-  const points = cord.points(0)!;
-  assert.ok(vclose(points[0]!, { x: 0, y: 1, z: 0 }) && vclose(points.at(-1)!, { x: 1, y: 1, z: 0 }), JSON.stringify(points));
+  const cord = (length?: number) => {
+    const moved = draw(length);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.line!;
+  };
+  const taut = cord();
+  assert.deepEqual([taut.id, taut.radius, taut.color], ["lead", 0.012, "#8a5a2b"]);
+  const runs = (line: ReturnType<typeof cord>, expected: readonly IAutoMovieVector3[]): void => {
+    const points = line.points(0)!;
+    assert.ok(points.length === expected.length && points.every((point, i) => vclose(point, expected[i]!)), JSON.stringify(points));
+  };
+  const guides: readonly IAutoMovieVector3[] = [{ x: 0, y: 1, z: 0 }, { x: 1, y: 1, z: 0 }];
+  // Without a length it ends at its last guide, and what is left of one hangs from there.
+  runs(taut, guides);
+  runs(cord(1.5), [...guides, { x: 1, y: 0.5, z: 0 }]);
   // A cord shorter than the way between its guides is refused.
   assert.equal(draw(0.8).success, false);
 });

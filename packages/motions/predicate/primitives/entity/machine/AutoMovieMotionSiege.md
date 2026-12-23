@@ -2,15 +2,21 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The engine is a placed entity with winding tracks and a loaded lever, and the stone a launch from its pouch. The beam's acceleration, the instant of the launch and the stone's flight are the compiler's.
+The engine is a placed entity with winding tracks and a loaded lever, and the stone a launch from its pouch. The beam's acceleration, the instant of the launch and the stone's flight are the compiler's. Until the launch the stone hangs where it will be let go, not in the pouch; the `@todo` at `trebuchet` waits for a body that rides at a site.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The beam is wound to minus the cocked angle, because the lever counts that angle downwards. All lengths and masses go to the lever as they are.
+The beam is wound to minus the cocked angle, because the lever counts that angle downwards. Lengths, masses and angles are repeated from the rig in `ITrebuchetMechanics`, whose `@todo` waits for a lever that reads them.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A full throw is played, and it has to publish `launch` and later `landing`. Where the stone lands is not compared with any source.
+The beam is at its cocked angle when wound and at its release angle at the launch, the pin is drawn, and the stone leaves out of the pouch, flies on its own, lands on the floor and passes through an authored aim. That it rides in the pouch before is a case that is red until the engine carries it. One engine is thrown.
+
+- satisfied: false
 
 # src/primitives/entity/machine/AutoMovieMotionSiege.ts#AutoMovieMotionSiege.wallBreak
 

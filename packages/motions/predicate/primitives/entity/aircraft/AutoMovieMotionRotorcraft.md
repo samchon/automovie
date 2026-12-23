@@ -2,15 +2,21 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-An entity on a `states` course through the waypoints, with four rotors that carry it. The compiler finds the path, the tilt and the speed of each rotor.
+An entity on a `states` course through the waypoints, with four rotors that carry it. The compiler finds the speed of each rotor. It plays a course straight up or down only: the `@todo` at `flight` waits for a rotor course that leans the craft.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The waypoints, the greatest tilt, the craft's mass and limits and the rotors are parameters.
+The waypoints, the greatest tilt, the craft's mass and inertia and the rotors are the author's, and nothing is derived from them.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test beside the file carries a quadrotor through its waypoints and asks that every rotor turns.
+A quadrotor passes three waypoints of a climb and turns each rotor its own way. The case of a waypoint at its side, with the lean toward it, back to stop and within the tilt, is red until the engine leans the craft. One craft is played.
+
+- satisfied: false
 
 # src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.ts#AutoMovieMotionRotorcraft.autorotate
 

@@ -18,13 +18,19 @@ The suite reads a shoulder halfway along and after its track. A wall broken by a
 
 The surface is fixed, the ball has a velocity and the targets lie loose on a floor. Every collision after the release is solved by the rigid body solver.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 All bodies start at the release second and take the author's profiles and poses. No contact is foreseen here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A small deck with one ball and one pin is played in the prop suite. A full rack of pins or billiard balls has not been tried.
+The ball reaches the pin at the instant that sliding friction and then rolling give, the pin stands until then and is driven on, and the surface keeps its place. One ball, one pin and one speed are played.
+
+- satisfied: false
 
 # src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.drag
 
@@ -158,13 +164,19 @@ Two hangs at different heights are compiled and their seats must lie at the auth
 
 The points a cord runs through are named, on whatever moves. Its straight parts at each second are drawn by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Only the kind of movement is added.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A cord between fixed world points compiles in a test. No test ties it to a moving hand or bit, which is what it is for.
+A cord between two fixed points ends at the last one, lets half a metre hang from it when it is that much longer, and is refused when it is too short. No case ties it to a moving hand or bit, which is what it is for.
+
+- satisfied: false
 
 # src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.pocketed
 
@@ -242,13 +254,19 @@ A leaning disc is compiled in a test which only counts one body. The `flat` inst
 
 The pins to be counted are named on top of an existing deck. Which of them are down is judged by the compiler from their final attitude.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It appends one watch and copies the rest.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A test compares the deck before and after and compiles it. The number of fallen pins is not checked against a known throw.
+The struck pin is reported down, a pin beside the ball's way is not, and nothing is reported unwatched. The source says `the pins a delivery leaves down` and one pin at a time is played, not a rack.
+
+- satisfied: false
 
 # src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.vegetation
 

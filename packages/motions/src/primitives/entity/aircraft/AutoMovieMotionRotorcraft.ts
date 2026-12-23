@@ -105,6 +105,10 @@ export namespace AutoMovieMotionRotorcraft {
   /**
    * Hover a quadrotor or fly it through its waypoints.
    *
+   * @todo Waits for a rotor course that leans the craft to accelerate sideways
+   *   and keeps the lean within `tilt`. Then every waypoint plays; today only a
+   *   course straight up or down does.
+   *
    * @see {@link https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/quadrotor/quadrotor_plant.cc | Drake quadrotor plant}
    */
   export function flight(

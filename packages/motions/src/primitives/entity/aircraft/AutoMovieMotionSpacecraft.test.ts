@@ -174,7 +174,8 @@ test("launch climbs from the pad through its staged thrust", (): void => {
       course: {
         pad,
         start: 0.25,
-        stages: [{ dry: 1000, propellant: 100, thrust: 20000, impulse: 100 }],
+        // At 980.665 m/s of exhaust the propellant lasts 19.6 s.
+        stages: [{ dry: 1000, propellant: 400, thrust: 20000, impulse: 100 }],
         payload: 20,
         heading: 90,
         pitchTime: 1,
@@ -187,8 +188,10 @@ test("launch climbs from the pad through its staged thrust", (): void => {
   assert.ok(plan.pose(3).root.position.y > 0.1);
   const up = (time: number): IAutoMovieVector3 => readRig.axis(plan, { x: 0, y: 1, z: 0 }, time);
   assert.ok(up(1.2).y > 1 - 1e-9, "it leans before its pitch-over");
-  // Heading 90 is +X. The kick of 15 degrees starts a turn that gravity continues.
-  assert.ok(up(4).x >= Math.sin(14.9 * Math.PI / 180) && Math.abs(up(4).z) <= 1e-6, `(${up(4).x}, ${up(4).z})`);
+  // Heading 90 is +X. From 1.25 s it leans over by one degree a second, up to
+  // the kick of 15 degrees, from where gravity continues the turn.
+  assert.ok(Math.abs(up(4).x - Math.sin(2.75 * Math.PI / 180)) <= 1e-6 && Math.abs(up(4).z) <= 1e-6, `(${up(4).x}, ${up(4).z})`);
+  assert.ok(up(17).x >= Math.sin(15 * Math.PI / 180) - 1e-6 && Math.abs(up(17).z) <= 1e-6, `(${up(17).x}, ${up(17).z})`);
   assert.ok(plan.pose(4).root.position.x > 0.05 && Math.abs(plan.pose(4).root.position.z) <= 1e-6);
 });
 

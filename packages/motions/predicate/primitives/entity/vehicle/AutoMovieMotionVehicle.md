@@ -44,15 +44,21 @@ A turn of 20 degrees is measured at its middle, with rear wheels that stand stil
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A car, its tyres and the soil are named as the source of tracks. When each section of the road is pressed is read from the car's motion.
+The driving car, its wheels' sections and the soil are named. The place of each section and the ground's shape are the compiler's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-No track is drawn here.
+The displacement is handed on as it is.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The suite compiles the declaration and asks for a surface. The depth and the place of a track are not read.
+Each of two wheels leaves the ground flat before its section, presses it at the wheel's place, leaves the track to the end and presses nothing outside its section. The depth is not compared with the load and the soil, and one car is driven.
+
+- satisfied: false
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.skid
 

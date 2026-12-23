@@ -205,7 +205,7 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
       source,
       material: { compliance: 0.002, depth: 0.02, compression: 0.5, repose: 30, spacing: 0.05 },
       contacts: [
-        { wheel: "rearLeftSpin", start: 0, end: 2, load: 400, outline },
+        { wheel: "rearLeftSpin", start: 0.5, end: 2, load: 400, outline },
         { wheel: "rearRightSpin", start: 2, end: 4, load: 400, outline },
       ],
     }),
@@ -215,15 +215,18 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
   assert.ok(moved.value.surface !== undefined);
   const { surface } = moved.value;
   const plan = playMovementRig(source, model);
-  // The middle of the outline, where a wheel stands after a second.
-  const pressed = (wheel: string, time: number): number => {
-    const { x, z } = plan.frame("link", wheel, 1)!.position;
+  // The middle of the outline, from where each wheel stands as its section starts.
+  const pressed = (wheel: string, start: number, time: number): number => {
+    const { x, z } = plan.frame("link", wheel, start)!.position;
     return surface.at(time)(x + 0.05, z + 0.1).height;
   };
-  assert.ok(Math.abs(pressed("rearLeftSpin", 0.2)) <= 1e-6, "the track is there before the wheel");
-  assert.ok(pressed("rearLeftSpin", 1.8) < -0.0005, `the track is ${pressed("rearLeftSpin", 1.8)} m deep`);
-  assert.ok(Math.abs(pressed("rearLeftSpin", 4) - pressed("rearLeftSpin", 1.8)) <= 1e-6, "the track does not stay");
-  assert.ok(pressed("rearRightSpin", 4) > -1e-6, "a wheel presses outside its section");
+  for (const [wheel, start] of [["rearLeftSpin", 0.5], ["rearRightSpin", 2]] as const) {
+    assert.ok(Math.abs(pressed(wheel, start, start - 0.1)) <= 1e-6, `${wheel}: the track is there before the wheel`);
+    const depth: number = pressed(wheel, start, start + 0.5);
+    assert.ok(depth < -0.0005, `${wheel}: the track is ${depth} m deep`);
+    assert.ok(Math.abs(pressed(wheel, start, 4) - depth) <= 1e-6, `${wheel}: the track does not stay`);
+  }
+  assert.ok(Math.abs(pressed("rearRightSpin", 1, 4)) <= 1e-6, "a wheel presses outside its section");
 });
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */

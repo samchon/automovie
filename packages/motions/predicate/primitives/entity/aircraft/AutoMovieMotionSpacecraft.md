@@ -30,15 +30,21 @@ The test beside the file asks for the coast that the authored entry state gives.
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-An entity on an `ascent` course. The compiler flies the stages and the gravity turn.
+An entity on an `ascent` course. The compiler flies the stages, the pitch-over at one degree a second and the gravity turn.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The model, the pad, the clock, the stages and the pitch-over are parameters.
+The model, the pad, the clock, the stages and the pitch-over are handed on.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test beside the file asks for a climb from the pad through the staged thrust.
+It leaves the pad at its ignition, stands upright until the pitch-over, leans 2.75 degrees after 2.75 s of it and at least the authored 15 degrees after its end, all toward the heading. One stage is played; the coast to a second one and the payload are not.
+
+- satisfied: false
 
 # src/primitives/entity/aircraft/AutoMovieMotionSpacecraft.ts#AutoMovieMotionSpacecraft.land
 

@@ -110,10 +110,9 @@ test("the autorotation lands the stock helicopter archetype on its skids, turnin
   );
 });
 
-/** A quadrotor follows its waypoints and turns all four blades. */
-test("flight carries a quadrotor through its waypoints and turns every rotor", (): void => {
+/** A quadrotor of four rotors on arms of one metre, flown through waypoints. */
+function quadrotor() {
   const xAxis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const yAxis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const zAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const spin = [
     { link: "rear" as const, position: { x: 0, y: 0, z: -1 }, spin: "clockwise" as const },
@@ -121,11 +120,10 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
     { link: "front" as const, position: zAxis, spin: "clockwise" as const },
     { link: "left" as const, position: { x: -1, y: 0, z: 0 }, spin: "counterclockwise" as const },
   ];
-  const zero = { x: 0, y: 0, z: 0 };
   const entity = movementRig.entity("quadrotor", [
-    movementRig.bone("base", null, zero, { type: "fixed" }),
+    movementRig.bone("base", null, STILL, { type: "fixed" }),
     ...spin.map(({ link, position }) =>
-      movementRig.bone(link, "base", position, movementRig.continuous(yAxis)),
+      movementRig.bone(link, "base", position, movementRig.continuous(UP)),
     ),
   ]);
   const model: IMovementModel = movementModel(entity);
@@ -150,8 +148,17 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
     }),
     model,
   );
+  return { fly, spin };
+}
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/** A quadrotor follows its waypoints and turns all four blades. */
+test("flight carries a quadrotor through its waypoints and turns every rotor", (): void => {
+  const { fly, spin } = quadrotor();
   const climb: readonly AutoMovieMotionRotorcraft.IWaypoint[] = [
-    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
+    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: STILL },
     { time: 1, position: { x: 0, y: 4, z: 0 } },
     { time: 2, position: { x: 0, y: 7, z: 0 }, velocity: { x: 0, y: 4, z: 0 } },
   ];
@@ -163,12 +170,16 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
     const turned: number = plan.pose(2).travels[link] ?? 0;
     assert.ok(direction === "clockwise" ? turned < -1 : turned > 1, `${link} turned ${turned}`);
   }
-  // To move aside it leans that way first and brakes by leaning back.
-  const aside = fly([
-    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
-    { time: 2, position: { x: 2, y: 3, z: 0 }, velocity: zero },
+});
+
+/** To move aside a quadrotor leans that way first and brakes by leaning back. */
+test("flight leans a quadrotor toward a waypoint at its side and back to stop", (): void => {
+  const aside = quadrotor().fly([
+    { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: STILL },
+    { time: 2, position: { x: 2, y: 3, z: 0 }, velocity: STILL },
   ]);
-  const up = (time: number): IAutoMovieVector3 => readRig.axis(aside, yAxis, time);
+  assert.ok(readRig.meets(aside.pose(2).root.position, { x: 2, y: 3, z: 0 }, 0.005), "it misses the waypoint");
+  const up = (time: number): IAutoMovieVector3 => readRig.axis(aside, UP, time);
   assert.ok(up(0.3).x > 0.01 && up(1.7).x < -0.01, `${up(0.3).x}, ${up(1.7).x}`);
   for (const time of readRig.times(0, 2, 41))
     assert.ok(up(time).y >= Math.cos(30 * Math.PI / 180) - 1e-6, `it tilts past its limit at ${time} s`);
