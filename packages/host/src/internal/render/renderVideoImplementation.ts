@@ -23,6 +23,7 @@ import * as path from "node:path";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
@@ -41,6 +42,7 @@ import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { auditAlphaSamples } from "./auditAlphaSamples";
+import { listDrawnContent } from "./listDrawnContent";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
@@ -369,7 +371,7 @@ export async function renderVideoImplementation(
       if (controls !== null) await fs.mkdir(controls.staged);
 
       const thresholds: IAutoMovieDeliveryContentAudit.IThresholds =
-        intent?.thresholds ?? THRESHOLDS;
+        intent?.thresholds ?? DELIVERY_THRESHOLDS;
       let written: Uint8Array | undefined;
       let streamed: IStreamedDelivery | undefined;
 
@@ -620,7 +622,9 @@ export async function renderVideoImplementation(
         frameCount: result.frames.length,
         frameRate: auditRate,
         audioRequired: transparent ? false : (intent?.audio?.required ?? false),
-        contentRequired: intent !== undefined,
+        // Only what the encode added is a fault of the delivery. What the film
+        // itself shows is warned of below.
+        contentRequired: false,
         ...(intent?.allowances === undefined
           ? {}
           : { allowances: intent.allowances }),
@@ -687,6 +691,12 @@ export async function renderVideoImplementation(
           reference,
         },
       );
+
+      if (intent !== undefined)
+        drawWarnings = [
+          ...(drawWarnings ?? []),
+          ...listDrawnContent(attempt.delivery.findings, delivery.checks),
+        ];
 
       // The file must carry the picture and sound profiles its types declare.
       // A transparent layer instead holds each drawn PNG frame as one sample.
@@ -789,6 +799,7 @@ export async function renderVideoImplementation(
       });
       return {
         ...drawnResult,
+        warnings: drawWarnings,
         value: {
           video,
           report,
@@ -1094,26 +1105,6 @@ interface IRenderProgress {
   /** Milliseconds from the start of the attempt to its report. */
   elapsedMilliseconds: number;
 }
-
-/**
- * Defaults measure long enough intervals to distinguish them from a transient
- * frame or sample.
- */
-const THRESHOLDS: IAutoMovieDeliveryContentAudit.IThresholds = {
-  black: {
-    minimumDuration: { ticks: 1, timeBase: [1, 5] },
-    minimumPictureRatio: 0.98,
-    maximumPixelThreshold: 0.1,
-  },
-  frozen: {
-    minimumDuration: { ticks: 1, timeBase: [1, 2] },
-    maximumMeanDifference: 0.001,
-  },
-  silence: {
-    minimumDuration: { ticks: 1, timeBase: [1, 2] },
-    maximumAmplitude: 0.001,
-  },
-};
 
 /**
  * Writes a control folder's `record.json`, the file a generation request names

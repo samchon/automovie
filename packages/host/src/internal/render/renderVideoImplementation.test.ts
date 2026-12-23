@@ -652,7 +652,7 @@ describe("render delivery", () => {
     });
   });
 
-  test("keeps scene and decoded blockers at one frame with the refused cut, which the next publish removes", async () => {
+  test("keeps a scene blocker's frame with the refused cut, which the next publish removes", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       const refusedCut: string = path.join(
@@ -664,7 +664,8 @@ describe("render delivery", () => {
       host.state.encoded = host.silent(true, [1, 1]);
       const failure: string = await host.rejected();
       assert.match(failure, /SCENE_FIXTURE at frame 1 \(0\.25 s\)/u);
-      assert.match(failure, /black at frame 1 \(0\.25 s\)/u);
+      // The drawn frames show the same black, so the encode is not at fault.
+      assert.doesNotMatch(failure, /black/u);
       const blocked = await host.readReport();
       assert.deepEqual(
         [
@@ -702,10 +703,44 @@ describe("render delivery", () => {
     });
   });
 
+  test("publishes a film whose own frames are black and warns when it declares delivery intent", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const silent = await host.render();
+      assert.deepEqual([silent.success, silent.warnings], [true, undefined]);
+      host.state.intent = {};
+      const warned = await host.render();
+      assert.equal(warned.success, true);
+      assert.deepEqual(
+        warned.warnings?.map(({ severity, reason }) => [severity, reason]),
+        [["warning", "The film itself is black from 0.25 s to 1 s."]],
+      );
+      assert.equal((await host.readReport()).status, "published");
+    });
+  });
+
   test("encodes, names and audits a declared delivery by its own profile", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      // Declared intent makes the black the drawn frames show a blocker.
-      host.state.intent = {};
+      // Only the encoded film shows black, so the encode added it.
+      const run: AutoMovieHostFfmpeg.IRun = (binary, args, accept, output) =>
+        host.run(
+          binary,
+          args,
+          accept,
+          args.includes("pipe:0")
+            ? {
+                ...output,
+                stderr: (text: string): void =>
+                  output?.stderr?.(
+                    text
+                      .split("\n")
+                      .filter(
+                        (line: string): boolean => !line.includes("lavfi.black_"),
+                      )
+                      .join("\n"),
+                  ),
+              }
+            : output,
+        );
       const web: AutoMovieHostRender.IDeliveryProfile = {
         name: "web",
         suffix: ".web.mp4",
@@ -716,7 +751,7 @@ describe("render delivery", () => {
       };
       const written = await renderVideoImplementation(
         { ...host.input, delivery: web },
-        host.run,
+        run,
       );
       assert.equal(written.success, true);
       const report = await host.readReport();
@@ -738,7 +773,7 @@ describe("render delivery", () => {
 
       const refused = await renderVideoImplementation(
         { ...host.input, delivery: { ...web, checks: ["black"] } },
-        host.run,
+        run,
       );
       assert.equal(refused.success, false);
       assert.deepEqual(await published(host), [
