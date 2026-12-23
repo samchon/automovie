@@ -14,6 +14,6 @@ Bars stand over the body by sums of the author's figures and the load is added t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The luggage cases slide the zip on a suitcase and a tote, measure the gap behind a worn backpack's straps, carry a rucksack with 20 kg in it and refuse wheels wider than the case and a pull longer than its place. Unit tests raise the handles by their clearance and refuse a bag whose size or weight nobody gave.
+The luggage cases slide the zip on a suitcase and a tote, measure the gap behind a worn backpack's straps, carry a rucksack with 20 kg in it and refuse wheels wider than the case and a pull longer than its place. Unit tests raise the handles by their clearance and refuse a bag whose size or weight nobody gave. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

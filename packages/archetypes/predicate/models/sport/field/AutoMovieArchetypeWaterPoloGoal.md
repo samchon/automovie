@@ -14,6 +14,6 @@ Mouth and bar sizes are the rule's, and the pocket's depth the author's at no le
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests and a case measure the three metre by ninety centimetre mouth, its front on the goal line, the pocket behind it and a float through the water under each post.
+Tests and a case measure the three metre by ninety centimetre mouth, its front on the goal line, the pocket behind it and a float through the water under each post. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

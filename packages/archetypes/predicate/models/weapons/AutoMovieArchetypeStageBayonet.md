@@ -14,6 +14,6 @@ The socket is bored for the barrel its author names, the family's musket when no
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests slide it over two muskets of different barrels with half a millimetre to spare, and place the socket's mouth at the crank's rear and the handle at its middle. A named case puts the tip a blade length above the shoulder.
+Tests slide it over two muskets of different barrels with half a millimetre to spare, and place the socket's mouth at the crank's rear and the handle at its middle. A named case puts the tip a blade length above the shoulder. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

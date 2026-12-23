@@ -14,6 +14,6 @@ Both kinds share the storage draw, and the doors halve the wardrobe's width. The
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The locker cases read the width, depth and height of each named model on its legs, the door from the legs' top and the hat shelf over them. The storage test compares both kinds with this family.
+The locker cases read the width, depth and height of each named model on its legs, the door from the legs' top and the hat shelf over them. The storage test compares both kinds with this family. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

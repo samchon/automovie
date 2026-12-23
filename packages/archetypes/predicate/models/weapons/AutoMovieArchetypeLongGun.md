@@ -14,6 +14,6 @@ A named model is taken whole, a kind's published range is held, and the sizes of
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hold the Kar 98k to its printed length and barrel, build a gun of no catalogue from its author's sizes, start every kind's barrel where its receiver ends, draw the ramrod clear of the musket's front pipe and carry butt or fore-end on its slide. A named carbine case checks butt, muzzle and length.
+Tests hold the Kar 98k to its printed length and barrel, build a gun of no catalogue from its author's sizes, start every kind's barrel where its receiver ends, draw the ramrod clear of the musket's front pipe and carry butt or fore-end on its slide. A named carbine case checks butt, muzzle and length. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

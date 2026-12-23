@@ -14,9 +14,9 @@ A switch forwards the recipe and the seed. No size is read on the way.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its test matches each kind with the kind's own family from the same seed, and refuses a banded size at twice its maximum.
+Its test matches each kind with the kind's own family from the same seed, and refuses a banded size at twice its maximum. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.IProducers.wardrobe
 

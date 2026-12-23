@@ -14,6 +14,6 @@ Heights, diameters and the top's radius are the specification's figures, copied 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Named cases measure a pin fifteen inches tall and 4.766 inches across the belly, with the belly's place 4.5 inches up. Its weight stays between three pounds six and three pounds ten ounces.
+Named cases measure a pin fifteen inches tall and 4.766 inches across the belly, with the belly's place 4.5 inches up. Its weight stays between three pounds six and three pounds ten ounces. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

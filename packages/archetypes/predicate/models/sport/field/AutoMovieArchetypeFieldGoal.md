@@ -14,6 +14,6 @@ The rules measure the mouth, and the posts stand outside it by their own thickne
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The football case measures 7.32 m between the posts and 2.44 m under the bar. An ice hockey goal with pipes of no thickness is refused.
+The football case measures 7.32 m between the posts and 2.44 m under the bar. An ice hockey goal with pipes of no thickness is refused. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

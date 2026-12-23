@@ -16,6 +16,6 @@ The panels, walls and gaps are authored constants. The chest's width and depth a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cabinet cases stand the four drawers in equal bays and pull each out by the maker's 23 1/2 inch filing length, until its front stands that far from the case and each slide member still laps the next.
+The cabinet cases stand the four drawers in equal bays and pull each out by the maker's 23 1/2 inch filing length, until its front stands that far from the case and each slide member still laps the next. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

@@ -14,6 +14,6 @@ Printed ordnance tables give the field gun and both mortars; recoil, truck diame
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Field gun tests compare trunnions, wheels, vent, muzzle, trail and weight with the 1862 manual and follow the screw's head under the base ring degree by degree. Others weigh each mortar with its bed, stand and roll the naval gun's trucks at two carriage sizes, and take naval and swivel guns to their stops and no further.
+Field gun tests compare trunnions, wheels, vent, muzzle, trail and weight with the 1862 manual and follow the screw's head under the base ring degree by degree. Others weigh each mortar with its bed, stand and roll the naval gun's trucks at two carriage sizes, and take naval and swivel guns to their stops and no further. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

@@ -14,6 +14,6 @@ A maker's figures size each named model and the author gives what the maker does
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests find a full G17 237 g heavier than an empty one, its slide and sights drawn back while the muzzle stays, and the revolver's next chamber in the last one's place at full cock. A named case reads length, trigger reach and the muzzle's direction.
+Tests find a full G17 237 g heavier than an empty one, its slide and sights drawn back while the muzzle stays, and the revolver's next chamber in the last one's place at full cock. A named case reads length, trigger reach and the muzzle's direction. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

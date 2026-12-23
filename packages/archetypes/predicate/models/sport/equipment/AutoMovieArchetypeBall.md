@@ -14,6 +14,6 @@ Nothing is computed while choosing: the parameters and the seed go through as th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test compares each kind with its own family at the same seed and refuses a banded dimension at twice its largest value. A named case stands a dispatched basketball with its top one diameter up and its grip at the centre.
+The unit test compares each kind with its own family at the same seed and refuses a banded dimension at twice its largest value. A named case stands a dispatched basketball with its top one diameter up and its grip at the centre. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

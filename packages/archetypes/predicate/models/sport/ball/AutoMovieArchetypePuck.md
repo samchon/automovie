@@ -14,6 +14,6 @@ Its radius is the half of the drawn diameter. It states its material and no resi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named case requires 76 mm across, 25 mm thick, flat contact with the ice and a rim contact at the edge, half the thickness up. The ball test also compares the puck with the dispatcher's own build of it for the same seed.
+A named case requires 76 mm across, 25 mm thick, flat contact with the ice and a rim contact at the edge, half the thickness up. The ball test also compares the puck with the dispatcher's own build of it for the same seed. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

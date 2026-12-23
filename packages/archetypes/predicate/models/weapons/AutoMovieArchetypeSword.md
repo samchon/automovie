@@ -14,6 +14,6 @@ Four maker's swords are read whole and a sabre's pattern fixes its weight; every
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-For every kind the point lies a blade length from the guard and the centre of mass at the stated balance. Others hold catalogued swords inside cited figures over 200 seeds, put a curved edge outside its curve and turn a reverse grip end for end.
+For every kind the point lies a blade length from the guard and the centre of mass at the stated balance. Others hold catalogued swords inside cited figures over 200 seeds, put a curved edge outside its curve and turn a reverse grip end for end. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

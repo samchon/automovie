@@ -14,6 +14,6 @@ The drum's depth is solved from the maker's volume by a polygon's area, a quotie
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases open the door 160 degrees about the ring's edge and see it stand out by its own width when it is square to the front. With the drum turned onto a corner they measure its gap to the tub and to the lip, and at rest they place the load's seat on its floor.
+Cases open the door 160 degrees about the ring's edge and see it stand out by its own width when it is square to the front. With the drum turned onto a corner they measure its gap to the tub and to the lip, and at rest they place the load's seat on its floor. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

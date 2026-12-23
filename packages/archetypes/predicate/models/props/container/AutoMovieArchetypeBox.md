@@ -14,6 +14,6 @@ The gross mass is one declared sum, and the contents stay within a rating only w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The flap cases read the carton shut and open and refuse flaps that would meet, bury the walls or leave no hollow. Container cases carry 10 kg between opposite walls and refuse contents above a stated rating and a negative load.
+The flap cases read the carton shut and open and refuse flaps that would meet, bury the walls or leave no hollow. Container cases carry 10 kg between opposite walls and refuse contents above a stated rating and a negative load. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

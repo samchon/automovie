@@ -14,9 +14,9 @@ An absent articulation is written as null, which says that none is stated. Wheth
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test asks that each affordance of the model is an anchor under its occurrence, that an unstated articulation stays null, and that a stated placement keeps its clearance free of another prop while the same stand without it is admitted.
+The rooms test asks that each affordance of the model is an anchor under its occurrence, that an unstated articulation stays null, and that a stated placement keeps its clearance free of another prop while the same stand without it is admitted. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
@@ -34,9 +34,9 @@ How many groups fit and where each stands is not asked here; the row states a co
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The furnishing tests ask for the counter at the middle of its wall, for each chair's front against its table, for groups past the service approach, and for the count that fits when one table too many is asked. The support test rests every piece of this kit on a terrain pad.
+The furnishing tests ask for the counter at the middle of its wall, for each chair's front against its table, for groups past the service approach, and for the count that fits when one table too many is asked. The support test rests every piece of this kit on a terrain pad. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit
 
@@ -54,9 +54,9 @@ The clear floor in front of the cabinet is the package's cited 0.76 m by 1.22 m 
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test asks that each chair faces its desk with its front at the desk's edge, that no chair stands in the cabinet's clear floor, that cabinet and bookcase meet their walls, and that more desks than fit are refused.
+The rooms test asks that each chair faces its desk with its front at the desk's edge, that no chair stands in the cabinet's clear floor, that cabinet and bookcase meet their walls, and that more desks than fit are refused. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.bedroomKit
 
@@ -74,9 +74,9 @@ The gap is passed on with a smallest value of 0 for the compiler to refuse a neg
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test takes a bedroom 0.10 m wider than the bed with both clearances and refuses one 0.10 m narrower, and asks for the head of the bed on its wall, for wardrobe and chest in order and for the stated gap between them.
+The rooms test takes a bedroom 0.10 m wider than the bed with both clearances and refuses one 0.10 m narrower, and asks for the head of the bed on its wall, for wardrobe and chest in order and for the stated gap between them. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom
 
@@ -94,9 +94,9 @@ Relations are not resolved here. A clearance names its side, and one without a w
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The tests ask for relations and clearances in a mixed room, for a wall piece at its stated elevation, for all four walls met facing inward, and for the refusal of a repeated or empty clearance, a crate in a swing kept clear and an override that names no piece.
+The tests ask for relations and clearances in a mixed room, for a wall piece at its stated elevation, for all four walls met facing inward, and for the refusal of a repeated or empty clearance, a crate in a swing kept clear and an override that names no piece. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.gymKit
 
@@ -114,9 +114,9 @@ Only the number of stations and the aisle are stated for the row. Where a statio
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test asks for a dumbbell on each side of the bench, both on the floor, and for the refusal of more stations than the room holds.
+The rooms test asks for a dumbbell on each side of the bench, both on the floor, and for the refusal of more stations than the room holds. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit
 
@@ -134,9 +134,9 @@ The number of cooks selects one of two cited aisles, 1.067 m for one and 1.219 m
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The rooms test leaves 1.10 m before the run, which serves one cook and is refused for two at the work aisle, and asks that the top of the range is level with its counters at several seeds.
+The rooms test leaves 1.10 m before the run, which serves one cook and is refused for two at the work aisle, and asks that the top of the range is level with its counters at several seeds. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
 
@@ -154,6 +154,6 @@ One gap is repeated in the relations and never added to a measured box. A negati
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The tests ask that another seed changes the sofa and the table follows it at the gap, that both table gaps hold and the armchairs stand about the sofa, that the bookcase is centred on its wall, and that an override moves the table alone.
+The tests ask that another seed changes the sofa and the table follows it at the gap, that both table gaps hold and the armchairs stand about the sofa, that the bookcase is centred on its wall, and that an override moves the table alone. These tests failed in the last CI run and have not passed since.
 
-- satisfied: true
+- satisfied: false

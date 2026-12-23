@@ -14,6 +14,6 @@ Three makers' ring openings are data and every other size is measured by the aut
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests measure the clear opening between the walls of three sleeves, place the strap above a loop or along the middle of a sleeve, and refuse a sleeve narrower than its bat. The named case faces the socket upward and the belt hook to the wearer.
+Tests measure the clear opening between the walls of three sleeves, place the strap above a loop or along the middle of a sleeve, and refuse a sleeve narrower than its bat. The named case faces the socket upward and the belt hook to the wearer. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

@@ -14,6 +14,6 @@ Parts are placed by sums and shares of the author's measures, and the stethoscop
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every kind is built in two sizes. The drawn seal stays in the barrel, the cap is open over the needle and closed before its point, and a stretcher grip is clear of the canvas. The thumb's place stays on the drawn plunger and on the pressed key. Impossible sizes and another kind's measure are refused by reason.
+Every kind is built in two sizes. The drawn seal stays in the barrel, the cap is open over the needle and closed before its point, and a stretcher grip is clear of the canvas. The thumb's place stays on the drawn plunger and on the pressed key. Impossible sizes and another kind's measure are refused by reason. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

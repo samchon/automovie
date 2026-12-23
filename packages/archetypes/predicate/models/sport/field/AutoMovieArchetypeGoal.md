@@ -14,9 +14,9 @@ Choosing a family is all it does. A size, a limit or a default that seems to bel
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test builds every kind both ways from one seed and compares them, then doubles each largest size and expects a refusal by name. A men's volleyball net made through it is measured at 2.43 m.
+Its unit test builds every kind both ways from one seed and compares them, then doubles each largest size and expects a refusal by name. A men's volleyball net made through it is measured at 2.43 m. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.footballGoal
 

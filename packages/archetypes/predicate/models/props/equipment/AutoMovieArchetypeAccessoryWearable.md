@@ -14,6 +14,6 @@ The keeper of the fastened belt lies where a cast meets the tongue. The fault is
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each belt is built at two sizes. The lifted pin leaves the buckle's frame open and refuses to turn past its stop, a fastened strap leaves the waist's breadth free, its tongue runs on past the buckle and its keeper holds the tongue beside it. A strap wider than its buckle, one as thick as it is wide and a waist too narrow for the keeper are refused.
+Each belt is built at two sizes. The lifted pin leaves the buckle's frame open and refuses to turn past its stop, a fastened strap leaves the waist's breadth free, its tongue runs on past the buckle and its keeper holds the tongue beside it. A strap wider than its buckle, one as thick as it is wide and a waist too narrow for the keeper are refused. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false
