@@ -1,38 +1,84 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
-  IAutoMovieModelSite,
+  IAutoMovieModelOutlinePoint,
+  IAutoMovieModelPoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
-import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeSnowboard.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+/** Straight edges a strap's half ellipse is drawn with. */
+const STRAP_EDGES: number = 16;
 
 /**
- * A deck lofted through five sections, waisted in the middle and raised at both
- * ends, with a binding pad at each foot. The nose is toward -Z.
+ * A deck through seven sections, waisted in a curve and turned up at both ends,
+ * with a pad, a highback and a hinged strap for each foot. The nose is toward
+ * -Z.
  */
 export function declareSnowboard(
-  draw: IAutoMovieModelDraw<"mass">,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSnowboard.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
-  const mass = { dimension: "mass" } as const;
-  const { length, waist, stance } = SNOWBOARD_SIZE;
-  const { hip, tip, thickness, rise } = params;
-  // The pad's authored size, metres.
-  const pad = { height: 0.015, depth: 0.12 } as const;
-  const sections = [
-    { z: -length / 2, half: tip / 2, y: rise },
-    { z: -length / 3, half: hip / 2, y: 0 },
-    { z: 0, half: waist / 2, y: 0 },
-    { z: length / 3, half: hip / 2, y: 0 },
-    { z: length / 2, half: tip / 2, y: rise },
-  ] as const;
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSnowboard.Affordance,
+  Dimension
+> {
+  const length = quantity<Dimension>("length");
+  const waist = quantity<Dimension>("waist");
+  const hip = quantity<Dimension>("hip");
+  const tip = quantity<Dimension>("tip");
+  const rise = quantity<Dimension>("rise");
+  const thickness = quantity<Dimension>("thickness");
+  const padDepth = quantity<Dimension>("padDepth");
+  const strap = quantity<Dimension>("strapThickness");
+  const half = scaled(0.5, length);
+  // Where the snow is met before and behind.
+  const run = difference(half, quantity<Dimension>("endLength"));
+  const section = (
+    z: Bind<number>,
+    width: Bind<number>,
+    y: Bind<number>,
+  ): Bind<readonly IAutoMovieModelPoint[]> => {
+    const left = scaled(-0.5, width);
+    const right = scaled(0.5, width);
+    const top = sum(y, thickness);
+    return [
+      { x: left, y, z },
+      { x: right, y, z },
+      { x: right, y: top, z },
+      { x: left, y: top, z },
+    ];
+  };
+  // The sidecut is a parabola with its vertex at the waist, so half way to a hip
+  // a quarter of it has gone.
+  const halfway = sum(scaled(0.75, waist), scaled(0.25, hip));
+  // The rider faces +X, or -X when goofy, so the heels lie on the other side.
+  const goofy: boolean = params.goofy === true;
+  const heel = goofy ? "max" : "min";
   const bindings = [
-    { name: "frontBinding", z: -stance / 2 },
-    { name: "rearBinding", z: stance / 2 },
+    { name: "frontBinding", side: "front", z: scaled(-0.5, quantity<Dimension>("stance")) },
+    { name: "rearBinding", side: "rear", z: scaled(0.5, quantity<Dimension>("stance")) },
   ] as const;
+  const arch = (
+    inside: Bind<number>,
+    from: number,
+    to: number,
+  ): Bind<IAutoMovieModelOutlinePoint> => ({
+    center: { x: 0, y: 0 },
+    radii: {
+      x: difference(scaled(0.5, padDepth), inside),
+      y: difference(quantity<Dimension>("instep"), inside),
+    },
+    from,
+    to,
+    segments: STRAP_EDGES,
+  });
   return {
     type: "model",
     location: params.location,
@@ -45,63 +91,108 @@ export function declareSnowboard(
         color: "#35999e",
         shape: {
           type: "loft",
-          outer: sections.map(({ z, half, y }) => [
-            { x: -half, y, z },
-            { x: half, y, z },
-            { x: half, y: y + thickness, z },
-            { x: -half, y: y + thickness, z },
-          ]),
+          outer: [
+            section(scaled(-1, half), tip, rise),
+            section(scaled(-1, run), hip, 0),
+            section(scaled(-0.5, run), halfway, 0),
+            section(0, waist, 0),
+            section(scaled(0.5, run), halfway, 0),
+            section(run, hip, 0),
+            section(half, tip, rise),
+          ],
         },
       },
-      ...bindings.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "mass"> => ({
+      ...bindings.flatMap(({ name, side }) => [
+        {
           id: name,
           color: "#25384a",
           shape: {
-            type: "box",
+            type: "box" as const,
             width: waist,
-            height: pad.height,
-            depth: pad.depth,
+            height: quantity<Dimension>("padHeight"),
+            depth: padDepth,
           },
-        }),
-      ),
+        },
+        {
+          id: `${side}-highback`,
+          color: "#1c2a37",
+          shape: {
+            type: "box" as const,
+            width: quantity<Dimension>("backThickness"),
+            height: quantity<Dimension>("backHeight"),
+            depth: padDepth,
+          },
+        },
+        {
+          // A band over the instep between two half ellipses.
+          id: `${side}-strap`,
+          color: "#1c2a37",
+          shape: {
+            type: "extrusion" as const,
+            outer: [arch(0, 0, 180), arch(strap, 180, 0)],
+            depth: quantity<Dimension>("strapWidth"),
+          },
+        },
+      ]),
     ],
-    connections: bindings.map(
-      ({ name, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, "mass"> => ({
+    connections: bindings.flatMap(({ name, side, z }) => [
+      {
         parent: { part: "deck", offset: { y: thickness, z } },
-        child: { part: name, align: { y: "min" } },
-      }),
-    ),
+        child: { part: name, align: { y: "min" as const } },
+      },
+      {
+        parent: { part: name, align: { x: heel, y: "max" } as const },
+        child: { part: `${side}-highback`, align: { x: heel, y: "min" } as const },
+      },
+      {
+        // The band's own X runs along the board and its depth across it.
+        parent: { part: name, align: { y: "max" as const }, turn: { y: 90 } },
+        child: { part: `${side}-strap`, align: { y: "min" as const } },
+      },
+    ]),
+    joints: bindings.map(({ name, side }) => ({
+      // Hinged where the strap meets the pad's rear edge.
+      id: `${side}Strap` as const,
+      kind: "hinge" as const,
+      at: {
+        part: name,
+        align: { y: "max" as const, z: "max" as const },
+        facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+      },
+      travel: quantity<Dimension>("opening"),
+      carries: [`${side}-strap`],
+      rides: null,
+    })),
     sites: [
       {
         id: "deck",
         kind: "surface",
         at: { part: "deck", offset: { y: thickness } },
         width: waist,
-        depth: (2 * length) / 3,
+        depth: scaled(2, run),
       },
-      ...bindings.map(
-        ({
-          name,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSnowboard.Affordance>, "mass"> => ({
-          id: name,
-          kind: "surface",
-          at: { part: name, align: { y: "max" } },
-          width: waist,
-          depth: pad.depth,
-        }),
-      ),
+      ...bindings.map(({ name }) => ({
+        id: name,
+        kind: "surface" as const,
+        at: { part: name, align: { y: "max" as const } },
+        width: waist,
+        depth: padDepth,
+      })),
       {
         id: "leftEdge",
         kind: "socket",
-        at: { part: "deck", offset: { x: waist / 2 } },
+        at: { part: "deck", offset: { x: scaled(-0.5, waist) } },
       },
       {
         id: "rightEdge",
         kind: "socket",
-        at: { part: "deck", offset: { x: -waist / 2 } },
+        at: { part: "deck", offset: { x: scaled(0.5, waist) } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

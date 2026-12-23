@@ -6,12 +6,140 @@ import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArc
 import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
 import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
 /** One pound, kilograms. */
 const POUND: number = 0.45359237;
+
+const FILE: string = "src/executable/cases/glidingCases.ts";
+
+/** An author's own figure-like skate: a longer runner, a deeper hollow. */
+const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
+  AutoMovieArchetypeIceSkate.create({
+    location: { file: FILE, line: 30, column: 3 },
+    mass: 0.9,
+    width: 0.09,
+    sole: 0.03,
+    collar: 0.15,
+    holder: 0.035,
+    steel: 0.02,
+    thickness: 0.004,
+    foot: 0.23,
+    blade: 0.29,
+    wall: 0.005,
+    quarter: 0.06,
+    cuffLength: 0.11,
+    cuffWidth: 0.075,
+    toe: 0.07,
+    flex: 20,
+    holderLength: 0.06,
+    holderWidth: 0.03,
+    holderSpacing: 0.12,
+    hollow: 0.01,
+    rocker: 2.1,
+    ...changes,
+  });
+
+/** An author's own small sled for a child. */
+const runnerSled = (
+  changes: Partial<AutoMovieArchetypeRunnerSled.IParams> = {},
+) =>
+  AutoMovieArchetypeRunnerSled.create({
+    location: { file: FILE, line: 58, column: 3 },
+    model: "specimen",
+    length: 0.9,
+    width: 0.4,
+    height: 0.14,
+    mass: 4,
+    barDepth: 0.04,
+    deckThickness: 0.015,
+    inset: 0.06,
+    kneeLength: 0.025,
+    nose: 0.15,
+    runnerWidth: 0.01,
+    runnerHeight: 0.02,
+    seat: 0.15,
+    kneeInset: 0.1,
+    steer: 8,
+    ...changes,
+  });
+
+/** An author's own board on small trucks and tall wheels. */
+const skateboard = (
+  changes: Partial<AutoMovieArchetypeSkateboard.IParams> = {},
+) =>
+  AutoMovieArchetypeSkateboard.create({
+    location: { file: FILE, line: 34, column: 3 },
+    model: "specimen",
+    width: 0.24,
+    length: 0.76,
+    wheelbase: 0.36,
+    mass: 2.6,
+    tread: 0.04,
+    baseplate: 0.07,
+    thickness: 0.013,
+    truck: 0.06,
+    wheel: 0.058,
+    nose: 0.15,
+    tail: 0.14,
+    kick: 25,
+    corner: 0.09,
+    pop: 0.04,
+    lean: 20,
+    pivot: 40,
+    ...changes,
+  });
+
+/** An author's own short, soft-tipped ski. */
+const ski = (changes: Partial<AutoMovieArchetypeSki.IParams> = {}) =>
+  AutoMovieArchetypeSki.create({
+    location: { file: FILE, line: 58, column: 3 },
+    size: "specimen",
+    length: 1.2,
+    thickness: 0.02,
+    mass: 1.1,
+    tip: 0.11,
+    waist: 0.075,
+    tail: 0.1,
+    stance: 0.03,
+    tipLength: 0.16,
+    tipRise: 0.07,
+    tailLength: 0.07,
+    tailRise: 0.015,
+    camber: 0.004,
+    soleLength: 0.26,
+    ...changes,
+  });
+
+/** An author's own narrow board for a rider who leads with the right foot. */
+const snowboard = (
+  changes: Partial<AutoMovieArchetypeSnowboard.IParams> = {},
+) =>
+  AutoMovieArchetypeSnowboard.create({
+    location: { file: FILE, line: 81, column: 3 },
+    mass: 2.4,
+    hip: 0.27,
+    tip: 0.15,
+    thickness: 0.01,
+    rise: 0.05,
+    length: 1.38,
+    waist: 0.23,
+    stance: 0.46,
+    padDepth: 0.12,
+    instep: 0.12,
+    goofy: true,
+    ...changes,
+  });
 
 /** The boards, skis, skates and sleds that glide on snow, ice or tarmac. */
 export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -31,18 +159,103 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
-        name: "the runner stands on the ice",
+        name: "the runner's edges stand on the ice",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["runner"], align: { y: "min" } },
+          to: { parts: ["edge-left", "edge-right"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
         within: 1e-12,
       },
+      {
+        name: "the hollow lies a sixteenth of the steel's square over 12.7 mm deep",
+        read: {
+          type: "distance",
+          from: { site: "blade" },
+          to: { parts: ["runner"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.003 ** 2 / (8 * 0.0127),
+        within: 1e-9,
+      },
     ],
   },
+  "gliding-ice-skate-authored": {
+    create: () => iceSkate(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("z", "blade", ["runner"]),
+      spanPromise("z", "foot", ["boot"]),
+      spanPromise("x", "width", ["boot"]),
+      spanPromise("x", "thickness", ["edge-left", "edge-right"]),
+      ...placedAt("leftEdge", { x: 0.002, y: 0, z: 0 }),
+      ...placedAt("rightEdge", { x: -0.002, y: 0, z: 0 }),
+      ...placedAt("boot", { y: 0.085, z: -0.0575 }),
+      {
+        name: "the runner's ends rise off the ice by its 2.1 m rocker",
+        read: {
+          type: "extent",
+          parts: ["edge-left"],
+          along: "y",
+        },
+        equals: 0.29 ** 2 / (8 * 2.1) + 0.004 ** 2 / (8 * 0.01),
+        within: 1e-9,
+      },
+      partReaches("ankle-shell", "z", "min", -0.115),
+      partReaches("toe-cap", "z", "max", 0.115),
+    ],
+  },
+  "gliding-ice-skate-leaning": {
+    create: () => iceSkate(),
+    state: travelEndState("ankle"),
+    promises: [
+      travelPromise("ankle"),
+      {
+        name: "the shell's top leans toward the toe",
+        read: {
+          type: "distance",
+          from: { parts: ["boot"] },
+          to: { parts: ["ankle-shell"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: -0.005 + 0.15 * Math.sin((20 * Math.PI) / 180),
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(iceSkate, {
+    "gliding-ice-skate-hollow-narrower-than-the-steel": [
+      { hollow: 0.0015 },
+      "The hollow's arc is as wide as the steel.",
+    ],
+    "gliding-ice-skate-ground-through": [
+      { steel: 0.005 },
+      "Steel is left over the rocker and the hollow.",
+    ],
+    "gliding-ice-skate-toe-cap-under-the-shell": [
+      { toe: 0.13 },
+      "The toe cap ends ahead of the ankle shell.",
+    ],
+    "gliding-ice-skate-shell-wider-than-the-boot": [
+      { cuffWidth: 0.1 },
+      "The ankle shell stands on the boot.",
+    ],
+    "gliding-ice-skate-without-room-for-a-leg": [
+      { wall: 0.03 },
+      "A leg fits inside the ankle shell.",
+    ],
+    "gliding-ice-skate-holders-past-the-runner": [
+      { holderSpacing: 0.24 },
+      "Both holders stand on the runner.",
+    ],
+    "gliding-ice-skate-holders-in-each-other": [
+      { holderSpacing: 0.05 },
+      "The two holders stand apart.",
+    ],
+  }),
   "gliding-runner-sled-54": {
     create: () => AutoMovieArchetypeRunnerSled.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 47, column: 19 },  ...SPORT_INPUTS.runnerSled,  model: "flexibleFlyer54" }, 1),
     promises: [
@@ -71,6 +284,78 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gliding-runner-sled-specimen": {
+    create: () => runnerSled(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("z", "length", ["deck", "steeringBar"]),
+      spanPromise("x", "width"),
+      partReaches("deck", "y", "max", 0.14),
+      ...placedAt("leftRail", { x: 0.2, y: 0.14, z: -0.3 }),
+      ...placedAt("leftFoot", { x: 0.14, z: 0.41 }),
+      ...placedAt("rightFoot", { x: -0.14, z: 0.41 }),
+      {
+        name: "the end knees stand 10 cm in from the runner's ends",
+        read: {
+          type: "distance",
+          from: { parts: ["leftKneeRear"] },
+          to: { parts: ["leftKneeFront"] },
+          along: "z",
+        },
+        equals: 0.75 - 2 * 0.1,
+        within: 1e-9,
+      },
+    ],
+  },
+  "gliding-runner-sled-steered-left": {
+    create: () => runnerSled(),
+    state: travelEndState("steering"),
+    promises: [
+      travelPromise("steering"),
+      {
+        name: "the right foot's end of the bar runs ahead of the left one's",
+        read: {
+          type: "distance",
+          from: { site: "leftFoot" },
+          to: { site: "rightFoot" },
+          along: "z",
+        },
+        equals: 0.28 * Math.sin((8 * Math.PI) / 180),
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(runnerSled, {
+    "gliding-runner-sled-specimen-without-a-width": [
+      { width: undefined },
+      "The author's sled has a width.",
+    ],
+    "gliding-runner-sled-without-knees": [
+      { height: 0.04 },
+      "The knees stand between the runners and the deck.",
+    ],
+    "gliding-runner-sled-runners-that-meet": [
+      { inset: 0.2 },
+      "The two runners stand apart under the deck.",
+    ],
+    "gliding-runner-sled-bar-on-the-deck": [
+      { barDepth: 0.2 },
+      "The steering bar lies ahead of the deck.",
+    ],
+    "gliding-runner-sled-knees-in-each-other": [
+      { kneeInset: 0.36 },
+      "The three knees of a runner stand apart.",
+    ],
+    "gliding-runner-sled-rider-ahead-of-the-deck": [
+      { seat: 0.8 },
+      "The rider sits on the deck.",
+    ],
+    "gliding-runner-sled-listed-model-of-another-weight": [
+      { model: "flexibleFlyer48" },
+      "A selected option fixes this measurement.",
+    ],
+  }),
   "gliding-skateboard": {
     create: () => AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 75, column: 19 },  ...SPORT_INPUTS.skateboard,  model: "8.5x33.5" }, 1),
     promises: [
@@ -96,8 +381,132 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 15 * INCH,
         within: 1e-9,
       },
+      spanPromise("z", "length", ["deck", "nose-kick", "tail-kick"]),
+      MASS_PROMISE,
     ],
   },
+  "gliding-skateboard-specimen": {
+    create: () => skateboard(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("z", "length", ["deck", "nose-kick", "tail-kick"]),
+      spanPromise("x", "width", ["deck"]),
+      {
+        name: "the wheels stand flush with the deck's sides",
+        read: {
+          type: "extent",
+          parts: ["wheel-front-left", "wheel-front-right"],
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the tail's end rises by its length times the sine of 25 degrees",
+        read: {
+          type: "distance",
+          from: { parts: ["deck"], align: { y: "min" } },
+          to: { site: "tailStrike" },
+          along: "y",
+        },
+        equals: 0.14 * Math.sin((25 * Math.PI) / 180),
+        within: 1e-9,
+      },
+      {
+        name: "the popping foot stands 4 cm down the tail from its end",
+        read: {
+          type: "distance",
+          from: { site: "tail" },
+          to: { site: "tailStance" },
+        },
+        equals: 0.04,
+        within: 1e-9,
+      },
+      ...placedAt("frontStance", { x: 0, z: -0.18 }),
+    ],
+  },
+  "gliding-skateboard-leaned-right": {
+    create: () => skateboard(),
+    state: { frontLean: -20, backLean: 20 },
+    promises: [
+      travelPromise("frontLean", "reverse"),
+      travelPromise("backLean"),
+      {
+        name: "the front axle's left end runs ahead, so the board steers right",
+        read: {
+          type: "distance",
+          from: { site: "wheel-front-right" },
+          to: { site: "wheel-front-left" },
+          along: "z",
+        },
+        most: -0.04,
+      },
+      {
+        name: "the back axle's right end runs ahead",
+        read: {
+          type: "distance",
+          from: { site: "wheel-back-left" },
+          to: { site: "wheel-back-right" },
+          along: "z",
+        },
+        most: -0.04,
+      },
+      {
+        name: "the deck lies lower over its right wheels",
+        read: {
+          type: "distance",
+          from: { site: "wheel-front-left" },
+          to: { site: "wheel-front-right" },
+          along: "y",
+        },
+        least: 0.04,
+      },
+    ],
+  },
+  "gliding-skateboard-wheel-turned": {
+    create: () => skateboard(),
+    state: { "front-left-spin": 90 },
+    promises: [
+      {
+        name: "the wheel turned a quarter about its axle still stands on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["wheel-front-left"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-3,
+      },
+    ],
+  },
+  ...refusalCases(skateboard, {
+    "gliding-skateboard-specimen-without-a-length": [
+      { length: undefined },
+      "The author's deck has a length.",
+    ],
+    "gliding-skateboard-trucks-past-the-flat": [
+      { wheelbase: 0.5 },
+      "Both trucks stand under the deck's flat middle.",
+    ],
+    "gliding-skateboard-corners-that-cross": [
+      { corner: 0.13 },
+      "The rounded corners of an end lie side by side.",
+    ],
+    "gliding-skateboard-wheel-in-the-deck": [
+      { wheel: 0.13 },
+      "The wheels turn clear of the deck.",
+    ],
+    "gliding-skateboard-foot-off-the-tail": [
+      { pop: 0.08 },
+      "The popping foot stands on the tail.",
+    ],
+    "gliding-skateboard-listed-deck-of-another-width": [
+      { model: "8.5x33.5" },
+      "A selected option fixes this measurement.",
+    ],
+  }),
   "gliding-ski-163": {
     create: () => AutoMovieArchetypeSki.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 102, column: 19 },  size: "163cm" }, 1),
     promises: [
@@ -108,7 +517,13 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
-        name: "the base lies on the snow",
+        name: "the ski weighs the 175 cm ski's 1840 g for each metre",
+        read: { type: "mass" },
+        equals: (1.84 / 1.75) * 1.63,
+        within: 1e-9,
+      },
+      {
+        name: "the unloaded ski touches the snow",
         read: {
           type: "distance",
           from: { at: {} },
@@ -131,6 +546,64 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gliding-ski-specimen": {
+    create: () => ski(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("z", "length", ["ski"]),
+      spanPromise("x", "tip", ["ski"]),
+      {
+        name: "the shovel turns up to its height",
+        read: { type: "extent", parts: ["ski"], along: "y" },
+        equals: {
+          read: { type: "dimension", id: "tipRise" },
+          plus: { read: { type: "dimension", id: "endThickness" } },
+        },
+        within: 1e-9,
+      },
+      ...placedAt("stance", { x: 0, y: 0.024, z: 0.03 }),
+      ...placedAt("base", { y: 0.004, z: 0.03 }),
+      ...placedAt("leftEdge", { x: -0.0375 }),
+      ...placedAt("rightEdge", { x: 0.0375 }),
+      {
+        name: "the boot's sole fits between the toe and the heel piece",
+        read: { type: "gap", from: ["toe-piece"], to: ["heel-piece"] },
+        equals: 0.26,
+        within: 0.004,
+      },
+    ],
+  },
+  ...refusalCases(ski, {
+    "gliding-ski-specimen-without-a-length": [
+      { length: undefined },
+      "The author's ski has a length.",
+    ],
+    "gliding-ski-binding-on-the-tip": [
+      { stance: -0.25 },
+      "The binding stands behind the turned-up tip.",
+    ],
+    "gliding-ski-tip-as-long-as-the-binding": [
+      { tipLength: 0.45 },
+      "The binding stands behind the turned-up tip.",
+    ],
+    "gliding-ski-tail-as-long-as-the-binding": [
+      { tailLength: 0.4 },
+      "The binding stands ahead of the turned-up tail.",
+    ],
+    "gliding-ski-binding-over-the-edges": [
+      { bindingWidth: 0.09 },
+      "The binding is no wider than the ski under it.",
+    ],
+    "gliding-ski-waist-wider-than-its-tip": [
+      { waist: 0.112 },
+      "The ski is no narrower at its tip than at its waist.",
+    ],
+    "gliding-ski-listed-size-of-another-length": [
+      { size: "175cm" },
+      "A selected option fixes this measurement.",
+    ],
+  }),
   "gliding-surfboard": {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 135, column: 19 },  ...SPORT_INPUTS.surfboard }, 1),
     promises: [
@@ -221,6 +694,75 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-12,
       },
+      partReaches("front-highback", "x", "min", -0.125),
     ],
   },
+  "gliding-snowboard-goofy": {
+    create: () => snowboard(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("z", "length", ["deck"]),
+      spanPromise("x", "hip", ["deck"]),
+      {
+        name: "the bindings stand the author's 46 cm apart",
+        read: {
+          type: "distance",
+          from: { site: "frontBinding" },
+          to: { site: "rearBinding" },
+          along: "z",
+        },
+        equals: 0.46,
+        within: 1e-9,
+      },
+      partReaches("front-highback", "x", "max", 0.115),
+      partReaches("rear-highback", "x", "max", 0.115),
+      {
+        name: "the closed strap arches over the instep",
+        read: { type: "extent", parts: ["front-strap"], along: "y" },
+        equals: { read: { type: "dimension", id: "instep" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "gliding-snowboard-strap-open": {
+    create: () => snowboard(),
+    state: travelEndState("frontStrap"),
+    promises: [
+      travelPromise("frontStrap"),
+      {
+        name: "the open strap leaves the whole pad free",
+        read: {
+          type: "distance",
+          from: { site: "frontBinding" },
+          to: { parts: ["front-strap"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0.06,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(snowboard, {
+    "gliding-snowboard-bindings-on-the-ends": [
+      { stance: 0.9 },
+      "Both bindings stand between the turned-up ends.",
+    ],
+    "gliding-snowboard-bindings-in-one-place": [
+      { stance: 0.1 },
+      "The bindings stand beside each other.",
+    ],
+    "gliding-snowboard-waist-wider-than-its-hips": [
+      { waist: 0.28 },
+      "The board is no narrower at its hips than at its waist.",
+    ],
+    "gliding-snowboard-strap-too-thick-for-a-boot": [
+      { strapThickness: 0.055 },
+      "A boot fits under the strap.",
+    ],
+    "gliding-snowboard-strap-in-the-highback": [
+      { strapWidth: 0.22 },
+      "The strap lies ahead of the highback.",
+    ],
+  }),
 };

@@ -2,18 +2,24 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Five cross-sections from tip to tail are handed to the compiler, which joins them into the board's outline. Two pads mark the bindings, without straps or a way to release them.
+A deck runs through seven cross-sections, narrowest at the waist and turned up at both ends. Each foot has a pad, a highback behind the heel and a strap over the instep that swings open on a hinge. The rider faces the board's left, or its right when goofy, and the highbacks change sides with them.
+
+What is missing: the deck is stiff, so it neither bends into a turn nor springs off its tail. The part `deck` in `declareSnowboard.ts` needs a board that yields.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One listed board supplies the length, the waist and the spacing of the bindings. The width at the hips and tips, the thickness and the rise of the ends are the author's.
+Length, waist and the spacing of the bindings are one listed board's unless the author gives others, and every measure of deck, pad, highback and strap is a dimension of the board.
+
+What is hidden: `halfway` in `declareSnowboard.ts` works out a point of the sidecut as three quarters of the waist and a quarter of the hips, which is the middle of a parabola. A smooth curve through named sections in the engine's loft replaces it. Five rows in `createSnowboardArchetype.ts` keep pads, strap and highback clear of each other by sums of sizes, which a relation between named parts replaces.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The case measures 1.54 m from tip to tail and a base resting on the floor.
+The listed board's case measures 1.54 m from tip to tail, a base resting on the floor and a highback on the heel side. A goofy board of an author's sizes is measured along and across, with its bindings the stated distance apart and its highbacks on the other side. The opened strap leaves the whole pad free. Five boards whose bindings find no room are refused, each for its own reason.
 
-- satisfied: true
+What is unproven: `glidingCases.ts` has not run since the straps came in; a run that passes repairs this section.
+
+- satisfied: false

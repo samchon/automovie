@@ -1,137 +1,159 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
+
+const RED: string = "#b3261e";
+const BIRCH: string = "#d8b98a";
 
 /**
  * Two steel runners that curl up at the front, three knees on each, the birch
- * deck on the knees and the steering bar across the curls.
+ * deck on the knees and the steering bar on the curls, turning about its middle.
  */
 export function declareRunnerSled(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRunnerSled.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeRunnerSled.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRunnerSled.Affordance,
-  AutoMovieArchetypeRunnerSled.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const mass = { dimension: "mass" } as const;
-  const red: string = "#b3261e";
-  const birch: string = "#d8b98a";
-  const run = ({ operator: "+", left: length, right: -params.nose } as const);
-  const knee = ({ operator: "+", left: height, right: -(params.deckThickness + params.runnerHeight) } as const);
-  const floor = ({ operator: "*", left: height, right: -1 } as const);
-  const tail = ({ operator: "*", left: length, right: -0.5 } as const);
-  const nose = ({ operator: "*", left: length, right: 0.5 } as const);
-  // Each runner stands an inset in from an end of the deck's width.
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const inset = quantity<Dimension>("inset");
+  const seat = quantity<Dimension>("seat");
+  const deckThickness = quantity<Dimension>("deckThickness");
+  const runnerWidth = quantity<Dimension>("runnerWidth");
+  const runnerHeight = quantity<Dimension>("runnerHeight");
+  const run = difference(length, quantity<Dimension>("nose"));
+  const out = scaled(0.5, run);
+  const reach = difference(out, quantity<Dimension>("kneeInset"));
+  // Each runner stands an inset in from a side of the deck.
   const sides = [
     { name: "left", end: "max", in: -1 },
     { name: "right", end: "min", in: 1 },
   ] as const;
-  const knees = sides.flatMap((side) =>
-    [15, 50, 85].map((percent) => ({
-      name: `${side.name}Knee${percent}`,
-      runner: `${side.name}Runner`,
-      share: percent / 100,
+  const knees = sides.flatMap(({ name }) =>
+    (
+      [
+        { at: "Rear", z: scaled(-1, reach) },
+        { at: "Middle", z: 0 },
+        { at: "Front", z: reach },
+      ] as const
+    ).map(({ at, z }) => ({
+      name: `${name}Knee${at}`,
+      runner: `${name}Runner`,
+      z,
     })),
   );
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "runnerSled",
-    name: `runner sled ${params.model}`,
+    name: params.model ? `runner sled ${params.model}` : "runner sled",
     draw,
     parts: [
-      ...sides.flatMap(({ name, end, in: inset }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRunnerSled.Dimension>[] => [
+      ...sides.flatMap(({ name, end, in: inward }) => [
         {
           id: `${name}Runner`,
-          color: red,
-          surface: "steel",
+          color: RED,
+          surface: "steel" as const,
           shape: {
-            type: "box",
-            width: params.runnerWidth,
-            height: params.runnerHeight,
+            type: "box" as const,
+            width: runnerWidth,
+            height: runnerHeight,
             depth: run,
           },
         },
         {
           id: `${name}Curl`,
-          color: red,
+          color: RED,
+          surface: "steel" as const,
           shape: {
-            type: "strut",
-            radius: params.runnerWidth / 2,
-            from: { part: `${name}Runner`, align: { z: "max" } },
+            type: "strut" as const,
+            radius: scaled(0.5, runnerWidth),
+            from: { part: `${name}Runner`, align: { z: "max" as const } },
             to: {
               part: "steeringBar",
-              align: { x: end, y: "min", z: "max" },
-              offset: { x: inset * params.inset },
+              align: { x: end, y: "min" as const },
+              offset: { x: scaled(inward, inset) },
             },
           },
         },
       ]),
-      ...knees.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRunnerSled.Dimension> => ({
-          id: name,
-          color: red,
-          shape: {
-            type: "box",
-            width: params.runnerWidth,
-            height: knee,
-            depth: params.kneeLength,
-          },
-        }),
-      ),
+      ...knees.map(({ name }) => ({
+        id: name,
+        color: RED,
+        shape: {
+          type: "box" as const,
+          width: runnerWidth,
+          height: difference(height, sum(deckThickness, runnerHeight)),
+          depth: quantity<Dimension>("kneeLength"),
+        },
+      })),
       {
         id: "deck",
-        color: birch,
+        color: BIRCH,
         surface: "wood",
-        shape: { type: "box", width, height: params.deckThickness, depth: run },
+        shape: { type: "box", width, height: deckThickness, depth: run },
       },
       {
         id: "steeringBar",
-        color: birch,
+        color: BIRCH,
         surface: "wood",
         shape: {
           type: "box",
           width,
-          height: params.deckThickness,
-          depth: params.barDepth,
+          height: deckThickness,
+          depth: quantity<Dimension>("barDepth"),
         },
       },
     ],
     connections: [
-      ...sides.map(
-        ({ name, end, in: inset }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeRunnerSled.Dimension> => ({
-          parent: {
-            part: "deck",
-            align: { x: end, y: "max", z: "min" },
-            offset: { x: inset * params.inset, y: floor },
-          },
-          child: { part: `${name}Runner`, align: { y: "min", z: "min" } },
-        }),
-      ),
-      ...knees.map(
-        ({ name, runner, share }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeRunnerSled.Dimension> => ({
-          parent: {
-            part: runner,
-            align: { y: "max", z: { share } },
-          },
-          child: { part: name, align: { y: "min" } },
-        }),
-      ),
+      ...sides.map(({ name, end, in: inward }) => ({
+        parent: {
+          part: "deck",
+          align: { x: end, y: "max" as const },
+          offset: { x: scaled(inward, inset), y: scaled(-1, height) },
+        },
+        child: { part: `${name}Runner`, align: { y: "min" as const } },
+      })),
+      ...knees.map(({ name, runner, z }) => ({
+        parent: {
+          part: runner,
+          align: { y: "max" as const },
+          offset: { z },
+        },
+        child: { part: name, align: { y: "min" as const } },
+      })),
       {
-        parent: { part: null, offset: { y: height, z: tail } },
+        parent: { part: null, offset: { y: height, z: scaled(-0.5, length) } },
         child: { part: "deck", align: { y: "max", z: "min" } },
       },
       {
-        parent: { part: null, offset: { y: height, z: nose } },
+        parent: { part: null, offset: { y: height, z: scaled(0.5, length) } },
         child: { part: "steeringBar", align: { y: "max", z: "max" } },
+      },
+    ],
+    joints: [
+      // @todo The bar bends both runners, and their curve steers the sled. The
+      // engine has no beam that yields, so the bar turns on curls that stay.
+      {
+        id: "steering",
+        kind: "knob",
+        at: { part: "steeringBar" },
+        travel: quantity<Dimension>("steer"),
+        reverse: quantity<Dimension>("steer"),
+        carries: ["steeringBar"],
+        rides: null,
       },
     ],
     sites: [
@@ -142,25 +164,33 @@ export function declareRunnerSled(
         width,
         depth: run,
       },
-      {
-        id: "leftRail",
-        kind: "socket",
-        at: {
-          part: "deck",
-          align: { x: "max", y: "max", z: "min" },
-          offset: { z: params.seat },
+      ...sides.flatMap(({ name, end, in: inward }) => [
+        {
+          id: `${name}Rail` as const,
+          kind: "socket" as const,
+          at: {
+            part: "deck",
+            align: { x: end, y: "max" as const, z: "min" as const },
+            offset: { z: seat },
+          },
         },
-      },
-      {
-        id: "rightRail",
-        kind: "socket",
-        at: {
-          part: "deck",
-          align: { x: "min", y: "max", z: "min" },
-          offset: { z: params.seat },
+        {
+          // A foot's ball pushes the bar forward from behind.
+          id: `${name}Foot` as const,
+          kind: "ledge" as const,
+          at: {
+            part: "steeringBar",
+            align: { x: end, z: "min" as const },
+            offset: { x: scaled(inward, inset) },
+            facing: {
+              out: { x: 0, y: 0, z: -1 },
+              along: { x: 1, y: 0, z: 0 },
+            },
+          },
+          length: scaled(2, inset),
         },
-      },
+      ]),
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
