@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
-import type { IAutoMovieScore } from "./IAutoMovieScore";
 
 describe("AutoMovieIngestMidi", (): void => {
   /** Big-endian bytes of `value` in `length` bytes. */

@@ -1,3 +1,3 @@
 export * from "./AutoMovieIngestMidi";
 export * from "./AutoMovieIngestMusicXml";
-export * from "./IAutoMovieScore";
+export type { IAutoMovieScore } from "@automovie/interface";

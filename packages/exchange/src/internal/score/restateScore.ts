@@ -1,14 +1,13 @@
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
-
-import type { IAutoMovieScore } from "../../score/IAutoMovieScore";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 
 /**
- * State a score in the older type, which holds only sounded MIDI keys, one
- * finger from 1 to 5 and ticks per quarter note. Whatever it cannot hold is
- * reported in `unsupported`.
+ * State the part of a score that a keyboard sounds: MIDI keys, one finger from 1
+ * to 5 and ticks per quarter note. Whatever that form cannot hold is reported in
+ * `unsupported`.
  *
- * @todo Waits for `IAutoMovieDecodedScore` in the interface to hold the fields
- *   of `IAutoMovieScore`. Then `read` returns the score itself.
  * @throws {Error} When the ticks divide a second, or a note is outside the MIDI
  *   keys.
  */

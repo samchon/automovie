@@ -1,4 +1,4 @@
-import type { IAutoMovieScore } from "../../score/IAutoMovieScore";
+import type { IAutoMovieScore } from "@automovie/interface";
 
 /**
  * Read what a tick of a Standard MIDI File is from the division of its header.

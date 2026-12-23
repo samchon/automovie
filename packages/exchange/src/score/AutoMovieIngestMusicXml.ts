@@ -1,8 +1,10 @@
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 
 import { decodeMusicXmlScore } from "../internal/musicxml/decodeMusicXmlScore";
 import { restateScore } from "../internal/score/restateScore";
-import type { IAutoMovieScore } from "./IAutoMovieScore";
 
 /** Decodes MusicXML scores. */
 export namespace AutoMovieIngestMusicXml {

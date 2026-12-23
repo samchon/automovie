@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
 import { AutoMovieIngestMusicXml } from "./AutoMovieIngestMusicXml";
-import type { IAutoMovieScore } from "./IAutoMovieScore";
 
 describe("AutoMovieIngestMusicXml", () => {
   test("a dotted-quarter tempo at the same number shortens every later quarter, as a MIDI file of the same music does", () => {

@@ -1,6 +1,8 @@
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 
-import type { IAutoMovieScore } from "../../score/IAutoMovieScore";
 import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreMeter } from "../score/IScoreMeter";
 import type { IScoreRepeat } from "../score/IScoreRepeat";

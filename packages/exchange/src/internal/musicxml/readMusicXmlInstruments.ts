@@ -1,4 +1,5 @@
-import type { IAutoMovieScore } from "../../score/IAutoMovieScore";
+import type { IAutoMovieScore } from "@automovie/interface";
+
 import type { IXmlElement } from "./IXmlElement";
 import { xmlChildren } from "./xmlChildren";
 import { xmlText } from "./xmlText";

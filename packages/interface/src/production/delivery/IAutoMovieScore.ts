@@ -1,13 +1,11 @@
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type { IAutoMovieDecodedScore } from "./IAutoMovieDecodedScore";
 
 /**
  * A score as its file states it, for any instrument or voice.
  *
  * Every position is a tick of `clock`. The notes stand once, as written, and
  * `played` gives the order in which repeats and jumps play the bars.
- *
- * @todo Waits for the interface to state these fields in
- *   `IAutoMovieDecodedScore`. Then that type replaces this one.
+ * {@link IAutoMovieDecodedScore} is the part of it that a keyboard sounds.
  */
 export interface IAutoMovieScore {
   /** The format it was read from. */

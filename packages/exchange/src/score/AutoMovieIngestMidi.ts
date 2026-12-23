@@ -1,8 +1,10 @@
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 
 import { decodeMidiScores } from "../internal/midi/decodeMidiScores";
 import { restateScore } from "../internal/score/restateScore";
-import type { IAutoMovieScore } from "./IAutoMovieScore";
 
 /** Decodes Standard MIDI Files into scores. */
 export namespace AutoMovieIngestMidi {
