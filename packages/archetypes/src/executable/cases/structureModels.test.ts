@@ -84,7 +84,7 @@ describe("a deck", (): void => {
 });
 
 describe("a pram", (): void => {
-  test("sets its wheels at the drawn width and its bar and bed 10 cm inside", (): void => {
+  test("keeps its wheels inside the drawn width and its bar and bed 10 cm inside that", (): void => {
     for (const seed of [1, 5]) {
       const { model: pram, reader } = build(
         AutoMovieArchetypePram.create({ location, ...PRAM_INPUTS }, seed),
@@ -95,7 +95,7 @@ describe("a pram", (): void => {
         ["backRightWheel", -1],
       ] as const) {
         const extent = archetypeExtent(reader, "x", [part]);
-        near((extent.low + extent.high) / 2, (side * width) / 2, `${seed} ${part}`);
+        near(side > 0 ? extent.high : extent.low, (side * width) / 2, `${seed} ${part}`);
       }
       near(
         pram.affordances.find(({ id }) => id === "handle")!.length!,
