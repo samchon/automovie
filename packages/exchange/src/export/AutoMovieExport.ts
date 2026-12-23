@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
   IAutoMovieExportModel,
@@ -98,11 +98,21 @@ export namespace AutoMovieExport {
      */
     readonly normals: Float64Array;
 
-    /** Joint-local rest updates, including the new joint centres. */
-    readonly restTransforms?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieTransform>>;
+    /**
+     * Joint-local rest updates by the joint's name in the template's rig, including
+     * the new joint centres.
+     */
+    readonly restTransforms?: Partial<
+      Record<IAutoMovieBone["bone"], IAutoMovieTransform>
+    >;
 
-    /** Clinical angle updates for composing motion against the edited rig. */
-    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    /**
+     * Angle conventions of the edited rig, by joint. Delivery reads no angle and
+     * returns an owned copy for the motion evaluator.
+     */
+    readonly restFrames?: Partial<
+      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
+    >;
 
     /** Transported relative deltas, in the template's target order. */
     readonly morphDeltas?: readonly IShapeDelta[];
@@ -194,7 +204,9 @@ export namespace AutoMovieExport {
     readonly model: IAutoMovieModel;
 
     /** Apply these clinical overrides when preparing the edited motion evaluator. */
-    readonly restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    readonly restFrames: Partial<
+      Record<IAutoMovieBone["bone"], IAutoMovieRestFrame>
+    >;
 
     /** Supply these defaults through the generation's morphWeights for the edited parts. */
     readonly weights: Float64Array;

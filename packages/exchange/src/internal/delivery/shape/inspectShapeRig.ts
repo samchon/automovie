@@ -1,6 +1,5 @@
 import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
   IAutoMovieBone,
   IAutoMovieExportError,
@@ -12,16 +11,21 @@ import type {
 import type { AutoMovieExport } from "../../../export";
 import { exportError } from "../admission/exportError";
 
-/** Rest TRS has ten doubles. Each clinical override has a sign and a neutral angle. */
+/**
+ * Check an edit's joints and count the bytes of its copy.
+ *
+ * Rest TRS has ten doubles. Each angle a frame gives has a sign and a neutral value,
+ * whatever angles the rig's frame type names.
+ */
 export function inspectShapeRig(
   skeleton: IAutoMovieSkeleton | null,
   frame: AutoMovieExport.IShapeFrame,
   errors: IAutoMovieExportError[],
 ): number {
   if (!frame.restFrames && !frame.restTransforms) return 0;
-  const bones: Set<AutoMovieHumanoidBone> = new Set(
+  const bones: Set<IAutoMovieBone["bone"]> = new Set(
     skeleton?.bones.map(
-      (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
+      (bone: IAutoMovieBone): IAutoMovieBone["bone"] => bone.bone,
     ),
   );
   let bytes: number = 0;
@@ -29,7 +33,7 @@ export function inspectShapeRig(
   if (frame.restTransforms)
     for (
       const bone of
-      Object.keys(frame.restTransforms) as AutoMovieHumanoidBone[]
+      Object.keys(frame.restTransforms) as IAutoMovieBone["bone"][]
     ) {
       const rest: IAutoMovieTransform | undefined = frame.restTransforms[bone];
       if (!rest || !bones.has(bone)) {
@@ -51,14 +55,13 @@ export function inspectShapeRig(
       bytes += 80;
     }
   if (frame.restFrames)
-    for (const bone of Object.keys(frame.restFrames) as AutoMovieHumanoidBone[]) {
+    for (const bone of Object.keys(frame.restFrames) as IAutoMovieBone["bone"][]) {
       const rest: IAutoMovieRestFrame | undefined = frame.restFrames[bone];
       if (!rest || !bones.has(bone)) {
         invalid("restFrames", bone);
         continue;
       }
-      for (const key of ["flexion", "abduction", "twist"] as const) {
-        const axis: IAutoMovieAxisFrame | undefined = rest[key];
+      for (const axis of Object.values(rest) as (IAutoMovieAxisFrame | undefined)[]) {
         if (!axis) continue;
         if (axis.sign !== 1 && axis.sign !== -1)
           invalid("restFrames", bone);
