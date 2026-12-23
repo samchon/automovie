@@ -32,7 +32,8 @@ test("an incomplete mask still yields a color but cannot measure the visible ext
   data.set([0, 1, 5, 255], 4 * 4);
   for (const edge of [1, 3, 5, 7]) {
     const mask = new Uint8Array(9);
-    mask[edge] = mask[4] = 1;
+    mask[edge] = 1;
+    mask[4] = 1;
     const result = readPhotoMask({ data, width: 3, height: 3 }, mask);
     assert.ok(result);
     assert.equal(projectedHairSpan(result, 3, 3), null);

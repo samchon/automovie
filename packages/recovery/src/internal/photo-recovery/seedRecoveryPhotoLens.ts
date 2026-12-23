@@ -114,7 +114,10 @@ export function seedRecoveryPhotoLens(
   if (held.includes("skew")) matrix[1] = 0;
   if (held.includes("cx")) matrix[2] = cx;
   if (held.includes("cy")) matrix[5] = cy;
-  if (policy.focal === "shared") matrix[0] = matrix[4] = Math.sqrt(matrix[0]! * matrix[4]!);
+  if (policy.focal === "shared") {
+    matrix[0] = Math.sqrt(matrix[0]! * matrix[4]!);
+    matrix[4] = matrix[0];
+  }
   const count: number = resolveRecoveryPhotoLensModel(policy.model).coefficients.length;
   return { matrix, model: policy.model, distortion: count === 0 ? null : new Array<number>(count).fill(0) };
 }

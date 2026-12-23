@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
-import type { IRecoveryTangentEnd } from "./fitRecoveryTangentPiece";
+import type { IRecoveryTangentEnd } from "./IRecoveryTangentEnd";
 import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
 
 describe("fitRecoveryTangentPiece", (): void => {

@@ -13,7 +13,8 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
-import { type IRecoveryCoverageOutline, traceRecoveryCoverage } from "./traceRecoveryCoverage";
+import type { IRecoveryCoverageOutline } from "./IRecoveryCoverageOutline";
+import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
 
 /**
  * Measure opaque silhouettes using a supplied fixed RGB background and

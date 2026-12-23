@@ -17,7 +17,7 @@ import {
 } from "../conic-approximation/validateRecoveryConicApproximation";
 import { countRecoveryCompactScalars } from "./countRecoveryCompactScalars";
 import { createRecoveryCurveSpans } from "./createRecoveryCurveSpans";
-import type { IRecoveryCurveSpans } from "./createRecoveryCurveSpans";
+import type { IRecoveryCurveSpans } from "./IRecoveryCurveSpans";
 import { decideRecoveryConicError } from "./decideRecoveryConicError";
 import { decideRecoveryPolynomialError } from "./decideRecoveryPolynomialError";
 import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";

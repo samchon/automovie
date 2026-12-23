@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { type IRecoveryCoverageOutline, traceRecoveryCoverage } from "./traceRecoveryCoverage";
+import type { IRecoveryCoverageOutline } from "./IRecoveryCoverageOutline";
+import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
 
 describe("traceRecoveryCoverage", (): void => {
   /** Signed area as seen: positive with the foreground inside. */

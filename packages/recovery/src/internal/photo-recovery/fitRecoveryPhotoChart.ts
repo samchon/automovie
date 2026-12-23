@@ -3,16 +3,11 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
+import type { IRecoveryPhotoChart } from "./IRecoveryPhotoChart";
 import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { prepareRecoveryPhotoCorrection } from "./prepareRecoveryPhotoCorrection";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
-
-/** Homographies from the board to a straight picture, with their errors in measured pixels. */
-export interface IRecoveryPhotoChart {
-  /** Fit the corners with the given indices and measure all of them. */
-  fit(indices: readonly number[]): { homography: readonly number[]; errors: readonly number[] } | null;
-}
 
 /**
  * Prepares the plane fits of one board view.

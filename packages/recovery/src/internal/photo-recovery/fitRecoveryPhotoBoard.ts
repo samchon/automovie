@@ -5,7 +5,8 @@ import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
 import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
-import { fitRecoveryPhotoChart, type IRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
+import { fitRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
+import type { IRecoveryPhotoChart } from "./IRecoveryPhotoChart";
 
 /**
  * Select a deterministic planar consensus and refit its normalized DLT.

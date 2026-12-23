@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
+import type { IRecoveryTangentEnd } from "./IRecoveryTangentEnd";
 
 /**
  * Fit one Bernstein piece to source polynomials with fixed ends and forward
@@ -122,13 +123,4 @@ function factorRecoveryBernsteinGram(degree: number, width: number): number[][] 
     factor.push(row);
   }
   return factor;
-}
-
-/** What a fitted piece takes over from its source at one end. */
-export interface IRecoveryTangentEnd {
-  /** The position in millimetres. */
-  point: Readonly<AutoMovieVector2Tuple>;
-
-  /** The unit direction of increasing parameter. */
-  tangent: Readonly<AutoMovieVector2Tuple>;
 }

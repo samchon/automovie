@@ -75,7 +75,7 @@ export function orderRecoveryColumns(
       );
       cliquesOf[column] = live;
       for (const clique of live)
-        outside.set(clique, (outside.get(clique) ?? sizes[clique]!) - 1);
+        outside.set(clique, (outside.has(clique) ? outside.get(clique)! : sizes[clique]!) - 1);
     }
     for (const [clique, left] of outside) if (left === 0) members[clique] = null;
     const name: number = members.length;
