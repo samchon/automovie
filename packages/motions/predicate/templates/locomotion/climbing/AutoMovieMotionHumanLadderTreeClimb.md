@@ -58,7 +58,7 @@ The ladder, the rungs, the holds, the leading side, the facing, the grips and th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `climb-ladder-up` asks for the first two moves in order, for three limbs on the ladder or the ground from the first hold on, and for three on the ladder once both feet have left the ground. All five digits of each hand lie on a rung at the first hold and at the end. Then both ankles are between the third rung and the fourth, both feet are on the ladder and both hands grip it. The case `climb-ladder-down` goes up the same rungs and down again, and asks for feet on the floor and for hips that come down by at least two rungs.
+The case `climb-ladder-up` asks for the first two moves in order, for three limbs on the ladder or the ground from the first hold on, and for three on the ladder once both feet have left the ground. All five digits of each hand lie on a rung from every hold's first instant to its last. Then both ankles are between the third rung and the fourth, both feet are on the ladder and both hands grip it. The case `climb-ladder-down` goes up the same rungs and down again, and asks for feet on the floor and for hips that come down by at least two rungs.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 

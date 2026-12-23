@@ -128,10 +128,12 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         // supports until the second foot leaves it, at the fourth move.
         { type: "bears", parts: LIMBS, least: 3, on: ["ladder", "ground"], during: { type: "between", from: "handsOn", to: FILM_END } },
         { type: "bears", parts: LIMBS, least: 3, on: ["ladder"], during: { type: "between", from: "move4", to: FILM_END } },
-        // The hands close on the rungs, on the first ones and on the last.
-        ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
-          type: "wraps", side, prop: "ladder", during: { type: "at", instants: ["handsOn", FILM_END] },
-        })),
+        // Each hand is closed on its rung from the instant it takes it until it lets go.
+        ...(["left", "right"] as const).flatMap((side) =>
+          ["handsOn", ...[1, 2, 3].map((n) => `${side}HandContact${n}`)].map((from, held): IMotionFeaturePromise => ({
+            type: "wraps", side, prop: "ladder",
+            during: { type: "between", from, to: held === 3 ? FILM_END : `${side}HandRelease${held + 1}` },
+          }))),
         // Each ankle ends above the third rung and below the fourth.
         ...ANKLES.flatMap((ankle) => [
           See.past(See.joint("a", ankle), See.siteOf("ladder", "rung3"), See.UP, END),
