@@ -65,6 +65,17 @@ describe("smoothCartoonNormals", (): void => {
     }
   });
 
+  test("reaches a length that is eight edges of the mesh long", (): void => {
+    const radius: number = 0.008;
+    const wavelength: number = 0.04;
+    const piece: ISmoothCartoonNormalsPiece = sheet(0, 60, 0.001, wavelength);
+    const [smoothed]: Float32Array[] = smoothCartoonNormals([piece], radius);
+    const expected: number =
+      TILT * Math.exp(-0.5 * ((2 * Math.PI * radius) / wavelength) ** 2);
+    const found: number = crest(smoothed!, piece);
+    assert.ok(Math.abs(found / expected - 1) < 0.06, `${found}, not ${expected}`);
+  });
+
   test("gives the corners of a joint the normals of the undivided surface", (): void => {
     const whole: ISmoothCartoonNormalsPiece = sheet(0, 60, 0.001, 0.02);
     const halves: ISmoothCartoonNormalsPiece[] = [

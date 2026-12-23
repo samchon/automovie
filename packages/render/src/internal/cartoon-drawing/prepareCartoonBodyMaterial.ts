@@ -9,6 +9,7 @@ import { identifyVertexDeformations } from "../vertex-deformation/identifyVertex
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { CARTOON_BODY_MATERIALS } from "./CARTOON_BODY_MATERIALS";
+import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
 
 /**
@@ -17,12 +18,15 @@ import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
  * It places every vertex where beauty does and cuts what beauty cuts, a mass by
  * its tufts. The number is read from `numbers` as each mesh is drawn, so meshes
  * that share a source share a program. It is released with the source.
+ *
+ * @param line The width of the line in this view, as `readCartoonLine` gives it.
  */
 export function prepareCartoonBodyMaterial(
   mesh: THREE.Mesh,
   source: THREE.Material,
   mass: boolean,
   numbers: ReadonlyMap<THREE.Object3D, number>,
+  line: THREE.Vector4,
 ): THREE.ShaderMaterial {
   let materials: Map<string, THREE.ShaderMaterial> | undefined =
     CARTOON_BODY_MATERIALS.get(source);
@@ -56,6 +60,7 @@ export function prepareCartoonBodyMaterial(
   own.onBeforeRender = (...draw): void => {
     coverage(...draw);
     own.uniforms.uBody!.value = numbers.get(draw[4]) ?? 0;
+    own.uniforms.automovieCartoonLine!.value = line;
     own.uniformsNeedUpdate = true;
   };
   return own;
@@ -74,7 +79,12 @@ function create(
 ): THREE.ShaderMaterial {
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     clipping: true,
-    uniforms: { uBody: { value: 0 } },
+    uniforms: {
+      uBody: { value: 0 },
+      automovieCartoonLine: { value: new THREE.Vector4() },
+      automovieCartoonDetail: { value: 0 },
+      automovieCartoonCut: { value: source.alphaTest },
+    },
     vertexShader: createSurfaceVertexShader(
       "varying float vViewZ;",
       "",
@@ -93,6 +103,10 @@ function create(
   if (mass)
     // A mass that is not cut out has no picture to read.
     material.fragmentShader = editShader(material.fragmentShader, [
+      {
+        place: "main",
+        before: `uniform float automovieCartoonCut;\n${CARTOON_PAINT_GLSL.replaceAll("vViewPosition.z", "vViewZ")}`,
+      },
       { place: "map_fragment", replace: cartoonTuftGlsl("mass"), optional: true },
     ]);
   material.userData.cartoonCoverage = material.onBeforeRender;

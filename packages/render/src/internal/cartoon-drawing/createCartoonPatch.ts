@@ -5,17 +5,21 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import type { IAutoMovieRenderCartoonForm } from "../../scene/mesh/IAutoMovieRenderCartoonForm";
 import { editShader } from "../shader-program/editShader";
 import { CARTOON_NORMAL } from "./CARTOON_NORMAL";
+import { CARTOON_PAINT_GLSL } from "./CARTOON_PAINT_GLSL";
+import { CARTOON_TONES as TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
 import { cartoonLightGlsl } from "./cartoonLightGlsl";
 import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
+import { writeGlslFloat as glsl } from "./writeGlslFloat";
 
 /**
  * Teach a lit material to draw its colour in steps of light.
  *
  * The material keeps its colour, pictures, cut-outs, skinning and every patch
  * that acts before the light. Its lit result is replaced, so the compiler drops
- * the physical lighting. The edge of a step is as wide as a pixel, or a hundredth
- * of the cosine near the camera, where a bare pixel would show the triangles.
+ * the physical lighting. Its picture is read as flat paint. The edge of a step is
+ * as wide as a pixel, or a hundredth of the cosine near the camera, where a bare
+ * pixel would show the triangles.
  *
  * @reference three-vrm 52e0060 (MIT, Copyright (c) 2019-2026 pixiv Inc.), packages/three-vrm-materials-mtoon/src/shaders/mtoon.frag, getShading and getDiffuse: a turned-away side and a cast shadow share one shade colour under one share of light; https://github.com/pixiv/three-vrm
  * @reference three.js r187 (MIT), src/renderers/shaders/ShaderChunk/gradientmap_pars_fragment.glsl.js: the step softened by the screen derivative; https://github.com/mrdoob/three.js
@@ -50,14 +54,14 @@ export function createCartoonPatch(
       shader.fragmentShader = editShader(shader.fragmentShader, [
         {
           place: "main",
-          before: (form === "mass" ? MASS_VARYINGS : "") + DECLARATIONS,
+          before: (form === "mass" ? MASS_VARYINGS : "") + DECLARATIONS + CARTOON_PAINT_GLSL,
         },
-        ...(form === "mass" || form === "ink"
-          ? [{
-              place: "map_fragment" as const,
+        form === "mass" || form === "ink"
+          ? {
+              place: "map_fragment",
               replace: cartoonTuftGlsl(form) + (form === "mass" ? MASS_COLOR : ""),
-            }]
-          : []),
+            }
+          : { place: "mapSample", replace: PAINT, optional: true },
         {
           place: "opaque_fragment",
           before: [
@@ -83,41 +87,63 @@ const MASS_VARYINGS: string =
   "varying vec3 vCartoonNormal;\nvarying float vCartoonHeight;\n";
 
 const DECLARATIONS: string = `uniform vec3 automovieCartoonShadow;
+uniform float automovieCartoonEdge;
+uniform float automovieCartoonBright;
+uniform float automovieCartoonCut;
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
+#endif
+#if NUM_SPOT_LIGHT_COORDS > 0
+uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];
+#endif
 float cartoonStep( const in float cut, const in float value, const in float soft ) {
   float reach = max( 0.75 * fwidth( value ), soft );
   return smoothstep( cut - reach, cut + reach, value );
-}`;
+}
+`;
 
-/** The mean tone of the tuft, and a value about zero that sets tufts apart. */
+/** The picture's own sample gives way to its paint, and keeps its cut-out. */
+const PAINT: string = `
+sampledDiffuseColor.rgb = cartoonPaint( vMapUv, automovieCartoonDetail * cartoonWidth() ).rgb;
+diffuseColor *= sampledDiffuseColor;`;
+
+/**
+ * The one tone of a mass, and how much lighter or darker than its surroundings a
+ * lock is. A lock is as wide as the detail kept, and its surroundings eight times
+ * as wide.
+ */
 const MASS_COLOR: string = `
-float cartoonTuft = 0.0;
+float cartoonLock = 0.0;
 #ifdef USE_MAP
-  vec3 cartoonTone = texture2D( map, vMapUv, 5.0 ).rgb;
-  cartoonTuft = clamp( texture2D( map, vMapUv, 3.0 ).g / max( cartoonTone.g, 1e-4 ) - 1.0, -0.5, 0.5 );
-  diffuseColor.rgb *= cartoonTone;
+  {
+    float cartoonOwn = cartoonLevel_( vMapUv, 2.0 * automovieCartoonDetail * cartoonWidth() );
+    float cartoonNear = textureLod( map, vMapUv, cartoonOwn ).g;
+    float cartoonRound = textureLod( map, vMapUv, cartoonOwn + 3.0 ).g;
+    cartoonLock = clamp( cartoonNear / max( cartoonRound, 1e-4 ) - 1.0, -1.0, 1.0 );
+    diffuseColor.rgb *= textureLod( map, vMapUv, 16.0 ).rgb;
+  }
 #endif
 `;
 
-/** The lit colour and the shaded one, whose hue is the surface's own. */
+/**
+ * The lit colour and the shaded one, whose hue is the surface's own. The colour is
+ * held to a share of the light, because a value handed from corner to corner runs
+ * over at the rim of a triangle that is finer than a pixel.
+ */
 const COLORS: string = `
+  diffuseColor.rgb = saturate( diffuseColor.rgb );
   vec3 cartoonLit = diffuseColor.rgb * cartoonLevel * RECIPROCAL_PI;
   float cartoonMost = max( max( diffuseColor.r, diffuseColor.g ), max( diffuseColor.b, 1e-4 ) );
-  // A fifth of a second reflection of its own colour keeps a shadow from greying.
-  vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, 0.2 );
+  vec3 cartoonDark = cartoonLit * automovieCartoonShadow * mix( vec3( 1.0 ), diffuseColor.rgb / cartoonMost, ${glsl(TONES.bounce)} );
   outgoingLight = totalEmissiveRadiance;`;
 
-/** Cosine to the key at which a surface turns into its own shadow. */
-const EDGE: string = "0.12";
-
-/** Cosine to the key from which the third step begins, about 52 degrees. */
-const BRIGHT: string = "0.62";
-
-/** A smooth surface shows its key as one sharp spot, at least ten degrees wide. */
+/** A smooth surface shows its key as one sharp spot. */
 const HIGHLIGHT: string = `
   #ifdef STANDARD
   {
-    float cartoonGloss = 1.0 - smoothstep( 0.3, 0.5, roughnessFactor );
-    float cartoonSpot = cos( max( 0.17, 1.2 * roughnessFactor * roughnessFactor ) );
+    float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );
+    // A lobe of roughness r falls to half near the angle r squared.
+    float cartoonSpot = cos( max( ${glsl(TONES.spot)}, 1.2 * roughnessFactor * roughnessFactor ) );
     float cartoonHalf = dot( normalize( normal ), normalize( cartoonKey + normalize( vViewPosition ) ) );
     outgoingLight = mix( outgoingLight, cartoonLevel * RECIPROCAL_PI, 0.95 * cartoonGloss * cartoonStep( cartoonSpot, cartoonHalf, 0.0015 ) );
   }
@@ -130,26 +156,28 @@ const SHADES: Readonly<
   >
 > = {
   surface: (steps) => `
-  float cartoonShare = min( cartoonStep( ${EDGE}, cartoonFacing, 0.01 ), cartoonStep( 0.5, cartoonOpen, 0.06 ) );
+  float cartoonShare = min( cartoonStep( automovieCartoonEdge, cartoonFacing, 0.01 ), cartoonStep( 0.5, cartoonOpen, 0.06 ) );
   ${steps === 3
-    ? `cartoonLit *= mix( 0.94, 1.08, min( cartoonShare, cartoonStep( ${BRIGHT}, cartoonFacing, 0.01 ) ) );`
+    ? `cartoonLit *= mix( ${glsl(TONES.steps[0])}, ${glsl(TONES.steps[1])}, min( cartoonShare, cartoonStep( automovieCartoonBright, cartoonFacing, 0.01 ) ) );`
     : ""}
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
+  // The rim starts where the surface has turned 78 degrees from the camera.
   float cartoonSide = 1.0 - saturate( dot( cartoonNormal, normalize( vViewPosition ) ) );
-  outgoingLight += 0.15 * cartoonLit * cartoonStep( 0.8, cartoonSide, 0.02 ) * cartoonStep( 0.3, cartoonRim, 0.03 );
+  outgoingLight += ${glsl(TONES.rim)} * cartoonLit * cartoonStep( 0.8, cartoonSide, 0.02 ) * cartoonStep( 0.3, cartoonRim, 0.03 );
   ${HIGHLIGHT}`,
   mass: () => `
-  float cartoonShare = cartoonStep( ${EDGE}, cartoonFacing + 0.5 * cartoonTuft, 0.02 );
+  float cartoonShare = cartoonStep( automovieCartoonEdge, cartoonFacing + ${glsl(TONES.locks)} * cartoonLock, 0.01 );
   outgoingLight += mix( cartoonDark, cartoonLit, cartoonShare );
   // Fibres, whose highlight is stretched, show a band of light around the mass
-  // where its crown turns down.
-  float cartoonBand = vCartoonHeight + 0.35 * cartoonTuft;
+  // where its crown turns down, and a few hairs drawn between their locks.
   #ifdef USE_ANISOTROPY
-  outgoingLight += 0.8 * cartoonLit * cartoonStep( 0.52, cartoonBand, 0.01 ) * ( 1.0 - cartoonStep( 0.6, cartoonBand, 0.01 ) ) * cartoonStep( 0.35, cartoonFacing, 0.05 );
+  float cartoonBand = vCartoonHeight + ${glsl(TONES.locks)} * cartoonLock;
+  outgoingLight *= 1.0 + ${glsl(TONES.band.light - 1)} * cartoonStep( ${glsl(TONES.band.from)}, cartoonBand, 0.01 ) * ( 1.0 - cartoonStep( ${glsl(TONES.band.to)}, cartoonBand, 0.01 ) ) * cartoonShare;
+  outgoingLight *= mix( 1.0, ${glsl(TONES.strand.tone)}, cartoonStep( ${glsl(TONES.strand.depth)}, - cartoonLock, 0.01 ) );
   #endif`,
   flat: () => `
-  outgoingLight += mix( cartoonDark, cartoonLit, 0.4 + 0.6 * cartoonStep( 0.5, cartoonOpen, 0.12 ) );
+  outgoingLight += mix( cartoonDark, cartoonLit, ${glsl(TONES.flat)} + ${glsl(1 - TONES.flat)} * cartoonStep( 0.5, cartoonOpen, 0.12 ) );
   ${HIGHLIGHT}`,
   ink: () => `
-  outgoingLight += 0.5 * cartoonLit;`,
+  outgoingLight += ${glsl(TONES.ink)} * cartoonLit;`,
 };

@@ -2,6 +2,7 @@ import type { IAutoMovieRenderStyleLine } from "@automovie/interface";
 import * as THREE from "three";
 
 import { isDrawn } from "../three-kinds/isDrawn";
+import { CARTOON_LINE_RULES } from "./CARTOON_LINE_RULES";
 import type { ICartoonStage } from "./ICartoonStage";
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { prepareCartoonBodyMaterial } from "./prepareCartoonBodyMaterial";
@@ -14,13 +15,17 @@ import { prepareCartoonStage } from "./prepareCartoonStage";
  * without light or shadow maps. Marks, omitted detail and see-through surfaces
  * take no part. Everything changed on the scene and the renderer is put back
  * before it returns or throws.
+ *
+ * @param style The outline.
+ * @param line Its width in this view, as `readCartoonLine` gives it.
  */
 export function drawCartoonLines(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   units: readonly ICartoonUnit[],
-  line: IAutoMovieRenderStyleLine,
+  style: IAutoMovieRenderStyleLine,
+  line: THREE.Vector4,
 ): void {
   const target: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const face: number = renderer.getActiveCubeFace();
@@ -58,6 +63,7 @@ export function drawCartoonLines(
               source,
               form.form === "mass",
               numbers,
+              line,
             );
           }
         }
@@ -73,22 +79,32 @@ export function drawCartoonLines(
     renderer.shadowMap.autoUpdate = false;
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
-    stage.bodies.viewport.copy(view);
-    stage.bodies.scissor.copy(view);
+    for (const picture of [stage.bodies, ...stage.marks]) {
+      picture.viewport.copy(view);
+      picture.scissor.copy(view);
+    }
     renderer.setRenderTarget(stage.bodies);
     renderer.render(scene, camera);
 
-    const { uniforms }: THREE.RawShaderMaterial = stage.material;
-    const perspective: boolean = camera.projectionMatrix.elements[15] === 0;
-    const pixel: number = 2 / (camera.projectionMatrix.elements[5]! * view.w);
-    uniforms.uSize!.value.copy(size);
-    uniforms.uPixel!.value.set(perspective ? 0 : pixel, perspective ? pixel : 0);
-    uniforms.uWidth!.value = line.width * view.w;
-    uniforms.uStroke!.value = line.stroke;
-    uniforms.uColor!.value.setRGB(line.color.r, line.color.g, line.color.b);
+    const { materials, marks, quad, frame, camera: still }: ICartoonStage = stage;
+    const { uniforms }: THREE.RawShaderMaterial = materials[0]!;
+    uniforms.uPixel!.value.set(line.z, line.w);
+    uniforms.uWidth!.value = line.x;
+    uniforms.uStroke!.value = line.y;
+    uniforms.uStep!.value = style.step ?? CARTOON_LINE_RULES.step;
+    uniforms.uCrease!.value = THREE.MathUtils.degToRad(
+      style.crease ?? CARTOON_LINE_RULES.crease,
+    );
+    uniforms.uColor!.value.setRGB(style.color.r, style.color.g, style.color.b);
     renderer.autoClear = false;
-    renderer.setRenderTarget(target, face, level);
-    renderer.render(stage.frame, stage.camera);
+    materials.forEach((material: THREE.RawShaderMaterial, index: number): void => {
+      quad.material = material;
+      uniforms.tMarks!.value = index === 0 ? null : marks[(index + 1) % 2]!.texture;
+      if (index === materials.length - 1)
+        renderer.setRenderTarget(target, face, level);
+      else renderer.setRenderTarget(marks[index % 2]!);
+      renderer.render(frame, still);
+    });
   } finally {
     for (const step of restore.reverse()) step();
     scene.background = background;

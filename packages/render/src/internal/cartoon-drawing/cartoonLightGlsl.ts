@@ -1,3 +1,6 @@
+import { CARTOON_TONES } from "./CARTOON_TONES";
+import { writeGlslFloat } from "./writeGlslFloat";
+
 /**
  * Gather a cartoon's light at a fragment from every light three.js binds.
  *
@@ -9,10 +12,11 @@
  * takes, and draw the rim where they shine from behind. Ambient light is its mean
  * over all directions, so it shades nothing.
  *
- * The edge of the key's cast shadow is averaged over a disc on the surface, 5 mm
- * or 1.5 pixels in radius, and cut again at one half, which rounds the steps of
- * the shadow map. The disc follows the surface through the screen derivatives of
- * the shadow coordinate.
+ * The edge of the key's cast shadow is averaged over a disc on the surface and cut
+ * again at one half. The disc has the radius of the detail that the style keeps,
+ * and spans at least three texels of the shadow map, which rounds the map's stairs.
+ * It lies on the plane of the drawn normal, half its radius above the surface, so
+ * that relief finer than the detail casts no shadow on its own surroundings.
  *
  * Sets `cartoonLevel` in irradiance, `cartoonFacing` as the cosine to the key,
  * `cartoonOpen` as the share of the key that arrives, `cartoonKey` as its
@@ -31,11 +35,15 @@ export function cartoonLightGlsl(normal: string): string {
   vec3 cartoonFill = vec3( 0.0 );
   {
     vec3 cartoonUp = cartoonKey;
-    float cartoonPixel = max( 1e-7, 0.7071 * length( vec4( dFdx( vViewPosition.xy ), dFdy( vViewPosition.xy ) ) ) );
-    float cartoonDisc = max( 0.005 / cartoonPixel, 1.5 );
+    float cartoonDisc;
+    float cartoonKept = automovieCartoonDetail * cartoonWidth() * ( automovieCartoonLine.z + automovieCartoonLine.w * vViewPosition.z );
+    // The disc's plane, and the axes that span it, in the frame of the world.
+    vec3 cartoonOut = ( vec4( cartoonNormal, 0.0 ) * viewMatrix ).xyz;
+    vec3 cartoonAlong = normalize( abs( cartoonOut.y ) < 0.9 ? vec3( cartoonOut.z, 0.0, - cartoonOut.x ) : vec3( 0.0, cartoonOut.z, - cartoonOut.y ) );
+    vec3 cartoonAside = cross( cartoonOut, cartoonAlong );
     IncidentLight cartoonLight;
     float cartoonWeight, cartoonSum;
-    vec4 cartoonX, cartoonY;
+    vec4 cartoonX, cartoonY, cartoonUpon;
 
     #if NUM_POINT_LIGHTS > 0
     #pragma unroll_loop_start
@@ -55,7 +63,7 @@ export function cartoonLightGlsl(normal: string): string {
     for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
       getSpotLightInfo( spotLights[ i ], - vViewPosition, cartoonLight );
       #if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )
-      ${round("vSpotLightCoord[ i ]", "spotShadowMap[ i ]", "spotLightShadows[ i ]")}
+      ${round("vSpotLightCoord[ i ]", "spotLightMatrix[ i ]", "spotShadowMap[ i ]", "spotLightShadows[ i ]")}
       #else
       ${take("1.0", "1.0")}
       #endif
@@ -81,7 +89,7 @@ export function cartoonLightGlsl(normal: string): string {
     for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
       getDirectionalLightInfo( directionalLights[ i ], cartoonLight );
       #if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )
-      ${round("vDirectionalShadowCoord[ i ]", "directionalShadowMap[ i ]", "directionalLightShadows[ i ]")}
+      ${round("vDirectionalShadowCoord[ i ]", "directionalShadowMatrix[ i ]", "directionalShadowMap[ i ]", "directionalLightShadows[ i ]")}
       #else
       ${take("1.0", "1.0")}
       #endif
@@ -124,15 +132,18 @@ function take(factor: string, open: string): string {
 }
 
 /** The same for a light with a flat shadow map, its shadow averaged on a disc. */
-function round(coordinate: string, map: string, shadow: string): string {
-  return `cartoonX = cartoonDisc * dFdx( ${coordinate} );
-      cartoonY = cartoonDisc * dFdy( ${coordinate} );
+function round(coordinate: string, matrix: string, map: string, shadow: string): string {
+  return `cartoonDisc = length( vec3( ${matrix}[ 0 ].x, ${matrix}[ 1 ].x, ${matrix}[ 2 ].x ) ) * ${shadow}.shadowMapSize.x / ${coordinate}.w;
+      cartoonDisc = max( cartoonKept, ${writeGlslFloat(CARTOON_TONES.texels)} / max( cartoonDisc, 1e-6 ) );
+      cartoonX = ${matrix} * vec4( cartoonDisc * cartoonAlong, 0.0 );
+      cartoonY = ${matrix} * vec4( cartoonDisc * cartoonAside, 0.0 );
+      cartoonUpon = ${coordinate} + ${matrix} * vec4( 0.5 * cartoonDisc * cartoonOut, 0.0 );
       cartoonSum = 13.0;
       if ( receiveShadow && 2.0 * dot( cartoonLight.color, vec3( 0.2126, 0.7152, 0.0722 ) ) > cartoonBest ) {
         cartoonSum = 0.0;
         for ( int k = 0; k < 13; k ++ ) {
           float a = float( k ) * 2.399963, r = sqrt( float( k ) / 12.0 );
-          cartoonSum += getShadow( ${map}, ${shadow}.shadowMapSize, 1.0, ${shadow}.shadowBias, ${shadow}.shadowRadius, ${coordinate} + r * ( cos( a ) * cartoonX + sin( a ) * cartoonY ) );
+          cartoonSum += getShadow( ${map}, ${shadow}.shadowMapSize, 1.0, ${shadow}.shadowBias, 0.0, cartoonUpon + r * ( cos( a ) * cartoonX + sin( a ) * cartoonY ) );
         }
       }
       ${take("2.0", "cartoonSum / 13.0")}`;

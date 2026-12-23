@@ -5,8 +5,14 @@ export interface ICartoonStage {
   /** View depth in metres and body number of every pixel. */
   readonly bodies: THREE.WebGLRenderTarget;
 
-  /** The line program, which multiplies the picture under it. */
-  readonly material: THREE.RawShaderMaterial;
+  /** Two pictures of marks that the line programs hand to one another. */
+  readonly marks: readonly [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+
+  /**
+   * The line programs in the order that they run. The last one multiplies the
+   * picture under it. They share their uniform values.
+   */
+  readonly materials: readonly THREE.RawShaderMaterial[];
 
   /** The scene holding only the full-frame quad. */
   readonly frame: THREE.Scene;

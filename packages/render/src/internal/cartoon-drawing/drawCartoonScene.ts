@@ -1,11 +1,12 @@
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { ICartoonUnit } from "./ICartoonUnit";
 import { collectCartoonUnits } from "./collectCartoonUnits";
 import { drawCartoonLines } from "./drawCartoonLines";
 import { prepareCartoonLook } from "./prepareCartoonLook";
 import { prepareCartoonNormals } from "./prepareCartoonNormals";
+import { readCartoonLine } from "./readCartoonLine";
 
 /**
  * Draw a scene as a cartoon into the renderer's current target.
@@ -22,6 +23,11 @@ export function drawCartoonScene(
   style: IAutoMovieRenderStyleCartoon,
 ): void {
   const units: ICartoonUnit[] = collectCartoonUnits(scene, camera);
+  const line: THREE.Vector4 = readCartoonLine(
+    camera,
+    renderer.getCurrentViewport(new THREE.Vector4()).w,
+    style.line,
+  );
   const restore: Array<() => void> = [];
   try {
     for (const unit of units) {
@@ -38,7 +44,7 @@ export function drawCartoonScene(
         }
         const { material }: THREE.Mesh = mesh;
         const look = (source: THREE.Material): THREE.Material =>
-          prepareCartoonLook(mesh, source, form, smoothed, style);
+          prepareCartoonLook(mesh, source, form, smoothed, style, line);
         restore.push((): void => {
           mesh.material = material;
         });
@@ -52,5 +58,5 @@ export function drawCartoonScene(
     for (const step of restore.reverse()) step();
   }
   if (style.line !== null)
-    drawCartoonLines(renderer, scene, camera, units, style.line);
+    drawCartoonLines(renderer, scene, camera, units, style.line, line);
 }

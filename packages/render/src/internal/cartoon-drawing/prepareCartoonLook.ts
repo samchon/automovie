@@ -11,6 +11,7 @@ import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 import { CARTOON_LOOKS } from "./CARTOON_LOOKS";
+import { CARTOON_TONES } from "./CARTOON_TONES";
 import type { ICartoonCells } from "./ICartoonCells";
 import type { ICartoonLook } from "./ICartoonLook";
 import { createCartoonPatch } from "./createCartoonPatch";
@@ -28,6 +29,7 @@ import { createCartoonPatch } from "./createCartoonPatch";
  * @param form What the mesh stands for.
  * @param smoothed Whether its geometry carries averaged normals.
  * @param style The scene's style.
+ * @param line The width of its line in this view, as `readCartoonLine` gives it.
  */
 export function prepareCartoonLook(
   mesh: THREE.Mesh,
@@ -35,6 +37,7 @@ export function prepareCartoonLook(
   form: Exclude<IAutoMovieRenderCartoonForm["form"], "omit">,
   smoothed: boolean,
   style: IAutoMovieRenderStyleCartoon,
+  line: THREE.Vector4,
 ): THREE.Material {
   if (!isLit(source)) return source;
   let looks: Map<string, ICartoonLook> | undefined = CARTOON_LOOKS.get(source);
@@ -63,11 +66,17 @@ export function prepareCartoonLook(
       createCartoonPatch(form, style.steps, smoothed, look.cells),
     );
   }
-  look.cells.automovieCartoonShadow.value.setRGB(
+  const { cells }: ICartoonLook = look;
+  cells.automovieCartoonShadow.value.setRGB(
     style.shadow.r,
     style.shadow.g,
     style.shadow.b,
   );
+  cells.automovieCartoonEdge.value = style.edge ?? CARTOON_TONES.edge;
+  cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
+  cells.automovieCartoonDetail.value = style.detail ?? CARTOON_TONES.detail;
+  cells.automovieCartoonLine.value.copy(line);
+  cells.automovieCartoonCut.value = readCut(source);
   follow(look.material, source);
   Object.assign(look.material, PLAIN);
   if (form === "mass" || form === "ink")
@@ -94,6 +103,15 @@ const PLAIN: Readonly<Record<string, null>> = {
   clearcoatNormalMap: null,
 };
 
+/**
+ * The coverage at which a material cuts its picture. One that blends or covers
+ * samples instead has no such share, and is cut at the half where it covers most.
+ */
+function readCut(material: THREE.Material): number {
+  if (material.alphaTest > 0) return material.alphaTest;
+  return material.transparent || material.alphaToCoverage || material.alphaHash ? 0.5 : 0;
+}
+
 function isLit(material: THREE.Material): boolean {
   return (
     isMeshStandardMaterial(material)
@@ -112,6 +130,11 @@ function createLook(
 ): ICartoonLook {
   const cells: ICartoonCells = {
     automovieCartoonShadow: { value: new THREE.Color() },
+    automovieCartoonEdge: { value: 0 },
+    automovieCartoonBright: { value: 1 },
+    automovieCartoonDetail: { value: 0 },
+    automovieCartoonLine: { value: new THREE.Vector4() },
+    automovieCartoonCut: { value: 0 },
     automovieCartoonCentre: { value: new THREE.Vector3() },
     automovieCartoonHalf: { value: new THREE.Vector3(1, 1, 1) },
   };
