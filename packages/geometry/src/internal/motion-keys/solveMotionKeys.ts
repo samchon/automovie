@@ -12,6 +12,8 @@ import { chooseMotionKeys } from "./chooseMotionKeys";
  *
  * @param poses One list of numbers per pose, all of one length, in even steps.
  * @param solve The value at a pose, or at a fraction of the way to the next.
+ * `needed` resolves once the choice asks for the pose, and never for a pose that
+ * it does without, whose value may stay away too.
  * @param miss How far a value lies from the line between two others.
  * @param tolerance The largest miss that needs no key.
  * @param lanes How many values are solved at once, at least one. The asked value
@@ -20,7 +22,7 @@ import { chooseMotionKeys } from "./chooseMotionKeys";
  */
 export async function solveMotionKeys<T>(
   poses: readonly Float64Array[],
-  solve: (pose: number) => Promise<T>,
+  solve: (pose: number, needed: Promise<void>) => Promise<T>,
   miss: (from: T, to: T, share: number, solved: T) => number,
   tolerance: number,
   lanes: number,
@@ -37,7 +39,7 @@ export async function solveMotionKeys<T>(
     },
   );
   /** The values that are solved or being solved and not asked for yet. */
-  const early: Map<number, Promise<T>> = new Map();
+  const early: Map<number, readonly [value: Promise<T>, need: () => void]> = new Map();
   const taken: Set<number> = new Set();
   let busy: number = 0;
   let asked: IMotionKeyAsk | undefined;
@@ -46,8 +48,9 @@ export async function solveMotionKeys<T>(
     while (step.done !== true) {
       asked = step.value;
       const { pose }: IMotionKeyAsk = asked;
-      const value: Promise<T> = early.get(pose) ?? start(pose);
+      const [value, need]: readonly [Promise<T>, () => void] = early.get(pose) ?? start(pose);
       early.delete(pose);
+      need();
       taken.add(pose);
       fill();
       step = choice.next(await value);
@@ -56,11 +59,17 @@ export async function solveMotionKeys<T>(
     asked = undefined;
   }
 
-  function start(pose: number): Promise<T> {
+  function start(pose: number): readonly [Promise<T>, () => void] {
     ++busy;
-    const value: Promise<T> = solve(pose);
+    let need!: () => void;
+    const value: Promise<T> = solve(
+      pose,
+      new Promise((resolve): void => {
+        need = resolve;
+      }),
+    );
     value.then(free, free);
-    return value;
+    return [value, need];
 
     // The choice goes on with the asked value and fills the lanes itself.
     function free(): void {

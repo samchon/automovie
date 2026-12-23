@@ -14,6 +14,7 @@ import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
 import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
+import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
 import { createSkinWorkerPlugin } from "./createSkinWorkerPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { findProductionViteConfig } from "./findProductionViteConfig";
@@ -121,6 +122,7 @@ export async function serveProductionDrawPage(
         skin,
         createMotionTrackPlugin(props.root, port),
         createSkinWorkerPlugin(props.root, port),
+        createSkinKeyStorePlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {

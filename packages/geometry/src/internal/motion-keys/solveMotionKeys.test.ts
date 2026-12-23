@@ -123,6 +123,25 @@ describe("solveMotionKeys", (): void => {
     assert.deepEqual(solved.sort((a: number, b: number): number => a - b), alone);
   });
 
+  test("tells which poses it needs, and does without the others", async (): Promise<void> => {
+    const needed: number[] = [];
+    const keys: IMotionKey<number>[] = [];
+    await solveMotionKeys(
+      POSES,
+      async (pose: number, need: Promise<void>): Promise<number> => {
+        await need;
+        needed.push(pose);
+        return valueOf(pose);
+      },
+      miss,
+      0.05,
+      8,
+      (key: IMotionKey<number>): void => void keys.push(key),
+    );
+    assert.deepEqual(needed, serial);
+    assert.deepEqual(keys, expected);
+  });
+
   test("fails with the asked value and ignores a failure that nothing asks for", async (): Promise<void> => {
     const fail = async (bad: (pose: number) => boolean): Promise<IMotionKey<number>[]> => {
       const keys: IMotionKey<number>[] = [];

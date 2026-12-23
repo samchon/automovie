@@ -14,6 +14,7 @@ export type * from "./IAutoMovieRenderMotionPlayer";
 export type * from "./IAutoMovieRenderPreparedModel";
 export type * from "./IAutoMovieRenderPrepareGroundImprintProps";
 export type * from "./IAutoMovieRenderPrepareLeavesProps";
+export type * from "./IAutoMovieRenderSkinKeyStore";
 export type * from "./IAutoMovieRenderSkinWorkerPort";
 export type * from "./IAutoMovieRenderSkinWorkers";
 export type * from "./IAutoMovieRenderSkinWorkersProps";

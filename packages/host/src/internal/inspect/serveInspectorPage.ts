@@ -6,6 +6,7 @@ import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import type { IViteConfigLoader } from "../page/IViteConfigLoader";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
+import { createSkinKeyStorePlugin } from "../page/createSkinKeyStorePlugin";
 import { createSkinWorkerPlugin } from "../page/createSkinWorkerPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { findProductionViteConfig } from "../page/findProductionViteConfig";
@@ -64,6 +65,7 @@ export async function serveInspectorPage(
         skin,
         createMotionTrackPlugin(props.root, port),
         createSkinWorkerPlugin(props.root, port),
+        createSkinKeyStorePlugin(props.root, port),
       ],
       server: { host: "127.0.0.1", port, strictPort: true, open: false },
     });

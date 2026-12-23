@@ -12,8 +12,8 @@ import { loadProductionEsbuild } from "./loadProductionEsbuild";
  *
  * The program holds the skin solver alone, and takes it from the geometry that
  * the production's own render package uses, so a thread and its page solve
- * alike. It is built when a page asks for it: threads that start together share
- * one build, and a later page sees the sources as they are then.
+ * alike. It is built when a page asks for it, so a later page sees the sources
+ * as they are then. Its text also names what the page keeps of the solved poses.
  */
 export function createSkinWorkerPlugin(root: string, port: number): Plugin {
   let building: Promise<string> | undefined;

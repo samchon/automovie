@@ -13,6 +13,7 @@ import { AutoMovieRenderSkinWorkers } from "../../scene/mesh/AutoMovieRenderSkin
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderSkinKeyStore } from "../../scene/mesh/IAutoMovieRenderSkinKeyStore";
 import type { IAutoMovieRenderSkinWorkerPort } from "../../scene/mesh/IAutoMovieRenderSkinWorkerPort";
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
@@ -94,11 +95,13 @@ function draw(instance: IAutoMovieRenderModelInstance): number[] {
 function open(
   count: number,
   answers: (thread: number) => number = (): number => Infinity,
+  store?: IAutoMovieRenderSkinKeyStore,
 ): { readonly workers: IAutoMovieRenderSkinWorkers; readonly solved: number[]; readonly closed: number[] } {
   const solved: number[] = [];
   const closed: number[] = [];
   const workers: IAutoMovieRenderSkinWorkers = AutoMovieRenderSkinWorkers.open({
     count,
+    ...(store === undefined ? {} : { store }),
     create: (): IAutoMovieRenderSkinWorkerPort => {
       const thread: number = solved.push(0) - 1;
       let receive: (message: unknown) => void = (): void => undefined;
@@ -197,6 +200,74 @@ describe("a motion prepared in several threads", (): void => {
     assert.throws((): unknown => AutoMovieRenderSkinWorkers.open({ count: 0, create: () => assert.fail() }), /count/u);
   });
 
+  test("solves a stored pose once, for this program, skin and pose alone", async (): Promise<void> => {
+    const kept: Map<string, Uint8Array<ArrayBuffer>> = new Map();
+    /** What an earlier run kept, and how often this one used it. The motion passes the same pose twice by itself. */
+    let known: ReadonlySet<string> = new Set();
+    let hits: number = 0;
+    const storeOf = (program: string): IAutoMovieRenderSkinKeyStore => ({
+      program: Promise.resolve(program),
+      read: async (address): Promise<Uint8Array<ArrayBuffer> | null> => {
+        const bytes: Uint8Array<ArrayBuffer> | null = kept.get(address)?.slice() ?? null;
+        if (known.has(address)) ++hits;
+        return bytes;
+      },
+      write: async (address, bytes): Promise<void> => void kept.set(address, bytes),
+    });
+    /** Prepare and check, and tell how many answers the threads gave. */
+    async function run(
+      store: IAutoMovieRenderSkinKeyStore,
+      played: IAutoMovieRenderModelMotion = motion,
+      result: readonly number[][] = expected,
+    ): Promise<number> {
+      known = new Set(kept.keys());
+      hits = 0;
+      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const { workers, solved } = open(2, undefined, store);
+      const play = instance.prepareMotion(played, workers);
+      await play.done;
+      assert.deepEqual(record(instance, played, play), result);
+      await new Promise((resolve): void => void setTimeout(resolve, 20));
+      workers.close();
+      instance.dispose();
+      return solved.reduce((sum: number, one: number): number => sum + one, 0);
+    }
+    // How many poses are solved ahead varies, so a run is judged by whether it solved and found any.
+    assert.ok((await run(storeOf("a"))) > 0);
+    assert.equal(hits, 0);
+    assert.equal(await run(storeOf("a")), 0);
+    assert.ok(hits > 0);
+    assert.ok((await run(storeOf("b"))) > 0);
+    assert.equal(hits, 0);
+    assert.equal(await run(storeOf("a")), 0);
+
+    // The first half of an edited motion is known already.
+    const edited: IAutoMovieRenderModelMotion = {
+      interval: motion.interval,
+      read: (second: number): IAutoMovieMotionSample => {
+        const sample: IAutoMovieMotionSample = motion.read(second);
+        const [joint] = sample.pose.joints;
+        return second <= 1
+          ? sample
+          : { ...sample, pose: { ...sample.pose, joints: [{ ...joint!, flexion: 0.9 * joint!.flexion! + 14 }] } };
+      },
+    };
+    const result: readonly number[][] = record(alone, edited, alone.prepareMotion(edited));
+    assert.ok((await run(storeOf("a"), edited, result)) > 0);
+    assert.ok(hits > 0);
+
+    // A damaged entry is solved again and replaced.
+    const [address, bytes] = [...kept][0]!;
+    bytes[bytes.length - 1] = bytes.at(-1)! ^ 1;
+    kept.set(address, bytes);
+    assert.ok((await run(storeOf("a"))) > 0);
+    assert.equal(await run(storeOf("a")), 0);
+
+    // A store that fails costs no result.
+    const broken = (): Promise<never> => Promise.reject(new Error("no disk"));
+    assert.ok((await run({ program: Promise.resolve("a"), read: broken, write: broken })) > 0);
+  });
+
   test("a disposed instance waits for nothing", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     const { workers } = open(2, (): number => 0);
@@ -216,7 +287,7 @@ describe("a motion prepared in several threads", (): void => {
     const { workers, solved } = open(2);
     const play = instance.prepareMotion(motion, workers);
     assert.deepEqual(record(instance, motion, play), record(alone, motion, alone.prepareMotion(motion)));
-    assert.deepEqual(solved, [0, 0]);
+    assert.deepEqual(solved, []);
     workers.close();
   });
 });

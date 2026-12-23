@@ -261,12 +261,13 @@ export function prepareRebindableApplyPose(
       solving.push(
         AutoMovieGeometryMotionKeys.solve(
           poses,
-          (pose: number): Promise<AutoMovieGeometrySkinKeys.ISurface> => lanes.solve(requestOf(pose)),
+          (pose: number, needed: Promise<void>): Promise<AutoMovieGeometrySkinKeys.ISurface> =>
+            lanes.solve(requestOf(pose), needed),
           miss,
           SURFACE_TOLERANCE,
           lanes.count,
           ({ pose, value }): void => {
-            shaded = Promise.all([lanes.shade(requestOf(pose), value.offsets), shaded]).then(
+            shaded = Promise.all([lanes.shade(requestOf(pose), value), shaded]).then(
               ([shading]): void => {
                 track.keys.push({ second: secondOf(pose), value: { ...value, shading, offsets: null } });
                 tell();

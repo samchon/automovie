@@ -1,11 +1,15 @@
 import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+import type { IAutoMovieRenderSkinKeyStore } from "../../scene/mesh/IAutoMovieRenderSkinKeyStore";
 import type { IAutoMovieRenderSkinWorkerPort } from "../../scene/mesh/IAutoMovieRenderSkinWorkerPort";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
 import type { ISkinKeyWorkers } from "./ISkinKeyWorkers";
+import { keepSkinKeys } from "./keepSkinKeys";
 import { shareSkinKeySource } from "./shareSkinKeySource";
 
 /**
  * Open threads that take one key at a time from one queue.
+ *
+ * They start with the first skin that needs one: a store may hold every key.
  *
  * Every thread receives a skin at once and prepares it, so all are ready when
  * the first keys show where the next ones lie. A key's result does not depend on
@@ -15,15 +19,17 @@ import { shareSkinKeySource } from "./shareSkinKeySource";
 export function openSkinKeyWorkers(
   create: () => IAutoMovieRenderSkinWorkerPort,
   count: number,
+  store?: IAutoMovieRenderSkinKeyStore,
 ): ISkinKeyWorkers {
   const queue: ITask[] = [];
   const live: Set<IThread> = new Set();
   let skins: number = 0;
   let reason: Error | undefined;
-  for (let i: number = 0; i < count; ++i) start();
+  let started: boolean = false;
   return {
     count,
-    bind,
+    bind: (source: AutoMovieGeometrySkinKeys.ISource): ISkinKeyLanes =>
+      store === undefined ? bind(source) : keepSkinKeys(source, (): ISkinKeyLanes => bind(source), count, store),
     close: (): void => {
       const closed: Error = new Error("The skin workers are closed.");
       for (const { port, task } of live) {
@@ -94,6 +100,8 @@ export function openSkinKeyWorkers(
 
   function bind(own: AutoMovieGeometrySkinKeys.ISource): ISkinKeyLanes {
     const skin: number = skins++;
+    if (!started && reason === undefined) for (let i: number = 0; i < count; ++i) start();
+    started = true;
     const open: AutoMovieGeometrySkinKeys.IWorkerInput = { type: "open", skin, source: shareSkinKeySource(own) };
     for (const thread of live) thread.port.post(open, []);
     return {
@@ -105,7 +113,7 @@ export function openSkinKeyWorkers(
         ),
       shade: (
         request: AutoMovieGeometrySkinKeys.IRequest,
-        offsets: Float64Array | null,
+        { offsets }: AutoMovieGeometrySkinKeys.ISurface,
       ): Promise<Int16Array> =>
         ask(
           { type: "shade", skin, request, offsets },

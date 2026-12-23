@@ -6,10 +6,13 @@ import type { ISkinKeySource } from "../internal/skin-keys/ISkinKeySource";
 import type { ISkinKeyWorkerInput } from "../internal/skin-keys/ISkinKeyWorkerInput";
 import type { ISkinKeyWorkerOutput } from "../internal/skin-keys/ISkinKeyWorkerOutput";
 import type { ISkinSurface } from "../internal/skin-keys/ISkinSurface";
+import { decodeSkinSurface } from "../internal/skin-keys/decodeSkinSurface";
+import { encodeSkinSurface } from "../internal/skin-keys/encodeSkinSurface";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
 import { prepareSkinKeySolver } from "../internal/skin-keys/prepareSkinKeySolver";
 import { sameResolvedBones } from "../internal/skin-keys/sameResolvedBones";
 import { serveSkinKeys } from "../internal/skin-keys/serveSkinKeys";
+import { writePlainBytes } from "../internal/skin-keys/writePlainBytes";
 
 /**
  * The solved surfaces that a skin's motion is played from.
@@ -29,6 +32,15 @@ export namespace AutoMovieGeometrySkinKeys {
 
   /** Whether two poses are the same to the bit. */
   export const sameBones: typeof sameResolvedBones = sameResolvedBones;
+
+  /** Write a surface to bytes, without what its shading reads. */
+  export const encode: typeof encodeSkinSurface = encodeSkinSurface;
+
+  /** Read a surface that `encode` wrote. */
+  export const decode: typeof decodeSkinSurface = decodeSkinSurface;
+
+  /** Write a source or a request to the bytes that a digest of it reads. */
+  export const describe: typeof writePlainBytes = writePlainBytes;
 
   /** Solve the surfaces that a page asks its thread for. */
   export const serve: typeof serveSkinKeys = serveSkinKeys;

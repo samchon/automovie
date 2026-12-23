@@ -145,6 +145,7 @@ describe("serveProductionDrawPage", () => {
         "/__automovie/human-skin",
         "/__automovie/motion",
         "/__automovie/skin-worker.js",
+        "/__automovie/skin-keys",
         "/__automovie/frame",
       ]);
       assert.ok(page.frameTransport !== undefined);

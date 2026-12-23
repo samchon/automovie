@@ -1,3 +1,4 @@
+import type { IAutoMovieRenderSkinKeyStore } from "./IAutoMovieRenderSkinKeyStore";
 import type { IAutoMovieRenderSkinWorkerPort } from "./IAutoMovieRenderSkinWorkerPort";
 
 /** What `AutoMovieRenderSkinWorkers.open` starts. */
@@ -11,4 +12,7 @@ export interface IAutoMovieRenderSkinWorkersProps {
    * which keys are found leaves more threads little to do.
    */
   readonly count?: number;
+
+  /** Keep solved poses here, and start no thread while it holds every one. */
+  readonly store?: IAutoMovieRenderSkinKeyStore;
 }

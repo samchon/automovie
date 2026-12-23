@@ -5,15 +5,22 @@ export interface ISkinKeyLanes {
   /** How many poses are worth solving at once. */
   readonly count: number;
 
-  /** Solve as `AutoMovieGeometrySkinKeys.ISolver.solve` does. */
+  /**
+   * Solve as `AutoMovieGeometrySkinKeys.ISolver.solve` does.
+   *
+   * @param needed Resolves once the pose is needed. The surface of one that is
+   * solved ahead may wait for it.
+   */
   readonly solve: (
-    ...input: Parameters<AutoMovieGeometrySkinKeys.ISolver["solve"]>
-  ) => Promise<ReturnType<AutoMovieGeometrySkinKeys.ISolver["solve"]>>;
+    request: AutoMovieGeometrySkinKeys.IRequest,
+    needed: Promise<void>,
+  ) => Promise<AutoMovieGeometrySkinKeys.ISurface>;
 
-  /** Shade as `AutoMovieGeometrySkinKeys.ISolver.shade` does. */
+  /** Compute the `shading` of a surface that `solve` gave for a request. */
   readonly shade: (
-    ...input: Parameters<AutoMovieGeometrySkinKeys.ISolver["shade"]>
-  ) => Promise<ReturnType<AutoMovieGeometrySkinKeys.ISolver["shade"]>>;
+    request: AutoMovieGeometrySkinKeys.IRequest,
+    surface: AutoMovieGeometrySkinKeys.ISurface,
+  ) => Promise<Int16Array>;
 
   /** Let the threads forget the skin. */
   readonly close: () => void;
