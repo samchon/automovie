@@ -211,7 +211,10 @@ export namespace AutoMovieExport {
      */
     readonly schemas?: Readonly<Record<string, number>>;
 
-    /** State the color and the comment of a marker. Omit to leave both out. */
+    /**
+     * State the color or the comment of a marker for this file. Whatever it leaves out
+     * is what the marker itself states.
+     */
     readonly marker?: (
       marker: IAutoMoviePlaybackEditorialMarker,
     ) => ITimelineMarker;

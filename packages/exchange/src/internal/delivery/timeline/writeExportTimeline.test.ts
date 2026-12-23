@@ -575,6 +575,11 @@ describe("AutoMovieExport.timeline", (): void => {
       given.map((marker: any): unknown => [marker.color, marker.comment]),
       [["RED", "Too early"], [undefined, undefined]],
     );
+    // The edit's own color stands where the caller states none.
+    const own = write({ ...props, markers: [{ ...mark, color: "CYAN", comment: "Keep" }] }, {
+      marker: () => ({ comment: "Cut" }),
+    }).video[0].markers;
+    assert.deepEqual([own[0].color, own[0].comment], ["CYAN", "Cut"]);
   });
 
   test("refuses a foreign sequence, rows that miss a frame and a path that escapes", (): void => {

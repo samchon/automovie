@@ -17,4 +17,15 @@ export interface IAutoMovieEditorialMarker {
    * for a point.
    */
   endSeconds: number;
+
+  /**
+   * Color by which an editing application shows the marker. OpenTimelineIO names
+   * `PINK`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`, `BLUE`, `PURPLE`,
+   * `MAGENTA`, `BLACK` and `WHITE` and permits other text. Omit it to leave the
+   * color to the application.
+   */
+  color?: string;
+
+  /** Note for the editor beside the label. Omit it for none. */
+  comment?: string;
 }

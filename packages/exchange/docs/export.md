@@ -318,7 +318,7 @@ pnpm exec automovie export --module cut.ts --out cut --report audit.json
 
 Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
 
-The file states each schema at its newest version. For an older reader pass `{ schemas: { Clip: 1 } }` as the second argument. A marker has no color of its own. Pass `marker: (play) => ({ color: "RED", comment: "Too early" })` to state one.
+The file states each schema at its newest version. For an older reader pass `{ schemas: { Clip: 1 } }` as the second argument. A marker keeps the `color` and `comment` that the edit gives it. Pass `marker: (play) => ({ color: "RED", comment: "Too early" })` to state others for this file.
 
 Read `losses` before handing over the file. A fade becomes a custom transition that an application may ignore. A missing take becomes a missing reference. A take too short for its clip and transition, a boundary between two media frames and a marker outside every clip are also listed. `--strict` refuses a cut with any loss. Grades, dialogue, captions and stems stay outside the file.
 

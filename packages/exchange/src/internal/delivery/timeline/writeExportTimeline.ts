@@ -23,9 +23,8 @@ import { planOtioClips } from "./planOtioClips";
  * Per-shot takes become one video track whose clips keep their media, blends
  * and retimes. Schema names, versions and fields follow the writers of
  * AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0).
- *
- * @todo Waits for the interface to drop `IAutoMovieExportTimeline.schema`. The release
- *   it names decides nothing here; `options.schemas` states the versions.
+ * `options.schemas` states older versions; the release that `props.schema` names
+ * decides nothing.
  */
 export function writeExportTimeline(
   props: IAutoMovieExportTimeline,
@@ -67,7 +66,7 @@ export function writeExportTimeline(
       continue;
     }
     const rate: IAutoMovieProductionFrameRate = clip.range.startRate;
-    marked.get(clip.entry)!.push(markerOf(marker, options.marker?.(marker) ?? {}, {
+    marked.get(clip.entry)!.push(markerOf(marker, { ...marker, ...options.marker?.(marker) }, {
       start:
         clip.range.start +
         Math.round(
@@ -151,8 +150,6 @@ function frameOf(seconds: number, rate: IAutoMovieProductionFrameRate): number {
  * color its own default.
  *
  * @reference OpenTimelineIO 363d71e8a9 `src/opentimelineio/marker.cpp`, `Marker::read_from`
- * @todo Waits for `IAutoMovieEditorialMarker` in the interface to hold `color` and
- *   `comment`. Then the marker states them and `options.marker` goes.
  */
 function markerOf(
   marker: IAutoMoviePlaybackEditorialMarker,
