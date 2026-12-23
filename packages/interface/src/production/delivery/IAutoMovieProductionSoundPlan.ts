@@ -1,4 +1,3 @@
-import type { IAutoMovieAcousticResponseProfile } from "../scene/IAutoMovieAcousticResponseProfile";
 import type { IAutoMovieProductionRoomTone } from "../scene/IAutoMovieProductionRoomTone";
 import type { IAutoMovieProductionDialogueLine } from "../timeline/IAutoMovieProductionDialogueLine";
 import type { IAutoMovieProductionFrameRate } from "../timeline/IAutoMovieProductionFrameRate";
@@ -60,9 +59,6 @@ export interface IAutoMovieProductionSoundPlan {
 
   /** Selected direct-path propagation profile, or absent for the dry path. */
   propagationProfile?: IAutoMovieSoundPropagationProfile;
-
-  /** Selected room-response source, or absent for the dry path. */
-  acousticProfile?: IAutoMovieAcousticResponseProfile;
 
   /**
    * Optional attenuation of music cues around dialogue placements with adopted
