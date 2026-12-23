@@ -7,68 +7,39 @@ import { flameHeight } from "./flameHeight";
 /** Rings between the ends, and corners of a ring: 0.5 % of the radius at most. */
 const RINGS: number = 24;
 const CORNERS: number = 32;
-/** Noise cells over the height, so that a flame shows a few licks at once. */
-const CELLS: number = 3;
-/** Hertz. A flame of declared size and a glowing disc drift, they do not pulse. */
-const DRIFT: number = 2;
-// Shares of the height, the radius and the luminance, and the layout of the
-// tongues of a fire. No source gives them; they are judged in the picture.
-const SWAY: number = 0.1;
-const RIPPLE: number = 0.1;
-const PULSE: number = 0.25;
-const GLOW: number = 0.1;
-const OUTER: number = 6;
 
 /**
  * Prepare a flame from its size and seed. The result keeps no state between
  * reads, so that a seek and a split render show the same flame.
  *
- * A flame is a set of tongues. A wick carries one of the declared size. The bed
- * of a fire carries one in the middle, of the height that the heat gives, and
- * lower ones round it that reach the edge of the bed and are drawn inward. The
- * radius of a tongue over its relative height `s` is `s^0.5 (1 − s)^1.2`,
- * scaled to its widest value. A fire pulses at `1.5 / √D` hertz: Cetegen and
- * Ahmed, "Experiments on the periodic instability of buoyant plumes and pool
- * fires", Combustion and Flame 93, 1993, 157–184. The noise rises with the gas,
- * moves the axis by a share that is 0 at the emitter, and has an expected value
- * of 0.
+ * The outline is the sheet where the fuel of a small source meets the air that
+ * it burns with: `r² ∝ −s ln s` over the relative height `s`. This is the limit
+ * of the extended Roper model with a constant gas speed, whose normalized
+ * shapes are nearly identical for all hydrocarbons: Krishnan et al., "Analytical
+ * models for flame shapes", Combustion Theory and Modelling 12, 2008, section 2.
+ *
+ * A small flame is laminar and stands still in still air. An open fire is
+ * turbulent:
+ *
+ * - Its bed is divided into seven equal circles, the densest layout. The middle
+ *   one carries the height of the whole fire, and each outer one the height of
+ *   a seventh of the heat, which is never above the whole.
+ * - It pulses at `1.5 / √D` hertz: Cetegen and Ahmed, "Experiments on the
+ *   periodic instability of buoyant plumes and pool fires", Combustion and Flame
+ *   93, 1993, 157–184. The tip travels between the ends of the intermittent
+ *   flame, 0.08 and 0.20 m / kW^(2/5), where the gas rises at 1.9 Q^(1/5) m/s:
+ *   McCaffrey, "Purely buoyant diffusion flames", NBSIR 79-1910, 1979, table 1.
+ * - The gas moves sideways by 19 % of its rise, as the standard deviation:
+ *   Shabbir and George, "Experiments on a round turbulent buoyant plume", NASA
+ *   TM 105955, 1992. The eddies come at the rate of the pulses and rise with the
+ *   gas.
  */
 export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size">): IFlameSurface {
   const { size } = cue;
-  function seed(...channel: string[]): string {
-    return AutoMovieGeometryRandom.deriveSeed(String(cue.seed), "flame", ...channel);
-  }
-  function noise(...channel: string[]): (x: number) => number {
-    const read: (x: number, y: number) => number =
-      AutoMovieGeometryRandom.createFractalNoise2(seed(...channel), 3, 0.35);
-    return (x: number): number => read(x, 0.5);
-  }
   if (size.kind === "ember") {
-    const glow: (x: number) => number = noise("glow");
+    const mesh: IAutoMovieMesh = disc(size.radius);
     const area: number = Math.PI * size.radius * size.radius;
-    return { rises: false, mean: area, read: (second: number): IFlameSurface.ISample =>
-      ({ mesh: disc(size.radius), area, glow: 1 + GLOW * glow(DRIFT * second) }) };
-  }
-
-  const draw: (index: number) => number = AutoMovieGeometryRandom.createRandom(seed("layout")).float;
-  const height: number = size.kind === "open" ? flameHeight(size.heatRelease, size.diameter) : size.height;
-  const rate: number = size.kind === "open" ? 1.5 / Math.sqrt(size.diameter) : DRIFT;
-  const pulse: number = size.kind === "open" ? PULSE : 0;
-  const phase: number = 2 * Math.PI * draw(0);
-  function tongue(index: number, part: Pick<ITongue, "x" | "z" | "radius" | "height">): ITongue {
-    const channel: string = String(index);
-    return { ...part, wide: noise(channel, "wide"), east: noise(channel, "east"), south: noise(channel, "south") };
-  }
-  const tongues: ITongue[] = [];
-  if (size.kind === "small") tongues.push(tongue(0, { x: 0, z: 0, radius: size.radius, height }));
-  else {
-    const bed: number = size.diameter / 2;
-    tongues.push(tongue(0, { x: 0, z: 0, radius: bed / 2, height }));
-    for (let i: number = 1; i <= OUTER; ++i) {
-      const angle: number = 2 * Math.PI * (i + draw(2 * i) / 2) / OUTER;
-      tongues.push(tongue(i, { x: 0.6 * bed * Math.cos(angle), z: 0.6 * bed * Math.sin(angle), radius: 0.4 * bed,
-        height: height * (0.45 + 0.35 * draw(2 * i + 1)) }));
-    }
+    return { rises: false, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
   }
 
   const levels: number[] = [];
@@ -77,31 +48,57 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
   for (let i: number = 1; i < RINGS; ++i) {
     const s: number = (1 - Math.cos(Math.PI * i / RINGS)) / 2;
     levels.push(s);
-    widths.push(outline(s) / outline(0.5 / 1.7));
+    // The widest place is 1 / e of the height.
+    widths.push(Math.sqrt(-Math.E * s * Math.log(s)));
   }
   const still: number = silhouette(levels, widths);
+  if (size.kind === "small") {
+    const mesh: IMesh = { positions: [], normals: [], indices: [], uvs: null, skin: null };
+    revolve(mesh, { x: 0, y: 0, z: 0, radius: 0 }, [...levels, 1].map((s: number, i: number): IRing =>
+      ({ x: 0, y: s * size.height, z: 0, radius: size.radius * (widths[i] ?? 0) })));
+    const area: number = still * size.radius * size.height;
+    return { rises: true, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
+  }
+
+  function seed(...channel: string[]): string {
+    return AutoMovieGeometryRandom.deriveSeed(String(cue.seed), "flame", ...channel);
+  }
+  const { heatRelease, diameter } = size;
+  const height: number = flameHeight(heatRelease, diameter);
+  const rate: number = 1.5 / Math.sqrt(diameter);
+  const speed: number = 1.9 * AutoMovieGeometryMath.pow(heatRelease, 0.2);
+  const swing: number = (0.2 - 0.08) / (0.2 + 0.08);
+  // The gas at the highest tip left the bed this many pulses ago.
+  const ahead: number = Math.ceil(rate * height * (1 + swing) / speed);
+  const layout: (index: number) => number = AutoMovieGeometryRandom.createRandom(seed("layout")).float;
+  const phase: number = 2 * Math.PI * layout(0);
+  const tongues: ITongue[] = Array.from({ length: 7 }, (_, i): ITongue => {
+    const angle: number = 2 * Math.PI * (i + layout(1)) / 6;
+    const away: number = i ? diameter / 3 : 0;
+    return {
+      x: away * Math.cos(angle),
+      z: away * Math.sin(angle),
+      height: i ? Math.min(height, flameHeight(heatRelease / 7, diameter / 3)) : height,
+      east: eddies(seed(String(i), "east")),
+      south: eddies(seed(String(i), "south")),
+    };
+  });
+  const radius: number = diameter / 6;
+  const mean: number = tongues.reduce((sum, item): number => sum + still * radius * item.height, 0);
   return {
     rises: true,
-    mean: tongues.reduce((sum, item): number => sum + still * item.height * item.radius, 0),
+    mean,
     read(second: number): IFlameSurface.ISample {
       const mesh: IMesh = { positions: [], normals: [], indices: [], uvs: null, skin: null };
-      const swell: number = 1 + pulse * Math.sin(2 * Math.PI * rate * second + phase);
-      let area: number = 0;
-      for (const item of tongues) {
-        const tall: number = item.height * swell;
-        const radii: number[] = [];
-        const rings: IRing[] = [...levels, 1].map((s: number, i: number): IRing => {
-          const at: number = CELLS * s - rate * second;
-          const lean: number = s * s;
-          const radius: number = i === levels.length ? 0 : item.radius * widths[i]! * (1 + RIPPLE * item.wide(at));
-          radii.push(radius);
-          return { x: item.x * (1 - lean / 2) + lean * SWAY * tall * item.east(at), y: s * tall,
-            z: item.z * (1 - lean / 2) + lean * SWAY * tall * item.south(at), radius };
-        });
-        revolve(mesh, { x: item.x, y: 0, z: item.z, radius: 0 }, rings);
-        area += silhouette(levels, radii) * tall;
-      }
-      return { mesh, area, glow: 1 };
+      const swell: number = 1 + swing * Math.sin(2 * Math.PI * rate * second + phase);
+      for (const item of tongues)
+        revolve(mesh, { x: item.x, y: 0, z: item.z, radius: 0 }, [...levels, 1].map((s: number, i: number): IRing => {
+          const y: number = s * item.height * swell;
+          const at: number = ahead + rate * (second - y / speed);
+          return { x: item.x + 0.19 * y * item.east(at), y, z: item.z + 0.19 * y * item.south(at),
+            radius: radius * (widths[i] ?? 0) };
+        }));
+      return { mesh, area: mean * swell };
     },
   };
 }
@@ -109,15 +106,13 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
 type IMesh = IAutoMovieMesh & { normals: number[]; indices: number[] };
 
 interface ITongue {
-  /** Seat on the emitter, metres. */
+  /** Seat on the bed, metres. */
   readonly x: number;
   readonly z: number;
-  readonly radius: number;
   readonly height: number;
-  /** Noise of the radius and of the two sideways directions. */
-  readonly wide: (at: number) => number;
-  readonly east: (at: number) => number;
-  readonly south: (at: number) => number;
+  /** Sideways speed over its standard deviation, after a count of pulses. */
+  readonly east: (pulses: number) => number;
+  readonly south: (pulses: number) => number;
 }
 
 interface IRing {
@@ -127,8 +122,19 @@ interface IRing {
   readonly radius: number;
 }
 
-function outline(s: number): number {
-  return Math.sqrt(s) * AutoMovieGeometryMath.pow(1 - s, 1.2);
+/**
+ * A smooth random signal with one independent value for each unit, an expected
+ * value of 0 and a variance of exactly 1 everywhere.
+ */
+function eddies(seed: string): (at: number) => number {
+  const draw: (index: number) => number = AutoMovieGeometryRandom.createRandom(seed).float;
+  return (at: number): number => {
+    const index: number = Math.floor(at);
+    const part: number = at - index;
+    const turn: number = Math.PI / 2 * part * part * (3 - 2 * part);
+    // A uniform value has a variance of 1 / 12.
+    return Math.sqrt(12) * ((draw(index) - 0.5) * Math.cos(turn) + (draw(index + 1) - 0.5) * Math.sin(turn));
+  };
 }
 
 /** Width over the relative height, by the trapezoid rule on the drawn rings. */

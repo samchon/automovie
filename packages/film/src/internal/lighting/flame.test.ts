@@ -100,14 +100,40 @@ test("the time and the seed alone decide a flame, and its light keeps the expect
     surface.read(0);
     assert.deepEqual(surface.read(1.375), once);
     assert.deepEqual(prepareFlameSurface({ seed: 7, size }).read(1.375), once);
-    assert.notDeepEqual(prepareFlameSurface({ seed: 8, size }).read(1.375), once);
+    // Only a turbulent fire has anything to draw by chance.
+    if (size.kind === "open") assert.notDeepEqual(prepareFlameSurface({ seed: 8, size }).read(1.375), once);
+    else assert.deepEqual(surface.read(9), once);
     let sum: number = 0;
-    for (let i: number = 0; i < 1_500; ++i) {
-      const { area, glow } = surface.read(i / 5);
-      sum += area * glow;
-    }
+    for (let i: number = 0; i < 1_500; ++i) sum += surface.read(i / 5).area;
     near(sum / 1_500 / surface.mean, 1, 0.02);
   }
+});
+
+test("a laminar flame is widest at 1 / e of its height", (): void => {
+  const { positions } = prepareFlameSurface({ seed: 1, size: SIZES.candle }).read(0).mesh;
+  let widest: number = 0;
+  let level: number = 0;
+  for (let i: number = 0; i < positions.length; i += 3) {
+    const radius: number = Math.hypot(positions[i]!, positions[i + 2]!);
+    if (radius > widest + 1e-15) [widest, level] = [radius, positions[i + 1]!];
+  }
+  near(widest, 0.005, 1e-5);
+  near(level / 0.03, 1 / Math.E, 0.035);
+});
+
+test("the tip of a fire travels through the intermittent flame and sways with the eddies", (): void => {
+  const fire: IFlameSurface = prepareFlameSurface({ seed: 5, size: SIZES.campfire });
+  const heights: number[] = [];
+  let sway: number = 0;
+  for (let i: number = 0; i < 6_000; ++i) {
+    const { positions } = fire.read(i / 10).mesh;
+    // The middle tongue comes first and ends with its tip.
+    const tip: number = 3 * (1 + 23 * 32);
+    heights.push(positions[tip + 1]!);
+    sway += (positions[tip]! / positions[tip + 1]!) ** 2 / 6_000;
+  }
+  near(Math.min(...heights) / Math.max(...heights), 0.08 / 0.2, 0.01);
+  near(Math.sqrt(sway), 0.19, 0.01);
 });
 
 test("a held flame stays on its wick and rises straight up, and a glowing end keeps its frame", (): void => {

@@ -19,8 +19,5 @@ export namespace IFlameSurface {
 
     /** Silhouette area in square metres. */
     readonly area: number;
-
-    /** Factor on the surface's luminance, with an expected value of 1. */
-    readonly glow: number;
   }
 }

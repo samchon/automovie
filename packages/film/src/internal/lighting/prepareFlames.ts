@@ -43,17 +43,17 @@ export function prepareFlames(
   return (second, side, subjects) => {
     const intensities: Map<string, number> = new Map();
     const flames: IAutoMovieFilmView.IFlame[] = prepared.map(({ cue, surface, site, light, emission, placement }) => {
-      const { mesh, area, glow } = surface.read(second);
+      const { mesh, area } = surface.read(second);
       const visible: boolean = !cue.on || (side === "left" ?
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
-      if (light) intensities.set(light.id, visible ? light.intensity * area * glow / surface.mean : 0);
+      if (light) intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
       const root: IAutoMovieRigidTransform | undefined = placement &&
         (subjects.find((subject): boolean => placementMatches(placement, subject.placement))?.root ?? placement.frame);
       return {
         id: cue.id, node: cue.node, visible, mesh,
         frame: { position: site.translation, rotation: surface.rises && root ?
           AutoMovieGeometryQuaternion.inverse(root.rotation) : site.rotation },
-        emission: { color: emission.color, luminance: emission.luminance * glow },
+        emission: { color: emission.color, luminance: emission.luminance },
       };
     });
     return { flames, lighting: !intensities.size ? lighting : {
