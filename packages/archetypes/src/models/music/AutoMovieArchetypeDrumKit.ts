@@ -7,6 +7,9 @@ import type {
 
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** Declares the seated drum kit of a band. */
 export namespace AutoMovieArchetypeDrumKit {
@@ -54,8 +57,14 @@ export namespace AutoMovieArchetypeDrumKit {
   /**
    * Sizes in metres, `pedalTravel` in degrees and the mass in kilograms.
    * Heights are of the seat's top, the snare drum's struck head, the upper
-   * hi-hat's lower face, the ride's lower face and the middle of a level pedal.
-   * `hiHatGap` parts the open hi-hats; `spacing` sets the floor plan.
+   * hi-hat's lower face, both hung cymbals' lower faces and the middle of a
+   * level pedal. `hiHatGap` parts the open hi-hats. `standDiameter` is of every
+   * stand's column and `standSpread` how far a cymbal stand's feet reach.
+   *
+   * Each piece stands where its author puts its middle: `Side` to the drummer's
+   * side it belongs to, `Back` behind the batter head and `Front` before it. The
+   * snare, hi-hat and crash stand to the left, the floor tom and ride to the
+   * right. Nothing moves a piece out of another's way.
    */
   export type Dimension =
     | "throneHeight"
@@ -63,18 +72,34 @@ export namespace AutoMovieArchetypeDrumKit {
     | "bassDiameter"
     | "bassDepth"
     | "snareDiameter"
+    | "snareDepth"
     | "snareHeight"
     | "tomDiameter"
+    | "tomDepth"
     | "floorTomDiameter"
+    | "floorTomDepth"
     | "hiHatDiameter"
     | "hiHatHeight"
     | "hiHatGap"
     | "cymbalDiameter"
-    | "cymbalHeight"
+    | "rideHeight"
+    | "crashHeight"
     | "pedalLength"
     | "pedalHeight"
     | "pedalTravel"
-    | "spacing"
+    | "standDiameter"
+    | "standSpread"
+    | "snareSide"
+    | "snareBack"
+    | "floorTomSide"
+    | "floorTomBack"
+    | "hiHatSide"
+    | "hiHatBack"
+    | "rideSide"
+    | "rideFront"
+    | "crashSide"
+    | "crashFront"
+    | "throneBack"
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
@@ -92,25 +117,48 @@ export namespace AutoMovieArchetypeDrumKit {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored kit in metres, degrees and kilograms; not measured. */
+  /**
+   * One kit in metres, degrees and kilograms. The drums are Yamaha's shell pack
+   * SBP2F5 without its second tom: bass drum 22 x 17 in, floor tom 16 x 15 in,
+   * tom 12 x 8 in, snare drum 14 x 5.5 in. The cymbals, the throne, the pedals,
+   * every place and the mass are authored, not measured.
+   *
+   * @reference https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/drum_sets/stage_custom_birch/specs.html
+   */
   export const REFERENCE = {
     throneHeight: 0.5,
     throneDiameter: 0.34,
-    bassDiameter: 0.56,
-    bassDepth: 0.45,
-    snareDiameter: 0.36,
+    bassDiameter: 22 * INCH,
+    bassDepth: 17 * INCH,
+    snareDiameter: 14 * INCH,
+    snareDepth: 5.5 * INCH,
     snareHeight: 0.65,
-    tomDiameter: 0.3,
-    floorTomDiameter: 0.41,
+    tomDiameter: 12 * INCH,
+    tomDepth: 8 * INCH,
+    floorTomDiameter: 16 * INCH,
+    floorTomDepth: 15 * INCH,
     hiHatDiameter: 0.36,
     hiHatHeight: 0.85,
     hiHatGap: 0.05,
     cymbalDiameter: 0.5,
-    cymbalHeight: 1,
+    rideHeight: 1,
+    crashHeight: 1.15,
     pedalLength: 0.28,
     pedalHeight: 0.07,
     pedalTravel: 12,
-    spacing: 0.6,
+    standDiameter: 0.024,
+    standSpread: 0.2,
+    snareSide: 0.27,
+    snareBack: 0.27,
+    floorTomSide: 0.45,
+    floorTomBack: 0.27,
+    hiHatSide: 0.6,
+    hiHatBack: 0.27,
+    rideSide: 0.6,
+    rideFront: 0.12,
+    crashSide: 0.48,
+    crashFront: 0.45,
+    throneBack: 0.6,
     mass: 30,
   } as const satisfies Readonly<Record<Dimension, number>>;
 }

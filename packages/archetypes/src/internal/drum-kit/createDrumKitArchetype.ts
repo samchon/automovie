@@ -54,28 +54,40 @@ export function createDrumKitArchetype(
   const hiHatDiameter = quantity<Dimension>("hiHatDiameter");
   const hiHatHeight = quantity<Dimension>("hiHatHeight");
   const cymbalDiameter = quantity<Dimension>("cymbalDiameter");
+  const standDiameter = quantity<Dimension>("standDiameter");
+  const standSpread = quantity<Dimension>("standSpread");
   const pedalLength = quantity<Dimension>("pedalLength");
   const pedalHeight = quantity<Dimension>("pedalHeight");
   const pedalTravel = quantity<Dimension>("pedalTravel");
-  const spacing = quantity<Dimension>("spacing");
+  /** A place behind the batter head, toward the drummer. */
+  const behind = (distance: Dimension) =>
+    scaled<Dimension>(-1, quantity<Dimension>(distance));
 
-  const pole = scaled(0.02, spacing);
+  const pole = scaled(0.5, standDiameter);
   const spike = scaled(0.4, pole);
   const bore = scaled(0.6, pole);
   const legRadius = scaled(0.7, pole);
-  const frontRow = scaled(-0.45, spacing);
+  /** The felt washer under a hung cymbal. */
+  const felt = scaled(0.25, standDiameter);
 
-  const snareAt = { x: scaled(0.45, spacing), z: frontRow };
-  const snareBottom = difference(snareHeight, scaled(0.4, snareDiameter));
-  const floorTomAt = { x: scaled(-0.75, spacing), z: frontRow };
-  const floorTomDepth = scaled(0.9, floorTomDiameter);
+  const snareAt = {
+    x: quantity<Dimension>("snareSide"),
+    z: behind("snareBack"),
+  };
+  const snareDepth = quantity<Dimension>("snareDepth");
+  const snareBottom = difference(snareHeight, snareDepth);
+  const floorTomAt = {
+    x: behind("floorTomSide"),
+    z: behind("floorTomBack"),
+  };
+  const floorTomDepth = quantity<Dimension>("floorTomDepth");
   const floorTomBottom = difference(snareHeight, floorTomDepth);
   // The high tom hangs beside a rod that rises from the bass drum's crown.
   const tomAt = {
     x: sum(scaled(0.52, tomDiameter), pole),
     z: scaled(0.5, bassDepth),
   };
-  const tomDepth = scaled(0.75, tomDiameter);
+  const tomDepth = quantity<Dimension>("tomDepth");
   const bassAxis = scaled(0.52, bassDiameter);
   const bassTop = scaled(1.04, bassDiameter);
   const tomBottom = sum(bassTop, scaled(0.1, tomDiameter));
@@ -88,7 +100,7 @@ export function createDrumKitArchetype(
     ),
     declareDrum(
       "snare",
-      { diameter: snareDiameter, depth: scaled(0.4, snareDiameter) },
+      { diameter: snareDiameter, depth: snareDepth },
       { ...snareAt, y: snareBottom },
       false,
     ),
@@ -106,7 +118,10 @@ export function createDrumKitArchetype(
     ),
   ];
 
-  const hiHatAt = { x: spacing, z: frontRow };
+  const hiHatAt = {
+    x: quantity<Dimension>("hiHatSide"),
+    z: behind("hiHatBack"),
+  };
   const lowerHatTop = difference(hiHatHeight, quantity<Dimension>("hiHatGap"));
   const hiHat = [
     declareCymbal(
@@ -124,18 +139,20 @@ export function createDrumKitArchetype(
       false,
     ),
   ];
-  const cymbalHeight = quantity<Dimension>("cymbalHeight");
   const hung = [
     {
       id: "rideCymbal",
-      at: { x: scaled(-1, spacing), z: scaled(0.2, spacing) },
-      y: cymbalHeight,
+      at: { x: behind("rideSide"), z: quantity<Dimension>("rideFront") },
+      y: quantity<Dimension>("rideHeight"),
       turns: [0, 120, 240],
     },
     {
       id: "crashCymbal",
-      at: { x: scaled(0.8, spacing), z: bassDepth },
-      y: sum(cymbalHeight, scaled(0.25, spacing)),
+      at: {
+        x: quantity<Dimension>("crashSide"),
+        z: quantity<Dimension>("crashFront"),
+      },
+      y: quantity<Dimension>("crashHeight"),
       turns: [60, 180, 300],
     },
   ] as const;
@@ -156,8 +173,8 @@ export function createDrumKitArchetype(
   };
   const kickAt = { x: 0, z: difference(axle.z, scaled(1.05, pedalLength)) };
   const hiHatPedalAt = {
-    x: spacing,
-    z: difference(frontRow, scaled(0.9, pedalLength)),
+    x: hiHatAt.x,
+    z: difference(hiHatAt.z, scaled(0.9, pedalLength)),
   };
   const pedalSize = { length: pedalLength, height: pedalHeight };
   const pedals = [
@@ -177,7 +194,7 @@ export function createDrumKitArchetype(
   const axleEnd = (side: 1 | -1) => scaled(0.24 * side, pedalLength);
   const kickRadius = scaled(0.02, pedalLength);
 
-  const throneAt = { x: 0, z: scaled(-1, spacing) };
+  const throneAt = { x: 0, z: behind("throneBack") };
   const seatBottom = difference(throneHeight, scaled(0.2, throneDiameter));
   /** A leg from the bass drum's shell, an eighth of a turn from its bottom. */
   const spur = (side: 1 | -1) => ({
@@ -221,27 +238,27 @@ export function createDrumKitArchetype(
         reason: "The throne's legs leave its column below the seat.",
       },
       {
-        terms: { snareHeight: 1, snareDiameter: -0.85 },
+        terms: { snareHeight: 1, snareDepth: -1, snareDiameter: -0.45 },
         minimum: 0,
         reason: "The snare drum stands above its legs.",
       },
       {
-        terms: { snareHeight: 1, floorTomDiameter: -0.95 },
+        terms: { snareHeight: 1, floorTomDepth: -1, floorTomDiameter: -0.05 },
         minimum: 0,
         reason: "The floor tom stands above the floor.",
       },
       {
-        terms: { spacing: 0.43, snareDiameter: -0.52 },
+        terms: { snareBack: 1, snareDiameter: -0.52, bassDepth: -0.02 },
         minimum: 0,
         reason: "The snare drum stands clear of the bass drum.",
       },
       {
-        terms: { spacing: 0.41, floorTomDiameter: -0.52 },
+        terms: { floorTomBack: 1, floorTomDiameter: -0.52, bassDepth: -0.02 },
         minimum: 0,
         reason: "The floor tom stands clear of the bass drum.",
       },
       {
-        terms: { spacing: 0.71, floorTomDiameter: -0.52, pedalLength: -0.26 },
+        terms: { floorTomSide: 1, floorTomDiameter: -0.52, pedalLength: -0.26 },
         minimum: 0,
         reason: "The floor tom stands clear of the kick pedal.",
       },
@@ -251,12 +268,12 @@ export function createDrumKitArchetype(
         reason: "The hi-hat hangs above the snare drum.",
       },
       {
-        terms: { cymbalHeight: 1, spacing: 0.25, bassDiameter: -1.04, tomDiameter: -0.9 },
+        terms: { crashHeight: 1, bassDiameter: -1.04, tomDiameter: -0.15, tomDepth: -1 },
         minimum: 0,
         reason: "The crash cymbal hangs above the high tom.",
       },
       {
-        terms: { spacing: 1, pedalLength: -1.28, throneDiameter: -0.5 },
+        terms: { throneBack: 1, pedalLength: -1.28, throneDiameter: -0.5 },
         minimum: 0,
         reason: "The throne stands behind the kick pedal.",
       },
@@ -375,7 +392,7 @@ export function createDrumKitArchetype(
       ...declareStandLegs(
         "hiHatStand",
         hiHatAt,
-        scaled(0.3, spacing),
+        standSpread,
         legRadius,
         [0, 90, 270],
       ),
@@ -383,7 +400,7 @@ export function createDrumKitArchetype(
         "hiHatRod",
         spike,
         { ...hiHatAt, y: sum(pedalHeight, scaled(0.025, pedalLength)) },
-        { ...hiHatAt, y: sum(hiHatHeight, scaled(0.12, spacing)) },
+        { ...hiHatAt, y: sum(hiHatHeight, scaled(3, standDiameter)) },
         CHROME,
         false,
       ),
@@ -392,30 +409,30 @@ export function createDrumKitArchetype(
         rodPart<Dimension>(
           `${id}Stand`,
           pole,
-          { ...at, y: scaled(0.2, spacing) },
-          { ...at, y: difference(y, scaled(0.01, spacing)) },
+          { ...at, y: scaled(0.6, standSpread) },
+          { ...at, y: difference(y, felt) },
           CHROME,
           false,
         ),
         ...declareStandLegs<Dimension>(
           `${id}Stand`,
           at,
-          scaled(0.35, spacing),
+          standSpread,
           legRadius,
           turns,
         ),
         roundPart<Dimension>(
           `${id}Felt`,
           scaled(2, pole),
-          scaled(0.01, spacing),
+          felt,
           FELT,
           bore,
         ),
         rodPart<Dimension>(
           `${id}Spike`,
           spike,
-          { ...at, y: difference(y, scaled(0.01, spacing)) },
-          { ...at, y: sum(y, scaled(0.1, spacing)) },
+          { ...at, y: difference(y, felt) },
+          { ...at, y: sum(y, scaled(2.5, standDiameter)) },
           CHROME,
           false,
         ),
@@ -461,7 +478,7 @@ export function createDrumKitArchetype(
       ...hung.map(({ id, at, y }) =>
         placeAt<Dimension>(
           `${id}Felt`,
-          { ...at, y: difference(y, scaled(0.01, spacing)) },
+          { ...at, y: difference(y, felt) },
         ),
       ),
       ...nuts.map(({ id, at, y, diameter }) =>

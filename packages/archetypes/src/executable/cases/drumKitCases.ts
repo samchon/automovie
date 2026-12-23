@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
@@ -32,6 +33,39 @@ const TOE_HEIGHT =
 /** The beater's rod turns back by three and a half pedal travels at rest. */
 const BEATER_BACK = 0.345 * K.bassDiameter * Math.sin(3.5 * PRESSED);
 
+const legs = (stand: string): readonly string[] =>
+  [0, 1, 2].map((leg) => `${stand}Leg${leg}`);
+
+const drum = (id: string): readonly string[] => [id, `${id}Hoop`, `${id}ResonantHoop`];
+
+const pedal = (id: string): readonly string[] =>
+  ["Plate", "Heel", "RailLeft", "RailRight", "ToeBar"].map((part) => `${id}${part}`);
+
+/** What stands on the floor as one piece. */
+const PIECES: Readonly<Record<string, readonly string[]>> = {
+  throne: ["throneSeat", ...legs("throneStand")],
+  snare: [...drum("snare"), ...legs("snareStand")],
+  "floor tom": [...drum("tomFloor"), ...legs("tomFloor")],
+  "bass drum": [...drum("bassDrum"), "spurLeft", "spurRight"],
+  "high tom": drum("tomHigh"),
+  "kick pedal": pedal("kickPedal"),
+  "hi-hat": ["hiHat", "hiHatLower", ...legs("hiHatStand"), ...pedal("hiHatPedal")],
+  ride: ["rideCymbal", ...legs("rideCymbalStand")],
+  crash: ["crashCymbal", ...legs("crashCymbalStand")],
+};
+
+/** The reference kit's pieces, each pair of them. */
+const PIECES_APART: readonly IArchetypePromise[] = Object.keys(PIECES).flatMap(
+  (one, index, names) =>
+    names.slice(index + 1).map(
+      (other): IArchetypePromise => ({
+        name: `the ${one} and the ${other} stand clear of one another`,
+        read: { type: "gap", from: PIECES[one]!, to: PIECES[other]! },
+        least: 0.005,
+      }),
+    ),
+);
+
 /** What a drummer needs of the kit. */
 export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
   "drumKit-rest": {
@@ -52,15 +86,7 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       liesOn("hiHatRod", "hiHatPedalPlate"),
-      {
-        name: "the snare drum and floor tom stand clear of the bass drum",
-        read: {
-          type: "gap",
-          from: ["snareHoop", "tomFloorHoop", "tomFloorLeg0"],
-          to: ["bassDrumHoop"],
-        },
-        least: 0.005,
-      },
+      ...PIECES_APART,
     ],
   },
   "drumKit-kick": {
@@ -93,19 +119,19 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
     "The snare drum stands above its legs.",
   ),
   "drumKit-deep-floor-tom": refusal(
-    { floorTomDiameter: 0.7 },
+    { floorTomDepth: 0.65 },
     "The floor tom stands above the floor.",
   ),
   "drumKit-wide-snare": refusal(
-    { snareDiameter: 0.5 },
+    { snareDiameter: 0.52 },
     "The snare drum stands clear of the bass drum.",
   ),
   "drumKit-wide-floor-tom": refusal(
-    { floorTomDiameter: 0.48 },
+    { floorTomDiameter: 0.52 },
     "The floor tom stands clear of the bass drum.",
   ),
   "drumKit-floor-tom-on-pedal": refusal(
-    { floorTomDiameter: 0.7 },
+    { floorTomSide: 0.28 },
     "The floor tom stands clear of the kick pedal.",
   ),
   "drumKit-low-hi-hat": refusal(
@@ -113,7 +139,7 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
     "The hi-hat hangs above the snare drum.",
   ),
   "drumKit-low-crash": refusal(
-    { cymbalHeight: 0.69 },
+    { crashHeight: 0.8 },
     "The crash cymbal hangs above the high tom.",
   ),
   "drumKit-throne-on-pedal": refusal(
