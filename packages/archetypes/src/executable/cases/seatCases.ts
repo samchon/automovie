@@ -12,6 +12,9 @@ const location = {
   column: 1,
 } as const;
 
+/** A leg's own thickness, metres, which the rim covers. */
+const LEG_DIAMETER: number = 0.04;
+
 /** A stool's seat is a disc of the stated diameter whose top is at the stated height. */
 function disc(
   kind: "stool" | "barStool",
@@ -51,6 +54,19 @@ function disc(
           read: { type: "extent", parts: ["seat"], along: "z" },
           equals: { read: { type: "dimension", id: "seatWidth" } },
           within: 1e-9,
+        },
+        {
+          name: "opposite legs stand under the rim",
+          read: {
+            type: "distance",
+            from: { parts: ["leg-front-left"] },
+            to: { parts: ["leg-back-right"] },
+          },
+          equals: {
+            read: { type: "dimension", id: "seatWidth" },
+            plus: -LEG_DIAMETER,
+          },
+          within: 1e-6,
         },
         {
           name: "the seat disc is level",

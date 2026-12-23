@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeSeat {
      * A breakaway seat's scene-specific fracture calibration, in joules: a hit
      * at or above it breaks each leg, the back, the arms and a bar stool's
      * footrest off as their own fragments, with the contacts on them, and the
-     * seat stays (`AutoMovieArchetype.fracture`). Finite and positive; only a
+     * seat stays. Finite and positive; only a
      * kind standing on legs breaks, not an office chair or a sofa. Absent, the
      * seat does not break.
      *

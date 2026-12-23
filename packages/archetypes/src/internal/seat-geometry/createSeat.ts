@@ -71,12 +71,15 @@ const WOOD: string = "#a9825a";
 const CLOTH: string = "#6f7f93";
 const METAL: string = "#5b5f66";
 
-/** Each leg and the signs of its corner across and along the seat. */
+/**
+ * Each leg, the signs of its corner across and along the seat, and its bearing
+ * from the front under a round one, degrees.
+ */
 const LEGS = [
-  ["leg-front-left", 1, 1],
-  ["leg-front-right", -1, 1],
-  ["leg-back-left", 1, -1],
-  ["leg-back-right", -1, -1],
+  ["leg-front-left", 1, 1, 45],
+  ["leg-front-right", -1, 1, -45],
+  ["leg-back-left", 1, -1, 135],
+  ["leg-back-right", -1, -1, -135],
 ] as const;
 
 /** The boards under a raised sofa's front and rear and their end of the plinth. */
@@ -215,12 +218,17 @@ function declareSeat(
     ? { operator: "+", left: foot, right: FURNITURE_LIP }
     : 0;
   const inset = (value: Value): Value => ({
-    operator: "-", left: scaled(0.5, value), right: LEG * (round ? 3 : 1),
+    operator: "-", left: scaled(0.5, value), right: LEG,
   });
   const x = inset(width);
   const z = inset(depth);
   const right: Value = scaled(-1, x);
   const rear: Value = scaled(-1, z);
+  /** A leg's place in its corner, or a leg's radius inside a round seat's rim. */
+  const under = ([, sx, sz, bearing]: (typeof LEGS)[number]) =>
+    round
+      ? { turn: { y: bearing }, reach: { z: x } }
+      : { offset: { x: sx === 1 ? x : right, z: sz === 1 ? z : rear } };
   const half: Value = scaled(0.5, width);
   const armDepth: Value = scaled(0.7, depth);
   const armBack: Value = scaled(-0.15, depth);
@@ -288,17 +296,13 @@ function declareSeat(
         },
       ),
       ...legs.map(
-        ([id, sx, sz]): Node<IAutoMovieModelElement> => ({
-          id,
+        (leg): Node<IAutoMovieModelElement> => ({
+          id: leg[0],
           shape: {
             type: "strut",
             radius: LEG,
-            from: { part: null, offset: { x: sx === 1 ? x : right, z: sz === 1 ? z : rear } },
-            to: {
-              part: "seat",
-              align: { y: "min" },
-              offset: { x: sx === 1 ? x : right, z: sz === 1 ? z : rear },
-            },
+            from: { part: null, ...under(leg) },
+            to: { part: "seat", align: { y: "min" }, ...under(leg) },
           },
           color: WOOD,
         }),
@@ -313,12 +317,14 @@ function declareSeat(
                 from: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x: right, y: drop, z },
+                  offset: { y: drop },
+                  ...under(LEGS[1]),
                 },
                 to: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x, y: drop, z },
+                  offset: { y: drop },
+                  ...under(LEGS[0]),
                 },
               },
               color: METAL,
@@ -423,7 +429,7 @@ function declareSeat(
           ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
           : {}),
       },
-      ...(kind === "barStool" ? declareFootrests(x, drop, z) : []),
+      ...(kind === "barStool" ? FOOTRESTS : []),
       ...(back === undefined ? [] : declareBack(width, back)),
       ...arms.map(
         ([side]): Site => ({
@@ -536,30 +542,28 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
   ];
 }
 
-/**
- * The bar a bar stool's feet rest on, `drop` from the seat's top, and each
- * foot's half of it.
- */
-function declareFootrests(x: Value, drop: Value, z: Value): readonly Site[] {
-  return (
-    [
-      ["footrest", 0, scaled(2, x)],
-      ["leftFootrest", scaled(0.5, x), x],
-      ["rightFootrest", scaled(-0.5, x), x],
-    ] as const
-  ).map(([id, middle, length]) => ({
+/** The bar a bar stool's feet rest on and each foot's half of it. */
+const FOOTRESTS = (
+  [
+    ["footrest", "min", "max"],
+    ["leftFootrest", "center", "max"],
+    ["rightFootrest", "min", "center"],
+  ] as const
+).map(
+  ([id, from, to]): Site => ({
     id,
     kind: "bar",
     symmetry: "round",
     at: {
-      part: "seat",
-      align: { y: "max" },
-      offset: { x: middle, y: drop, z },
+      part: "footrest",
+      align: { y: from },
+      axes: "model",
+      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
-    length,
+    to: { part: "footrest", align: { y: to } },
     aperture: 2 * FOOTREST,
-  }));
-}
+  }),
+);
 
 /** The back is leaned on from the front and gripped along its top. */
 function declareBack(width: Value, back: Value): readonly Site[] {
