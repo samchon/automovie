@@ -1,6 +1,5 @@
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
-
-import { MESH_STREAM_NAMES } from "./MESH_STREAM_NAMES";
 
 /** Own the arrays of a borrowed surface. Structures that deform it are not taken over. */
 export function copyMeshStreams(mesh: IAutoMovieMesh): IAutoMovieMesh {
@@ -11,7 +10,7 @@ export function copyMeshStreams(mesh: IAutoMovieMesh): IAutoMovieMesh {
     indices: null,
     skin: null,
   };
-  for (const name of MESH_STREAM_NAMES) {
+  for (const name of AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES) {
     const values: number[] | null | undefined = mesh[name];
     if (values) result[name] = values.slice();
   }

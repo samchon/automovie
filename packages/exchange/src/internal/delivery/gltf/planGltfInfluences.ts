@@ -99,12 +99,8 @@ export function planGltfInfluences(
         values[used++] = value;
       } else values[i] = values[i]! + value;
     }
-    // The engine's own admission of a skin passes a miss of 1e-6 whatever the number
-    // of weights, and what it admitted has to leave it again.
-    // @todo Waits for `validateSkinInfluences` of the geometry package to allow each
-    //   weight the rounding of its storage; then the 1e-6 goes here as well.
-    const complete: boolean =
-      Math.abs(total - 1) <= Math.max(stored * step, 1e-6);
+    // The admission of a skin gives each nonzero weight the same allowance.
+    const complete: boolean = Math.abs(total - 1) <= stored * step;
     if (!complete) return invalid(vertex);
     const outBase: number = vertex * 4;
     if (used === 1) {

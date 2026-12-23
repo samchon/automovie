@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -6,10 +7,8 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import { exportError } from "../admission/exportError";
-import { MESH_STREAM_NAMES } from "../shape/MESH_STREAM_NAMES";
 import { copyMeshStreams } from "../shape/copyMeshStreams";
 import { countMeshStreamBytes } from "../shape/countMeshStreamBytes";
-import type { MeshStreamName } from "../shape/MeshStreamName";
 import type { ISurfaceMoment } from "./ISurfaceMoment";
 import { sameRecord } from "./sameRecord";
 
@@ -67,7 +66,7 @@ export function captureSurface(
 
 /** Positions and normals may move. Every other array has to stay as it is. */
 function sameTopology(a: IAutoMovieMesh, b: IAutoMovieMesh): boolean {
-  return MESH_STREAM_NAMES.every((name: MeshStreamName): boolean => {
+  return AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES.every((name: AutoMovieGeometryRenderInventoryOperations.MeshStreamName): boolean => {
     const left: number[] | null = a[name] ?? null;
     const right: number[] | null = b[name] ?? null;
     if (left === null || right === null) return left === right;

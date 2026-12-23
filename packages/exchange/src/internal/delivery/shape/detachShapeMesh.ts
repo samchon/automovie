@@ -1,8 +1,5 @@
-import type { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
-
-import { MESH_MEMBERS } from "./MESH_MEMBERS";
-import { MESH_STREAM_NAMES } from "./MESH_STREAM_NAMES";
 
 /**
  * Compose a mesh from edited members, prepared arrays and the members it had. A prepared
@@ -22,6 +19,7 @@ export function detachShapeMesh(
 ): IAutoMovieMesh {
   if (!buffers)
     return Object.keys(edited).length ? { ...mesh, ...edited } : mesh;
+  const { MESH_MEMBERS, MESH_STREAM_NAMES } = AutoMovieGeometryRenderInventoryOperations;
   const result: Partial<IAutoMovieMesh> = {};
   for (const name of Object.keys(MESH_MEMBERS) as (keyof IAutoMovieMesh)[])
     if (edited[name] === undefined && MESH_MEMBERS[name] === "structure")

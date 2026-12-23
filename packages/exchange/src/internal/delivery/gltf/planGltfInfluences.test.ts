@@ -57,6 +57,9 @@ describe("glTF joint influences", (): void => {
     assert.ok(Math.abs(sum - 1) <= 1e-7);
     skin.weights = [0.5, 0.48, 0, 0, 0, 0, 0, 0];
     assert.ok("domain" in planGltfInfluences(buffer(40), {}, skin, 1, 8, "mesh"));
+    // Two weights explain a miss of 4e-7, not one of 6e-7.
+    skin.weights = [0.5, 0.5 - 6e-7, 0, 0, 0, 0, 0, 0];
+    assert.ok("domain" in planGltfInfluences(buffer(40), {}, skin, 1, 8, "mesh"));
   });
 
   test("writes one bank for a vertex on one joint, and three for a trunk on twelve", (): void => {
