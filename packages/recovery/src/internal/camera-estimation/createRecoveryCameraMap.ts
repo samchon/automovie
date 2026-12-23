@@ -28,6 +28,8 @@ import {
 } from "../camera-pose-estimation/fitRecoveryResectionConsensus";
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 
 /**
@@ -309,13 +311,9 @@ export function createRecoveryCameraMap(
     }
     joint = fitted.value;
   } catch (error: unknown) {
-    if (
-      !(error instanceof Error) ||
-      error.name !== "Error" ||
-      !/^(camera-map:|singular-matrix:|matrix3:)/.test(error.message)
-    )
-      throw error;
-    result.refusalReasons.push(`joint-numerical-refusal: ${error.message}`);
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    result.refusalReasons.push(`joint-numerical-refusal: ${refusal.message}`);
     return { success: true, value: result };
   }
   result.joint = joint.report;
@@ -336,6 +334,8 @@ export function createRecoveryCameraMap(
   );
   let maximumError: number = 0,
     minimumAngle: number = Infinity;
+  // A landmark on or behind a camera plane has no reprojection error.
+  let behind: boolean = false;
   for (const landmark of joint.landmarks) {
     for (const observation of landmark.observations) {
       const projected: IAutoMovieRecoveryMapProjection | null =
@@ -345,8 +345,7 @@ export function createRecoveryCameraMap(
           charts[observation.viewIndex]!.matrix,
         );
       if (projected === null) {
-        if (!result.refusalReasons.includes("nonpositive-final-depth"))
-          result.refusalReasons.push("nonpositive-final-depth");
+        behind = true;
         continue;
       }
       maximumError = Math.max(
@@ -388,11 +387,9 @@ export function createRecoveryCameraMap(
         Math.PI,
     );
   }
+  if (behind) result.refusalReasons.push("nonpositive-final-depth");
   result.maximumReprojectionErrorPx =
-    maximumError !== Infinity &&
-    !result.refusalReasons.includes("nonpositive-final-depth")
-      ? maximumError
-      : null;
+    maximumError !== Infinity && !behind ? maximumError : null;
   result.minimumPointParallaxDegrees =
     minimumAngle !== Infinity ? minimumAngle : null;
   if (maximumError > input.policy.maximumReprojectionErrorPx)

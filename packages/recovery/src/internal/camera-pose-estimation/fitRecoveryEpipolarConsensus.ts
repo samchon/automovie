@@ -11,9 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  isRecoveryCameraNumericalRefusal,
-} from "../camera-constraints/isRecoveryCameraNumericalRefusal";
-import {
   calibrateRecoveryEpipolarMatrix,
 } from "../image-calibration/calibrateRecoveryEpipolarMatrix";
 import {
@@ -31,6 +28,8 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refineRecoveryEpipolarModel } from "./refineRecoveryEpipolarModel";
 
 /**
@@ -49,8 +48,13 @@ export function fitRecoveryEpipolarConsensus(
     total: number,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
-  if (firstPoints.length !== secondPoints.length || firstPoints.length < 8)
-    throw new Error("camera-design: at least eight tentative pairs required");
+  if (firstPoints.length !== secondPoints.length)
+    throw new Error("camera-design: paired points required");
+  if (firstPoints.length < 8)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-design: at least eight tentative pairs required",
+    );
   let matrix: number[] | null = null;
   let score: IAutoMovieRecoveryCameraResidualsScore.IResult = {
     indices: [],
@@ -118,7 +122,7 @@ export function fitRecoveryEpipolarConsensus(
           policy.maximumSampsonErrorPx,
         );
       } catch (error: unknown) {
-        if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+        if (readRecoverySolverRefusal(error) === null) throw error;
         numericalRefusals++;
         continue;
       }
@@ -160,7 +164,7 @@ export function fitRecoveryEpipolarConsensus(
           }
           if (!refined.converged) localRefinementRefusals++;
         } catch (error: unknown) {
-          if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+          if (readRecoverySolverRefusal(error) === null) throw error;
           localRefinementRefusals++;
         }
       }
@@ -198,7 +202,7 @@ export function fitRecoveryEpipolarConsensus(
         budget,
       );
     } catch (error: unknown) {
-      if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+      if (readRecoverySolverRefusal(error) === null) throw error;
       localRefinementRefusals++;
       finalRefinement = null;
       break;

@@ -128,9 +128,6 @@ import {
   createRecoveryFeasibleSqpArc,
 } from "../internal/camera-constraints/createRecoveryFeasibleSqpArc";
 import {
-  isRecoveryCameraNumericalRefusal,
-} from "../internal/camera-constraints/isRecoveryCameraNumericalRefusal";
-import {
   measureRecoveryFeasibleArithmetic,
 } from "../internal/camera-constraints/measureRecoveryFeasibleArithmetic";
 import {
@@ -260,6 +257,7 @@ import {
 import {
   validateRecoveryMapMetricScaleSet,
 } from "../internal/camera-sparse-fit/validateRecoveryMapMetricScaleSet";
+import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 
 /** Estimates and refines calibrated camera maps. */
 export namespace AutoMovieRecoveryCameraMap {
@@ -1240,13 +1238,12 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Classify an error as a declared numerical refusal when it is a plain Error
-   * with a recognized solver message prefix. Use the result in the numerical
-   * proposal's catch boundary. Progress callbacks keep their own failure
-   * behavior.
+   * Tell a stopped solve from a broken contract, a programming error or a
+   * failure of a progress callback. Use the result in the catch boundary of a
+   * numerical proposal, and rethrow every other error.
    */
   export function isCameraNumericalRefusal(error: unknown): boolean {
-    return isRecoveryCameraNumericalRefusal(error);
+    return readRecoverySolverRefusal(error) !== null;
   }
 
   /**

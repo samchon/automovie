@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /** Triangulate a track from observations in already registered views. */
 export function triangulateRecoverySceneTrack(
@@ -65,15 +67,11 @@ export function triangulateRecoverySceneTrack(
       orthogonalityTolerance: 1e-12,
     });
   } catch (error: unknown) {
-    if (
-      !(error instanceof Error) ||
-      error.name !== "Error" ||
-      !error.message.startsWith("singular-matrix:")
-    )
-      throw error;
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
     return {
       point: null,
-      reasons: [`point-design-refusal: ${error.message}`],
+      reasons: [`point-design-refusal: ${refusal.message}`],
     };
   }
   if (

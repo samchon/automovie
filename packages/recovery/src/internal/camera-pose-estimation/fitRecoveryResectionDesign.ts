@@ -8,6 +8,8 @@ import type {
   IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /**
  * Initialize a calibrated camera from world points and their pixels by DLT.
  *
@@ -43,14 +45,18 @@ export function fitRecoveryResectionDesign(
   trace?: IAutoMovieRecoveryResectionDesignTrace,
 ): IAutoMovieRecoveryResectionDesign {
   if (trace) trace.stage = "admission";
-  if (
-    points.length < 6 ||
-    points.length !== pixels.length ||
-    24 * points.length > budget.maxLinearEntries ||
-    budget.maxLinearEntries < 144
-  )
-    throw new Error(
-      "camera-resection: paired nonplanar points and admitted linear entries required",
+  if (points.length !== pixels.length)
+    throw new Error("camera-resection: paired points required");
+  if (points.length < 6)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-resection: at least six points required",
+    );
+  // Two rows of twelve columns per point.
+  if (24 * points.length > budget.maxLinearEntries)
+    throw new RecoverySolverRefusal(
+      "exhausted",
+      "camera-resection: the design exceeds its linear entries",
     );
   const options: IAutoMovieSingularMatrixBudget = {
     maxEntries: budget.maxLinearEntries,
@@ -98,7 +104,7 @@ export function fitRecoveryResectionDesign(
     ) / points.length,
   );
   if (radius3 <= 0 || radius2 <= 0)
-    throw new Error("camera-resection: unresolved normalization");
+    throw new RecoverySolverRefusal("singular", "camera-resection: unresolved normalization");
   const scale3: number = Math.sqrt(3) / radius3,
     scale2: number = Math.SQRT2 / radius2;
   const normalized: number[][] = centred.map((point: number[]): number[] =>
@@ -115,7 +121,8 @@ export function fitRecoveryResectionDesign(
     span.singularValues[2]! / span.singularValues[0]! <
     policy.minimumDesignSingularRatio
   )
-    throw new Error(
+    throw new RecoverySolverRefusal(
+      "singular",
       "camera-resection: nonplanar three-dimensional span required",
     );
   const rows: number[][] = [];
@@ -156,7 +163,7 @@ export function fitRecoveryResectionDesign(
     designRatio < policy.minimumDesignSingularRatio ||
     nullRatio > policy.maximumDltNullRatio
   )
-    throw new Error("camera-resection: unresolved projective design");
+    throw new RecoverySolverRefusal("singular", "camera-resection: unresolved projective design");
   const p: number[] = factors.rightColumns[11]!.slice();
   // P = T2^-1 * Pnormalized * T3. T3 is isotropic, retaining a rigid metric chart.
   const unimage: number[][] = [
@@ -199,7 +206,7 @@ export function fitRecoveryResectionDesign(
     block[1]! * (block[3]! * block[8]! - block[5]! * block[6]!) +
     block[2]! * (block[3]! * block[7]! - block[4]! * block[6]!);
   if (determinant === 0)
-    throw new Error("camera-resection: unresolved rotation block");
+    throw new RecoverySolverRefusal("singular", "camera-resection: unresolved rotation block");
   const sign: number = determinant < 0 ? -1 : 1;
   block = block.map((value: number): number => sign * value);
   if (trace) {
@@ -213,7 +220,7 @@ export function fitRecoveryResectionDesign(
     );
   if (trace) trace.stage = "rotation-rank";
   if (rotationFactors.numericalRank !== 3)
-    throw new Error("camera-resection: unresolved rotation projection");
+    throw new RecoverySolverRefusal("singular", "camera-resection: unresolved rotation projection");
   const rotation: number[] = new Array<number>(9).fill(0);
   for (let row: number = 0; row < 3; row++)
     for (let column: number = 0; column < 3; column++)
@@ -267,7 +274,7 @@ export function fitRecoveryResectionDesign(
       };
   }
   if (scale <= 0 || projectionError > policy.maximumRotationProjectionError)
-    throw new Error("camera-resection: nonrigid projective rotation block");
+    throw new RecoverySolverRefusal("singular", "camera-resection: nonrigid projective rotation block");
   if (trace) trace.stage = "pose";
   if (trace) trace.stage = "complete";
   return {

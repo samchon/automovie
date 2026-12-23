@@ -4,10 +4,10 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 import { resolveRecoveryPhotoLensModel } from "./resolveRecoveryPhotoLensModel";
 
 /**
@@ -51,7 +51,7 @@ export function seedRecoveryPhotoLens(
     const norm: number = Math.hypot(...first, ...second);
     // Detects arithmetic overflow in the normalized homography column norm.
     if (norm <= 0 || norm === Infinity)
-      throw recoveryPhotoNumericalError("photo-board: unresolved plane columns");
+      throw new RecoverySolverRefusal("singular", "photo-board: unresolved plane columns");
     for (let i: number = 0; i < 3; i++) {
       first[i] = first[i]! / norm;
       second[i] = second[i]! / norm;
@@ -84,7 +84,7 @@ export function seedRecoveryPhotoLens(
     spectrum[4]! / spectrum[0]! < policy.minimumRatio ||
     spectrum[5]! / spectrum[4]! > policy.maximumNullRatio
   )
-    throw recoveryPhotoNumericalError("photo-board: insufficient independent plane orientations");
+    throw new RecoverySolverRefusal("singular", "photo-board: insufficient independent plane orientations");
   const formVector: number[] = factors.rightColumns[5]!;
   const sign: number = Math.sign(formVector[0]!);
   const a: number = Math.sqrt(sign * formVector[0]!);
@@ -110,7 +110,7 @@ export function seedRecoveryPhotoLens(
     matrix[0]! <= 0 ||
     matrix[4]! <= 0
   )
-    throw recoveryPhotoNumericalError("photo-board: no positive definite camera metric");
+    throw new RecoverySolverRefusal("singular", "photo-board: no positive definite camera metric");
   if (held.includes("skew")) matrix[1] = 0;
   if (held.includes("cx")) matrix[2] = cx;
   if (held.includes("cy")) matrix[5] = cy;

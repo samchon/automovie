@@ -48,7 +48,7 @@ describe("fitRecoveryHomographyConsensus", (): void => {
 
   test("refuses fewer than four pairs and unpaired points", (): void => {
     const first: [number, number][] = fixture.pixels[0];
-    assert.throws(() => fit(first.slice(0, 3), first.slice(0, 3).map(transfer)), /four or more final epipolar inliers/u);
-    assert.throws(() => fit(first, first.slice(1).map(transfer)), /four or more final epipolar inliers/u);
+    assert.throws(() => fit(first.slice(0, 3), first.slice(0, 3).map(transfer)), { termination: "missingEvidence" });
+    assert.throws(() => fit(first, first.slice(1).map(transfer)), /paired points required/u);
   });
 });

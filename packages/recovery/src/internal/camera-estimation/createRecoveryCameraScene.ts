@@ -47,6 +47,8 @@ import {
   initializeRecoverySceneSeed,
 } from "../camera-tracks/initializeRecoverySceneSeed";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /** Grow one sparse component from globally linked calibrated observations. */
 export function createRecoveryCameraScene(
@@ -192,13 +194,6 @@ export function createRecoveryCameraScene(
     maximumReprojectionErrorPx: null,
     minimumPointParallaxDegrees: null,
   };
-  function numerical(error: unknown): boolean {
-    return (
-      error instanceof Error &&
-      error.name === "Error" &&
-      /^(camera-map:|singular-matrix:|matrix3:|qr-design:)/.test(error.message)
-    );
-  }
   let support: IAutoMovieRecoverySceneCandidate[][] =
     collectRecoverySceneSupport(
       result.landmarks,
@@ -324,11 +319,9 @@ export function createRecoveryCameraScene(
     delete result.refusedSeedJoint;
     commit(initial.value);
   } catch (error: unknown) {
-    if (callbackFailed) throw error;
-    if (!numerical(error)) throw error;
-    result.refusalReasons.push(
-      error instanceof Error ? error.message : String(error),
-    );
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (callbackFailed || refusal === null) throw error;
+    result.refusalReasons.push(refusal.message);
     return finish();
   }
   while (result.unregisteredViews.length > 0) {
@@ -506,11 +499,9 @@ export function createRecoveryCameraScene(
         grew = true;
         break;
       } catch (error: unknown) {
-        if (callbackFailed) throw error;
-        if (!numerical(error)) throw error;
-        attempt.reasons.push(
-          error instanceof Error ? error.message : String(error),
-        );
+        const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+        if (callbackFailed || refusal === null) throw error;
+        attempt.reasons.push(refusal.message);
       }
     }
     if (!grew) break;

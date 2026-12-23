@@ -12,6 +12,7 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { chooseRecoverySqpTightening } from "./chooseRecoverySqpTightening";
 import { mixRecoveryFeasibleSqpStep } from "./mixRecoveryFeasibleSqpStep";
 
@@ -203,12 +204,8 @@ export function createRecoveryFeasibleSqpArc(
         orthogonalityTolerance: 1e-12,
       });
     } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        error.message.startsWith("singular-matrix:")
-      )
-        return fail("working-factor-unresolved");
-      throw error;
+      if (readRecoverySolverRefusal(error) === null) throw error;
+      return fail("working-factor-unresolved");
     }
     const largest: number = factor.singularValues[0]!;
     const ratio: number = factor.singularValues[H - 1]! / largest;

@@ -2,6 +2,8 @@ import type {
   IAutoMovieRecoveryImageDirectionSolverCreation,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /**
  * Factor two finite direction columns and return their singular-value ratio
  * and reusable least-squares solve.
@@ -13,7 +15,8 @@ export function createRecoveryImageDirectionSolver(
   let r00: number = 0;
   for (const row of directions) r00 = Math.hypot(r00, row[0]);
   if (r00 <= 0)
-    throw new Error(
+    throw new RecoverySolverRefusal(
+      "singular",
       "weak-support-directions: first direction column is degenerate",
     );
   const q0: number[] = directions.map(
@@ -43,7 +46,8 @@ export function createRecoveryImageDirectionSolver(
     (Math.hypot(r00 + r11, r01) + Math.hypot(r00 - r11, r01)) / 2;
   const ratio: number = (r00 / largest) * (r11 / largest);
   if (ratio < minimumRatio)
-    throw new Error(
+    throw new RecoverySolverRefusal(
+      "singular",
       "weak-support-directions: supplied camera columns do not identify both section axes",
     );
   const q1: number[] = residual.map((value: number): number => value / r11);

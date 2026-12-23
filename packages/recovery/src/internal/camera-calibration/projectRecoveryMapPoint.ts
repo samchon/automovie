@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryMapProjection,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 import type { IRecoveryMapProjectionChart } from "./IRecoveryMapProjectionChart";
 import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
@@ -42,12 +43,12 @@ export function projectRecoveryMapPoint(
     Math.abs(q1) === Infinity ||
     Math.abs(q2) === Infinity
   )
-    throw new Error("camera-map: nonrepresentable camera coordinates");
+    throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable camera coordinates");
   if (q2 <= 0) return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic, ray);
   if (Math.abs(pixel[0]) === Infinity || Math.abs(pixel[1]) === Infinity)
-    throw new Error("camera-map: nonrepresentable projection derivative");
+    throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable projection derivative");
   const rx: number = rotated[0]!;
   const ry: number = rotated[1]!;
   const rz: number = rotated[2]!;
@@ -86,7 +87,7 @@ export function projectRecoveryMapPoint(
       Math.abs(w1) === Infinity ||
       Math.abs(w2) === Infinity
     )
-      throw new Error("camera-map: nonrepresentable projection derivative");
+      throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable projection derivative");
     cameraJacobian[rIdx] = [c0, c1, c2, g0, g1, g2];
     pointJacobian[rIdx] = [w0, w1, w2];
   }

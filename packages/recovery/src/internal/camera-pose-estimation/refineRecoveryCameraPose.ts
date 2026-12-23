@@ -17,6 +17,7 @@ import {
 import {
   measureRecoveryEpipolarErrors,
 } from "../image-calibration/measureRecoveryEpipolarErrors";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /** Refine one calibrated relative pose on an unchanged paired pixel subset. */
 export function refineRecoveryCameraPose(
@@ -97,7 +98,8 @@ export function refineRecoveryCameraPose(
         s4 = Math.hypot(s4, r4);
       }
       if (s0 <= 0 || s1 <= 0 || s2 <= 0 || s3 <= 0 || s4 <= 0)
-        throw new Error(
+        throw new RecoverySolverRefusal(
+          "singular",
           "camera-refinement: unresolved local parameter direction",
         );
       const scales: number[] = [s0, s1, s2, s3, s4];
@@ -116,7 +118,7 @@ export function refineRecoveryCameraPose(
         AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
       const ratio: number = rank.singularValues[4]! / rank.singularValues[0]!;
       if (rank.singularValues[0] === 0 || ratio < policy.minimumDesignRatio)
-        throw new Error("camera-refinement: rank-degenerate local pose design");
+        throw new RecoverySolverRefusal("singular", "camera-refinement: rank-degenerate local pose design");
       minimumLocalDesignRatio = Math.min(minimumLocalDesignRatio, ratio);
       let gradient: number = 0;
       for (let column: number = 0; column < 5; column++) {
@@ -186,7 +188,7 @@ export function refineRecoveryCameraPose(
     for (let i: number = 0; i < errors.length; i++) {
       const err = errors[i];
       if (err === null || err === undefined)
-        throw new Error("camera-refinement: undefined trial pixel objective");
+        throw new RecoverySolverRefusal("nonfinite", "camera-refinement: undefined trial pixel objective");
       const residual: number = err.signedSampsonPx;
       const absolute: number = Math.abs(residual);
       nextCost +=
@@ -201,7 +203,8 @@ export function refineRecoveryCameraPose(
       acceptedSteps++;
       damping /= 3;
       if (damping <= 0)
-        throw new Error(
+        throw new RecoverySolverRefusal(
+          "stalled",
           "camera-refinement: damping is no longer representable",
         );
       if (Math.hypot(step[0]!, step[1]!, step[2]!, step[3]!, step[4]!) <= 1e-8) {

@@ -68,9 +68,9 @@ describe("prepareRecoveryMapJointBlocks", (): void => {
     assert.doesNotThrow(() => prepareRecoveryMapJointBlocks([block], 1e-8, { ...budget, maxLinearEntries: 35 }, false));
     assert.throws(
       () => prepareRecoveryMapJointBlocks([block], 1e-8, { ...budget, maxLinearEntries: 34 }, false),
-      /bounded joint blocks/u,
+      { termination: "exhausted" },
     );
-    assert.throws(() => prepareRecoveryMapJointBlocks([], 1e-8, budget, false), /bounded joint blocks/u, "no landmark");
+    assert.throws(() => prepareRecoveryMapJointBlocks([], 1e-8, budget, false), /joint blocks required/u, "no landmark");
   });
 
   test("refuses incomplete, unobserved and degenerate landmark blocks", (): void => {

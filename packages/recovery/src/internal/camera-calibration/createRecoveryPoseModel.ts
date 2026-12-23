@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMatrix3, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
 import type { IRecoveryPoseModel } from "./IRecoveryPoseModel";
 import type { IRecoveryPoseModelPose } from "./IRecoveryPoseModelPose";
@@ -25,7 +26,7 @@ export function createRecoveryPoseModel(
       (at === least ? 1 : 0) - value * t[least]!,
   );
   const norm: number = Math.hypot(...projection);
-  if (norm <= 0) throw new Error("camera-refinement: unresolved tangent basis");
+  if (norm <= 0) throw new RecoverySolverRefusal("singular", "camera-refinement: unresolved tangent basis");
   const a: [number, number, number] = [
     projection[0]! / norm,
     projection[1]! / norm,

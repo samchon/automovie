@@ -48,6 +48,7 @@ import {
   refineRecoveryFeasibleState,
 } from "../camera-constraints/refineRecoveryFeasibleState";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { admitRecoveryMapCurvature } from "./admitRecoveryMapCurvature";
 import { assembleRecoveryMapCurvature } from "./assembleRecoveryMapCurvature";
 import { factorRecoveryMapCurvature } from "./factorRecoveryMapCurvature";
@@ -164,7 +165,7 @@ export function refineRecoveryCameraMapFeasible(
             intrinsics[observation.viewIndex]!,
           );
         if (projected === null)
-          throw new Error("camera-feasible: final positive depth required");
+          throw new RecoverySolverRefusal("seed", "camera-feasible: final positive depth required");
         const err: number = Math.hypot(
           projected.pixel[0] - observation.pixel[0],
           projected.pixel[1] - observation.pixel[1],
@@ -245,7 +246,8 @@ export function refineRecoveryCameraMapFeasible(
               policy.minimumDesignSingularRatio ||
             solution.cameraDesignRatio <= policy.minimumDesignSingularRatio
           )
-            throw new Error(
+            throw new RecoverySolverRefusal(
+              "singular",
               "camera-feasible: strict original-rank interior required",
             );
           let metric: (typeof solution)["metric"] = solution.metric;

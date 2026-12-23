@@ -10,13 +10,15 @@ import type {
 } from "@automovie/interface";
 
 import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoAnchor } from "./IRecoveryPhotoAnchor";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import type { IRecoveryPhotoSeed } from "./IRecoveryPhotoSeed";
 import { checkPhotoRotation } from "./checkPhotoRotation";
-import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 
 /**
@@ -156,7 +158,14 @@ export function seedRecoveryPhotoCamera(
       value: { scaleSource, pose, designRatio: fit.designRatio, maximumErrorPx },
     };
   } catch (error) {
-    if (isRecoveryPhotoNumericalError(error)) return refuse(error.message);
-    throw error;
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    return undecidedRecoveryFinding(
+      "$input.anchors",
+      { termination: refusal.termination },
+      "The rays of the two anchors determine their depths.",
+      refusal.message,
+      "Use anchors that are farther apart in the photo, or raise the sweep limit.",
+    );
   }
 }

@@ -9,6 +9,7 @@ import {
 import {
   validateRecoveryMapMetricScales,
 } from "../camera-calibration/validateRecoveryMapMetricScales";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { validateRecoveryMapMetricRow } from "./validateRecoveryMapMetricRow";
 
 /**
@@ -56,7 +57,7 @@ export function createRecoveryMapTriangularMetric(
   function divide(value: number, pivot: number): number {
     const answer: number = value / pivot;
     if (pivot === 0 || isRecoveryCameraArithmeticOverflow(answer))
-      throw new Error("camera-feasible: unresolved triangular metric action");
+      throw new RecoverySolverRefusal("nonfinite", "camera-feasible: unresolved triangular metric action");
     return answer;
   }
   const pointCount: number = triangles.length;
@@ -161,7 +162,7 @@ export function createRecoveryMapTriangularMetric(
     whiten: (row: IAutoMovieSimplexAtom): IAutoMovieSimplexAtom => {
       const result: IAutoMovieSimplexAtom | null = tryWhiten(row);
       if (result === null)
-        throw new Error("camera-feasible: unresolved triangular metric action");
+        throw new RecoverySolverRefusal("nonfinite", "camera-feasible: unresolved triangular metric action");
       return result;
     },
     unwhiten: (step: readonly number[]): number[] => {
@@ -195,7 +196,7 @@ export function createRecoveryMapTriangularMetric(
           physical.push(local[axis]! / pointScales[point]![axis]!);
       }
       if (physical.some(isRecoveryCameraArithmeticOverflow))
-        throw new Error("camera-feasible: nonrepresentable physical step");
+        throw new RecoverySolverRefusal("nonfinite", "camera-feasible: nonrepresentable physical step");
       return physical;
     },
     toPhysicalCovector: (value: readonly number[]): number[] => {
@@ -222,7 +223,7 @@ export function createRecoveryMapTriangularMetric(
       for (let axis: number = 0; axis < cameraWidth; axis++)
         physical[axis]! *= cameraScales[axis]!;
       if (physical.some(isRecoveryCameraArithmeticOverflow))
-        throw new Error("camera-feasible: nonrepresentable physical covector");
+        throw new RecoverySolverRefusal("nonfinite", "camera-feasible: nonrepresentable physical covector");
       return physical;
     },
   };

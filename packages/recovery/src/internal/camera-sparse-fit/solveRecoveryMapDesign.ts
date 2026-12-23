@@ -21,9 +21,7 @@ export function solveRecoveryMapDesign(
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
 ): IAutoMovieRecoveryMapDesignFit {
   if (damping < 0)
-    throw new Error(
-      "camera-map: inadmissible local design dimensions or damping",
-    );
+    throw new Error("camera-map: nonnegative damping required");
   const factor: IAutoMovieRecoveryMapDesignFactor = factorRecoveryMapDesign(
     design,
     right,

@@ -71,10 +71,10 @@ describe("refineRecoveryResection", (): void => {
   test("refuses a short or unpaired population, an unbounded design and a landmark behind the camera", (): void => {
     const run = (points: [number, number, number][], pixels: [number, number][], pose: IAutoMovieRecoveryMapPose, entries: number): unknown =>
       refineRecoveryResection(pose, points, pixels, chart.matrix, fixture.input.policy, { ...fixture.input.budget, maxLinearEntries: entries }, (): void => {});
-    assert.throws(() => run(fixture.points.slice(0, 5), fixture.pixels[2].slice(0, 5), truth, 12000), /bounded fixed observation population/u);
-    assert.throws(() => run(fixture.points, fixture.pixels[2].slice(0, 39), truth, 12000), /bounded fixed observation population/u);
+    assert.throws(() => run(fixture.points.slice(0, 5), fixture.pixels[2].slice(0, 5), truth, 12000), { termination: "missingEvidence" });
+    assert.throws(() => run(fixture.points, fixture.pixels[2].slice(0, 39), truth, 12000), /paired points required/u);
     // Forty observations need (2 * 40 + 6) * 6 = 516 entries.
-    assert.throws(() => run(fixture.points, fixture.pixels[2], truth, 515), /bounded fixed observation population/u);
+    assert.throws(() => run(fixture.points, fixture.pixels[2], truth, 515), { termination: "exhausted" });
     const behind: IAutoMovieRecoveryMapPose = { ...truth, translation: [truth.translation[0], truth.translation[1], -40] };
     assert.throws(() => run(fixture.points, fixture.pixels[2], behind, 12000), /initial nonpositive landmark depth/u);
   });

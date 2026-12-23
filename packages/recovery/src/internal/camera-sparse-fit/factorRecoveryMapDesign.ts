@@ -7,6 +7,8 @@ import type {
   IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /**
  * Measure independent local observability in a rectangular undamped
  * least-squares design.
@@ -18,14 +20,12 @@ export function factorRecoveryMapDesign(
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
 ): IAutoMovieRecoveryMapDesignFactor {
   const width: number = design[0]?.length ?? 0;
-  if (
-    width < 1 ||
-    design.length !== right.length ||
-    (design.length + width) * width > budget.maxLinearEntries ||
-    width * width > budget.maxLinearEntries
-  )
-    throw new Error(
-      "camera-map: inadmissible local design dimensions or damping",
+  if (width < 1 || design.length !== right.length)
+    throw new Error("camera-map: inadmissible local design dimensions");
+  if ((design.length + width) * width > budget.maxLinearEntries)
+    throw new RecoverySolverRefusal(
+      "exhausted",
+      "camera-map: the local design exceeds its linear entries",
     );
   const scales: number[] = new Array<number>(width).fill(0);
   for (const row of design) {
@@ -36,7 +36,7 @@ export function factorRecoveryMapDesign(
   }
   for (let column: number = 0; column < width; column++)
     if (scales[column]! <= 0)
-      throw new Error("camera-map: unresolved local direction");
+      throw new RecoverySolverRefusal("singular", "camera-map: unresolved local direction");
   const rowCount: number = design.length;
   const rows: number[][] = new Array<number[]>(rowCount);
   for (let r: number = 0; r < rowCount; r++) {
@@ -65,6 +65,6 @@ export function factorRecoveryMapDesign(
   const designRatio: number =
     rank.singularValues[width - 1]! / rank.singularValues[0]!;
   if (designRatio < minimumRatio)
-    throw new Error("camera-map: rank-degenerate local design");
+    throw new RecoverySolverRefusal("singular", "camera-map: rank-degenerate local design");
   return { scales, rows, solveRows, solveRight, rank, designRatio };
 }

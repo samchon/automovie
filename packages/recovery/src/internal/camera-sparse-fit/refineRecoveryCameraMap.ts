@@ -22,6 +22,7 @@ import {
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import { stepRecoveryMapSeedPose } from "../camera-calibration/stepRecoveryMapSeedPose";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refineRecoveryCameraMapFeasible } from "./refineRecoveryCameraMapFeasible";
 import { solveRecoveryMapJointStep } from "./solveRecoveryMapJointStep";
 
@@ -54,12 +55,18 @@ export function refineRecoveryCameraMap(
     );
   if (
     initialPoses.length < 2 ||
-    intrinsics.length !== initialPoses.length ||
-    initialLandmarks.length < 6 ||
-    initialLandmarks.length > budget.maxTracks
+    intrinsics.length !== initialPoses.length
   )
-    throw new Error(
-      "camera-map: at least two cameras and bounded landmarks required",
+    throw new Error("camera-map: at least two calibrated cameras required");
+  if (initialLandmarks.length < 6)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-map: at least six landmarks required",
+    );
+  if (initialLandmarks.length > budget.maxTracks)
+    throw new RecoverySolverRefusal(
+      "exhausted",
+      "camera-map: the landmarks exceed the track budget",
     );
   if (
     initialPoses[0]!.rotation.length !== 9 ||
@@ -111,7 +118,7 @@ export function refineRecoveryCameraMap(
     localEntries > budget.maxLinearEntries ||
     reducedEntries > budget.maxLinearEntries
   )
-    throw new Error("camera-map: joint observation budget exceeded");
+    throw new RecoverySolverRefusal("exhausted", "camera-map: joint observation budget exceeded");
   for (const landmark of landmarks) {
     const views: number[] = landmark.observations.map(
       (observation: (typeof landmark.observations)[number]): number =>
@@ -137,7 +144,7 @@ export function refineRecoveryCameraMap(
         createRecoveryMapTangent(cameras[1]!.translation),
       );
     if (tangent === null)
-      throw new Error("camera-map-chart: nonrepresentable seed differential");
+      throw new RecoverySolverRefusal("nonfinite", "camera-map-chart: nonrepresentable seed differential");
     const blocks: IAutoMovieRecoveryMapJointBlock[] = [];
     let cost: number = 0,
       squared: number = 0;
@@ -206,7 +213,7 @@ export function refineRecoveryCameraMap(
     landmarks,
   );
   if (current === null)
-    throw new Error("camera-map: nonpositive initial landmark depth");
+    throw new RecoverySolverRefusal("seed", "camera-map: nonpositive initial landmark depth");
   const initialCost: number = current.cost,
     initialSquaredError: number = current.squared;
   let damping: number = 1e-3,
@@ -306,7 +313,7 @@ export function refineRecoveryCameraMap(
         break;
       }
     } else damping *= 10;
-    if (damping <= 0) throw new Error("camera-map: exhausted joint damping");
+    if (damping <= 0) throw new RecoverySolverRefusal("stalled", "camera-map: exhausted joint damping");
   }
   const value: IAutoMovieRecoveryMapJointResult = {
     poses,

@@ -1,11 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoFace } from "./IRecoveryPhotoFace";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import type { IRecoveryPhotoSensitivity } from "./IRecoveryPhotoSensitivity";
 import { boundRecoveryPhotoSignal } from "./boundRecoveryPhotoSignal";
 import { probeRecoveryPhotoDirection } from "./probeRecoveryPhotoDirection";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 import { releaseRecoveryPhotoBound } from "./releaseRecoveryPhotoBound";
 import { solveRecoveryPhotoFace } from "./solveRecoveryPhotoFace";
 import { upperRecoveryPhotoSignal } from "./upperRecoveryPhotoSignal";
@@ -45,7 +45,7 @@ export function fitRecoveryPhotoBox(
     let norm: number = 0;
     for (const value of vector) norm = Math.hypot(norm, value);
     if (AutoMovieGeometryMath.overflowsBinary64(norm))
-      throw recoveryPhotoNumericalError("photo-face: residual norm overflow");
+      throw new RecoverySolverRefusal("nonfinite", "photo-face: residual norm overflow");
     if (norm > 0) {
       const exponent: number = Math.ceil(Math.log2(norm));
       const direction: number[] = vector.map((value: number): number =>
@@ -72,7 +72,7 @@ export function fitRecoveryPhotoBox(
       const bound: number = Math.sign(value) * radius;
       const distance: number = value - current[k]!;
       if (AutoMovieGeometryMath.overflowsBinary64(distance))
-        throw recoveryPhotoNumericalError("photo-face: step overflow");
+        throw new RecoverySolverRefusal("nonfinite", "photo-face: step overflow");
       const alpha: number = (bound - current[k]!) / distance;
       if (blocker < 0 || alpha < fraction) {
         fraction = alpha;
@@ -87,7 +87,7 @@ export function fitRecoveryPhotoBox(
         ? value
         : (1 - fraction) * current[k]! + fraction * value;
       if (AutoMovieGeometryMath.overflowsBinary64(next))
-        throw recoveryPhotoNumericalError("photo-face: interpolation overflow");
+        throw new RecoverySolverRefusal("nonfinite", "photo-face: interpolation overflow");
       current[k] =
         radius === null ? next : Math.max(-radius, Math.min(radius, next));
     }
@@ -118,7 +118,7 @@ export function fitRecoveryPhotoBox(
         value += row.nuisance[k]! * change[k]!;
         // Detects arithmetic overflow in the linear residual accumulation.
         if (Math.abs(value) === Infinity)
-          throw recoveryPhotoNumericalError("photo-face: feasible residual overflow");
+          throw new RecoverySolverRefusal("nonfinite", "photo-face: feasible residual overflow");
       }
       return value;
     });

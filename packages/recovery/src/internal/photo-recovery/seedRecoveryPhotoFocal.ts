@@ -1,5 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
@@ -7,7 +8,6 @@ import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
 import { fitRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 
 /**
  * Finds the focal length with which a bent picture shows plane boards.
@@ -63,7 +63,7 @@ export function seedRecoveryPhotoFocal(
       least = value;
     }
   }
-  if (least === Infinity) throw recoveryPhotoNumericalError("photo-board: no focal length shows the boards as planes");
+  if (least === Infinity) throw new RecoverySolverRefusal("singular", "photo-board: no focal length shows the boards as planes");
   const golden: number = (Math.sqrt(5) - 1) / 2;
   let low: number = Math.max(best - 5, 0.1);
   let high: number = Math.min(best + 5, 89);

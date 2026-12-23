@@ -20,6 +20,8 @@ import {
 import {
   sampleRecoveryCameraIndices,
 } from "../image-calibration/sampleRecoveryCameraIndices";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { fitRecoveryResectionDesign } from "./fitRecoveryResectionDesign";
 import { refineRecoveryResection } from "./refineRecoveryResection";
 
@@ -66,12 +68,11 @@ export function fitRecoveryResectionConsensus(
     }
     return { indices, cost };
   }
-  function numerical(error: unknown): boolean {
-    return (
-      error instanceof Error &&
-      error.name === "Error" &&
-      /^(camera-(resection|map):|singular-matrix:|matrix3:)/.test(error.message)
-    );
+  /** The sentence of a stopped solve. Every other error stays thrown. */
+  function explain(error: unknown): string {
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    return refusal.message;
   }
   let pose: IAutoMovieRecoveryMapPose | null = null;
   let best: IAutoMovieRecoveryResectionScore = {
@@ -141,9 +142,8 @@ export function fitRecoveryResectionConsensus(
         diagnostic,
       ).pose;
     } catch (error: unknown) {
-      if (!numerical(error)) throw error;
+      designError = explain(error);
       numericalRefusals++;
-      designError = error instanceof Error ? error.message : String(error);
     }
     if (candidate === null) {
       emit?.({
@@ -190,9 +190,8 @@ export function fitRecoveryResectionConsensus(
           (): void => {},
         );
       } catch (error: unknown) {
-        if (!numerical(error)) throw error;
+        localError = explain(error);
         numericalRefusals++;
-        localError = error instanceof Error ? error.message : String(error);
       }
       const checked: ReturnType<typeof checkpoint> = checkpoint();
       if (checked?.success === false) return refuse(checked);
@@ -260,9 +259,8 @@ export function fitRecoveryResectionConsensus(
         (): void => {},
       );
     } catch (error: unknown) {
-      if (!numerical(error)) throw error;
+      finalError = explain(error);
       numericalRefusals++;
-      finalError = error instanceof Error ? error.message : String(error);
     }
     if (finalError !== null) {
       emit?.({

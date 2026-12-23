@@ -58,7 +58,7 @@ describe("fitRecoveryEpipolarConsensus", (): void => {
   });
 
   test("refuses fewer than eight pairs and unpaired points", (): void => {
-    assert.throws(() => fit(fixture.pixels[0].slice(0, 7), fixture.pixels[1].slice(0, 7)), /at least eight tentative pairs/u);
-    assert.throws(() => fit(fixture.pixels[0], fixture.pixels[1].slice(1)), /at least eight tentative pairs/u);
+    assert.throws(() => fit(fixture.pixels[0].slice(0, 7), fixture.pixels[1].slice(0, 7)), { termination: "missingEvidence" });
+    assert.throws(() => fit(fixture.pixels[0], fixture.pixels[1].slice(1)), /paired points required/u);
   });
 });

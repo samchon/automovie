@@ -20,7 +20,7 @@ export function factorRecoveryMapMetric(
   damping: number,
   budget: IAutoMovieRecoveryCameraMapBudget,
 ): IAutoMovieRecoveryMapMetricFit {
-  if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
+  if (damping < 0) throw new Error("camera-map: nonnegative damping required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
     prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, false);
   const original: IAutoMovieRecoveryMapElimination = prepared.eliminate(0);

@@ -12,6 +12,7 @@ import {
   differentiateRecoveryMapTangent,
 } from "../camera-calibration/differentiateRecoveryMapTangent";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
  * Linearize the robust camera-map objective and each retained pixel-error
@@ -32,7 +33,7 @@ export function linearizeRecoveryFeasibleMap(
       createRecoveryMapTangent(state.poses[1]!.translation),
     );
   if (tangent === null)
-    throw new Error("camera-map-chart: nonrepresentable seed differential");
+    throw new RecoverySolverRefusal("nonfinite", "camera-map-chart: nonrepresentable seed differential");
   const blocks: (readonly IAutoMovieRecoveryMapJointBlock[])[number][] = [];
   for (let point: number = 0; point < state.landmarks.length; point++) {
     const landmark: (typeof state.landmarks)[number] = state.landmarks[point]!;
@@ -50,7 +51,7 @@ export function linearizeRecoveryFeasibleMap(
           intrinsics[view]!,
         );
       if (projection === null)
-        throw new Error("camera-feasible: nonpositive model depth");
+        throw new RecoverySolverRefusal("seed", "camera-feasible: nonpositive model depth");
       const r0: number = projection.pixel[0] - observation.pixel[0];
       const r1: number = projection.pixel[1] - observation.pixel[1];
       const norm: number = Math.hypot(r0, r1);

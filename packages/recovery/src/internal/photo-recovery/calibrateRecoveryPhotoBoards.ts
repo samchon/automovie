@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
@@ -18,7 +21,6 @@ import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
 import { fitRecoveryPhotoBoard } from "./fitRecoveryPhotoBoard";
 import { isRecoveryPhotoLensRegular } from "./isRecoveryPhotoLensRegular";
-import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 import { listRecoveryPhotoLensColumns } from "./listRecoveryPhotoLensColumns";
 import { refineRecoveryPhotoBoards } from "./refineRecoveryPhotoBoards";
 import { resolveRecoveryPhotoLensModel } from "./resolveRecoveryPhotoLensModel";
@@ -254,8 +256,14 @@ export function calibrateRecoveryPhotoBoards(
       },
     };
   } catch (error) {
-    if (isRecoveryPhotoNumericalError(error))
-      return refuse(path, error.message);
-    throw error;
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    return undecidedRecoveryFinding(
+      path,
+      { termination: refusal.termination },
+      "The board photos determine the lens and every board pose.",
+      refusal.message,
+      "Photograph more boards at different tilts, or raise the work limit that stopped the solve.",
+    );
   }
 }

@@ -22,7 +22,7 @@ export function solveRecoveryMapJointStep(
   budget: IAutoMovieRecoveryCameraMapBudget,
   retainMetric: boolean | undefined = false,
 ): IAutoMovieRecoveryMapJointStep {
-  if (damping < 0) throw new Error("camera-map: bounded joint blocks required");
+  if (damping < 0) throw new Error("camera-map: nonnegative damping required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
     prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, true);
   const cameraWidth: number = prepared.cameraWidth;

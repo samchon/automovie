@@ -10,6 +10,7 @@ import type {
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
  * Refine one calibrated camera against fixed world landmarks and paired
@@ -24,13 +25,17 @@ export function refineRecoveryResection(
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: () => void,
 ): IAutoMovieRecoveryResectionRefinement.IResult {
-  if (
-    points.length < 6 ||
-    points.length !== pixels.length ||
-    (2 * points.length + 6) * 6 > budget.maxLinearEntries
-  )
-    throw new Error(
-      "camera-resection: bounded fixed observation population required",
+  if (points.length !== pixels.length)
+    throw new Error("camera-resection: paired points required");
+  if (points.length < 6)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-resection: at least six points required",
+    );
+  if ((2 * points.length + 6) * 6 > budget.maxLinearEntries)
+    throw new RecoverySolverRefusal(
+      "exhausted",
+      "camera-resection: the pose step exceeds its linear entries",
     );
   function evaluate(
     pose: IAutoMovieRecoveryMapPose,
@@ -79,7 +84,7 @@ export function refineRecoveryResection(
   };
   let current: IRefineRecoveryResectionEvaluateResult | null = evaluate(pose);
   if (current === null)
-    throw new Error("camera-resection: initial nonpositive landmark depth");
+    throw new RecoverySolverRefusal("seed", "camera-resection: initial nonpositive landmark depth");
   const initialCost: number = current.cost;
   let damping: number = 1e-3,
     iterations: number = 0,
@@ -126,7 +131,7 @@ export function refineRecoveryResection(
       }
     } else damping *= 10;
     if (damping <= 0)
-      throw new Error("camera-resection: exhausted representable damping");
+      throw new RecoverySolverRefusal("stalled", "camera-resection: exhausted representable damping");
   }
   return {
     pose,

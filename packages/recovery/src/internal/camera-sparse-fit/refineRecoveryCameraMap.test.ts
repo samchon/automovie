@@ -89,7 +89,7 @@ describe("refineRecoveryCameraMap", (): void => {
     assert.throws(() => refineRecoveryCameraMap(moved, landmarks(), intrinsics, policy, budget, (): undefined => undefined), /identity first-camera gauge required/u);
     assert.throws(
       () => refineRecoveryCameraMap(fixture.poses, landmarks(0, 5), intrinsics, policy, budget, (): undefined => undefined),
-      /at least two cameras and bounded landmarks required/u,
+      { termination: "missingEvidence" },
     );
     const single: IAutoMovieRecoveryMapLandmark[] = landmarks().map((landmark, at) => (at === 0 ? { ...landmark, observations: landmark.observations.slice(0, 1) } : landmark));
     assert.throws(
@@ -98,7 +98,7 @@ describe("refineRecoveryCameraMap", (): void => {
     );
     assert.throws(
       () => refineRecoveryCameraMap(fixture.poses, landmarks(), intrinsics, policy, { ...budget, maxObservations: 17 }, (): undefined => undefined),
-      /joint observation budget exceeded/u,
+      { termination: "exhausted" },
     );
   });
 });

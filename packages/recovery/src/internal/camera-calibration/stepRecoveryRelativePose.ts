@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryRelativePoseStep,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { rotateRecoveryCameraFrame } from "./rotateRecoveryCameraFrame";
 
 /** Applies a five-coordinate update to a relative pose. */
@@ -23,7 +24,7 @@ export function stepRecoveryRelativePose(
       tangent[1]![at]! * step[4]!;
   const norm: number = Math.hypot(...direction);
   if (norm <= 0)
-    throw new Error("camera-refinement: nonrepresentable pose update");
+    throw new RecoverySolverRefusal("nonfinite", "camera-refinement: nonrepresentable pose update");
   // A finite direction can have a length past binary64, so normalize it by its
   // largest component instead of dividing by an infinite norm.
   const translation: AutoMovieVector3Tuple =

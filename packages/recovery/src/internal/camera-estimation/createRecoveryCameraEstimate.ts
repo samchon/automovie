@@ -17,9 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  isRecoveryCameraNumericalRefusal,
-} from "../camera-constraints/isRecoveryCameraNumericalRefusal";
-import {
   fitRecoveryEpipolarConsensus,
 } from "../camera-pose-estimation/fitRecoveryEpipolarConsensus";
 import {
@@ -37,6 +34,8 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -249,12 +248,13 @@ export function createRecoveryCameraEstimate(
         refusalReasons.push("final-design-degeneracy");
       }
     } catch (error: unknown) {
-      if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+      const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+      if (refusal === null) throw error;
       refusalReasons.push("final-design-degeneracy");
       findings.push(...refuseRecoveryAdmission(
         "$input.matches", { inlierIndices: indices, singularSweeps: b.maxSingularSweeps },
         "A representable epipolar design on the retained inlier observations.",
-        error.message,
+        refusal.message,
         "Use distinct nondegenerate matches and sufficient singular-solver work.",
       ).errors);
     }
@@ -320,7 +320,7 @@ export function createRecoveryCameraEstimate(
       )
         refusalReasons.push("calibrated-pixel-residual");
     } catch (error: unknown) {
-      if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+      if (readRecoverySolverRefusal(error) === null) throw error;
       refusalReasons.push("unresolved-final-pose");
       pose = null;
     }

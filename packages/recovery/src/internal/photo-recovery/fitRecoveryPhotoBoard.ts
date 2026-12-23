@@ -1,11 +1,11 @@
 import { sampleRecoveryCameraIndices } from "../image-calibration/sampleRecoveryCameraIndices";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
 import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { fitRecoveryPhotoChart, type IRecoveryPhotoChart } from "./fitRecoveryPhotoChart";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 
 /**
  * Select a deterministic planar consensus and refit its normalized DLT.
@@ -25,7 +25,7 @@ export function fitRecoveryPhotoBoard(
   lens?: IRecoveryPhotoLens,
 ): IRecoveryPhotoBoardFit {
   const chart: IRecoveryPhotoChart | null = fitRecoveryPhotoChart(corners, policy, budget, lens);
-  if (chart === null) throw recoveryPhotoNumericalError("photo-board: a corner lies outside the lens");
+  if (chart === null) throw new RecoverySolverRefusal("seed", "photo-board: a corner lies outside the lens");
   let best: number[] = [];
   let bestError: number = Infinity;
   for (let trial: number = 0; trial < budget.maxResectionTrials; trial++) {
@@ -54,13 +54,13 @@ export function fitRecoveryPhotoBoard(
     }
   }
   if (best.length < 4 || best.length < policy.minimumSupport * corners.length)
-    throw recoveryPhotoNumericalError("photo-board: insufficient homography support");
+    throw new RecoverySolverRefusal("missingEvidence", "photo-board: insufficient homography support");
   const accepted: IRecoveryPhotoCorner[] = best.map(
     (index: number): IRecoveryPhotoCorner => corners[index]!,
   );
   const homography: readonly number[] | undefined = chart.fit(best)?.homography;
   if (homography === undefined)
-    throw recoveryPhotoNumericalError("photo-board: degenerate consensus");
+    throw new RecoverySolverRefusal("singular", "photo-board: degenerate consensus");
   const membership: Set<number> = new Set(best);
   const rejected: number[] = [];
   for (let i: number = 0; i < corners.length; i++)

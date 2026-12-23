@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoFace } from "./IRecoveryPhotoFace";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 
 /**
  * Solve the free nuisance coordinates after subtracting fixed contributions.
@@ -29,7 +29,7 @@ export function solveRecoveryPhotoFace(
     for (const k of fixed) {
       value += row.nuisance[k]! * current[k]!;
       if (AutoMovieGeometryMath.overflowsBinary64(value))
-        throw recoveryPhotoNumericalError("photo-face: target overflow");
+        throw new RecoverySolverRefusal("nonfinite", "photo-face: target overflow");
     }
     return value;
   });
@@ -44,7 +44,7 @@ export function solveRecoveryPhotoFace(
     let scale: number = 0;
     for (const row of normalized) scale = Math.hypot(scale, row[index]!);
     if (AutoMovieGeometryMath.overflowsBinary64(scale))
-      throw recoveryPhotoNumericalError("photo-face: column norm overflow");
+      throw new RecoverySolverRefusal("nonfinite", "photo-face: column norm overflow");
     candidate[k] = 0;
     scales.push(scale);
     if (scale === 0) continue;
@@ -113,7 +113,7 @@ export function solveRecoveryPhotoFace(
   for (let i: number = 0; i < rows.length; i++) {
     residual[i] = residual[i]! * targetScale;
     if (AutoMovieGeometryMath.overflowsBinary64(residual[i]!))
-      throw recoveryPhotoNumericalError("photo-face: residual overflow");
+      throw new RecoverySolverRefusal("nonfinite", "photo-face: residual overflow");
   }
   return {
     candidate,
