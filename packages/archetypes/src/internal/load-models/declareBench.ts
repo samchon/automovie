@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetyp
 /** A padded top on four legs. */
 export function declareBench(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBench.Dimension>,
-  params: AutoMovieArchetypeBench.IParams,
+  params: AutoMovieArchetypeBench.IFlatParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension

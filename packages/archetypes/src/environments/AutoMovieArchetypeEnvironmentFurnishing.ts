@@ -126,7 +126,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      */
     readonly stations: number;
     /** Equipment repeated at each station. */
-    readonly bench: Omit<AutoMovieArchetypeBench.IParams, "location">;
+    readonly bench:
+      | Omit<AutoMovieArchetypeBench.IFlatParams, "location">
+      | Omit<AutoMovieArchetypeBench.IAdjustableParams, "location">;
     readonly dumbbell: Omit<AutoMovieArchetypeDumbbell.IParams, "location">;
   }
 

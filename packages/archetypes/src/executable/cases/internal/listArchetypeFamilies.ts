@@ -80,6 +80,7 @@ const VARIANTS: Readonly<
     greave: { kind: "greave", thickness: 0.0015 },
   },
   AutoMovieArchetypeBed: byKind(FURNITURE_INPUTS.bed),
+  AutoMovieArchetypeBench: { flat: GYM_INPUTS.bench, adjustable: GYM_INPUTS.adjustableBench },
   AutoMovieArchetypeCareItem: CARE_INPUTS,
   AutoMovieArchetypeGlove: {
     fielder: { kind: "fielder", ...SPORT_INPUTS.fielder },
@@ -405,7 +406,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeUnevenBars: GYM_INPUTS.unevenBars,
   AutoMovieArchetypeStillRings: GYM_INPUTS.rings,
   AutoMovieArchetypeRack: GYM_INPUTS.rack,
-  AutoMovieArchetypeBench: GYM_INPUTS.bench,
   AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,
   AutoMovieArchetypeKettlebell: GYM_INPUTS.kettlebell,
   AutoMovieArchetypeBicycle: BICYCLE_INPUTS,

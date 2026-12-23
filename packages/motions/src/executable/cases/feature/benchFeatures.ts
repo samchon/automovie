@@ -20,7 +20,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IPressEquipment {
-  bench: Omit<AutoMovieArchetypeBench.IParams, "kind">;
+  bench: Omit<AutoMovieArchetypeBench.IFlatParams, "kind">;
   bar: Omit<AutoMovieArchetypeBarbell.IParams, "kind">;
   benchSeed?: number;
   barSeed?: number;

@@ -170,6 +170,27 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gym-bench-adjustable": {
+    create: () => AutoMovieArchetypeBench.create({ location: { file: "src/executable/cases/gymCases.ts", line: 174, column: 50 }, ...GYM_INPUTS.adjustableBench }),
+    promises: [
+      FLOOR,
+      atHeight("surface", dimension("height")),
+      atHeight("seat", dimension("height")),
+      spans("z", "back", ["back-pad"]),
+      spans("z", "seat", ["seat-pad"]),
+      {
+        name: "the footprint is the 1.46 m its maker states",
+        read: { type: "extent", along: "z", parts: ["foot-front", "foot-rear", "spine"] },
+        equals: 1.46,
+        within: 1e-9,
+      },
+      {
+        name: "the back rises to 85 degrees",
+        read: { type: "size", site: "backAngle", of: "travel" },
+        equals: dimension("incline"),
+      },
+    ],
+  },
   "gym-dumbbell-light": {
     create: () =>
       AutoMovieArchetypeDumbbell.create(

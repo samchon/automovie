@@ -22,6 +22,21 @@ export const GYM_INPUTS = {
   bench: {
     kind: "flat", length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
   },
+  /**
+   * A bench of the sizes and angles its maker states: back pad 1.06 m, seat pad
+   * 0.29 m, both 0.30 m wide with 0.036 m between them, 0.44 m high, 52 kg, feet
+   * 0.19 and 0.66 m across a footprint 1.46 m long, back from 8 degrees down to
+   * 85 up, seat up to 30. The other figures are authored for the case.
+   *
+   * @reference https://dk.repfitness.com/products/ab-5200-2-0, Dimensions: pads,
+   *   gap, height, feet, footprint, weight and angles, read 2026-12-23.
+   */
+  adjustableBench: {
+    kind: "adjustable", back: 1.06, seat: 0.29, gap: 0.036, width: 0.3, height: 0.44,
+    incline: 85, decline: 8, tilt: 30, pad: 0.05, axle: 0.02, tube: 0.07,
+    backInset: 0.08, seatInset: 0.15, front: 0.33, rear: 1.06, frontFoot: 0.19, rearFoot: 0.66,
+    prop: 0.42, propFoot: 0.5, mass: 52, padMass: 9,
+  },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   kettlebell: { kind: "competition", diameter: 0.21, window: 0.12 },

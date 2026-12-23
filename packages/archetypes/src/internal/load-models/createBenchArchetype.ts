@@ -3,9 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
+import { createAdjustableBench } from "./createAdjustableBench";
 import { declareBench } from "./declareBench";
 
-/** Declare a flat weight bench. */
+/** Declare a weight bench of either kind. */
 export function createBenchArchetype(
   params: AutoMovieArchetypeBench.IParams,
   seed?: number,
@@ -13,6 +14,7 @@ export function createBenchArchetype(
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
+  if (params.kind === "adjustable") return createAdjustableBench(params, seed);
   const { length, width, height, mass, leg, pad, inset, seat } = params;
   const measured = {
     minimum: 0, maximum: null, open: "minimum", required: true, unit: "m",
