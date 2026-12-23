@@ -24,6 +24,11 @@ export function readInspectorFacts(
   const { instance }: typeof props = props;
   const marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]> =
     instance.marks?.(props.seconds) ?? [];
+  const own: string[] = Object.keys(instance.views ?? {});
+  const viewpoints: string[] =
+    AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
+      ({ id }: IAutoMovieRenderViewerViewpoint): string => id,
+    );
   return {
     paths: [
       ...AutoMovieRenderInspectionPath.list(instance.scene).map(
@@ -33,11 +38,14 @@ export function readInspectorFacts(
     ],
     marks,
     markKinds: instance.markKinds ?? [],
-    views: [
-      ...Object.keys(instance.views ?? {}),
-      ...AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
-        ({ id }: IAutoMovieRenderViewerViewpoint): string => id,
+    views: [...own, ...viewpoints],
+    viewOptions: [
+      { kind: "film" },
+      ...own.map((name: string): IViewOption => ({ kind: "scene", name })),
+      ...viewpoints.map(
+        (name: string): IViewOption => ({ kind: "viewpoint", name }),
       ),
+      { kind: "fixed" },
     ],
     actionEvents: (instance.actionEvents ?? [])
       .filter(
@@ -58,6 +66,8 @@ export function readInspectorFacts(
       instance.prepareSoundEvents !== undefined,
   };
 }
+
+type IViewOption = IAutoMovieViewerInspectorScene.IViewOption;
 
 interface IReadInspectorFactsProps {
   /**

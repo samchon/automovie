@@ -42,7 +42,7 @@ describe("resolveInspectorCamera", (): void => {
     const resolved: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     const asked: AutoMovieRenderInspectionCamera.IResolveViewProps[] = [];
     const focuses: (IAutoMovieInspectionFocus | null | undefined)[] = [];
-    const camera: THREE.Camera = resolveInspectorCamera({
+    const { camera }: { camera: THREE.Camera } = resolveInspectorCamera({
       resolveView: (
         props: AutoMovieRenderInspectionCamera.IResolveViewProps,
       ): AutoMovieRenderInspectionCamera.IResolveViewResult => {

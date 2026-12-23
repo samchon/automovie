@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
+import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { readInspectorGrid } from "./readInspectorGrid";
 import { stepInspectorFrame } from "./stepInspectorFrame";
 
@@ -35,6 +36,26 @@ export const INSPECTOR_COMMANDS: readonly AutoMovieViewerInspector.ICommand[] =
       keys: [{ key: "End" }],
       run: (context: IContext): void =>
         seek(context, context.playhead.getSnapshot().durationSeconds),
+    },
+    {
+      id: "view.frame",
+      label: "Frame the selection",
+      keys: [{ key: "f" }],
+      refusal: ({ cameras }: IContext): string | null =>
+        cameras === undefined ? "No subject is loaded." : null,
+      run: ({ cameras, dispatch }: IContext): void => {
+        const framed: IAutoMovieViewerInspectorScene.IViewResult | undefined =
+          cameras?.frameView();
+        if (framed === undefined) return;
+        dispatch(
+          framed.success
+            ? {
+                type: "edit",
+                edits: [{ type: "set", field: "views", value: [framed.view] }],
+              }
+            : { type: "refuse", error: framed.reason },
+        );
+      },
     },
   ];
 

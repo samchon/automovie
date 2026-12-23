@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderInspectionPath,
   AutoMovieRenderInspectionRequest,
   type IAutoMovieRenderApplyInspectionProps,
 } from "@automovie/render";
@@ -24,7 +25,14 @@ export function InspectorMarksPanel(
       { request: props.request.inspection, marks: props.marks },
       props.markKinds,
     );
-  const listed: string[] = [...new Set([...colors.keys(), ...marks])];
+  // A kind is a name; a typed pattern that is no kind's name keeps its own row.
+  const kinds: Map<string, string> = new Map(
+    [...colors.keys()].map((kind: string): [string, string] => [
+      AutoMovieRenderInspectionPath.escape(kind),
+      kind,
+    ]),
+  );
+  const listed: string[] = [...new Set([...kinds.keys(), ...marks])];
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <legend
@@ -39,18 +47,24 @@ export function InspectorMarksPanel(
       >
         Marks
       </legend>
-      {listed.map((kind: string): JSX.Element => {
+      {listed.map((pattern: string): JSX.Element => {
+        const kind: string = kinds.get(pattern) ?? pattern;
         const color: number | undefined = colors.get(kind);
         return (
-          <label key={kind} style={{ display: "block" }}>
+          <label key={pattern} style={{ display: "block" }}>
             <input
               type="checkbox"
-              checked={marks.includes(kind)}
+              checked={marks.includes(pattern)}
               onChange={(event: ChangeEvent<HTMLInputElement>): void =>
                 props.dispatch({
-                  type: "marks",
-                  pattern: kind,
-                  on: event.target.checked,
+                  type: "edit",
+                  edits: [
+                    {
+                      type: event.target.checked ? "add" : "remove",
+                      field: "inspection.marks",
+                      item: pattern,
+                    },
+                  ],
                 })
               }
             />{" "}

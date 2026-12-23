@@ -5,7 +5,6 @@ import {
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
-import type * as THREE from "three";
 
 /**
  * The camera the inspector draws a placed second through: the request's view,
@@ -16,10 +15,12 @@ import type * as THREE from "three";
  * The delivery camera first takes the subject raster's aspect, as a capture of
  * the subject sets it, so a view frames what a capture of the same view frames
  * whatever the canvas's shape.
+ *
+ * @returns The camera with its record.
  */
 export function resolveInspectorCamera(
   props: IResolveInspectorCameraProps,
-): THREE.Camera {
+): AutoMovieRenderInspectionCamera.IResolveViewResult {
   const { instance, text }: typeof props = props;
   const aspect: number = instance.width / instance.height;
   if (instance.camera.aspect !== aspect) {
@@ -37,7 +38,7 @@ export function resolveInspectorCamera(
     seconds: props.seconds,
     width: instance.width,
     height: instance.height,
-  }).camera;
+  });
 }
 
 interface IResolveInspectorCameraProps {

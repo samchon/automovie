@@ -37,6 +37,18 @@ export interface IAutoMovieViewerInspectorScene {
   sound(on: boolean): void;
 
   /**
+   * Write the camera of the last picture as a fixed view that draws the same
+   * picture.
+   */
+  holdView(): IAutoMovieViewerInspectorScene.IViewResult;
+
+  /**
+   * Write the fixed view that frames what the inspection leaves drawn, seen
+   * from the direction of the last picture.
+   */
+  frameView(): IAutoMovieViewerInspectorScene.IViewResult;
+
+  /**
    * End the mount once.
    *
    * Cancel the pending frame, restore inspection and dispose the renderer.
@@ -90,6 +102,51 @@ export namespace IAutoMovieViewerInspectorScene {
     firstSample: IAutoMovieInspectionDiagnostics.ITime;
   }
 
+  /** A view text, or why there is none. */
+  export type IViewResult =
+    | {
+        /** Discriminates a written view. */
+        success: true;
+
+        /** Text of a fixed view. */
+        view: string;
+      }
+    | {
+        /** Discriminates a refusal. */
+        success: false;
+
+        /** Why no view was written. */
+        reason: string;
+      };
+
+  /**
+   * One view a person can choose: the film camera, a camera of the scene, a
+   * viewpoint fitted to what is drawn, or a camera typed by coordinates.
+   */
+  export type IViewOption =
+    | {
+        /** The delivery camera. */
+        kind: "film";
+      }
+    | {
+        /** A camera by coordinates. */
+        kind: "fixed";
+      }
+    | {
+        /** A camera of the subject. */
+        kind: "scene";
+
+        /** The camera's name, which a viewpoint may have too. */
+        name: string;
+      }
+    | {
+        /** A viewpoint fitted to what is drawn. */
+        kind: "viewpoint";
+
+        /** The viewpoint's name. */
+        name: string;
+      };
+
   /** Subject facts after its first draw. */
   export interface IFacts {
     /** Drawn objects in scene order, followed by the supplied marks. */
@@ -103,6 +160,9 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];
+
+    /** Every view to choose from, each with its kind. */
+    viewOptions: readonly IViewOption[];
 
     /** The performers' action events on the subject's clock, in order. */
     actionEvents: readonly IAutoMovieActionEvent[];

@@ -2,6 +2,7 @@ export * from "./AutoMovieViewerInspector";
 export * from "./AutoMovieViewerInspectorPage";
 export * from "./AutoMovieViewerInspectorPlayhead";
 export * from "./IAutoMovieViewerInspectorAction";
+export * from "./IAutoMovieViewerInspectorEdit";
 export * from "./IAutoMovieViewerInspectorPathNode";
 export * from "./IAutoMovieViewerInspectorProps";
 export * from "./IAutoMovieViewerInspectorScene";

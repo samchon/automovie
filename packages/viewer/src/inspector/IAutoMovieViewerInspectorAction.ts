@@ -3,12 +3,17 @@ import type {
   IAutoMovieCapturePlanRequest,
 } from "@automovie/interface";
 
+import type { IAutoMovieViewerInspectorEdit } from "./IAutoMovieViewerInspectorEdit";
+
 /**
  * Edit an inspector request.
  *
- * New requests use the capture grammar, which identifies the refused key.
+ * `edit` changes any field of the request. The other edits are names for
+ * common ones. New requests use the capture grammar, which identifies the
+ * refused key.
  */
 export type IAutoMovieViewerInspectorAction =
+  | IAutoMovieViewerInspectorAction.IEdit
   | IAutoMovieViewerInspectorAction.IToggle
   | IAutoMovieViewerInspectorAction.IColor
   | IAutoMovieViewerInspectorAction.IShade
@@ -18,10 +23,29 @@ export type IAutoMovieViewerInspectorAction =
   | IAutoMovieViewerInspectorAction.ILocate
   | IAutoMovieViewerInspectorAction.ISubject
   | IAutoMovieViewerInspectorAction.IText
-  | IAutoMovieViewerInspectorAction.IRestore;
+  | IAutoMovieViewerInspectorAction.IRestore
+  | IAutoMovieViewerInspectorAction.IRefuse;
 
 /** The inspector request edits. */
 export namespace IAutoMovieViewerInspectorAction {
+  /** Change fields of the request together, all or none. */
+  export interface IEdit {
+    /** Discriminates typed edits. */
+    type: "edit";
+
+    /** The changes in order. */
+    edits: readonly IAutoMovieViewerInspectorEdit[];
+  }
+
+  /** Keep the request and say why an edit could not be made. */
+  export interface IRefuse {
+    /** Discriminates a refusal. */
+    type: "refuse";
+
+    /** Why nothing changed. */
+    error: string;
+  }
+
   /** Add a pattern to, or remove it from, one of the request's pattern lists. */
   export interface IToggle {
     /** `select` edits the `parts` request key. */

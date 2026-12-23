@@ -43,6 +43,8 @@ import { finishInspectorTransition } from "./finishInspectorTransition";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 import { followInspectorSampling } from "./followInspectorSampling";
 import { followInspectorSize } from "./followInspectorSize";
+import { frameInspectorView } from "./frameInspectorView";
+import { holdInspectorView } from "./holdInspectorView";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
 import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
@@ -276,6 +278,7 @@ export function mountInspectorScene(
         frame: undefined,
         lastMs: undefined,
         drawn: undefined,
+        viewed: undefined,
         size: undefined,
         dirty: true,
         seeking: false,
@@ -396,7 +399,7 @@ export function mountInspectorScene(
           if (!bindingTrails || current())
             beauty(
               now,
-              filmCamera(now, snapshot.seconds, now.resolveHeldView),
+              viewCamera(now, snapshot.seconds, now.resolveHeldView).camera,
               snapshot.seconds,
             );
         },
@@ -487,7 +490,9 @@ export function mountInspectorScene(
           markFindings,
         );
 
-      const camera: THREE.Camera = filmCamera(now, snapshot.seconds);
+      const viewed: AutoMovieRenderInspectionCamera.IResolveViewResult =
+        viewCamera(now, snapshot.seconds);
+      const { camera }: typeof viewed = viewed;
       const picks: IAutoMovieInspectionPick[] | null = pickPoints(
         now,
         snapshot,
@@ -529,6 +534,7 @@ export function mountInspectorScene(
           height: now.size!.height,
           stroke: now.applied.inspection.stroke,
         });
+      now.viewed = viewed.record;
       if (diagnostics !== undefined) {
         observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
         report.diagnostics?.(diagnostics);
@@ -555,14 +561,14 @@ export function mountInspectorScene(
   }
 
   /**
-   * The applied view's camera at a placed second.
+   * The applied view's camera at a placed second, with its record.
    */
-  function filmCamera(
+  function viewCamera(
     now: IInspectorLive,
     seconds: number,
     resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
       now.resolveView,
-  ): THREE.Camera {
+  ): AutoMovieRenderInspectionCamera.IResolveViewResult {
     return resolveInspectorCamera({
       resolveView,
       instance: now.instance,
@@ -765,6 +771,10 @@ export function mountInspectorScene(
       audible = on;
       sound?.turn(on);
     },
+    holdView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+      holdInspectorView(live),
+    frameView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+      frameInspectorView(live),
     dispose: (): void => {
       if (disposed) return;
       disposed = true;

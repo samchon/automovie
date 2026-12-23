@@ -1,4 +1,7 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionCamera,
+} from "@automovie/interface";
 import type {
   AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
@@ -74,6 +77,11 @@ export interface IInspectorLive {
    * The playhead snapshot last drawn.
    */
   drawn: AutoMovieViewerInspectorPlayhead.ISnapshot | undefined;
+
+  /**
+   * The record of the camera the last picture was drawn through.
+   */
+  viewed: IAutoMovieInspectionCamera | undefined;
 
   /**
    * The size the renderer was last sized to.

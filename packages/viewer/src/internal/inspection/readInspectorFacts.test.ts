@@ -59,6 +59,13 @@ describe("readInspectorFacts", (): void => {
     assert.deepEqual(facts.marks, []);
     assert.deepEqual(facts.markKinds, []);
     assert.deepEqual(facts.views, ["wide", "close", ...named]);
+    assert.deepEqual(facts.viewOptions, [
+      { kind: "film" },
+      { kind: "scene", name: "wide" },
+      { kind: "scene", name: "close" },
+      ...named.map((name: string) => ({ kind: "viewpoint", name })),
+      { kind: "fixed" },
+    ]);
   });
 
   test("orders the action events and leaves out those off the subject's clock", (): void => {

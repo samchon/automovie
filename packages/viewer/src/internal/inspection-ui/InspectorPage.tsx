@@ -35,12 +35,14 @@ import { describeInspectorFinding } from "../inspection/describeInspectorFinding
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
 import { describeInspectorTime } from "../inspection/describeInspectorTime";
 import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
+import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
 import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
 import { InspectorSoundSwitch } from "./InspectorSoundSwitch";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
 import { PREVIEW_RATES } from "./PREVIEW_RATES";
+import { InspectorCommandButton } from "./InspectorCommandButton";
 import { describeInspectorCommand } from "./describeInspectorCommand";
 import { joinInspectorCommands } from "./joinInspectorCommands";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
@@ -53,6 +55,7 @@ import { InspectorShadePanel } from "./panels/InspectorShadePanel";
 import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { InspectorViewPanel } from "./panels/InspectorViewPanel";
 import { runInspectorKey } from "./runInspectorKey";
+import { summarizeInspectorPaths } from "./summarizeInspectorPaths";
 
 /** Compose the inspector panels and keep them synchronized with one mounted scene. */
 export function InspectorPage(
@@ -225,11 +228,22 @@ export function InspectorPage(
 
   // The commands' keys, while focus is in the inspector; a press that a
   // control or the page answers itself stays with it.
+  const cameras: Required<AutoMovieViewerInspector.ICommandContext>["cameras"] =
+    {
+      holdView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+        scene.current?.holdView() ?? UNDRAWN_INSPECTOR_VIEW,
+      frameView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+        scene.current?.frameView() ?? UNDRAWN_INSPECTOR_VIEW,
+    };
   const context: AutoMovieViewerInspector.ICommandContext = {
     playhead,
     fps: facts?.fps ?? null,
+    ...(facts === null ? {} : { cameras }),
     dispatch,
   };
+  const framing: AutoMovieViewerInspector.ICommand | undefined = commands.find(
+    ({ id }): boolean => id === "view.frame",
+  );
   function keys(event: KeyboardEvent<HTMLDivElement>): void {
     const ran: boolean = runInspectorKey(
       {
@@ -425,9 +439,14 @@ export function InspectorPage(
         <Section title="View" open>
           <InspectorViewPanel
             request={request}
-            views={facts?.views ?? []}
+            options={facts?.viewOptions ?? null}
+            hold={cameras.holdView}
             dispatch={dispatch}
-          />
+          >
+            {framing === undefined ? null : (
+              <InspectorCommandButton command={framing} context={context} />
+            )}
+          </InspectorViewPanel>
         </Section>
         <Section title="Shade" open>
           <InspectorShadePanel request={request} dispatch={dispatch} />
@@ -453,15 +472,7 @@ export function InspectorPage(
         </Section>
         <Section
           title="Selection"
-          note={
-            inspection.parts.length +
-              inspection.hide.length +
-              inspection.label.length +
-              inspection.color.length ===
-            0
-              ? `${facts?.paths.length ?? 0} paths`
-              : `${inspection.parts.length} selected, ${inspection.hide.length} hidden, ${inspection.label.length} labelled`
-          }
+          note={summarizeInspectorPaths(request, facts?.paths.length ?? 0)}
         >
           <InspectorSelectionPanel
             request={request}

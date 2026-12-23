@@ -105,6 +105,11 @@ export namespace AutoMovieViewerInspector {
     readonly playhead: AutoMovieViewerInspectorPlayhead;
     /** The subject's frames per second, or null before a subject is ready. */
     readonly fps: number | null;
+    /** The mounted scene's cameras; absent before a subject is ready. */
+    readonly cameras?: Pick<
+      IAutoMovieViewerInspectorScene,
+      "holdView" | "frameView"
+    >;
     /** Edit the request. */
     readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
   }
