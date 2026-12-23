@@ -1139,7 +1139,7 @@ export namespace MotionInventory {
       [
         { field: "from", accepts: seat },
         { field: "to", accepts: seat },
-        { field: "clasp", accepts: vector },
+        { field: "clasp", accepts: frameTarget },
         { field: "role", accepts: oneOf("helper", "helped") },
         { field: "partner", accepts: isString },
       ],

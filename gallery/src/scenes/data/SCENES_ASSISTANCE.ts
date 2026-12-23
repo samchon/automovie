@@ -187,11 +187,15 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         params: {
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
-          /** @todo Waits for `assistedTransfer` to take a clasp between the two bodies. Then that place replaces this world point. */
-          clasp: { x: 0.01, y: 0.88, z: -0.68 },
+          clasp: {
+            type: "between",
+            a: { type: "site", entity: "recipient", site: "solarPlexus" },
+            b: { type: "site", entity: "helper", site: "solarPlexus" },
+            axes: "world",
+          },
           hand: "right",
           lead: "right",
-          duration: 0.55,
+          seconds: { settle: 0.55, clasp: 0.55, stand: 0.55, lead: 0.55, follow: 0.55, sit: 0.55, release: 0.55 },
           footLift: 0.06,
           upright: "entered",
           seated: "entered",

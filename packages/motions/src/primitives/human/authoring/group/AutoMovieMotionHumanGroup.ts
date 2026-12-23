@@ -53,12 +53,47 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /** One transfer with a shared hand choice, contact timing and final seated pose. */
-  export interface ITransfer extends Required<IAutoMovieMotionHumanAssistedTransfer> {
+  export interface ITransfer
+    extends Required<Omit<IAutoMovieMotionHumanAssistedTransfer, "clasp" | "duration">> {
+    /**
+     * Where the two hands stay together, read live. A place stated from the two
+     * bodies goes with them.
+     */
+    clasp: IAutoMovieMotionFrameTarget;
+
+    /** How long each phase takes. */
+    seconds: ITransferSeconds;
+
+    /** The foot of the helped person that steps first; the other one follows. */
     lead: AutoMovieHumanSide;
     upright: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
     seated: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
     /** Explicit swing-foot clearance above the floor between footfalls, metres. */
     footLift?: number;
+  }
+
+  /** The phases of a transfer in their order, seconds each, above 0. */
+  export interface ITransferSeconds {
+    /** The two wait, the helped person on the first seat. */
+    settle: number;
+
+    /** The hands come together. */
+    clasp: number;
+
+    /** The helped person comes up over their feet. */
+    stand: number;
+
+    /** The leading foot steps. */
+    lead: number;
+
+    /** The other foot follows. */
+    follow: number;
+
+    /** The helped person goes down on the second seat. */
+    sit: number;
+
+    /** The hands part and go back. */
+    release: number;
   }
 
   /** Pair the helped performer with the helper holding their hand. */
@@ -78,7 +113,7 @@ export namespace AutoMovieMotionHumanGroup {
     role: "helper" | "helped",
     partner: string,
   ): IAutoMovieMotionHumanPlay {
-    const { duration, hand: side, clasp } = props;
+    const { seconds, hand: side, clasp } = props;
     const palm = side === "left" ? "palmLeft" : "palmRight";
     const target: IAutoMovieMotionFrameTarget = { type: "site", entity: partner, site: palm };
     const helper = role === "helper";
@@ -93,8 +128,8 @@ export namespace AutoMovieMotionHumanGroup {
       },
       binding: {
         timing: {
-          phases: ["settle", "clasp", "stand", "lead", "follow", "sit", "release"]
-            .map((name) => ({ name, length: duration, fixed: true })),
+          phases: (["settle", "clasp", "stand", "lead", "follow", "sit", "release"] as const)
+            .map((name) => ({ name, length: seconds[name], fixed: true })),
           names: {
             clasp: "sourceSupported", stand: "clasped", lead: "standingTogether",
             follow: "leadingFoot", sit: "destinationFeet", release: "destinationSupported", end: "released",
@@ -117,10 +152,7 @@ export namespace AutoMovieMotionHumanGroup {
                   type: "goal", start: "stand", end: "release",
                   goal: {
                     effector: { type: "hand", side },
-                    target: {
-                      type: "world",
-                      transform: { position: clasp, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-                    },
+                    target: clasp,
                     track: "live",
                   },
                 }],
@@ -185,7 +217,13 @@ export namespace AutoMovieMotionHumanGroup {
     return { ...props };
   }
 
-  /** Share the opening, wheel and arrival rule across the formation. */
+  /**
+   * Share the opening, wheel and arrival rule across the formation.
+   *
+   * @todo Waits for a schedule of members who keep places relative to one another
+   *   while the group changes its form. The compiler refuses a `reforming`
+   *   spacing today, and no walk can follow a member's frame.
+   */
   export function manoeuvre(
     props: Omit<IAutoMovieMotionSpacingReforming, "type">,
   ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
@@ -195,14 +233,25 @@ export namespace AutoMovieMotionHumanGroup {
     }));
   }
 
-  /** Keep all declared goals, obstacles and social groups in a single avoid query. */
+  /**
+   * Keep all declared goals, obstacles and social groups in a single avoid query.
+   *
+   * @todo Waits for a walk that follows a member's frame. The group itself plays
+   *   as a movement today, and only its frame has no reader.
+   */
   export function crowd(
     props: Omit<IAutoMovieMotionSpacingAvoiding, "type">,
   ): readonly IAutoMovieMotionHumanFormationMember[] {
     return members({ type: "avoiding", ...props });
   }
 
-  /** Advance each follower to the preceding place when the head exits. */
+  /**
+   * Advance each follower to the preceding place when the head exits.
+   *
+   * @todo Waits for a schedule of members who take the place of the one ahead as
+   *   it becomes free. The compiler refuses an `advancing` spacing today, and no
+   *   walk can follow a member's frame.
+   */
   export function queue(
     props: Omit<IAutoMovieMotionSpacingAdvancing, "type">,
   ): readonly IAutoMovieMotionHumanFormationMember[] {
@@ -275,8 +324,8 @@ function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): I
 /**
  * Declare the supports of a body that changes seats through its feet.
  *
- * The left foot steps first, then the right one. The seat bones and both feet
- * take the places before the second seat that they had before the first.
+ * The leading foot steps first, then the other one. The seat bones and both
+ * feet take the places before the second seat that they had before the first.
  */
 function transferSupport(
   props: AutoMovieMotionHumanGroup.ITransfer,
