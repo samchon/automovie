@@ -72,13 +72,14 @@ describe("openCaptureSession", () => {
     try {
       let tell: ((event: object) => void) | undefined;
       const fixture: IFixture = createFixture(async (): Promise<never> => {
-        tell!({
-          type: "stage",
-          producer: "cloth",
-          subject: "s01",
-          stage: "bake",
-          count: { done: 2, total: 5 },
-        });
+        for (const done of [2, 3, 4, 5])
+          tell!({
+            type: "stage",
+            producer: "cloth",
+            subject: "s01",
+            stage: "bake",
+            count: { done, total: 5 },
+          });
         tell!({ type: "stage", subject: "s01", stage: "bake" });
         throw new Error("draw timeout");
       });
@@ -95,12 +96,13 @@ describe("openCaptureSession", () => {
     } finally {
       console.error = original;
     }
-    assert.deepEqual(lines.slice(0, 2), [
+    assert.deepEqual(lines.slice(0, 3), [
       "cloth: s01 bake 2/5",
+      "cloth: s01 bake 5/5",
       "mount: s01 bake",
     ]);
     assert.match(
-      lines[2]!,
+      lines[3]!,
       /last reported "mount: s01 bake", \d+\.\d s before it failed.*120 s; --timeout-ms/u,
     );
   });

@@ -7,6 +7,7 @@ import type {
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
+import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 
@@ -37,6 +38,30 @@ export async function openCaptureSession(
   const report = (text: string): void => {
     reported = { text: `"${text}"`, at: performance.now() };
     console.error(text);
+  };
+
+  // A stage is printed when it begins and when it ends. Its steps between
+  // share one line per interval, and each still counts as the latest report.
+  const begun: Set<string> = new Set();
+  let nextStep: number = 0;
+  const reportStage = (event: IAutoMoviePreparationHost.IStage): void => {
+    const stage: string = `${event.producer ?? "mount"}: ${event.subject} ${event.stage}`;
+    const text: string =
+      event.count === undefined
+        ? stage
+        : `${stage} ${event.count.done}/${event.count.total}`;
+    const at: number = performance.now();
+    if (
+      begun.has(stage) &&
+      (event.count === undefined || event.count.done < event.count.total) &&
+      at < nextStep
+    ) {
+      reported = { text: `"${text}"`, at };
+      return;
+    }
+    begun.add(stage);
+    nextStep = at + PROGRESS_INTERVAL_MS;
+    report(text);
   };
 
   // A module can fail before installing the draw port, leaving only a timeout.
@@ -76,9 +101,7 @@ export async function openCaptureSession(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
           if (event.type === "stage")
-            report(
-              `${event.producer ?? "mount"}: ${event.subject} ${event.stage}${event.count === undefined ? "" : ` ${event.count.done}/${event.count.total}`}`,
-            );
+            reportStage(event);
           else if (event.type === "action" && event.milliseconds === undefined)
             report(`mount: ${event.performer} ${event.act}`);
           else if (event.type === "findings")

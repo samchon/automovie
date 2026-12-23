@@ -1,5 +1,7 @@
 import type { IAutoMovieRenderDrawActivity } from "@automovie/render";
 
+import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
+
 /**
  * Print each requested operation of a render, whatever its stage is called.
  *
@@ -7,14 +9,11 @@ import type { IAutoMovieRenderDrawActivity } from "@automovie/render";
  * stages share one line per `interval` milliseconds of `now`, so an operation
  * per frame or per pass never floods the output. The last frame of a stage is
  * always printed. Acknowledgements print nothing.
- *
- * The default interval is one second: a person can follow one line a second,
- * and an hour of drawing stays near 3,600 lines.
  */
 export function createRenderProgressObserver(
   write: (text: string) => void,
   now: () => number,
-  interval: number = 1_000,
+  interval: number = PROGRESS_INTERVAL_MS,
 ): (activity: IAutoMovieRenderDrawActivity) => void {
   const seen: Set<string> = new Set();
   let next: number = 0;
