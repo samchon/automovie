@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { AutoMovieCliScaffold } from "../../scaffold";
+import { INSTRUCTION_RECORD } from "../scaffold/INSTRUCTION_RECORD";
 import { runCliCommand } from "./runCliCommand";
 
 describe("runCliCommand", () => {
@@ -21,7 +22,7 @@ describe("runCliCommand", () => {
         name: "demo-film",
         title: "film",
       });
-      assert.deepEqual(listFiles(directory), Object.keys(files).sort());
+      assert.deepEqual(listFiles(directory), [...Object.keys(files), INSTRUCTION_RECORD].sort());
       assert.equal(fs.readFileSync(path.join(directory, "package.json"), "utf8"), files["package.json"]);
     });
   });

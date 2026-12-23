@@ -10,7 +10,6 @@ import {
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { adult } from "../../../scaffold/production/src/examples/adult";
@@ -58,7 +57,9 @@ describe("the examples of a new production", (): void => {
           }`,
         );
 
-      const example: unknown = (await import(pathToFileURL(path).href))[name];
+      const example: unknown = (
+        await import(`../../../scaffold/production/src/examples/${name}.ts`)
+      )[name];
       assert.ok(typeof example === "function", `${file} exports ${name}`);
       // An example that takes an argument helps the others and declares no scene.
       if (example.length > 0) return;
