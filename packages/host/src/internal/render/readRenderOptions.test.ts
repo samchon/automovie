@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 
+import { AutoMovieRenderInspectionKeys } from "@automovie/render";
 import { readRenderOptions } from "./readRenderOptions";
 
 describe("readRenderOptions", () => {
@@ -14,6 +15,7 @@ describe("readRenderOptions", () => {
             ["module", "subjects.ts"],
             ["supersample", value],
           ]),
+          AutoMovieRenderInspectionKeys,
         );
       }
       if (value === "1" || value === "2")
@@ -34,7 +36,10 @@ describe("readRenderOptions", () => {
       request: new Map(),
     };
     assert.deepEqual(
-      readRenderOptions(new Map([["module", "scene.ts"]])),
+      readRenderOptions(
+        new Map([["module", "scene.ts"]]),
+        AutoMovieRenderInspectionKeys,
+      ),
       expected,
     );
   });
@@ -44,7 +49,7 @@ describe("readRenderOptions", () => {
     const input: [string, string][] = [
       ["module", "scene.ts"],
       ["subject", "starter"],
-      ["at", "1"],
+      ["passes", "depth"],
       ["props", "case.json"],
       ["out", "media/out"],
       ["backend", "software"],
@@ -72,10 +77,13 @@ describe("readRenderOptions", () => {
       flow: true,
       request: new Map([
         ["subject", "starter"],
-        ["at", "1"],
+        ["passes", "depth"],
       ]),
     };
-    assert.deepEqual(readRenderOptions(new Map(input)), expected);
+    assert.deepEqual(
+      readRenderOptions(new Map(input), AutoMovieRenderInspectionKeys),
+      expected,
+    );
   });
 
   test("identifies missing and invalid render options and checkpoint partners", () => {
@@ -101,7 +109,10 @@ describe("readRenderOptions", () => {
         ],
       ];
     for (const [input, reason] of cases)
-      assert.throws(() => readRenderOptions(new Map(input)), reason);
+      assert.throws(
+        () => readRenderOptions(new Map(input), AutoMovieRenderInspectionKeys),
+        reason,
+      );
   });
 
   test("separates draft playback speed from source sampling and inspection", (): void => {
@@ -118,10 +129,11 @@ describe("readRenderOptions", () => {
         ["views", "side@focus=actor@follow"],
         ["grid", "-4,-4,4,4"],
       ]),
+      AutoMovieRenderInspectionKeys,
     );
     assert.deepEqual(result.draft, {
-      width: 640,
-      height: 360,
+      size: { width: 640, height: 360 },
+      fps: 10,
       slowMotion: 0.2,
       overlay: true,
     });
@@ -132,13 +144,12 @@ describe("readRenderOptions", () => {
         ["to", "5"],
         ["views", "side@focus=actor@follow"],
         ["grid", "-4,-4,4,4"],
-        ["rate", "10"],
         ["shade", "clay"],
       ],
     );
   });
 
-  test("keeps an explicit draft shade and trail when using the default raster and clock", (): void => {
+  test("keeps an explicit draft shade and trail and leaves the raster and rate to the subject", (): void => {
     const options: IRenderCommandOptions = readRenderOptions(
       new Map([
         ["module", "scene.ts"],
@@ -146,10 +157,11 @@ describe("readRenderOptions", () => {
         ["shade", "beauty"],
         ["trail", "actor"],
       ]),
+      AutoMovieRenderInspectionKeys,
     );
     assert.deepEqual(options.draft, {
-      width: 480,
-      height: 270,
+      size: null,
+      fps: null,
       slowMotion: 1,
       overlay: false,
     });
@@ -158,7 +170,6 @@ describe("readRenderOptions", () => {
       new Map([
         ["shade", "beauty"],
         ["trail", "actor"],
-        ["rate", "15"],
       ]),
     );
   });
@@ -169,20 +180,25 @@ describe("readRenderOptions", () => {
     const cases: readonly [ReadonlyArray<readonly [string, string]>, RegExp][] =
       [
         [[["draft", "yes"]], /--draft is a switch/u],
-        [[["overlay", ""]], /--overlay needs --draft/u],
-        [[["fps", "15"]], /--fps needs --draft/u],
-        [[["size", "480x270"]], /--size needs --draft/u],
-        [[["slow-motion", "0.2"]], /--slow-motion needs --draft/u],
+        [[["overlay", ""]], /^Render without --draft takes no --overlay$/u],
+        [[["fps", "15"]], /^Render without --draft takes no --fps$/u],
+        [[["size", "480x270"]], /^Render without --draft takes no --size$/u],
+        [[["slow-motion", "0.2"]], /^Render without --draft takes no --slow-motion$/u],
+        [[["at", "1"]], /^Render without --draft takes no --at$/u],
+        [[["shade", "clay"]], /^Render without --draft takes no --shade$/u],
+        [[draft, ["at", "1"]], /^Render --draft takes no --at$/u],
+        [[draft, ["fps", "0"]], /needs a positive sample rate/u],
+        [[draft, ["fps", "1e2"]], /needs a positive sample rate/u],
         [[draft, ["overlay", "false"]], /--overlay is a switch/u],
         [
           [draft, ["background", "scene"]],
-          /--draft does not take --background/u,
+          /^Render --draft takes no --background$/u,
         ],
-        [[draft, ["passes", "depth"]], /--draft does not take --passes/u],
-        [[draft, ["pick", "0.5:0.5"]], /--draft does not take --pick/u],
-        [[draft, ["rate", "5"]], /--draft does not take --rate/u],
-        [[draft, ["track", "a@0:0:0"]], /--draft does not take --track/u],
-        [[draft, ["flow", ""]], /--draft does not take --flow/u],
+        [[draft, ["passes", "depth"]], /^Render --draft takes no --passes$/u],
+        [[draft, ["pick", "0.5:0.5"]], /^Render --draft takes no --pick$/u],
+        [[draft, ["rate", "5"]], /^Render --draft takes no --rate$/u],
+        [[draft, ["track", "a@0:0:0"]], /^Render --draft takes no --track$/u],
+        [[draft, ["flow", ""]], /^Render --draft takes no --flow$/u],
         [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480x271"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480"]], /needs an even/u],
@@ -190,8 +206,13 @@ describe("readRenderOptions", () => {
         [[draft, ["slow-motion", "1.1"]], /playback speed above 0/u],
       ];
     for (const [input, message] of cases)
-      assert.throws(() => readRenderOptions(new Map([module, ...input])), {
-        message,
-      });
+      assert.throws(
+        () =>
+          readRenderOptions(
+            new Map([module, ...input]),
+            AutoMovieRenderInspectionKeys,
+          ),
+        { message },
+      );
   });
 });

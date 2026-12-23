@@ -67,7 +67,7 @@ describe("readReviewOptions", () => {
             /above 0 and at most 86400/u,
           ],
         ),
-        [[url, ["seconds", "3"], module], /--module needs --file or --mark/u],
+        [[url, ["seconds", "3"], module], /^Error: Review --url takes no --module$/u],
       ];
     for (const [input, reason] of cases)
       assert.throws(() => readReviewOptions(new Map(input)), reason);
@@ -126,7 +126,7 @@ describe("readReviewOptions", () => {
           /Still review needs --at/u,
         ],
         [[mark, at], /Review --at, --from and --to need --file/u],
-        [[file, at, note, url], /apply only to inspector recording/u],
+        [[file, at, note, url], /^Error: Review --file or --mark takes no --url$/u],
         [[mark, note], /explicit position/u],
         [[file, from, to, note, pick, module], /with --at/u],
         [[file, at, note, pick], /--module/u],

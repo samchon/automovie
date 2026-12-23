@@ -73,3 +73,15 @@ test("candidate names its operations and points to help", () => {
     message: /^Unknown command: publish\nSee automovie candidate --help\.$/u,
   });
 });
+
+test("each candidate operation refuses the options of another", () => {
+  const cases: readonly [readonly string[], string][] = [
+    [["open", "--output", "a", "--note", "n"], "open takes no --note"],
+    [[...PRESENT, "--type", "revision"], "present takes no --type"],
+    [["complete", "--output", "a", "--cost", "1"], "complete takes no --cost"],
+  ];
+  for (const [tokens, reason] of cases)
+    assert.throws(() => readCandidateCommand(tokens, NOW), {
+      message: `candidate ${reason}`,
+    });
+});

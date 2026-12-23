@@ -12,7 +12,6 @@ import { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { describeCliFinding } from "../text/describeCliFinding";
 import { formatCount } from "../text/formatCount";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
-import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
 import { createRenderProgressObserver } from "./createRenderProgressObserver";
 import { readRenderOptions } from "./readRenderOptions";
 
@@ -27,23 +26,8 @@ export async function runRenderCommand(
   );
   const options: IRenderCommandOptions = readRenderOptions(
     render.AutoMovieRenderCapture.readArguments(props.args),
+    render.AutoMovieRenderInspectionKeys,
   );
-
-  if (options.draft === undefined)
-    assertRenderRequestKeys(options.request.keys());
-  else {
-    const keys: ReadonlySet<string> = new Set([
-      "subject",
-      "from",
-      "to",
-      "rate",
-      "views",
-      ...render.AutoMovieRenderInspectionKeys,
-    ]);
-    for (const key of options.request.keys())
-      if (!keys.has(key))
-        throw new Error(`Render --draft does not take --${key}`);
-  }
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
   const requestedPasses: readonly string[] = options.request.has("passes")

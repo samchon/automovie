@@ -40,17 +40,24 @@ function main(): void {
     "side@focus=actor@follow",
     "--grid=-4,-4,4,4",
   ];
+  const picture: string[] = ["--size", "480x270", "--fps", "15"];
   const draft: string[] = [
     "--draft",
     "--from",
     "2",
     "--to",
     "5",
-    "--fps",
-    "15",
+    ...picture,
     ...follow,
   ];
-  const interval: string[] = ["--draft", "--from", "2", "--to", "4"];
+  const interval: string[] = [
+    "--draft",
+    "--from",
+    "2",
+    "--to",
+    "4",
+    ...picture,
+  ];
   const speed: string[] = ["--slow-motion", "0.2"];
   mkdirSync(output);
   console.log(bin, load.resolve("@automovie/render"));

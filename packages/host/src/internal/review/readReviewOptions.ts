@@ -1,5 +1,7 @@
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IHostOption } from "../command/IHostOption";
+import { assertHostMode } from "../command/assertHostMode";
+import { REVIEW_MODES } from "./REVIEW_MODES";
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
 /** Admit a production review operation and its host options. */
@@ -16,9 +18,14 @@ export function readReviewOptions(
     if (value.trim() === "")
       throw new Error(`Review option --${key} needs a value`);
   }
-  return values.has("file") || values.has("mark")
-    ? fileOptions(values)
-    : inspectorOptions(values);
+  const film: boolean = values.has("file") || values.has("mark");
+  assertHostMode(
+    "Review",
+    film ? REVIEW_MODES.film : REVIEW_MODES.inspector,
+    REVIEW_OPTIONS,
+    values.keys(),
+  );
+  return film ? fileOptions(values) : inspectorOptions(values);
 }
 
 /**
@@ -38,9 +45,6 @@ function inspectorOptions(
     throw new Error(
       "Review needs --url <inspector address> and --seconds <s>, or --file / --mark",
     );
-  for (const key of values.keys())
-    if (key !== "url" && key !== "seconds" && key !== "out")
-      throw new Error(`Review option --${key} needs --file or --mark`);
   let address: URL;
   try {
     address = new URL(url);
@@ -75,10 +79,6 @@ function inspectorOptions(
 function fileOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieHostReview.IFileOperation {
-  if (values.has("url") || values.has("seconds"))
-    throw new Error(
-      "Review --url and --seconds apply only to inspector recording",
-    );
   const file: string | null = values.get("file") ?? null;
   const mark: string | null = values.get("mark") ?? null;
   const note: string | null = values.get("note") ?? null;

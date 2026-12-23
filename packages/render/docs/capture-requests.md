@@ -82,8 +82,8 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `--track` | Points that `render --passes` follows through the film |
 | `--flow` | Forward optical flow of each output frame for `render --passes`, not with `--draft` |
 | `--draft` | A bounded review clip from `render` |
-| `--fps` | Source samples per second for `render --draft`, 15 by default |
-| `--size` | Even pixel `<width>x<height>` for `render --draft`, 480x270 by default |
+| `--fps` | Source samples per second for `render --draft`, the subject's own rate by default |
+| `--size` | Even pixel `<width>x<height>` for `render --draft`, the subject's own size by default |
 | `--slow-motion` | Playback speed above zero and at most one for `render --draft` |
 | `--overlay` | Diagnostic witness cubes for `render --draft` |
 

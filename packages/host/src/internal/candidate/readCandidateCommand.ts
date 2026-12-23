@@ -1,8 +1,10 @@
 import { parseArgs } from "node:util";
 
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
-import type { IHostOption } from "../command/IHostOption";
+import type { IHostMode } from "../command/IHostMode";
+import { assertHostMode } from "../command/assertHostMode";
 import { parseHostOptions } from "../command/parseHostOptions";
+import { CANDIDATE_MODES } from "./CANDIDATE_MODES";
 import { CANDIDATE_OPTIONS } from "./CANDIDATE_OPTIONS";
 import { CANDIDATE_VALUES } from "./CANDIDATE_VALUES";
 
@@ -34,7 +36,7 @@ export function readCandidateCommand(
     return { type: "rate", records };
   }
   if (name === "open") {
-    const values: IValues = read(rest, ["commission", "production"], now);
+    const values: IValues = read(rest, CANDIDATE_MODES.open, now);
     return {
       type: "change",
       output: values.output,
@@ -47,20 +49,7 @@ export function readCandidateCommand(
     };
   }
   if (name === "present") {
-    const values: IValues = read(
-      rest,
-      [
-        "report",
-        "file",
-        "mode",
-        "scope",
-        "decision",
-        "unresolved",
-        "cost",
-        "cost-unit",
-      ],
-      now,
-    );
+    const values: IValues = read(rest, CANDIDATE_MODES.present, now);
     const { report, file, cost }: Record<string, string | undefined> =
       values.single;
     const unit: string | undefined = values.single["cost-unit"];
@@ -88,7 +77,7 @@ export function readCandidateCommand(
     };
   }
   if (name === "request") {
-    const values: IValues = read(rest, ["type", "note", "mark"], now);
+    const values: IValues = read(rest, CANDIDATE_MODES.request, now);
     return {
       type: "change",
       output: values.output,
@@ -104,7 +93,7 @@ export function readCandidateCommand(
     };
   }
   if (name === "complete") {
-    const values: IValues = read(rest, [], now);
+    const values: IValues = read(rest, CANDIDATE_MODES.complete, now);
     return {
       type: "change",
       output: values.output,
@@ -136,23 +125,20 @@ interface IValues {
 
 
 /**
- * Parse one record command's options. `--output` and `--at` belong to every
- * record command. The output name becomes
- * a file name under `docs/acceptance/`, so it admits no path separator.
+ * Parse the options one record command reads. The output name becomes a file
+ * name under `docs/acceptance/`, so it admits no path separator.
  */
 function read(
   args: readonly string[],
-  names: readonly string[],
+  mode: IHostMode,
   now: string,
 ): IValues {
-  const admitted: ReadonlySet<string> = new Set(["output", "at", ...names]);
   const parsed: ReadonlyMap<string, readonly string[]> = parseHostOptions(
     "candidate",
     args,
-    CANDIDATE_OPTIONS.filter((option: IHostOption): boolean =>
-      admitted.has(option.name),
-    ),
+    CANDIDATE_OPTIONS,
   );
+  assertHostMode("candidate", mode, CANDIDATE_OPTIONS, parsed.keys());
   const single: Record<string, string | undefined> = Object.fromEntries(
     [...parsed].map(
       ([option, list]: [string, readonly string[]]): [

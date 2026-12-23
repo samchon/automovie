@@ -1,6 +1,7 @@
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
-import type { IHostOption } from "../command/IHostOption";
+import type { IHostMode } from "../command/IHostMode";
+import { assertHostMode } from "../command/assertHostMode";
 import { readHostOption } from "../command/readHostOption";
 import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
@@ -8,41 +9,41 @@ import { readPageTimeout } from "../page/readPageTimeout";
 import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
-import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
-
+import { RENDER_MODES } from "./RENDER_MODES";
 import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 import { readRenderDraftOptions } from "./readRenderDraftOptions";
 import { readTrackSeeds } from "./readTrackSeeds";
 
-/** Separate render host options from the production render request. */
+/**
+ * Separate render host options from the production render request.
+ *
+ * A draft writes a clip and no record, so it reads every inspection key except
+ * `pick`, whose answer is a record.
+ *
+ * @param values The command line, `--<name>` keys without their dashes.
+ * @param inspection The inspection keys of the production's Render.
+ * @throws For an option the mode does not read or a malformed value.
+ */
 export function readRenderOptions(
   values: ReadonlyMap<string, string>,
+  inspection: readonly string[],
 ): IRenderCommandOptions {
   const { taken, request }: IPageHostOptions = splitPageHostOptions(
     values,
-    [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS],
+    RENDER_OPTIONS,
     "Render",
   );
   const draft: boolean = taken.has("draft");
-  const draftOnly: string | undefined = RENDER_DRAFT_OPTIONS.find(
-    (option: IHostOption): boolean => taken.has(option.name),
-  )?.name;
-  if (!draft && draftOnly !== undefined)
-    throw new Error(`Render --${draftOnly} needs --draft`);
-  if (draft) {
-    const unsupported: string | undefined = [
-      "background",
-      "checkpoint-dir",
-      "checkpoint-identity",
-      "flow",
-      "passes",
-      "pick",
-      "rate",
-      "track",
-    ].find((key: string): boolean => values.has(key));
-    if (unsupported !== undefined)
-      throw new Error(`Render --draft does not take --${unsupported}`);
-  }
+  const mode: IHostMode = draft
+    ? {
+        ...RENDER_MODES.draft,
+        request: [
+          ...RENDER_MODES.draft.request,
+          ...inspection.filter((key: string): boolean => key !== "pick"),
+        ],
+      }
+    : RENDER_MODES.film;
+  assertHostMode("Render", mode, RENDER_OPTIONS, values.keys());
   const module: string | undefined = taken.get("module");
   if (module === undefined)
     throw new Error(
@@ -77,13 +78,11 @@ export function readRenderOptions(
       "Render needs --checkpoint-dir and --checkpoint-identity together",
     );
   const track: string | undefined = taken.get("track");
-  if (draft) {
+  if (draft)
     request.set(
-      "rate",
-      readHostOption(taken.get("fps"), RENDER_DRAFT_OPTIONS, "fps"),
+      "shade",
+      readHostOption(taken.get("shade"), RENDER_OPTIONS, "shade"),
     );
-    if (!request.has("shade")) request.set("shade", "clay");
-  }
   return {
     module,
     props: taken.get("props") ?? null,
@@ -99,10 +98,11 @@ export function readRenderOptions(
     ...(draft
       ? {
           draft: readRenderDraftOptions(
-            readHostOption(taken.get("size"), RENDER_DRAFT_OPTIONS, "size"),
+            taken.get("size"),
+            taken.get("fps"),
             readHostOption(
               taken.get("slow-motion"),
-              RENDER_DRAFT_OPTIONS,
+              RENDER_OPTIONS,
               "slow-motion",
             ),
             taken.has("overlay"),

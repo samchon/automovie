@@ -1,16 +1,19 @@
 import type { IHostOption } from "../command/IHostOption";
+import { REVIEW_MODES } from "./REVIEW_MODES";
 
 /** The options `automovie review` takes. */
 export const REVIEW_OPTIONS: readonly IHostOption[] = [
   {
     name: "url",
+    modes: [REVIEW_MODES.inspector],
     value: "<address>",
     text: "Address of the running inspector page to record.",
   },
   {
     name: "seconds",
+    modes: [REVIEW_MODES.inspector],
     value: "<s>",
-    text: "With --url, the wall-clock seconds of playback to record.",
+    text: "The wall-clock seconds of playback to record.",
   },
   {
     name: "file",
@@ -24,51 +27,61 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
   },
   {
     name: "at",
+    modes: [REVIEW_MODES.film],
     value: "<s>",
     text: "The film second a mark observes. Excludes --from and --to.",
   },
   {
     name: "from",
+    modes: [REVIEW_MODES.film],
     value: "<s>",
     text: "With --to, the first film second of the observed span.",
   },
   {
     name: "to",
+    modes: [REVIEW_MODES.film],
     value: "<s>",
     text: "With --from, the end of that span, above its start.",
   },
   {
     name: "note",
+    modes: [REVIEW_MODES.film],
     value: "<text>",
     text: "What the mark records. A rebound mark keeps its note when omitted.",
   },
   {
     name: "reviewer",
+    modes: [REVIEW_MODES.film],
     value: "<name>",
     text: "Who decided, with --decision and --viewed.",
   },
   {
     name: "decision",
+    modes: [REVIEW_MODES.film],
     value: "accepted|needs-repair",
     text: "The decision, with --reviewer and --viewed.",
   },
   {
     name: "viewed",
+    modes: [REVIEW_MODES.film],
     value: "still|playback|listening",
     text: "How the reviewer judged it: a still at --at, or playback or listening over --from and --to.",
   },
   {
     name: "pick",
+    modes: [REVIEW_MODES.film],
     value: "<u>:<v>,...",
     text: "With --file and --at, points as fractions of the picture from its top-left corner. The mark records what lies under them, drawn from the production as it builds now.",
   },
   {
     name: "module",
+    modes: [REVIEW_MODES.film],
     value: "<file>",
     text: "Module a pick is drawn from. A rebound mark keeps its module when omitted.",
   },
   {
     name: "props",
+    modes: [REVIEW_MODES.film],
     value: "<json>",
     text: "With --module, the JSON file subjects(props) is called with. Omit it to pass null.",
   },

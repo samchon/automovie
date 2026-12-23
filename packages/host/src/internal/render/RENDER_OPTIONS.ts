@@ -1,16 +1,16 @@
 import type { IHostOption } from "../command/IHostOption";
 import { PAGE_DRAW_OPTIONS } from "../page/PAGE_DRAW_OPTIONS";
+import { RENDER_MODES } from "./RENDER_MODES";
 
 /**
- * The options `automovie render` takes for itself in either mode. The capture
- * request grammar supplies the subject, the control passes and a draft's
- * inspection.
+ * The options `automovie render` takes for itself. The capture request grammar
+ * supplies the subject, the control passes and a draft's inspection.
  */
 export const RENDER_OPTIONS: readonly IHostOption[] = [
   {
     name: "draft",
     value: null,
-    text: "Encode a bounded review clip through a film or inspection camera, in clay shade unless --shade is given.",
+    text: "Encode a bounded review clip through a film or inspection camera.",
   },
   {
     name: "module",
@@ -30,28 +30,65 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
   ...PAGE_DRAW_OPTIONS,
   {
     name: "background",
+    modes: [RENDER_MODES.film],
     value: "scene|transparent",
     text: "Draw the film, or its beauty layer alone with straight alpha and without --passes.",
     default: "scene",
   },
   {
     name: "track",
+    modes: [RENDER_MODES.film],
     value: "<id>@<frame>:<u>:<v>,...",
     text: "With --passes, points to follow, each named and placed at an output frame by fractions of the picture from its top-left corner. The controls record gives each point's position, depth and visibility at every frame. A cut or changed topology ends a track.",
   },
   {
     name: "flow",
+    modes: [RENDER_MODES.film],
     value: null,
     text: "With --passes, also write each output frame's forward optical flow to the next, in pixels, as Middlebury .flo files with a validity and a colour-wheel picture. A pixel with no counterpart in the next frame is unknown.",
   },
   {
     name: "checkpoint-dir",
+    modes: [RENDER_MODES.film],
     value: "<dir>",
     text: "With --checkpoint-identity, a folder that keeps each drawn frame, so a later render of the same inputs draws only the rest. A render of other inputs refuses the folder.",
   },
   {
     name: "checkpoint-identity",
+    modes: [RENDER_MODES.film],
     value: "<sha256>",
     text: "With --checkpoint-dir, the lowercase SHA-256 of a manifest of the exact source, dependencies, props, assets and browser installation.",
+  },
+  {
+    name: "shade",
+    modes: [RENDER_MODES.draft],
+    value: "<shade>",
+    text: "Shade of the clip. Clay shows staging and motion without the materials.",
+    default: "clay",
+  },
+  {
+    name: "overlay",
+    modes: [RENDER_MODES.draft],
+    value: null,
+    text: "Draw the diagnostic witness cubes.",
+  },
+  {
+    name: "size",
+    modes: [RENDER_MODES.draft],
+    value: "<width>x<height>",
+    text: "Even pixel size. Omit it for the subject's own size.",
+  },
+  {
+    name: "fps",
+    modes: [RENDER_MODES.draft],
+    value: "<rate>",
+    text: "Source samples per second. Omit it for the subject's own rate.",
+  },
+  {
+    name: "slow-motion",
+    modes: [RENDER_MODES.draft],
+    value: "<speed>",
+    text: "Playback speed above zero and at most one. 0.2 stretches two seconds of source to ten.",
+    default: "1",
   },
 ];

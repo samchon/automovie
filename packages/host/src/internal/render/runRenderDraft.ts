@@ -53,7 +53,7 @@ export async function runRenderDraft(
           expected:
             "An evenly sampled interval in exactly one inspection view.",
           reason: "Render --draft needs one view and an even interval",
-          fix: "Choose one view and an even from, to and rate interval.",
+          fix: "Choose one view and a from and to interval.",
         },
       ],
     };
@@ -131,7 +131,9 @@ export async function runRenderDraft(
     stage = directory;
     const filename: string = "draft.mp4";
     const outputPath: string = path.join(directory, filename);
-    const { from, to, rate }: IAutoMovieCaptureSamplingEven = interval;
+    const { from, to }: IAutoMovieCaptureSamplingEven = interval;
+    const { size, fps, slowMotion, overlay }: AutoMovieHostRender.IDraftRequest =
+      options.draft;
     const inspection: typeof request.inspection = request.inspection;
     let written: Uint8Array | undefined;
     const rendered: IAutoMovieResult<
@@ -139,7 +141,11 @@ export async function runRenderDraft(
       IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
       null
     > = await props.render({
-      ...options.draft,
+      width: size?.width ?? session.subject.width,
+      height: size?.height ?? session.subject.height,
+      fps: fps ?? session.subject.fps,
+      slowMotion,
+      overlay,
       session: {
         subject: session.subject,
         draw(
@@ -156,7 +162,6 @@ export async function runRenderDraft(
       spec: PRODUCTION_RENDER_SPEC,
       from,
       to: to ?? session.subject.durationSeconds,
-      fps: rate,
       view: request.views[0]!,
       request: {
         ...inspection,

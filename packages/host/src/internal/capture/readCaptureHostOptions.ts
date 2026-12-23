@@ -1,22 +1,23 @@
 import type { AutoMovieRenderCapture } from "@automovie/render";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { IHostMode } from "../command/IHostMode";
+import { assertHostMode } from "../command/assertHostMode";
 import { readHostOption } from "../command/readHostOption";
 import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
+import { CAPTURE_MODES } from "./CAPTURE_MODES";
 import { CAPTURE_OPTIONS } from "./CAPTURE_OPTIONS";
 import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 
 /**
  * Admit capture host options and retain the capture request.
  *
- * Each mode refuses every option it does not read, so no option is dropped
- * unread: `--retained` and `--review-rate` draw and write nothing and read only
- * their own options, the lookup also its `--subject`, and only a drawn
- * `--module` capture opens a page, seals a world root or resumes.
+ * Exactly one mode is selected, and it refuses every option whose record does
+ * not name it, so no option is dropped unread.
  *
  * @param values The command line, `--<name>` keys without their dashes.
  * @returns The host options and the capture request the page reads.
@@ -31,97 +32,46 @@ export function readCaptureHostOptions(
     CAPTURE_OPTIONS,
     "Capture",
   );
-  const module: string | null = taken.get("module") ?? null;
-  const file: string | null = taken.get("file") ?? null;
-  const out: string | null = taken.get("out") ?? null;
-  const retained: Omit<
-    AutoMovieHostCapture.IReadRetainedFramesProps,
-    "root" | "render"
-  > | null = readRetained(taken, request);
-  const review: AutoMovieRenderCapture.INativeReviewFramePlanProps | null =
-    readReview(taken);
-  if (retained !== null && review !== null)
-    throw new Error("Capture takes --retained or --review-rate, not both");
-  if (retained !== null || review !== null) {
-    const unread: string | undefined =
-      ["module", "file", "out", "supersample"].find((key: string): boolean =>
-        taken.has(key),
-      ) ??
-      [...request.keys()].find(
-        (key: string): boolean => retained === null || key !== "subject",
-      );
-    if (unread !== undefined)
-      throw new Error(
-        `Capture ${retained !== null ? "--retained" : "--review-rate"} takes no --${unread}`,
-      );
-  } else if (module !== null && file !== null)
-    throw new Error("Capture takes --module or --file, not both");
-  else if (module === null && file === null)
+  const selected: readonly IHostMode[] = Object.entries(CAPTURE_MODES)
+    .filter(([name]: [string, IHostMode]): boolean => taken.has(name))
+    .map(([, mode]: [string, IHostMode]): IHostMode => mode);
+  const [mode]: readonly IHostMode[] = selected;
+  if (mode === undefined || selected.length > 1)
     throw new Error(
-      "Capture needs --module <subject module> to draw a subject, or --file <video> to capture a video file",
+      `Capture takes exactly one of ${nameModes(Object.values(CAPTURE_MODES), ", ")}, found ${mode === undefined ? "none" : nameModes(selected, " and ")}`,
     );
-  // Only a drawn capture opens a page, seals a world root or journals its
-  // stills; a video file's are one FFmpeg extraction.
-  if (module === null) {
-    const drawn: string | undefined = [
-      "resume",
-      "props",
-      "backend",
-      "timeout-ms",
-      "world-root",
-      "supersample",
-    ].find((key: string): boolean => taken.has(key));
-    if (drawn !== undefined)
-      throw new Error(
-        `Capture --${drawn} applies only to a drawn subject's --module`,
-      );
-  }
+  assertHostMode("Capture", mode, CAPTURE_OPTIONS, values.keys());
   const worldRoot: AutoMovieHostCapture.IWorldRootQuery | null = readWorldRoot(
     taken.get("world-root"),
   );
   return {
-    module,
-    file,
+    module: taken.get("module") ?? null,
+    file: taken.get("file") ?? null,
     props: taken.get("props") ?? null,
-    out,
+    out: taken.get("out") ?? null,
     worldRoot,
     resume: taken.has("resume"),
     backend: readPageBackend(taken.get("backend"), "Capture"),
     timeout: readPageTimeout(taken.get("timeout-ms"), "Capture"),
     ...readSupersample(taken.get("supersample")),
-    retained,
-    review,
+    retained:
+      mode === CAPTURE_MODES.retained ? readRetained(taken, request) : null,
+    review: mode === CAPTURE_MODES["review-rate"] ? readReview(taken) : null,
     request,
   };
+}
+
+/** The modes' names in one phrase. */
+function nameModes(modes: readonly IHostMode[], separator: string): string {
+  return modes.map((mode: IHostMode): string => mode.name).join(separator);
 }
 
 /** The lookup options, decoded from argv text. */
 function readRetained(
   taken: ReadonlyMap<string, string>,
   request: ReadonlyMap<string, string>,
-): Omit<
-  AutoMovieHostCapture.IReadRetainedFramesProps,
-  "root" | "render"
-> | null {
-  const record: string | undefined = taken.get("retained");
-  const dependent: readonly string[] = [
-    "record-sha256",
-    "frames",
-    "limit",
-    "view",
-    "pass",
-    "projection-key",
-    "video-sha256",
-    "stream",
-  ];
-  if (record === undefined) {
-    const stray: string | undefined = dependent.find((key: string): boolean =>
-      taken.has(key),
-    );
-    if (stray !== undefined)
-      throw new Error(`Capture option --${stray} needs --retained <record>`);
-    return null;
-  }
+): Omit<AutoMovieHostCapture.IReadRetainedFramesProps, "root" | "render"> {
+  const record: string = taken.get("retained")!;
   const recordSha256: string = required(taken, "record-sha256", "--retained");
   const [fromFrame, endFrame]: [number, number] = wholePair(
     required(taken, "frames", "--retained"),
@@ -165,14 +115,8 @@ function readRetained(
 /** The review planning options, decoded from argv text. */
 function readReview(
   taken: ReadonlyMap<string, string>,
-): AutoMovieRenderCapture.INativeReviewFramePlanProps | null {
-  const rate: string | undefined = taken.get("review-rate");
-  if (rate === undefined) {
-    for (const key of ["review-frames", "decisive"])
-      if (taken.has(key))
-        throw new Error(`Capture option --${key} needs --review-rate <rate>`);
-    return null;
-  }
+): AutoMovieRenderCapture.INativeReviewFramePlanProps {
+  const rate: string = taken.get("review-rate")!;
   const parts: string[] = rate.split("/");
   if (parts.length > 2)
     throw new Error(`Capture --review-rate "${rate}" is not <n> or <n>/<d>`);

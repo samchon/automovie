@@ -1,3 +1,5 @@
+import type { IHostMode } from "./IHostMode";
+
 /** One option of a production command, read by its parser and its help. */
 export interface IHostOption {
   /** Name without the leading dashes. */
@@ -8,6 +10,9 @@ export interface IHostOption {
 
   /** What the option decides, for help. */
   readonly text: string;
+
+  /** The modes that read the option. Every mode reads it when absent. */
+  readonly modes?: readonly IHostMode[];
 
   /** Value text read when the option is absent. */
   readonly default?: string;

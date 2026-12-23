@@ -45,6 +45,21 @@ test("writes help from the records and answers a lone help flag without running 
         },
         { name: "tag", value: "<id>", text: "A label.", repeats: true },
         { name: "quiet", value: null, text: "Print nothing." },
+        {
+          name: "depth",
+          value: "<n>",
+          text: "Levels.",
+          modes: [
+            { name: "--tree", request: [] },
+            { name: "--list", request: [] },
+          ],
+        },
+        {
+          name: "tree",
+          value: null,
+          text: "Draw a tree.",
+          modes: [{ name: "--tree", request: [] }],
+        },
       ],
     },
     recorder("send", calls, 0),
@@ -56,6 +71,8 @@ test("writes help from the records and answers a lone help flag without running 
   assert.match(one, /--rate <n> +Samples per second\. \[default: 7\]/u);
   assert.match(one, /--tag <id> +A label\. Repeatable\.\n/u);
   assert.match(one, /--quiet +Print nothing\.\n/u);
+  assert.match(one, /--depth <n> +Levels\. \(--tree or --list only\)\n/u);
+  assert.match(one, /--tree +Draw a tree\.\n/u);
   assert.doesNotMatch(one, /Summary of send/u);
   for (const flag of ["-h", "--help"])
     for (const tokens of [[flag], ["draw", flag]])

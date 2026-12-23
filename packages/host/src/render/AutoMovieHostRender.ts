@@ -88,11 +88,11 @@ export namespace AutoMovieHostRender {
 
   /** A draft's raster and playback settings. */
   export interface IDraftRequest {
-    /** Even output width in pixels. */
-    width: number;
+    /** Output size, or null for the subject's own. */
+    size: IDraftSize | null;
 
-    /** Even output height in pixels. */
-    height: number;
+    /** Source samples per second, or null for the subject's own rate. */
+    fps: number | null;
 
     /**
      * Playback speed above zero and at most one.
@@ -104,6 +104,15 @@ export namespace AutoMovieHostRender {
 
     /** Whether to draw diagnostic witness cubes. */
     overlay: boolean;
+  }
+
+  /** The pixel size of a draft. */
+  export interface IDraftSize {
+    /** Even output width in pixels. */
+    width: number;
+
+    /** Even output height in pixels. */
+    height: number;
   }
 
   /** The command-line part of a render checkpoint's identity. */
