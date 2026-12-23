@@ -49,10 +49,14 @@ export namespace AutoMovieArchetypeDressGlove {
     | "indexTipPull"
     | "middleTipPull";
 
-  /** Lengths in metres and `mass` in kilograms. */
+  /**
+   * Lengths in metres and `mass` in kilograms. `palmDepth` is the glove's outer
+   * depth from the back of the hand to the palm, the same down to the cuff.
+   */
   export type Dimension =
     | "handLength"
     | "palmWidth"
+    | "palmDepth"
     | "cuffLength"
     | "thickness"
     | "mass";
@@ -91,6 +95,7 @@ export namespace AutoMovieArchetypeDressGlove {
     leather: {
       handLength: 0.19,
       palmWidth: 0.09,
+      palmDepth: 0.05,
       cuffLength: 0.05,
       thickness: 0.0015,
       mass: 0.06,
@@ -98,6 +103,7 @@ export namespace AutoMovieArchetypeDressGlove {
     knit: {
       handLength: 0.19,
       palmWidth: 0.09,
+      palmDepth: 0.05,
       cuffLength: 0.07,
       thickness: 0.002,
       mass: 0.035,
@@ -105,6 +111,7 @@ export namespace AutoMovieArchetypeDressGlove {
     medical: {
       handLength: 0.19,
       palmWidth: 0.09,
+      palmDepth: 0.05,
       cuffLength: 0.08,
       thickness: 0.0002,
       mass: 0.005,

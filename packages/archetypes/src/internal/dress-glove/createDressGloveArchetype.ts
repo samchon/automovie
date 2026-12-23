@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -19,11 +20,16 @@ type Affordance = AutoMovieArchetypeDressGlove.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const COLORS: Readonly<Record<AutoMovieArchetypeDressGlove.Kind, string>> = {
-  leather: "#4a3426",
-  knit: "#5b6b7a",
-  medical: "#8fb8e0",
-};
+const MATERIALS = {
+  leather: { color: "#4a3426", surface: "leather" },
+  knit: { color: "#5b6b7a", surface: "fabric" },
+  medical: { color: "#8fb8e0", surface: "rubber" },
+} as const satisfies Readonly<
+  Record<
+    AutoMovieArchetypeDressGlove.Kind,
+    { color: string; surface: AutoMovieModelMaterial }
+  >
+>;
 
 /** Flat sides round each stall. */
 const SIDES: number = 12;
@@ -44,11 +50,13 @@ export function createDressGloveArchetype(
   const palmWidth = quantity("palmWidth");
   const cuffLength = quantity("cuffLength");
   const thickness = quantity("thickness");
-  const color: string = COLORS[kind];
+  const { color, surface } = MATERIALS[kind];
   const lateral: 1 | -1 = side === "left" ? 1 : -1;
   // Four fingers side by side fill the palm's width.
   const finger = scaled(0.125, palmWidth);
   const palmHalf = scaled(0.5, palmWidth);
+  // The hand's thickness, and the wrist's, go in front to back.
+  const depthHalf = scaled(0.5, quantity("palmDepth"));
   const stall = difference(finger, scaled(0.5, thickness));
   const bore = difference(stall, thickness);
   const palmTop = sum(cuffLength, scaled(0.5, handLength));
@@ -57,13 +65,13 @@ export function createDressGloveArchetype(
   // Half a finger off each corner leaves room for the round stalls beside it.
   const corner = scaled(0.5, finger);
   const outer = (y: Amount) =>
-    chamferedSection("xz", y, palmHalf, finger, corner);
+    chamferedSection("xz", y, palmHalf, depthHalf, corner);
   const inner = (y: Amount) =>
     chamferedSection(
       "xz",
       y,
       difference(palmHalf, thickness),
-      difference(finger, thickness),
+      difference(depthHalf, thickness),
       corner,
     );
   const wall = (id: string, from: Amount, to: Amount): Node<IAutoMovieModelElement> => ({
@@ -75,7 +83,7 @@ export function createDressGloveArchetype(
       inner: [inner(from), inner(to)],
     },
     color,
-    surface: "fabric",
+    surface,
   });
   const digits = [
     { digit: 2, x: scaled(3 * lateral, finger), length: difference(middle, finger) },
@@ -99,7 +107,7 @@ export function createDressGloveArchetype(
         ],
       },
       color,
-      surface: "fabric",
+      surface,
     },
     {
       id: `tip${digit}`,
@@ -112,7 +120,7 @@ export function createDressGloveArchetype(
         longitudes: SIDES,
       },
       color,
-      surface: "fabric",
+      surface,
     },
   ]);
   const parts: Node<IAutoMovieModelElement>[] = [
@@ -123,7 +131,7 @@ export function createDressGloveArchetype(
       id: "web",
       shape: {
         type: "extrusion",
-        outer: chamferedSection("xy", 0, palmHalf, finger, corner),
+        outer: chamferedSection("xy", 0, palmHalf, depthHalf, corner),
         holes: digits.map(({ x }) => [
           {
             center: { x, y: 0 },
@@ -136,7 +144,7 @@ export function createDressGloveArchetype(
         depth: thickness,
       },
       color,
-      surface: "fabric",
+      surface,
     },
     ...stalls,
   ];
@@ -204,7 +212,7 @@ export function createDressGloveArchetype(
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      radius: difference(finger, thickness),
+      radius: difference(depthHalf, thickness),
     },
     {
       id: "cuffPull",
@@ -212,7 +220,7 @@ export function createDressGloveArchetype(
       symmetry: "half",
       at: {
         part: null,
-        offset: { z: finger },
+        offset: { z: depthHalf },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
@@ -235,11 +243,22 @@ export function createDressGloveArchetype(
       limits: authoredLimits(DRESS_GLOVE_UNITS, {
         handLength: "A glove covers a hand's length.",
         palmWidth: "A glove covers a palm's width.",
+        palmDepth: "A glove covers a hand's thickness.",
         cuffLength: "A cuff has a length.",
         thickness: "A glove wall has a thickness.",
         mass: "A weighed glove.",
       }),
       constraints: [
+        {
+          terms: { palmDepth: 1, palmWidth: -0.25 },
+          minimum: 0,
+          reason: "The finger stalls stand within the palm's depth.",
+        },
+        {
+          terms: { palmWidth: 1, palmDepth: -1 },
+          minimum: 0,
+          reason: "A palm is no deeper than it is wide.",
+        },
         {
           terms: { palmWidth: 1, thickness: -16 },
           minimum: 0,
@@ -256,6 +275,6 @@ export function createDressGloveArchetype(
     connections,
     stands: true,
     sites,
-    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: surface, acoustic: "soft" },
   };
 }

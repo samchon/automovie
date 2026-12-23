@@ -44,6 +44,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       MASS_PROMISE,
       spanPromise("y", "cuffLength", ["cuff"]),
+      spanPromise("z", "palmDepth", ["cuff"]),
       ...HOLLOW,
       facingPromise("cuffOpening", "y", 180),
       facingPromise("wear", "y", 0),
@@ -74,6 +75,8 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...refusalCases((change: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>>) => glove("knit", "left", change), {
     "dressGlove-without-mass": [{ mass: 0 }, "A weighed glove."],
+    "dressGlove-stalls-past-the-palm": [{ palmDepth: 0.02 }, "The finger stalls stand within the palm's depth."],
+    "dressGlove-deeper-than-wide": [{ palmDepth: 0.1 }, "A palm is no deeper than it is wide."],
     "dressGlove-stall-all-wall": [{ thickness: 0.006 }, "A finger stall is wider than its wall."],
     "dressGlove-little-finger-all-tip": [{ handLength: 0.08 }, "The little finger is longer than its round end."],
   }),
