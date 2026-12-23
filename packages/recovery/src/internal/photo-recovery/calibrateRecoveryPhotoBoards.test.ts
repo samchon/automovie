@@ -116,6 +116,76 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
       assert.ok(nclose(value, lens.matrix[i]!, policy.tolerancePx));
   });
 
+  test("says which coefficients the boards determine", (): void => {
+    const found: IRecoveryPhotoCalibration = requireRecoveryValue(
+      calibrate(sequence(lens.distortion, 1, false, 0.03), { ...policy, model: "brown-conrady", gradientPx: 1e-7, tolerancePx: 0.05 }),
+    );
+    assert.deepEqual(found.parameters.map(({ name }) => name), ["fx", "fy", "skew", "cx", "cy", "k1", "k2", "p1", "p2", "k3"]);
+    assert.deepEqual(found.parameters.slice(5).map(({ value }) => value), found.lens.distortion);
+    for (const { name, value, deviation, determined } of found.parameters) {
+      assert.ok(deviation !== null && deviation > 0, name);
+      assert.equal(determined, Math.abs(value) > deviation, name);
+    }
+    assert.ok(found.parameters[0]!.determined);
+    assert.ok(found.designRatio > 0 && found.designRatio < 1);
+  });
+
+  test("needs fewer boards for a lens with held numbers and one focal length", (): void => {
+    const square: readonly number[] = [900, 0, 639.5, 0, 900, 479.5, 0, 0, 1];
+    const views: IRecoveryPhotoBoard[] = sequence(null).map((board: IRecoveryPhotoBoard): IRecoveryPhotoBoard => {
+      function convert({ site, pixel }: IRecoveryPhotoCorner): IRecoveryPhotoCorner {
+        const v: number = (pixel[1] - 473) / 1110;
+        return { site, pixel: [900 * (pixel[0] - 645 - 3 * v) / 1200 + 639.5, 900 * v + 479.5] };
+      }
+      return { ...board, anchors: board.anchors.map(convert), heldOut: board.heldOut?.map(convert) ?? null };
+    });
+    for (const [held, training] of [[["skew"], [1, 3]], [["skew", "cx", "cy"], [1]]] as const) {
+      const found: IRecoveryPhotoCalibration = requireRecoveryValue(
+        calibrate([...training.map((k: number): IRecoveryPhotoBoard => views[k]!), views[4]!], { ...policy, focal: "shared", held }),
+      );
+      for (const [i, value] of found.lens.matrix.entries()) assert.ok(nclose(value, square[i]!, policy.tolerancePx));
+      assert.equal(found.parameters[2]!.deviation, null);
+      assert.equal(found.parameters[0]!.deviation, found.parameters[1]!.deviation);
+    }
+    const unknown: ReturnType<typeof calibrate> = calibrate(views, { ...policy, held: ["k1"] });
+    assert.ok(!unknown.success);
+    assert.equal(unknown.errors[0]!.path, "$input.policy.held");
+  });
+
+  test("calibrates a fisheye that sees nearly the whole half space", (): void => {
+    const matrix: readonly number[] = [330, 0, 645, 0, 332, 473, 0, 0, 1];
+    const views: IRecoveryPhotoBoard[] = [[0, 0, 0, 0], [0.5, 0.2, -0.12, 0], [-0.5, 0.3, 0.1, 0.05], [0.3, -0.6, 0.1, -0.05], [-0.4, -0.4, -0.05, 0.05]].map(
+      ([p, q, tx, ty], k: number): IRecoveryPhotoBoard => {
+        const anchors: IRecoveryPhotoCorner[] = [];
+        const heldOut: IRecoveryPhotoCorner[] = [];
+        for (let i: number = 0; i < 30; i++) {
+          const x: number = ((i % 6) - 2.5) * 0.09;
+          const y: number = (Math.floor(i / 6) - 2) * 0.09;
+          const z: number = Math.sin(p!) * y;
+          const depth: number = Math.cos(q!) * z - Math.sin(q!) * x + 0.12 + 0.02 * k;
+          const across: number = Math.cos(q!) * x + Math.sin(q!) * z + tx!;
+          const down: number = Math.cos(p!) * y + ty!;
+          const angle: number = Math.atan2(Math.hypot(across, down), depth);
+          const image: number = angle * (1 + 0.02 * angle ** 2 - 0.004 * angle ** 4) / Math.hypot(across, down);
+          const pixel: AutoMovieVector2Tuple = [330 * across * image + 645, 332 * down * image + 473];
+          if (depth <= 0 || pixel[0] < 0 || pixel[0] > 1279 || pixel[1] < 0 || pixel[1] > 959) continue;
+          (k === 4 && i % 3 === 0 ? heldOut : anchors).push({ site: [x, y], pixel });
+        }
+        return { capture: String(k), anchors, heldOut: k === 4 ? heldOut : null };
+      },
+    );
+    const wide: typeof budget = { ...budget, maxObservations: 150, maxLinearEntries: 60_000, maxRefinementIterations: 60 };
+    const found: IRecoveryPhotoCalibration = requireRecoveryValue(
+      calibrateRecoveryPhotoBoards(views, 1280, 960, { ...policy, model: "fisheye", supportPx: 12 }, wide),
+    );
+    // Rays up to 88 degrees from the axis.
+    assert.ok(found.radius > Math.tan(88 * Math.PI / 180));
+    for (const [i, value] of found.lens.matrix.entries()) assert.ok(nclose(value, matrix[i]!, policy.tolerancePx));
+    for (const [i, value] of [0.02, -0.004, 0, 0].entries()) assert.ok(nclose(found.lens.distortion![i]!, value, 1e-6));
+    // The polynomial of the tangent does not describe these boards.
+    assert.ok(!calibrateRecoveryPhotoBoards(views, 1280, 960, { ...policy, model: "brown", supportPx: 200, tolerancePx: 1, maximumNullRatio: 0.9 }, wide).success);
+  });
+
   test("corrects an independent subject point without assigning it a scale or a sensor uncertainty", (): void => {
     const input: Calibration.IInput = {
       mode: "board-native", width: 1280, height: 960, boards: sequence(lens.distortion), budget,
@@ -207,7 +277,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     for (const subset of [views.slice(2), views.slice(0, 4)]) {
       const result: ReturnType<typeof calibrate> = calibrate(subset);
       assert.ok(!result.success);
-      assert.match(result.errors[0]!.reason, /three or more training/u);
+      assert.match(result.errors[0]!.reason, /at least 3 training/u);
     }
     const stopped: ReturnType<typeof calibrate> = calibrateRecoveryPhotoBoards(
       views, 1280, 960, { ...policy, model: "brown" }, { ...budget, maxRefinementIterations: 1 },

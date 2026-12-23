@@ -6,6 +6,21 @@ export interface IRecoveryPhotoCalibration {
   readonly lens: IRecoveryPhotoLens;
 
   /**
+   * Every number of the lens: fx, fy, skew, cx, cy and the coefficients of the
+   * model.
+   */
+  readonly parameters: readonly IRecoveryPhotoCalibration.IParameter[];
+
+  /**
+   * Smallest singular value of the column-normalized design over the largest.
+   * A small ratio means that the boards hardly separate some unknowns.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly designRatio: number;
+
+  /**
    * Largest Euclidean discrepancy on an unused validation corner in pixels.
    *
    * @minimum 0
@@ -33,4 +48,29 @@ export interface IRecoveryPhotoCalibration {
    * @minItems 4
    */
   readonly rejected: readonly (readonly number[])[];
+}
+export namespace IRecoveryPhotoCalibration {
+  /** One number of the lens and how well the boards determine it. */
+  export interface IParameter {
+    /** Name in the calibration matrix or in the model. */
+    readonly name: string;
+
+    /** Fitted or held value. */
+    readonly value: number;
+
+    /**
+     * Standard deviation from the residuals of the anchors. Null for a held
+     * value, or when the corners give no more numbers than there are unknowns.
+     *
+     * @minimum 0
+     */
+    readonly deviation: number | null;
+
+    /**
+     * Whether the value is larger than its standard deviation. A coefficient
+     * that is not determined says that the boards do not support the model. A
+     * held value is not determined by the boards.
+     */
+    readonly determined: boolean;
+  }
 }

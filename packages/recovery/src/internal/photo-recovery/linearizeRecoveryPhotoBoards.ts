@@ -5,7 +5,8 @@ import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { projectRecoveryBoardCorner } from "./projectRecoveryBoardCorner";
 
 /**
- * Stack one shared lens block followed by independent six-axis poses.
+ * Stack one shared lens block followed by independent six-axis poses. The lens
+ * block has one column for every group of parameters that move together.
  *
  * Use one Cauchy weight per pixel pair. The scalar objective is
  * c² log(1 + ‖r‖²/c²) / 2, with the first-order correction applied to
@@ -15,9 +16,9 @@ import { projectRecoveryBoardCorner } from "./projectRecoveryBoardCorner";
 export function linearizeRecoveryPhotoBoards(
   trial: IRecoveryPhotoBoardTrial,
   lens: IRecoveryPhotoLens,
-  freeLens: boolean,
+  columns: readonly (readonly number[])[],
 ): IRecoveryPhotoBoardDesign | null {
-  const shared: number = freeLens ? (lens.distortion === null ? 5 : 9) : 0;
+  const shared: number = columns.length;
   const width: number = shared + 6 * trial.rays.length;
   const rows: number[][] = [];
   const right: number[] = [];
@@ -30,7 +31,7 @@ export function linearizeRecoveryPhotoBoards(
       const p: IRecoveryPhotoBoardProjection | null = projectRecoveryBoardCorner(
         group[r]!,
         lens,
-        freeLens,
+        shared > 0,
       );
       if (p === null) return null;
       const weight: number = 1 / Math.sqrt(1 + trial.residuals[at + 2]!);
@@ -38,7 +39,8 @@ export function linearizeRecoveryPhotoBoards(
         const row: number[] = new Array<number>(width).fill(0);
         const lensAxis = axis === 0 ? p.lens[0] : p.lens[1];
         for (let k: number = 0; k < shared; k++)
-          row[k] = lensAxis[k]! * weight;
+          for (const parameter of columns[k]!)
+            row[k] = row[k]! + lensAxis[parameter]! * weight;
         const poseAxis = axis === 0 ? p.pose[0] : p.pose[1];
         for (let k: number = 0; k < 6; k++)
           row[poseOffset + k] = poseAxis[k]! * weight;

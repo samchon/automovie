@@ -60,7 +60,7 @@ Commit the view, its landmarks and the refit together. If any check fails, refus
 
 ## Lens distortion
 
-Begin with the simplest supported model and add a term only when coverage and held-out views support it. A low validation residual alone never justifies fixing distortion elsewhere.
+Begin with the simplest supported model and add a term only when coverage and held-out views support it. A low validation residual alone never justifies fixing distortion elsewhere. The calibration gives every coefficient with its standard deviation. Remove a coefficient that is not determined, or hold it, and compare the held-out error.
 
 Admit a lens only on a disk where a sufficient bound, evaluated with outward rounding, proves the correction strictly monotone. A failed bound leaves the lens undecided, not rejected. Invert a point by fixed-point contraction, then check the forward residual on the encoded and decoded pixel and that its radius stays inside the disk.
 

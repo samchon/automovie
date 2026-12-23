@@ -107,6 +107,23 @@ describe("prepareRecoveryPhotoCorrection", (): void => {
     assert.ok(Math.abs(point[0] - (621 + 1100 * x)) <= tolerance);
   });
 
+  test("inverts a fisheye far from its axis within a few steps", (): void => {
+    const distortion: readonly number[] = [0.02, -0.004, 0, 0];
+    const correct: ReturnType<typeof prepareRecoveryPhotoCorrection> =
+      prepareRecoveryPhotoCorrection({ matrix, model: "fisheye", distortion }, 4, tolerance, 20);
+    assert.ok(correct);
+    for (const degrees of [1, 30, 60, 75]) {
+      const angle: number = degrees * Math.PI / 180;
+      const distorted: number = angle * (1 + 0.02 * angle ** 2 - 0.004 * angle ** 4);
+      const point: AutoMovieVector2Tuple | null = correct([621 + 1100 * 0.6 * distorted + 3 * 0.8 * distorted, 479 + 1000 * 0.8 * distorted]);
+      assert.ok(point);
+      const radius: number = Math.tan(angle);
+      assert.ok(Math.hypot(point[0] - (621 + 1100 * 0.6 * radius + 3 * 0.8 * radius), point[1] - (479 + 1000 * 0.8 * radius)) <= tolerance);
+    }
+    // A model takes the number of its own coefficients.
+    assert.equal(prepareRecoveryPhotoCorrection({ matrix, model: "fisheye", distortion: [0.02] }, 4, tolerance, 20), null);
+  });
+
   test("retains pinhole pixels exactly inside the admitted disk", (): void => {
     const correct: ReturnType<typeof prepareRecoveryPhotoCorrection> =
       prepareRecoveryPhotoCorrection({ matrix, distortion: null }, 0.5, tolerance, 1);

@@ -20,6 +20,6 @@ export interface IRecoveryPhotoBoardRay {
   /** Vertical normalized coordinate before distortion. */
   readonly y: number;
 
-  /** Lens evaluation and its reusable polynomial terms. */
+  /** Lens evaluation. */
   readonly sample: IRecoveryPhotoLensSample;
 }

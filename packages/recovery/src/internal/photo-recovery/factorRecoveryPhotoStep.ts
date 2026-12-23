@@ -20,7 +20,7 @@ export function factorRecoveryPhotoStep(
 ): IRecoveryPhotoStep {
   const factor: IAutoMovieRecoveryMapDesignFactor =
     factorRecoveryMapDesign(design.rows, design.right, minimumRatio, budget);
-  const { rank, scales, rows, solveRight } = factor;
+  const { rank, scales, rows, solveRight, designRatio } = factor;
   const width: number = scales.length;
   const projected: number[] = [];
   let gradient: number = 0;
@@ -48,5 +48,9 @@ export function factorRecoveryPhotoStep(
     for (let j: number = 0; j < width; j++) step[j] = step[j]! / scales[j]!;
     return step;
   }
-  return { gradient, solve };
+  // The covariance is V diag(1 / sigma^2) V^T in normalized coordinates.
+  const unitDeviations: number[] = scales.map((scale: number, k: number): number =>
+    Math.hypot(...rank.singularValues.map((sigma: number, i: number): number => rank.rightColumns[i]![k]! / sigma)) / scale,
+  );
+  return { gradient, designRatio, unitDeviations, solve };
 }

@@ -1,10 +1,35 @@
+import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
+
 /** Capture-specific numerical and physical requirements for a single lens. */
 export interface IRecoveryPhotoCalibrationPolicy {
-  /** A pinhole input must already be distortion-corrected. */
-  readonly model: "pinhole" | "brown";
+  /**
+   * Lens model, by name or as functions of the caller. A pinhole input must
+   * already be distortion-corrected.
+   */
+  readonly model: IRecoveryPhotoLensModel.Id | IRecoveryPhotoLensModel;
 
   /**
-   * Initial homography support radius in pixels, allowing lens displacement.
+   * Fit two focal lengths, or one for square pixels.
+   *
+   * @default "separate"
+   */
+  readonly focal?: "separate" | "shared";
+
+  /**
+   * Parameters that are not fitted, out of `skew`, `cx`, `cy` and the
+   * coefficients of the model. The principal point stays at the centre of the
+   * picture and everything else at zero. Every one of `skew`, `cx`, `cy` and a
+   * shared focal length needs fewer boards: two orientations fix a lens without
+   * skew.
+   *
+   * @default []
+   */
+  readonly held?: readonly string[];
+
+  /**
+   * Initial homography support radius in pixels. It allows for the displacement
+   * of the lens. A model that bends straight lines without coefficients is
+   * applied first.
    *
    * @exclusiveMinimum 0
    */

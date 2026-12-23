@@ -36,9 +36,12 @@ export function preparePhotoCalibration(
     calibrateRecoveryPhotoBoards(boards, width, height, policy, budget);
   if (!result.success) return result;
   const { radius } = result.value;
-  const lens: Calibration.IEvidence["lens"] = structuredClone(
-    result.value.lens,
-  );
+  const fitted: Calibration.IEvidence["lens"] = result.value.lens;
+  const lens: Calibration.IEvidence["lens"] = {
+    ...fitted,
+    matrix: [...fitted.matrix],
+    distortion: fitted.distortion === null ? null : [...fitted.distortion],
+  };
   const invert: ReturnType<typeof prepareRecoveryPhotoCorrection> =
     prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations);
   if (!invert)

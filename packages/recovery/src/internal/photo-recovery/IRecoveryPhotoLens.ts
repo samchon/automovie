@@ -1,3 +1,5 @@
+import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
+
 /** A shared forward lens model in its original pixel-centre chart. */
 export interface IRecoveryPhotoLens {
   /**
@@ -8,6 +10,14 @@ export interface IRecoveryPhotoLens {
    */
   readonly matrix: readonly number[];
 
-  /** Radial k1 and k2, then tangential p1 and p2. Null for a corrected chart. */
-  readonly distortion: readonly [number, number, number, number] | null;
+  /**
+   * Meaning of the distortion coefficients, by name or as functions of the
+   * caller.
+   *
+   * @default "brown"
+   */
+  readonly model?: IRecoveryPhotoLensModel.Id | IRecoveryPhotoLensModel;
+
+  /** Coefficients in the order of the model. Null for a corrected chart. */
+  readonly distortion: readonly number[] | null;
 }

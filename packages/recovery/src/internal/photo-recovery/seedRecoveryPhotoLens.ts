@@ -8,6 +8,7 @@ import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
+import { resolveRecoveryPhotoLensModel } from "./resolveRecoveryPhotoLensModel";
 
 /**
  * Recover the pinhole chart from independently oriented planar views.
@@ -15,6 +16,8 @@ import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
  * In one common image similarity solve hᵀBk = 0 and hᵀBh = kᵀBk for
  * B = K⁻ᵀ K⁻¹. Extract K from the upper Cholesky factor. See Zhang,
  * A Flexible New Technique for Camera Calibration, §§2–3 and Appendix B.
+ * A held skew or principal point and a shared focal length are further linear
+ * equations of B, so that fewer views suffice.
  * https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf
  */
 export function seedRecoveryPhotoLens(
@@ -61,6 +64,12 @@ export function seedRecoveryPhotoLens(
       ),
     );
   }
+  const held: readonly string[] = policy.held ?? [];
+  if (held.includes("skew")) rows.push([0, 1, 0, 0, 0, 0]);
+  if (held.includes("cx")) rows.push([0, 0, 0, 1, 0, 0]);
+  if (held.includes("cy")) rows.push([0, 0, 0, 0, 1, 0]);
+  if (policy.focal === "shared") rows.push([Math.SQRT1_2, 0, -Math.SQRT1_2, 0, 0, 0]);
+  while (rows.length < 6) rows.push([0, 0, 0, 0, 0, 0]);
   const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
     rows,
     {
@@ -102,5 +111,10 @@ export function seedRecoveryPhotoLens(
     matrix[4]! <= 0
   )
     throw recoveryPhotoNumericalError("photo-board: no positive definite camera metric");
-  return { matrix, distortion: policy.model === "brown" ? [0, 0, 0, 0] : null };
+  if (held.includes("skew")) matrix[1] = 0;
+  if (held.includes("cx")) matrix[2] = cx;
+  if (held.includes("cy")) matrix[5] = cy;
+  if (policy.focal === "shared") matrix[0] = matrix[4] = Math.sqrt(matrix[0]! * matrix[4]!);
+  const count: number = resolveRecoveryPhotoLensModel(policy.model).coefficients.length;
+  return { matrix, model: policy.model, distortion: count === 0 ? null : new Array<number>(count).fill(0) };
 }

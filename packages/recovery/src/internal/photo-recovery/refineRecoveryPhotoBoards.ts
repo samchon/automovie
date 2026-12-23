@@ -33,7 +33,7 @@ import { stepRecoveryPhotoBoards } from "./stepRecoveryPhotoBoards";
 export function refineRecoveryPhotoBoards(
   initial: IRecoveryPhotoBoardState,
   views: readonly IRecoveryPhotoBoardFit[],
-  freeLens: boolean,
+  columns: readonly (readonly number[])[],
   policy: IRecoveryPhotoCalibrationPolicy,
   budget: IRecoveryPhotoBoardBudget,
   path: string = "$input.boards",
@@ -62,7 +62,7 @@ export function refineRecoveryPhotoBoards(
   let fit: IRecoveryPhotoStep | null = null;
   for (let trial: number = 0; trial <= budget.maxRefinementIterations; trial++) {
     if (design === null || fit === null) {
-      design = linearizeRecoveryPhotoBoards(current, state.lens, freeLens);
+      design = linearizeRecoveryPhotoBoards(current, state.lens, columns);
       if (design === null)
         return undecidedRecoveryFinding(
           path,
@@ -108,9 +108,20 @@ export function refineRecoveryPhotoBoards(
         for (const group of current.rays)
           for (const ray of group)
             radius = Math.max(radius, Math.hypot(ray.x, ray.y));
+        const surplus: number = design.right.length - columns.length - 6 * state.poses.length;
+        const spread: number = Math.hypot(...design.right) / Math.sqrt(surplus);
+        const { designRatio, unitDeviations } = fit;
         return {
           success: true,
-          value: { ...state, radius, maximumErrorPx: current.maximumErrorPx },
+          value: {
+            ...state,
+            radius,
+            maximumErrorPx: current.maximumErrorPx,
+            designRatio,
+            deviations: surplus > 0
+              ? columns.map((_: readonly number[], k: number): number => spread * unitDeviations[k]!)
+              : null,
+          },
         };
       }
     }
@@ -150,7 +161,7 @@ export function refineRecoveryPhotoBoards(
     // Detects overflow of this operation's own predicted-decrease sum.
     const candidate: IRecoveryPhotoBoardState | null =
       predicted > 0 && predicted !== Infinity
-        ? stepRecoveryPhotoBoards(state, step)
+        ? stepRecoveryPhotoBoards(state, step, columns)
         : null;
     const next: IRecoveryPhotoBoardTrial | null =
       candidate === null

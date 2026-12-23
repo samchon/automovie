@@ -19,6 +19,9 @@ test("solves the same correlated system for distinct damping levels, before and 
     }
     const fit: IRecoveryPhotoStep = factorRecoveryPhotoStep({ rows, right }, 0.1, recoveryStereoChart.budget);
     assert.ok(Math.abs(fit.gradient - 2) < 8 * Number.EPSILON);
+    // (A^T A)^-1 = [[1, -3], [-3, 25]] / 16. The normalized columns have the cosine 3 / 5.
+    assert.ok(Math.abs(fit.unitDeviations[0]! - 1 / 4) < 1e-14 && Math.abs(fit.unitDeviations[1]! - 5 / 4) < 1e-14);
+    assert.ok(Math.abs(fit.designRatio - 1 / 2) < 1e-14);
     for (const damping of [1e-16, 1e-4, 1, 1e8, 1e30]) {
       const t: number = 1 + damping;
       const determinant: number = 25 * t * t - 9;

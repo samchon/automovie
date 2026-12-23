@@ -29,7 +29,7 @@ test("differentiates pose and all nine lens parameters at a skewed oblique site"
   for (let column: number = 0; column < 15; column++) {
     function perturb(step: number): AutoMovieVector2Tuple {
       const matrix: number[] = [...lens.matrix];
-      const distortion: [number, number, number, number] = [...lens.distortion!];
+      const distortion: number[] = [...lens.distortion!];
       const movement: number[] = new Array<number>(6).fill(0);
       if (column < 2) matrix[column * 4] = matrix[column * 4]! * Math.exp(step);
       else if (column < 5) {
