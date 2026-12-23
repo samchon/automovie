@@ -338,6 +338,7 @@ export function prepareRenderContact(
           correctives.moved,
           sourceIndices,
           vertexCount,
+          AutoMovieGeometrySkinning.resolveSmoothVertices(contactSource),
         );
   // A mesh without normals draws the ones its whole geometry was shaded with.
   let drawnNormals: ArrayLike<number> | undefined;
@@ -547,7 +548,11 @@ export function prepareRenderContact(
         : (known ?? correct(resolved, helpers));
       corrected.move(offsets, (out: Float64Array): void => {
         light ??= AutoMovieGeometrySkinning.prepareSkinNormals(
-          { ...contactSource, positions: restPositions as number[] },
+          {
+            ...contactSource,
+            positions: restPositions as number[],
+            normals: restNormals as number[] | null,
+          },
           corrected!.vertices,
           currentRest,
           currentSkeleton.helpers,

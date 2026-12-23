@@ -229,6 +229,7 @@ describe("prepareCorrectedRestSurface", (): void => {
       moved,
       mesh.indices,
       count,
+      AutoMovieGeometrySkinning.resolveSmoothVertices(mesh),
     )(mesh.positions, normals);
     const offsets: Float64Array = offsetsOf(0.05);
     surface.move(offsets, (out: Float64Array): void => {
@@ -254,11 +255,23 @@ describe("prepareCorrectedRestSurface", (): void => {
     assert.deepEqual(Array.from(surface.normals), Array.from(normals));
   });
 
+  test("lists every copy of a point that a texture seam split", (): void => {
+    // Two triangles on one edge, each with its own copies of the edge's ends.
+    const surface: ICorrectedRestSurface = prepareCorrectedRestSurface(
+      [0],
+      [0, 1, 2, 3, 4, 5, 5, 6, 7],
+      8,
+      Int32Array.of(0, 1, 2, 2, 1, 5, 6, 7),
+    )(new Float64Array(24), new Float64Array(24));
+    assert.deepEqual([...surface.vertices], [0, 1, 2, 3, 4]);
+  });
+
   test("a new rest shape carries the next displacements", (): void => {
     const surface: ICorrectedRestSurface = prepareCorrectedRestSurface(
       moved,
       mesh.indices,
       count,
+      AutoMovieGeometrySkinning.resolveSmoothVertices(mesh),
     )(mesh.positions, mesh.normals!);
     surface.move(offsetsOf(0.05), keep);
     const wide: number[] = mesh.positions.map(

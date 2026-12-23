@@ -12,12 +12,15 @@ import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
  * @param moved The vertices the network can move, increasing.
  * @param indices The mesh's triangles, or null for consecutive vertices.
  * @param vertexCount The mesh's vertices.
+ * @param smooth The first vertex of each vertex's smooth point
+ *   (`AutoMovieGeometrySkinning.resolveSmoothVertices`).
  * @returns A binder of one instance's buffers to the shared topology.
  */
 export function prepareCorrectedRestSurface(
   moved: ArrayLike<number>,
   indices: ArrayLike<number> | null,
   vertexCount: number,
+  smooth: Int32Array,
 ): (
   positions: ArrayLike<number>,
   normals: ArrayLike<number>,
@@ -31,12 +34,13 @@ export function prepareCorrectedRestSurface(
     corners = sequential;
   }
   const state: Uint8Array = new Uint8Array(vertexCount);
-  for (let i: number = 0; i < moved.length; ++i) state[moved[i]!] = 1;
-  // A face with a moved corner turns, so all three of its corners shade anew.
+  for (let i: number = 0; i < moved.length; ++i) state[smooth[moved[i]!]!] = 1;
+  // A face with a moved corner turns, so all three of its corners shade anew,
+  // with every copy of them that a texture seam made.
   for (let t: number = 0; t < corners.length; t += 3) {
-    const a: number = corners[t]!;
-    const b: number = corners[t + 1]!;
-    const c: number = corners[t + 2]!;
+    const a: number = smooth[corners[t]!]!;
+    const b: number = smooth[corners[t + 1]!]!;
+    const c: number = smooth[corners[t + 2]!]!;
     if (state[a] !== 1 && state[b] !== 1 && state[c] !== 1) continue;
     if (state[a] === 0) state[a] = 2;
     if (state[b] === 0) state[b] = 2;
@@ -44,10 +48,10 @@ export function prepareCorrectedRestSurface(
   }
   let activeCount: number = 0;
   for (let v: number = 0; v < vertexCount; ++v)
-    if (state[v] !== 0) ++activeCount;
+    if (state[smooth[v]!] !== 0) ++activeCount;
   const vertices: Int32Array = new Int32Array(activeCount);
   for (let v: number = 0, at: number = 0; v < vertexCount; ++v)
-    if (state[v] !== 0) vertices[at++] = v;
+    if (state[smooth[v]!] !== 0) vertices[at++] = v;
   return bind;
 
   function bind(

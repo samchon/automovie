@@ -50,6 +50,23 @@ function bones(flexion: number): IAutoMovieResolvedBone[] {
   ] as IAutoMovieResolvedBone[];
 }
 
+/** The pipe cut open along its first side, whose second copies stand last. */
+function seam(whole: IAutoMovieMesh): { mesh: IAutoMovieMesh; sources: number[] } {
+  const sources: number[] = [
+    ...Array.from({ length: COUNT }, (_, v): number => v),
+    ...Array.from({ length: RINGS }, (_, ring): number => ring * SIDES),
+  ];
+  const gather = (values: readonly number[], stride: number): number[] =>
+    sources.flatMap((v): number[] => values.slice(stride * v, stride * (v + 1)));
+  // The faces of the last side reach the first side through the copies.
+  const indices: number[] = whole.indices!.map((v, i): number =>
+    Math.floor(i / 6) % SIDES === SIDES - 1 && v % SIDES === 0 ? COUNT + v / SIDES : v);
+  return { sources, mesh: {
+    ...whole, indices, positions: gather(whole.positions, 3), normals: gather(whole.normals!, 3),
+    skin: { ...whole.skin!, boneIndices: gather(whole.skin!.boneIndices as number[], 4), weights: gather(whole.skin!.weights as number[], 4) },
+  } };
+}
+
 /** Displacements that fold the rest pipe over itself at its middle. */
 function folding(): Float64Array {
   const offsets: Float64Array = new Float64Array(3 * COUNT);
@@ -110,6 +127,41 @@ describe("rest normals of a corrected skin", (): void => {
         for (let v: number = 0; v < COUNT; ++v)
           if (!listed.includes(v)) assert.equal(out[3 * v], 7);
       }
+    },
+  );
+
+  test.each(["linear", "dual-quaternion"] as const)(
+    "a texture seam leaves no trace in a surface bent by %s blending",
+    (method): void => {
+      const whole: IAutoMovieMesh = pipe(method);
+      whole.normals = shade(whole.positions, whole.indices!).flat();
+      const { mesh, sources } = seam(whole);
+      const all = (n: number): Int32Array => Int32Array.from({ length: n }, (_, v): number => v);
+      const offsets: Float64Array = folding();
+      const spread: Float64Array =
+        Float64Array.from(sources.flatMap((v): number[] => [0, 1, 2].map((k): number => offsets[3 * v + k]!)));
+      const posed: IAutoMovieResolvedBone[] = bones(2.1);
+      const expected: Float64Array = new Float64Array(3 * COUNT);
+      prepareSkinNormals(whole, all(COUNT), bones(0))(posed, offsets, expected);
+      const near = (out: Float64Array, v: number): boolean =>
+        [0, 1, 2].every((k): boolean => Math.abs(out[3 * v + k]! - expected[3 * sources[v]! + k]!) < 1e-9);
+
+      const joined: Float64Array = new Float64Array(3 * sources.length);
+      prepareSkinNormals(mesh, all(sources.length), bones(0))(posed, spread, joined);
+      sources.forEach((_, v): void => assert.ok(near(joined, v), `vertex ${v}`));
+
+      // One listed copy still reads the faces of the copy that is not listed.
+      const single: Float64Array = new Float64Array(3 * sources.length);
+      prepareSkinNormals(mesh, all(COUNT), bones(0))(posed, spread, single);
+      for (let v: number = 0; v < COUNT; ++v) assert.ok(near(single, v), `vertex ${v}`);
+      assert.ok(single.subarray(3 * COUNT).every((x): boolean => x === 0));
+
+      // Copies whose rest normals differ are an edge, and each keeps its own faces.
+      const hard: IAutoMovieMesh = { ...mesh, normals: [...mesh.normals!] };
+      for (let v: number = COUNT; v < sources.length; ++v) hard.normals!.splice(3 * v, 3, 0, 1, 0);
+      const parted: Float64Array = new Float64Array(3 * sources.length);
+      prepareSkinNormals(hard, all(sources.length), bones(0))(posed, spread, parted);
+      assert.ok(!near(parted, COUNT + 4) && !near(parted, sources[COUNT + 4]!));
     },
   );
 

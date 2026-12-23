@@ -27,6 +27,7 @@ import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/pr
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
 import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
 import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
+import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
 
 /** Public pose-driven mesh deformation operations. */
@@ -118,6 +119,9 @@ export namespace AutoMovieGeometrySkinning {
    * surface, carried back through each vertex's blend, so the draw's own turn
    * restores them.
    *
+   * Copies of a point with the same normal, such as those of a texture seam, get
+   * one normal. A mesh without normals is shaded copy by copy.
+   *
    * @param mesh A skinned mesh in its rest shape.
    * @param vertices The vertices to shade.
    * @param rest The skeleton's rest bones.
@@ -138,6 +142,19 @@ export namespace AutoMovieGeometrySkinning {
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => void {
     return prepareSkinNormalsOwner(mesh, vertices, rest, helpers);
+  }
+
+  /**
+   * Map each vertex to the first one that shares its point and its normal. It
+   * joins the copies that a texture seam made of one smooth point, and leaves a
+   * hard edge or a mesh without normals apart.
+   *
+   * @returns The first vertex of each vertex's group, by vertex.
+   */
+  export function resolveSmoothVertices(
+    mesh: Pick<IAutoMovieMesh, "positions" | "normals" | "physicalVertices">,
+  ): Int32Array {
+    return resolveSmoothVerticesOwner(mesh);
   }
 
   /**
