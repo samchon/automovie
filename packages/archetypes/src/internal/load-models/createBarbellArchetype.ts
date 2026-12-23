@@ -1,7 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
+import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
+import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
+import { BARBELL_SLEEVE } from "./BARBELL_SLEEVE";
 import { BARBELL_UNITS } from "./BARBELL_UNITS";
 import { declareBarbell } from "./declareBarbell";
 
@@ -17,7 +21,7 @@ export function createBarbellArchetype(
   AutoMovieArchetypeBarbell.Affordance,
   AutoMovieArchetypeBarbell.Dimension
 > {
-  return declareBarbell({
+  return declareBarbell(withReference<AutoMovieArchetypeBarbell.Dimension>({
     family: "barbell",
     units: BARBELL_UNITS,
     seed,
@@ -57,5 +61,6 @@ export function createBarbellArchetype(
         },
       },
     },
-  }, params);
+  // Both kinds share these three, so the bounds above read a value and not a range.
+  }, { between: BARBELL_BETWEEN, shoulder: BARBELL_SHOULDER, sleeve: BARBELL_SLEEVE }), params);
 }
