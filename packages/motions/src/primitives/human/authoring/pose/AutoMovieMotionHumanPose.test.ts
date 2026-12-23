@@ -8,9 +8,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanPose as Pose } from "../../../../index";
+import { actingEvent, actingMoves } from "../../../../executable/cases/feature/actingCase";
+import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPose as Pose } from "../../../../index";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { unlikeHumans } from "../../../../internal/test/motions/unlikeHumans";
 
 const location = here();
 
@@ -35,13 +38,14 @@ function performanceOf<P extends string>(
   phases: readonly IAutoMovieMotionHumanPhases.IPhase<P>[],
   asBase: boolean = true,
   at = { x: 0, y: 0, z: 0 },
+  perform: typeof humanPerformer = humanPerformer,
 ): IAutoMovieMotionPerformance {
   const performance: IAutoMovieMotionPerformance = {
     type: "performance",
     id: `pose-${operation.type}`,
     location,
     performers: [
-      humanPerformer(
+      perform(
         location,
         "a",
         [{
@@ -106,6 +110,87 @@ describe("AutoMovieMotionHumanPose", () => {
       ),
     );
     assert.equal(reversed.success, false);
+  });
+
+  test("a free exercise lifts any body by its share of stature, and a borne one sinks over feet that stay", () => {
+    const lifted = (lift: number): number => {
+      const prepared = motionSession().motion.author.prepare(performanceOf(Pose.exercise<"move" | "start" | "end">({
+        keys: [
+          { time: "start", posture: { pitch: 0, roll: 0, yaw: 0, joints: {}, lift: 0 } },
+          { time: "end", posture: { pitch: 0, roll: 0, yaw: 0, joints: { head: [20, 0, 0] }, lift } },
+        ],
+      }), ONE_SECOND));
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const [from, to] = [0, 1].map((time) => readPerformance(prepared.value, time).performers[0]!);
+      const head = to!.motion?.pose.joints.find(({ bone }) => bone === "head");
+      assert.ok(head !== undefined && Math.abs((head.flexion ?? 0) - 20) < 1e-6);
+      return to!.root.position.y - from!.root.position.y;
+    };
+    // Shares of one stature, so twice the share is twice the height.
+    assert.ok(lifted(0.05) > 0.05 && Math.abs(lifted(0.1) - 2 * lifted(0.05)) < 1e-6);
+
+    for (const body of ["m-average", "f-small"] as const) {
+      const site: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+      const sunk = Pose.exercise<"move" | "start" | "end">({
+        keys: [
+          { time: "start", posture: "entered" },
+          { time: "end", posture: { pitch: 0, roll: 0, yaw: 0, joints: {}, lift: -0.05 } },
+        ],
+        support: {
+          contacts: (["left", "right"] as const).map((side) => ({ effector: { type: "foot" as const, side } })),
+          ends: "standing",
+        },
+      });
+      assert.deepEqual(playHumanOperand.feature({
+        name: `pose-exercise-${body}`, location, performers: [{ subject: "a", body }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "act", id: "act", location,
+          law: {
+            type: "human", timing: { type: "input" },
+            base: { type: "input", operation: "support", name: "pose" }, parts: [], policy: {},
+          },
+          binding: { timing: { phases: ONE_SECOND }, operands: { pose: sunk } },
+        }),
+        promises: [
+          { type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("end"), maximum: -0.03 },
+          actingMoves("soleLeft", "start", "end", { maximum: site }),
+          actingMoves("soleRight", "start", "end", { maximum: site }),
+        ],
+      }), [], body);
+    }
+  });
+
+  test("a pulse, whole postures and the root alone keep the authored measures on unlike bodies, each time they are played", () => {
+    const flexion = (sample: ReturnType<typeof readPerformance>, bone: "head" | "leftHand"): number =>
+      sample.performers[0]!.motion?.pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
+    const moved = { root: { x: 0.4, y: 0, z: 0.2 }, joints: { head: [20, 0, 0] } } as const;
+    const keys = [
+      { time: "start", posture: neutral({ joints: { head: [0, 0, 0] } }) },
+      { time: "end", posture: neutral(moved) },
+    ] as const;
+    for (const [person, body] of unlikeHumans.BODIES) {
+      const film = (operation: IAutoMovieMotionHumanOperand<"move" | "start" | "end">, asBase: boolean) => {
+        const performance = performanceOf(operation, ONE_SECOND, asBase, undefined, unlikeHumans.performer(body));
+        const [first, again] = [0, 1].map(() => motionSession().motion.author.prepare(performance));
+        if (!first!.success) assert.fail(`${person}: ${JSON.stringify(first!.errors)}`);
+        if (!again!.success) assert.fail(`${person}: ${JSON.stringify(again!.errors)}`);
+        const [one, two] = [first!.value, again!.value];
+        return [0, 0.5, 1].map((time) => {
+          const sample = readPerformance(one, time);
+          assert.deepEqual(readPerformance(two, time).performers[0]!.motion?.pose, sample.performers[0]!.motion?.pose, person);
+          return sample;
+        });
+      };
+      for (const [operation, head] of [[Pose.keys({ frame: "entry", keys }), 20], [Pose.root({ frame: "entry", keys }), 0]] as const) {
+        const [start, , end] = film(operation, true);
+        const [from, to] = [start!.performers[0]!.root.position, end!.performers[0]!.root.position];
+        assert.ok(Math.abs(to.x - from.x - moved.root.x) < 1e-6 && Math.abs(to.z - from.z - moved.root.z) < 1e-6, person);
+        assert.ok(Math.abs(flexion(end!, "head") - flexion(start!, "head") - head) < 1e-6, person);
+      }
+      const [before, peak, after] = film(Pose.add({ start: "start", end: "end", angles: { leftHand: [25, 0, 0] } }), false)
+        .map((sample) => flexion(sample, "leftHand"));
+      assert.ok(Math.abs(peak! - before! - 25) < 1e-6 && Math.abs(after! - before!) < 1e-6, person);
+    }
   });
 
   test("root writes only the root channel in world or entry frames and leaves joints unchanged", () => {

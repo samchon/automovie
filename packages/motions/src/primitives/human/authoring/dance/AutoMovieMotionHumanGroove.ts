@@ -29,6 +29,8 @@ export namespace AutoMovieMotionHumanGroove {
    * @param props The beats, their source, and any seconds before and after them.
    * @returns The phases in order, the window of every beat and the instants of its
    *   parts.
+   * @todo Waits for a rhythm of offsets on a beat track that the compiler evaluates.
+   *   Then the beats are not named one by one here.
    */
   export function clock(props: IClock): ITimed {
     const { bpm, count, lock, parts = 2, opening, release } = props;
@@ -61,7 +63,11 @@ export namespace AutoMovieMotionHumanGroove {
         push(`beat.${beat + 1}`, part, beat + 1, parts - 1 - part);
     if (release !== undefined) phases.push({ name: "release", length: release, fixed: true });
 
-    const at = (part: number): string => names[Math.max(part + half, 0)] ?? last;
+    // A part outside the music names no instant, so the compiler refuses what is placed there.
+    const at = (part: number): string => {
+      const index: number = part + half;
+      return index === names.length ? last : names[index] ?? `outside.${part}`;
+    };
     const windows: IBeat[] = Array.from({ length: count }, (_, beat) => ({
       leave: at(beat * parts - half), time: at(beat * parts), close: at(beat * parts + half),
     }));
@@ -78,6 +84,8 @@ export namespace AutoMovieMotionHumanGroove {
    *
    * @param props The beats, how large everything is, and the moves.
    * @returns The operations, one or two for each beat a move falls on.
+   * @todo Waits for a rhythm of offsets on a beat track that the compiler evaluates.
+   *   Then each move is stated once with its pattern, and the hits are found there.
    */
   export function over(props: IOver): readonly IAutoMovieMotionHumanOperand<string>[] {
     const { beats, energy, moves } = props;
@@ -146,6 +154,8 @@ export namespace AutoMovieMotionHumanGroove {
    *
    * @param props The degrees a shoulder rises, and whether they take turns.
    * @returns The move.
+   * @todo Waits for a goal of a point of the body in the trunk's frame that a chain of
+   *   joints shares. Then the shoulder is asked to rise by a share of the body.
    */
   export function shoulders(
     props: Omit<IJoints, "type" | "angles" | "other"> & { degrees: IAutoMovieMotionHumanPose.Angle; together?: boolean },
@@ -163,6 +173,8 @@ export namespace AutoMovieMotionHumanGroove {
    *
    * @param props The degrees the head goes down.
    * @returns The move.
+   * @todo Waits for an attitude of the head that the joints of the neck share. Then a
+   *   nod names no bone.
    */
   export function nod(
     props: Omit<IJoints, "type" | "angles" | "other"> & { degrees: IAutoMovieMotionHumanPose.Angle },
@@ -233,8 +245,11 @@ export namespace AutoMovieMotionHumanGroove {
 
     /**
      * The instant of a part, counted from the first beat; the half beat ahead of it
-     * has the parts below 0. Before the first and after the last part it is the
-     * nearest end of the music.
+     * has the parts below 0, and `total` is the end of the music. A part outside the
+     * music gives a name the clock does not have, which the compiler refuses.
+     *
+     * @todo Waits for a rhythm of offsets on a beat track that the compiler evaluates.
+     *   Then a part is stated as data, and this function goes.
      */
     at: (part: number) => string;
 

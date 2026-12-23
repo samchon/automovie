@@ -98,6 +98,8 @@ export namespace AutoMovieMotionHumanPortrait {
    *
    * @param props The window, the arm and the degrees it is let out.
    * @returns The arm's added angle.
+   * @todo Waits for an arm led to a stated gap from the skin of the waist. Then the gap
+   *   is asked for, and a broad and a slim body show the same light.
    */
   export function daylight<Instant extends string>(
     props: IDaylight<Instant>,

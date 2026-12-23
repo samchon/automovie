@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
@@ -36,32 +37,33 @@ export namespace AutoMovieMotionHumanPose {
   /**
    * Pass through body shapes stated over the entry, with or without supports.
    *
-   * Declare a supported exercise as the action's base. Carry a load in the same
-   * action with `AutoMovieMotionHumanCustody.carry`. Without supports, keys
-   * stated by their joints and lift are keyed over the entry root; a shape
-   * stated by its trunk and limbs, or the entered body, takes its place from
-   * what bears it, so it needs supports and is refused without them.
+   * `support` decides which of the two it is. With it the shapes are what the
+   * body strives for over its contacts; declare that as the action's base, and
+   * carry a load in the same action with `AutoMovieMotionHumanCustody.carry`.
+   * Without it nothing bears the body, so each shape states its joints and its
+   * lift over the entry root.
    *
-   * @param props The shapes and the contacts that bear the body.
+   * @param props The shapes and the contacts that bear the body, if any do.
    * @returns The supported body, or the shapes alone when nothing bears them.
    */
   export function exercise<Instant extends string>(
-    props: IAutoMovieMotionHumanPose.IExercise<Instant>,
+    props: ISupportedExercise<Instant>,
+  ): IAutoMovieMotionHumanPartSupport<Instant>;
+  export function exercise<Instant extends string>(
+    props: IFreeExercise<Instant>,
+  ): IAutoMovieMotionHumanPartPoseKeys<Instant>;
+  export function exercise<Instant extends string>(
+    props: ISupportedExercise<Instant> | IFreeExercise<Instant>,
   ):
     | IAutoMovieMotionHumanPartSupport<Instant>
     | IAutoMovieMotionHumanPartPoseKeys<Instant> {
-    const { keys, support }: typeof props = props;
-    type Key = (typeof keys)[number];
-    type Keyed = Omit<Key, "posture"> & { posture: IAutoMovieMotionHumanExerciseKey.IKey };
-    const keyed = (key: Key): key is Keyed =>
-      typeof key.posture === "object" && "joints" in key.posture && "lift" in key.posture;
-    if (support !== undefined || !keys.every(keyed))
-      return { type: "support", props: { contacts: [], ...support, keys } };
+    if (props.support !== undefined)
+      return { type: "support", props: { ...props.support, keys: props.keys } };
     return {
       type: "poseKeys",
       props: {
         frame: "entry",
-        keys: keys.map(({ time, posture: { lift, ...shape }, stop }: Keyed) => ({
+        keys: props.keys.map(({ time, posture: { lift, ...shape }, stop }) => ({
           time,
           lift,
           stop,
@@ -69,6 +71,21 @@ export namespace AutoMovieMotionHumanPose {
         })),
       },
     };
+  }
+
+  /** Shapes a body strives for over the contacts that bear it. */
+  export type ISupportedExercise<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
+    IAutoMovieMotionHumanPose.IExercise<Instant> & Required<Pick<IAutoMovieMotionHumanPose.IExercise<Instant>, "support">>;
+
+  /** Shapes a body that nothing bears passes through, each with its lift over the entry. */
+  export interface IFreeExercise<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The shapes in increasing time, at least two. */
+    keys: readonly (Omit<IAutoMovieMotionHumanPose.IExercise<Instant>["keys"][number], "posture"> & {
+      posture: IAutoMovieMotionHumanExerciseKey.IKey;
+    })[];
+
+    /** Nothing bears the body. */
+    support?: undefined;
   }
 
   /**
