@@ -53,7 +53,7 @@ Write or change predicate statements only on the user's order.
 
 Write each statement in a `predicate/` document, never in a source file. Give each function its own statement, cite a contract clause rather than the function itself, and repeat no statement text across functions.
 
-Satisfy the contract in code before writing its statement. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
+Satisfy the contract in code before ending a section of its statement with `- satisfied: true`. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
 ## Unused files
 
