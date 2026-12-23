@@ -19,8 +19,11 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
   seconds: number;
   /** The film's frame rate. */
   fps: number;
-  /** The delivery camera's vertical field of view in degrees. */
-  fovY: number;
+  /**
+   * The delivery camera's vertical field of view in degrees, or null for a
+   * parallel camera, which has no aperture to sample.
+   */
+  fovY: number | null;
   /** Drawn raster width in pixels. */
   width: number;
   /** Drawn raster height in pixels. */

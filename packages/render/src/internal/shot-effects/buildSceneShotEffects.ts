@@ -58,7 +58,7 @@ export function buildSceneShotEffects(
   let closed: boolean = false;
   return {
     update: (
-      camera: THREE.PerspectiveCamera,
+      camera: THREE.Camera,
       placements: readonly IShotEffectPlacement[],
     ): void => {
       if (closed) throw new Error("The scene's shot effects are closed.");

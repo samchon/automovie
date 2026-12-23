@@ -127,7 +127,8 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  *
  * The picture's aspect is the subject's raster, not the canvas's, so a view
  * frames what a capture of the same subject frames; the page gives the canvas
- * that aspect. The mount adds no listener and holds at most one pending frame,
+ * that aspect. The mount draws through copies of the subject's camera, which
+ * keeps its own aspect. The mount adds no listener and holds at most one pending frame,
  * so mounting, disposing and mounting again on one canvas, as React's
  * StrictMode runs an effect, leaves one renderer and one frame loop. A mount
  * disposed before its instance arrives or is ready disposes the instance then
@@ -935,12 +936,15 @@ export function mountInspectorScene(
     cell: Pick<IInspectorCell, "view" | "order">,
     purpose: "shown" | "held",
   ): IViewed {
-    now.cameras[cell.order] ??= {
-      shown: AutoMovieRenderInspectionCamera.createViewResolver(),
-      held: AutoMovieRenderInspectionCamera.createViewResolver(),
-    };
+    function open(): (typeof now.cameras)[number]["shown"] {
+      return {
+        resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
+        copyCamera: AutoMovieRenderInspectionCamera.createCopy(),
+      };
+    }
+    now.cameras[cell.order] ??= { shown: open(), held: open() };
     return resolveInspectorCamera({
-      resolveView: now.cameras[cell.order]![purpose],
+      ...now.cameras[cell.order]![purpose],
       instance: now.instance,
       text: cell.view,
       inspection: now.inspection,

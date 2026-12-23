@@ -71,6 +71,7 @@ export function runViewerMount(
     let drawings: number = 0;
     let lastDrawn: number = 0;
     let producing: boolean = false;
+    let refused: boolean = false;
     function active(): void {
       if (!running) throw new Error("The mounted viewer is closed.");
     }
@@ -106,10 +107,11 @@ export function runViewerMount(
         try {
           handled = mount.onFrame(seconds) === true;
           if (!running) return;
-          if (!handled) mount.render();
+          refused = !handled && !mount.render();
         } finally {
           producing = outer;
         }
+        if (refused) return;
         // Explicit handled redraws are admitted by the enclosing freshness
         // boundary, or by the original producer's own completeFrame call.
         // Automatic completion here would relabel an unchanged untimed record.
@@ -204,7 +206,7 @@ export function runViewerMount(
         const { size, changed }: ReturnType<IViewerMount["follow"]> =
           synchronizeViewport();
         if (size !== null) {
-          if (changed && completions > 0) redraw(clock.current());
+          if (changed && completions > 0 && !refused) redraw(clock.current());
           else if (changed && drawings > 0) draw(lastDrawn);
           ownedControl.frame((): void =>
             draw(

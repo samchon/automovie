@@ -4,10 +4,12 @@ import type {
   IAutoMovieInspectionTrail,
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
+import { prepareCameraCopy } from "../camera-inspection/prepareCameraCopy";
 import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
@@ -88,6 +90,9 @@ export async function samplePlayedTrails(
   const clock: IAutoMovieProductionFrameRate = rate;
   let time: IAutoMovieInspectionDiagnostics.ITime = { filmTime: seconds };
   let entryIndex: number | null = null;
+  // The delivery camera of each placement, in the shape of the raster.
+  const copy: ReturnType<typeof prepareCameraCopy> = prepareCameraCopy();
+  let camera: THREE.Camera = scene.camera;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
     await placePlannedLayer(scene, plan.placed, at);
@@ -109,12 +114,7 @@ export async function samplePlayedTrails(
             },
           }),
     };
-    const aspect: number = scene.width / scene.height;
-    if (scene.camera.aspect !== aspect) {
-      scene.camera.aspect = aspect;
-      scene.camera.updateProjectionMatrix();
-    }
-    scene.camera.updateWorldMatrix(true, false);
+    camera = copy(scene.camera, scene.width / scene.height);
     return entryIndex;
   }
   await seek(seconds);
@@ -133,7 +133,7 @@ export async function samplePlayedTrails(
         object,
       };
       return readMotionTrailSample(
-        scene,
+        { scene: scene.scene, camera },
         query,
         origin,
         channelsOf(path),

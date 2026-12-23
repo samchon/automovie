@@ -1,6 +1,8 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { readCameraLens } from "../camera-inspection/readCameraLens";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyAroundSample } from "./IDrawBeautyAroundSample";
 import type { IDrawBeautyLayer } from "./IDrawBeautyLayer";
@@ -24,6 +26,9 @@ export async function sampleDrawBeauty(
   const optics: IAutoMovieFilmOptics | undefined = scene.optics?.(seconds);
   if (optics?.samples === undefined) return undefined;
   const renderer: THREE.WebGLRenderer = beauty.renderer;
+  const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(
+    scene.camera,
+  );
   await accumulateFilmSamples({
     stage: beauty.accumulation,
     renderer,
@@ -31,7 +36,7 @@ export async function sampleDrawBeauty(
     optics,
     seconds,
     fps: scene.fps,
-    fovY: scene.camera.fov,
+    fovY: lens.type === "perspective" ? lens.fovDeg : null,
     width: props.width,
     height: props.height,
     seek: props.seek,

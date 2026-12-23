@@ -150,15 +150,26 @@ export interface IInspectorLive {
 }
 
 /**
- * The cameras of one view. A resolver updates its camera in place, so each
- * purpose has its own.
+ * The cameras of one view. A resolver and a copy each update their camera in
+ * place, so each purpose has its own.
  */
 interface IInspectorViewCameras {
   /** For the shown picture and its inspection. */
-  readonly shown: typeof AutoMovieRenderInspectionCamera.resolveView;
+  readonly shown: IInspectorViewCamera;
 
   /** For a transition layer held before the shown picture. */
-  readonly held: typeof AutoMovieRenderInspectionCamera.resolveView;
+  readonly held: IInspectorViewCamera;
+}
+
+/** What one purpose of a view is drawn through. */
+interface IInspectorViewCamera {
+  /** Turns the view into its camera. */
+  readonly resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
+  /** Stands in for the subject's delivery camera. */
+  readonly copyCamera: ReturnType<
+    typeof AutoMovieRenderInspectionCamera.createCopy
+  >;
 }
 
 /** The canvas drawn on. */

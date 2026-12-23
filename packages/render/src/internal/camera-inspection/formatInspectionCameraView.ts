@@ -60,7 +60,8 @@ export function formatInspectionCameraView(
       ? orthographicViewClips(length)
       : delivery;
   function meets(value: number, own: number): boolean {
-    return Math.abs(value - own) <= SAME * own;
+    // Two lenses without a far plane have the same one.
+    return value === own || Math.abs(value - own) <= SAME * own;
   }
   return formatInspectionView({
     type: "fixed",

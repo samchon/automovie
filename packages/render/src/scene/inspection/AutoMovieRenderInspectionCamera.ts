@@ -18,8 +18,6 @@ import type {
   Matrix4,
   Mesh,
   Object3D,
-  OrthographicCamera,
-  PerspectiveCamera,
   Plane,
   Scene,
 } from "three";
@@ -30,6 +28,7 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { fitCameraAspect } from "../../internal/camera-inspection/fitCameraAspect";
 import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
 import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
 import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
@@ -41,7 +40,9 @@ import { observePlacedInspectionCamera } from "../../internal/camera-inspection/
 import { planInspectionStationViews } from "../../internal/camera-inspection/planInspectionStationViews";
 import { precheckCamera } from "../../internal/camera-inspection/precheckCamera";
 import { precheckFilmCamera } from "../../internal/camera-inspection/precheckFilmCamera";
+import { prepareCameraCopy } from "../../internal/camera-inspection/prepareCameraCopy";
 import { prepareInspectionCameraViewResolver } from "../../internal/camera-inspection/prepareInspectionCameraViewResolver";
+import { readCameraLens } from "../../internal/camera-inspection/readCameraLens";
 import { resolveInspectionCameraView } from "../../internal/camera-inspection/resolveInspectionCameraView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
@@ -57,10 +58,10 @@ export namespace AutoMovieRenderInspectionCamera {
     /** World box a fitted view frames, or null when nothing is drawn. */
     bounds: IAutoMovieRenderViewerSubjectBounds | null;
     /**
-     * The subject's delivery camera: the film view itself, and the field of
-     * view and clips the other views take.
+     * The subject's delivery camera, of any kind: the film view itself, and the
+     * lens the other views take.
      */
-    camera: PerspectiveCamera;
+    camera: Camera;
     /** The subject's own views by name, each placing a camera at a second. */
     views?: Readonly<
       Record<string, (seconds: number) => IAutoMovieRenderDrawView>
@@ -76,9 +77,64 @@ export namespace AutoMovieRenderInspectionCamera {
   /** Resolved camera and its serializable inspection camera record. */
   export interface IResolveViewResult {
     /** Resolved camera used to draw the inspection view. */
-    camera: PerspectiveCamera | OrthographicCamera;
+    camera: Camera;
     /** Serializable camera and view record for the inspection result. */
     record: IAutoMovieInspectionCamera;
+  }
+
+  /** A camera's lens: its kind, the size of its picture and its clip depths. */
+  export type ILens = IPerspectiveLens | IOrthographicLens;
+
+  /** A lens whose picture widens with depth. */
+  export interface IPerspectiveLens {
+    /** Discriminator of a perspective lens. */
+    type: "perspective";
+    /** Vertical angle of the picture, degrees. */
+    fovDeg: number;
+    /** Depth of the near plane, metres. */
+    near: number;
+    /** Depth of the far plane, metres; infinite without one. */
+    far: number;
+  }
+
+  /** A lens whose picture has one size at every depth. */
+  export interface IOrthographicLens {
+    /** Discriminator of an orthographic lens. */
+    type: "orthographic";
+    /** Height of the picture, metres. */
+    height: number;
+    /** Depth of the near plane, metres; negative behind the eye. */
+    near: number;
+    /** Depth of the far plane, metres; infinite without one. */
+    far: number;
+  }
+
+  /**
+   * Read any camera's lens, from its projection matrix when the camera states
+   * none itself.
+   */
+  export function readLens(camera: Camera): ILens {
+    return readCameraLens(camera);
+  }
+
+  /**
+   * Give a perspective or orthographic camera a picture's aspect. A perspective
+   * camera keeps its angle and shift, an orthographic one its height; any other
+   * camera stays.
+   *
+   * @returns Whether the projection changed.
+   */
+  export function fitAspect(camera: Camera, aspect: number): boolean {
+    return fitCameraAspect(camera, aspect);
+  }
+
+  /**
+   * Create a camera that stands in for another one, so a picture can have its
+   * own aspect without a change to the camera of a scene. Each call brings the
+   * same object to the source's present place, lens and the given aspect.
+   */
+  export function createCopy(): (source: Camera, aspect: number) => Camera {
+    return prepareCameraCopy();
   }
   /** Named public input and result contracts for near-clip measurement. */
   /** The delivery camera and a required subject's admitted meshes. */

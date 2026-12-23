@@ -77,6 +77,14 @@ export namespace AutoMovieViewer {
      */
     onSize?: (size: AutoMovieViewerDisplay.IDrawingSize) => void;
 
+    /**
+     * Hear why the camera can draw no picture, and null once it can again.
+     *
+     * The mount then draws nothing and goes on. Without this it stops with the
+     * reason as its error.
+     */
+    onRefused?: (reason: string | null) => void;
+
     /** What the mount plays; from 0 in real time and without an end by default. */
     clock?: IMountClock;
 
@@ -129,11 +137,15 @@ export namespace AutoMovieViewer {
 
   /**
    * Mount a render loop with one producer call per animation frame.
+   *
+   * The camera may be of any class and may hang on a moving object. It follows
+   * the canvas's size as {@link AutoMovieViewerDisplay.IViewportCamera} tells;
+   * a camera that keeps its projection is drawn in its own shape between bars.
    */
   export function mount(
     canvas: HTMLCanvasElement,
     scene: THREE.Scene,
-    camera: THREE.PerspectiveCamera,
+    camera: THREE.Camera | AutoMovieViewerDisplay.IViewportCamera,
     onFrame: AutoMovieViewer.FrameProducer,
     options?: AutoMovieViewer.IMountOptions,
   ): AutoMovieViewer.IHandle {

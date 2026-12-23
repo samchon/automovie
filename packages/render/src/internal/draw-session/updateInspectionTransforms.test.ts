@@ -22,13 +22,14 @@ function subject(width: number, height: number): IAutoMovieRenderDrawScene {
 }
 
 test("fits the camera aspect to the picture and settles every world matrix", () => {
-  const drawn: IAutoMovieRenderDrawScene = subject(1920, 1080);
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  const drawn: IAutoMovieRenderDrawScene = { ...subject(1920, 1080), camera };
   const mesh: THREE.Mesh = new THREE.Mesh();
   mesh.position.set(1, 2, 3);
   drawn.scene.add(mesh);
   drawn.camera.position.set(0, 0, 5);
   updateInspectionTransforms(drawn);
-  assert.equal(drawn.camera.aspect, 1920 / 1080);
+  assert.equal(camera.aspect, 1920 / 1080);
   // Element 0 of the projection is 1 / (aspect * tan(fov / 2)).
   assert.ok(Math.abs(drawn.camera.projectionMatrix.elements[0]! - 1 / ((1920 / 1080) * Math.tan((25 * Math.PI) / 180))) < 1e-12);
   assert.deepEqual(new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld).toArray(), [1, 2, 3]);

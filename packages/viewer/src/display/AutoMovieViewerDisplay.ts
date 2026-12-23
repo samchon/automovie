@@ -450,7 +450,21 @@ export namespace AutoMovieViewerDisplay {
     readonly wanted: IDrawingExtent | null;
   }
 
-  /** Renderer and perspective camera whose viewport are synchronized. */
+  /** A camera whose owner sets its projection for a new size of the picture. */
+  export interface IViewportCamera {
+    /** The camera drawn through, of any class. */
+    readonly camera: THREE.Camera;
+
+    /**
+     * Set the camera's projection for a picture of this size, CSS pixels.
+     * Called before the first picture and on each new size. Without it a
+     * perspective camera takes the picture's aspect, an orthographic one keeps
+     * its height in metres, and any other keeps its projection.
+     */
+    readonly resize?: (width: number, height: number) => void;
+  }
+
+  /** Renderer and camera whose viewport are synchronized. */
   export interface IViewportResizeRequest {
     /** Renderer whose drawing buffer is resized. */
     renderer: Pick<
@@ -458,8 +472,8 @@ export namespace AutoMovieViewerDisplay {
       "getSize" | "getPixelRatio" | "setDrawingBufferSize"
     > &
       Partial<Pick<THREE.WebGLRenderer, "getContext">>;
-    /** Perspective camera whose aspect follows the CSS dimensions. */
-    camera: THREE.PerspectiveCamera;
+    /** Camera whose projection follows the CSS dimensions. */
+    camera: THREE.Camera | IViewportCamera;
   }
 
   /** Canvas style and CSS dimensions for a capture host. */

@@ -19,6 +19,7 @@ import { fitBoxView } from "./fitBoxView";
 import { frameViewerSubject } from "./frameViewerSubject";
 import { orthographicViewClips } from "./orthographicViewClips";
 import { perspectiveViewCamera } from "./perspectiveViewCamera";
+import { readCameraLens } from "./readCameraLens";
 import { resolveInspectionViewRecord } from "./resolveInspectionViewRecord";
 import { sizeFramedBounds } from "./sizeFramedBounds";
 import { upOf } from "./upOf";
@@ -28,10 +29,11 @@ import { viewpointDirection } from "./viewpointDirection";
  * Resolve an inspection view to the camera that draws it and its record.
  *
  * The film view draws the delivery camera as it is. A fixed view or a
- * subject's own view stands at its position and looks at its target, with
- * perspective unless a fixed view gives a scale. A named viewpoint fits the
- * drawn bounds, in perspective through the framing owner or orthographically
- * around the box's projected corners.
+ * subject's own view stands at its position and looks at its target, with the
+ * delivery camera's lens unless a fixed view gives a scale. A named viewpoint
+ * fits the drawn bounds, in perspective through the framing owner or
+ * orthographically around the box's projected corners, as the delivery camera
+ * or the view asks.
  *
  * @param props The view, the delivery camera, the raster and the bounds.
  * @param cameras The session's reusable perspective and orthographic cameras.
@@ -57,6 +59,10 @@ export function resolveInspectionView(
       record: resolveInspectionViewRecord(props.text, props.camera, props),
     };
 
+  const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(
+    props.camera,
+  );
+
   // A fixed camera and a subject's view are a position and a target.
   const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
     view.type === "named" && view.from !== "viewpoint"
@@ -77,8 +83,11 @@ export function resolveInspectionView(
         ? view.up
         : { x: 0, y: 1, z: 0 };
 
-    // A fixed orthographic camera: its scale as written, and unless it states its clips, those of a fitted orthographic view.
-    if (view.type === "fixed" && view.metresPerPixel !== null) {
+    // An orthographic camera: the scale as written or the delivery camera's, and unless it states its clips, those of a fitted orthographic view.
+    const metresPerPixel: number | null =
+      (view.type === "fixed" ? view.metresPerPixel : null) ??
+      (lens.type === "orthographic" ? lens.height / props.height : null);
+    if (metresPerPixel !== null || lens.type === "orthographic") {
       const distance: number = Math.hypot(
         placed.target.x - placed.position.x,
         placed.target.y - placed.position.y,
@@ -90,10 +99,11 @@ export function resolveInspectionView(
         camera,
         props.width,
         props.height,
-        view.metresPerPixel,
+        metresPerPixel!,
       );
       const clips: { near: number; far: number } =
-        view.clip ?? orthographicViewClips(distance);
+        (view.type === "fixed" ? view.clip : undefined) ??
+        orthographicViewClips(distance);
       camera.near = clips.near;
       camera.far = clips.far;
       camera.updateProjectionMatrix();
@@ -110,11 +120,10 @@ export function resolveInspectionView(
     }
     const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
       cameras,
-      props.camera.fov,
+      lens.fovDeg,
       aspect,
-      (view.type === "fixed" ? view.clip?.near : undefined) ??
-        props.camera.near,
-      (view.type === "fixed" ? view.clip?.far : undefined) ?? props.camera.far,
+      (view.type === "fixed" ? view.clip?.near : undefined) ?? lens.near,
+      (view.type === "fixed" ? view.clip?.far : undefined) ?? lens.far,
     );
     aimInspectionCamera(camera, placed.position, placed.target, up);
     return {
@@ -152,16 +161,16 @@ export function resolveInspectionView(
     throw new Error(
       `Inspection view "${props.text}" has no size to frame: it is one point at the film camera's eye`,
     );
-  if (!view.orthographic) {
+  if (!view.orthographic && lens.type === "perspective") {
     const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
       bounds,
       viewpoint,
-      { fovDeg: props.camera.fov, aspect },
-      props.camera.far,
+      { fovDeg: lens.fovDeg, aspect },
+      lens.far,
     );
     const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
       cameras,
-      props.camera.fov,
+      lens.fovDeg,
       aspect,
       pose.near,
       pose.far,
@@ -195,7 +204,7 @@ export function resolveInspectionView(
     ...{ back, up, aspect },
     margin: viewpoint.distanceFactor,
     fovDeg: null,
-    far: props.camera.far,
+    far: lens.far,
   });
   const camera: THREE.OrthographicCamera =
     (cameras.orthographic ??= new THREE.OrthographicCamera());

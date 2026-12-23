@@ -12,7 +12,7 @@ export interface IViewerMount {
   readonly scene: THREE.Scene;
 
   /** Camera drawn through. */
-  readonly camera: THREE.PerspectiveCamera;
+  readonly camera: THREE.Camera;
 
   /** Producer called with each frame's second. */
   readonly onFrame: AutoMovieViewer.FrameProducer;
@@ -31,8 +31,12 @@ export interface IViewerMount {
    */
   follow(): IViewerMountSize;
 
-  /** Draw the scene through the camera. */
-  render(): void;
+  /**
+   * Draw the scene through the camera.
+   *
+   * @returns False when the camera can draw no picture and nothing was drawn.
+   */
+  render(): boolean;
 
   /** Stop the loop, then release the renderer and what it holds. */
   release(stopLoop: () => void): void;

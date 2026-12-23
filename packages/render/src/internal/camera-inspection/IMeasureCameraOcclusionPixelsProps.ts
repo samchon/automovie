@@ -17,7 +17,7 @@ export interface IMeasureCameraOcclusionPixelsProps {
   /**
    * Original delivery camera with the delivery aspect and crop realized.
    */
-  camera: THREE.PerspectiveCamera;
+  camera: THREE.Camera;
 
   /**
    * Source-resolved root of the current subject requirement.

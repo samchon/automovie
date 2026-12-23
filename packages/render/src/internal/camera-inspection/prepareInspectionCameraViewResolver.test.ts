@@ -204,5 +204,31 @@ test("fits a centimetre-scale named orthographic subject and frames degenerate b
   assert.ok(Math.abs(line.record.metresPerPixel! * 960 - 2.5) < CAMERA_TOLERANCE);
 });
 
+test("gives the views of a parallel delivery camera its height in metres", (): void => {
+  // Six metres high, twelve wide.
+  const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-6, 6, 4, -2, -5, 40);
+  camera.updateProjectionMatrix();
+  function resolve(text: string, bounds: AutoMovieRenderInspectionCamera.IResolveViewProps["bounds"] = null): AutoMovieRenderInspectionCamera.IResolveViewResult {
+    return AutoMovieRenderInspectionCamera.resolveView({
+      view: AutoMovieRenderInspectionRequest.parseView(text), text, bounds,
+      camera, seconds: 0, width: 120, height: 60,
+      views: { walk: () => ({ position: { x: 1, y: 0, z: 8 }, target: { x: 1, y: 0, z: 0 } }) },
+    });
+  }
+  const film = resolve("film");
+  assert.equal(film.camera, camera);
+  assert.deepEqual([film.record.projection, film.record.fovDeg, film.record.metresPerPixel, film.record.near, film.record.far], ["orthographic", null, 0.1, -5, 40]);
+  for (const text of ["0,0,8:0,0,0", "walk"]) {
+    const { record } = resolve(text);
+    assert.deepEqual([record.projection, record.fovDeg, record.metresPerPixel], ["orthographic", null, 0.1]);
+    assert.deepEqual([record.near, record.far], [8 / 1024, 512]);
+  }
+  const bounds = { min: { x: -1, y: -2, z: -1 }, max: { x: 1, y: 2, z: 1 } };
+  assert.deepEqual(resolve("front", bounds).record.metresPerPixel, resolve("front@ortho", bounds).record.metresPerPixel);
+  // A point is framed with half the picture's height around it.
+  const point = resolve("front", { min: bounds.min, max: bounds.min });
+  assert.ok(Math.abs(point.record.metresPerPixel! * 60 - 1.25 * 3) < CAMERA_TOLERANCE);
+});
+
 /** Tolerance of the recorded camera. */
 const CAMERA_TOLERANCE: number = 1e-9;

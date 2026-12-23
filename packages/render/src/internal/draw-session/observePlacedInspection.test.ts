@@ -36,6 +36,8 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
   const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 1, 20);
   const placements: number[] = [];
   const samples: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
+  /** The shape of the delivery picture each observer saw. */
+  const ratios: number[] = [];
   const sourceClock: IAutoMovieInspectionDiagnostics.IShotTime = {
     path: "shot:hold",
     time: 0.125,
@@ -61,6 +63,10 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
     ): IAutoMovieInspectionDiagnostics => {
       samples.push(sample);
+      ratios.push(
+        camera.projectionMatrix.elements[5]! /
+          camera.projectionMatrix.elements[0]!,
+      );
       if (sample.mode === "viewer" && sample.place !== undefined) {
         sample.place(0.25);
         assert.ok(
@@ -89,12 +95,13 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
       sample.scene === scene &&
       sample.width === 320 &&
       sample.height === 160 &&
-      nclose(
-        camera.projectionMatrix.elements[5]! /
-          camera.projectionMatrix.elements[0]!,
-        2,
-        ASPECT_TOLERANCE,
-      ),
+      nclose(ratios[0]!, 2, ASPECT_TOLERANCE),
+  );
+  // The observer saw the raster's shape; the scene's camera has its own again.
+  assert.equal(camera.aspect, 1);
+  assert.equal(
+    camera.projectionMatrix.elements[5],
+    camera.projectionMatrix.elements[0],
   );
   assert.ok(
       sample.time.outputFrame === 2 &&

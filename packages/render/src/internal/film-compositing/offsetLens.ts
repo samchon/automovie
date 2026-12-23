@@ -1,19 +1,21 @@
 import * as THREE from "three";
 
+import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IOffsetLensEye } from "./IOffsetLensEye";
 
 /**
  * Copy `base` into `scratch`, move its eye by `eye` metres along `base`'s world
  * right and up axes, and shear its projection so the plane at `focusDistance`
- * projects as it did from `base`.
+ * projects as it did from `base`, a camera of any class that divides by depth.
  */
 export function offsetLens(
   scratch: THREE.PerspectiveCamera,
-  base: THREE.PerspectiveCamera,
+  base: THREE.Camera,
   eye: IOffsetLensEye,
   focusDistance: number,
 ): THREE.PerspectiveCamera {
-  base.updateMatrixWorld();
+  base.updateWorldMatrix(true, false);
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
   const scale: THREE.Vector3 = new THREE.Vector3();
@@ -25,7 +27,17 @@ export function offsetLens(
     rotation,
   );
 
-  scratch.copy(base, false);
+  if (isPerspectiveCamera(base)) scratch.copy(base, false);
+  else {
+    const { near, far } = readCameraLens(base);
+    Object.assign(scratch, { near, far });
+    scratch.layers.mask = base.layers.mask;
+    scratch.coordinateSystem = base.coordinateSystem;
+  }
+  // The base may stand by a matrix its owner wrote; the scratch stands by the
+  // moved eye.
+  scratch.matrixAutoUpdate = true;
+  scratch.matrixWorldAutoUpdate = true;
   scratch.position
     .copy(position)
     .addScaledVector(right, eye.x)

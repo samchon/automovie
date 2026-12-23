@@ -52,8 +52,14 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** The scene drawn, owned by the subject until `dispose`. */
   scene: THREE.Scene;
 
-  /** Delivery camera used by `film`; other views borrow its field of view and clips. */
-  camera: THREE.PerspectiveCamera;
+  /**
+   * Delivery camera used by `film`; other views borrow its clips and its field
+   * of view, or its height in metres when it is parallel.
+   *
+   * A picture gives a perspective or orthographic camera its aspect. A camera
+   * of another kind keeps its projection, whatever the picture's shape.
+   */
+  camera: THREE.Camera;
 
   /** Running time in seconds. */
   durationSeconds: number;
@@ -378,7 +384,7 @@ export namespace IAutoMovieRenderDrawScene {
     readonly scene: THREE.Scene;
 
     /** The delivery camera and its projection at the subject's raster. */
-    readonly camera: THREE.PerspectiveCamera;
+    readonly camera: THREE.Camera;
 
     /** Delivery raster width in pixels before supersampling. */
     readonly width: number;

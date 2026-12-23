@@ -1,6 +1,7 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import {
   AutoMovieRenderDrawFilm,
+  AutoMovieRenderInspectionCamera,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import type * as THREE from "three";
@@ -26,6 +27,8 @@ export async function sampleInspectorFrame(
   await props.seek(seconds);
   const optics: IAutoMovieFilmOptics | undefined = instance.optics?.(seconds);
   if (optics?.samples === undefined) return undefined;
+  const lens: AutoMovieRenderInspectionCamera.ILens =
+    AutoMovieRenderInspectionCamera.readLens(instance.camera);
   await AutoMovieRenderDrawFilm.accumulateSamples({
     stage: {
       accumulate: (
@@ -37,7 +40,7 @@ export async function sampleInspectorFrame(
     },
     ...{ renderer, scene: instance.scene, optics, seconds, width, height },
     fps: instance.fps,
-    fovY: instance.camera.fov,
+    fovY: lens.type === "perspective" ? lens.fovDeg : null,
     seek: props.seek,
     camera: props.camera,
     scratch: stages.lens,

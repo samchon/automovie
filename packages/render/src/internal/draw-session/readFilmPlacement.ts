@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { fitCameraAspect } from "../camera-inspection/fitCameraAspect";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import type { ILoaded } from "./ILoaded";
@@ -32,10 +33,7 @@ export async function readFilmPlacement<Value>(
     (): undefined => undefined,
   );
   const view: IAutoMovieInspectionView = parseInspectionView("film");
-  if (scene.camera.aspect !== width / height) {
-    scene.camera.aspect = width / height;
-    scene.camera.updateProjectionMatrix();
-  }
+  fitCameraAspect(scene.camera, width / height);
   let value: { readonly read: Value } | undefined;
   await inspectDrawPlacement(
     placement,
@@ -54,7 +52,7 @@ export async function readFilmPlacement<Value>(
         height,
       }).camera;
       scene.scene.updateMatrixWorld();
-      camera.updateMatrixWorld();
+      camera.updateWorldMatrix(true, false);
       value = {
         read: read(
           camera,

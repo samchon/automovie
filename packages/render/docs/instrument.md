@@ -32,7 +32,8 @@ The authoring inspector plays the mounted performance and projects its prepared 
 
 A view is one of three things:
 
-- the subject's delivery camera;
+- the subject's delivery camera, of any kind;
+  - Every other view borrows its lens, so a parallel delivery camera gives parallel views at its own height in metres.
 - a fixed camera given by its point and target
   - An orthographic camera may specify scale and roll.
 - a subject's own view name or a named direction fitted to the drawing

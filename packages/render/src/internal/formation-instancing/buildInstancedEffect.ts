@@ -105,7 +105,7 @@ export function buildInstancedEffect(
   return {
     object: mesh,
     stats,
-    update(camera: THREE.PerspectiveCamera, time: number): void {
+    update(camera: THREE.Camera, time: number): void {
       camera.getWorldPosition(cameraPosition);
       camera.getWorldQuaternion(cameraQuaternion);
       const result: ReturnType<typeof reader.read> = reader.read({

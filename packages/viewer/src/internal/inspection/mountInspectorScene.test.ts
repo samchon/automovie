@@ -603,7 +603,16 @@ describe("scene mount cameras", () => {
       assert.equal(renderer.cameras.at(-1), perspective);
       mounted.apply(readInspectorAddress("views=film"));
       await host.run(64);
-      assert.equal(renderer.cameras.at(-1), film);
+      // The film view stands where the film camera stands, in the raster's
+      // shape, and the film camera keeps its own.
+      const shown: THREE.Camera = renderer.cameras.at(-1)!;
+      assert.notEqual(shown, film);
+      assert.deepEqual(shown.matrixWorld.elements, film.matrixWorld.elements);
+      const { elements } = shown.projectionMatrix;
+      assert.equal(elements[5], film.projectionMatrix.elements[5]);
+      assert.ok(nclose(elements[5]! / elements[0]!, 2, 1e-12));
+      assert.equal(film.aspect, 1);
+      assert.equal(film.projectionMatrix.elements[0], film.projectionMatrix.elements[5]);
       assert.deepEqual(report.errors, []);
     } finally {
       mounted.dispose();
@@ -1324,6 +1333,7 @@ describe("scene mount placed diagnostics", () => {
     let completeSeek: ((value: undefined) => void) | undefined;
     const samples: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
     const propMasks: number[] = [];
+    const aspects: number[] = [];
     const positions: number[] = [];
     const subject: IAutoMovieRenderDrawScene = {
       scene,
@@ -1344,6 +1354,7 @@ describe("scene mount placed diagnostics", () => {
       },
       inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
         samples.push(sample);
+        aspects.push(camera.aspect);
         propMasks.push(prop.layers.mask);
         positions.push(hero.matrixWorld.elements[12]!);
         const frameIndex: number | undefined = sample.time.outputFrame;
@@ -1459,7 +1470,8 @@ describe("scene mount placed diagnostics", () => {
     assert.equal(propMasks[0], 1);
     assert.ok(nclose(positions[0]!, 1.125));
     assert.equal(observed.camera, camera);
-    assert.ok(nclose(camera.aspect, 16 / 9));
+    assert.ok(nclose(aspects[0]!, 16 / 9));
+    assert.equal(camera.aspect, 1);
     assert.deepEqual([observed.width, observed.height, observed.mode], [640, 360, "viewer"]);
 
     // 3. One exact frame and one red stroke batch, through the review camera.

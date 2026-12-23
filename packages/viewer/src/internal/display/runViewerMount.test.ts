@@ -27,6 +27,7 @@ describe("runViewerMount", (): void => {
   function bench(
     options: AutoMovieViewer.IMountOptions = {},
     onFrame: AutoMovieViewer.FrameProducer = (): undefined => undefined,
+    draws: () => boolean = (): boolean => true,
   ): IBench {
     const log: string[] = [];
     let width: number = 100;
@@ -57,8 +58,10 @@ describe("runViewerMount", (): void => {
               : { css: { width, height: width }, pixelRatio: 1, device: { width, height: width }, wanted: null };
         return { size, changed: changed && size !== null };
       },
-      render: (): void => {
-        log.push("render");
+      render: (): boolean => {
+        const drawn: boolean = draws();
+        log.push(drawn ? "render" : "refused");
+        return drawn;
       },
       release: (stopLoop: () => void): void => {
         stopLoop();
@@ -108,6 +111,26 @@ describe("runViewerMount", (): void => {
     const { log, frame }: IBench = bench({}, (): boolean => true);
     frame(0);
     assert.deepEqual(log, ["frame 0", "drawn 0 at 0"]);
+  });
+
+  test("goes on without a picture while the camera can draw none, also over a new size", (): void => {
+    let drawable: boolean = false;
+    const { log, frame, lay }: IBench = bench(
+      {},
+      (): undefined => undefined,
+      (): boolean => drawable,
+    );
+    frame(0);
+    drawable = true;
+    frame(500);
+    drawable = false;
+    frame(1000);
+    lay(50);
+    frame(1500);
+    assert.deepEqual(
+      log.filter((line: string): boolean => !line.startsWith("frame")),
+      ["refused", "render", "drawn 0 at 0.5", "refused", "refused", "refused"],
+    );
   });
 
   test("plays the interval, speed and repeat it is given", (): void => {

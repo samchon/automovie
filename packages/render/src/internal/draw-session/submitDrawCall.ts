@@ -21,6 +21,7 @@ import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IA
 import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
+import { fitCameraAspect } from "../camera-inspection/fitCameraAspect";
 import { observedProjection } from "../camera-inspection/observedProjection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
@@ -120,10 +121,7 @@ export async function submitDrawCall(
     fitted && view.type === "named"
       ? await frameDrawPlacement(placement, call, view)
       : null;
-  if (scene.camera.aspect !== call.width / call.height) {
-    scene.camera.aspect = call.width / call.height;
-    scene.camera.updateProjectionMatrix();
-  }
+  fitCameraAspect(scene.camera, call.width / call.height);
   function resolveAt(
     at: number,
     resolveView: typeof resolveInspectionCameraView = loaded.resolveView,

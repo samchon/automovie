@@ -3,7 +3,7 @@ import type { IAutoMoviePlanFilmSamples } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
-import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
+import { readCameraLens } from "../camera-inspection/readCameraLens";
 import { offsetLens } from "./offsetLens";
 
 /**
@@ -38,8 +38,10 @@ export async function accumulateFilmSamples(
     AutoMovieFilmResponse.planAutoMovieFilmSamples({
       seconds: props.seconds,
       fps: props.fps,
-      optics: props.optics,
-      fovY: props.fovY,
+      // The plan reads the angle for a lens alone.
+      ...(props.fovY === null
+        ? { optics: { ...props.optics, lens: undefined }, fovY: 90 }
+        : { optics: props.optics, fovY: props.fovY }),
     });
   const focus: number | null = props.optics.lens?.focusDistance ?? null;
   for (const [index, sample] of samples.entries()) {
@@ -48,7 +50,7 @@ export async function accumulateFilmSamples(
     const camera: THREE.Camera =
       sample.eye !== null &&
       focus !== null &&
-      isPerspectiveCamera(base)
+      readCameraLens(base).type === "perspective"
         ? offsetLens(props.scratch, base, sample.eye, focus)
         : base;
     function draw(): void {

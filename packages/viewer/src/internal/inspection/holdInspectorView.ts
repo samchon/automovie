@@ -32,7 +32,7 @@ export function holdInspectorView(
     view: AutoMovieRenderInspectionCamera.hold({
       record,
       bounds: aimed ? null : now.inspection.bounds(),
-      delivery: now.instance.camera,
+      delivery: AutoMovieRenderInspectionCamera.readLens(now.instance.camera),
     }),
   };
 }

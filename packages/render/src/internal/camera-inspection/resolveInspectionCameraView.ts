@@ -15,6 +15,10 @@ import { resolveInspectionView } from "./resolveInspectionView";
  * | A named viewpoint                     | A perspective camera from the viewpoint's direction fitted to `bounds` by `frameViewerSubject`, with the subject camera's field of view                                                                     |
  * | A named viewpoint with `orthographic` | An orthographic camera from the same direction whose frame holds every corner of `bounds`, by the same margin                                                                                               |
  *
+ * A view that takes the subject camera's field of view takes its height in
+ * metres when that camera is parallel, and is then drawn in parallel too, with
+ * the clips of a fixed view with a scale.
+ *
  * `bounds` is what the view frames: the host measures it on what is drawn, or
  * on the focus the view names through the inspection handle's `bounds`. A
  * subject's view wins a name over a named viewpoint, because the subject

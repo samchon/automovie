@@ -20,7 +20,7 @@ export interface IRenderCameraOcclusionMasksProps {
   /**
    * Original delivery camera with the delivery aspect and crop realized.
    */
-  camera: THREE.PerspectiveCamera;
+  camera: THREE.Camera;
 
   /**
    * Delivered raster width in native samples.

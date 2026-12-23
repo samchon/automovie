@@ -6,8 +6,13 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
 import { createViewportFollower } from "./createViewportFollower";
+import { drawPictureArea } from "./drawPictureArea";
+import { planPictureArea } from "./planPictureArea";
+import { readViewportCamera } from "./readViewportCamera";
+import { refuseCamera } from "./refuseCamera";
 import { releaseViewer } from "./releaseViewer";
 import { runViewerMount } from "./runViewerMount";
 
@@ -17,7 +22,7 @@ import { runViewerMount } from "./runViewerMount";
  *
  * @param canvas Canvas to draw into.
  * @param scene Scene to render.
- * @param camera Camera whose aspect follows the canvas.
+ * @param given Camera that follows the canvas, alone or with its own resizer.
  * @param onFrame Producer called with each frame's scene seconds.
  * @param options Graphics context and frame producer settings.
  * @returns The handle that controls and releases the mount.
@@ -25,7 +30,7 @@ import { runViewerMount } from "./runViewerMount";
 export function mountViewer(
   canvas: HTMLCanvasElement,
   scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
+  given: THREE.Camera | AutoMovieViewerDisplay.IViewportCamera,
   onFrame: AutoMovieViewer.FrameProducer,
   options?: AutoMovieViewer.IMountOptions,
 ): AutoMovieViewer.IHandle {
@@ -35,8 +40,12 @@ export function mountViewer(
     preserveDrawingBuffer: options?.preserveDrawingBuffer ?? false,
   });
   try {
+    const viewed: AutoMovieViewerDisplay.IViewportCamera =
+      readViewportCamera(given);
+    const { camera }: typeof viewed = viewed;
     const follow: ReturnType<typeof createViewportFollower> =
-      createViewportFollower({ renderer, camera });
+      createViewportFollower({ renderer, camera: viewed });
+    let told: string | null = null;
     return {
       renderer,
       ...runViewerMount({
@@ -51,12 +60,26 @@ export function mountViewer(
             height: canvas.clientHeight,
             pixelRatio: options?.pixelRatio ?? window.devicePixelRatio,
           }),
-        render: (): void => {
+        render: (): boolean => {
+          // The camera may hang on something outside the scene.
+          camera.updateWorldMatrix(true, false);
+          const refusal: string | null = refuseCamera(camera);
+          if (refusal !== null && options?.onRefused === undefined)
+            throw new Error(refusal);
+          if (refusal !== told) options?.onRefused?.(refusal);
+          told = refusal;
+          if (refusal !== null) return false;
           AutoMovieRenderSceneRenderMode.guardRetirement(scene);
           AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
-          AutoMovieRenderStrands.draw(scene, (): void =>
-            renderer.render(scene, camera),
+          drawPictureArea(
+            renderer,
+            planPictureArea(viewed, canvas.clientWidth, canvas.clientHeight),
+            (): void =>
+              AutoMovieRenderStrands.draw(scene, (): void =>
+                renderer.render(scene, camera),
+              ),
           );
+          return true;
         },
         release: (stopLoop: () => void): void =>
           releaseViewer(renderer, scene, stopLoop),

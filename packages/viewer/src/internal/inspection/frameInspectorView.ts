@@ -50,7 +50,7 @@ export function frameInspectorView(
       : [],
     width: instance.width,
     height: instance.height,
-    delivery: instance.camera,
+    delivery: AutoMovieRenderInspectionCamera.readLens(instance.camera),
   });
   return framed === null
     ? {

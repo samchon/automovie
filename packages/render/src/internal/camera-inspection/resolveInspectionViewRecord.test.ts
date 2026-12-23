@@ -22,6 +22,22 @@ test("records a perspective view's pose, lens and projection identity", () => {
   assert.deepEqual([record.projectionIdentity?.width, record.projectionIdentity?.height], [200, 100]);
 });
 
+test("records a camera of another class that hangs on a turned support", () => {
+  const support: THREE.Object3D = new THREE.Object3D();
+  const camera: THREE.Camera = new THREE.Camera();
+  camera.projectionMatrix.copy(new THREE.PerspectiveCamera(40, 2, 0.5, 20).projectionMatrix);
+  support.add(camera);
+  support.position.set(3, 0, 0);
+  support.rotation.y = Math.PI / 2;
+  const record: IAutoMovieInspectionCamera = resolveInspectionViewRecord("film", camera, { width: 200, height: 100 });
+  assert.deepEqual([record.projection, record.metresPerPixel], ["perspective", null]);
+  assert.deepEqual(record.position, { x: 3, y: 0, z: 0 });
+  near(record.target.x, 2);
+  near(record.fovDeg!, 40);
+  near(record.near, 0.5);
+  assert.ok(Math.abs(record.far - 20) < 1e-10);
+});
+
 test("records an orthographic view's scale and a supplied target", () => {
   const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-4, 4, 2, -2, 0.5, 20);
   camera.rotation.x = -Math.PI / 2;

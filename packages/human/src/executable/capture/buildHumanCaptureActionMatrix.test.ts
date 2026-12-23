@@ -10,6 +10,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderInspectionCamera,
   AutoMovieRenderPreparedModel,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
@@ -584,7 +585,8 @@ test("the close-up viewer keeps the lens outside the posed surface at constant f
             closest = Math.min(closest, -point.z);
           }
         });
-        if (!(closest >= camera.near - 1e-9)) cuts.push(label + " at " + closest);
+        const { near } = AutoMovieRenderInspectionCamera.readLens(camera);
+        if (!(closest >= near - 1e-9)) cuts.push(label + " at " + closest);
         // A near-safe camera can still magnify the foreground enough
         // for a foot to fill the entire view of the shoulder.
         const foreground: THREE.Vector3 = point.set(offset, 0, -closest)

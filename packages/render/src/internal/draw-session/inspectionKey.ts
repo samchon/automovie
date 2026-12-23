@@ -1,6 +1,8 @@
 import { readLayerTime } from "./readLayerTime";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { readCameraLens } from "../camera-inspection/readCameraLens";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 
@@ -15,6 +17,7 @@ export function inspectionKey(
   witnessWindow?: IAutoMovieRenderDrawScene.IPlacedSample["witnessWindow"],
 ): IStoredDrawInspection["key"] {
   const { scene, camera, cut, production, trailDiscontinuities } = subject;
+  const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(camera);
   let local: number | undefined;
   if (placed !== null && production !== undefined) {
     const entryId = production.playId(placed.entry);
@@ -43,8 +46,8 @@ export function inspectionKey(
     placed?.entry,
     placed?.shot,
     local,
-    camera.near,
-    camera.far,
+    lens.near,
+    lens.far,
     camera.layers.mask,
     scene.layers.mask,
     ...camera.matrixWorld.elements,
