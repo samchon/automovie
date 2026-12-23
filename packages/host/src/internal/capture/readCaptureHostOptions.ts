@@ -43,6 +43,7 @@ export function readCaptureHostOptions(
   assertHostMode("Capture", mode, CAPTURE_OPTIONS, values.keys());
   const worldRoot: AutoMovieHostCapture.IWorldRootQuery | null = readWorldRoot(
     taken.get("world-root"),
+    taken.get("world"),
   );
   const limit: string | undefined = taken.get("limit");
   if (limit !== undefined && whole(limit, "limit") < 1)
@@ -148,12 +149,22 @@ function readReview(
 /** The sealed root as `<role>=<path>`; the path's first name is its entity. */
 function readWorldRoot(
   text: string | undefined,
+  frame: string | undefined,
 ): AutoMovieHostCapture.IWorldRootQuery | null {
-  if (text === undefined) return null;
+  if (text === undefined) {
+    if (frame !== undefined)
+      throw new Error("Capture --world needs --world-root <role>=<path>");
+    return null;
+  }
+  if (frame === "") throw new Error("Capture --world needs a name");
   const split: number = text.indexOf("=");
   if (split <= 0 || split === text.length - 1)
     throw new Error(`Capture --world-root "${text}" is not <role>=<path>`);
-  return { role: text.slice(0, split), path: text.slice(split + 1) };
+  return {
+    role: text.slice(0, split),
+    path: text.slice(split + 1),
+    ...(frame === undefined ? {} : { frame }),
+  };
 }
 
 function required(

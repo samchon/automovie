@@ -48,6 +48,12 @@ export const CAPTURE_OPTIONS: readonly IHostOption[] = [
     text: "Seal the root node at an inspection path under a role, to compare it across takes. The path's first name is its entity.",
   },
   {
+    name: "world",
+    modes: [CAPTURE_MODES.module],
+    value: "<name>",
+    text: "Name of the coordinate frame --world-root is measured in. Takes with the same name are compared. Omit it to use the production's package.",
+  },
+  {
     name: "retained",
     value: "<record>",
     text: "Read the stills a finished capture kept for its --subject and print them as one JSON line. Without --limit it prints the whole range. Exits 1 when one is unavailable.",

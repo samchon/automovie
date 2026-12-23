@@ -27,7 +27,7 @@ describe("sealWorldRoot", () => {
           role: "hero",
           entity: "mara",
           rootPath: "mara/pelvis",
-          worldFrameSha256: sha256(JSON.stringify(["automovie-world-metres-y-up", "harbor"])),
+          worldFrameSha256: sha256('{"source":"package","id":"harbor","up":"y","metersPerUnit":1}'),
           manifestSha256: sha256(manifest),
         },
       });
@@ -58,13 +58,28 @@ describe("sealWorldRoot", () => {
     });
   });
 
-  test("names an unnamed package's world with a null name", async () => {
+  test("refuses an unnamed package when the query names no frame", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await fs.writeFile(path.join(root, "package.json"), "{}\n");
-      const seal: IWorldRootSeal = await sealWorldRoot(root, [], { role: "prop", path: "cup" });
+      await assert.rejects(
+        sealWorldRoot(root, [], { role: "prop", path: "cup" }),
+        /needs a named coordinate frame.*--world <name>/u,
+      );
+    });
+  });
+
+  test("takes the frame the query names, apart from a package of that name", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const own: IWorldRootSeal = await sealWorldRoot(root, [], { role: "prop", path: "cup" });
+      await fs.writeFile(path.join(root, "package.json"), "{}\n");
+      const seal: IWorldRootSeal = await sealWorldRoot(root, [], { role: "prop", path: "cup", frame: "harbor" });
       assert.equal(
         seal.section.worldRoot.worldFrameSha256,
-        sha256(JSON.stringify(["automovie-world-metres-y-up", null])),
+        sha256('{"source":"declared","id":"harbor","up":"y","metersPerUnit":1}'),
+      );
+      assert.notEqual(
+        seal.section.worldRoot.worldFrameSha256,
+        own.section.worldRoot.worldFrameSha256,
       );
       assert.equal(seal.section.worldRoot.entity, "cup");
       assert.equal(seal.section.worldRoot.manifestSha256, sha256("[]"));

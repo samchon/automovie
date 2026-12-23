@@ -69,6 +69,15 @@ export namespace AutoMovieHostCapture {
 
     /** Inspection path of the sampled root node; its first name is the entity. */
     path: string;
+
+    /**
+     * Name of the coordinate frame the take is placed in, such as `harbor`.
+     * Takes are compared only when they name the same frame, so two sets of one
+     * package take two names, and one set that two packages use takes one name.
+     *
+     * @default the frame of the production's package
+     */
+    frame?: string;
   }
 
   /** Inputs for launching the production's Chromium instance. */

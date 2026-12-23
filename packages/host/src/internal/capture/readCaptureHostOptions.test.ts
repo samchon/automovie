@@ -320,6 +320,10 @@ describe("readCaptureHostOptions", () => {
         "Capture --file takes no --timeout-ms",
       ],
       [
+        ["--module", "scene.ts", "--world", "harbor"],
+        "Capture --world needs --world-root <role>=<path>",
+      ],
+      [
         ["--file", "take.mp4", "--world-root", "hero=hero/root"],
         "Capture --file takes no --world-root",
       ],
