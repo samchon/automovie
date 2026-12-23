@@ -201,6 +201,8 @@ export function createDrawerUnitArchetype(
             travel: { operator: "/", left: travel, right: 2 },
             follows: { type: "stroke", id: "drawer" },
             carries: slides,
+            // It stands on a member it moves, so it names what it rides.
+            rides: null,
           },
         ],
         sites: chest
