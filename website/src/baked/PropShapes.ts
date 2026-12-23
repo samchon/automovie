@@ -97,7 +97,7 @@ export namespace PropShapes {
           : "impact" in fracture ? fracture.impact : fracture.from;
         try {
           model = AutoMovieRenderSceneLayout.buildModel(
-            withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, session), fracture),
+            withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, objects, session), fracture),
           );
         } catch {
           return { subject, parts };

@@ -262,8 +262,11 @@ const DIVE_BLOCK: Readonly<Record<string, number>> = {
 /**
  * A knight's armour, each piece fitted to the knight and worn on the part it
  * covers from the start: a closed helmet on the head and a cuirass over the
- * chest. A fitting takes one piece a part, so the cuirass covers the chest
- * alone, without mail beneath it.
+ * chest.
+ *
+ * @todo The mail shirt goes on beneath the cuirass once `@automovie/archetypes`
+ *   makes it a cloth. It is one rigid shell on the chest that reaches the
+ *   thighs, which the legs of a fighter would pass through.
  *
  * @param knight The wearer.
  * @returns The helmet and the cuirass.

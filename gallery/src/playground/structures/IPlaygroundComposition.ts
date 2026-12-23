@@ -315,9 +315,11 @@ export namespace IPlaygroundComposition {
    * A costume piece fitted to its wearer (`createArmour`): the object is built
    * with the wearer's own body measure and seated on the body part its kind
    * covers (`AutoMovieArchetypeArmour.bone`, `AutoMovieMotionProp.wear`), so
-   * another body in a take gets its own fit. A wearer takes one fitted piece a
-   * bone. A piece split over several bones (a gauntlet's fingers) is refused,
-   * since one object places one model.
+   * another body in a take gets its own fit. Pieces on one bone are layers from
+   * the body outward in the order the objects are listed, such as mail under a
+   * cuirass, each built to the outside of the one before it. A piece split over
+   * several bones (a gauntlet's fingers) is refused, since one object places one
+   * model.
    */
   export interface IWornFitted {
     /** The wearer's subject id. */

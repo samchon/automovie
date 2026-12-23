@@ -247,6 +247,7 @@ export namespace ScenePlayer {
           const archetype: SceneArchetype.Model = SceneArchetype.drawn(
             placed,
             take.figures,
+            objects,
           );
           const fracture = fractures.get(subject);
           const model: IAutoMovieRenderModelObject =

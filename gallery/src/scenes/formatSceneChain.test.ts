@@ -103,6 +103,21 @@ test("scene code hands the performance the garment that follows its wearer", ():
   assert.doesNotMatch(code, /cloth: spare/);
 });
 
+test("the generated source builds a piece over another one to its outside", (): void => {
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "layered-costume-source",
+    performers: [SceneBuild.person("ser", "m1", 0, 0, 0, [])],
+    mutuals: [],
+    objects: [SceneBuild.fitted("mail", "mail", "ser"), SceneBuild.fitted("cuirass", "cuirass", "ser")],
+  }, { rows: {}, mutuals: [], frames: [], formats: [] });
+  assert.match(code, /const mail = serMeasure === null \? null : /);
+  assert.match(code, /const cuirassMeasure = serMeasure === null \|\| mailCompiled === null \? null : over\(serMeasure, mailCompiled\.model\.dimensions\);/);
+  assert.match(code, /const cuirass = cuirassMeasure === null \? null : /);
+  assert.match(code, /function over\(body: IAutoMovieBodyMeasure/);
+  assert.doesNotMatch(code, /two fitted pieces/);
+});
+
 test("the generated composition admits each fitted piece independently", (): void => {
   const composition: IPlaygroundComposition = {
     version: 3,

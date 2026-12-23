@@ -62,7 +62,8 @@ describe("PlaygroundObjects", (): void => {
    *    a 1.70 m woman, each ride the bone they cover on their own wearer.
    * 2. The two cuirasses differ in size and hang differently, since their
    *    wearers differ.
-   * 3. A second fitted piece on one bone of one wearer is refused.
+   * 3. A cuirass listed after a mail shirt of the same wearer closes on the
+   *    outside of the mail, and one listed before it on the body.
    */
   test("fits each costume piece to its own wearer", (): void => {
     const performers: IPlaygroundComposition.IPerformer[] = [
@@ -127,19 +128,29 @@ describe("PlaygroundObjects", (): void => {
       compiler.close();
     }
 
-    const duplicate = PlaygroundObjects.props(
-      [...objects, SceneBuild.fitted("ser-mail", "mail", "ser")],
-      performers,
-    );
-    assert(!duplicate.success);
-    const admitted: string[] = objects.map(({ subject }) => subject);
-    assert.deepEqual(duplicate.value.props?.map(({ id }) => id), admitted);
-    assert.deepEqual([...duplicate.value.models.keys()], admitted);
-    const [finding] = duplicate.errors;
-    assert(finding);
-    assert.equal(finding.path, "worn");
-    assert.equal(finding.location?.subject, "ser-mail");
-    assert.match(finding.reason, /two fitted pieces on chest/);
+    const mail = SceneBuild.fitted("ser-mail", "mail", "ser");
+    const cuirass = SceneBuild.fitted("ser-cuirass", "cuirass", "ser");
+    const sizes = (order: readonly IPlaygroundComposition.IObject[]) => {
+      const layered = PlaygroundObjects.props(order, performers);
+      assert(layered.success);
+      const { props: worn, models } = layered.value;
+      assert.deepEqual(worn?.map(({ mate }) => mate?.type === "segment" && mate.bone), ["chest", "chest"]);
+      const of = (id: string) => {
+        const { width, depth, thickness } = models.get(id)!.dimensions;
+        assert(width !== undefined && depth !== undefined && thickness !== undefined);
+        return { width, depth, thickness };
+      };
+      return { mail: of("ser-mail"), cuirass: of("ser-cuirass") };
+    };
+    const over = sizes([mail, cuirass]);
+    const under = sizes([cuirass, mail]);
+    // Each wall lies outside the surface it was built to, on both sides.
+    for (const axis of ["width", "depth"] as const) {
+      const inside: number = over.cuirass[axis] - 2 * over.cuirass.thickness;
+      assert.ok(Math.abs(inside - over.mail[axis]) < 1e-9, `the cuirass closes on the mail's ${axis}`);
+      const bare: number = under.cuirass[axis] - 2 * under.cuirass.thickness;
+      assert.ok(Math.abs(bare - (over.mail[axis] - 2 * over.mail.thickness)) < 1e-9, `the bare cuirass closes on the body's ${axis}`);
+    }
   });
 
   /**
@@ -171,7 +182,7 @@ describe("PlaygroundObjects", (): void => {
           assert.ok(measured.success, JSON.stringify(measured));
           return SceneArchetype.drawn(helmet, [
             { subject: "ser", measure: measured.value },
-          ]).dimensions;
+          ], [helmet]).dimensions;
         });
       } finally {
         compiler.close();
@@ -179,7 +190,7 @@ describe("PlaygroundObjects", (): void => {
     })();
     assert.notDeepEqual(larger, smaller);
     assert.throws(
-      (): unknown => SceneArchetype.drawn(helmet, [{ subject: "ser" }]),
+      (): unknown => SceneArchetype.drawn(helmet, [{ subject: "ser" }], [helmet]),
       /whose body measure was not given/,
     );
   });

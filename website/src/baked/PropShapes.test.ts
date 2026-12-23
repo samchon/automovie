@@ -31,7 +31,7 @@ describe("PropShapes", () => {
         params: { mass: 5 },
       },
     ];
-    assert.ok(SceneArchetype.drawn(objects[0]!, []).parts.length > 0);
+    assert.ok(SceneArchetype.drawn(objects[0]!, [], objects).parts.length > 0);
     const identity = { x: 0, y: 0, z: 0, w: 1 };
     const encoded = SceneTrack.encode(
       [

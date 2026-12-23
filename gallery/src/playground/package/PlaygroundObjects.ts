@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
   IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieErrorAlternatives,
@@ -10,6 +10,7 @@ import type {
 import * as motions from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { fittedBone } from "../../scenes/package/fittedBone";
+import { wornSurface } from "../../scenes/package/wornSurface";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundBodies } from "./PlaygroundBodies";
@@ -345,7 +346,9 @@ export namespace PlaygroundObjects {
   /**
    * Each costume piece fitted to its wearer, by its subject: built to that
    * wearer's measure (`SceneArchetype.prepare`) and seated on the bone its
-   * model covers (`AutoMovieMotionProp.wear`).
+   * model covers (`AutoMovieMotionProp.wear`). Pieces on one bone are layers
+   * from the body outward in the order they are listed, each built to the
+   * outside of the one before it.
    */
   function fit(
     objects: readonly IPlaygroundComposition.IObject[],
@@ -355,7 +358,8 @@ export namespace PlaygroundObjects {
     const fitted: Map<string, IFitting> = new Map();
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
-    const covered: Map<string, Set<AutoMovieHumanoidBone>> = new Map();
+    // The outside of what each wearer has on a bone so far.
+    const surfaces: Map<string, IAutoMovieBodyMeasure> = new Map();
     if (!objects.some(SceneArchetype.fits)) return { success: true, value: fitted };
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
@@ -380,23 +384,24 @@ export namespace PlaygroundObjects {
           errors.push(...measured.errors);
           continue;
         }
+        const bone = fittedBone(object, object.worn);
+        const layer: string = `${subject}:${bone.value}`;
+        const surface: IAutoMovieBodyMeasure = surfaces.get(layer) ?? measured.value;
         const built = PlaygroundConstraintRefusal.located(
-          SceneArchetype.prepare(object, measured.value, session), object.subject,
+          SceneArchetype.prepare(object, surface, session), object.subject,
         );
         warnings.push(...(built.warnings ?? []));
         if (!built.success) {
           errors.push(...built.errors);
           continue;
         }
-        const taken: Set<AutoMovieHumanoidBone> = covered.get(subject) ?? new Set();
-        covered.set(subject, taken);
-        const bone = fittedBone(object, object.worn, taken);
         if (!bone.success) {
           errors.push(...bone.errors);
           continue;
         }
         const model: SceneArchetype.Model = built.value;
         const { height } = model.dimensions;
+        surfaces.set(layer, wornSurface(surface, model.dimensions));
         fitted.set(object.subject, {
           model,
           mate: motions.AutoMovieMotionProp.wear({

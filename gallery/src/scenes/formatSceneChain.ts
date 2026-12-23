@@ -40,7 +40,7 @@ export function formatSceneChain(
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "props", "garments", "input", "value",
     "prepared", "performance", "AutoMovieCompiler", "compiler", "archetypes", "Object", "undefined", "seconds", "location",
-    "roots", "reader", "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
+    "roots", "reader", "over", "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
   ]);
   for (const row of Object.values(names.rows)) {
@@ -121,8 +121,14 @@ export function formatSceneChain(
   );
 
   const fits: boolean = objects.some((o) => SceneArchetype.fits(o));
+  const layered: boolean = new Set(objects.flatMap((o) =>
+    SceneArchetype.fits(o) ? [`${o.worn.subject}:${fittedBone(o, o.worn).value}`] : [])).size
+    !== objects.filter((o) => SceneArchetype.fits(o)).length;
   const compiledObjectNames: string[] = [];
   const measuredBodies: Map<string, string> = new Map();
+  const seated: Map<string, AutoMovieHumanoidBone> = new Map();
+  // The measure and the name of the outermost piece on each wearer's bone.
+  const layers: Map<string, { measure: string; piece: string }> = new Map();
 
   for (const o of objects) {
     const name: string = nameOf(o.subject);
@@ -160,6 +166,21 @@ export function formatSceneChain(
           `const ${measureVar} = readResult(compiler.model.product(${wearer(worn.subject)}, { type: "measure" }));`,
         );
       }
+      // A piece over another one is built to the outside of that one.
+      const bone = fittedBone(o, worn);
+      if (bone.success) {
+        seated.set(o.subject, bone.value);
+        const key: string = `${worn.subject}:${bone.value}`;
+        const beneath = layers.get(key);
+        if (beneath !== undefined) {
+          const { measure, piece } = beneath;
+          measureVar = `${name}Measure`;
+          sessionBody.push(
+            `const ${measureVar} = ${measure} === null || ${piece}Compiled === null ? null : over(${measure}, ${piece}Compiled.model.dimensions);`,
+          );
+        }
+        layers.set(key, { measure: measureVar, piece: name });
+      }
       const fitted: string = `${made === "{}" ? "{ " : `${made.slice(0, -2)}, `}location, id: ${JSON.stringify(o.subject)}, measure: ${measureVar} }`;
       const call: string = `${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`})`;
       sessionBody.push(
@@ -190,20 +211,15 @@ export function formatSceneChain(
   }
 
   // Each fitted piece is seated on the bone its model covers.
-  const covered: Map<string, Set<AutoMovieHumanoidBone>> = new Map();
-  const seated: Map<string, AutoMovieHumanoidBone> = new Map();
   for (const object of objects) {
     if (!SceneArchetype.fits(object) || object.soft !== undefined) continue;
     const { subject } = object.worn;
     if (!composition.performers.some((person) => person.subject === subject)) continue;
-    const taken: Set<AutoMovieHumanoidBone> = covered.get(subject) ?? new Set();
-    covered.set(subject, taken);
-    const bone = fittedBone(object, object.worn, taken);
+    const bone = fittedBone(object, object.worn);
     if (!bone.success) {
       sessionBody.push(...bone.errors.map((error) => `errors.push(${value(error)});`));
       continue;
     }
-    seated.set(object.subject, bone.value);
     const name: string = nameOf(object.subject);
     sessionBody.push(
       `const ${name}Fitting = ${name}Compiled === null ? undefined : ${use("AutoMovieMotionProp.wear")}({`,
@@ -461,7 +477,7 @@ ${parts.map(({ subject, id, role, act }) =>
 
   const header: string[] = [
     'import { AutoMovieCompiler } from "@automovie/compiler";',
-    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanPlay"} } from "@automovie/interface";`,
+    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${layered ? ", IAutoMovieBodyMeasure" : ""}${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanPlay"} } from "@automovie/interface";`,
     ...(imports.size === 0
       ? []
       : [`import { ${[...imports].sort(compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
@@ -490,6 +506,7 @@ ${parts.map(({ subject, id, role, act }) =>
     ...header,
     ...declarations,
     ...(trajectories.size === 0 ? [] : rideSource()),
+    ...(layered ? overSource() : []),
     "const prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError, IAutoMoviePerformanceReader | null> = (() => {",
     ...topLines,
     "  const compiler = new AutoMovieCompiler();",
@@ -501,6 +518,25 @@ ${parts.map(({ subject, id, role, act }) =>
     "})();",
     "const performance = prepared.value;",
   ].join("\n");
+}
+
+/** The measure a piece is built to over another one, as `wornSurface` states it. */
+function overSource(): string[] {
+  return [
+    "/** The body's measure at the outside of a piece worn on it. */",
+    "function over(body: IAutoMovieBodyMeasure, piece: { thickness?: number; shellRadius?: number; headRadius?: number }): IAutoMovieBodyMeasure {",
+    "  const by = piece.shellRadius === undefined || piece.headRadius === undefined",
+    "    ? piece.thickness ?? 0",
+    "    : piece.shellRadius - piece.headRadius;",
+    "  return {",
+    "    ...body,",
+    "    headRadius: body.headRadius + by, upperArmRadius: body.upperArmRadius + by, forearmRadius: body.forearmRadius + by,",
+    "    thighRadius: body.thighRadius + by, shankRadius: body.shankRadius + by,",
+    "    chestBreadth: body.chestBreadth + 2 * by, chestDepth: body.chestDepth + 2 * by,",
+    "  };",
+    "}",
+    "",
+  ];
 }
 
 /** The declared movement and named instants of each displayed ride. */
