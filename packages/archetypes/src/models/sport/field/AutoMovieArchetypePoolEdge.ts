@@ -48,8 +48,9 @@ export namespace AutoMovieArchetypePoolEdge {
    * - `platformHeight`: the platform's top above the water, at its middle.
    * - `platformSize`: its top, square.
    * - `slope`: its top's fall toward the water, degrees.
-   * - `gripHeight`: the backstroke grip above the water. A bar as high as the
-   *   top's front runs into it; nothing refuses that.
+   * - `steepness`, `fall`: what the compiler measures on the top, its angle from
+   *   upright in degrees and how far its front lies below its back.
+   * - `gripHeight`: the backstroke grip above the water, under the top's front.
    * - `deck`, `ledge`: the deck's depth behind the wall and the rest ledge's
    *   thickness.
    * - `grip`, `handRoom`: the backstroke bar's diameter and the room behind it for
@@ -66,6 +67,8 @@ export namespace AutoMovieArchetypePoolEdge {
     | "platformSize"
     | "gripHeight"
     | "slope"
+    | "steepness"
+    | "fall"
     | "deck"
     | "ledge"
     | "grip"
@@ -77,7 +80,8 @@ export namespace AutoMovieArchetypePoolEdge {
    * its band. A `startingPlatform` needs its `gripHeight`, `grip` and `handRoom`,
    * which a `deckEdge` does not take.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
     location: IAutoMovieCompilerLocation;
     deck: number;
     ledge: number;

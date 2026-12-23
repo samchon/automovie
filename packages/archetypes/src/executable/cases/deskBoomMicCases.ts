@@ -7,11 +7,19 @@ import { travelEndState } from "./internal/travelEndState";
 
 const R = AutoMovieArchetypeDeskBoomMic.REFERENCE;
 
-const boom = () =>
+type Changes = Partial<Record<AutoMovieArchetypeDeskBoomMic.Dimension, number>>;
+
+const boom = (changes: Changes = {}) =>
   AutoMovieArchetypeDeskBoomMic.create({
     location: { file: "src/executable/cases/deskBoomMicCases.ts", line: 13, column: 3 },
     ...R,
+    ...changes,
   });
+
+const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+  create: () => boom(changes),
+  refused: reason,
+});
 
 const POP_FACE =
   R.clampDepth / 2 +
@@ -106,4 +114,16 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("popRemoval"),
     promises: [partReaches("popFilter", "z", "max", POP_FACE + R.popTravel)],
   },
+  "deskBoomMic-end-below-shoulder": refusal(
+    { upperDrop: 0.5 },
+    "The arm's end stays above the shoulder.",
+  ),
+  "deskBoomMic-post-off-jaw": refusal(
+    { clampDepth: 0.02 },
+    "The post stands on the upper jaw.",
+  ),
+  "deskBoomMic-grip-over-springs": refusal(
+    { gripLength: 0.2 },
+    "The hand's grip fits below the springs of the lower arm.",
+  ),
 };

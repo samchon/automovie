@@ -6,7 +6,7 @@ The kind decides whether the sash turns out, rises or slides aside, and pane and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rails and pane are the opening less the sash's rails. The size, swing, travel and mass that no source gives are required from the author. Nothing in `createWindowArchetype.ts` states that the handle lies on the sash, so a handle below the sill is accepted and hangs in the air. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+Rails and pane are the opening less the sash's rails. The size, swing, travel and mass that no source gives are required from the author, and two constraints in `createWindowArchetype.ts` keep the handle between the sill and the sash's top, because a declaration cannot yet state that one part lies within another. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
 
 - satisfied: false
 

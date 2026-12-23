@@ -9,11 +9,19 @@ import { travelEndState } from "./internal/travelEndState";
 
 const K = AutoMovieArchetypeDrumKit.REFERENCE;
 
-const kit = () =>
+type Changes = Partial<Record<AutoMovieArchetypeDrumKit.Dimension, number>>;
+
+const kit = (changes: Changes = {}) =>
   AutoMovieArchetypeDrumKit.create({
     location: { file: "src/executable/cases/drumKitCases.ts", line: 14, column: 3 },
     ...K,
+    ...changes,
   });
+
+const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+  create: () => kit(changes),
+  refused: reason,
+});
 
 const PRESSED = (K.pedalTravel * Math.PI) / 180;
 
@@ -103,4 +111,52 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "drumKit-low-throne": refusal(
+    { throneHeight: 0.2 },
+    "The throne's legs leave its column below the seat.",
+  ),
+  "drumKit-snare-below-floor": refusal(
+    { snareHeight: 0.1 },
+    "The snare drum stands above its legs.",
+  ),
+  "drumKit-deep-floor-tom": refusal(
+    { floorTomDepth: 0.65 },
+    "The floor tom stands above the floor.",
+  ),
+  "drumKit-wide-snare": refusal(
+    { snareDiameter: 0.52 },
+    "The snare drum stands clear of the bass drum.",
+  ),
+  "drumKit-wide-floor-tom": refusal(
+    { floorTomDiameter: 0.52 },
+    "The floor tom stands clear of the bass drum.",
+  ),
+  "drumKit-floor-tom-on-pedal": refusal(
+    { floorTomSide: 0.28 },
+    "The floor tom stands clear of the kick pedal.",
+  ),
+  "drumKit-low-hi-hat": refusal(
+    { hiHatHeight: 0.7 },
+    "The hi-hat hangs above the snare drum.",
+  ),
+  "drumKit-low-crash": refusal(
+    { crashHeight: 0.8 },
+    "The crash cymbal hangs above the high tom.",
+  ),
+  "drumKit-throne-on-pedal": refusal(
+    { throneDiameter: 0.5 },
+    "The throne stands behind the kick pedal.",
+  ),
+  "drumKit-pedal-in-axle": refusal(
+    { pedalHeight: 0.09 },
+    "The beater's axle stands above the pedal.",
+  ),
+  "drumKit-low-pedal": refusal(
+    { pedalHeight: 0.06 },
+    "A pressed pedal's toe stays above the floor.",
+  ),
+  "drumKit-steep-pedal": refusal(
+    { pedalTravel: 15 },
+    "A pedal goes down at most 12 degrees.",
+  ),
 };

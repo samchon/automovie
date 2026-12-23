@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMo
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
+import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
 
@@ -44,9 +45,22 @@ export function createPoolEdgeArchetype(
                 source: `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water`,
               },
             },
+            laws: {
+              steepness: { operator: "-", left: 90, right: { dimension: "slope" } },
+              fall: { type: "projection", length: "platformSize", angle: "steepness" },
+            },
           },
         },
       },
     },
+    constraints: params.kind === "deckEdge" ? [] : [
+      // @todo The compiler cannot refuse sizes at which declared parts meet.
+      // A relation that keeps the bar clear of the platform replaces this sum.
+      {
+        terms: { platformHeight: 1, fall: -0.5, gripHeight: -1, grip: -0.5 },
+        minimum: POOL_EDGE_SLAB,
+        reason: "The backstroke grip hangs under the platform's front.",
+      },
+    ],
   }, params);
 }

@@ -8,12 +8,12 @@ A clamp, a post and two arm lengths are declared with a chain of joints from the
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Shoulder, elbow and head are sums of the author's rises and reaches, and the springs lie at fixed shares of each length. The springs are drawn only; the arm's balance is not claimed. Nothing in `createDeskBoomMicArchetype.ts` states that the post rests on the jaw, that the grip keeps off the springs or that the folded arms keep apart, so a post wider than its jaw is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+Shoulder, elbow and head are sums of the author's rises and reaches, and the springs lie at fixed shares of each length. The springs are drawn only; the arm's balance is not claimed. Three constraints compare sums of sizes: the arm's end stays above the shoulder, the post stands on the jaw and the hand's grip ends below the springs. The last two stand in for what a declaration cannot yet state, that one part rests on another or stays clear of it, and nothing keeps the folded arms apart. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The boom cases turn, lower, fold and tip the arm and check that the lower arm leans by the asked angle and the tipped microphone clears it. The unit test takes an arm whose end hangs below its shoulder.
+The boom cases turn, lower, fold and tip the arm and check that the lower arm leans by the asked angle and the tipped microphone clears it. They refuse a post wider than its jaw and a grip that reaches the springs, and the unit test refuses an arm whose end hangs below its shoulder.
 
 - satisfied: true

@@ -8,12 +8,12 @@ A right-handed kit is declared as one model: four drums, a hi-hat pair, a ride a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author gives every drum's size and the place of each drum, cymbal and the throne. The two pedals take their places from the beater's axle and the hi-hat's column. `createDrumKitArchetype.ts` fixes, as shares no author can set, the beater's axle at 0.175 and its rod at 0.345 of the bass drum's diameter, its gearing of 3.5, the bell and bow of a cymbal, the hoops and the pedal frames. The repair for these is an input for each that differs between kits. Nothing in `createDrumKitArchetype.ts` states either that two pieces keep clear of one another, so a snare drum placed 0.1 m aside and 0.55 m back is accepted, although its stand then passes through the throne's. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+The author gives every drum's size and the place of each drum, cymbal and the throne. The two pedals take their places from the beater's axle and the hi-hat's column. `createDrumKitArchetype.ts` fixes, as shares no author can set, the beater's axle at 0.175 and its rod at 0.345 of the bass drum's diameter, its gearing of 3.5, the bell and bow of a cymbal, the hoops and the pedal frames. The repair for these is an input for each that differs between kits. Twelve constraints there keep some pieces apart by sums of these measures, because a declaration cannot yet state that parts stay clear of one another. Such a sum looks along one axis only: a snare drum placed 0.1 m aside and 0.55 m back is accepted, although its stand then passes through the throne's. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The drum cases press the kick pedal, close the hi-hat with its rod going down, and measure that each pair of the reference kit's pieces stands clear. The unit test accepts a low pedal that travels little.
+The drum cases press the kick pedal, close the hi-hat with its rod going down, and measure that each pair of the reference kit's pieces stands clear. Each of the twelve constraints has a refused size, and the unit test refuses a pedal at the floor and a floor tom that reaches the bass drum.
 
 - satisfied: true

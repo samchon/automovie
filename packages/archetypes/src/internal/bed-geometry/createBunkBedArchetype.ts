@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { BED_BANDS } from "./BED_BANDS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -56,11 +57,11 @@ export function createBunkBedArchetype(
   const gap = { dimension: "gap" } as const;
   const clearance = { dimension: "clearance" } as const;
   const mass = { dimension: "mass" } as const;
-  // The bar's top stands the rule's height over this bed's own mattress.
+  // Guard height must clear the thickest mattress the frame admits.
   const guard = {
     operator: "+",
     left: { operator: "+", left: clearance, right: gap },
-    right: { operator: "+", left: thickness, right: GUARD - BAR / 2 },
+    right: BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2,
   } as const;
   const rail = { operator: "-", left: overallLength, right: POST } as const;
   const guardrail = (

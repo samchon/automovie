@@ -58,6 +58,13 @@ export function createCelloArchetype(
         minimum: 0,
         reason: "Four strings fit over the neck.",
       },
+      // @todo The compiler cannot refuse sizes at which declared parts meet.
+      // A relation that keeps the bridge clear of the holes replaces this sum.
+      {
+        terms: { waist: 0.3, stringSpacing: -3.75 },
+        minimum: 0,
+        reason: "The bridge stands between the sound holes.",
+      },
       {
         terms: { length: 1, frogLength: -3 },
         minimum: 0,

@@ -218,15 +218,15 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "a guardrail tops 5 in over the upper mattress (16 CFR 1513.3)",
+        name: "a guardrail tops 5 in over the thickest 19 cm mattress (16 CFR 1513.3)",
         each: "guard-",
         read: {
           type: "distance",
-          from: { parts: ["mattress-upper"], align: { y: "max" } },
+          from: { parts: ["base-upper"], align: { y: "max" } },
           to: { parts: ["$"], align: { y: "max" } },
           along: "y",
         },
-        least: 5 * INCH,
+        least: 0.19 + 5 * INCH,
       },
       {
         name: "the climbing side stops no more than 15 in short of the foot end (16 CFR 1513.3)",

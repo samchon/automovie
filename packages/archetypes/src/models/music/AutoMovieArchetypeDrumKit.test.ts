@@ -24,7 +24,11 @@ describe("AutoMovieArchetypeDrumKit", (): void => {
     assert.ok(compiles());
   });
 
-  test("takes a low pedal that travels little", (): void => {
-    assert.ok(compiles({ pedalHeight: 0.05, pedalTravel: 5 }));
+  test("refuses a pedal whose toe reaches the floor", (): void => {
+    assert.ok(!compiles({ pedalHeight: 0.06 }));
+  });
+
+  test("refuses a floor tom that reaches the bass drum", (): void => {
+    assert.ok(!compiles({ floorTomDiameter: 0.52 }));
   });
 });

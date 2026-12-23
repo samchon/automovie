@@ -136,8 +136,24 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     { panelHeight: 0.02 },
     "The bezel leaves a screen down the panel.",
   ),
+  "deskMonitor-panel-on-base": refusal(
+    { panelHeight: 0.6 },
+    "The panel and its button clear the base.",
+  ),
+  "deskMonitor-column-out-of-sleeve": refusal(
+    { columnTravel: 0.15 },
+    "The raised column stays in its sleeve.",
+  ),
+  "deskMonitor-head-in-sleeve": refusal(
+    { sleeveHeight: 0.27 },
+    "The tilt head stands above the sleeve.",
+  ),
   "deskMonitor-button-wider-than-edge": refusal(
     { buttonDiameter: 0.03 },
     "The power button fits the panel's edge.",
+  ),
+  "deskMonitor-sunk-button": refusal(
+    { buttonTravel: 0.01 },
+    "The pressed power button stays proud of the panel.",
   ),
 };

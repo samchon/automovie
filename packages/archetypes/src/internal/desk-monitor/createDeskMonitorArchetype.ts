@@ -119,10 +119,32 @@ export function createDeskMonitorArchetype(
           minimum: 0,
           reason: "The bezel leaves a screen down the panel.",
         },
+        // @todo The compiler cannot refuse sizes at which declared parts meet.
+        // A relation that keeps a part clear of or inside another replaces the sums below.
+        {
+          terms: { standHeight: 1, panelHeight: -0.5, buttonDiameter: -0.5 },
+          minimum: 0,
+          reason: "The panel and its button clear the base.",
+        },
+        {
+          terms: { sleeveHeight: 1, columnTravel: -1.2 },
+          minimum: 0,
+          reason: "The raised column stays in its sleeve.",
+        },
+        {
+          terms: { standHeight: 1, sleeveHeight: -1, columnWidth: -0.5 },
+          minimum: 0,
+          reason: "The tilt head stands above the sleeve.",
+        },
         {
           terms: { panelThickness: 1, buttonDiameter: -1 },
           minimum: 0,
           reason: "The power button fits the panel's edge.",
+        },
+        {
+          terms: { buttonDiameter: 0.5, buttonTravel: -1 },
+          minimum: 0,
+          reason: "The pressed power button stays proud of the panel.",
         },
       ],
     ),
