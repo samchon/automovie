@@ -24,9 +24,13 @@ export namespace AutoMovieArchetypeMicrophone {
    * A boom stand stands on its tripod at the origin, its boom reaching out
    * along `+Z` toward whoever sings at it: `height` is the upright's top, a
    * slider whose travel raises the upper tube, the boom and the clip from the
-   * stand's lowest height to its highest; the stand declares no grip; `clip` the
-   * socket at the boom's tip
-   * where a microphone's adapter seats, riding `height`.
+   * stand's lowest height to its highest; `tilt` the clamp there, which raises
+   * the boom and by the same angle lowers it; `shaftGrip` the lower tube a hand
+   * carries the stand by; `clip` the socket at the boom's tip where a
+   * microphone's adapter seats. One leg stands under the boom.
+   *
+   * A lavalier's `jaw` turns the back jaw on its spring until its lever meets the
+   * front jaw. A desk stand's `muteButton` sinks into its base.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The compiler seed for unresolved measured dimensions.
@@ -66,10 +70,11 @@ export namespace AutoMovieArchetypeMicrophone {
    *
    * - Handheld: `grip` (handle), `head` (socket, the working point along the
    *   microphone);
-   * - BoomStand: `height` (slider), `clip` (socket riding `height`),
-   *   `shaftGrip` (round power grip on the fixed lower tube);
-   * - Lavalier: `clip` (precision pinch on the clip's back), `wear` (socket
-   *   between the jaws toward the lapel);
+   * - BoomStand: `height` (slider), `tilt` (hinge riding `height`), `clip`
+   *   (socket riding `tilt`), `shaftGrip` (round power grip on the fixed lower
+   *   tube);
+   * - Lavalier: `jaw` (hinge of the clip's back jaw), `clip` (precision pinch on
+   *   the clip's back), `wear` (socket between the jaws toward the lapel);
    * - DeskStand: `base` (downward surface under the rubber), `head` (socket
    *   along the grille), `muteButton` (button on the base's top).
    */
@@ -77,6 +82,8 @@ export namespace AutoMovieArchetypeMicrophone {
     | "grip"
     | "head"
     | "height"
+    | "tilt"
+    | "jaw"
     | "clip"
     | "shaftGrip"
     | "wear"
@@ -89,15 +96,21 @@ export namespace AutoMovieArchetypeMicrophone {
    * - `length`, `head`, `tail`: a handheld microphone's length, grille diameter
    *   and handle diameter.
    * - `minHeight`, `maxHeight`: a stand's upright at its lowest and highest;
-   *   `boom`: its boom; `spread`: its legs' spread.
+   *   `boom`: its boom; `spread`: its legs' spread; `lower`, `upper`, `leg`: the
+   *   diameters of its tubes and legs; `hub`: the height its legs spread from;
+   *   `overlap`: tube engagement at its highest, and exposed length at its lowest;
+   *   `clip`, `clipWidth`: the clip on the boom; `tilt`: degrees the boom turns
+   *   up and down from level.
    * - `mass`: kilograms.
    * - `capsuleLength`, `capsuleDiameter`, `windscreenDiameter`, `clipWidth`,
    *   `clipHeight`, `clipThickness`, `jawGap`, `cableLength`, `cableDiameter`:
    *   `mountLength`: a lavalier's capsule, windscreen, mount, clip and cable;
    *   the mount length runs from the clip's front jaw to the capsule's axis.
-   * - `baseDiameter`, `baseHeight`, `rubberThickness`, `neckReach`, `neckRise`,
-   *   `neckDiameter`, `grilleDiameter`, `grilleLength`, `muteDiameter`,
-   *   `muteTravel`: a desk stand's base, gooseneck, grille and mute button.
+   * - `baseDiameter`, `topDiameter`, `baseHeight`, `baseMass`,
+   *   `rubberThickness`, `neckReach`, `neckRise`, `neckDiameter`,
+   *   `grilleDiameter`, `grilleLength`, `muteDiameter`, `muteHeight`,
+   *   `muteReach`, `muteTravel`: a desk stand's base, gooseneck, grille and mute
+   *   button; the base's mass in kilograms.
    */
   export type Dimension =
     | "length"
@@ -108,6 +121,13 @@ export namespace AutoMovieArchetypeMicrophone {
     | "boom"
     | "spread"
     | "mass"
+    | "lower"
+    | "upper"
+    | "leg"
+    | "hub"
+    | "overlap"
+    | "clip"
+    | "tilt"
     | "capsuleLength"
     | "capsuleDiameter"
     | "windscreenDiameter"
@@ -119,7 +139,9 @@ export namespace AutoMovieArchetypeMicrophone {
     | "cableLength"
     | "cableDiameter"
     | "baseDiameter"
+    | "topDiameter"
     | "baseHeight"
+    | "baseMass"
     | "rubberThickness"
     | "neckReach"
     | "neckRise"
@@ -127,11 +149,20 @@ export namespace AutoMovieArchetypeMicrophone {
     | "grilleDiameter"
     | "grilleLength"
     | "muteDiameter"
+    | "muteHeight"
+    | "muteReach"
     | "muteTravel";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MICROPHONE_UNITS;
+
+  /**
+   * Where a handheld microphone's or a boom stand's sizes come from: the
+   * `published` figures of one maker's product, or the author's own `specimen`,
+   * which states every one of them.
+   */
+  export type Size = "published" | "specimen";
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -140,6 +171,8 @@ export namespace AutoMovieArchetypeMicrophone {
   export type IParams = Partial<Record<Dimension, number>> & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    /** `published` when absent. */
+    size?: Size;
   } & (
       | { kind: "handheld" }
       | { kind: "lavalier" }
@@ -157,7 +190,10 @@ export namespace AutoMovieArchetypeMicrophone {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MICROPHONE_REFERENCE;
 
-  /** Authored tripod, telescoping tube and clip sizes in metres. */
+  /**
+   * Authored tripod, telescoping tube and clip sizes in metres, and the boom's
+   * tilt in degrees.
+   */
   export interface IStand {
     kind: "boomStand";
     lower: number;
@@ -168,5 +204,6 @@ export namespace AutoMovieArchetypeMicrophone {
     overlap: number;
     clip: number;
     clipWidth: number;
+    tilt: number;
   }
 }

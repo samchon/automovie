@@ -9,7 +9,8 @@ import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieA
  * A clip-on lavalier: a capsule with a foam windscreen held by a short mount in
  * front of a spring clip, and a cable hanging from the capsule's lower end. The
  * front jaw is flat; the back jaw meets it at the upper tip, stands off it by
- * the jaw gap and flares out into the lever a finger presses.
+ * the jaw gap and flares out into the lever a finger presses. It turns on the
+ * spring's pin until the lever's end meets the front jaw, which opens the tip.
  */
 export function declareLavalierMicrophone(
   params: AutoMovieArchetypeMicrophone.IParams,
@@ -181,6 +182,10 @@ export function declareLavalierMicrophone(
         color: "#b9bcc2",
       },
       {
+        // @todo A declaration has no cord that hangs from one end: a `line` is
+        // taut between two anchors, and a `sheet` yield is a strip of cloth.
+        // Once a hanging cord is declared, this bar becomes one of
+        // `cableLength`, made fast at the capsule's lower end.
         id: "cable",
         shape: {
           type: "strut",
@@ -217,7 +222,27 @@ export function declareLavalierMicrophone(
         child: { part: "jawBack" },
       },
     ],
-    joints: [],
+    joints: [
+      {
+        id: "jaw",
+        kind: "hinge",
+        at: {
+          part: "clipSpring",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: {
+          point: { part: "jawBack", offset: { x: leverInner, y: low } },
+          plane: {
+            part: null,
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+        },
+        carries: ["jawBack"],
+        rides: null,
+      },
+    ],
     sites: [
       {
         id: "clip",

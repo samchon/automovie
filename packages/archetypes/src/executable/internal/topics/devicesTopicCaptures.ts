@@ -76,7 +76,17 @@ export const devicesTopicCaptures: Readonly<
           height: [affordances.find(({ id }) => id === "height")!.travel!],
         }),
       },
+      boomStandTilted: {
+        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 79, column: 22 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+        state: { tilt: [MICROPHONE_INPUTS.boomStand.tilt] },
+      },
       lavalier: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 60, column: 17 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+      lavalierOpen: {
+        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 84, column: 22 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+        state: (affordances) => ({
+          jaw: [affordances.find(({ id }) => id === "jaw")!.travel!],
+        }),
+      },
       deskStand: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 61, column: 18 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
       deskStandMuted: {
         declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 63, column: 24 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),

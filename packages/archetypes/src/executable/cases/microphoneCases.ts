@@ -26,6 +26,22 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
   "microphone-boom-stand": {
     create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 27, column: 19 }, ...MICROPHONE_INPUTS.boomStand }, 1),
     promises: [
+      RESTING_PROMISE,
+      {
+        name: "one foot stands ahead, under the boom",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["leg-1"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: {
+          read: { type: "dimension", id: "spread" },
+          times: 0.5,
+          plus: MICROPHONE_INPUTS.boomStand.leg / 2,
+        },
+        within: 1e-9,
+      },
       {
         name: "the shaft grip faces away from the boom side",
         read: { type: "angle", from: { site: "shaftGrip", axis: "y" }, to: "z" },
