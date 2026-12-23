@@ -8,24 +8,30 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
 /**
  * A crossbow lying on its stock, the butt at the origin and the fore-end toward
- * `+Z`, with a trigger below, a stirrup ahead and a cranequin's crank behind
- * the nut.
+ * `+Z`, with a trigger below, a stirrup ahead and a cranequin behind the nut.
  *
  * The bow lies across the fore-stock with its rigid middle in the stock. Each
  * half is a straight bar from the stock's side to its tip. The string follows
  * the crank, and each half turns so that its half of the string keeps its
  * length.
+ *
+ * The cranequin lies on the stock with its axle upright, so its arm and grip
+ * turn above the string and the bolt.
+ *
+ * @param build The places along the stock and the spanning gear.
+ * @todo Each half of the bow is a straight bar on a hinge. The compiler has no
+ *   rod that bends under a drawn string; one replaces the bar and its hinge.
  */
 export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   spanning: AutoMovieArchetypeBow.Spanning,
+  build: AutoMovieArchetypeBow.ICrossbow,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -35,19 +41,30 @@ export function declareCrossbow(
   const brace = { dimension: "brace" } as const;
   const mass = { dimension: "mass" } as const;
   const triggerTravel = { dimension: "triggerTravel" } as const;
-  const top = BOW_CROSSBOW.fore;
-  const bow = { operator: "+", left: BOW_CROSSBOW.rest, right: brace } as const;
+  const top = build.fore;
+  const bow = { operator: "+", left: build.rest, right: brace } as const;
   const middle = { operator: "*", left: 0.5, right: bow } as const;
-  const turn = 360 * BOW_CROSSBOW.turns;
-  const thickness = BOW_CROSSBOW.thickness / 2;
-  const trigger = BOW_CROSSBOW.triggerDiameter / 2;
-  const iron = BOW_CROSSBOW.thickness;
-  const foot = BOW_CROSSBOW.stirrupWidth / 2;
+  const turn = 360 * build.turns;
+  const thickness = build.thickness / 2;
+  const trigger = build.triggerDiameter / 2;
+  const iron = build.thickness;
+  const foot = build.stirrupWidth / 2;
   const tip = { operator: "*", left: 0.5, right: length } as const;
   const steel = { color: "#55595f", surface: "steel" } as const;
   const stock = { color: "#7a5230", surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
   const nut = { part: "stock", align: { y: "max", z: "max" } } as const;
+  const cranked: boolean = spanning === "cranequin";
+  // The arm at rest, toward the butt, and the grip that stands on its end.
+  const arm = {
+    part: "gearCase",
+    align: { y: "max" },
+    offset: { y: thickness },
+  } as const;
+  const armEnd = {
+    ...arm,
+    offset: { y: thickness, z: -build.handle },
+  } as const;
   const limbs = [
     { id: "upperLimb", line: "string-upper", side: 1, face: "max" },
     { id: "lowerLimb", line: "string-lower", side: -1, face: "min" },
@@ -74,7 +91,7 @@ export function declareCrossbow(
           type: "box",
           width: depth,
           height: top,
-          depth: BOW_CROSSBOW.stock - BOW_CROSSBOW.nut,
+          depth: build.stock - build.nut,
         },
       },
       {
@@ -84,7 +101,7 @@ export function declareCrossbow(
           type: "box",
           width: depth,
           height: top,
-          depth: BOW_CROSSBOW.nut,
+          depth: build.nut,
         },
       },
       ...limbs.map(
@@ -123,7 +140,7 @@ export function declareCrossbow(
           to: {
             part: "stock",
             align: { y: "min", z: "max" },
-            offset: { z: -BOW_CROSSBOW.trigger },
+            offset: { z: -build.trigger },
           },
         },
       },
@@ -136,20 +153,51 @@ export function declareCrossbow(
           outer: [
             { x: -foot - iron, y: -iron },
             { x: foot + iron, y: -iron },
-            { x: foot + iron, y: BOW_CROSSBOW.stirrupReach + iron },
-            { x: -foot - iron, y: BOW_CROSSBOW.stirrupReach + iron },
+            { x: foot + iron, y: build.stirrupReach + iron },
+            { x: -foot - iron, y: build.stirrupReach + iron },
           ],
           holes: [
             [
               { x: -foot, y: 0 },
               { x: foot, y: 0 },
-              { x: foot, y: BOW_CROSSBOW.stirrupReach },
-              { x: -foot, y: BOW_CROSSBOW.stirrupReach },
+              { x: foot, y: build.stirrupReach },
+              { x: -foot, y: build.stirrupReach },
             ],
           ],
-          depth: BOW_CROSSBOW.stirrup,
+          depth: build.stirrup,
         },
       },
+      ...(cranked
+        ? ([
+            {
+              id: "gearCase",
+              ...steel,
+              shape: {
+                type: "cylinder",
+                radius: build.caseRadius,
+                height: build.caseHeight,
+              },
+            },
+            {
+              id: "crankArm",
+              ...steel,
+              shape: { type: "strut", radius: thickness, from: arm, to: armEnd },
+            },
+            {
+              id: "crankGrip",
+              ...stock,
+              shape: {
+                type: "strut",
+                radius: build.crankGripRadius,
+                from: armEnd,
+                to: {
+                  ...arm,
+                  offset: { y: thickness + build.crankGrip, z: -build.handle },
+                },
+              },
+            },
+          ] as const)
+        : []),
     ],
     connections: [
       {
@@ -161,7 +209,7 @@ export function declareCrossbow(
         child: { part: "foreStock", align: { y: "max", z: "min" } },
       },
       {
-        parent: { ...nut, offset: { z: BOW_CROSSBOW.rest } },
+        parent: { ...nut, offset: { z: build.rest } },
         child: { part: "nockingPoint" },
       },
       {
@@ -172,24 +220,35 @@ export function declareCrossbow(
         },
         child: { part: "stirrup", align: { y: "min", z: "min" } },
       },
+      ...(cranked
+        ? ([
+            {
+              parent: { ...nut, offset: { z: -build.axle } },
+              child: { part: "gearCase", align: { y: "min" } },
+            },
+          ] as const)
+        : []),
     ],
     joints: [
-      ...(spanning === "cranequin"
-        ? [
+      ...(cranked
+        ? ([
             {
-              id: "crank" as const,
-              kind: "crank" as const,
+              id: "crank",
+              kind: "crank",
               at: {
-                part: "stock",
-                align: { x: "max" as const, y: "max" as const, z: "max" as const },
-                offset: { z: -BOW_CROSSBOW.axle },
-                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+                ...arm,
+                // The middle of the grip, where the hand holds it.
+                offset: { y: thickness + 0.5 * build.crankGrip },
+                facing: {
+                  out: { x: 0, y: 1, z: 0 },
+                  along: { x: 0, y: 0, z: -1 },
+                },
               },
-              radius: BOW_CROSSBOW.handle,
+              radius: build.handle,
               travel: turn,
-              carries: [],
+              carries: ["crankArm", "crankGrip"],
             },
-          ]
+          ] as const)
         : []),
       {
         id: "string",
@@ -198,10 +257,10 @@ export function declareCrossbow(
           part: "nockingPoint",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        travel: BOW_CROSSBOW.travel,
+        travel: build.travel,
         carries: ["nockingPoint"],
         rides: null,
-        ...(spanning === "cranequin"
+        ...(cranked
           ? { follows: { type: "stroke" as const, id: "crank" as const } }
           : {}),
       },
@@ -223,6 +282,8 @@ export function declareCrossbow(
         }),
       ),
       {
+        // @todo Pulling it frees nothing. The compiler has no joint that holds
+        // another; one then keeps the drawn string until the trigger moves.
         id: "trigger",
         kind: "trigger",
         at: {
@@ -258,7 +319,7 @@ export function declareCrossbow(
         at: {
           part: "stock",
           align: { z: "max" },
-          offset: { z: -BOW_CROSSBOW.trigger },
+          offset: { z: -build.trigger },
           facing: held,
         },
         grip: "power",
@@ -271,7 +332,7 @@ export function declareCrossbow(
         at: { part: "foreStock", facing: held },
         grip: "power",
         aperture: depth,
-        length: BOW_CROSSBOW.nut,
+        length: build.nut,
       },
       {
         id: "rail",
@@ -307,7 +368,7 @@ export function declareCrossbow(
           offset: { z: -iron },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: BOW_CROSSBOW.stirrupWidth,
+        width: build.stirrupWidth,
       },
     ],
     physics: {

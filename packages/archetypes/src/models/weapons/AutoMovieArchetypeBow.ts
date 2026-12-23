@@ -175,7 +175,7 @@ export namespace AutoMovieArchetypeBow {
    * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
    *   trigger under the stock, the tread of the stirrup ahead of its fore-end,
    *   which faces back along `-Z` against the foot through the ring, and the
-   *   cranequin's crank the string follows.
+   *   cranequin's crank the string follows, turning about an upright axle.
    */
   export type Affordance =
     | "grip"
@@ -197,7 +197,7 @@ export namespace AutoMovieArchetypeBow {
    * - `length`: nock to nock along the string.
    * - `depth`: the stave's depth at its centre, back to belly, the grip's span.
    * - `brace`: a horse bow's and a recurve's brace height, belly to string; a
-   *   longbow's follows its length by `BRACE`.
+   *   longbow's follows its length by `BRACE` unless it is given.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
    *   newtons. A record that shapes no part.
    * - `riserLength`: rigid middle section of a recurve or horse bow.
@@ -316,12 +316,18 @@ export namespace AutoMovieArchetypeBow {
      * holds `stirrup`.
      */
     spanning: Spanning;
+
+    /** Places along the stock and spanning gear; `CROSSBOW` where absent. */
+    build?: Partial<ICrossbow>;
   }
 
   /** A bow drawn by hand alone. */
   export interface IUnspanned {
     /** Never present: only a crossbow is spanned. */
     spanning?: never;
+
+    /** Measures beside the dimensions; those of the kind where absent. */
+    build?: Partial<IHandBow>;
   }
 
   /** One kind's parameters, offering only the models that kind reads. */
@@ -331,6 +337,12 @@ export namespace AutoMovieArchetypeBow {
     readonly location: IAutoMovieCompilerLocation;
     /** Which bow. */
     kind: K;
+
+    /**
+     * `published` takes a read bow, `specimen` the author's own sizes, each of
+     * which it then requires; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
 
     /** Which of the kind's read models; picked from the seed when absent. */
     model?: IKindModels[K];
@@ -357,8 +369,8 @@ export namespace AutoMovieArchetypeBow {
    * The crossbow's places along its stock and its spanning gear, metres,
    * degrees and ratios.
    *
-   * The cranequin's axle lies across the stock, and the stirrup stands ahead of
-   * the fore-end at the stock's top. A crossbow has no `draw`.
+   * The cranequin lies on the stock with its axle upright, and the stirrup
+   * stands ahead of the fore-end at the stock's top. A crossbow has no `draw`.
    */
   export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
 
@@ -406,5 +418,32 @@ export namespace AutoMovieArchetypeBow {
 
     /** The bow's thickness at its centre, metres. */
     thickness: number;
+
+    /** Radius of the cranequin's gear case on the stock, metres. */
+    caseRadius: number;
+
+    /** Height of the cranequin's gear case, metres. */
+    caseHeight: number;
+
+    /** Length of the grip on the end of the cranequin's handle, metres. */
+    crankGrip: number;
+
+    /** Radius of that grip, metres. */
+    crankGripRadius: number;
+  }
+
+  /** A hand bow's measures beside its dimensions. */
+  export interface IHandBow {
+    /** A longbow's brace height as a share of its length, where none is given. */
+    brace: number;
+
+    /** Thickness of a rigid riser, a multiple of the bow's depth. */
+    riser: number;
+
+    /** Distance from the grip to the fully drawn nock, metres. */
+    drawLength: number;
+
+    /** The string's radius, metres. */
+    string: number;
   }
 }

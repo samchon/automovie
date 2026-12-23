@@ -8,12 +8,12 @@ One family declares a flat key, a card, a wall keypad with eleven push keys and 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Bevels, the key's bow and the collar are plain shares of the stated sizes, chosen for looks. Eight constraints state in words what the layout needs, among them that a pressed key stays proud of its plate.
+The key's bow and cuts, the keypad's key height and the doorbell's collar are shares the author may give in `build`, with authored defaults. Eight hand-written rows in `createAccessHardwareArchetype.ts` still keep the parts apart, among them that a pressed key stays proud of its plate. A relation between named parts, proven over the joint's travel, replaces them.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hardware cases press a key and the bell, and find the card reader above the top row of keys. A unit test builds each kind, refuses another kind's sizes and refuses a key that would sink into the plate.
+The hardware cases press a key and the bell, find the card reader above the top row of keys, and build a second key, card, keypad and doorbell of an author's sizes and proportions. A unit test builds each kind, refuses another kind's sizes and refuses a key that would sink into the plate. The second layouts have not run.
 
 - satisfied: false

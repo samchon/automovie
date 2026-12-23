@@ -68,13 +68,23 @@ export namespace AutoMovieArchetypeArrow {
    * - `pinch`: authored nocking pinch distance ahead of the nock.
    * - `dragCoefficient`: optional dimensionless drag coefficient on the
    *   circular shaft cross-section.
+   * - `headLength`, `headWidth`, `headMass`: the head's, given by `head`.
+   * - `featherLength`, `featherHeight`, `featherPlace`, `featherMass`: the
+   *   fletching's, given by `fletching`.
    */
   export type Dimension =
     | "length"
     | "diameter"
     | "mass"
     | "pinch"
-    | "dragCoefficient";
+    | "dragCoefficient"
+    | "headLength"
+    | "headWidth"
+    | "headMass"
+    | "featherLength"
+    | "featherHeight"
+    | "featherPlace"
+    | "featherMass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -91,7 +101,12 @@ export namespace AutoMovieArchetypeArrow {
     ARROW_BANDS;
 
   /** The authored parameters for constructing an arrow. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<
+    Record<
+      "length" | "diameter" | "mass" | "pinch" | "dragCoefficient",
+      number
+    >
+  > {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 
@@ -103,5 +118,38 @@ export namespace AutoMovieArchetypeArrow {
 
     /** Support material for ground friction; omitted leaves ground friction unknown. */
     ground?: AutoMovieModelMaterial;
+
+    /** The head; the read specimens are recorded without its size. */
+    head?: IHead;
+
+    /** The feathers; the read specimens are recorded without theirs. */
+    fletching?: IFletching;
+  }
+
+  /** A four-sided head on the shaft's end, inside the arrow's length. */
+  export interface IHead {
+    /** From the shaft's end to the point, metres. */
+    length: number;
+
+    /** Across its base from corner to corner, metres. */
+    width: number;
+
+    /** Its share of the arrow's mass, kilograms. */
+    mass: number;
+  }
+
+  /** Three feathers a third of a turn apart. */
+  export interface IFletching {
+    /** Along the shaft, metres. */
+    length: number;
+
+    /** Off the shaft's surface, metres. */
+    height: number;
+
+    /** From the nock to the feathers' rear end, metres. */
+    place: number;
+
+    /** Their share of the arrow's mass together, kilograms. */
+    mass: number;
   }
 }

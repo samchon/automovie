@@ -15,6 +15,7 @@ type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 /** A wall doorbell facing `+Z`, its mount face at Z zero. */
 export function declareDoorbell(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -40,10 +41,10 @@ export function declareDoorbell(
       ),
       roundPart(
         "collar",
-        scaled(0.65, buttonDiameter),
-        scaled(0.4, buttonDepth),
+        scaled(0.5 * build.collarOuter, buttonDiameter),
+        scaled(build.collarHeight, buttonDepth),
         "#5b5f66",
-        scaled(0.53, buttonDiameter),
+        scaled(0.5 * build.collarInner, buttonDiameter),
       ),
       roundPart(
         "buttonCap",

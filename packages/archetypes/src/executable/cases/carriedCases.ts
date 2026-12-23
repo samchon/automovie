@@ -185,6 +185,72 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-arrow-headed": {
+    create: () =>
+      AutoMovieArchetypeArrow.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 189,
+            column: 7,
+          },
+          model: "az472",
+          length: 0.8,
+          diameter: 0.012,
+          pinch: 0.02,
+          head: { length: 0.07, width: 0.016, mass: 0.012 },
+          fletching: { length: 0.18, height: 0.013, place: 0.05, mass: 0.003 },
+        },
+        1,
+      ),
+    promises: [
+      {
+        name: "the point ends the arrow at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+          along: "y",
+        },
+        equals: 0.8,
+        within: 1e-9,
+      },
+      {
+        name: "the head stands on the shaft's end",
+        read: { type: "gap", from: ["shaft"], to: ["head"] },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the feathers start their place ahead of the nock",
+        read: {
+          type: "distance",
+          from: { site: "nock" },
+          to: { parts: ["vane-0"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.05,
+        within: 1e-9,
+      },
+      {
+        name: "a feather stands its height off the shaft",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["vane-0"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.019,
+        within: 1e-9,
+      },
+      {
+        name: "head and feathers are parts of the arrow's mass",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+    ],
+  },
   "carried-shield-round": {
     create: () =>
       AutoMovieArchetypeShield.create(
@@ -681,6 +747,110 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "angle", from: { site: "stirrup", axis: "y" }, to: "z" },
         equals: 180,
         within: 1e-6,
+      },
+    ],
+  },
+  "carried-stage-hand-bow-specimen": {
+    create: () =>
+      AutoMovieArchetypeStageHandBowProp.create({
+        location: {
+          file: "src/executable/cases/carriedCases.ts",
+          line: 710,
+          column: 7,
+        },
+        kind: "horseBow",
+        sizes: "specimen",
+        length: 1.05,
+        depth: 0.03,
+        riserLength: 0.2,
+        brace: 0.17,
+        nockHeight: 0.01,
+        mass: 0.4,
+        draw: 180,
+        build: { riser: 1.4, drawLength: 0.7 },
+      }),
+    promises: [
+      {
+        name: "the string rests its brace height off the grip",
+        read: {
+          type: "distance",
+          from: { parts: ["grip"], align: { z: "max" } },
+          to: { site: "nock" },
+          along: "z",
+        },
+        equals: 0.17,
+        within: 1e-9,
+      },
+      {
+        name: "the bow spans its length from tip to tip",
+        read: { type: "extent", along: "y" },
+        least: 1.05,
+      },
+      {
+        name: "the bow weighs its mass",
+        read: { type: "mass" },
+        equals: 0.4,
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-stage-stock-bow-specimen": {
+    create: () =>
+      AutoMovieArchetypeStageStockBowProp.create({
+        location: {
+          file: "src/executable/cases/carriedCases.ts",
+          line: 748,
+          column: 7,
+        },
+        sizes: "specimen",
+        length: 0.65,
+        depth: 0.05,
+        brace: 0.1,
+        mass: 3.2,
+        triggerTravel: 0.006,
+        spanning: "cranequin",
+        build: {
+          stock: 0.8,
+          nut: 0.3,
+          rest: 0.13,
+          travel: 0.11,
+          axle: 0.2,
+          handle: 0.18,
+        },
+      }),
+    state: { crank: 180 },
+    promises: [
+      {
+        name: "the stock and the fore-stock are as long as the author gave",
+        read: {
+          type: "distance",
+          from: { site: "butt" },
+          to: { parts: ["foreStock"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.8,
+        within: 1e-9,
+      },
+      {
+        name: "half a turn takes the grip as far ahead of the axle as it lay behind",
+        read: {
+          type: "distance",
+          from: { parts: ["gearCase"] },
+          to: { parts: ["crankGrip"] },
+          along: "z",
+        },
+        equals: 0.18,
+        within: 1e-6,
+      },
+      {
+        name: "the arm turns above the string",
+        read: {
+          type: "distance",
+          from: { site: "nock" },
+          to: { parts: ["crankArm"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.02,
       },
     ],
   },

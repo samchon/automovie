@@ -11,4 +11,11 @@ export const ARROW_UNITS: Readonly<
   mass: "kg",
   pinch: "m",
   dragCoefficient: "",
+  headLength: "m",
+  headWidth: "m",
+  headMass: "kg",
+  featherLength: "m",
+  featherHeight: "m",
+  featherPlace: "m",
+  featherMass: "kg",
 };

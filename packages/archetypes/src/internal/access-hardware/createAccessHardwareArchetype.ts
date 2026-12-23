@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { ACCESS_BUILD } from "./ACCESS_BUILD";
 import { ACCESS_UNITS } from "./ACCESS_UNITS";
 import { declareDoorbell } from "./declareDoorbell";
 import { declareKey } from "./declareKey";
@@ -18,6 +19,7 @@ export function createAccessHardwareArchetype(
   AutoMovieArchetypeAccessHardware.Affordance,
   Dimension
 > {
+  const build = { ...ACCESS_BUILD, ...params.build };
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeAccessHardware.Kind
@@ -49,6 +51,9 @@ export function createAccessHardwareArchetype(
     params.kind,
     params,
     seed,
+    // @todo The relation of two parts that keep apart or lie inside one another
+    // replaces the rows at rest, and its proof over a joint's travel the rows
+    // with `travel`.
     [
       {
         terms: { bowSize: 0.7, bladeWidth: -1 },
@@ -71,17 +76,17 @@ export function createAccessHardwareArchetype(
         reason: "Four rows of keys and the card zone fit the plate.",
       },
       {
-        terms: { keySize: 0.2, travel: -1 },
+        terms: { keySize: build.keyHeight, travel: -1 },
         minimum: 0,
         reason: "A pressed key stays proud of the plate.",
       },
       {
-        terms: { plateWidth: 1, buttonDiameter: -1.5 },
+        terms: { plateWidth: 1, buttonDiameter: -build.collarOuter },
         minimum: 0,
         reason: "The button and its collar fit across the plate.",
       },
       {
-        terms: { plateHeight: 1, buttonDiameter: -1.5 },
+        terms: { plateHeight: 1, buttonDiameter: -build.collarOuter },
         minimum: 0,
         reason: "The button and its collar fit up the plate.",
       },
@@ -92,8 +97,8 @@ export function createAccessHardwareArchetype(
       },
     ],
   );
-  if (params.kind === "key") return declareKey(params, draw);
+  if (params.kind === "key") return declareKey(params, build, draw);
   if (params.kind === "keycard") return declareKeycard(params, draw);
-  if (params.kind === "accessKeypad") return declareKeypad(params, draw);
-  return declareDoorbell(params, draw);
+  if (params.kind === "accessKeypad") return declareKeypad(params, build, draw);
+  return declareDoorbell(params, build, draw);
 }

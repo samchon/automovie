@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBow.IParams,
-    "location" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
+    "location" | "sizes" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
   > {
     /** The profile with the required outline. */
     kind: Kind;
@@ -71,5 +71,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     model?: Model;
     /** The draw-weight catalogue choice, available on the horse-bow silhouette. */
     weight?: AutoMovieArchetypeBow.Weight;
+    /** Measures beside the dimensions; those of the profile where absent. */
+    build?: Partial<AutoMovieArchetypeBow.IHandBow>;
   }
 }

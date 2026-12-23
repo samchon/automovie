@@ -9,9 +9,6 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
-import { BOW_BRACE } from "../stage-prop-geometry/BOW_BRACE";
-import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
-import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
@@ -20,12 +17,20 @@ import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
  * rigid riser and hinge each working limb at the riser's end. Each limb is a
  * straight bar from its hinge to its nock, and turns with the drawn string so
  * that its half of the string keeps its length.
+ *
+ * @param build Its measures beside the drawn ones.
+ * @param braced Whether its brace height is measured. A longbow's otherwise
+ *   follows from its length.
+ * @todo A limb is a straight bar on a hinge. The compiler has no rod that bends
+ *   under a drawn string; one replaces the bar and its hinge.
  */
 export function declareHandBow(
   kind: AutoMovieArchetypeStageHandBowProp.Kind,
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  build: AutoMovieArchetypeBow.IHandBow,
+  braced: boolean,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -35,15 +40,15 @@ export function declareHandBow(
   const nockHeight = { dimension: "nockHeight" } as const;
   const mass = { dimension: "mass" } as const;
   const longbow = kind === "longbow";
-  const brace = longbow
-    ? { operator: "*", left: BOW_BRACE, right: length } as const
-    : { dimension: "brace" } as const;
+  const brace = braced
+    ? ({ dimension: "brace" } as const)
+    : ({ operator: "*", left: build.brace, right: length } as const);
   const radius = { operator: "*", left: 0.5, right: depth } as const;
   const string = { operator: "+", left: radius, right: brace } as const;
   const hinge = longbow ? 0
     : { operator: "*", left: 0.5, right: { dimension: "riserLength" } } as const;
-  const riser = { operator: "*", left: 0.55, right: depth } as const;
-  const draw = { operator: "-", left: BOW_DRAW_LENGTH[kind], right: string } as const;
+  const riser = { operator: "*", left: 0.5 * build.riser, right: depth } as const;
+  const draw = { operator: "-", left: build.drawLength, right: string } as const;
   const tip = { operator: "*", left: 0.5, right: length } as const;
   const wood = longbow ? ({ surface: "wood" } as const) : {};
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
@@ -102,7 +107,7 @@ export function declareHandBow(
       {
         id: "nockingPoint",
         color: "#c9a227",
-        shape: { type: "sphere", radius: BOW_STRING },
+        shape: { type: "sphere", radius: build.string },
       },
     ],
     connections: [
@@ -144,7 +149,7 @@ export function declareHandBow(
       (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
         color: "#e8e1cf",
-        radius: BOW_STRING,
+        radius: build.string,
         from: { part: limb.id, align: { y: "max" } },
         to: { part: "nockingPoint", contact: "nock" },
       }),

@@ -5,7 +5,16 @@ import type {
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 
-/** One wooden shaft upright on its nock, its point on top. */
+/** The vanes of an arrow's fletching, a third of a turn apart. */
+const VANES: readonly number[] = [0, 1, 2];
+
+/** Thickness of a feather's vane, metres. Authored. */
+const VANE: number = 0.0005;
+
+/**
+ * One wooden shaft upright on its nock, its point on top, with the head and the
+ * three feathers whose sizes its author gives.
+ */
 export function declareArrow(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeArrow.Dimension>,
   params: AutoMovieArchetypeArrow.IParams,
@@ -22,7 +31,28 @@ export function declareArrow(
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
-  const head = { part: "shaft", align: { y: "max" } } as const;
+  const headed: boolean = params.head !== undefined;
+  const head = {
+    part: headed ? "head" : "shaft",
+    align: { y: "max" },
+  } as const;
+  const wood = headed
+    ? ({
+        operator: "-",
+        left: length,
+        right: { dimension: "headLength" },
+      } as const)
+    : length;
+  const half = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "headWidth" },
+  } as const;
+  const back = {
+    operator: "*",
+    left: -0.5,
+    right: { dimension: "headWidth" },
+  } as const;
   return {
     type: "model",
     location: params.location,
@@ -34,11 +64,75 @@ export function declareArrow(
         id: "shaft",
         color: "#b98d5b",
         surface: "wood",
-        shape: { type: "cylinder", radius, height: length },
+        shape: { type: "cylinder", radius, height: wood },
       },
+      // A four-sided point on the shaft's end.
+      ...(headed
+        ? ([
+            {
+              id: "head",
+              color: "#55595f",
+              surface: "steel",
+              mass: { dimension: "headMass" },
+              shape: {
+                type: "convex",
+                points: [
+                  { x: half, y: 0, z: 0 },
+                  { x: 0, y: 0, z: half },
+                  { x: back, y: 0, z: 0 },
+                  { x: 0, y: 0, z: back },
+                  { x: 0, y: { dimension: "headLength" }, z: 0 },
+                ],
+              },
+            },
+          ] as const)
+        : []),
+      ...(params.fletching === undefined
+        ? []
+        : VANES.map(
+            (vane) =>
+              ({
+                id: `vane-${vane}`,
+                color: "#d8d5cc",
+                mass: {
+                  operator: "/",
+                  left: { dimension: "featherMass" },
+                  right: VANES.length,
+                },
+                shape: {
+                  type: "box",
+                  width: VANE,
+                  height: { dimension: "featherLength" },
+                  depth: { dimension: "featherHeight" },
+                },
+              }) as const,
+          )),
     ],
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
+      ...(headed
+        ? ([
+            {
+              parent: { part: "shaft", align: { y: "max" } },
+              child: { part: "head", align: { y: "min" } },
+            },
+          ] as const)
+        : []),
+      ...(params.fletching === undefined
+        ? []
+        : VANES.map(
+            (vane) =>
+              ({
+                parent: {
+                  part: "shaft",
+                  align: { y: "min" },
+                  offset: { y: { dimension: "featherPlace" } },
+                  turn: { y: (360 * vane) / VANES.length },
+                  reach: { z: radius },
+                },
+                child: { part: `vane-${vane}`, align: { y: "min", z: "min" } },
+              }) as const,
+          )),
     ],
     sites: [
       {
@@ -71,7 +165,7 @@ export function declareArrow(
         at: { part: "shaft", facing: pinched },
         grip: "precision",
         aperture: diameter,
-        length,
+        length: wood,
       },
       { id: "point", kind: "surface", direction: "along", at: head },
       { id: "tip", kind: "surface", direction: "along", at: head },

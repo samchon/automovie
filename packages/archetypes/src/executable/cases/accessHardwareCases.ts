@@ -15,12 +15,27 @@ type Changes = Partial<
   Record<AutoMovieArchetypeAccessHardware.Dimension, number>
 >;
 
-const hardware = (kind: Kind, changes: Changes = {}) =>
+/** A lever key: a plain shank with one square bit at its tip. */
+const BIT_KEY = [
+  { along: 0, across: -0.5 },
+  { along: 1, across: -0.5 },
+  { along: 1, across: 0.5 },
+  { along: 0.8, across: 0.5 },
+  { along: 0.8, across: -0.1 },
+  { along: 0, across: -0.1 },
+] as const;
+
+const hardware = (
+  kind: Kind,
+  changes: Changes = {},
+  build?: Partial<AutoMovieArchetypeAccessHardware.IBuild>,
+) =>
   AutoMovieArchetypeAccessHardware.create({
     location: { file: "src/executable/cases/accessHardwareCases.ts", line: 19, column: 3 },
     kind,
     ...AutoMovieArchetypeAccessHardware.REFERENCE[kind],
     ...changes,
+    build,
   });
 
 const refusal = (
@@ -103,6 +118,75 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("plate", "z", "min", 0),
       partReaches("buttonCap", "z", "max", BELL_FACE),
       ...placedAt("button", { x: 0, y: 0, z: BELL_FACE }),
+    ],
+  },
+  "accessHardware-key-long": {
+    create: () =>
+      hardware(
+        "key",
+        {
+          bowSize: 0.028,
+          bladeLength: 0.06,
+          bladeWidth: 0.011,
+          keyThickness: 0.003,
+          mass: 0.02,
+        },
+        { blade: BIT_KEY },
+      ),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("bladeTip", { x: 0.074, z: 0 }),
+      partReaches("bow", "x", "min", -0.014),
+      partReaches("blade", "x", "max", 0.074),
+      partReaches("blade", "z", "min", -0.0055),
+    ],
+  },
+  "accessHardware-keycard-large": {
+    create: () =>
+      hardware("keycard", {
+        cardWidth: 0.1,
+        cardHeight: 0.07,
+        cardThickness: 0.002,
+        mass: 0.015,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("card", "x", "max", 0.05),
+      partReaches("card", "z", "max", 0.035),
+      ...placedAt("tapFace", { y: 0.002 }),
+    ],
+  },
+  "accessHardware-keypad-tall-keys": {
+    create: () =>
+      hardware(
+        "accessKeypad",
+        {
+          plateWidth: 0.12,
+          plateHeight: 0.19,
+          keySize: 0.02,
+          keyPitch: 0.034,
+          travel: 0.003,
+        },
+        { keyHeight: 0.4 },
+      ),
+    state: travelEndState("keys9"),
+    promises: [
+      ...placedAt("keys1", { x: -0.034, y: 0.034 }),
+      partReaches("keys8Cap", "z", "max", accessKeypad.plateDepth + 0.008),
+      partReaches("keys9Cap", "z", "max", accessKeypad.plateDepth + 0.005),
+    ],
+  },
+  "accessHardware-doorbell-wide-collar": {
+    create: () =>
+      hardware(
+        "doorbell",
+        { plateWidth: 0.08, plateHeight: 0.12, buttonDiameter: 0.03 },
+        { collarOuter: 1.8, collarInner: 1.2 },
+      ),
+    promises: [
+      partReaches("collar", "x", "max", 0.027),
+      partReaches("buttonCap", "x", "max", 0.015),
+      partReaches("buttonCap", "z", "max", BELL_FACE),
     ],
   },
   "accessHardware-keypad-pressed": keyed("enterKey", "keys0"),

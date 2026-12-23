@@ -80,6 +80,39 @@ export namespace AutoMovieArchetypeAccessHardware {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** Proportions of the kind's parts; authored ones where absent. */
+    build?: Partial<IBuild>;
+  }
+
+  /** Proportions of the parts, each a share of a size of its kind. */
+  export interface IBuild {
+    /** Radius of a key's rounded bow corners, a share of the bow. */
+    bowCorner: number;
+
+    /** Radius of the hole in the bow, a share of the bow. */
+    bowHole: number;
+
+    /** Distance of that hole from the bow's middle, away from the blade. */
+    bowHolePlace: number;
+
+    /**
+     * The blade's corners counterclockwise from the shoulder's lower one:
+     * `along` a share of its length, `across` of its width from its middle.
+     */
+    blade: readonly { readonly along: number; readonly across: number }[];
+
+    /** Height of a keypad's keys over the plate, a share of the key. */
+    keyHeight: number;
+
+    /** Outer diameter of a doorbell's collar, a multiple of the button's. */
+    collarOuter: number;
+
+    /** Inner diameter of the collar, a multiple of the button's. */
+    collarInner: number;
+
+    /** Height of the collar, a share of the button's. */
+    collarHeight: number;
   }
 
   /** Units of every dimension. */

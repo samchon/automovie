@@ -17,6 +17,7 @@ type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 /** A flat key lying along `+X`, the middle of its bow at the origin. */
 export function declareKey(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -37,14 +38,23 @@ export function declareKey(
     parts: [
       extrudedPart(
         "bow",
-        roundedOutline(bowSize, bowSize, scaled(0.35, bowSize)),
+        roundedOutline(bowSize, bowSize, scaled(build.bowCorner, bowSize)),
         keyThickness,
         "#c8a24a",
-        [circleOutline(scaled(0.17, bowSize), { x: scaled(-0.25, bowSize), y: 0 })],
+        [
+          circleOutline(scaled(build.bowHole, bowSize), {
+            x: scaled(-build.bowHolePlace, bowSize),
+            y: 0,
+          }),
+        ],
       ),
       extrudedPart(
         "blade",
-        keyBladeOutline(bladeLength, quantity<Dimension>("bladeWidth")),
+        keyBladeOutline(
+          bladeLength,
+          quantity<Dimension>("bladeWidth"),
+          build.blade,
+        ),
         keyThickness,
         "#b9bcc2",
       ),

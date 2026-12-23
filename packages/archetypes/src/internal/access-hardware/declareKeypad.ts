@@ -32,6 +32,7 @@ const KEYS = [
  */
 export function declareKeypad(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -69,7 +70,7 @@ export function declareKeypad(
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
-          { x: keySize, y: keySize, z: scaled(0.2, keySize) },
+          { x: keySize, y: keySize, z: scaled(build.keyHeight, keySize) },
           scaled(0.04, keySize),
           id === "enterKey" ? "#4f9a5b" : "#c9ccd0",
         ),
