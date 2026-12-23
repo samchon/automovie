@@ -32,3 +32,19 @@ test("refuses an incomplete stereo frame before touching its samples", () => {
   );
   assert.deepEqual(pcm, Float32Array.of(1, -1, 0.25));
 });
+
+test("holds every ceiling, also where a limited wave leaves peaks between its samples", () => {
+  for (const [ceilingDbtp, lookAheadSeconds, releaseSeconds] of [
+    [-2, 0.005, 0.1], [-2, 0, 0.00001], [-20, 0.0001, 0.00001], [-60, 0, 0.001],
+  ] as const) {
+    let seed = 1;
+    const pcm = Float32Array.from({ length: 9_600 }, (): number => {
+      seed = seed * 48_271 % 2_147_483_647;
+      return 8 * (seed / 2_147_483_647 - 0.5);
+    });
+    const measured = limitTruePeak({ pcm, sampleRate: 48_000, ceilingDbtp, lookAheadSeconds, releaseSeconds });
+    const ceiling = 10 ** (ceilingDbtp / 20);
+    assert.ok(measured.peak <= ceiling && measured.peak > ceiling / 2);
+    assert.ok(pcm.every((sample) => Math.abs(sample) <= ceiling));
+  }
+});

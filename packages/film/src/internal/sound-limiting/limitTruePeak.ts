@@ -23,13 +23,14 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * that window can leave an interpolant slightly over the ceiling, and Float32
  * storage rounds each product. The limiter therefore aims 2^−16 (0.00013 dB)
  * under the ceiling, re-measures its output, and limits again where a peak
- * remains over.
+ * remains over. When a pass does not halve what is over the ceiling, one gain on
+ * the whole master takes the rest.
  *
  * @param props The master, its rate, the ceiling and the limiter lengths.
  * @returns The smallest gain any pass applied to a frame in dB, and the
  *   accepted master peak over frames starting at sample zero.
- * @throws When a length is out of range, the master is not whole stereo
- *   frames, or four passes leave a peak over the ceiling.
+ * @throws When a length is out of range or the master is not whole stereo
+ *   frames.
  */
 export function limitTruePeak(
   props: ILimitTruePeakProps,
@@ -57,18 +58,23 @@ export function limitTruePeak(
   const required: Float32Array = new Float32Array(frames);
   const work: Float32Array = new Float32Array(frames + lookAhead);
   let deepest: number = 1;
-  for (let pass: number = 0;; ++pass) {
+  let over: number = Infinity;
+  for (;;) {
     const peak: number = measureTruePeakFrames(pcm, required, aim);
     if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
-    if (pass === 4)
-      throw new Error(
-        `The true-peak limiter left a peak over its ${props.ceilingDbtp} dBTP ceiling after four passes.`,
+    if (peak - ceiling > over / 2) {
+      const gain: number = aim / peak;
+      for (let index: number = 0; index < pcm.length; ++index)
+        pcm[index] = pcm[index]! * gain;
+      deepest = Math.min(deepest, gain);
+    } else {
+      for (let frame: number = 0; frame < frames; ++frame)
+        required[frame] = Math.min(1, aim / required[frame]!);
+      deepest = Math.min(
+        deepest,
+        applyTruePeakGain(pcm, required, work, lookAhead, release),
       );
-    for (let frame: number = 0; frame < frames; ++frame)
-      required[frame] = Math.min(1, aim / required[frame]!);
-    deepest = Math.min(
-      deepest,
-      applyTruePeakGain(pcm, required, work, lookAhead, release),
-    );
+    }
+    over = peak - ceiling;
   }
 }

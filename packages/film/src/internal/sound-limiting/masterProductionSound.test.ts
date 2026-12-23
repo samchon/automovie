@@ -99,6 +99,21 @@ describe("masterProductionSound", (): void => {
           (x: number, index: number): boolean => x === before[index],
         ), "mastering is deterministic and leaves the mix unchanged");
 
+    // Speech at −50 LUFS under ten clicks at full scale: the clicks are held
+    // long before the speech is loud enough to count.
+    const quiet: Float32Array = steady.map((sample): number => sample * 10 ** (-27 / 20));
+    for (let click: number = 0; click < 10; ++click)
+      for (let i: number = 0; i < 48; ++i)
+        quiet.fill(Math.sin((2 * Math.PI * i) / 48), 2 * (click * rate + 20_000 + i), 2 * (click * rate + 20_001 + i));
+    const lifted: IAutoMovieRenderedProductionSound =
+      masterProductionSound({
+        plan,
+        rendered: { ...loud, pcm: quiet },
+      });
+    assert.ok(Math.abs(lifted.analysis.integratedLoudness! + 23) <= 0.01 &&
+        lifted.analysis.truePeakDbtp! <= -2 &&
+        lifted.loudness.master!.limiterGainDb < -20, "quiet speech under loud clicks reaches the target below the ceiling");
+
     for (const [label, pcm] of [
       ["leading", Float32Array.of(0.5, 0, -0.35, 0)],
       ["trailing", Float32Array.of(0, -0.35, 0, 0.5)],

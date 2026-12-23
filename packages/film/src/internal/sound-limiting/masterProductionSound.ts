@@ -12,6 +12,7 @@ import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
 import { limitTruePeak } from "./limitTruePeak";
+import { searchMasterGain } from "./searchMasterGain";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -26,12 +27,14 @@ export function masterProductionSound(
   let limiterGainDb: number = 0;
   let measured: Parameters<typeof analyzeProductionSound>[3];
   if (mixLufs !== null) {
-    gainDb = loudness.intent.integratedLufs - mixLufs;
-    let previous: { gain: number; miss: number } | undefined;
-    for (let attempt: number = 0; attempt < 5; ++attempt) {
-      const gain: number = powBinary64(10, gainDb / 20);
+    const target: number = loudness.intent.integratedLufs;
+    let peak: number = 0;
+    for (const sample of mix) peak = Math.max(peak, Math.abs(sample));
+    const master = (gain: number): number => {
+      gainDb = gain;
+      const factor: number = powBinary64(10, gain / 20);
       for (let index: number = 0; index < mix.length; ++index)
-        pcm[index] = mix[index]! * gain;
+        pcm[index] = mix[index]! * factor;
       const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
         pcm,
         sampleRate: 48_000,
@@ -41,30 +44,22 @@ export function masterProductionSound(
       });
       limiterGainDb = limited.gainDb;
       const integratedLufs: number | null = measureIntegratedLoudness(pcm);
-      const miss: number =
-        loudness.intent.integratedLufs - (integratedLufs ?? -Infinity);
-      if (integratedLufs === null || Math.abs(miss) <= 0.01 || attempt === 4) {
-        measured = {
-          integratedLufs,
-          truePeakDbtp: peakDecibels(
-            completeTruePeakMeasurement(pcm, limited.peak),
-          ),
-        };
-        break;
-      }
-      // A limited transient can gain much less than one LU per dB. Use
-      // the measured secant when it rises, bounding extrapolation by the
-      // attenuation already observed. Keep the ordinary correction for a
-      // flat response or a gate change that reverses the slope.
-      let correction = miss;
-      if (previous && previous.miss !== miss) {
-        const step = miss * (gainDb - previous.gain) / (previous.miss - miss);
-        if (step * miss > 0)
-          correction = Math.sign(miss) * Math.min(Math.abs(step), Math.abs(miss) - limiterGainDb);
-      }
-      previous = { gain: gainDb, miss };
-      gainDb += correction;
-    }
+      measured = {
+        integratedLufs,
+        truePeakDbtp: peakDecibels(
+          completeTruePeakMeasurement(pcm, limited.peak),
+        ),
+      };
+      return target - (integratedLufs ?? -Infinity);
+    };
+    // What lies 70 LU under the loudest sample is silence to the absolute gate,
+    // so no gain above the one that lifts it to the ceiling adds a sound.
+    const best: number = searchMasterGain(
+      master,
+      target - mixLufs,
+      loudness.ceilingDbtp - 20 * Math.log10(peak) + 70,
+    );
+    if (best !== gainDb) master(best);
   }
 
   const analysis: IAutoMovieProductionSoundAnalysis = analyzeProductionSound(
