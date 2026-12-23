@@ -2,6 +2,7 @@ export * from "./AutoMovieMotionHumanApparatus";
 export * from "./AutoMovieMotionHumanBalanceWalk";
 export * from "./AutoMovieMotionHumanBar";
 export * from "./AutoMovieMotionHumanBarbell";
+export * from "./AutoMovieMotionHumanBench";
 export * from "./AutoMovieMotionHumanDrill";
 export * from "./AutoMovieMotionHumanHang";
 export * from "./AutoMovieMotionHumanJuggling";

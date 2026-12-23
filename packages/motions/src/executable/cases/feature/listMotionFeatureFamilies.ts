@@ -21,7 +21,6 @@ export namespace listMotionFeatureFamilies {
     music?: Parameters<typeof import("./musicFeatures").musicFeatures>[0];
     percussion?: Parameters<typeof import("./percussionFeatures").percussionFeatures>[0];
     violin?: Parameters<typeof import("./violinFeatures").violinFeatures>[0];
-    martialArt?: Parameters<typeof import("./martialArtFeatures").martialArtFeatures>[0];
     carrying?: Parameters<typeof import("./carryingFeatures").carryingFeatures>[0];
     climb?: Parameters<typeof import("./climbFeatures").climbFeatures>[0];
     custody?: Parameters<typeof import("./custodyFeatures").custodyFeatures>[0];
@@ -124,6 +123,7 @@ const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
   ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
   ["barbell", async () => (await import("./barbellFeatures")).barbellFeatures()],
+  ["benchSet", async () => (await import("./benchSetFeatures")).benchSetFeatures()],
   ["hang", async () => (await import("./hangFeatures")).hangFeatures()],
   ["oneLeg", async () => (await import("./oneLegFeatures")).oneLegFeatures()],
   ["plyometric", async () => (await import("./plyometricFeatures")).plyometricFeatures()],
@@ -147,7 +147,7 @@ const FAMILIES: readonly Family[] = [
   ["catch", async (stage) => (await import("./catchFeatures")).catchFeatures(stage.catch)],
   ["release", async (stage) => (await import("./releaseFeatures")).releaseFeatures(stage.release)],
   ["sport", async (stage) => (await import("./sportFeatures")).sportFeatures(stage.sport)],
-  ["martialArt", async (stage) => (await import("./martialArtFeatures")).martialArtFeatures(stage.martialArt)],
+  ["martialArt", async () => (await import("./martialArtFeatures")).martialArtFeatures()],
   ["stageFight", async (stage) => (await import("./stageFightFeatures")).stageFightFeatures(stage.stageFight)],
   ["throw", async (stage) => (await import("./throwFeatures")).throwFeatures(stage.throw)],
   ["carrier", async (stage) => (await import("./carrierFeatures")).carrierFeatures(stage.carrier)],

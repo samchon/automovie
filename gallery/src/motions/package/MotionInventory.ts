@@ -242,6 +242,14 @@ export namespace MotionInventory {
       jerk: "jerk",
       cleanAndJerk: "cleanAndJerk",
     },
+    AutoMovieMotionHumanBench: {
+      inclinePress: "inclinePress",
+      dumbbellPress: "dumbbellPress",
+      chestFly: "chestFly",
+      pullover: "pullover",
+      lyingTricepsExtension: "lyingTricepsExtension",
+      supportedRow: "supportedRow",
+    },
     AutoMovieMotionHumanCannon: {
       sponge: "sponge",
       load: "load",
