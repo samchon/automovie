@@ -209,11 +209,11 @@ function trail(): IMotionFeatureCase {
     name: "transit-trail-suitcase", props: [suitcase(at(-0.3, 0, -0.25, 180))], play: Transit.rollAndLiftSuitcase(TRAILING),
     promises: [
       actingOrder("pullHeld", "extended", "rolling", "stopped"), gripsOn("right", "suitcase", "pull", "pullHeld", "end"),
-      goesTo("suitcase", "pull", "pullHeld", "extended", UP, DRAWN - 0.005), still("suitcase", "topHandle", "start", "extended"),
-      goesTo("suitcase", "topHandle", "rolling", "stopped", AHEAD, 2.8),
+      goesTo("suitcase", "pull", "pullHeld", "extended", UP, DRAWN - 0.005), still("suitcase", "handle", "start", "extended"),
+      goesTo("suitcase", "handle", "rolling", "stopped", AHEAD, 2.8),
       // It stays behind the heels.
       ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
-        type: "past", point: siteAt("suitcase", "topHandle"), of: sole(side), along: AHEAD, during: actingAt("stopped"), maximum: -0.15,
+        type: "past", point: siteAt("suitcase", "handle"), of: sole(side), along: AHEAD, during: actingAt("stopped"), maximum: -0.15,
       })),
     ],
   });
@@ -230,8 +230,8 @@ function spin(): IMotionFeatureCase {
     name: "transit-roll-spinner", props: [suitcase(at(-0.42, 0, 0.1), DRAWN)], play: Transit.rollAndLiftSuitcase(SPINNING),
     promises: [
       actingOrder("pullHeld", "rolling", "sill", "sillUp", "sillDown", "stopped"), gripsOn("right", "suitcase", "pull", "pullHeld", "end"),
-      goesTo("suitcase", "topHandle", "sill", "sillUp", UP, 0.029), goesTo("suitcase", "topHandle", "sillUp", "sillDown", { ...UP, y: -1 }, 0.029),
-      goesTo("suitcase", "topHandle", "rolling", "stopped", AHEAD, 2.8),
+      goesTo("suitcase", "handle", "sill", "sillUp", UP, 0.029), goesTo("suitcase", "handle", "sillUp", "sillDown", { ...UP, y: -1 }, 0.029),
+      goesTo("suitcase", "handle", "rolling", "stopped", AHEAD, 2.8),
     ],
   });
 }
@@ -243,7 +243,7 @@ function stow(): IMotionFeatureCase {
     name: "transit-stow-suitcase-bar", props: [suitcase(at(-0.3, 0, 0.35, 180), DRAWN)], play: Transit.rollAndLiftSuitcase(STOWING),
     promises: [
       actingOrder("pullHeld", "stowed", "pullLeft"), gripsOn("right", "suitcase", "pull", "pullHeld", "stowed"),
-      goesTo("suitcase", "pull", "pullHeld", "stowed", { ...UP, y: -1 }, DRAWN - 0.005), still("suitcase", "topHandle", "start", "end"),
+      goesTo("suitcase", "pull", "pullHeld", "stowed", { ...UP, y: -1 }, DRAWN - 0.005), still("suitcase", "handle", "start", "end"),
     ],
   });
 }
@@ -259,7 +259,7 @@ const SHELF = BIN.mountHeight + BIN.wall + CASE.depth / 2;
 
 /** Up before the chest, to the opening of a bin and in, with a step toward it. */
 const HOISTING = {
-  mode: "hoistToTarget", suitcase: "suitcase", grips: { left: "sideHandle", right: "topHandle" }, squat: 0.25, lean: 30, stepLift: 0.04,
+  mode: "hoistToTarget", suitcase: "suitcase", grips: { left: "sideHandle", right: "handle" }, squat: 0.25, lean: 30, stepLift: 0.04,
   lifts: [
     { name: "chest", seconds: 1, pose: lying(1.2, 0.45), squat: 0.05 },
     { name: "opening", seconds: 0.9, pose: lying(SHELF + 0.03, 0.5), foot: { side: "right", to: world(-0.1, 0, 0.25) } },
@@ -277,8 +277,8 @@ function hoist(): IMotionFeatureCase {
     ],
     promises: [
       actingOrder("held", "chest", "opening", "in"),
-      gripsOn("left", "suitcase", "sideHandle", "held", "in"), gripsOn("right", "suitcase", "topHandle", "held", "in"),
-      goesTo("suitcase", "topHandle", "held", "in", UP, 1.2), still("suitcase", "topHandle", "in", "end"),
+      gripsOn("left", "suitcase", "sideHandle", "held", "in"), gripsOn("right", "suitcase", "handle", "held", "in"),
+      goesTo("suitcase", "handle", "held", "in", UP, 1.2), still("suitcase", "handle", "in", "end"),
       { type: "travel", point: region("hipLeft"), from: actingEvent("start"), to: actingEvent("held"), measure: "height", maximum: -0.08 },
     ],
   });
@@ -325,14 +325,21 @@ function shelf(): IMotionFeatureCase {
   });
 }
 
-/** Figures of the pram: how far its axles are from its middle, the radius of a rear wheel, and the kerb. */
-const AXLE = (36.6 * 0.0254 - 0.3) / 2;
+/**
+ * Figures of the pram: how far its axles are from its middle, which its length
+ * leaves of the bar's reach and half thickness and a front wheel's radius, the
+ * radius of a rear wheel, and the kerb.
+ */
+const AXLE = (36.6 * 0.0254 - 0.3 - 0.03 / 2 - AutoMovieArchetypePram.WHEEL.front) / 2;
 const REAR = AutoMovieArchetypePram.WHEEL.rear;
 const KERB = { height: 0.1, face: 1.6 } as const;
 
+/** Where the pram's rear axle stands at the start. */
+const START = 0.635;
+
 const pram = (): Prop => loose("pram", AutoMovieArchetypePram.create({
   location: LOCATION, id: "pram", clearance: 0.25, depth: 0.25, floor: 0.04, reach: 0.3, grip: 0.03, brake: { travel: 25, pedalLength: 0.1, pedalWidth: 0.08 },
-}, 1), at(0, 0, 0.95));
+}, 1), at(0, 0, START + AXLE));
 
 /** The pram with its rear axle at a place over the road, its front wheels up by so many degrees. */
 function pitched(z: number, up: number, degrees: number): IAutoMovieRigidTransform {
@@ -344,7 +351,6 @@ function pitched(z: number, up: number, degrees: number): IAutoMovieRigidTransfo
 
 /** Degrees the pram stands at with its front wheels on the kerb and its rear ones on the road. */
 const SLOPE = Math.asin(KERB.height / (2 * AXLE)) * 180 / Math.PI;
-const START = 0.95 - AXLE;
 
 /** The left foot tips the pram by its rear axle; it rolls on, comes down on the kerb and is lifted after. */
 const MOUNTING = {

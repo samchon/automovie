@@ -9,3 +9,6 @@ export const PRAM_WHEEL: Readonly<AutoMovieArchetypePram.IWheel> = {
   front: (8.5 * AutoMovieArchetypeUnits.INCH) / 2,
   rear: (12 * AutoMovieArchetypeUnits.INCH) / 2,
 };
+
+/** Authored thickness of a wheel with its tyre where its author states none, metres. */
+export const PRAM_WHEEL_WIDTH: number = 0.03;

@@ -5,9 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
+import { AXLE } from "./AXLE";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_UNITS } from "./PRAM_UNITS";
-import { PRAM_WHEEL } from "./PRAM_WHEEL";
+import { PRAM_WHEEL_WIDTH } from "./PRAM_WHEEL";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareTrayWalls } from "./declareTrayWalls";
 
@@ -29,6 +34,9 @@ const WALL: number = 0.02;
 /** Authored thickness of the brake's pedal, metres. */
 const PEDAL: number = 0.012;
 
+/** Authored room between a leg and the wheel beside it, metres. */
+const BESIDE: number = 0.005;
+
 /** The bassinet's two sides, left at +X. */
 const SIDES = [
   { side: "Left", edge: "max", sign: 1 },
@@ -46,7 +54,8 @@ export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
-  const { location, id, brake, ...fixed } = params;
+  const { location, id, brake, size, wheelWidth = PRAM_WHEEL_WIDTH, ...measures } = params;
+  const fixed = { ...measures, wheelWidth };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const handleHeight = { dimension: "handleHeight" } as const;
@@ -57,17 +66,26 @@ export function createPramArchetype(
   const reach = { dimension: "reach" } as const;
   const grip = { dimension: "grip" } as const;
 
-  const bed: Bind<number> = { operator: "-", left: length, right: reach };
-  const barLength: Bind<number> = { operator: "-", left: width, right: 0.1 };
+  const thickness = { dimension: "wheelWidth" } as const;
+  const frontRadius = scaled(0.5, { dimension: "frontWheelDiameter" } as const);
+  const rearRadius = scaled(0.5, { dimension: "rearWheelDiameter" } as const);
+  const gripRadius: Bind<number> = { operator: "*", left: 0.5, right: grip };
+  // The whole length runs from the push bar's back over its reach, the bassinet
+  // and the front wheels, whose axle lies under the bassinet's front.
+  const bed: Bind<number> = difference(
+    difference(length, reach),
+    sum(frontRadius, gripRadius),
+  );
   const ahead: Bind<number> = { operator: "*", left: 0.5, right: bed };
   const behind: Bind<number> = {
     operator: "-",
     left: { operator: "*", left: -0.5, right: bed },
     right: reach,
   };
-  const gripRadius: Bind<number> = { operator: "*", left: 0.5, right: grip };
-  // The bassinet's outside, 3 cm inside each wheel's middle.
-  const across: Bind<number> = { operator: "-", left: width, right: 0.06 };
+  // The bassinet's outside, as wide as between the wheels.
+  const across: Bind<number> = difference(width, scaled(2, thickness));
+  // From one leg's middle to the other's, each beside its wheel.
+  const barLength: Bind<number> = difference(across, sum(grip, 2 * BESIDE));
   const rise: Bind<number> = { operator: "-", left: depth, right: floor };
   const cloth = { color: "#3a4a6b" };
   const walls = declareTrayWalls<Dim>({
@@ -88,8 +106,9 @@ export function createPramArchetype(
       units: PRAM_UNITS,
       seed,
       fixed,
-      bands: PRAM_BANDS,
+      choices: { size: specimenChoice<Dim>(size, PRAM_BANDS, PRAM_UNITS) },
       limits: {
+        wheelWidth: { ...POSITIVE_LENGTH, source: "Measure a wheel's thickness with its tyre." },
         clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
         depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
         floor: {
@@ -108,23 +127,35 @@ export function createPramArchetype(
       },
       constraints: [
         {
-          terms: { reach: 1, length: -1 },
-          maximum: -0.04,
+          terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5 },
+          minimum: 2.5 * WALL,
           reason: "Bassinet interior must leave positive length ahead of the push bar.",
+        },
+        {
+          terms: { width: 1, wheelWidth: -2, grip: -1 },
+          minimum: 2.5 * WALL,
+          reason: "The bassinet's interior lies between the wheels.",
+        },
+        {
+          terms: { reach: 1, grip: 0.5, rearWheelDiameter: -0.5 },
+          minimum: 0,
+          reason: "The rear wheels stand under the push bar's reach.",
         },
       ],
     },
     parts: [
       ...(
         [
-          ["frontLeftWheel", 1, 1, PRAM_WHEEL.front],
-          ["frontRightWheel", -1, 1, PRAM_WHEEL.front],
-          ["backLeftWheel", 1, -1, PRAM_WHEEL.rear],
-          ["backRightWheel", -1, -1, PRAM_WHEEL.rear],
+          ["frontLeftWheel", 1, 1, frontRadius],
+          ["frontRightWheel", -1, 1, frontRadius],
+          ["backLeftWheel", 1, -1, rearRadius],
+          ["backRightWheel", -1, -1, rearRadius],
         ] as const
       ).map(([wheel, side, end, radius]): Bind<IAutoMovieModelElement> => {
         const z: Bind<number> = { operator: "*", left: end, right: ahead };
-        const xCenter: Bind<number> = { operator: "*", left: side / 2, right: width };
+        // The whole width runs over the wheels' outer faces.
+        const outer = scaled(side / 2, width);
+        const inner = scaled(side / 2, across);
         return {
           id: wheel,
           shape: {
@@ -132,19 +163,11 @@ export function createPramArchetype(
             radius,
             from: {
               part: null,
-              offset: {
-                x: { operator: "-", left: xCenter, right: 0.015 },
-                y: radius,
-                z,
-              },
+              offset: { x: side > 0 ? inner : outer, y: radius, z },
             },
             to: {
               part: null,
-              offset: {
-                x: { operator: "+", left: xCenter, right: 0.015 },
-                y: radius,
-                z,
-              },
+              offset: { x: side > 0 ? outer : inner, y: radius, z },
             },
           },
           color: "#1d1f22",
@@ -253,24 +276,47 @@ export function createPramArchetype(
         parent: {
           part: null,
           offset: {
-            y: { operator: "+", left: 2 * PRAM_WHEEL.rear, right: clearance },
+            y: sum({ dimension: "rearWheelDiameter" } as const, clearance),
           },
         },
         child: { part: "bassinet", align: { y: "min" } },
       },
       ...walls.connections,
     ],
-    ...(brake === undefined
-      ? {}
-      : {
-          joints: [
+    joints: [
+      ...(
+        [
+          ["frontLeft", 1, 1, frontRadius],
+          ["frontRight", -1, 1, frontRadius],
+          ["backLeft", 1, -1, rearRadius],
+          ["backRight", -1, -1, rearRadius],
+        ] as const
+      ).map(([wheel, side, end, radius]) => ({
+        id: `${wheel}Spin` as const,
+        kind: "knob" as const,
+        at: {
+          part: null,
+          offset: {
+            x: scaled(side / 2, difference(width, thickness)),
+            y: radius,
+            z: scaled(end, ahead),
+          },
+          ...AXLE,
+        },
+        travel: 360,
+        carries: [`${wheel}Wheel`],
+        rides: null,
+      })),
+      ...(brake === undefined
+        ? []
+        : [
             {
-              id: "brake",
-              kind: "hinge",
+              id: "brake" as const,
+              kind: "hinge" as const,
               // Turned about the axle, the pedal's free end goes down.
               at: {
                 part: "backAxle",
-                axes: "model",
+                axes: "model" as const,
                 facing: {
                   out: { x: -1, y: 0, z: 0 },
                   along: { x: 0, y: 0, z: -1 },
@@ -280,8 +326,8 @@ export function createPramArchetype(
               carries: ["brakeLever"],
               rides: null,
             },
-          ],
-        }),
+          ]),
+    ],
     sites: [
       ...(brake === undefined
         ? []

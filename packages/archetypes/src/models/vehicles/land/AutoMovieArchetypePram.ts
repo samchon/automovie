@@ -44,29 +44,55 @@ export namespace AutoMovieArchetypePram {
    * - `bassinet`: the bed on the interior floor.
    * - `axleStep`: the top of the rear axle left of its middle, which a foot
    *   holds down to tip the pram back.
+   * - `frontLeftSpin`, `frontRightSpin`, `backLeftSpin`, `backRightSpin`: the
+   *   wheels, `+Y` toward the pram's left, a positive travel rolling forward.
    * - `brake`, with `brake` figures only: the pedal's hinge on the rear axle,
-   *   whose travel presses the pedal down. It moves the pedal alone, since the
-   *   wheels do not turn.
+   *   whose travel presses the pedal down. It moves the pedal alone and holds
+   *   no wheel.
    * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
    */
   export type Affordance =
     | "handle"
     | "bassinet"
     | "axleStep"
+    | "frontLeftSpin"
+    | "frontRightSpin"
+    | "backLeftSpin"
+    | "backRightSpin"
     | "brake"
     | "brakePedal";
 
-  /** Drawn Bugaboo Fox 5 dimensions. */
-  export type DrawnDimension = "length" | "width" | "handleHeight" | "mass";
+  /**
+   * The Bugaboo Fox 5's own dimensions, metres and `mass` in kilograms:
+   *
+   * - `length`: from the push bar's back to the front wheels' front.
+   * - `width`: over the wheels' outer faces.
+   * - `handleHeight`: the push bar's middle above the ground.
+   * - `frontWheelDiameter`, `rearWheelDiameter`: the wheels with their tyres.
+   */
+  export type DrawnDimension =
+    | "length"
+    | "width"
+    | "handleHeight"
+    | "frontWheelDiameter"
+    | "rearWheelDiameter"
+    | "mass";
 
-  /** Drawn dimensions plus authored bassinet and push-bar measurements. */
+  /**
+   * Where those dimensions come from: the `published` product, or the author's
+   * own `specimen`, which states every one of them.
+   */
+  export type Size = "published" | "specimen";
+
+  /** Drawn dimensions plus authored bassinet, wheel and push-bar measurements. */
   export type Dimension =
     | DrawnDimension
     | "clearance"
     | "depth"
     | "floor"
     | "reach"
-    | "grip";
+    | "grip"
+    | "wheelWidth";
 
   /** Each dimension's unit, which its band or limit shares. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -91,6 +117,12 @@ export namespace AutoMovieArchetypePram {
 
     /** Push-bar and rod diameter, metres. */
     grip: number;
+
+    /** A wheel's thickness with its tyre, metres; an authored 0.03 when absent. */
+    wheelWidth?: number;
+
+    /** Whose sizes the pram has; the `published` product's when absent. */
+    size?: Size;
 
     /** The parking brake's pedal on the rear axle; none when absent. */
     brake?: IBrake;
