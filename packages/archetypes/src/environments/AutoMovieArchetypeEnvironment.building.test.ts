@@ -132,6 +132,17 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     assert.ok(!building.connectors.some(({ id }) => id === view.id));
   });
 
+  test("takes the author's floor and wall finish, and dull ones where none is stated", (): void => {
+    const floor = { color: "#6b4a2b", roughness: 0.3, material: "wood" } as const;
+    const own = declare({ ...HOUSE, floor, finish: { roughness: 0.5 } });
+    assert.ok(own.type === "building");
+    assert.deepEqual(own.floor, floor);
+    assert.deepEqual(own.finish, { color: HOUSE.color, metallic: 0, roughness: 0.5 });
+    const stock = declare();
+    assert.ok(stock.type === "building");
+    assert.equal(stock.finish.roughness, 1);
+  });
+
   test("walks the threshold of the open door and of the outdoor passage only", (): void => {
     assert.deepEqual(
       building.surfaces

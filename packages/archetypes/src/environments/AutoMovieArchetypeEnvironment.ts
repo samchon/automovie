@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPassage,
   IAutoMovieEnvironmentSpecies,
@@ -235,6 +236,9 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingPropsBase {
     /** SRGB exterior and partition swatch. */
     readonly color: string;
+
+    /** What else the walls look like and are made of; dull and no metal when absent. */
+    readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
   }
 
   /** A building defined by levels, rooms and optional interior stair runs. */
@@ -251,6 +255,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly wallThickness: number;
     /** Floor and top-slab thickness in metres. */
     readonly slabThickness: number;
+    /** The floors; an authored dull brown when absent. */
+    readonly floor?: IAutoMovieEnvironmentFinish;
     /** Interior stair runs; their footprints are cut into the adjoining slabs. */
     readonly stairs?: readonly IBuildingStair[];
   }
@@ -340,8 +346,35 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     landingDepth: number;
 
+    /** The shaft's and the landings' own sizes and faces. */
+    build?: ILiftBuild;
+
     /** The catalogue car choices. The composer owns the instance id. */
     car: Omit<AutoMovieArchetypeElevator.IParams, "id" | "location">;
+  }
+
+  /**
+   * What a lift stands in. Each length is as thick as the car's `wall` when absent,
+   * and the faces are authored greys.
+   */
+  export interface ILiftBuild {
+    /** Thickness of the shaft's walls, metres. */
+    wall?: number;
+
+    /** Depth of the shaft below the lowest stop, metres. */
+    pit?: number;
+
+    /** Height of the shaft above the car at the highest stop, metres. */
+    overhead?: number;
+
+    /** Thickness of each landing's floor, metres. */
+    slab?: number;
+
+    /** The shaft's faces. */
+    shaft?: IAutoMovieEnvironmentFinish;
+
+    /** The landings' faces. */
+    landing?: IAutoMovieEnvironmentFinish;
   }
 
   /** A generated opening anchor carrying clear section frames. */

@@ -16,9 +16,9 @@ import { drawElevator } from "../passenger-conveyance/drawElevator";
  *
  * The walls, floors and the space around the car are those of
  * `buildLiftEnvironment` of automovie `aae68a6b2c`
- * (`lift-construction/buildLiftEnvironment.ts`): walls and landings as thick as the
- * car's walls, the stated gap on every side of the car, and the landing as wide as
- * the shaft. Its landing doors stand in a frame, which that one left out.
+ * (`lift-construction/buildLiftEnvironment.ts`): the stated gap on every side of the
+ * car, the landing as wide as the shaft, and, where the author states none, walls,
+ * pit, overhead and landings as thick as the car's walls. Its landing doors stand in a frame, which that one left out.
  *
  * @param input The stops, the rest state, the gap, the landing and the car.
  * @param seed Draws what the car leaves free.
@@ -28,7 +28,7 @@ export function declareEnvironmentLift(
   input: AutoMovieArchetypeEnvironment.ILiftProps,
   seed: number,
 ): IAutoMovieEnvironmentLift {
-  const { stops, rest, gap, landingDepth } = input;
+  const { stops, rest, gap, landingDepth, build } = input;
   const params = { ...input.car, location };
   const draw = drawElevator(params, seed);
   return {
@@ -44,18 +44,18 @@ export function declareEnvironmentLift(
       aperture: "entrance",
       joints: ["leftDoor", "rightDoor"],
     },
-    wall: params.wall,
+    wall: build?.wall ?? params.wall,
     gap,
     shaft: {
       clearance: gap,
-      pit: params.wall,
-      overhead: params.wall,
-      finish: { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
+      pit: build?.pit ?? params.wall,
+      overhead: build?.overhead ?? params.wall,
+      finish: build?.shaft ?? { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
     },
     landing: {
       depth: landingDepth,
-      thickness: params.wall,
-      finish: { color: "#5d6166", metallic: 0, roughness: 0.8 },
+      thickness: build?.slab ?? params.wall,
+      finish: build?.landing ?? { color: "#5d6166", metallic: 0, roughness: 0.8 },
     },
     call: {
       model: createElevatorCallPlate(params, draw),

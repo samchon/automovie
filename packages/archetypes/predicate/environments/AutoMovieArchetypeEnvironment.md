@@ -28,15 +28,15 @@ Levels, rooms, openings and stairs become the building's own declarations: an op
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Finding the wall between two rooms, cutting it, stacking levels and dividing a flight are the compiler's. An absent elevation is left absent, so that the level follows the one below. The wall's colour is the author's; the floor's swatch, the roughness of both and the sill of 0 under a door or a passage are fixed here.
+Finding the wall between two rooms, cutting it, stacking levels and dividing a flight are the compiler's. An absent elevation is left absent, so that the level follows the one below. The walls' and the floors' finishes are the author's, with an authored dull one where none is stated. A door and a passage open at the floor by definition.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The test `AutoMovieArchetypeEnvironment.building.test.ts` asks for a leaf that is one revolute panel, a window without a leaf or connector, walkable thresholds at the open door and the outdoor passage only, a flight that joins rooms, a polygon's hole and an anchor at the stated offset. Its two tables of refusals cover openings, levels, rooms and stairs that cannot stand.
+The test `AutoMovieArchetypeEnvironment.building.test.ts` asks for a leaf that is one revolute panel, a window without a leaf or connector, walkable thresholds at the open door and the outdoor passage only, a flight that joins rooms, a polygon's hole and an anchor at the stated offset. Its two tables of refusals cover openings, levels, rooms and stairs that cannot stand. The check of the author's finishes has not run in CI.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
 
@@ -48,15 +48,15 @@ The car, the landing doors and the call plate are three models of one elevator d
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-The height of the call button is a reference to the drawn `callHeight`. Pit, overhead and landing are declared as thick as the author's car wall, and the shaft stands off the car by the stated gap. Travel, door slides and the check of the stops against each other belong to the compiler.
+The height of the call button is a reference to the drawn `callHeight`. The shaft's walls, pit and overhead and the landings' floor are the author's, and as thick as the author's car wall where none is stated; the shaft stands off the car by the stated gap. Travel, door slides and the check of the stops against each other belong to the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The test `AutoMovieArchetypeEnvironmentLift.test.ts` asks that car, aperture and call height come from one draw, that each stop has a door set of which only the rest stop's stands open, that middle landings lie at their fraction of the rise and that sills lie on the shaft axis. It refuses a gap thinner than the car's leaf, stops closer than a doorway is high and an anchor off the axis.
+The test `AutoMovieArchetypeEnvironmentLift.test.ts` asks that car, aperture and call height come from one draw, that each stop has a door set of which only the rest stop's stands open, that middle landings lie at their fraction of the rise and that sills lie on the shaft axis. It refuses a gap thinner than the car's leaf, stops closer than a doorway is high and an anchor off the axis. The check of the shaft's own sizes has not run in CI.
 
-- satisfied: true
+- satisfied: false
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
@@ -102,18 +102,38 @@ The test `AutoMovieArchetypeEnvironment.model.test.ts` shares one compiled model
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-Pads, paths, water, regions, holes and amenities keep their outlines, widths, heights and shoulders, and a pad's height or a path's point may be a named anchor. A disk of trees is a planting of white oaks, a wood one of its weighted species with its spacing, count, variation and lean.
+The author's ground, pads, paths, water, regions, holes, amenities and plantings are handed on as one `terrain`; the function adds the tag.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Relief, graded falloff and the place of every tree are computed by the compiler. One stated slope is given as both cut and fill. The relief, its height, every colour and shoulder, and the size and variation of the trees are the author's; that the ground and the water are dull and no metal is fixed here.
+No field is read, defaulted or changed. Relief, graded falloff and the place of every tree are computed by the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
 The test `AutoMovieArchetypeEnvironmentTerrain.test.ts` walks the ground and the paths but not the water, stands a plane relief at its height, supports nothing in a hole or a cut pad, returns the ground at the stated slope, and refuses features that ask for different heights by naming both. For trees it asks for the stated count on the ground, apart, inside the outline and clear of the lane, and for the same wood from the same seed.
+
+- satisfied: true
+
+# src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.tree
+
+## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
+
+A tree of the archetypes becomes one species of a planting: its model, its share, its scale and the width of its trunk at breast height. A varied tree also gives the heights and trunks its plants may have. Where each plant stands, how it turns and how large it is are the compiler's.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
+
+The trunk and the stature are references to the tree's own dimensions, and the ranges are its kind's published bands. An absent share or scale is left absent.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test
+
+The test `AutoMovieArchetypeEnvironmentTerrain.test.ts` plants a disk of unvaried trees, all alike and unturned, and a wood of two species. In the wood every varied tree keeps its height and trunk in its kind's bands, and the trees turn to every quarter of the circle.
 
 - satisfied: true

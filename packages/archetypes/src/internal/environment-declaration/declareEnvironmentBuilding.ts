@@ -32,6 +32,7 @@ export function declareEnvironmentBuilding(
     color: props.color,
     metallic: 0,
     roughness: 1,
+    ...props.finish,
   };
   if (props.type === "exterior")
     return {
@@ -80,7 +81,7 @@ export function declareEnvironmentBuilding(
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
     finish,
-    floor: { color: FLOOR, metallic: 0, roughness: 1 },
+    floor: props.floor ?? FLOOR,
     stairs: (props.stairs ?? []).map(
       ({ id, from, to, run, width, steps }): IAutoMovieEnvironmentStair => ({
         id,
@@ -114,5 +115,12 @@ function declareOutline(
       };
 }
 
-/** The floors, darker than the walls so that a picture tells them apart. */
-const FLOOR: string = "#918575";
+/**
+ * The floors where the author states none, authored: darker than the walls so
+ * that a picture tells them apart.
+ */
+const FLOOR: IAutoMovieEnvironmentFinish = {
+  color: "#918575",
+  metallic: 0,
+  roughness: 1,
+};
