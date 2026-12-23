@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDriveKeys,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanReachCourseStage,
   IAutoMovieMotionHumanTemplateParams,
   IAutoMoviePropRef,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ import type {
 
 import { besides } from "../../../internal/gesture/besides";
 import { heldDrive } from "../../../internal/play/heldDrive";
+import { WORLD_FRAME } from "../../../internal/play/WORLD_FRAME";
 import { sided } from "../../../internal/social-act/sided";
-import { handledBeat } from "../../../internal/work/handledBeat";
 import { heldPlace } from "../../../internal/work/heldPlace";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanMechanism as Mechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
@@ -29,218 +29,300 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
+type Stage = IAutoMovieMotionHumanReach.IStage<string>;
 
 const { other } = AutoMovieMotionHumanSide;
 
-/** Work at an easel, a potter's wheel, a sculptor's stand and a carpenter's bench. */
+/** Work of a hand or a tool on a surface, of both hands on turning clay, and of a tape along an edge. */
 export namespace AutoMovieMotionHumanCraft {
-  /** A place on a canvas, in metres from its centre. */
-  export interface ICanvasPoint {
-    /** Along the canvas's +X, which is the left of a painter who faces it. */
-    readonly x: number;
+  /** A place in the axes of the surface, in metres from its origin. Each is 0 when absent. */
+  export interface IPlace {
+    readonly x?: number;
 
-    readonly up: number;
+    /** Out of the surface where the frame's +Y is; into it below 0. */
+    readonly y?: number;
+
+    readonly z?: number;
   }
 
-  /** How a slender tool is held, in the axes of the surface it works on. */
+  /** How the working site is held, in the axes of the surface it works on. */
   export interface IAttitude {
-    /** Where it points, from its butt to its tip. */
+    /** Where its +Z points, such as from the butt of a brush to its tip. */
     readonly forward: IAutoMovieVector3;
 
-    /** Where its upper side looks, as near as `forward` allows. */
+    /** Where its +Y looks, as near as `forward` allows. A pad, a palm or a grit face looks into the surface. */
     readonly up: IAutoMovieVector3;
   }
 
-  /** One stroke of the brush, from where the bristles meet the canvas to where they leave it. */
-  export interface IStroke {
-    /**
-     * - `dab`: the bristles tap the canvas from the first place to the last.
-     * - `sweep`: they stay on it all the way.
-     * - `detail`: they stay on it, with the little fingertip resting on the canvas.
-     */
-    readonly style: IDab | ISweep | IDetail;
+  /** The straight way to the next place. */
+  export interface IWay {
+    readonly to: IPlace;
 
-    readonly from: ICanvasPoint;
-
-    readonly to: ICanvasPoint;
-
-    /**
-     * Seconds on the canvas.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** @exclusiveMinimum 0 */
     readonly seconds: number;
   }
 
-  export interface IDab {
-    readonly type: "dab";
+  /**
+   * From the first place through every other one, at rest for a moment at each.
+   *
+   * Taps are ways off the surface and onto it again.
+   *
+   * @todo Waits for the engine to let a frame follow a declared path in any frame, with its
+   *   attitude along it, its time, its distance to the surface and a pressure on it. Then a
+   *   curve is drawn without a rest at each place, and the pressure of the tool is stated.
+   */
+  export interface IThrough {
+    readonly type: "through";
+
+    readonly from: IPlace;
+
+    /** @minItems 1 */
+    readonly ways: readonly IWay[];
+  }
+
+  /** To another place and back, over and over. */
+  export interface IStrokes {
+    readonly type: "strokes";
+
+    /** Where every stroke starts and ends. */
+    readonly from: IPlace;
+
+    /** Where every stroke turns back. */
+    readonly to: IPlace;
 
     /**
      * @minimum 1
      * @multipleOf 1
      */
-    readonly taps: number;
+    readonly count: number;
 
-    /**
-     * Metres the bristles come off the canvas between two taps.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly lift: number;
+    /** Seconds of the way out and of the way back of one stroke. Each is longer than 0. */
+    readonly seconds: Readonly<Record<"out" | "back", number>>;
+
+    /** How much further each stroke reaches on its way out than the one before it, such as deeper into a cut, and comes back there; all are in one place when absent. */
+    readonly step?: IPlace;
   }
 
-  export interface ISweep {
-    readonly type: "sweep";
-  }
+  /** One piece of work on a surface. */
+  export interface IPass {
+    /** Names its instants. */
+    readonly name: string;
 
-  export interface IDetail {
-    readonly type: "detail";
+    /** The surface: its origin on it and +Y out of it. The axes of a cut have +Z along the blade. */
+    readonly on: IAutoMovieMotionFrameTarget;
 
-    /** Where the little fingertip rests. */
-    readonly brace: ICanvasPoint;
-  }
+    readonly path: IThrough | IStrokes;
 
-  /** The palette in the other hand and how the brush takes paint from it. */
-  export interface IPalette {
-    readonly prop: IAutoMoviePropRef<"hold" | "face">;
-
-    /** Where its upper face is held. */
-    readonly at: heldPlace.IPlace;
-
-    /** The way of the bristles in one dip, in metres of the face from its middle. */
-    readonly dip: {
-      readonly x: number;
-      readonly z: number;
-      /** @exclusiveMinimum 0 */
-      readonly radius: number;
-      /** @exclusiveMinimum 0 */
-      readonly turns: number;
-      /** @exclusiveMinimum 0 */
-      readonly seconds: number;
-      readonly attitude: IAttitude;
-    };
-
-    /** `each` dips before every stroke and `first` before the first one only. */
-    readonly before: "each" | "first";
-  }
-
-  /** The step back to look at the picture. */
-  export interface IAppraise {
-    /** The foot that steps back first. */
-    readonly first: AutoMovieHumanSide;
-
-    /**
-     * Metres both feet go back.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly back: number;
-
-    /**
-     * Metres a foot clears the floor by.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly lift: number;
-
-    /** Degrees the head tilts to its left; to its right below 0. */
-    readonly tilt: number;
-
-    /** Seconds of one footfall and of the look. Each is longer than 0. */
-    readonly pace: Readonly<Record<"step" | "look", number>>;
-  }
-
-  export interface IPaint extends IAutoMovieMotionHumanTemplateParams {
-    readonly easel: IAutoMoviePropRef<"canvas">;
-
-    /** The brush in `hand` as the action is entered. */
-    readonly brush: IAutoMoviePropRef<"grip" | "tip">;
-
-    readonly hand: AutoMovieHumanSide;
-
-    /** The palette in the other hand as the action is entered; no paint is taken when absent. */
-    readonly palette?: IPalette;
-
-    /** @minItems 1 */
-    readonly strokes: readonly IStroke[];
-
-    /** How the brush is held on the canvas, whose +Y is out of it and +Z up. */
     readonly attitude: IAttitude;
 
     /**
-     * Metres the bristles stand off the canvas after each stroke.
+     * Seconds of the way to it.
      *
      * @exclusiveMinimum 0
      */
-    readonly clear: number;
+    readonly approach: number;
 
-    /** The painter stays where they are when absent. */
-    readonly appraise?: IAppraise;
+    /** How it comes off the surface at its last place; it goes straight on to the next work when absent. */
+    readonly clear?: {
+      /**
+       * Metres along +Y.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly metres: number;
 
-    /** Seconds to the palette, to the canvas, off it and of the brush arm going back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"dip" | "approach" | "clear" | "withdraw", number>>;
+      /** @exclusiveMinimum 0 */
+      readonly seconds: number;
+    };
+
+    /** A digit of the working hand that rests on the surface meanwhile; none when absent. */
+    readonly brace?: { readonly digit: IAutoMovieMotionHumanHand.DigitSurface; readonly at: IPlace };
+  }
+
+  /** A surface of the other hand lies at places in turn. */
+  export interface ILaid {
+    readonly type: "laid";
+
+    readonly surface: IAutoMovieMotionHumanHand.Surface;
+
+    /** @minItems 1 */
+    readonly places: readonly {
+      /** +Y out of what it lies on. */
+      readonly on: IAutoMovieMotionFrameTarget;
+
+      /** The instants it is there. The second one is that of a later place at the most. */
+      readonly from: string;
+
+      /** It passes on at `from` when absent. */
+      readonly until?: string;
+    }[];
+  }
+
+  /** The other hand holds a prop at a place, such as a palette, from the first work to the end. */
+  export interface IHeldAt {
+    readonly type: "held";
+
+    /** In that hand as the action is entered. */
+    readonly prop: string;
+
+    readonly site: string;
+
+    /** The frame of the site, or a place in the measures of the holder. */
+    readonly at: IAutoMovieMotionFrameTarget | heldPlace.IPlace;
+
+    /** The site's +Y stays vertical and the prop may turn about it; it is held in its whole attitude when absent. */
+    readonly level?: true;
+  }
+
+  /** The other hand turns or slides what carries the work, by a handle on it. */
+  export interface ITurned extends Pick<IAutoMovieMotionHumanDriveKeys<string>, "prop" | "articulation" | "keys"> {
+    readonly type: "turned";
+
+    /** The site it holds from the first work to the last. */
+    readonly handle: string;
+  }
+
+  /** One footfall, measured from where that sole was as the action was entered. */
+  export interface IStep {
+    readonly foot: AutoMovieHumanSide;
+
+    /** Metres ahead; back when negative. */
+    readonly ahead: number;
+
+    readonly leave: string;
+
+    readonly land: string;
+  }
+
+  export interface IWorkSurface extends IAutoMovieMotionHumanTemplateParams {
+    readonly hand: AutoMovieHumanSide;
+
+    /** A site of a tool that is in the hand as the action is entered, or a surface of the hand itself. */
+    readonly by:
+      | { readonly type: "tool"; readonly prop: string; readonly site: string }
+      | { readonly type: "hand"; readonly surface: IAutoMovieMotionHumanHand.Surface };
+
+    /** @minItems 1 */
+    readonly passes: readonly IPass[];
+
+    /**
+     * Seconds until the working arm is back.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly withdraw: number;
+
+    /** What the other hand does; nothing when absent. */
+    readonly other?: ILaid | IHeldAt | ITurned;
+
+    /** Further instants after the working arm is back, each with the seconds that follow it; none when absent. */
+    readonly moments?: readonly { readonly name: string; readonly seconds: number }[];
+
+    /** What is looked at between two instants, in order; the eyes stay free when absent. */
+    readonly looks?: readonly { readonly target: IAutoMovieMotionFrameTarget; readonly from: string; readonly until: string }[];
+
+    /** A tilt of the head: degrees to its left, to its right below 0. */
+    readonly tilt?: { readonly degrees: number } & Readonly<Record<"start" | "reached" | "leave" | "end", string>>;
+
+    /** Steps in the order they land; the feet stay where they are when absent. */
+    readonly steps?: {
+      /**
+       * Metres a foot clears the floor by.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly lift: number;
+
+      /** @minItems 1 */
+      readonly falls: readonly IStep[];
+    };
+
+    /** The rest of the body over the work, from the first of it to the last. */
+    readonly body?: Omit<besides.IBody, "gaze">;
   }
 
   /**
-   * Paint on a canvas: take paint, lay each stroke, come off the canvas, and step back to look.
+   * Work on a surface with a tool or with the hand itself: paint, draw, carve, model, saw, sand, scrub.
    *
-   * The bristles are in the paint from `dip1` to `dip1Left`, on the canvas from `stroke1` to
-   * `stroke1Left` and off it at `stroke1Clear`, and so on for each stroke. The painter goes
-   * back at `backing`, looks from `appraising` and comes forward from `returning`.
+   * A pass is at its first place at `<name>`, at the end of its first way at `<name>At1` and so
+   * on, at its last place at `<name>Left` and off the surface at `<name>Clear`. A stroke turns
+   * back at `<name>Out1` and is back at `<name>Back1`, and so on. The working arm is back at the
+   * first of `moments`, or at the end without them.
    *
-   * @param props The easel, the brush, the palette, the strokes and the paces.
-   * @returns The play. Brush and palette stay in the hands. Paint and marks are not shown.
+   * @example
+   *   // Six strokes of a saw at 45 degrees, each 2 mm deeper. The cut's +X runs ahead along its line.
+   *   const pass: AutoMovieMotionHumanCraft.IPass = {
+   *     name: "sawing", approach: 1, on: { type: "proportional", of: cut, yaw: 90, pitch: 45 },
+   *     path: { type: "strokes", from: { z: -0.13 }, to: { z: 0.13 }, count: 6, seconds: { out: 0.45, back: 0.45 }, step: { y: -0.002 } },
+   *     attitude: { forward: { x: 1, y: 0, z: 0 }, up: { x: 0, y: -1, z: 0 } },
+   *   };
+   * @param props The hand, what it works with, each pass and what the rest of the body does.
+   * @returns The play. A tool stays in the hand. The surface does not change and no trace is shown.
    */
-  export function paintAtEasel(props: IPaint): IAutoMovieMotionHumanPlay {
-    const { easel, brush, hand, palette, strokes, attitude, clear, appraise, pace, manner } = props;
-    const canvas: IAutoMovieMotionFrameTarget = { type: "site", entity: easel, site: "canvas" };
-    const last: string = `stroke${strokes.length}Clear`;
-    const painted: string = appraise === undefined ? "end" : "backing";
-    const dips: readonly boolean[] = strokes.map((_, i) => palette !== undefined && (i === 0 || palette.before === "each"));
-    const stops = strokes.flatMap((stroke, i): readonly handledBeat.IStop[] => {
-      const name: string = `stroke${i + 1}`;
-      return [
-        ...(palette === undefined || !dips[i] ? [] : [{
-          name: `dip${i + 1}`, seconds: pace.dip, hold: palette.dip.seconds, move: dipped(palette),
-        }]),
-        { name, seconds: pace.approach, hold: stroke.seconds, move: painting(canvas, stroke, attitude) },
-        {
-          name: `${name}Clear`, seconds: pace.clear,
-          move: {
-            type: "at", site: "tip",
-            target: {
-              type: "proportional", of: canvas, x: { metres: stroke.to.x }, y: { metres: clear }, z: { metres: stroke.to.up },
-              facing: { z: attitude.forward, y: attitude.up },
-            },
-          },
-        },
-      ];
-    });
-    const back = appraise === undefined ? undefined : stoodBack(appraise);
+  export function workSurface(props: IWorkSurface): IAutoMovieMotionHumanPlay {
+    const { hand, by, passes, withdraw, other: aside, moments = [], looks = [], tilt, steps, body, manner } = props;
+    const effector: IAutoMovieMotionHumanEffector = by.type === "tool"
+      ? { type: "held", prop: by.prop, site: by.site } : { type: "hand", side: hand, surface: by.surface };
+    const phases: Phase[] = [{ name: "start", length: passes[0]!.approach }];
+    const stages: Stage[] = [];
+    const first: string = passes[0]!.name;
+    let last: string = first;
+    for (const [i, { name, on, path, attitude, clear }] of passes.entries()) {
+      const after: number = passes[i + 1]?.approach ?? withdraw;
+      const meet = (time: string, place: IPlace): void => {
+        stages.push({
+          type: "goal", start: time, end: time,
+          goal: { effector, target: { ...placed(on, place), facing: { z: attitude.forward, y: attitude.up } }, align: "frame" },
+        });
+      };
+      const row: readonly IMark[] = path.type === "through" ? wayMarks(name, path) : strokeMarks(name, path);
+      for (const [k, { time, place }] of row.entries()) {
+        phases.push({ name: time, length: row[k + 1]?.seconds ?? clear?.seconds ?? after });
+        meet(time, place);
+      }
+      const { place } = row.at(-1)!;
+      last = `${name}Left`;
+      if (clear === undefined) continue;
+      last = `${name}Clear`;
+      phases.push({ name: last, length: after });
+      meet(last, { ...place, y: (place.y ?? 0) + clear.metres });
+    }
+    phases.push(...moments.map(({ name, seconds }) => ({ name, length: seconds })));
     return workPlay({
-      name: "paintAtEasel", decisive: "stroke1", ...(manner === undefined ? {} : { manner }),
-      ...(back === undefined ? {} : { base: back.base }),
-      beats: [
-        handledBeat({ name: "brush", prop: brush, hand, start: { type: "held" }, stops, back: pace.withdraw }, "start", painted),
-        {
-          phases: back?.phases ?? [],
-          operations: [
-            ...(palette === undefined ? [] : [levelled(palette, other(hand))]),
-            ...strokes.flatMap(({ style }, i) => style.type === "detail" ? [braced(canvas, style.brace, hand, `stroke${i + 1}`)] : []),
-            ...watched(canvas, palette?.prop, dips, appraise === undefined ? last : "returned"),
-            ...back?.work ?? [],
-          ],
-        },
-      ],
+      name: "workSurface", decisive: first, ...(manner === undefined ? {} : { manner }),
+      ...(steps === undefined ? {} : {
+        base: Base.footwork<string>({ start: "start", end: "end", lift: steps.lift, steps: steps.falls.map(soleStep) }),
+      }),
+      beats: [{
+        phases,
+        operations: [
+          Reach.arm<string>({ side: hand, start: "start", back: moments[0]?.name ?? "end", stages }),
+          ...(aside === undefined ? [] : asideOf(aside, other(hand), first, last)),
+          ...passes.flatMap(({ name, on, clear, brace }, i) => {
+            if (brace === undefined) return [];
+            const digits = [{ type: "contact", digit: brace.digit, target: placed(on, brace.at) }] as const;
+            return [Hand.sequence<string>({
+              side: hand, start: name, back: clear === undefined ? passes[i + 1]?.name ?? moments[0]?.name ?? "end" : `${name}Clear`,
+              keys: [{ time: name, digits, stop: true }, { time: `${name}Left`, digits, stop: true }],
+            })];
+          }),
+          ...looks.map(({ target, from, until }) => Look.at<string>({ target, recruit: "head", start: from, end: until })),
+          ...(tilt === undefined ? [] : [Look.tilt<string>({
+            start: tilt.start, end: tilt.end, rise: { start: tilt.start, end: tilt.reached }, fall: { start: tilt.leave, end: tilt.end },
+            roll: tilt.degrees, toward: "left",
+          })]),
+          ...besides({ ...body, reached: first, leave: last }),
+        ],
+      }],
     });
   }
 
-  /** A hand on turning clay: a place about the axis of the wheel, which does not turn with it. */
+  /** A hand on turning clay: a place about the axis, which does not turn with it. */
   export interface IClayHand {
     /** What of the hand is on the clay. */
     readonly surface: IAutoMovieMotionHumanHand.Surface;
 
-    /** Metres from the axis along the +X of the wheel. */
+    /** Metres from the axis along the +X of `axis`. */
     readonly x: number;
 
     /** Metres from the axis along its +Z. */
@@ -249,7 +331,7 @@ export namespace AutoMovieMotionHumanCraft {
     /** Metres above the rim; below it when negative. */
     readonly up: number;
 
-    /** Where the clay faces there, in the axes of the wheel. */
+    /** Where the clay faces there, in the axes of `axis`. */
     readonly out: IAutoMovieVector3;
 
     /** Where the fingers point, as near as `out` allows. */
@@ -257,38 +339,44 @@ export namespace AutoMovieMotionHumanCraft {
   }
 
   /** One pass of both hands over the turning clay. */
-  export interface IPass {
-    /** What the pass does, which names its instants. */
-    readonly stage: "center" | "open" | "pullWall" | "shape";
+  export interface IClayPass {
+    /** What the pass does, such as `center`, `open`, `pull` or `collar`. It names its instants. */
+    readonly name: string;
 
     /**
-     * Seconds of the pass.
+     * Seconds the hands take to it.
      *
      * @exclusiveMinimum 0
      */
+    readonly approach: number;
+
+    /** @exclusiveMinimum 0 */
     readonly seconds: number;
-
-    /** Turns of the wheel meanwhile. */
-    readonly turns: number;
-
-    /** Metres the wall is drawn up on the slider `raise` of the wheel; the clay keeps its height when absent. */
-    readonly raise?: number;
 
     /** Where each hand is as the pass opens and as it ends; it stays where it is when `to` is absent. */
     readonly hands: Readonly<Record<AutoMovieHumanSide, { readonly from: IClayHand; readonly to?: IClayHand }>>;
   }
 
-  export interface IWheelThrow extends IAutoMovieMotionHumanTemplateParams {
-    readonly mode: "wheelThrow";
+  export interface IThrowClay extends IAutoMovieMotionHumanTemplateParams {
+    /** The vertical axis the clay turns about, +Y up. It does not turn itself. */
+    readonly axis: IAutoMovieMotionFrameTarget;
 
-    /** The wheel before the seated potter. */
-    readonly wheel: IAutoMoviePropRef<"head" | "raise">;
-
-    /** A place at the height of the rim of the clay, on the wheel or on the workpiece. It is followed as the wall rises. */
+    /** A place at the height of the rim of the clay. It is followed as the wall rises. */
     readonly rim: IAutoMovieMotionFrameTarget;
 
     /** @minItems 1 */
-    readonly passes: readonly IPass[];
+    readonly passes: readonly IClayPass[];
+
+    /**
+     * The joints that move with the work, such as the wheel's head and the clay's wall, each by its
+     * own travels on the instants of the passes.
+     *
+     * @todo Waits for a joint that turns at a stated speed between two instants. Then the speed of
+     *   the wheel is stated once instead of its travel at each instant.
+     * @todo Waits for a material whose shape changes under the hands. Then the clay opens and
+     *   narrows where the fingers press; today only a joint of its model moves its wall.
+     */
+    readonly drives: readonly IAutoMovieMotionHumanDriveKeys<string>[];
 
     /** The elbows are held on the inner sides of the potter's own thighs through all passes. */
     readonly brace: boolean;
@@ -296,90 +384,26 @@ export namespace AutoMovieMotionHumanCraft {
     /** The rest of the body over the wheel. */
     readonly body?: besides.IBody;
 
-    /** Seconds and turns of the wheel as the hands come, between two passes and as they leave. Seconds are longer than 0. */
-    readonly between: Readonly<Record<"approach" | "change" | "withdraw", { readonly seconds: number; readonly turns: number }>>;
-  }
-
-  /** One mark in the clay, from one place to another over its curve. */
-  export interface IClayMark {
-    /** The plane through both ends of the mark, +Y out of the clay. */
-    readonly on: IAutoMovieMotionFrameTarget;
-
-    /** Where the mark starts, in metres of `on`. */
-    readonly from: { readonly x: number; readonly z: number };
-
-    /** Where it ends. */
-    readonly to: { readonly x: number; readonly z: number };
-
-    /** Metres its middle stands out from the straight line between them; it goes in when negative. */
-    readonly bulge: number;
-
-    /** Where the finger or the tool points and its upper side, in the axes of `on`. A pad looks along `up`. */
-    readonly attitude: IAttitude;
-
     /**
-     * Seconds of the mark.
+     * Seconds until the hands are back.
      *
      * @exclusiveMinimum 0
      */
-    readonly seconds: number;
-
-    /** Degrees the stand is turned by after the mark, before the next one; it stays when absent. */
-    readonly turn?: number;
-  }
-
-  export interface ITabletopSculpt extends IAutoMovieMotionHumanTemplateParams {
-    readonly mode: "tabletopSculpt";
-
-    readonly stand: IAutoMoviePropRef<"turn" | "rim">;
-
-    /** The hand that works the clay; the other one is on the rim of the stand. */
-    readonly hand: AutoMovieHumanSide;
-
-    /** A digit of that hand, or a loop tool it holds as the action is entered. */
-    readonly with:
-      | { readonly type: "digit"; readonly surface: IAutoMovieMotionHumanHand.DigitSurface }
-      | { readonly type: "tool"; readonly prop: IAutoMoviePropRef<"grip" | "tip"> };
-
-    /** @minItems 1 */
-    readonly marks: readonly IClayMark[];
-
-    /**
-     * Metres the hand comes off the clay after each mark.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly clear: number;
-
-    readonly body?: besides.IBody;
-
-    /** Seconds to a mark, off it and until both hands are back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"approach" | "clear" | "withdraw", number>>;
+    readonly withdraw: number;
   }
 
   /**
-   * Throw clay on a turning wheel, or model it on a stand.
+   * Shape clay on a turning wheel with both hands, seated before it.
    *
-   * On the wheel each pass has the instants `center1` and `center1Done`, named by its stage and
-   * its number. On the stand a mark lasts from `mark1` to `mark1Left`, and the hand is off the
-   * clay at `mark1Clear`.
+   * A pass lasts from `<name>` to `<name>Done`.
    *
-   * @param props The clay, the hands and the paces.
-   * @returns The play. The clay changes only as far as the wheel's own slider draws its wall up.
+   * @param props The axis and the rim of the clay, the passes and what turns meanwhile.
+   * @returns The play. The clay changes only as far as a joint of its model moves it.
    */
-  export function sculptClay(props: IWheelThrow | ITabletopSculpt): IAutoMovieMotionHumanPlay {
-    return props.mode === "wheelThrow" ? thrown(props) : sculpted(props);
-  }
-
-  function thrown(props: IWheelThrow): IAutoMovieMotionHumanPlay {
-    const { wheel, rim, passes, brace, body, between, manner } = props;
-    const names: readonly string[] = passes.map(({ stage }, i) => `${stage}${i + 1}`);
-    const first: string = names[0]!;
-    const last: string = `${names.at(-1)!}Done`;
-    const place = ({ x, z, up, out, fingers }: IClayHand): IAutoMovieMotionFrameTarget => ({
-      type: "proportional", of: { type: "root", entity: wheel },
-      x: { metres: x }, y: { from: rim, metres: up }, z: { metres: z }, facing: { y: out, z: fingers, exact: "y" },
-    });
+  export function throwClay(props: IThrowClay): IAutoMovieMotionHumanPlay {
+    const { axis, rim, passes, drives, brace, body, withdraw, manner } = props;
+    const first: string = passes[0]!.name;
+    const last: string = `${passes.at(-1)!.name}Done`;
     const arm = (side: AutoMovieHumanSide): Operand => Reach.arm<string>({
       side, start: "start", back: "end",
       ...(brace ? {
@@ -388,202 +412,46 @@ export namespace AutoMovieMotionHumanCraft {
           goal: { effector: { type: "elbow", side }, target: { type: "site", site: sided("thighInner", side) }, align: "contact" },
         },
       } : {}),
-      stages: passes.flatMap(({ hands }, i): readonly IAutoMovieMotionHumanReach.IStage<string>[] => {
+      stages: passes.flatMap(({ name, hands }): readonly Stage[] => {
         const { from, to } = hands[side];
-        const on = (at: IClayHand) => ({
-          effector: { type: "hand", side, surface: at.surface }, target: place(at), align: "contact", track: "live",
-        } as const);
-        const done: string = `${names[i]!}Done`;
-        return to === undefined ? [{ type: "goal", start: names[i]!, end: done, goal: on(from) }] : [
-          { type: "goal", start: names[i]!, end: names[i]!, goal: on(from) }, { type: "goal", start: done, end: done, goal: on(to) },
-        ];
-      }),
-    });
-    // The wheel turns on through every pass, so its angle is counted past full turns.
-    let angle: number = 360 * between.approach.turns;
-    let raised: number = 0;
-    const spin: { time: string; travel: number }[] = [{ time: "start", travel: 0 }, { time: first, travel: angle }];
-    const wall: { time: string; travel: number; stop: true }[] = [{ time: first, travel: 0, stop: true }];
-    for (const [i, { turns, raise = 0 }] of passes.entries()) {
-      const next: string | undefined = names[i + 1];
-      const done: string = `${names[i]!}Done`;
-      angle += 360 * turns;
-      raised += raise;
-      spin.push({ time: done, travel: angle });
-      wall.push({ time: done, travel: raised, stop: true });
-      angle += 360 * (next === undefined ? between.withdraw : between.change).turns;
-      spin.push({ time: next ?? "end", travel: angle });
-      if (next !== undefined) wall.push({ time: next, travel: raised, stop: true });
-    }
-    return workPlay({
-      name: "sculptClay", decisive: first, base: Base.requireStationarySeatAndFeet(), ...(manner === undefined ? {} : { manner }),
-      beats: [
-        { phases: [{ name: "start", length: between.approach.seconds }], operations: [] },
-        ...passes.map(({ seconds }, i) => ({
-          phases: [
-            { name: names[i]!, length: seconds },
-            { name: `${names[i]!}Done`, length: (i === passes.length - 1 ? between.withdraw : between.change).seconds },
-          ],
-          operations: [],
-        })),
-        {
-          phases: [],
-          operations: [
-            Mechanism.drive<string>({ prop: wheel, articulation: "head", keys: spin }),
-            ...(passes.some(({ raise }) => raise !== undefined) ? [Mechanism.drive<string>({ prop: wheel, articulation: "raise", keys: wall })] : []),
-            arm("left"), arm("right"),
-            ...besides({ ...body, reached: first, leave: last }),
-          ],
-        },
-      ],
-    });
-  }
-
-  function sculpted(props: ITabletopSculpt): IAutoMovieMotionHumanPlay {
-    const { stand, hand, with: by, marks, clear, body, pace, manner } = props;
-    const effector: IAutoMovieMotionHumanEffector = by.type === "tool"
-      ? { type: "held", prop: by.prop, site: "tip" } : { type: "hand", side: hand, surface: by.surface };
-    const last: string = `mark${marks.length}Clear`;
-    let angle: number = 0;
-    const keys: { time: string; travel: number; stop: true }[] = [{ time: "mark1", travel: 0, stop: true }];
-    const phases: Phase[] = [{ name: "start", length: pace.approach }];
-    const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
-    for (const [i, { on, from, to, bulge, attitude, seconds, turn = 0 }] of marks.entries()) {
-      const name: string = `mark${i + 1}`;
-      const final: boolean = i === marks.length - 1;
-      phases.push(
-        { name, length: seconds }, { name: `${name}Left`, length: pace.clear },
-        { name: `${name}Clear`, length: final ? pace.withdraw : pace.approach },
-      );
-      stages.push(
-        {
-          type: "course", effector, of: on, unit: { metres: 1 }, start: name, end: `${name}Left`,
-          place: {
-            x: { from: from.x, to: to.x },
-            // Half a wave from one end of the mark to the other.
-            y: { from: 0, waves: [{ amplitude: bulge, turns: 0.5 }] },
-            z: { from: from.z, to: to.z },
-          },
-          ...attitude,
-        },
-        {
-          type: "goal", start: `${name}Clear`, end: `${name}Clear`,
+        const on = (start: string, end: string, { surface, x, z, up, out, fingers }: IClayHand): Stage => ({
+          type: "goal", start, end,
           goal: {
-            effector, align: "frame",
+            effector: { type: "hand", side, surface }, align: "contact", track: "live",
             target: {
-              type: "proportional", of: on, x: { metres: to.x }, y: { metres: clear }, z: { metres: to.z },
-              facing: { z: attitude.forward, y: attitude.up },
+              type: "proportional", of: axis, x: { metres: x }, y: { from: rim, metres: up }, z: { metres: z },
+              facing: { y: out, z: fingers, exact: "y" },
             },
           },
-        },
-      );
-      if (final) break;
-      keys.push({ time: `${name}Clear`, travel: angle, stop: true });
-      angle += turn;
-      keys.push({ time: `mark${i + 2}`, travel: angle, stop: true });
-    }
+        });
+        const done: string = `${name}Done`;
+        return to === undefined ? [on(name, done, from)] : [on(name, name, from), on(done, done, to)];
+      }),
+    });
     return workPlay({
-      name: "sculptClay", decisive: "mark1", ...(manner === undefined ? {} : { manner }),
+      name: "throwClay", decisive: first, base: Base.requireStationarySeatAndFeet(), ...(manner === undefined ? {} : { manner }),
       beats: [{
-        phases,
+        phases: [
+          { name: "start", length: passes[0]!.approach },
+          ...passes.flatMap(({ name, seconds }, i) => [
+            { name, length: seconds }, { name: `${name}Done`, length: passes[i + 1]?.approach ?? withdraw },
+          ]),
+        ],
         operations: [
-          ...heldDrive({ prop: stand, articulation: "turn", handle: "rim", side: other(hand), keys, start: "start", time: "mark1", release: last, end: "end" }),
-          Reach.arm<string>({ side: hand, start: "start", back: "end", stages }),
-          ...besides({ ...body, reached: "mark1", leave: last }),
+          ...drives.map((drive) => Mechanism.drive<string>(drive)), arm("left"), arm("right"),
+          ...besides({ ...body, reached: first, leave: last }),
         ],
       }],
     });
   }
 
-  /** A place on wood, in metres of a frame that lies on it. */
-  export interface IWoodPoint {
-    readonly x: number;
-
-    /** Along the grain where the frame's +Z runs along it. */
-    readonly z: number;
-  }
-
-  /** What every work at the bench shares. */
-  export interface IWoodwork extends IAutoMovieMotionHumanTemplateParams {
-    /** The hand that holds the tool as the action is entered. */
+  export interface IMeasureByTape extends IAutoMovieMotionHumanTemplateParams {
+    /** The hand that holds the case as the action is entered. */
     readonly hand: AutoMovieHumanSide;
-
-    /** The rest of the body over the work. */
-    readonly body?: besides.IBody;
-  }
-
-  export interface ISaw extends IWoodwork {
-    readonly mode: "saw";
-
-    readonly saw: IAutoMoviePropRef<"grip" | "face">;
-
-    /** The line of the cut: its origin where the teeth bite, +Y out of the wood and +X ahead along the line. */
-    readonly cut: IAutoMovieMotionFrameTarget;
-
-    /** Degrees between the teeth and the face of the wood. */
-    readonly angle: number;
-
-    /** Metres along the blade from its middle to where it bites, with the saw pulled back and pushed out; ahead of the bite is positive. */
-    readonly stroke: { readonly back: number; readonly out: number };
-
-    /** Metres the teeth are deeper in the wood at the end. */
-    readonly depth: number;
-
-    /**
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly strokes: number;
-
-    /** Where the palm of the other hand holds the wood, +Y out of it. The author keeps it away from the teeth. */
-    readonly steady: IAutoMovieMotionFrameTarget;
-
-    /** The foot that goes back for the cut and comes forward after it; the feet stay when absent. */
-    readonly stance?: {
-      readonly foot: AutoMovieHumanSide;
-      /** @exclusiveMinimum 0 */
-      readonly back: number;
-      /** @exclusiveMinimum 0 */
-      readonly lift: number;
-    };
-
-    /** Seconds to the wood, of all strokes and until the arms are back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"approach" | "saw" | "withdraw", number>>;
-  }
-
-  export interface ISand extends IWoodwork {
-    readonly mode: "sand";
-
-    readonly block: IAutoMoviePropRef<"grip" | "gritFace">;
-
-    /** The face of the wood, +Y out of it and +Z along the grain. */
-    readonly on: IAutoMovieMotionFrameTarget;
-
-    readonly from: IWoodPoint;
-    readonly to: IWoodPoint;
-
-    /**
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly strokes: number;
-
-    /** Where the palm of the other hand holds the wood meanwhile; it does nothing then when absent. */
-    readonly steady?: IAutoMovieMotionFrameTarget;
-
-    /** The way of the flat palm of the other hand that sweeps the dust off, +Y of both frames out of the wood. */
-    readonly sweep?: { readonly from: IAutoMovieMotionFrameTarget; readonly to: IAutoMovieMotionFrameTarget };
-
-    /** Seconds to the wood, of all strokes, to the dust, of the sweep and until the arms are back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"approach" | "sand" | "turn" | "sweep" | "withdraw", number>>;
-  }
-
-  export interface IMeasure extends IWoodwork {
-    readonly mode: "measure";
 
     readonly tape: IAutoMoviePropRef<"bladeExtension" | "bladeLockPad" | "caseGrip" | "hookTip">;
 
-    /** The end of the wood that the hook catches, +Y out of the wood. The case stands with its lock toward +Z. */
+    /** The end of what is measured, that the hook catches, +Y out of its face. The case stands with its lock toward +Z. */
     readonly end: IAutoMovieMotionFrameTarget;
 
     /** Where the other hand keeps the hook on, +Y toward that finger, and with what. */
@@ -596,103 +464,27 @@ export namespace AutoMovieMotionHumanCraft {
      */
     readonly length: number;
 
-    /** Seconds to the wood, of the draw, of the thumb going down and up, of the reading, of the recoil and until the arms are back. Each is longer than 0. */
+    /** The rest of the body as the length is read. */
+    readonly body?: besides.IBody;
+
+    /** Seconds to the end, of the draw, of the thumb going down and up, of the reading, of the recoil and until the arms are back. Each is longer than 0. */
     readonly pace: Readonly<Record<"approach" | "draw" | "lock" | "read" | "recoil" | "withdraw", number>>;
   }
 
   /**
-   * Saw through wood, sand it along its grain, or measure it with a tape.
+   * Measure a length with a pull-out tape: hook it on, draw it out, lock it, read it and let it in again.
    *
-   * The saw works from `sawing` to `sawed`. The block works from `sanding` to `sandingLeft`, and
-   * the dust goes from `sweeping` to `swept`. The tape is on the end at `hooked`, out at `drawn`,
-   * locked at `locked`, read until `read`, free at `unlocked` and in again at `recoiled`.
+   * The tape is on the end at `hooked`, out at `drawn`, locked at `locked`, read until `read`,
+   * free at `unlocked` and in again at `recoiled`.
    *
-   * @param props The tool, the wood and the paces.
-   * @returns The play. The tool stays in the hand. The wood is not cut and no dust is shown.
+   * @param props The tape, the end it catches, the length and the paces.
+   * @returns The play. The tape stays in the hand.
    */
-  export function woodworkSawSandMeasure(props: ISaw | ISand | IMeasure): IAutoMovieMotionHumanPlay {
-    switch (props.mode) {
-      case "saw":
-        return sawn(props);
-      case "sand":
-        return sanded(props);
-      case "measure":
-        return measured(props);
-    }
-  }
-
-  function sawn(props: ISaw): IAutoMovieMotionHumanPlay {
-    const { saw, hand, cut, angle, stroke, depth, strokes, steady, stance, body, pace, manner } = props;
-    const along: number = Math.cos(angle * Math.PI / 180);
-    const down: number = Math.sin(angle * Math.PI / 180);
-    const middle: number = (stroke.back + stroke.out) / 2;
-    const half: number = (stroke.out - stroke.back) / 2;
-    return workPlay({
-      name: "woodworkSawSandMeasure", decisive: "sawing", ...(manner === undefined ? {} : { manner }),
-      ...(stance === undefined ? {} : {
-        base: Base.footwork<string>({
-          start: "start", end: "end", lift: stance.lift,
-          steps: [soleStep(stance.foot, "start", "sawing", -stance.back), soleStep(stance.foot, "sawed", "end", 0)],
-        }),
-      }),
-      beats: [{
-        phases: [{ name: "start", length: pace.approach }, { name: "sawing", length: pace.saw }, { name: "sawed", length: pace.withdraw }],
-        operations: [
-          Reach.arm<string>({
-            side: hand, start: "start", back: "end",
-            stages: [{
-              type: "course", start: "sawing", end: "sawed", effector: { type: "held", prop: saw, site: "face" }, of: cut, unit: { metres: 1 },
-              // The blade runs to and fro along its own line and sinks. It never leaves the plane of the cut.
-              place: {
-                x: { from: middle * along, waves: [{ amplitude: half * along, turns: strokes, phase: -90 }] },
-                y: { from: -middle * down, to: -middle * down - depth, waves: [{ amplitude: half * down, turns: strokes, phase: 90 }] },
-                z: 0,
-              },
-              forward: { x: 0, y: 0, z: -1 }, up: { x: -down, y: -along, z: 0 },
-            }],
-          }),
-          Reach.arm<string>({ side: other(hand), start: "start", back: "end", shape: "flat", stages: [palmOn(other(hand), steady, "sawing", "sawed")] }),
-          ...besides({ ...body, reached: "sawing", leave: "sawed" }),
-        ],
-      }],
-    });
-  }
-
-  function sanded(props: ISand): IAutoMovieMotionHumanPlay {
-    const { block, hand, on, from, to, strokes, steady, sweep, body, pace, manner } = props;
-    const free: AutoMovieHumanSide = other(hand);
-    const place = ({ x, z }: IWoodPoint): IAutoMovieMotionFrameTarget => ({ type: "proportional", of: on, x: { metres: x }, z: { metres: z } });
-    const last: string = sweep === undefined ? "sandingLeft" : "swept";
-    const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = [
-      ...(steady === undefined ? [] : [palmOn(free, steady, "sanding", "sandingLeft")]),
-      ...(sweep === undefined ? [] : [palmOn(free, sweep.from, "sweeping", "sweeping"), palmOn(free, sweep.to, "swept", "swept")]),
-    ];
-    return workPlay({
-      name: "woodworkSawSandMeasure", decisive: "sanding", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        handledBeat({
-          name: "block", prop: block, hand, start: { type: "held" }, back: sweep === undefined ? pace.withdraw : pace.turn,
-          stops: [{
-            name: "sanding", seconds: pace.approach, hold: pace.sand,
-            move: { type: "strokes", site: "gritFace", from: place(from), to: place(to), count: strokes, align: "contact" },
-          }],
-        }, "start", sweep === undefined ? "end" : "sweeping"),
-        {
-          phases: sweep === undefined ? [] : [{ name: "sweeping", length: pace.sweep }, { name: "swept", length: pace.withdraw }],
-          operations: [
-            ...(stages.length === 0 ? [] : [Reach.arm<string>({ side: free, start: "start", back: "end", shape: "flat", stages })]),
-            ...besides({ ...body, reached: "sanding", leave: last }),
-          ],
-        },
-      ],
-    });
-  }
-
-  function measured(props: IMeasure): IAutoMovieMotionHumanPlay {
+  export function measureByTape(props: IMeasureByTape): IAutoMovieMotionHumanPlay {
     const { tape, hand, end, hook, length, body, pace, manner } = props;
     const free: AutoMovieHumanSide = other(hand);
     return workPlay({
-      name: "woodworkSawSandMeasure", decisive: "locked", ...(manner === undefined ? {} : { manner }),
+      name: "measureByTape", decisive: "locked", ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases: [
           { name: "start", length: pace.approach }, { name: "hooked", length: pace.draw }, { name: "drawn", length: pace.lock },
@@ -707,7 +499,7 @@ export namespace AutoMovieMotionHumanCraft {
               { time: "unlocked", travel: length, stop: true }, { time: "recoiled", travel: 0, stop: true },
             ],
           }),
-          // The hook stays on the end, so the blade that comes out takes the case along the wood.
+          // The hook stays on the end, so the blade that comes out takes the case along.
           Reach.arm<string>({
             side: hand, start: "start", back: "end",
             stages: [{
@@ -731,112 +523,77 @@ export namespace AutoMovieMotionHumanCraft {
     });
   }
 
-  /** The flat palm lies on wood and may turn on it. */
-  function palmOn(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget, start: string, end: string): IAutoMovieMotionHumanReach.IStage<string> {
-    return {
-      type: "goal", start, end,
-      goal: {
-        effector: { type: "hand", side, surface: "palm" }, target, align: "contact",
-        freedom: { type: "slab", of: target, normal: { x: 0, y: -1, z: 0 } },
-      },
-    };
+  /** A place of a pass with its instant and the seconds of the way that led to it. */
+  interface IMark {
+    readonly time: string;
+    readonly place: IPlace;
+    readonly seconds?: number;
   }
 
-  /** One footfall ahead of where that sole was as the action was entered. */
-  function soleStep(side: AutoMovieHumanSide, leave: string, time: string, metres: number): IAutoMovieMotionHumanBase.IFootfall<string> {
-    return {
-      side, leave, time, kept: true, point: "sole",
-      target: { type: "proportional", of: { type: "site", site: sided("sole", side) }, axes: "heading", z: { metres } },
-    };
+  function wayMarks(name: string, { from, ways }: IThrough): readonly IMark[] {
+    return [
+      { time: name, place: from },
+      ...ways.map(({ to, seconds }, i) => ({ time: i === ways.length - 1 ? `${name}Left` : `${name}At${i + 1}`, place: to, seconds })),
+    ];
   }
 
-  /** The bristles go round in the paint on the palette's face. */
-  function dipped({ prop, dip }: IPalette): handledBeat.ICourse {
-    const swing = (from: number, phase: number): IAutoMovieMotionHumanReachCourseStage.ICurve => ({ from, waves: [{ amplitude: dip.radius, turns: dip.turns, phase }] });
-    return {
-      type: "course", site: "tip", of: { type: "site", entity: prop, site: "face" }, unit: { metres: 1 },
-      place: { x: swing(dip.x, 0), y: 0, z: swing(dip.z, 90) }, ...dip.attitude,
-    };
-  }
-
-  /** The bristles go from the first place to the last. A dab starts and ends off the canvas and meets it once a tap. */
-  function painting(canvas: IAutoMovieMotionFrameTarget, { style, from, to }: IStroke, attitude: IAttitude): handledBeat.ICourse {
-    return {
-      type: "course", site: "tip", of: canvas, unit: { metres: 1 },
-      place: {
-        x: { from: from.x, to: to.x },
-        y: style.type === "dab" ? { from: style.lift / 2, waves: [{ amplitude: style.lift / 2, turns: style.taps, phase: 90 }] } : 0,
-        z: { from: from.up, to: to.up },
-      },
-      ...attitude,
-    };
-  }
-
-  /** The palette's face stays level from the first dip on and may turn about the vertical alone. */
-  function levelled({ prop, at }: IPalette, side: AutoMovieHumanSide): Operand {
-    return Reach.arm<string>({
-      side, start: "start",
-      stages: [{
-        type: "goal", start: "dip1", end: "end",
-        goal: {
-          effector: { type: "held", prop, site: "face" }, target: heldPlace(side, at), align: "frame",
-          freedom: { type: "slab", of: { type: "world", transform: { position: ORIGIN, rotation: UNTURNED } }, normal: { x: 0, y: 1, z: 0 } },
-        },
-      }],
+  function strokeMarks(name: string, { from, to, count, seconds, step = {} }: IStrokes): readonly IMark[] {
+    const moved = (place: IPlace, strokes: number): IPlace => ({
+      x: (place.x ?? 0) + (step.x ?? 0) * strokes, y: (place.y ?? 0) + (step.y ?? 0) * strokes, z: (place.z ?? 0) + (step.z ?? 0) * strokes,
     });
+    return [
+      { time: name, place: moved(from, 0) },
+      ...Array.from({ length: count }, (_, i): readonly IMark[] => [
+        { time: `${name}Out${i + 1}`, place: moved(to, i + 1), seconds: seconds.out },
+        { time: i === count - 1 ? `${name}Left` : `${name}Back${i + 1}`, place: moved(from, i + 1), seconds: seconds.back },
+      ]).flat(),
+    ];
   }
 
-  /** The little fingertip lies on the canvas while the hand draws. */
-  function braced(canvas: IAutoMovieMotionFrameTarget, { x, up }: ICanvasPoint, side: AutoMovieHumanSide, stroke: string): Operand {
-    const digits = [{
-      type: "contact", digit: "littleTip",
-      target: { type: "offset", of: canvas, transform: { position: { x, y: 0, z: up }, rotation: UNTURNED } },
-    }] as const;
-    return Hand.sequence<string>({
-      side, start: stroke, back: `${stroke}Clear`, keys: [{ time: stroke, digits, stop: true }, { time: `${stroke}Left`, digits, stop: true }],
-    });
+  function placed(of: IAutoMovieMotionFrameTarget, { x = 0, y = 0, z = 0 }: IPlace) {
+    return { type: "proportional", of, x: { metres: x }, y: { metres: y }, z: { metres: z } } as const;
   }
 
-  /** The eyes are on the paint while it is taken and on the canvas for the rest. */
-  function watched(
-    canvas: IAutoMovieMotionFrameTarget, palette: string | undefined, dips: readonly boolean[], end: string,
-  ): readonly Operand[] {
-    const looks: { readonly target: IAutoMovieMotionFrameTarget; readonly start: string }[] = [];
-    for (const [i, dip] of dips.entries()) {
-      const start: string = i === 0 ? "start" : `stroke${i}Clear`;
-      if (dip && palette !== undefined) looks.push(
-        { target: { type: "site", entity: palette, site: "face" }, start }, { target: canvas, start: `dip${i + 1}Left` },
-      );
-      else if (i === 0) looks.push({ target: canvas, start });
+  /** The other hand through the work. */
+  function asideOf(aside: ILaid | IHeldAt | ITurned, side: AutoMovieHumanSide, first: string, last: string): readonly Operand[] {
+    switch (aside.type) {
+      case "laid":
+        return [Reach.arm<string>({
+          side, start: "start", back: "end", ...(aside.surface === "palm" ? { shape: "flat" as const } : {}),
+          stages: aside.places.map(({ on, from, until = from }): Stage => ({
+            type: "goal", start: from, end: until,
+            goal: {
+              effector: { type: "hand", side, surface: aside.surface }, target: on, align: "contact",
+              // It may turn on what it lies on.
+              freedom: { type: "slab", of: on, normal: { x: 0, y: -1, z: 0 } },
+            },
+          })),
+        })];
+      case "held":
+        return [Reach.arm<string>({
+          side, start: "start",
+          stages: [{
+            type: "goal", start: first, end: "end",
+            goal: {
+              effector: { type: "held", prop: aside.prop, site: aside.site }, align: "frame",
+              target: "type" in aside.at ? aside.at : heldPlace(side, aside.at),
+              ...(aside.level === undefined ? {} : {
+                freedom: { type: "slab", of: WORLD_FRAME, normal: { x: 0, y: 1, z: 0 } },
+              }),
+            },
+          }],
+        })];
+      case "turned": {
+        const { prop, articulation, keys, handle } = aside;
+        return heldDrive({ prop, articulation, keys, handle, side, start: "start", time: first, release: last, end: "end" });
+      }
     }
-    return looks.map(({ target, start }, i) => Look.at<string>({ target, recruit: "head", start, end: looks[i + 1]?.start ?? end }));
   }
 
-  /** Two footfalls back, a look with the head tilted and two footfalls forward again. */
-  function stoodBack({ first, back, lift, tilt, pace }: IAppraise): {
-    readonly phases: readonly Phase[]; readonly base: Operand; readonly work: readonly Operand[];
-  } {
-    const second: AutoMovieHumanSide = other(first);
+  function soleStep({ foot, ahead, leave, land }: IStep): IAutoMovieMotionHumanBase.IFootfall<string> {
     return {
-      phases: [
-        { name: "backing", length: pace.step }, { name: "backed", length: pace.step }, { name: "appraising", length: pace.look },
-        { name: "returning", length: pace.step }, { name: "returned", length: pace.step },
-      ],
-      base: Base.footwork<string>({
-        start: "start", end: "end", lift,
-        steps: [
-          soleStep(first, "backing", "backed", -back), soleStep(second, "backed", "appraising", -back),
-          // The foot that went back last comes forward first.
-          soleStep(second, "returning", "returned", 0), soleStep(first, "returned", "end", 0),
-        ],
-      }),
-      work: [Look.tilt<string>({
-        start: "backed", end: "returned", rise: { start: "backed", end: "appraising" }, fall: { start: "returning", end: "returned" },
-        roll: tilt, toward: "left",
-      })],
+      side: foot, leave, time: land, kept: true, point: "sole",
+      target: { type: "proportional", of: { type: "site", site: sided("sole", foot) }, axes: "heading", z: { metres: ahead } },
     };
   }
-
-  const ORIGIN = { x: 0, y: 0, z: 0 } as const;
-  const UNTURNED = { x: 0, y: 0, z: 0, w: 1 } as const;
 }

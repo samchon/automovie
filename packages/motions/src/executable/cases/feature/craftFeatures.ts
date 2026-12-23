@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanCraft as Craft } from "../../../templates/performan
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { AHEAD, BENCH, facing, goesTo, gripsOn, owns, point, region, siteAt, still, TOP, UP, workCase, X } from "./workCase";
 
@@ -34,67 +33,113 @@ function studio(): readonly Prop[] {
   ];
 }
 
-/** A row of dabs, a sweep across and a fine line with the little finger on the canvas, then two feet back. */
-const PAINTING = {
-  easel: "easel", brush: "brush", hand: "right", clear: 0.06,
-  attitude: { forward: { x: 0.3, y: -1, z: 0.4 }, up: { x: 0, y: 0.3, z: 1 } },
-  palette: {
-    prop: "palette", at: { out: 0.6, up: -0.9, ahead: 1, y: { x: 0, y: 1, z: 0 }, z: { x: 0.5, y: 0, z: 1 } },
-    dip: { x: 0, z: 0.03, radius: 0.012, turns: 2, seconds: 0.8, attitude: { forward: { x: 0.4, y: -1, z: 0.3 }, up: { x: 0, y: 0.3, z: 1 } } },
-    before: "each",
+/** Once round in the paint, 12 mm about a place on the palette. */
+const DIP = { x: 0, z: 0.03, radius: 0.012 } as const;
+const dip = (name: string) => ({
+  name, on: siteOf("palette", "face"), approach: 0.7, clear: { metres: 0.03, seconds: 0.2 },
+  attitude: { forward: { x: 0.4, y: -1, z: 0.3 }, up: { x: 0, y: 0.3, z: 1 } },
+  path: {
+    type: "through", from: { x: DIP.x, z: DIP.z + DIP.radius },
+    ways: [
+      { to: { x: DIP.x + DIP.radius, z: DIP.z }, seconds: 0.2 }, { to: { x: DIP.x, z: DIP.z - DIP.radius }, seconds: 0.2 },
+      { to: { x: DIP.x - DIP.radius, z: DIP.z }, seconds: 0.2 }, { to: { x: DIP.x, z: DIP.z + DIP.radius }, seconds: 0.2 },
+    ],
   },
-  strokes: [
-    { style: { type: "dab", taps: 3, lift: 0.02 }, from: { x: -0.05, up: 0.02 }, to: { x: 0.03, up: 0.05 }, seconds: 1.2 },
-    { style: { type: "sweep" }, from: { x: 0.08, up: -0.04 }, to: { x: -0.12, up: 0 }, seconds: 0.9 },
-    { style: { type: "detail", brace: { x: -0.07, up: -0.08 } }, from: { x: -0.03, up: -0.02 }, to: { x: -0.02, up: 0 }, seconds: 1 },
+} as const);
+
+const ON_CANVAS = {
+  on: siteOf("easel", "canvas"), approach: 0.7, clear: { metres: 0.06, seconds: 0.25 },
+  attitude: { forward: { x: 0.3, y: -1, z: 0.4 }, up: { x: 0, y: 0.3, z: 1 } },
+} as const;
+
+/** Metres the bristles come off the canvas between two dabs. */
+const LIFT = 0.02;
+
+/** A row of three dabs, a sweep across and a fine line with the little finger on the canvas, each with fresh paint, then two feet back. */
+const PAINTING = {
+  hand: "right", by: { type: "tool", prop: "brush", site: "tip" }, withdraw: 0.6,
+  passes: [
+    dip("dip1"),
+    {
+      ...ON_CANVAS, name: "dabs",
+      path: {
+        type: "through", from: { x: -0.05, y: LIFT, z: 0.02 },
+        ways: [
+          { to: { x: -0.05, z: 0.02 }, seconds: 0.2 }, { to: { x: -0.03, y: LIFT, z: 0.03 }, seconds: 0.2 },
+          { to: { x: -0.01, z: 0.035 }, seconds: 0.2 }, { to: { x: 0.01, y: LIFT, z: 0.04 }, seconds: 0.2 },
+          { to: { x: 0.03, z: 0.05 }, seconds: 0.2 },
+        ],
+      },
+    },
+    dip("dip2"),
+    { ...ON_CANVAS, name: "sweep", path: { type: "through", from: { x: 0.08, z: -0.04 }, ways: [{ to: { x: -0.12 }, seconds: 0.9 }] } },
+    dip("dip3"),
+    {
+      ...ON_CANVAS, name: "detail", brace: { digit: "littleTip", at: { x: -0.07, z: -0.08 } },
+      path: { type: "through", from: { x: -0.03, z: -0.02 }, ways: [{ to: { x: -0.02 }, seconds: 1 }] },
+    },
   ],
-  appraise: { first: "right", back: 0.25, lift: 0.04, tilt: 8, pace: { step: 0.45, look: 1.2 } },
-  pace: { dip: 0.7, approach: 0.7, clear: 0.25, withdraw: 0.6 },
-} as const satisfies Craft.IPaint;
+  other: {
+    type: "held", prop: "palette", site: "face", level: true,
+    at: { out: 0.6, up: -0.9, ahead: 1, y: { x: 0, y: 1, z: 0 }, z: { x: 0.5, y: 0, z: 1 } },
+  },
+  looks: [
+    { target: siteOf("palette", "face"), from: "start", until: "dip1Left" }, { target: siteOf("easel", "canvas"), from: "dip1Left", until: "dabsClear" },
+    { target: siteOf("palette", "face"), from: "dabsClear", until: "dip2Left" }, { target: siteOf("easel", "canvas"), from: "dip2Left", until: "sweepClear" },
+    { target: siteOf("palette", "face"), from: "sweepClear", until: "dip3Left" }, { target: siteOf("easel", "canvas"), from: "dip3Left", until: "returned" },
+  ],
+  moments: [
+    { name: "backing", seconds: 0.45 }, { name: "backed", seconds: 0.45 }, { name: "appraising", seconds: 1.2 },
+    { name: "returning", seconds: 0.45 }, { name: "returned", seconds: 0.45 },
+  ],
+  tilt: { degrees: 8, start: "backed", reached: "appraising", leave: "returning", end: "returned" },
+  steps: {
+    lift: 0.04,
+    falls: [
+      { foot: "right", ahead: -0.25, leave: "backing", land: "backed" }, { foot: "left", ahead: -0.25, leave: "backed", land: "appraising" },
+      { foot: "left", ahead: 0, leave: "returning", land: "returned" }, { foot: "right", ahead: 0, leave: "returned", land: "end" },
+    ],
+  },
+} as const satisfies Craft.IWorkSurface;
 
 function paint(): IMotionFeatureCase {
-  const { strokes, clear, palette, appraise } = PAINTING;
-  const count: number = strokes.length;
-  const names: readonly string[] = Array.from({ length: count }, (_, i) => i + 1)
-    .flatMap((i) => [`dip${i}`, `stroke${i}`, `stroke${i}Clear`]);
-  const [{ style: dab }] = strokes;
-  // The share of the dabs that is over at each tap and between two of them.
-  const dabbed = (shares: readonly number[]): IMotionFeatureCase.IAt => ({
-    type: "at", instants: shares.map((share) => ({ type: "share", from: actingEvent("stroke1"), to: actingEvent("stroke1Left"), share })),
-  });
-  const taps: readonly number[] = Array.from({ length: dab.taps }, (_, k) => (k + 0.5) / dab.taps);
-  const between: readonly number[] = Array.from({ length: dab.taps - 1 }, (_, k) => (k + 1) / dab.taps);
-  const inPaint: number = Math.hypot(palette.dip.x, palette.dip.z) + palette.dip.radius;
+  const off = (during: IMotionFeatureCase.Span, range: IMotionFeaturePromise.IRange): IMotionFeaturePromise =>
+    ({ type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during, ...range });
+  const dips = ["dip1", "dip2", "dip3"] as const;
+  const sees = (prop: string, site: string, ...events: readonly string[]): IMotionFeaturePromise =>
+    ({ type: "aim", bone: "leftEye", at: siteAt(prop, site), during: actingAt(...events), maximum: 10 });
   return workCase({
-    name: "craft-paint-at-easel", props: studio(), play: Craft.paintAtEasel(PAINTING),
+    name: "craft-paint-at-easel", props: studio(), play: Craft.workSurface(PAINTING),
     promises: [
-      actingOrder(...names, "backing", "appraising", "returning"),
-      // The bristles are in the paint on the face while they go round in it.
-      ...strokes.map((_, i): IMotionFeaturePromise => ({
-        type: "apart", a: siteAt("brush", "tip"), b: siteAt("palette", "face"), during: actingDuring(`dip${i + 1}`, `dip${i + 1}Left`), maximum: inPaint + 0.002,
-      })),
+      actingOrder("dip1", "dabs", "dabsClear", "dip2", "sweep", "sweepClear", "dip3", "detail", "detailClear", "backing", "appraising", "returning"),
+      // The bristles are in the paint on the face and go round in it once.
+      ...dips.flatMap((name): readonly IMotionFeaturePromise[] => [
+        {
+          type: "apart", a: siteAt("brush", "tip"), b: siteAt("palette", "face"), during: actingDuring(name, `${name}Left`),
+          maximum: Math.hypot(DIP.x, DIP.z) + DIP.radius + 0.002,
+        },
+        { type: "circles", point: siteAt("brush", "tip"), about: siteAt("palette", "face"), along: UP, count: 1, during: actingDuring(name, `${name}Left`) },
+      ]),
+      // The thumb hole lies 21 cm beside the middle of the face and one thickness of 5 mm under it, so 3 mm more is a slope of a degree.
+      { type: "past", point: siteAt("palette", "face"), of: siteAt("palette", "hold"), along: UP, during: actingDuring("dip1", "end"), minimum: 0.002, maximum: 0.008 },
+      // Three dabs, each on the canvas and off it again.
+      { type: "touches", a: siteAt("brush", "tip"), b: siteAt("easel", "canvas"), on: "surface", count: 3, within: 0.002, during: actingDuring("dabs", "dabsClear") },
+      off(actingAt("dabsAt1", "dabsAt3", "dabsLeft"), { minimum: -0.002, maximum: 0.002 }),
+      off(actingAt("dabs", "dabsAt2", "dabsAt4"), { maximum: 0.002 - LIFT }),
       // The sweep and the fine line stay in the plane of the canvas, and every stroke ends off it.
-      ...[2, 3].map((i): IMotionFeaturePromise => ({
-        type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD,
-        during: actingDuring(`stroke${i}`, `stroke${i}Left`), minimum: -0.002, maximum: 0.002,
-      })),
-      { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: actingDuring("stroke1", "stroke1Left"), maximum: 0.002 },
-      // Each dab puts the bristles on the canvas once a tap and takes them off before the next one.
-      { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: dabbed(taps), minimum: -0.002, maximum: 0.002 },
-      { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: dabbed(between), maximum: 0.002 - dab.lift },
-      ...strokes.map((_, i): IMotionFeaturePromise => ({
-        type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: actingAt(`stroke${i + 1}Clear`), maximum: 0.002 - clear,
-      })),
-      goesTo("brush", "tip", "stroke2", "stroke2Left", { ...X, x: -1 }, 0.195),
+      ...["sweep", "detail"].map((name) => off(actingDuring(name, `${name}Left`), { minimum: -0.002, maximum: 0.002 })),
+      off(actingAt("dabsClear", "sweepClear", "detailClear"), { maximum: 0.002 - ON_CANVAS.clear.metres }),
+      goesTo("brush", "tip", "sweep", "sweepLeft", { ...X, x: -1 }, 0.195),
+      // The little fingertip lies on the canvas below the fine line.
+      { type: "meet", a: region("littleTipRight"), b: siteAt("easel", "canvas"), on: "surface", during: actingDuring("detail", "detailLeft") },
+      { type: "past", point: region("littleTipRight"), of: siteAt("easel", "canvas"), along: X, during: actingDuring("detail", "detailLeft"), minimum: -0.08, maximum: -0.06 },
+      sees("palette", "face", ...dips), sees("easel", "canvas", "dabs", "sweep", "detail", "appraising"),
+      { type: "past", point: region("earLeft"), of: region("earRight"), along: UP, during: actingAt("appraising"), maximum: -0.01 },
       owns("brush", actingDuring("start", "end")), owns("palette", actingDuring("start", "end")),
-      still("easel", "canvas", "start", "end"),
-      ...(["soleLeft", "soleRight"] as const).map((sole): IMotionFeaturePromise => ({
-        type: "travel", point: region(sole), from: actingEvent("start"), to: actingEvent("appraising"), along: AHEAD,
-        minimum: -appraise.back - 0.01, maximum: 0.01 - appraise.back,
-      })),
-      ...(["soleLeft", "soleRight"] as const).map((sole): IMotionFeaturePromise => ({
-        type: "travel", point: region(sole), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01,
-      })),
+      ...(["soleLeft", "soleRight"] as const).flatMap((sole): readonly IMotionFeaturePromise[] => [
+        { type: "travel", point: region(sole), from: actingEvent("start"), to: actingEvent("appraising"), along: AHEAD, minimum: -0.26, maximum: -0.24 },
+        { type: "travel", point: region(sole), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01 },
+      ]),
     ],
   });
 }
@@ -102,28 +147,53 @@ function paint(): IMotionFeatureCase {
 /** The wheel stands before the potter's knees, its clay 6 cm round. */
 const WHEEL = at(0, 0, 0.56);
 
-/** The palms on both sides centre the clay; then the left fingers inside and the right ones outside draw its wall up. */
+/** The clay lies 6 cm about the axis and its wall is 8 mm thick. */
+const OUT = 0.06;
+const IN = 0.052;
+const LEFTWARD = { out: X, fingers: { x: 0, y: -0.2, z: 1 } } as const;
+const RIGHTWARD = { out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.2, z: 1 } } as const;
+
+/** The palms centre the clay, the thumbs open it from the middle, the fingers draw its wall up, and the palms stroke that wall into shape. */
 const THROWING = {
-  mode: "wheelThrow", wheel: "wheel", rim: siteOf("wheel", "outside"), brace: true,
+  axis: { type: "root", entity: "wheel" }, rim: siteOf("wheel", "outside"), brace: true, withdraw: 0.8,
   passes: [
     {
-      stage: "center", seconds: 1.6, turns: 6,
+      name: "center", approach: 1, seconds: 1.6,
       hands: {
-        left: { from: { surface: "palm", x: 0.06, z: 0, up: -0.04, out: X, fingers: { x: 0, y: -0.2, z: 1 } } },
-        right: { from: { surface: "palm", x: -0.06, z: 0, up: -0.04, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.2, z: 1 } } },
+        left: { from: { surface: "palm", x: OUT, z: 0, up: -0.04, ...LEFTWARD } },
+        right: { from: { surface: "palm", x: -OUT, z: 0, up: -0.04, ...RIGHTWARD } },
       },
     },
     {
-      stage: "pullWall", seconds: 2.4, turns: 5, raise: 0.07,
+      name: "open", approach: 0.8, seconds: 1.6,
+      // The left thumb presses the wall from inside towards the left, and its face looks to the axis.
       hands: {
-        left: { from: { surface: "middlePad", x: -0.052, z: 0, up: -0.015, out: X, fingers: { x: 0, y: -1, z: 0.3 } } },
-        right: { from: { surface: "middlePad", x: -0.06, z: 0, up: -0.015, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.4, z: 1 } } },
+        left: { from: { surface: "thumbPad", x: 0.015, z: 0, up: -0.01, ...RIGHTWARD }, to: { surface: "thumbPad", x: IN, z: 0, up: -0.01, ...RIGHTWARD } },
+        right: { from: { surface: "thumbPad", x: -0.015, z: 0, up: -0.01, ...LEFTWARD }, to: { surface: "thumbPad", x: -IN, z: 0, up: -0.01, ...LEFTWARD } },
+      },
+    },
+    {
+      name: "pull", approach: 0.8, seconds: 2.4,
+      hands: {
+        left: { from: { surface: "middlePad", x: -IN, z: 0, up: -0.015, out: X, fingers: { x: 0, y: -1, z: 0.3 } } },
+        right: { from: { surface: "middlePad", x: -OUT, z: 0, up: -0.015, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.4, z: 1 } } },
+      },
+    },
+    {
+      name: "shape", approach: 0.8, seconds: 1.6,
+      hands: {
+        left: { from: { surface: "palm", x: OUT, z: 0, up: -0.08, ...LEFTWARD }, to: { surface: "palm", x: OUT, z: 0, up: -0.04, ...LEFTWARD } },
+        right: { from: { surface: "palm", x: -OUT, z: 0, up: -0.08, ...RIGHTWARD }, to: { surface: "palm", x: -OUT, z: 0, up: -0.04, ...RIGHTWARD } },
       },
     },
   ],
+  drives: [
+    // Two and a half turns a second over the 11.4 seconds.
+    { prop: "wheel", articulation: "head", keys: [{ time: "start", travel: 0 }, { time: "end", travel: 10260 }] },
+    { prop: "wheel", articulation: "raise", keys: [{ time: "pull", travel: 0, stop: true }, { time: "pullDone", travel: 0.07, stop: true }] },
+  ],
   body: { lean: 22, gaze: { target: siteOf("wheel", "outside"), recruit: "head" } },
-  between: { approach: { seconds: 1, turns: 2 }, change: { seconds: 0.8, turns: 3 }, withdraw: { seconds: 0.8, turns: 2 } },
-} as const satisfies Craft.IWheelThrow;
+} as const satisfies Craft.IThrowClay;
 
 const { cylinder } = AutoMovieArchetypeClayWorkpiece.REFERENCE;
 const STAND = AutoMovieArchetypeSculptingStand.REFERENCE;
@@ -144,66 +214,81 @@ const HALF = 0.02;
 const RADIUS = cylinder.bellyDiameter / 2;
 const CHORD = Math.sqrt(RADIUS ** 2 - HALF ** 2);
 
-/** A mark across the near face of the clay at a height over the disc. */
-const mark = (up: number, forward: IAutoMovieVector3, upper: IAutoMovieVector3) => ({
-  on: facing(0, STAND.height + up, 0.45 - CHORD, { x: 0, y: 0, z: -1 }, UP), from: { x: -HALF, z: 0 }, to: { x: HALF, z: 0 }, bulge: RADIUS - CHORD,
-  attitude: { forward, up: upper }, seconds: 0.9,
-});
+/** A mark across the near face of the clay at a height over the disc, over the curve of that face. */
+const mark = (name: string, up: number, forward: IAutoMovieVector3, upper: IAutoMovieVector3) => ({
+  name, on: facing(0, STAND.height + up, 0.45 - CHORD, { x: 0, y: 0, z: -1 }, UP), approach: 0.7, attitude: { forward, up: upper },
+  path: {
+    type: "through", from: { x: -HALF },
+    ways: [{ to: { y: RADIUS - CHORD }, seconds: 0.45 }, { to: { x: HALF }, seconds: 0.45 }],
+  },
+  clear: { metres: 0.04, seconds: 0.2 },
+} as const);
 
 /** The thumb smears the clay twice, with a turn of the stand in between. */
 const SMEARING = {
-  mode: "tabletopSculpt", stand: "stand", hand: "right", with: { type: "digit", surface: "thumbPad" }, clear: 0.04,
-  marks: [
-    { ...mark(0.09, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }), turn: 35 },
-    mark(0.075, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }),
+  hand: "right", by: { type: "hand", surface: "thumbPad" }, withdraw: 0.6,
+  passes: [
+    mark("mark1", 0.09, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }), mark("mark2", 0.075, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }),
   ],
-  body: { gaze: { target: siteOf("clay", "rimTop"), recruit: "head" } },
-  pace: { approach: 0.7, clear: 0.2, withdraw: 0.6 },
-} as const satisfies Craft.ITabletopSculpt;
+  other: {
+    type: "turned", prop: "stand", articulation: "turn", handle: "rim",
+    keys: [{ time: "mark1Clear", travel: 0, stop: true }, { time: "mark2", travel: 35, stop: true }],
+  },
+  looks: [{ target: siteOf("clay", "rimTop"), from: "start", until: "mark2Clear" }],
+} as const satisfies Craft.IWorkSurface;
 
-/** The loop of a tool takes clay off in the same place. */
+/** The loop of a tool takes clay off in the same place, while the other hand keeps the stand from turning. */
 const CARVING = {
-  ...SMEARING, with: { type: "tool", prop: "loop" },
-  marks: [mark(0.09, { x: 0.4, y: -1, z: 0.2 }, { x: 0, y: 0.2, z: 1 })],
-} as const satisfies Craft.ITabletopSculpt;
+  hand: "right", by: { type: "tool", prop: "loop", site: "tip" }, withdraw: 0.6,
+  passes: [mark("mark1", 0.09, { x: 0.4, y: -1, z: 0.2 }, { x: 0, y: 0.2, z: 1 })],
+  other: { type: "turned", prop: "stand", articulation: "turn", handle: "rim", keys: [{ time: "mark1", travel: 0, stop: true }] },
+  looks: [{ target: siteOf("clay", "rimTop"), from: "start", until: "mark1Clear" }],
+} as const satisfies Craft.IWorkSurface;
+
 /** The potter's own thighs brace the elbows, and the wall comes up between the fingers. */
 function throwOnWheel(): IMotionFeatureCase {
-  const palms = actingDuring("center1", "center1Done");
+  // The site on the wall lies ahead of the axis, so it stands for that axis from side to side.
+  const beside = (surface: "palm" | "thumbPad", during: IMotionFeatureCase.Span, minimum: number, maximum: number): readonly IMotionFeaturePromise[] =>
+    ([["Left", X], ["Right", { ...X, x: -1 }]] as const).map(([side, along]) => ({
+      type: "past", point: region(`${surface}${side}`), of: siteAt("wheel", "outside"), along, during, minimum, maximum,
+    }));
   return workCase({
-    name: "craft-throw-on-wheel", play: Craft.sculptClay(THROWING),
+    name: "craft-throw-on-wheel", play: Craft.throwClay(THROWING),
     props: [
       fixture("chair", AutoMovieArchetypeSeat.create({ location: LOCATION, id: "chair", kind: "dining", mass: 5 }, 1), at(0, 0, 0)),
       fixture("wheel", AutoMovieArchetypePotteryWheel.create({ location: LOCATION, id: "wheel" }), WHEEL),
     ],
     before: [Everyday.sit({ descent: 0.4, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "chair", point: "seat" } })],
     promises: [
-      actingOrder("center1", "center1Done", "pullWall2", "pullWall2Done"),
-      // The palms stand on opposite sides of the axis, one radius of the clay away.
-      ...([["palmLeft", X], ["palmRight", { ...X, x: -1 }]] as const).map(([palm, along]): IMotionFeaturePromise => ({
-        type: "past", point: region(palm), of: siteAt("wheel", "outside"), along, during: palms, minimum: 0.058, maximum: 0.065,
-      })),
+      actingOrder("center", "centerDone", "open", "openDone", "pull", "pullDone", "shape", "shapeDone"),
+      // The palms stand on opposite sides of the axis, one radius of the clay away, also while they stroke its wall.
+      ...beside("palm", actingDuring("center", "centerDone"), 0.058, 0.065), ...beside("palm", actingDuring("shape", "shapeDone"), 0.058, 0.065),
+      // The thumbs go from the middle to the inner face of the wall.
+      ...beside("thumbPad", actingAt("open"), 0.01, 0.02), ...beside("thumbPad", actingAt("openDone"), 0.047, 0.057),
       ...(["Left", "Right"] as const).map((side): IMotionFeaturePromise => ({
-        type: "meet", a: region(`elbow${side}`), b: region(`thighInner${side}`), during: actingDuring("center1", "pullWall2Done"),
+        type: "meet", a: region(`elbow${side}`), b: region(`thighInner${side}`), during: actingDuring("center", "shapeDone"),
       })),
-      goesTo("wheel", "outside", "pullWall2", "pullWall2Done", UP, 0.069),
-      still("wheel", "outside", "start", "center1Done"),
+      leans("center", 0.15), goesTo("wheel", "outside", "pull", "pullDone", UP, 0.069),
       ...(["middlePadLeft", "middlePadRight"] as const).map((pad): IMotionFeaturePromise => ({
-        type: "travel", point: region(pad), from: actingEvent("pullWall2"), to: actingEvent("pullWall2Done"), measure: "height", minimum: 0.065, maximum: 0.075,
+        type: "travel", point: region(pad), from: actingEvent("pull"), to: actingEvent("pullDone"), measure: "height", minimum: 0.065, maximum: 0.075,
+      })),
+      ...(["palmLeft", "palmRight"] as const).map((palm): IMotionFeaturePromise => ({
+        type: "travel", point: region(palm), from: actingEvent("shape"), to: actingEvent("shapeDone"), measure: "height", minimum: 0.035, maximum: 0.045,
       })),
     ],
   });
 }
 
 function smear(): IMotionFeatureCase {
-  const end = (x: number, up: number): IMotionFeaturePoint => point(x, STAND.height + up, 0.45 - CHORD);
+  const meets = (x: number, up: number, out: number, event: string): IMotionFeaturePromise =>
+    ({ type: "meet", a: region("thumbPadRight"), b: point(x, STAND.height + up, 0.45 - CHORD - out), during: actingAt(event) });
   return workCase({
-    name: "craft-smear-clay-by-thumb", props: stand(), play: Craft.sculptClay(SMEARING),
+    name: "craft-smear-clay-by-thumb", props: stand(), play: Craft.workSurface(SMEARING),
     promises: [
       actingOrder("mark1", "mark1Left", "mark1Clear", "mark2", "mark2Left", "mark2Clear"),
-      { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.09), during: actingAt("mark1") },
-      { type: "meet", a: region("thumbPadRight"), b: end(HALF, 0.09), during: actingAt("mark1Left") },
-      { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.075), during: actingAt("mark2") },
-      { type: "meet", a: region("thumbPadRight"), b: end(HALF, 0.075), during: actingAt("mark2Left") },
+      ...([["mark1", 0.09], ["mark2", 0.075]] as const).flatMap(([name, up]) => [
+        meets(-HALF, up, 0, name), meets(0, up, RADIUS - CHORD, `${name}At1`), meets(HALF, up, 0, `${name}Left`),
+      ]),
       gripsOn("left", "stand", "rim", "mark1", "mark2Clear"),
       // The disc turns between the marks and stands while the thumb is on the clay.
       goesTo("stand", "rim", "mark1Clear", "mark2", { x: 0, y: 0, z: -1 }, 0.095),
@@ -213,16 +298,17 @@ function smear(): IMotionFeatureCase {
 }
 
 function carve(): IMotionFeatureCase {
-  const end = (x: number): IMotionFeaturePoint => point(x, STAND.height + 0.09, 0.45 - CHORD);
+  const meets = (x: number, out: number, event: string): IMotionFeaturePromise =>
+    ({ type: "meet", a: siteAt("loop", "tip"), b: point(x, STAND.height + 0.09, 0.45 - CHORD - out), during: actingAt(event) });
   return workCase({
     name: "craft-carve-clay-with-loop",
     props: [...stand(), inHand("loop", AutoMovieArchetypeCraftTool.create({ location: LOCATION, id: "loop", kind: "loopTool" }), "right", "grip")],
-    play: Craft.sculptClay(CARVING),
+    play: Craft.workSurface(CARVING),
     promises: [
       actingOrder("mark1", "mark1Left", "mark1Clear"), owns("loop", actingDuring("start", "end")),
-      { type: "meet", a: siteAt("loop", "tip"), b: end(-HALF), during: actingAt("mark1") },
-      { type: "meet", a: siteAt("loop", "tip"), b: end(HALF), during: actingAt("mark1Left") },
-      gripsOn("left", "stand", "rim", "mark1", "mark1Clear"), still("stand", "rim", "start", "end"),
+      meets(-HALF, 0, "mark1"), meets(0, RADIUS - CHORD, "mark1At1"), meets(HALF, 0, "mark1Left"),
+      { type: "past", point: siteAt("loop", "tip"), of: point(0, 0, 0.45 - CHORD), along: AHEAD, during: actingAt("mark1Clear"), maximum: -0.038 },
+      gripsOn("left", "stand", "rim", "mark1", "mark1Clear"),
     ],
   });
 }
@@ -243,14 +329,26 @@ function sawhorses(): readonly Prop[] {
   ];
 }
 
-/** Six strokes at 45 degrees, the right foot back. */
+/** Six strokes of 26 cm at 45 degrees, each 2 mm deeper, the right foot back. */
+const SLOPE = 45;
+const STROKE = 0.26;
+const DEPTH = 0.012;
 const SAWING = {
-  mode: "saw", saw: "saw", hand: "right", angle: 45, stroke: { back: -0.13, out: 0.13 }, depth: 0.012, strokes: 6,
-  // The plank is turned about, and the cut goes away from the carpenter.
-  cut: { type: "offset", of: siteOf("plank", "cutLine"), transform: at(0, 0, 0, 180) }, steady: siteOf("plank", "hold"),
-  stance: { foot: "right", back: 0.3, lift: 0.04 }, body: { lean: 30, gaze: { target: siteOf("plank", "cutLine"), recruit: "head" } },
-  pace: { approach: 1, saw: 5.4, withdraw: 0.9 },
-} as const satisfies Craft.ISaw;
+  hand: "right", by: { type: "tool", prop: "saw", site: "face" }, withdraw: 0.9,
+  passes: [{
+    name: "sawing", approach: 1, clear: { metres: 0.05, seconds: 0.3 },
+    // The plank is turned about, and the cut goes away from the carpenter. The blade's line slopes down ahead.
+    on: { type: "proportional", of: { type: "offset", of: siteOf("plank", "cutLine"), transform: at(0, 0, 0, 180) }, yaw: 90, pitch: SLOPE },
+    path: { type: "strokes", from: { z: -STROKE / 2 }, to: { z: STROKE / 2 }, count: 6, seconds: { out: 0.4, back: 0.5 }, step: { y: -DEPTH / 6 } },
+    attitude: { forward: X, up: { x: 0, y: -1, z: 0 } },
+  }],
+  other: { type: "laid", surface: "palm", places: [{ on: siteOf("plank", "hold"), from: "sawing", until: "sawingClear" }] },
+  steps: {
+    lift: 0.04,
+    falls: [{ foot: "right", ahead: -0.3, leave: "start", land: "sawing" }, { foot: "right", ahead: 0, leave: "sawingClear", land: "end" }],
+  },
+  body: { lean: 30 }, looks: [{ target: siteOf("plank", "cutLine"), from: "start", until: "sawingClear" }],
+} as const satisfies Craft.IWorkSurface;
 
 /** The plank on the bench, moved along it by so many metres. */
 function planked(x: number): readonly Prop[] {
@@ -260,79 +358,110 @@ function planked(x: number): readonly Prop[] {
   ];
 }
 
-/** Ten quick strokes along the grain, and the dust swept away with the left palm. */
+/** Ten quick strokes of 22 cm along the grain, and the dust swept away with the left palm. */
 const SANDING = {
-  mode: "sand", block: "block", hand: "right", on: siteOf("plank", "hold"), from: { x: 0, z: -0.02 }, to: { x: 0, z: 0.2 }, strokes: 10,
-  steady: facing(0.33, TOP + PLANK.thickness, 0.5, UP, AHEAD),
-  sweep: { from: facing(0.02, TOP + PLANK.thickness, 0.5, UP, AHEAD), to: facing(0.36, TOP + PLANK.thickness, 0.5, UP, AHEAD) },
-  body: { lean: 15, gaze: { target: siteOf("plank", "hold"), recruit: "head" } },
-  pace: { approach: 0.8, sand: 4, turn: 0.7, sweep: 0.8, withdraw: 0.7 },
-} as const satisfies Craft.ISand;
+  hand: "right", by: { type: "tool", prop: "block", site: "gritFace" }, withdraw: 0.7,
+  passes: [{
+    name: "sanding", approach: 0.8, on: siteOf("plank", "hold"), attitude: { forward: { x: 0, y: 0, z: 1 }, up: { x: 0, y: -1, z: 0 } },
+    path: { type: "strokes", from: { z: -0.02 }, to: { z: 0.2 }, count: 10, seconds: { out: 0.2, back: 0.2 } },
+    clear: { metres: 0.05, seconds: 0.2 },
+  }],
+  moments: [{ name: "sweeping", seconds: 0.8 }, { name: "swept", seconds: 0.7 }],
+  other: {
+    type: "laid", surface: "palm",
+    places: [
+      { on: facing(0.33, TOP + PLANK.thickness, 0.5, UP, AHEAD), from: "sanding", until: "sandingLeft" },
+      { on: facing(0.02, TOP + PLANK.thickness, 0.5, UP, AHEAD), from: "sweeping" }, { on: facing(0.36, TOP + PLANK.thickness, 0.5, UP, AHEAD), from: "swept" },
+    ],
+  },
+  body: { lean: 15 }, looks: [{ target: siteOf("plank", "hold"), from: "start", until: "sandingLeft" }],
+} as const satisfies Craft.IWorkSurface;
 
 /** The end of the plank stands 30 cm to the left, and the case goes 40 cm to the right of it. */
 const END = 0.3;
 const CATCH = 0.002;
 const MEASURING = {
-  mode: "measure", tape: "tape", hand: "right", length: 0.4,
+  tape: "tape", hand: "right", length: 0.4,
   // The hook hangs 2 mm over the edge. Its case stands as low as the hook, so more would sink the case into the wood.
   end: { type: "proportional", of: siteOf("plank", "measureEnd"), z: { metres: PLANK.thickness / 2 - CATCH } },
   hook: { at: facing(END + 4 * TAPE.bladeThickness, TOP + PLANK.thickness + 0.006, 0.5, X, AHEAD), surface: "indexPad" },
   body: { lean: 20, gaze: { target: siteOf("tape", "caseGrip"), recruit: "head" } },
   pace: { approach: 0.9, draw: 1.2, lock: 0.25, read: 1.1, recoil: 0.9, withdraw: 0.7 },
-} as const satisfies Craft.IMeasure;
+} as const satisfies Craft.IMeasureByTape;
 
 const blockProp = (): Prop => inHand("block", AutoMovieArchetypeWoodworkingTool.create({
   location: LOCATION, id: "block", kind: "sandingBlock", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock,
 }), "right", "grip");
 const tapeProp = (): Prop => inHand("tape", AutoMovieArchetypeWoodworkingTool.create({ location: LOCATION, id: "tape", kind: "measuringTape", ...TAPE }), "right", "caseGrip");
+
+/** The trunk leans ahead from the hips: a trunk half a metre long puts its head at least this far before them. */
+const leans = (event: string, minimum: number): IMotionFeaturePromise => ({
+  type: "past", point: { type: "joint", bone: "head" }, of: { type: "joint", bone: "hips" }, along: AHEAD, during: actingAt(event), minimum,
+});
+
 function sawPlank(): IMotionFeatureCase {
-  const sawing = actingDuring("sawing", "sawed");
+  const sawing = actingDuring("sawing", "sawingLeft");
+  const along = Math.cos(SLOPE * Math.PI / 180);
+  const down = Math.sin(SLOPE * Math.PI / 180);
+  /** The blade's own line, ahead and down, and the way into the wood square to it. */
+  const blade = { x: 0, y: -down, z: along };
+  const into = { x: 0, y: -along, z: -down };
   return workCase({
-    name: "craft-saw-plank", props: sawhorses(), play: Craft.woodworkSawSandMeasure(SAWING),
+    name: "craft-saw-plank", props: sawhorses(), play: Craft.workSurface(SAWING),
     promises: [
-      actingOrder("sawing", "sawed"),
-      // The teeth stay in the plane of the cut and are deeper at the end.
+      actingOrder("sawing", "sawingOut1", "sawingBack1", "sawingOut6", "sawingLeft", "sawingClear"),
+      // The teeth stay in the plane of the cut, go the whole stroke each time and are deeper at the end.
       { type: "past", point: siteAt("saw", "face"), of: siteAt("plank", "cutLine"), along: X, during: sawing, minimum: -0.002, maximum: 0.002 },
+      ...[2, 3, 4, 5, 6].flatMap((i) => [
+        goesTo("saw", "face", `sawingBack${i - 1}`, `sawingOut${i}`, blade, STROKE - 0.003),
+        goesTo("saw", "face", `sawingOut${i - 1}`, `sawingBack${i - 1}`, { x: 0, y: down, z: -along }, STROKE - 0.003),
+      ]),
       {
-        type: "travel", point: siteAt("saw", "face"), from: actingEvent("sawing"), to: actingEvent("sawed"), measure: "height",
-        minimum: -SAWING.depth - 0.002, maximum: 0.002 - SAWING.depth,
+        type: "travel", point: siteAt("saw", "face"), from: actingEvent("sawing"), to: actingEvent("sawingLeft"), along: into,
+        minimum: DEPTH - 0.002, maximum: DEPTH + 0.002,
       },
       // No part of the thumb, which lies nearest, comes within 12 cm of the teeth.
       { type: "past", point: region("thumbTipLeft"), of: siteAt("saw", "face"), along: X, during: sawing, minimum: 0.12 },
       { type: "meet", a: region("palmLeft"), b: siteAt("plank", "hold"), during: sawing },
-      owns("saw", actingDuring("start", "end")), still("plank", "hold", "start", "end"),
-      {
-        type: "travel", point: region("soleRight"), from: actingEvent("start"), to: actingEvent("sawing"), along: AHEAD,
-        minimum: -SAWING.stance.back - 0.01, maximum: 0.01 - SAWING.stance.back,
-      },
+      owns("saw", actingDuring("start", "end")), leans("sawing", 0.2),
+      { type: "travel", point: region("soleRight"), from: actingEvent("start"), to: actingEvent("sawing"), along: AHEAD, minimum: -0.31, maximum: -0.29 },
+      { type: "travel", point: region("soleRight"), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01 },
     ],
   });
 }
 
 function sandPlank(): IMotionFeatureCase {
-  const onTop = (site: string): IMotionFeaturePromise => ({
-    type: "past", point: siteAt("block", site), of: siteAt("plank", "top"), along: UP, during: actingDuring("sanding", "sandingLeft"),
-    minimum: -0.002, maximum: 0.002,
-  });
+  const sanding = actingDuring("sanding", "sandingLeft");
   return workCase({
-    name: "craft-sand-plank", props: [...planked(0), blockProp()], play: Craft.woodworkSawSandMeasure(SANDING),
+    name: "craft-sand-plank", props: [...planked(0), blockProp()], play: Craft.workSurface(SANDING),
     promises: [
-      actingOrder("sanding", "sandingLeft", "sweeping", "swept"), onTop("gritFace"), owns("block", actingDuring("start", "end")),
-      { type: "meet", a: region("palmLeft"), b: point(0.33, TOP + PLANK.thickness, 0.5), during: actingDuring("sanding", "sandingLeft") },
+      actingOrder("sanding", "sandingOut1", "sandingBack1", "sandingLeft", "sweeping", "swept"), owns("block", actingDuring("start", "end")),
+      { type: "past", point: siteAt("block", "gritFace"), of: siteAt("plank", "top"), along: UP, during: sanding, minimum: -0.002, maximum: 0.002 },
+      ...Array.from({ length: 9 }, (_, i) => [
+        goesTo("block", "gritFace", `sandingBack${i + 1}`, `sandingOut${i + 2}`, undefined, 0.215),
+        goesTo("block", "gritFace", `sandingOut${i + 1}`, `sandingBack${i + 1}`, undefined, 0.215),
+      ]).flat(),
+      { type: "meet", a: region("palmLeft"), b: point(0.33, TOP + PLANK.thickness, 0.5), during: sanding },
       { type: "travel", point: region("palmLeft"), from: actingEvent("sweeping"), to: actingEvent("swept"), along: X, minimum: 0.33 },
-      still("plank", "top", "start", "end"),
+      // The palm that sweeps stays on the wood.
+      { type: "meet", a: region("palmLeft"), b: siteAt("plank", "top"), on: "surface", during: actingDuring("sweeping", "swept") },
     ],
   });
 }
 
 function measurePlank(): IMotionFeatureCase {
   return workCase({
-    name: "craft-measure-plank", props: [...planked(END - PLANK.length / 2), tapeProp()], play: Craft.woodworkSawSandMeasure(MEASURING),
+    name: "craft-measure-plank", props: [...planked(END - PLANK.length / 2), tapeProp()], play: Craft.measureByTape(MEASURING),
     promises: [
       actingOrder("hooked", "drawn", "locked", "read", "unlocked", "recoiled"),
       { type: "meet", a: siteAt("tape", "hookTip"), b: point(END, TOP + PLANK.thickness - CATCH, 0.5), during: actingDuring("hooked", "recoiled") },
       goesTo("tape", "caseGrip", "hooked", "drawn", { ...X, x: -1 }, MEASURING.length - 0.005), still("tape", "caseGrip", "drawn", "unlocked"),
       goesTo("tape", "caseGrip", "unlocked", "recoiled", X, MEASURING.length - 0.005),
+      {
+        type: "meet", a: region("indexPadLeft"), b: point(END + 4 * TAPE.bladeThickness, TOP + PLANK.thickness + 0.006, 0.5),
+        during: actingDuring("hooked", "recoiled"),
+      },
+      leans("locked", 0.13),
       { type: "meet", a: region("thumbPadRight"), b: siteAt("tape", "bladeLockPad"), during: actingDuring("locked", "read") },
       owns("tape", actingDuring("start", "end")),
     ],
