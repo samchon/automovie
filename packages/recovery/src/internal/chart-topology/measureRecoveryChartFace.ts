@@ -11,12 +11,10 @@ export function measureRecoveryChartFace(
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangle: readonly [number, number, number],
   fail: (reason: string) => never,
-  invalidArea: string,
-  invalidAddress: string = "triangle addresses are invalid",
 ): IRecoveryChartFaceMeasurement {
-  if (new Set(triangle).size !== 3) fail(invalidAddress);
+  if (new Set(triangle).size !== 3) fail("triangle addresses are invalid");
   for (const id of triangle)
-    if (id < 0 || id >= vertices.length) fail(invalidAddress);
+    if (id < 0 || id >= vertices.length) fail("triangle addresses are invalid");
   const a: Readonly<AutoMovieVector3Tuple> = vertices[triangle[0]]!,
     b: Readonly<AutoMovieVector3Tuple> = vertices[triangle[1]]!,
     c: Readonly<AutoMovieVector3Tuple> = vertices[triangle[2]]!;
@@ -26,6 +24,6 @@ export function measureRecoveryChartFace(
   );
   const length: number = AutoMovieGeometrySolidVector.norm(normal);
   const areaMm2: number = length / 2;
-  if (areaMm2 <= 0) fail(invalidArea);
+  if (areaMm2 <= 0) fail("a triangle area is collapsed");
   return { normal, length, areaMm2 };
 }

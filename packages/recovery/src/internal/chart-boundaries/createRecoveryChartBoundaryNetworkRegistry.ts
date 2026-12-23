@@ -32,9 +32,6 @@ export function createRecoveryChartBoundaryNetworkRegistry(
     const [low, high]: [string, string] = a < b ? [a, b] : [b, a];
     return `${low.length}:${low}${high}`;
   }
-  function indexed(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
   function blend(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
@@ -305,7 +302,6 @@ export function createRecoveryChartBoundaryNetworkRegistry(
       diagnostics,
       maximumPointChange,
       pair,
-      indexed,
       compare: AutoMovieGeometryText.compareCodeUnits,
       blend,
       normal,

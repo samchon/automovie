@@ -6,11 +6,12 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+
 /** Describe maximal declared feature paths and both coherent cut banks. */
 export function extractRecoveryFeatureChartSeams(
   context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
   fail: (reason: string) => never,
-  edge: (a: number, b: number) => string,
   lex: (a: string, b: string) => number,
 ): IAutoMovieRecoveryFeatureChartCuts.IResult {
   const {
@@ -29,7 +30,7 @@ export function extractRecoveryFeatureChartSeams(
     observationDisplacementUpperMm,
   }: {
     subdivided: IAutoMovieRecoveryObservedMeshTopology;
-    expanded: Map<string, IAutoMovieRecoveryIndexedCrease>;
+    expanded: Map<number, IAutoMovieRecoveryIndexedCrease>;
     physical: string[];
     occurrences: string[];
     remap: Map<number, number>[];
@@ -44,11 +45,11 @@ export function extractRecoveryFeatureChartSeams(
   } = context;
   type Arc = {
     vertices: number[];
-    edges: string[];
+    edges: number[];
     closed: boolean;
   };
-  const featureAt: Map<number, string[]> = new Map(),
-    visited: Set<string> = new Set(),
+  const featureAt: Map<number, number[]> = new Map(),
+    visited: Set<number> = new Set(),
     arcs: Arc[] = [],
     physicalBoundary: Set<number> = new Set(subdivided.cycles.flat());
   function compareVertex(a: number, b: number): number {
@@ -76,7 +77,7 @@ export function extractRecoveryFeatureChartSeams(
   }
   for (const [key, feature] of expanded)
     for (const id of [feature.a, feature.b]) {
-      const rows: string[] = featureAt.get(id) ?? [];
+      const rows: number[] = featureAt.get(id) ?? [];
       rows.push(key);
       featureAt.set(id, rows);
     }
@@ -85,7 +86,7 @@ export function extractRecoveryFeatureChartSeams(
   function junction(id: number): boolean {
     return featureAt.get(id)!.length !== 2 || physicalBoundary.has(id);
   }
-  function installArc(path: number[], edges: string[], closed: boolean): void {
+  function installArc(path: number[], edges: number[], closed: boolean): void {
     const reversed: boolean = isReversedPath(path);
     arcs.push({
       vertices: reversed ? [...path].reverse() : path,
@@ -93,11 +94,11 @@ export function extractRecoveryFeatureChartSeams(
       closed,
     });
   }
-  function walk(first: number, firstEdge: string): void {
+  function walk(first: number, firstEdge: number): void {
     const path: number[] = [first],
-      edges: string[] = [];
+      edges: number[] = [];
     let current: number = first,
-      key: string = firstEdge;
+      key: number = firstEdge;
     for (;;) {
       if (visited.has(key)) fail("a maximal feature chain revisits an edge");
       visited.add(key);
@@ -128,7 +129,7 @@ export function extractRecoveryFeatureChartSeams(
         }
         break;
       }
-      const outgoing: string[] = featureAt.get(next)!;
+      const outgoing: number[] = featureAt.get(next)!;
       if (junction(next)) {
         installArc(path, edges, false);
         break;
@@ -139,7 +140,7 @@ export function extractRecoveryFeatureChartSeams(
   }
   const orderedVertices: number[] = [...featureAt.keys()].sort(compareVertex);
   for (const id of orderedVertices)
-    featureAt.get(id)!.sort((a: string, b: string): number => {
+    featureAt.get(id)!.sort((a: number, b: number): number => {
       const x: IAutoMovieRecoveryIndexedCrease = expanded.get(a)!,
         y: IAutoMovieRecoveryIndexedCrease = expanded.get(b)!;
       return compareVertex(x.a === id ? x.b : x.a, y.a === id ? y.b : y.a);
@@ -181,7 +182,7 @@ export function extractRecoveryFeatureChartSeams(
           to: number = remap[b]!.get(row.face)!;
         const actualRows:
           | IAutoMovieRecoveryDirectedEdgeIncidence[]
-          | undefined = actual.edges.get(edge(from, to));
+          | undefined = actual.edges.get(keyRecoveryMeshEdge(from, to));
         if (
           actualRows?.length !== 1 ||
           actualRows[0]!.a !== (bank === 0 ? from : to) ||

@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -75,9 +76,6 @@ export function compileRecoveryNativeNamedChart(
   const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
   const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();
   function join(a: number, b: number): void {
-    a = findRecoveryComponentRoot(parent, a);
-    b = findRecoveryComponentRoot(parent, b);
-    if (a === b) return;
     const x: IAutoMovieBicubicAtlasGeometry["controls"][number] =
         recipe.controls[a]!,
       y: IAutoMovieBicubicAtlasGeometry["controls"][number] =
@@ -86,9 +84,7 @@ export function compileRecoveryNativeNamedChart(
       throw new Error(
         "Native endpoint values differ from their declared chart corner",
       );
-    if (rank[a]! < rank[b]!) [a, b] = [b, a];
-    parent[b] = a;
-    if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
+    joinRecoveryComponents(parent, rank, a, b);
   }
   function add(point: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;

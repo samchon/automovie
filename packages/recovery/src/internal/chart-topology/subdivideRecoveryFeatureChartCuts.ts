@@ -8,6 +8,8 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+
 /**
  * Insert conforming midpoint observations along colliding declared feature
  * edges.
@@ -15,15 +17,14 @@ import type {
 export function subdivideRecoveryFeatureChartCuts(
   input: IAutoMovieRecoveryFeatureChartCuts.IInput,
   source: IAutoMovieRecoveryObservedMeshTopology,
-  features: Map<string, IAutoMovieRecoveryIndexedCrease>,
-  collisions: Set<string>,
+  features: Map<number, IAutoMovieRecoveryIndexedCrease>,
+  collisions: Set<number>,
   physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
   analyze: (
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ) => IAutoMovieRecoveryObservedMeshTopology,
   fail: (reason: string) => never,
-  edge: (a: number, b: number) => string,
   lex: (a: string, b: string) => number,
 ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
   const vertices: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
@@ -37,7 +38,7 @@ export function subdivideRecoveryFeatureChartCuts(
   const insertions: IAutoMovieRecoveryFeatureChartCuts.IResult["insertions"] =
       [],
     diagnostics: string[] = [],
-    midpoints: Map<string, number> = new Map(),
+    midpoints: Map<number, number> = new Map(),
     bits: DataView = new DataView(new ArrayBuffer(8));
   let observationDisplacementUpperMm: number = 0;
   // Binary64 coordinates are integers in units of 2^-1074 mm. Their exact mean
@@ -82,8 +83,8 @@ export function subdivideRecoveryFeatureChartCuts(
     const second: string = occurrences[feature.b]!;
     return lex(first, second) <= 0 ? [first, second] : [second, first];
   }
-  const orderedCollisions: string[] = [...collisions].sort(
-    (a: string, b: string): number => {
+  const orderedCollisions: number[] = [...collisions].sort(
+    (a: number, b: number): number => {
       const fa: IAutoMovieRecoveryIndexedCrease = features.get(a)!;
       const fb: IAutoMovieRecoveryIndexedCrease = features.get(b)!;
       const edgeOrder: number = lex(fa.sourceEdge, fb.sourceEdge);
@@ -189,7 +190,7 @@ export function subdivideRecoveryFeatureChartCuts(
   input.triangles.forEach(
     (t: readonly [number, number, number], face: number): void => {
       const cuts: number[] = [0, 1, 2].filter((k: number): boolean =>
-        midpoints.has(edge(t[k]!, t[(k + 1) % 3]!)),
+        midpoints.has(keyRecoveryMeshEdge(t[k]!, t[(k + 1) % 3]!)),
       );
       // Two colliding cuts cannot meet: their common vertex would have two cut fans.
       if (cuts.length > 1)
@@ -201,11 +202,11 @@ export function subdivideRecoveryFeatureChartCuts(
             : [
                 [
                   t[k]!,
-                  midpoints.get(edge(t[k]!, t[(k + 1) % 3]!))!,
+                  midpoints.get(keyRecoveryMeshEdge(t[k]!, t[(k + 1) % 3]!))!,
                   t[(k + 2) % 3]!,
                 ],
                 [
-                  midpoints.get(edge(t[k]!, t[(k + 1) % 3]!))!,
+                  midpoints.get(keyRecoveryMeshEdge(t[k]!, t[(k + 1) % 3]!))!,
                   t[(k + 1) % 3]!,
                   t[(k + 2) % 3]!,
                 ],
@@ -217,15 +218,15 @@ export function subdivideRecoveryFeatureChartCuts(
       }
     },
   );
-  const expanded: Map<string, IAutoMovieRecoveryIndexedCrease> = new Map();
+  const expanded: Map<number, IAutoMovieRecoveryIndexedCrease> = new Map();
   for (const feature of features.values()) {
     const middle: number | undefined = midpoints.get(
-      edge(feature.a, feature.b),
+      keyRecoveryMeshEdge(feature.a, feature.b),
     );
-    if (middle === undefined) expanded.set(edge(feature.a, feature.b), feature);
+    if (middle === undefined) expanded.set(keyRecoveryMeshEdge(feature.a, feature.b), feature);
     else {
-      expanded.set(edge(feature.a, middle), { ...feature, b: middle });
-      expanded.set(edge(middle, feature.b), { ...feature, a: middle });
+      expanded.set(keyRecoveryMeshEdge(feature.a, middle), { ...feature, b: middle });
+      expanded.set(keyRecoveryMeshEdge(middle, feature.b), { ...feature, a: middle });
     }
   }
   const subdivided: IAutoMovieRecoveryObservedMeshTopology = midpoints.size

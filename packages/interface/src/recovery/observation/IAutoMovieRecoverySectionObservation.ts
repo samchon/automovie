@@ -33,10 +33,10 @@ export namespace IAutoMovieRecoverySectionObservation {
     contours: IAutoMovieMeshPlaneContour[];
 
     /**
-     * Original source-face sets keyed by the source incidence's unordered edge
-     * addresses.
+     * Original source-face sets under the edge numbers of the prepared source
+     * incidence.
      */
-    faceEdges: ReadonlyMap<string, ReadonlySet<number>>;
+    faceEdges: ReadonlyMap<number, ReadonlySet<number>>;
 
     /** Original source-face sets keyed by source vertex address. */
     vertexFaces: ReadonlyMap<number, ReadonlySet<number>>;

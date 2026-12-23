@@ -10,14 +10,13 @@ import type {
  * arrays are producer-owned mutable topology results.
  */
 export interface IAutoMovieRecoveryObservedMeshTopology {
-  /** Undirected current-mesh edge key to its directed triangle incidences. */
-  edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
+  /** The directed triangle incidences of each undirected edge, under its number. */
+  edges: Map<number, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
 
   /**
-   * Per-vertex incident undirected edge identities in the current observation
-   * topology.
+   * The numbers of the undirected edges at each vertex, as in `edges`.
    */
-  vertexEdges: string[][];
+  vertexEdges: number[][];
 
   /** Per-vertex triangle ordinals in this current observation mesh. */
   incident: number[][];

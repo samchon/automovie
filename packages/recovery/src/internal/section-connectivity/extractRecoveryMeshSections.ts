@@ -1,6 +1,5 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieMeshPlaneContour,
@@ -25,6 +24,8 @@ import {
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   createRecoveryObservationPolicy,
 } from "../mesh-observations/createRecoveryObservationPolicy";
@@ -100,10 +101,7 @@ export function extractRecoveryMeshSections(
     vertexFaces,
   }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, vertices);
-  function project(p: Readonly<AutoMovieVector3Tuple>): number {
-    return p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2];
-  }
-  const scalarHeights: number[] = vertices.map(project);
+  const scalarHeights: number[] = measureRecoveryHeights(vertices, frame.n);
   const scalarIndex: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
     mesh.triangles,
     scalarHeights,
@@ -212,14 +210,7 @@ export function extractRecoveryMeshSections(
   if (start?.success === false) return start;
   let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission> | undefined;
   for (const coordinateMm of requestedLevels) {
-    const plane: IAutoMoviePlaneFrame = {
-      ...frame,
-      origin: [
-        frame.n[0] * coordinateMm,
-        frame.n[1] * coordinateMm,
-        frame.n[2] * coordinateMm,
-      ],
-    };
+    const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, coordinateMm);
     const contours: IAutoMovieMeshPlaneContour[] = slice(
       plane,
       coordinateMm,

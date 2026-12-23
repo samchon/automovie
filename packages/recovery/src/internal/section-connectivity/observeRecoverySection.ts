@@ -15,6 +15,8 @@ import type {
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
+import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /** Observe every contour on one fixed registered millimetre plane. */
@@ -33,9 +35,6 @@ export function observeRecoverySection(
   }: typeof input = input;
   let observations: number = 0,
     spans: number = 0;
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
   const loops: IAutoMovieContourLoft64.ISection["loops"][number][] = [];
   const section: IAutoMovieContourLoft64.ISection = { coordinateMm, loops };
   const report: IAutoMovieRecoveryMeshSections["reports"][number] = {
@@ -55,7 +54,6 @@ export function observeRecoverySection(
       contour.pts,
       vertexFaces,
       faceEdges,
-      edgeKey,
     );
     let publication: IAutoMovieRecoverySourceLineage["publication"] | undefined;
 
@@ -94,30 +92,11 @@ export function observeRecoverySection(
           reversed = true;
         }
       }
-      const corners: number[] = [];
-      for (
-        let i: number = contour.closed ? 0 : 1;
-        i < points.length - (contour.closed ? 0 : 1);
-        i++
-      ) {
-        const a: Readonly<AutoMovieVector3Tuple> =
-            points[(i + points.length - 1) % points.length]!,
-          b: Readonly<AutoMovieVector3Tuple> = points[i]!,
-          c: Readonly<AutoMovieVector3Tuple> = points[(i + 1) % points.length]!;
-        const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
-          v: number[] = c.map((x: number, k: number): number => x - b[k]!);
-        const cosine: number =
-          u.reduce(
-            (s: number, x: number, k: number): number => s + x * v[k]!,
-            0,
-          ) /
-          (Math.hypot(...u) * Math.hypot(...v));
-        if (
-          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI >=
-          policy.cornerDegrees
-        )
-          corners.push(i);
-      }
+      const { corners }: IRecoveryPathCorners = findRecoveryPathCorners(
+        points,
+        contour.closed,
+        policy.cornerDegrees,
+      );
       const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
         {
           name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,

@@ -5,6 +5,8 @@ import type {
   IAutoMovieRecoverySourceComponent,
 } from "@automovie/interface";
 
+import { measureRecoveryTurnDegrees } from "../mesh-measurement/measureRecoveryTurnDegrees";
+
 /**
  * Measure original source-edge dihedrals for one admitted observed
  * component.
@@ -50,22 +52,14 @@ export function observeRecoveryAtlasCreases(
             observed.cells[occurrence.cell]!.orientationFlip
               ? 1
               : -1;
-        const denominator: number = Math.hypot(...a) * Math.hypot(...b),
-          cosine: number =
-            (sign *
-              a.reduce(
-                (sum: number, x: number, k: number): number => sum + x * b[k]!,
-                0,
-              )) /
-            denominator;
-        // An overflowing length product leaves the cosine unresolved.
-        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-        if (denominator <= 0 || denominator === Infinity) {
+        const angleDegrees: number | null = measureRecoveryTurnDegrees(
+          a.map((x: number): number => sign * x),
+          b,
+        );
+        if (angleDegrees === null) {
           mark("source-crease-test-arithmetic-is-unresolved");
           continue;
         }
-        const angleDegrees: number =
-          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
         if (angleDegrees >= input.cornerDegrees) {
           creaseFaces.push(previous.face, occurrence.face);
           featureEdges.push({

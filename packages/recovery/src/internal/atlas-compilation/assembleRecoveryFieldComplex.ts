@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -279,16 +280,11 @@ export function assembleRecoveryFieldComplex(
   }
   const compiled: ICompiledItem[] = [];
   function join(a: number, b: number): void {
-    a = findRecoveryComponentRoot(parent, a);
-    b = findRecoveryComponentRoot(parent, b);
-    if (a === b) return;
     if (!equal(controls[a]!, controls[b]!))
       throw new Error(
         "Distinct constructed coefficients cannot share one index",
       );
-    if (rank[a]! < rank[b]!) [a, b] = [b, a];
-    parent[b] = a;
-    if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
+    joinRecoveryComponents(parent, rank, a, b);
   }
   let patchCount: number = 0;
   for (const candidate of candidates) {

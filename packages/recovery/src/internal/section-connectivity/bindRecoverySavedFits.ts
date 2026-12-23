@@ -23,6 +23,7 @@ import {
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { convertRecoveryCurve } from "../curve-conversion/convertRecoveryCurve";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
@@ -179,14 +180,7 @@ export function bindRecoverySavedFits(
         type Trace =
           IAutoMovieRecoverySectionObservation.IInputOnAcceptedFitTrace;
         const traces: Trace[] = [];
-        const plane: IAutoMoviePlaneFrame = {
-          ...frame,
-          origin: [
-            frame.n[0] * target.coordinateMm,
-            frame.n[1] * target.coordinateMm,
-            frame.n[2] * target.coordinateMm,
-          ],
-        };
+        const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, target.coordinateMm);
         // The private fitter borrows mutable tuples; own these copies without changing source metadata or casting away readonly.
         const points: IAutoMovieMeshPlaneIntersection[] = raw.points.map(
           (

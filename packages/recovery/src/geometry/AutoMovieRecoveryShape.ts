@@ -52,6 +52,12 @@ import {
   prepareRecoveryImageSupports,
 } from "../internal/image-observations/prepareRecoveryImageSupports";
 import {
+  keyRecoveryMeshEdge,
+} from "../internal/mesh-topology/keyRecoveryMeshEdge";
+import {
+  readRecoveryMeshEdge,
+} from "../internal/mesh-topology/readRecoveryMeshEdge";
+import {
   bindRecoverySavedSectionCuts,
 } from "../internal/section-connectivity/bindRecoverySavedSectionCuts";
 import {
@@ -89,14 +95,8 @@ export namespace AutoMovieRecoveryShape {
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
     fail: (reason: string) => never,
-    edgeKey: (a: number, b: number) => string,
   ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
-    return analyzeRecoveryMultiBoundarySurface(
-      vertices,
-      triangles,
-      fail,
-      edgeKey,
-    );
+    return analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail);
   }
 
   /**
@@ -136,14 +136,12 @@ export namespace AutoMovieRecoveryShape {
   export function collectContourFaceSupport(
     points: IAutoMovieRecoveryContourFaceSupportCollection.IPoints,
     vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
-    faceEdges: ReadonlyMap<string, ReadonlySet<number>>,
-    edgeKey: (a: number, b: number) => string,
+    faceEdges: ReadonlyMap<number, ReadonlySet<number>>,
   ): Set<number> {
     return collectRecoveryContourFaceSupport(
       points,
       vertexFaces,
       faceEdges,
-      edgeKey,
     );
   }
 
@@ -299,6 +297,20 @@ export namespace AutoMovieRecoveryShape {
     limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
   ): IAutoMovieResult<IAutoMovieRecoveryImageSupportsPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return prepareRecoveryImageSupports(observation, limits);
+  }
+
+  /**
+   * Number an undirected mesh edge. The edge maps of the prepared incidence and
+   * of the chart topology use this number. It is exact below 94 million
+   * vertices and does not depend on the vertex count.
+   */
+  export function keyMeshEdge(a: number, b: number): number {
+    return keyRecoveryMeshEdge(a, b);
+  }
+
+  /** The two vertices of a numbered mesh edge, the smaller one first. */
+  export function readMeshEdge(key: number): [number, number] {
+    return readRecoveryMeshEdge(key);
   }
 
   /**

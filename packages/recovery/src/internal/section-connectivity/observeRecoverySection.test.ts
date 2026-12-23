@@ -8,6 +8,7 @@ import type {
 
 import { findRecoverySourceOrientation } from "../mesh-measurement/findRecoverySourceOrientation";
 import { cutExact } from "../mesh-observations/cutExact";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { observeRecoverySection } from "./observeRecoverySection";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
@@ -18,12 +19,11 @@ describe("observeRecoverySection", (): void => {
     triangles: [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
     canon: Int32Array.of(0, 1, 2, 3),
   };
-  const key = (a: number, b: number): string => (a < b ? `${a},${b}` : `${b},${a}`);
-  const faceEdges: Map<string, Set<number>> = new Map();
+  const faceEdges: Map<number, Set<number>> = new Map();
   const vertexFaces: Map<number, Set<number>> = new Map();
   skin.triangles.forEach((t: [number, number, number], face: number): void => {
     for (let k: number = 0; k < 3; k++) {
-      const edge: string = key(t[k], t[(k + 1) % 3]);
+      const edge: number = keyRecoveryMeshEdge(t[k], t[(k + 1) % 3]);
       faceEdges.set(edge, (faceEdges.get(edge) ?? new Set()).add(face));
       vertexFaces.set(t[k], (vertexFaces.get(t[k]) ?? new Set()).add(face));
     }

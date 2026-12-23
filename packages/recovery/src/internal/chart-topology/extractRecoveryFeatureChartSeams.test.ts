@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";
 import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 
@@ -15,13 +16,10 @@ describe("extractRecoveryFeatureChartSeams", (): void => {
   function fail(reason: string): never {
     throw new Error(reason);
   }
-  function edge(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
   function lex(a: string, b: string): number {
     return a < b ? -1 : a > b ? 1 : 0;
   }
-  const inspect = inspectRecoveryFeatureChartTopology(fail, edge);
+  const inspect = inspectRecoveryFeatureChartTopology(fail);
   /**
    * A 2 x 1 mm strip whose interior crease 1-4 runs between its two long
    * boundaries. Cutting it gives vertex 1 a second fan, 6, and vertex 4 a
@@ -65,7 +63,7 @@ describe("extractRecoveryFeatureChartSeams", (): void => {
     const subdivided: IAutoMovieRecoveryObservedMeshTopology = inspect(vertices, triangles);
     return {
       subdivided,
-      expanded: new Map([["1:4", crease]]),
+      expanded: new Map([[keyRecoveryMeshEdge(1, 4), crease]]),
       physical: ["p0", "p1", "p2", "p3", "p4", "p5"],
       occurrences: ["o0", "o1", "o2", "o3", "o4", "o5"],
       remap,
@@ -82,7 +80,7 @@ describe("extractRecoveryFeatureChartSeams", (): void => {
   }
 
   test("runs one open crease arc between boundary junctions with one bank in each chart", (): void => {
-    const result = extractRecoveryFeatureChartSeams(context(), fail, edge, lex);
+    const result = extractRecoveryFeatureChartSeams(context(), fail, lex);
     // The forward bank follows face 0's 1 -> 4 incident; the backward bank face 3's 4 -> 1 incident.
     assert.deepEqual(result.seams, [
       {
@@ -110,16 +108,16 @@ describe("extractRecoveryFeatureChartSeams", (): void => {
       vertices.map((): Map<number, number> => new Map()),
     );
     assert.throws(
-      () => extractRecoveryFeatureChartSeams(context({ remap: identity, actual: inspect(vertices, triangles) }), fail, edge, lex),
+      () => extractRecoveryFeatureChartSeams(context({ remap: identity, actual: inspect(vertices, triangles) }), fail, lex),
       /^Error: a feature bank disagrees with actual coherent boundary incidence$/u,
     );
     const torn: Map<number, number> = new Map([[0, 0], [1, 0], [3, 0], [4, 1], [2, 1], [5, 1], [6, 1], [7, 1]]);
     assert.throws(
-      () => extractRecoveryFeatureChartSeams(context({ chartOf: torn }), fail, edge, lex),
+      () => extractRecoveryFeatureChartSeams(context({ chartOf: torn }), fail, lex),
       /^Error: a maximal feature bank is not one supported chart path$/u,
     );
     assert.throws(
-      () => extractRecoveryFeatureChartSeams(context({ charts: [left] }), fail, edge, lex),
+      () => extractRecoveryFeatureChartSeams(context({ charts: [left] }), fail, lex),
       /^Error: feature or source-triangle ownership is incomplete$/u,
     );
   });

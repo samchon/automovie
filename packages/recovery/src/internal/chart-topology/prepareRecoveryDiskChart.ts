@@ -3,15 +3,16 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
 import {
   prepareRecoveryDiskBoundary,
 } from "../chart-boundaries/prepareRecoveryDiskBoundary";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
-import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
+import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
-import { prepareRecoveryChartIncidence } from "./prepareRecoveryChartIncidence";
 
 /**
  * Divides one oriented triangle disk into four equal-arclength sides.
@@ -43,9 +44,6 @@ export function prepareRecoveryDiskChart(
 ): IAutoMovieRecoveryDiskChart.IResult {
   function fail(reason: string): never {
     throw new Error(`Unsupported disk chart: ${reason}`);
-  }
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
   }
   const count: number = input.verticesMm.length;
   if (
@@ -86,61 +84,21 @@ export function prepareRecoveryDiskChart(
     input.boundaryCycle.some((id: number): boolean => id < 0 || id >= count)
   )
     fail("one unrepeated complete boundary cycle is required");
-  const adjacent: number[][] = Array.from(input.triangles, (): number[] => []);
   function normal(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangle: readonly [number, number, number],
   ): [number, number, number] {
     const { normal: n, length }: IRecoveryChartFaceMeasurement =
-      measureRecoveryChartFace(
-        vertices,
-        triangle,
-        fail,
-        "a private triangle is degenerate",
-        "private triangle addresses are invalid",
-      );
+      measureRecoveryChartFace(vertices, triangle, fail);
     return [n[0] / length, n[1] / length, n[2] / length];
   }
-  const normals: Readonly<AutoMovieVector3Tuple>[] = [];
-  const { edges, links }: IRecoveryChartIncidence =
-    prepareRecoveryChartIncidence({
-      vertices: input.verticesMm,
-      triangles: input.triangles,
-      edgeKey,
-      fail,
-      invalidArea: "a private triangle is degenerate",
-      invalidAddress: "private triangle addresses are invalid",
-      duplicate: "duplicate private triangles are unsupported",
-      onFace: (
-        _face: number,
-        _triangle: readonly [number, number, number],
-        { normal: direction, length }: IRecoveryChartFaceMeasurement,
-      ): void => {
-        normals.push([
-          direction[0] / length,
-          direction[1] / length,
-          direction[2] / length,
-        ]);
-      },
-    });
-  if (links.some((link: Map<number, Set<number>>): boolean => link.size === 0))
-    fail("unused vertices do not belong to the supplied disk");
-  let boundaryEdges: number = 0;
-  for (const rows of edges.values()) {
-    if (rows.length === 1) boundaryEdges++;
-    else if (
-      rows.length !== 2 ||
-      rows[0]!.a !== rows[1]!.b ||
-      rows[0]!.b !== rows[1]!.a
-    )
-      fail("edge incidence is nonmanifold or winding is incoherent");
-    else {
-      adjacent[rows[0]!.face]!.push(rows[1]!.face);
-      adjacent[rows[1]!.face]!.push(rows[0]!.face);
-    }
-  }
+  const { edges, cycles, components, normals }: IAutoMovieRecoveryObservedMeshTopology =
+    inspectRecoveryFeatureChartTopology(fail)(input.verticesMm, input.triangles);
+  if (components.length !== 1)
+    fail("source faces are not one edge-connected disk");
   if (
-    boundaryEdges !== input.boundaryCycle.length ||
+    cycles.length !== 1 ||
+    cycles[0]!.length !== input.boundaryCycle.length ||
     count - edges.size + input.triangles.length !== 1
   )
     fail("the complete topology is not a one-boundary genus-zero disk");
@@ -148,46 +106,12 @@ export function prepareRecoveryDiskChart(
     const a: number = input.boundaryCycle[i]!,
       b: number = input.boundaryCycle[(i + 1) % input.boundaryCycle.length]!,
       rows: IAutoMovieRecoveryDirectedEdgeIncidence[] | undefined = edges.get(
-        edgeKey(a, b),
+        keyRecoveryMeshEdge(a, b),
       );
     if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
       fail(
         "the supplied boundary disagrees with coherent source triangle incidence",
       );
-  }
-  const reached: Set<number> = new Set([0]),
-    queue: number[] = [0];
-  for (let i: number = 0; i < queue.length; i++)
-    for (const next of adjacent[queue[i]!]!)
-      if (!reached.has(next)) {
-        reached.add(next);
-        queue.push(next);
-      }
-  if (reached.size !== input.triangles.length)
-    fail("source faces are not one edge-connected disk");
-  for (let id: number = 0; id < count; id++) {
-    const link: Map<number, Set<number>> = links[id]!,
-      starts: number[] = [...link.keys()],
-      visited: Set<number> = new Set([starts[0]!]),
-      walk: number[] = [starts[0]!];
-    for (let k: number = 0; k < walk.length; k++)
-      for (const next of link.get(walk[k]!)!)
-        if (!visited.has(next)) {
-          visited.add(next);
-          walk.push(next);
-        }
-    const ends: number = [...link.values()].filter(
-      (neighbors: Set<number>): boolean => neighbors.size === 1,
-    ).length;
-    if (
-      visited.size !== link.size ||
-      [...link.values()].some(
-        (neighbors: Set<number>): boolean =>
-          neighbors.size < 1 || neighbors.size > 2,
-      ) ||
-      (boundary.has(id) ? ends !== 2 : ends !== 0)
-    )
-      fail("a source vertex link is not a boundary path or interior circle");
   }
   const {
     turns,
@@ -209,7 +133,7 @@ export function prepareRecoveryDiskChart(
     vertexKeys: string[] = [...input.vertexKeys];
   const insertedBoundaryVertices: IAutoMovieRecoveryDiskChart.IResult["insertedBoundaryVertices"] =
       [],
-    cuts: Map<string, IRecoveryDiskChartCutsEntryItem[]> = new Map();
+    cuts: Map<number, IRecoveryDiskChartCutsEntryItem[]> = new Map();
   const corners: number[] = [cycle[0]!];
   let prefix: bigint = 0n,
     edge: number = 0;
@@ -273,7 +197,7 @@ export function prepareRecoveryDiskChart(
       fractionFromFirst: fraction,
       pointMm: point,
     });
-    const word: string = edgeKey(a, b),
+    const word: number = keyRecoveryMeshEdge(a, b),
       rows: IRecoveryDiskChartRow[] = cuts.get(word) ?? [];
     rows.push({ id, offset });
     cuts.set(word, rows);
@@ -286,10 +210,10 @@ export function prepareRecoveryDiskChart(
         const a: number = triangle[k]!,
           b: number = triangle[(k + 1) % 3]!,
           rows: IRecoveryDiskChartRowsRow[] | undefined = cuts.get(
-            edgeKey(a, b),
+            keyRecoveryMeshEdge(a, b),
           );
         if (!rows) continue;
-        if (edges.get(edgeKey(a, b))!.length !== 1)
+        if (edges.get(keyRecoveryMeshEdge(a, b))!.length !== 1)
           fail("a proposed subdivision is not on a unique boundary face");
         const child: number = children.findIndex(
           (item: [number, number, number]): boolean =>
@@ -346,7 +270,7 @@ export function prepareRecoveryDiskChart(
       b: number = cycle[(i + 1) % cycle.length]!;
     expanded.push(
       a,
-      ...(cuts.get(edgeKey(a, b)) ?? []).map(
+      ...(cuts.get(keyRecoveryMeshEdge(a, b)) ?? []).map(
         (row: { id: number }): number => row.id,
       ),
     );

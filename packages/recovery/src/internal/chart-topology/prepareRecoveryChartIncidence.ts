@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
@@ -14,7 +15,7 @@ import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
 export function prepareRecoveryChartIncidence(
   input: IRecoveryChartIncidenceInput,
 ): IRecoveryChartIncidence {
-  const edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]> =
+  const edges: Map<number, IAutoMovieRecoveryDirectedEdgeIncidence[]> =
     new Map();
   const links: Map<number, Set<number>>[] = Array.from(
     input.vertices,
@@ -23,24 +24,18 @@ export function prepareRecoveryChartIncidence(
   const faces: Set<string> = new Set();
   for (const [face, triangle] of input.triangles.entries()) {
     const measurement: IRecoveryChartFaceMeasurement =
-      measureRecoveryChartFace(
-        input.vertices,
-        triangle,
-        input.fail,
-        input.invalidArea,
-        input.invalidAddress,
-      );
+      measureRecoveryChartFace(input.vertices, triangle, input.fail);
     const word: string = [...triangle]
       .sort((a: number, b: number): number => a - b)
       .join(":");
-    if (faces.has(word)) input.fail(input.duplicate);
+    if (faces.has(word)) input.fail("duplicate triangles are unsupported");
     faces.add(word);
     input.onFace(face, triangle, measurement);
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!,
         b: number = triangle[(corner + 1) % 3]!,
         opposite: number = triangle[(corner + 2) % 3]!;
-      const key: string = input.edgeKey(a, b);
+      const key: number = keyRecoveryMeshEdge(a, b);
       const incidences: IAutoMovieRecoveryDirectedEdgeIncidence[] =
         edges.get(key) ?? [];
       incidences.push({ a, b, face });
@@ -61,13 +56,9 @@ interface IRecoveryChartIncidenceInput {
   vertices: readonly Readonly<AutoMovieVector3Tuple>[];
   triangles: readonly (readonly [number, number, number])[];
   fail: (reason: string) => never;
-  edgeKey: (a: number, b: number) => string;
   onFace: (
     face: number,
     triangle: readonly [number, number, number],
     geometry: IRecoveryChartFaceMeasurement,
   ) => void;
-  invalidArea: string;
-  invalidAddress?: string;
-  duplicate: string;
 }

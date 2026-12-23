@@ -6,8 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
  * Prepares millimetre heights for repeated open-slab queries.
@@ -58,7 +59,7 @@ export function prepareRecoverySlabGraph(
     const parent: Int32Array = new Int32Array(capacity).fill(-1);
     const rank: Uint8Array = new Uint8Array(capacity);
     const slots: Map<number, number> = new Map();
-    const edgeOwner: Map<string, IPrepareEdgeOwnerEntry> = new Map();
+    const edgeOwner: Map<number, IPrepareEdgeOwnerEntry> = new Map();
     const vertexOwner: Map<number, number> = new Map();
     const invalid: Set<number> = new Set();
     let previous: number = -1;
@@ -89,7 +90,7 @@ export function prepareRecoverySlabGraph(
         if (h[k]! > input.beforeMm && h[k]! < input.afterMm) {
           const priorVertex: number | undefined = vertexOwner.get(vertex);
           if (priorVertex === undefined) vertexOwner.set(vertex, ti);
-          else joinRecoverySlabComponents(parent, rank, ti, priorVertex);
+          else joinRecoveryComponents(parent, rank, ti, priorVertex);
         }
         if (
           Math.max(h[k]!, h[(k + 1) % 3]!) <= input.beforeMm ||
@@ -98,11 +99,11 @@ export function prepareRecoverySlabGraph(
           continue;
         const a: number = source.canon[triangle[k]!]!,
           b: number = source.canon[triangle[(k + 1) % 3]!]!;
-        const key: string = a < b ? `${a},${b}` : `${b},${a}`;
+        const key: number = keyRecoveryMeshEdge(a, b);
         const prior: IPreparePrior | undefined = edgeOwner.get(key);
         if (prior === undefined) edgeOwner.set(key, { triangle: ti, count: 1 });
         else {
-          joinRecoverySlabComponents(parent, rank, ti, prior.triangle);
+          joinRecoveryComponents(parent, rank, ti, prior.triangle);
           prior.count++;
           if (prior.count > 2) invalid.add(ti);
         }

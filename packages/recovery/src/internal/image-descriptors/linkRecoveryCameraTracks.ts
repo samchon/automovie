@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 
 /** Link reciprocal appearance matches into tracks in source view order. */
@@ -24,6 +25,7 @@ export function linkRecoveryCameraTracks(
     { length: offsets[offsets.length - 1]! },
     (_: unknown, at: number): number => at,
   );
+  const rank: Uint8Array = new Uint8Array(parent.length);
   const linked: Set<number> = new Set<number>();
   let intersectionMatches: number = 0;
   for (const pair of pairs) {
@@ -37,9 +39,7 @@ export function linkRecoveryCameraTracks(
       if (reverse.has(`${match.firstIndex}:${match.secondIndex}`)) {
         const a: number = offsets[pair.first]! + match.firstIndex,
           b: number = offsets[pair.second]! + match.secondIndex;
-        const first: number = findRecoveryComponentRoot(parent, a),
-          second: number = findRecoveryComponentRoot(parent, b);
-        parent[Math.max(first, second)] = Math.min(first, second);
+        joinRecoveryComponents(parent, rank, a, b);
         linked.add(a);
         linked.add(b);
         intersectionMatches++;

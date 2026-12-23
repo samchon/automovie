@@ -137,7 +137,7 @@ export function prepareMetaballSurface(
       const v: number = j === 0 ? id1 : j === 1 ? id2 : id0;
       const link: Set<number> = faceEdges.get(edgeKey(u, v))!;
       if (link.size !== 2)
-        throw new RangeError("Open or non-manifold edge " + edgeKey(u, v));
+        throw new RangeError("Open or non-manifold edge " + u + ":" + v);
       const dKey: number = u * vertexCount + v;
       if (directed.has(dKey))
         throw new RangeError("Inconsistent winding at " + u + ":" + v);

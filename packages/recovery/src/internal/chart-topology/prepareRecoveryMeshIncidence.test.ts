@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryInput } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { prepareRecoveryMeshIncidence } from "./prepareRecoveryMeshIncidence";
 
 describe("prepareRecoveryMeshIncidence", (): void => {
@@ -15,24 +17,24 @@ describe("prepareRecoveryMeshIncidence", (): void => {
     assert.deepEqual([...aliased.canon], [0, 1, 2, 0]);
     assert.deepEqual(aliased.vertexFaces.get(0), new Set([0, 1]));
     assert.equal(aliased.vertexFaces.has(3), false);
-    assert.deepEqual(aliased.faceEdges.get("0,2"), new Set([0, 1]));
-    assert.equal(aliased.edgeKey(2, 0), "0,2");
+    assert.deepEqual(aliased.faceEdges.get(keyRecoveryMeshEdge(0, 2)), new Set([0, 1]));
+    assert.equal(aliased.edgeKey(2, 0), keyRecoveryMeshEdge(0, 2));
 
     const separate = prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices);
     assert.deepEqual([...separate.canon], [0, 1, 2, 3]);
     assert.deepEqual(separate.vertexFaces.get(0), new Set([0]));
     assert.deepEqual(separate.vertexFaces.get(3), new Set([1]));
-    assert.deepEqual(separate.faceEdges.get("1,2"), new Set([0, 1]));
+    assert.deepEqual(separate.faceEdges.get(keyRecoveryMeshEdge(1, 2)), new Set([0, 1]));
   });
 
   test("gives every aliased edge and vertex both of its faces", (): void => {
     const aliased = prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: true }, vertices);
     assert.deepEqual(
-      [...aliased.faceEdges.entries()].map(([key, faces]): [string, number[]] => [key, [...faces]]),
+      [...aliased.faceEdges.entries()].map(([key, faces]): [number[], number[]] => [readRecoveryMeshEdge(key), [...faces]]),
       [
-        ["0,1", [0, 1]],
-        ["1,2", [0, 1]],
-        ["0,2", [0, 1]],
+        [[0, 1], [0, 1]],
+        [[1, 2], [0, 1]],
+        [[0, 2], [0, 1]],
       ],
     );
     assert.deepEqual(

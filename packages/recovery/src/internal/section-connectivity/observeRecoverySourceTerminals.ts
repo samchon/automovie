@@ -14,6 +14,7 @@ import type {
 import {
   findRecoveryCriticalVertices,
 } from "../mesh-measurement/findRecoveryCriticalVertices";
+import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
@@ -131,7 +132,7 @@ export function observeRecoverySourceTerminals(
     };
     let boundaryEdges: number = 0;
     for (const [key, faces] of prepared.faceEdges) {
-      const ends: number[] = key.split(",").map(Number);
+      const ends: number[] = readRecoveryMeshEdge(key);
       if (
         ends.some(
           (vertex: number): boolean =>

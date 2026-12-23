@@ -1,9 +1,9 @@
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { findRecoveryComponentRoot } from "./findRecoveryComponentRoot";
 
-/** Join active slab components by rank, keeping the first root on a tie. */
-export function joinRecoverySlabComponents(
-  parent: Int32Array,
-  rank: Uint8Array,
+/** Join two components by rank; a tie keeps the root of the first. */
+export function joinRecoveryComponents(
+  parent: number[] | Int32Array,
+  rank: number[] | Uint8Array,
   a: number,
   b: number,
 ): void {

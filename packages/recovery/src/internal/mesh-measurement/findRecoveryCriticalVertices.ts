@@ -5,6 +5,12 @@ import type {
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
+import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
+import { measureRecoveryHeights } from "./measureRecoveryHeights";
+
 /**
  * Classify critical vertices of a piecewise-linear height function.
  *
@@ -40,17 +46,11 @@ export function findRecoveryCriticalVertices(
   if (scalarHeights && scalarHeights.length !== skin.vertices.length)
     throw new Error("PL scalar chart must align with source vertices");
   const heights: readonly number[] =
-    scalarHeights ??
-    skin.vertices.map((point: AutoMovieVector3Tuple): number =>
-      AutoMovieGeometrySolidVector.dot(point, direction),
-    );
+    scalarHeights ?? measureRecoveryHeights(skin.vertices, direction);
   const invalidStars: Set<number> = new Set();
   const invalidAliases: Set<number> = new Set();
   const faces: Set<string> = new Set();
-  const radialEdges: Map<string, ICriticalRadialEdgesEntry> = new Map();
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
+  const radialEdges: Map<number, ICriticalRadialEdgesEntry> = new Map();
   if (skin.canon.length !== skin.vertices.length)
     throw new Error(
       "Critical classification needs aligned canonical addresses",
@@ -115,7 +115,7 @@ export function findRecoveryCriticalVertices(
     for (let k: number = 0; k < 3; k++) {
       const p: number = t[k]!,
         q: number = t[(k + 1) % 3]!;
-      const key: string = edgeKey(p, q);
+      const key: number = keyRecoveryMeshEdge(p, q);
       if (!radialEdges.has(key))
         radialEdges.set(key, { uses: 0, orientation: 0 });
       const incident: ICriticalIncident = radialEdges.get(key)!;
@@ -135,38 +135,18 @@ export function findRecoveryCriticalVertices(
       );
     }
     function components(lower: boolean): number {
-      const seen: Set<number> = new Set();
-      let count: number = 0;
-      for (const start of link.keys()) {
-        if (seen.has(start) || below(start) !== lower) continue;
-        count++;
-        seen.add(start);
-        const queue: number[] = [start];
-        for (let k: number = 0; k < queue.length; k++)
-          for (const other of link.get(queue[k])!)
-            if (!seen.has(other) && below(other) === lower) {
-              seen.add(other);
-              queue.push(other);
-            }
+      function inside(other: number): boolean {
+        return below(other) === lower;
       }
-      return count;
+      return walkRecoveryComponents(
+        [...link.keys()].filter(inside),
+        (other: number): number[] => [...link.get(other)!].filter(inside),
+      ).length;
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const first: number = link.keys().next().value!;
-    const connected: Set<number> = new Set([first]);
-    const queue: number[] = [first];
-    for (let k: number = 0; k < queue.length; k++)
-      for (const other of link.get(queue[k])!)
-        if (!connected.has(other)) {
-          connected.add(other);
-          queue.push(other);
-        }
-    const manifold: boolean =
-      connected.size === link.size &&
-      [...link.values()].every(
-        (neighbours: Set<number>): boolean => neighbours.size === 2,
-      );
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const manifold: boolean = kind === "circle";
     const flat: boolean = [...link.keys()].some(
       (other: number): boolean => heights[other] === level,
     );
@@ -176,26 +156,16 @@ export function findRecoveryCriticalVertices(
       !flat &&
       !invalidStars.has(vertex) &&
       !invalidAliases.has(vertex) &&
-      connected.size === link.size
+      kind === "path"
     ) {
-      const ends: number[] = [...link.keys()].filter(
-        (other: number): boolean => link.get(other)!.size === 1,
-      );
-      const path: boolean =
-        ends.length === 2 &&
-        [...link.values()].every(
-          (neighbors: Set<number>): boolean =>
-            neighbors.size === 1 || neighbors.size === 2,
-        );
       const opposite: boolean =
-        path &&
-        ((heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
-          (heights[ends[0]!]! > level && heights[ends[1]!]! < level));
+        (heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
+        (heights[ends[0]!]! > level && heights[ends[1]!]! < level);
       const incidence: boolean =
         opposite &&
         [...link.keys()].every((other: number): boolean => {
           const radial: ICriticalRadial | undefined = radialEdges.get(
-            edgeKey(vertex, other),
+            keyRecoveryMeshEdge(vertex, other),
           );
           return (
             !invalidAliases.has(other) &&

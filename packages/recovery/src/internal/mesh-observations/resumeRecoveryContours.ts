@@ -11,7 +11,6 @@ import type {
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
-  IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySectionObservation,
@@ -28,6 +27,8 @@ import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
@@ -39,6 +40,7 @@ import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoverySca
 import {
   bindRecoverySavedSectionCuts,
 } from "../section-connectivity/bindRecoverySavedSectionCuts";
+import { isRecoverySavedFrame } from "../section-connectivity/isRecoverySavedFrame";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import { prepareCutExact } from "./prepareCutExact";
 
@@ -109,7 +111,7 @@ export function resumeRecoveryContours<
         saved.sourceIdentity !== input.sourceIdentity ||
         saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
         saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
-        !sameFrame(saved.frame, physicalFrame)
+        !isRecoverySavedFrame(saved.frame, frame)
       )
         return terminateRecovery(
           operator,
@@ -127,15 +129,7 @@ export function resumeRecoveryContours<
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
-    const fn0: number = frame.n[0];
-    const fn1: number = frame.n[1];
-    const fn2: number = frame.n[2];
-    const vCount: number = input.verticesMm.length;
-    const heights: number[] = new Array<number>(vCount);
-    for (let i: number = 0; i < vCount; ++i) {
-      const pt = input.verticesMm[i]!;
-      heights[i] = pt[0] * fn0 + pt[1] * fn1 + pt[2] * fn2;
-    }
+    const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       createRecoveryScalarIndex(input.triangles, heights);
     const cut: (
@@ -195,13 +189,8 @@ export function resumeRecoveryContours<
       const saved = input.savedSections[sectionIndex]!;
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
-      const origin: [number, number, number] = [
-        fn0 * saved.coordinateMm,
-        fn1 * saved.coordinateMm,
-        fn2 * saved.coordinateMm,
-      ];
       const contours: IAutoMovieMeshPlaneContour[] = cut(
-        { ...frame, origin },
+        moveRecoveryPlaneFrame(frame, saved.coordinateMm),
         saved.coordinateMm,
         index.cut(saved.coordinateMm),
       );
@@ -354,14 +343,7 @@ export function resumeRecoveryContours<
         const observation: ReturnType<typeof observeRecoverySection> =
           observeRecoverySection({
             coordinateMm: target.coordinateMm,
-            plane: {
-              ...frame,
-              origin: [
-                frame.n[0] * target.coordinateMm,
-                frame.n[1] * target.coordinateMm,
-                frame.n[2] * target.coordinateMm,
-              ],
-            },
+            plane: moveRecoveryPlaneFrame(frame, target.coordinateMm),
             contours: [raw],
             faceEdges: prepared.faceEdges,
             vertexFaces: prepared.vertexFaces,
@@ -433,19 +415,4 @@ export function resumeRecoveryContours<
  */
 function address(coordinateMm: number, contourIndex: number): string {
   return `${coordinateMm}/${contourIndex}`;
-}
-
-/**
- * Whether a saved section's frame equals the resumed plane frame exactly.
- */
-function sameFrame(
-  saved: IAutoMovieRecoverySavedSection["frame"],
-  actual: IAutoMovieRecoveryContourResume["frame"],
-): boolean {
-  return (["originMm", "n", "u", "v"] as const).every(
-    (key: keyof typeof actual): boolean =>
-      saved[key].every(
-        (value: number, index: number): boolean => value === actual[key][index],
-      ),
-  );
 }

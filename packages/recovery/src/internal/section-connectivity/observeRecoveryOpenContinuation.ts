@@ -5,8 +5,8 @@ import type {
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryIndexedMesh,
   IAutoMovieRecoveryInput,
+  IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryOpenContinuationRow,
@@ -15,11 +15,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import {
+  prepareRecoveryMeshIncidence,
+} from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoveryCriticalVertices,
 } from "../mesh-measurement/findRecoveryCriticalVertices";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { prepareRecoveryOpenSlabGraph } from "./prepareRecoveryOpenSlabGraph";
@@ -60,21 +66,8 @@ export function observeRecoveryOpenContinuation(
     );
   }
   const vertices: IAutoMovieRecoveryInput["verticesMm"] = input.verticesMm;
-  const aliases: Map<string, number> = new Map();
-  const canon: Int32Array = Int32Array.from(
-    vertices.map((p: Readonly<AutoMovieVector3Tuple>, i: number): number => {
-      if (!input.exactCoordinateAliases) return i;
-      // Finite coordinates print as JSON would, -0 as 0, so exact aliases are unchanged.
-      const key: string = `${p[0]},${p[1]},${p[2]}`;
-      if (!aliases.has(key)) aliases.set(key, i);
-      return aliases.get(key)!;
-    }),
-  );
-  const mesh: IAutoMovieRecoveryIndexedMesh = {
-    vertices,
-    triangles: input.triangles,
-    canon,
-  };
+  const { canon, mesh, faceEdges, vertexFaces }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
+    prepareRecoveryMeshIncidence(input, vertices);
   const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
     input.axis,
@@ -83,10 +76,7 @@ export function observeRecoveryOpenContinuation(
   );
   if (!registered.success) return registered;
   const frame: IAutoMoviePlaneFrame = registered.value;
-  const heights: number[] = vertices.map(
-    (p: Readonly<AutoMovieVector3Tuple>): number =>
-      p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
-  );
+  const heights: number[] = measureRecoveryHeights(vertices, frame.n);
   const index: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
     mesh.triangles,
     heights,
@@ -106,27 +96,6 @@ export function observeRecoveryOpenContinuation(
     },
   );
   if (!open.success) return open;
-  const edgeFaces: Map<string, Set<number>> = new Map(),
-    vertexFaces: Map<number, Set<number>> = new Map();
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
-  mesh.triangles.forEach(
-    (
-      triangle: IAutoMovieRecoveryInput["triangles"][number],
-      ti: number,
-    ): void => {
-      for (let k: number = 0; k < 3; k++) {
-        const a: number = canon[triangle[k]!]!,
-          b: number = canon[triangle[(k + 1) % 3]!]!;
-        const key: string = edgeKey(a, b);
-        if (!edgeFaces.has(key)) edgeFaces.set(key, new Set());
-        edgeFaces.get(key)!.add(ti);
-        if (!vertexFaces.has(a)) vertexFaces.set(a, new Set());
-        vertexFaces.get(a)!.add(ti);
-      }
-    },
-  );
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
     mesh,
     frame.n,
@@ -154,10 +123,7 @@ export function observeRecoveryOpenContinuation(
         { report: bundle.reports[i]!.coordinateMm, station: level, prior: bundle.loft.sections[i - 1]?.coordinateMm },
         "Matching reports and strictly increasing coordinates in millimetres.", "Increasing aligned saved stations required",
         "Load the reports in the original ascending section order."));
-    const plane: IAutoMoviePlaneFrame = {
-      ...frame,
-      origin: [frame.n[0] * level, frame.n[1] * level, frame.n[2] * level],
-    };
+    const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, level);
     const contours: IAutoMovieMeshPlaneContour[] = slice(
       plane,
       level,
@@ -187,7 +153,7 @@ export function observeRecoveryOpenContinuation(
         (p: (typeof contour.pts)[number]): Set<number> =>
           p.a === p.b
             ? (vertexFaces.get(p.a) ?? new Set())
-            : (edgeFaces.get(edgeKey(p.a, p.b)) ?? new Set()),
+            : (faceEdges.get(keyRecoveryMeshEdge(p.a, p.b)) ?? new Set()),
       );
       const support: Set<number> = new Set();
       for (const faces of pointFaces)

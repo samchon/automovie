@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";
 import {
   inspectRecoveryFeatureChartTopology,
@@ -21,9 +22,6 @@ export function createRecoveryFeatureChartCuts(
   type Feature = (typeof input.featureEdges)[number];
   function fail(reason: string): never {
     throw new Error(`Unsupported feature chart cuts: ${reason}`);
-  }
-  function edge(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
   }
   const count: number = input.verticesMm.length;
   if (
@@ -62,17 +60,17 @@ export function createRecoveryFeatureChartCuts(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ) => IAutoMovieRecoveryObservedMeshTopology =
-    inspectRecoveryFeatureChartTopology(fail, edge);
+    inspectRecoveryFeatureChartTopology(fail);
   const source: IAutoMovieRecoveryObservedMeshTopology = analyze(
     input.verticesMm,
     input.triangles,
   );
   if (source.components.length !== 1)
     fail("one edge-connected source component is required");
-  const features: Map<string, Feature> = new Map(),
+  const features: Map<number, Feature> = new Map(),
     provenance: Map<string, string> = new Map();
   for (const feature of input.featureEdges) {
-    const key: string = edge(feature.a, feature.b),
+    const key: number = keyRecoveryMeshEdge(feature.a, feature.b),
       rows: IAutoMovieRecoveryDirectedEdgeIncidence[] | undefined =
         source.edges.get(key);
     if (
@@ -121,7 +119,7 @@ export function createRecoveryFeatureChartCuts(
     topology: IAutoMovieRecoveryObservedMeshTopology,
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
-    cuts: ReadonlyMap<string, Feature>,
+    cuts: ReadonlyMap<number, Feature>,
   ) => Map<number, string>[] = labelRecoveryFeatureChartFans(
     faceWords,
     AutoMovieGeometryText.compareCodeUnits,
@@ -132,7 +130,7 @@ export function createRecoveryFeatureChartCuts(
     input.triangles,
     features,
   ),
-    collisions: Set<string> = new Set();
+    collisions: Set<number> = new Set();
   for (const [key, feature] of features) {
     const rows: IAutoMovieRecoveryDirectedEdgeIncidence[] =
       source.edges.get(key)!;
@@ -165,7 +163,6 @@ export function createRecoveryFeatureChartCuts(
       physicalPositions,
       analyze,
       fail,
-      edge,
       AutoMovieGeometryText.compareCodeUnits,
     );
   const labels: Map<number, string>[] = fanLabels(
@@ -232,12 +229,12 @@ export function createRecoveryFeatureChartCuts(
   }
   for (const [key, rows] of subdivided.edges)
     if (!expanded.has(key)) {
-      const images: string[] = rows.map(
-        (row: IAutoMovieRecoveryDirectedEdgeIncidence): string =>
-          edge(remap[row.a]!.get(row.face)!, remap[row.b]!.get(row.face)!),
+      const images: number[] = rows.map(
+        (row: IAutoMovieRecoveryDirectedEdgeIncidence): number =>
+          keyRecoveryMeshEdge(remap[row.a]!.get(row.face)!, remap[row.b]!.get(row.face)!),
       );
       if (
-        images.some((word: string): boolean => word !== images[0]) ||
+        images.some((image: number): boolean => image !== images[0]) ||
         actual.edges.get(images[0]!)?.length !== rows.length
       )
         fail("fan materialization cut an undeclared edge");
@@ -247,9 +244,9 @@ export function createRecoveryFeatureChartCuts(
       subdivided.edges.get(key);
     if (rows?.length !== 2)
       fail("an expanded feature lost its two original face incidents");
-    const banks: string[] = rows.map(
-      (row: IAutoMovieRecoveryDirectedEdgeIncidence): string =>
-        edge(
+    const banks: number[] = rows.map(
+      (row: IAutoMovieRecoveryDirectedEdgeIncidence): number =>
+        keyRecoveryMeshEdge(
           remap[feature.a]!.get(row.face)!,
           remap[feature.b]!.get(row.face)!,
         ),
@@ -257,7 +254,7 @@ export function createRecoveryFeatureChartCuts(
     if (
       banks[0] === banks[1] ||
       banks.some(
-        (word: string): boolean => actual.edges.get(word)?.length !== 1,
+        (bank: number): boolean => actual.edges.get(bank)?.length !== 1,
       )
     )
       fail(
@@ -287,7 +284,7 @@ export function createRecoveryFeatureChartCuts(
   for (const cycle of actual.cycles) {
     const owner: number =
         actual.faceComponent[
-          actual.edges.get(edge(cycle[0]!, cycle[1]!))![0]!.face
+          actual.edges.get(keyRecoveryMeshEdge(cycle[0]!, cycle[1]!))![0]!.face
         ]!,
       rows: number[][] = componentCycles.get(owner) ?? [];
     rows.push(cycle);
@@ -382,7 +379,6 @@ export function createRecoveryFeatureChartCuts(
       observationDisplacementUpperMm,
     },
     fail,
-    edge,
     AutoMovieGeometryText.compareCodeUnits,
   );
 }

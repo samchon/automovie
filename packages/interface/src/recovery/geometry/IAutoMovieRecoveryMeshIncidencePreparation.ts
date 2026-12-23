@@ -26,14 +26,17 @@ export namespace IAutoMovieRecoveryMeshIncidencePreparation {
     /** Borrowed original mesh geometry with the prepared canonical address map. */
     mesh: IResultMesh;
 
-    /** Undirected canonical edge keys to original incident source faces. */
-    faceEdges: Map<string, Set<number>>;
+    /**
+     * The original faces at each undirected edge between canonical vertices,
+     * under the edge's number.
+     */
+    faceEdges: Map<number, Set<number>>;
 
     /** Canonical vertex addresses to original incident source faces. */
     vertexFaces: Map<number, Set<number>>;
 
-    /** Forms the unordered canonical edge key used in the returned map. */
-    edgeKey: (a: number, b: number) => string;
+    /** The number of an undirected edge in `faceEdges`, from its two vertices. */
+    edgeKey: (a: number, b: number) => number;
   }
 
   /** The `mesh` of `IResult`. */

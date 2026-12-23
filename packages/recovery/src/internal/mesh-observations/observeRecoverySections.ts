@@ -31,6 +31,8 @@ import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
@@ -136,10 +138,7 @@ export function observeRecoverySections<
       return interruptedRecovery(operator, recoveryCancellation("fixed-sections"));
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
-    const heights: number[] = input.verticesMm.map(
-      (p: [number, number, number]): number =>
-        p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
-    );
+    const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       createRecoveryScalarIndex(input.triangles, heights);
     const slice: (
@@ -232,14 +231,7 @@ export function observeRecoverySections<
       const coordinateMm: number = coordinates[planeIndex]!;
       if (pollRecoveryCancellation(cancellation))
         return interrupted(recoveryCancellation("fixed-sections"));
-      const plane: IAutoMoviePlaneFrame = {
-        ...frame,
-        origin: [
-          frame.n[0] * coordinateMm,
-          frame.n[1] * coordinateMm,
-          frame.n[2] * coordinateMm,
-        ],
-      };
+      const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, coordinateMm);
       const observation: ReturnType<typeof observeRecoverySection> =
         observeRecoverySection({
           coordinateMm,

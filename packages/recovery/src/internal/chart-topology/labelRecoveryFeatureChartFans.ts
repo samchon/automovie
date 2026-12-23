@@ -3,6 +3,8 @@ import type {
   IAutoMovieRecoveryFeatureChartCuts,
 } from "@automovie/interface";
 
+import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
+
 /**
  * Create stable incident-fan labeling for declared feature edges.
  */
@@ -16,13 +18,13 @@ export function labelRecoveryFeatureChartFans(
   topology: Topology,
   keys: readonly string[],
   triangles: readonly (readonly [number, number, number])[],
-  cuts: ReadonlyMap<string, Feature>,
+  cuts: ReadonlyMap<number, Feature>,
 ) => Map<number, string>[] {
   function fanLabels(
     topology: Topology,
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
-    cuts: ReadonlyMap<string, Feature>,
+    cuts: ReadonlyMap<number, Feature>,
   ): Map<number, string>[] {
     const words: string[] = faceWords(triangles, keys),
       labels: Map<number, string>[] = Array.from(
@@ -46,18 +48,11 @@ export function labelRecoveryFeatureChartFans(
       const ordered: number[] = [...topology.incident[vertex]!].sort(
         (a: number, b: number): number => lex(words[a]!, words[b]!),
       );
-      for (const first of ordered) {
-        if (labels[vertex]!.has(first)) continue;
-        const queue: number[] = [first],
-          label: string = words[first]!;
-        labels[vertex]!.set(first, label);
-        for (let k: number = 0; k < queue.length; k++)
-          for (const to of adjacent.get(queue[k]!)!)
-            if (!labels[vertex]!.has(to)) {
-              labels[vertex]!.set(to, label);
-              queue.push(to);
-            }
-      }
+      for (const fan of walkRecoveryComponents(
+        ordered,
+        (face: number): number[] => adjacent.get(face)!,
+      ))
+        for (const face of fan) labels[vertex]!.set(face, words[fan[0]!]!);
     }
     return labels;
   }
@@ -66,8 +61,8 @@ export function labelRecoveryFeatureChartFans(
 }
 type Row = { a: number; b: number; face: number };
 type Topology = {
-  edges: Map<string, Row[]>;
-  vertexEdges: string[][];
+  edges: Map<number, Row[]>;
+  vertexEdges: number[][];
   incident: number[][];
   components: number[][];
   faceComponent: Int32Array;

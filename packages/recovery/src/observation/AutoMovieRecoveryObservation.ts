@@ -1084,10 +1084,9 @@ export namespace AutoMovieRecoveryObservation {
   export function extractFeatureChartSeams(
     context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
     fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCuts.IResult {
-    return extractRecoveryFeatureChartSeams(context, fail, edge, lex);
+    return extractRecoveryFeatureChartSeams(context, fail, lex);
   }
 
   /**
@@ -1099,15 +1098,14 @@ export namespace AutoMovieRecoveryObservation {
   export function subdivideFeatureChartCuts(
     input: IAutoMovieRecoveryFeatureChartCuts.IInput,
     source: IAutoMovieRecoveryObservedMeshTopology,
-    features: Map<string, IAutoMovieRecoveryIndexedCrease>,
-    collisions: Set<string>,
+    features: Map<number, IAutoMovieRecoveryIndexedCrease>,
+    collisions: Set<number>,
     physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
     analyze: (
       vertices: readonly Readonly<AutoMovieVector3Tuple>[],
       triangles: readonly (readonly [number, number, number])[],
     ) => IAutoMovieRecoveryObservedMeshTopology,
     fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
     return subdivideRecoveryFeatureChartCuts(
@@ -1118,7 +1116,6 @@ export namespace AutoMovieRecoveryObservation {
       physicalPositions,
       analyze,
       fail,
-      edge,
       lex,
     );
   }
@@ -1131,12 +1128,11 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function inspectFeatureChartTopology(
     fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
   ): (
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ) => IAutoMovieRecoveryObservedMeshTopology {
-    return inspectRecoveryFeatureChartTopology(fail, edge);
+    return inspectRecoveryFeatureChartTopology(fail);
   }
 
   /**

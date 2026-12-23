@@ -7,11 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { fitRecoveryChartPath } from "../chart-boundaries/fitRecoveryChartPath";
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
-import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 
 /**
@@ -41,8 +41,7 @@ export function fitRecoveryChartSurface(
     registrations: number[][] = [],
     partitions: number[][] = [];
   for (let side: number = 0; side < 4; side++) {
-    const ids: readonly number[] = input.sides[side]!,
-      accepted: IFitAcceptedItem[] = [];
+    const ids: readonly number[] = input.sides[side]!;
     if (
       ids.length < 2 ||
       ids.some(
@@ -71,96 +70,26 @@ export function fitRecoveryChartSurface(
       partitions.push([...boundary.knots]);
       continue;
     }
-    const points: Readonly<AutoMovieVector3Tuple>[] = ids.map(
-        (id: number): Readonly<AutoMovieVector3Tuple> =>
-          input.verticesMm[id]!,
-      ),
-      corners: number[] = [];
-    for (let i: number = 1; i + 1 < points.length; i++) {
-      const a: number[] = points[i]!.map(
-        (x: number, k: number): number => x - points[i - 1]![k]!,
-      ),
-        b: number[] = points[i + 1]!.map(
-          (x: number, k: number): number => x - points[i]![k]!,
-        );
-      const denominator: number = Math.hypot(...a) * Math.hypot(...b);
-      if (denominator <= 0)
-        return refuse(
-          `$input.sides[${side}][${i}]`, { previous: ids[i - 1], current: ids[i], next: ids[i + 1] },
-          "A private boundary path has a collapsed observation edge",
-        );
-      const cosine: number =
-        a.reduce(
-          (sum: number, x: number, k: number): number => sum + x * b[k]!,
-          0,
-        ) / denominator;
-      if (
-        (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI >=
-        input.cornerDegrees
-      )
-        corners.push(i);
-    }
-    const boundaryFit: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
-      {
-        name: `${input.name}.boundary.${side}`,
-        pointsMm: points,
-        closed: false,
-        corners,
-        toleranceMm: input.toleranceMm,
-        maxSpans: input.maxSpans,
-        parameterization: "chord",
-      },
-      (
-        span: number,
-        first: number,
-        last: number,
-        parameters: readonly number[],
-      ): void => {
-        accepted.push({ span, first, last, parameters });
-      },
-    );
-    if (!boundaryFit.success)
+    const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath({
+      name: `${input.name}.boundary.${side}`,
+      pointsMm: ids.map((id: number): Readonly<AutoMovieVector3Tuple> => input.verticesMm[id]!),
+      toleranceMm: input.toleranceMm,
+      cornerDegrees: input.cornerDegrees,
+      maxSpans: input.maxSpans,
+    });
+    if (!fitted.success)
       return {
-        ...boundaryFit,
-        value: null,
-        errors: boundaryFit.errors.map((
+        ...fitted,
+        errors: fitted.errors.map((
           finding,
         ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
           ...finding,
           path: relocateRecoveryPath(finding.path, { "$input.pointsMm": `$input.sides[${side}]` }),
         })),
       };
-    const fitted: IAutoMoviePolylineFit = boundaryFit.value;
-    const widths: readonly number[] = fitted.curve.phaseIntervals,
-      total: number = widths.reduce(
-        (sum: number, width: number): number => sum + width,
-        0,
-      ),
-      knots: number[] = [0];
-    for (const width of widths) knots.push(knots.at(-1)! + width / total);
-    knots[knots.length - 1] = 1;
-    const values: number[] = new Array(ids.length).fill(NaN);
-    for (const row of accepted)
-      for (let i: number = row.first; i <= row.last; i++)
-        values[i] =
-          knots[row.span]! +
-          (knots[row.span + 1]! - knots[row.span]!) *
-            row.parameters[i - row.first]!;
-    values[0] = 0;
-    values[values.length - 1] = 1;
-    if (
-      values.some(
-        (value: number, i: number): boolean =>
-          i > 0 && value <= values[i - 1]!,
-      )
-    )
-      return refuse(
-        `$input.sides[${side}]`, values,
-        "Accepted boundary fit parameters are not a strictly ordered chart",
-      );
-    curves.push(fitted);
-    registrations.push(values);
-    partitions.push(knots);
+    curves.push(fitted.value.fit);
+    registrations.push(fitted.value.parameters);
+    partitions.push(fitted.value.knots);
   }
   const fixed: Map<number, IFitFixedEntry> = new Map();
   for (const side of RecoveryTensorSide.ALL)
@@ -222,13 +151,6 @@ export function fitRecoveryChartSurface(
     continuity: "C0-only",
   };
   return { ...fitted, value };
-}
-
-interface IFitAcceptedItem {
-  span: number;
-  first: number;
-  last: number;
-  parameters: readonly number[];
 }
 
 interface IFitFixedEntry {

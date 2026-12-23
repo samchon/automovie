@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -25,28 +26,25 @@ export function refineRecoveryChartBoundaryChords(
       ...triangle,
     ],
   );
-  function key(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
   const sides: Set<number>[] = input.sides.map(
     (side: readonly number[]): Set<number> => new Set(side),
   ),
-    boundary: Set<string> = new Set();
+    boundary: Set<number> = new Set();
   for (const side of input.sides)
     for (let i: number = 1; i < side.length; i++)
-      boundary.add(key(side[i - 1]!, side[i]!));
-  const edges: Map<string, IRefineRecoveryChartBoundaryChordsEdgesEntry> =
+      boundary.add(keyRecoveryMeshEdge(side[i - 1]!, side[i]!));
+  const edges: Map<number, IRefineRecoveryChartBoundaryChordsEdgesEntry> =
     new Map();
   for (const triangle of triangles)
     for (let i: number = 0; i < 3; i++) {
       const a: number = triangle[i]!,
         b: number = triangle[(i + 1) % 3]!,
-        id: string = key(a, b),
+        id: number = keyRecoveryMeshEdge(a, b),
         old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(id);
       if (old) old.count++;
       else edges.set(id, { a, b, count: 1 });
     }
-  const midpoints: Map<string, number> = new Map();
+  const midpoints: Map<number, number> = new Map();
   for (const [id, edge] of edges)
     if (
       !boundary.has(id) &&
@@ -94,14 +92,14 @@ export function refineRecoveryChartBoundaryChords(
   for (const triangle of triangles) {
     let children: [number, number, number][] = [triangle];
     for (let i: number = 0; i < 3; i++) {
-      const id: string = key(triangle[i]!, triangle[(i + 1) % 3]!),
+      const id: number = keyRecoveryMeshEdge(triangle[i]!, triangle[(i + 1) % 3]!),
         midpoint: number | undefined = midpoints.get(id);
       if (midpoint === undefined) continue;
       const next: [number, number, number][] = [];
       for (const child of children) {
         const at: number = child.findIndex(
           (vertex: number, k: number): boolean =>
-            key(vertex, child[(k + 1) % 3]!) === id,
+            keyRecoveryMeshEdge(vertex, child[(k + 1) % 3]!) === id,
         );
         if (at < 0) next.push(child);
         else {

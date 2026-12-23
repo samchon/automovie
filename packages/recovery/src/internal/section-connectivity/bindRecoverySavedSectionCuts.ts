@@ -98,7 +98,6 @@ export function bindRecoverySavedSectionCuts(
       contour.pts,
       input.prepared.vertexFaces,
       input.prepared.faceEdges,
-      input.prepared.edgeKey,
     );
     if (!sameSet(saved.sourceTriangleIds, support))
       return refuse(

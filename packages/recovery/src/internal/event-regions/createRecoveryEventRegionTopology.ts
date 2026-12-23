@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
@@ -39,14 +41,6 @@ export function createRecoveryEventRegionTopology(
     (_: IRecoveryEventRegionCell, i: number): number => i,
   );
   const rank: Uint8Array = new Uint8Array(parent.length);
-  function join(a: number, b: number): void {
-    let u: number = findRecoveryComponentRoot(parent, a),
-      v: number = findRecoveryComponentRoot(parent, b);
-    if (u === v) return;
-    if (rank[u] < rank[v] || (rank[u] === rank[v] && u > v)) [u, v] = [v, u];
-    parent[v] = u;
-    if (rank[u] === rank[v]) rank[u]++;
-  }
   const edges: Map<string, IAutoMovieRecoverySourceHalfedge[]> = new Map(),
     cellOccurrences: Map<number, IAutoMovieRecoverySourceHalfedge[]> =
       new Map();
@@ -87,7 +81,7 @@ export function createRecoveryEventRegionTopology(
   }
   for (const uses of edges.values())
     for (let i: number = 1; i < uses.length; i++)
-      join(uses[0].cell, uses[i].cell);
+      joinRecoveryComponents(parent, rank, uses[0].cell, uses[i].cell);
   const components: Map<number, Component> = new Map();
   for (const cell of result.cells)
     if (cell.dimension === 2) {
@@ -243,22 +237,9 @@ export function createRecoveryEventRegionTopology(
         graph.get(edge.a)!.push(edge.b);
         graph.get(edge.b)!.push(edge.a);
       }
-      const queue: string[] = [graph.keys().next().value!],
-        seen: Set<string> = new Set(queue);
-      for (let i: number = 0; i < queue.length; i++)
-        for (const next of graph.get(queue[i])!)
-          if (!seen.has(next)) {
-            seen.add(next);
-            queue.push(next);
-          }
-      const degrees: number[] = [...graph.values()].map(
-        (list: string[]): number => list.length,
-      ),
-        ends: number = degrees.filter((d: number): boolean => d === 1).length;
       if (
-        seen.size !== graph.size ||
-        degrees.some((d: number): boolean => d < 1 || d > 2) ||
-        ends !== (boundaryVertices.has(vertex) ? 2 : 0)
+        classifyRecoveryVertexLink(graph).kind !==
+        (boundaryVertices.has(vertex) ? "path" : "circle")
       ) {
         manifold = false;
         issue(
