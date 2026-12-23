@@ -4,7 +4,7 @@ import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
  * A hinged chain's fit continued from a nearby one: the seed's branch, and its
  * swivel refined within `steps` sweep steps either way (one where absent) to
  * `tolerance`, in place of the sweep over every swivel
- * (`AutoMovieCoreKinematics.prepareHingedArmArticulation`).
+ * (`AutoMovieGeometryChainFitOperations.prepareHingedArmArticulation`).
  *
  * This is an explicit local-basin policy, not evidence that the current target
  * is nearby, its score is unimodal, or the cold global winner stays within a
@@ -25,7 +25,7 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
   tolerance: number;
 
   /**
-   * How many sweep steps (`AutoMovieCoreHingedArmSwivel.STEP`) either way of
+   * How many sweep steps (`AutoMovieGeometryHingedArmSwivel.STEP`) either way of
    * the seed the continuation may move the swivel, a whole number, at least
    * one. A trajectory continuing a fit across several of its frames passes one a
    * frame, so the swivel's speed stays bounded by one step a frame however many
@@ -39,8 +39,8 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
 
   /**
    * Whether the seed is prescribed rather than continued: the chain is placed
-   * at the seed's swivel and branch exactly, in closed form
-   * (`prepareHingedChainAt`), with no refinement or search. For a trajectory that
+   * at the seed's swivel and branch exactly, in closed form,
+   * with no refinement or search. For a trajectory that
    * already chose the limb's swivel at this instant (a displayed limb read
    * between the knots its trajectory fitted), so the branch cannot change and no
    * read sweeps. Absent, the seed is refined to `tolerance`.

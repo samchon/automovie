@@ -8,7 +8,7 @@ import type { IAutoMovieStageLightSpot } from "./IAutoMovieStageLightSpot";
  * One physical light placed on the authored set.
  *
  * Each family takes exactly its own parameters: a field that cannot act on the
- * declared family is refused, not ignored. `stageScene` lowers the placement to
+ * declared family is refused, not ignored. Staging lowers the placement to
  * the scene light its `type` names, aiming local -Z along `direction` and
  * translating to `position`.
  */

@@ -22,8 +22,7 @@ export namespace IAutoMovieGenerateSurfacePattern {
    * survives carries the coverage it kept, why it was cut, and the identity
    * that the mesh, the instance slot, the finish, and the take-off all cite, so
    * a quantity can be traced back to the exact piece it counted. Quantities are
-   * reported per zone and in total, and quality is judged by
-   * {@link patternFindings}.
+   * reported per zone and in total.
    *
    * Coordinates are the surface's planar (u, v) metres and angles are degrees.
    * A malformed declaration throws an `Error` naming the field: blank or

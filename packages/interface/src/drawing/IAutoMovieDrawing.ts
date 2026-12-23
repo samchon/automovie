@@ -10,8 +10,7 @@ import type { IAutoMovieDrawingRegion } from "./IAutoMovieDrawingRegion";
 /**
  * One drawing record derived from a built-environment snapshot and a view.
  *
- * `AutoMovieCoreDrawing.deriveAutoMovieDrawing` validates the built
- * environment, derives static CPU geometry and feature positions, and copies
+ * The derivation validates the built environment, derives static CPU geometry and feature positions, and copies
  * authored view identity and note text. It does not pin a revision digest,
  * authenticate a rendered frame or apply edits back to building source. Current
  * operating states affect element geometry, while declared gaps record omitted
@@ -19,8 +18,7 @@ import type { IAutoMovieDrawingRegion } from "./IAutoMovieDrawingRegion";
  *
  * Page coordinates are world metres along the frame's axes, rounded to six
  * decimals; `scale` is applied only when
- * `AutoMovieCoreDrawing.autoMovieDrawingToSvg` prints the sheet. Lines,
- * regions, openings and gaps are sorted into a canonical order independent of
+ * the sheet is printed as SVG. Lines, regions, openings and gaps are sorted into a canonical order independent of
  * the order the design declares things in, and dimensions and notes keep the
  * view's authored order, so the same design and view produce the same record on
  * every run.

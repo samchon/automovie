@@ -4,8 +4,8 @@
  * A layer names the compiled shot, the exact shot-local integer frame the edit
  * maps the film frame to, and its compositing weight, so one film frame
  * resolves every participating shot at one declared source instant.
- * `productionRenderLayersForPass` composites beauty layers by weight and gives
- * a structural guide pass only the heaviest layer, the incoming one on a tie,
+ * Beauty layers are composited by weight. A structural guide pass gets
+ * only the heaviest layer, the incoming one on a tie,
  * and production checks a mask chunk's semantic sidecars against that
  * selection.
  */

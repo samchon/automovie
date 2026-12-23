@@ -12,16 +12,15 @@ import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
  *
  * Four producers state a face in different terms and are read here in one: a
  * region on the ground plan, and a rule saying how high the face stands over
- * that region. `propSupportFace` gives a building support patch its own
- * footprint and height rule, and gives another prop's `stack-top` the extent
+ * that region. A building support patch has its own
+ * footprint and height rule. Another prop's `stack-top` has its extent
  * carried through the host's full staged TRS, the same transform
- * `propOccupancyBounds` measures the resting prop through, so a scaled or
+ * the resting prop is measured through, so a scaled or
  * turned host's top and the geometry that shows it stay one surface.
- * `AutoMovieCoreBuiltEnvironment.environmentSupportStatus` gives a built
- * body's bearing part its top as a level rectangle. `environmentSupportReport`
- * gives each coplanar group of a staged host part's upward or downward
- * triangles the convex hull of their plan vertices and their plane.
- * `propSupportGap` reads every one of them the same way.
+ * A built body's bearing part has its
+ * top as a level rectangle. Each coplanar group of a staged host part's upward
+ * or downward triangles has the convex hull of their plan vertices and their
+ * plane. The gap under a prop is read from every one of them the same way.
  */
 export interface IAutoMoviePropSupportFace {
   /**
@@ -49,8 +48,8 @@ export namespace IAutoMoviePropSupportFace {
    * A `surface` target resolves to the cited built environment's support patch:
    * its own footprint, holes included, and its own height rule. A
    * `prop-affordance` target resolves to the host prop's `stack-top` extent
-   * carried through the affordance frame and the host's full staged transform
-   * ({@link setPieceMatrix}), hulled into one convex ring, with a plane height
+   * carried through the affordance frame and the host's full staged transform,
+   * hulled into one convex ring, with a plane height
    * rule through the transformed top.
    *
    * Nothing is guessed. A citation that does not resolve, a host that is not
@@ -62,9 +61,8 @@ export namespace IAutoMoviePropSupportFace {
    * read it by, and inventing one would refuse or excuse a prop for a number
    * the author never wrote.
    *
-   * Lookups take the first record of a given id, exactly as
-   * {@link propAnchorFrame} does and for the same reason: contradicting ids are
-   * {@link validatePropPlacements}'s own refusal, by name.
+   * Lookups take the first record of a given id, because contradicting ids
+   * are refused by name when placements are checked.
    */
   export interface IProps {
     /** The `on-support` relation's target: a patch, or another prop's contact. */

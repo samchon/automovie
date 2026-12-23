@@ -5,7 +5,7 @@ import type { IAutoMovieWorldBounds } from "./IAutoMovieWorldBounds";
  * route, an opening's travel during a beat or a camera envelope during a shot,
  * and the pairs of them that overlap in both time and space.
  *
- * Read by `AutoMovieCoreTimedOccupancy.join`, which tests geometry only for
+ * Read by `AutoMovieGeometryTimedOccupancy.join`, which tests geometry only for
  * pairs whose intervals meet, so items that never coexist are never compared.
  */
 export namespace IAutoMovieTimedOccupancy {

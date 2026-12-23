@@ -1,8 +1,8 @@
 /**
  * How one staged set piece of a composed environment is supported.
  *
- * `environmentSupportReport` in `engine` measures every set piece and reports
- * findings without refusing anything, because a hanging lamp or a flying prop
+ * The support report measures every set piece and states what it finds
+ * without refusing anything, because a hanging lamp or a flying prop
  * can be intended.
  */
 export interface IAutoMovieSetPieceSupport {

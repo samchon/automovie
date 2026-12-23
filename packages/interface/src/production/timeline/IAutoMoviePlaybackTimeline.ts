@@ -4,10 +4,8 @@ import type { IAutoMoviePlaybackEntry } from "./IAutoMoviePlaybackEntry";
  * A sequence laid onto the output clock: every entry's placement and the total
  * runtime.
  *
- * `sequenceTimeline` builds it from a sequence that passed `cutSequence`.
- * `resolveFromTimeline` and `playbackCursor` resolve output instants against
- * it, and the render and caption plans build it once per film and reuse it for
- * every frame.
+ * Output instants are resolved against it. The render and caption plans build it
+ * once per film and reuse it for every frame.
  */
 export interface IAutoMoviePlaybackTimeline {
   /** One placement per sequence entry, in sequence order. */

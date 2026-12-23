@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 /**
  * Where one member of a unit really stands, and whether it is there at all.
  *
- * Produced by `AutoMovieCorePopulationFormation.preparePlaceFormationSlot`,
+ * Produced by `AutoMovieGeometryPopulationFormation.preparePlaceFormationSlot`,
  * which composes the unit's sampled cue with the member's own cue; the ground
  * gate, the overlap gate and geometry measurement all read this one result.
  */

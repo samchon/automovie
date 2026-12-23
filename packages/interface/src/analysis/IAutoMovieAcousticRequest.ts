@@ -9,8 +9,7 @@ import type { IAutoMovieAnalysisTarget } from "./IAutoMovieAnalysisTarget";
  *
  * Room-acoustic analysis rejects a blank id, subject or
  * revision, a non-positive volume, an empty surface list, a malformed or
- * repeated member, more receivers than `AutoMovieCoreAnalysisMaxSamples`, or
- * a malformed target. Every field except `id`, `subject` and `inputRevision`
+ * repeated member, or a malformed target. Every field except `id`, `subject` and `inputRevision`
  * enters the settings digest.
  */
 export interface IAutoMovieAcousticRequest {
@@ -47,8 +46,8 @@ export interface IAutoMovieAcousticRequest {
   sources: readonly IAutoMovieAcousticSource[];
 
   /**
-   * Listening positions the field is reported at; at most
-   * `AutoMovieCoreAnalysisMaxSamples`, and empty makes the level metrics a gap.
+   * Listening positions the field is reported at; empty makes the level metrics a
+   * gap.
    */
   receivers: readonly IAutoMovieAcousticReceiver[];
 

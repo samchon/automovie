@@ -2,11 +2,11 @@
  * Fields every screenplay tree node shares: its id, the refinement edge to its
  * parent, and the two cross edges.
  *
- * `validateScriptTree` requires non-blank unique ids, exactly one root, which
+ * The tree check requires non-blank unique ids, exactly one root, which
  * must be the intent, parents that resolve without a cycle and whose kind the
  * child's kind may refine, and temporal and interaction edges that resolve to
  * another node. Only the refinement edge has consumers: the screenplay, the
- * caption sidecar and `scriptAncestors` walk it. The temporal and interaction
+ * caption sidecar and feedback on a beat walk it. The temporal and interaction
  * edges are checked for resolution and read by nothing else.
  */
 export interface IAutoMovieScriptNodeBase {

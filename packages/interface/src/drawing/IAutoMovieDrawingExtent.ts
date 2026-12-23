@@ -5,7 +5,7 @@ import type { IAutoMovieDrawingPoint } from "./IAutoMovieDrawingPoint";
  *
  * Taken over every line endpoint, region and opening outline point, and every
  * resolved dimension endpoint and note anchor; stale targets contribute
- * nothing. `AutoMovieCoreDrawing.autoMovieDrawingToSvg` sizes the sheet from
+ * nothing. The SVG writer sizes the sheet from
  * it plus a fixed margin.
  */
 export interface IAutoMovieDrawingExtent {

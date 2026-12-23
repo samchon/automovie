@@ -9,7 +9,7 @@ export namespace IAutoMovieCreateSourceOracle {
    * context.
    *
    * A shot source asks where one member of a formation or instance set stands
-   * while `compileDefinedShot` is still compiling the shot, so the answer has
+   * while the shot's compilation is still compiling the shot, so the answer has
    * to be the one the compiled runtime holds. Both slot helpers regenerate
    * from the compiled records the source's context carries, never from the
    * designs beside them: a formation member stands on the terrain snapshot its

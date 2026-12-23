@@ -28,7 +28,7 @@ export namespace IAutoMovieJoinDialogueVisemes {
     bindings: readonly IAutoMovieDialogueSpeakerBinding[];
 
     /**
-     * Borrowed timed visemes from `AutoMovieCoreSound.phonemesToVisemes`, in
+     * Borrowed timed visemes from `AutoMovieFilmSound.phonemesToVisemes`, in
      * spoken order.
      */
     visemes: readonly IAutoMovieProductionViseme[];

@@ -4,7 +4,7 @@ import type { IAutoMoviePropRelation } from "./IAutoMoviePropRelation";
 
 /**
  * The building relations and model-local volumes one prop claims, judged by
- * `validatePropPlacements` against the staged set and the built environments.
+ * the placement check against the staged set and the built environments.
  *
  * Relations cite the architecture graph and other props by id and never copy
  * their geometry. The registry is indexed before any relation is judged, so a

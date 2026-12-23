@@ -18,8 +18,7 @@ export namespace IAutoMovieSceneToNodes {
     /** Placed models by model id; omit for a placements-only lowering. */
     models?: Record<string, IAutoMovieModel>;
     /**
-     * Forged props by prop node id (= model id, the staging join `forgeProp`
-     * gates). A placement resolving here lowers its articulation joints under
+     * Props by prop node id, which is the model id. A placement resolving here lowers its articulation joints under
      * the placement group, the placement pass `IAutoMoviePropSpec` promises.
      */
     props?: Record<string, IAutoMoviePropSpec>;

@@ -37,7 +37,7 @@ import type { IAutoMoviePropRelationTarget } from "./IAutoMoviePropRelationTarge
  * comparisons. These relations do not solve attachment dynamics or continuous
  * collision.
  *
- * `validatePropPlacements` refuses incompatible target kinds, missing targets,
+ * The placement check refuses incompatible target kinds, missing targets,
  * ambiguous environment or prop registry identities, self-prop affordances or
  * wrong affordance kinds, building citations outside the occupied environment
  * and prop-contact cycles. Nested building and affordance identity uniqueness

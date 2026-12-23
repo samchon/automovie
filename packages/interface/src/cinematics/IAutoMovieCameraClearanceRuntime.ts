@@ -2,7 +2,7 @@
  * Geometry-revision and fixed-clock authority for camera clearance, supplied as
  * `cameraClearance` during shot clearance evaluation.
  *
- * `compileCameraClearanceReports` reads it only when a hero or coverage camera
+ * The clearance report reads it only when a hero or coverage camera
  * declares a clearance envelope. It then records a violation and emits no
  * report when this record is absent, when `sampleRate` is not positive, or when
  * `revision` differs from `currentRevision`, and otherwise samples the take at

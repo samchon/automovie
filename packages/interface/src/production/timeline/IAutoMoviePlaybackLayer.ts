@@ -2,8 +2,7 @@
  * One shot of a sequence as a picture draws it at one output instant: the
  * sequence entry it plays, its shot-local second and its compositing weight.
  *
- * `playbackLayersAt` makes them from the same live entry and arithmetic as
- * `playbackCursor` and `resolveFromTimeline`, outgoing layer first. Outside a
+ * The layers of one instant are listed with the outgoing one first. Outside a
  * transition the one layer is the live entry at weight 1. Inside a
  * `crossDissolve` both entries are drawn at complementary weights; inside a
  * `fade` one entry is drawn alone, faded toward black, as

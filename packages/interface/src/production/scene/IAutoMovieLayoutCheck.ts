@@ -6,7 +6,7 @@ import type { IAutoMovieTimedOccupancy } from "./IAutoMovieTimedOccupancy";
  * camera envelopes during their shots, each occupied over its own film
  * interval.
  *
- * Read by `AutoMovieCoreLayoutCheck.check`. Two volumes block each other only
+ * Read by `AutoMovieGeometryLayoutCheck.check`. Two volumes block each other only
  * while both are used, so a chair beside the unused end of a door's swing, or
  * a path two actors walk at different times, passes. Whether a target stays
  * visible in the picture is Render's to measure and is not judged here.

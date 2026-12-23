@@ -3,9 +3,8 @@ import type { IAutoMovieInteractionEvent } from "../../cinematics/IAutoMovieInte
 /**
  * A shot-local interaction event placed on the sequence output clock.
  *
- * `sequenceEventTimeline` emits one per play of an event inside an entry's
- * trimmed range, so a source event replayed by two entries appears twice, and
- * orders them by `globalTime`, then `entry`, then event id. The inherited
+ * There is one per play of an event inside an entry's trimmed range, so a source
+ * event replayed by two entries appears twice. They are ordered by `globalTime`, then `entry`, then event id. The inherited
  * fields, `time` included, are copied from the shot's event unchanged.
  */
 export interface IAutoMoviePlaybackEvent extends IAutoMovieInteractionEvent {

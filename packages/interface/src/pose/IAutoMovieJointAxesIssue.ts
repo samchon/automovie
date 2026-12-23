@@ -2,10 +2,10 @@
  * One defect in a declared joint-axis basis, located at the field that holds
  * it.
  *
- * `validateJointAxesBasis` returns these in order: per axis, a zero length;
+ * `AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis` returns these in order: per axis, a zero length;
  * then each non-orthogonal pair; then an unknown twist placement or rotation
  * order, or a proximal placement that conflicts with the explicit order. Motion
- * retargeting forwards each as a range violation, and `normalizeJointAxes`
+ * retargeting forwards each as a range violation, and `AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes`
  * throws the first as `<path> <expected>`.
  */
 export interface IAutoMovieJointAxesIssue {

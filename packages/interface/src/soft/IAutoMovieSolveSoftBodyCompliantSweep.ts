@@ -24,7 +24,8 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
    * straight rest where the angle between the segments is not differentiable.
    *
    * Edges are visited in a fixed order (row-major particles, each with the
-   * neighbours that follow it in `AutoMovieCoreSoftBodyNeighbours`), so a solve is
+   * neighbours that follow it, as `AutoMoviePhysicsSoftBody.softBodyNeighbourOf`
+   * numbers them), so a solve is
    * deterministic. `lambda` holds one multiplier per particle and neighbour
    * slot and is reset by the caller at the start of each step.
    *

@@ -19,8 +19,8 @@ export namespace IAutoMovieDeriveDrawingSchedule {
    * Openings and connectors are grouped into type rows by kind, model, nominal
    * size and basis; a room is its own row, because two alike rooms are still
    * two rooms to visit. Rows are ordered by kind, model, size, basis and first
-   * member, and marked `<kind>-NN` in that order. A row names at most
-   * {@link AutoMovieCoreDrawingScheduleMaxMembers} members and counts the rest.
+   * member, and marked `<kind>-NN` in that order. A row counts
+   * every member and says how many of them it leaves unnamed.
    *
    * An opening's size comes from its authored void or its fill's world extent,
    * labelled fill because the leaf is not the hole; with neither source its

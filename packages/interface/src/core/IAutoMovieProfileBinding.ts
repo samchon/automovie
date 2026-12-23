@@ -8,8 +8,7 @@
  * `bindProfile` reads only `profile` and `boneMap`: `profile` must equal the
  * applied profile's id, every mapped id gets the application's placement
  * prefix, and a missing or blank mapping for a key the profile uses throws.
- * `forgeProp` also checks that each mapped id is a declared articulation node
- * and that every key the profile references is mapped. This mapping asserts
+ * For a prop, each mapped id is a declared articulation node. This mapping asserts
  * concrete node identity, without claiming a separate subtree-root constraint.
  */
 export interface IAutoMovieProfileBinding {

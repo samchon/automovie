@@ -5,7 +5,7 @@ import type { IAutoMovieDrawingFeature } from "./IAutoMovieDrawingFeature";
  *
  * Every derivation resolves both features against the current design and
  * measures between their points.
- * `AutoMovieCoreDrawing.deriveAutoMovieDrawing` refuses a view in which two
+ * The derivation refuses a view in which two
  * dimensions share an id.
  */
 export interface IAutoMovieDrawingDimensionSpec {

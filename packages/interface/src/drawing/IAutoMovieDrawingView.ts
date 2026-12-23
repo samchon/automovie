@@ -13,7 +13,7 @@ import type { IAutoMovieDrawingStyle } from "./IAutoMovieDrawingStyle";
  * is output; a drawing a design was made from is a provenance record,
  * and neither is automatically read back into building source.
  *
- * `AutoMovieCoreDrawing.deriveAutoMovieDrawing` validates the design first
+ * The derivation validates the design first
  * and throws for an invalid one. Its frame gate then requires
  * origin/direction/up components, direction and up lengths above 1e-9, an
  * up-cross-normal length above 1e-9, positive scale and nonnegative

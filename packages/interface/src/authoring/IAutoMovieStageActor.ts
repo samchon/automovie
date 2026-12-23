@@ -5,9 +5,9 @@ import type { IAutoMovieStageSupportWindow } from "./IAutoMovieStageSupportWindo
 /**
  * One scripted actor's initial world placement and persistent coupling.
  *
- * `stageScene` lowers it to a unit-scale scene node whose model is the cast
+ * Staging lowers it to a unit-scale scene node whose model is the cast
  * member's `modelRef`, or `node` itself when the member has none. After
- * checking the authored stage and blocking, `compileDefinedShot` restages
+ * checking the authored stage and blocking, the shot's compilation restages
  * actors named in the supplied prior beat state with its translation, facing
  * and mount; actors without carried state retain their authored placement.
  */

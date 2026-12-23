@@ -12,7 +12,7 @@ export namespace IAutoMovieMaterializeCompiledFormation {
    *
    * The record stores what regenerates the members rather than the members: the
    * layout, anchor, heading and seed, one bounds and centroid per chunk of
-   * {@link AutoMovieCoreFormationChunkSize} slots with that chunk's anonymous
+   * {@link AutoMovieGeometryFormationChunkSize} slots with that chunk's anonymous
    * count once heroes are excluded, each hero's promoted base transform, the
    * anonymous representation tiers the design declares, the measured or stated
    * member radius, a domain-separated motion phase seed, and a digest of every

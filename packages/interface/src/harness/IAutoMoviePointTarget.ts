@@ -5,7 +5,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * as a spot on the ground to walk to. Use an {@link IAutoMovieNodeTarget} when
  * the target is a thing in the scene.
  *
- * `resolveTargetPoint` returns the point itself, and `performShot` refuses a
+ * The point is the target itself, and the shot's compilation refuses a
  * missing point. A camera framing a point frames a stand-in figure of default
  * height standing on it.
  */

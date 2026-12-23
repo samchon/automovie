@@ -2,8 +2,8 @@
  * A logical space of a built environment, the only target an `in-space`
  * relation accepts.
  *
- * A space is a region with no frame, so `propAnchorFrame` answers `null`; the
- * placement pass tests box corners against stated cells or shells throughout
+ * A space is a region with no frame, so the
+ * placement check tests box corners against stated cells or shells throughout
  * its subtree.
  */
 export interface IAutoMoviePropRelationTargetSpace {

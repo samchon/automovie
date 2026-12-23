@@ -4,7 +4,7 @@ import type { IAutoMovieScriptNodeBase } from "./IAutoMovieScriptNodeBase";
 /**
  * A dramatic act of the screenplay tree.
  *
- * `validateScriptTree` accepts an act under the intent or a group. The
+ * The tree check accepts an act under the intent or a group. The
  * plain-text screenplay prints it as an `ACT, <purpose>` heading before its
  * children; no compiler stage reads it.
  */

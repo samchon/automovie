@@ -51,12 +51,11 @@ export interface IAutoMovieDrawingScheduleRow {
   count: number;
 
   /**
-   * Occurrence ids, ascending, at most the engine's
-   * `AutoMovieCoreDrawingScheduleMaxMembers`.
+   * Occurrence ids, ascending. {@link omittedMembers} counts those left out.
    */
   members: string[];
 
-  /** Occurrences the bound left out; `count` minus `members.length`. */
+  /** Occurrences not named in {@link members}: `count` minus `members.length`. */
   omittedMembers: number;
 
   /**
