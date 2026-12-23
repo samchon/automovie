@@ -43,7 +43,8 @@ export namespace AutoMovieGeometryGarment {
    *   which two cloths may miss their distance.
    * @returns The faces and flat coordinates in metres of each surface, and a function that
    *   takes the solved particles of each cloth, three coordinates each, and returns the
-   *   positions of the vertices of each surface.
+   *   positions of the vertices of each surface. `shade` returns the unit normals at those
+   *   positions, one for all copies of a sewn point.
    */
   export function prepareFinish(
     layers: readonly { readonly topology: IAutoMovieGarmentTopology; readonly thickness: number }[],

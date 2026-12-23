@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieDressingSurface,
@@ -17,6 +18,11 @@ import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
+
+/** How often each face of the worn cloth is divided for its picture. */
+const DIVISIONS: number = 2;
+/** Metres by which the drawn edge of a cloth may miss its round. */
+const ROUND: number = 5e-5;
 
 /**
  * Draw a person's neutral skin in one outfit that the compiler cut to it and hung on it.
@@ -59,11 +65,22 @@ export function buildHumanOutfitMatrix(
       if (!layers.success)
         throw new Error(`Cannot wear the ${outfit}: ${layers.errors.map(({ path, reason }) => `${path}: ${reason}`).join(" ")}`,
           { cause: layers.errors });
-      for (const [i, { id, surface: { mesh } }] of layers.value.entries()) {
+      const { surfaces, place, shade } = AutoMovieGeometryGarment.prepareFinish(
+        layers.value.map(({ cut: { topology }, support: { fabric } }) => ({ topology: topology!, thickness: fabric.thickness })),
+        { levels: DIVISIONS, tolerance: ROUND },
+      );
+      const placed: Float64Array[] = place(layers.value.map(({ cut: { topology }, surface: { mesh } }) => {
+        const points: number[] = new Array<number>(3 * topology!.masses.length);
+        for (const [vertex, point] of topology!.particles.entries())
+          for (let axis: number = 0; axis < 3; ++axis) points[3 * point + axis] = mesh.positions[3 * vertex + axis]!;
+        return points;
+      }));
+      const normals: number[][] = shade(placed);
+      for (const [i, { id }] of layers.value.entries()) {
         const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(mesh.positions, 3));
-        geometry.setIndex(mesh.indices);
-        geometry.computeVertexNormals();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(placed[i]!, 3));
+        geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals[i]!, 3));
+        geometry.setIndex(surfaces[i]!.indices);
         const drawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> = new THREE.Mesh(geometry,
           new THREE.MeshStandardMaterial({ color: new THREE.Color(dressing.layers[i]!.color), roughness: 0.88, side: THREE.DoubleSide }));
         drawn.name = `${outfit}.${id}`;

@@ -133,6 +133,25 @@ describe("finishGarments", () => {
     }
   });
 
+  it("shades two sewn pieces as one surface", () => {
+    // Two squares that meet at a right angle. Each has its own copy of the shared line.
+    const topology: IAutoMovieGarmentTopology = {
+      flat: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => ({ x: x!, y: y! })),
+      panels: [..."llllrrrr"], particles: [0, 1, 2, 3, 1, 4, 5, 2], masses: new Array<number>(6).fill(1),
+      indices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], seams: [{ id: "side", a: [1, 2], b: [4, 7], notches: [] }], rims: [],
+    };
+    const { surfaces, place, shade } = finishGarments([{ topology, thickness: THICKNESS }], 1, TOLERANCE);
+    const placed: Float64Array[] = place([[0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, -1, 1, 1, -1]]);
+    const [normals] = shade(placed);
+    assert.equal(normals!.length, placed[0]!.length);
+    assert.equal(surfaces[0]!.uvs.length / 2, normals!.length / 3);
+    const at = (vertex: number): number[] => normals!.slice(3 * vertex, 3 * vertex + 3);
+    for (const [one, other] of [[1, 4], [2, 7]] as const) assert.deepEqual(at(one), at(other));
+    // The lips turn the same way at both pieces, so the shared normal leans to both.
+    assert.ok(at(1)[0]! > 0.3 && at(1)[2]! > 0.3, `${at(1)}`);
+    for (let v: number = 0; v < 8; ++v) assert.ok(Math.abs(Math.hypot(...at(v)) - 1) < 1e-12);
+  });
+
   it("keeps two cloths on their sides where their curves would cross", () => {
     const gap: number = 0.0015;
     // The lower cloth runs level and then falls, so its curve rises over the level part.
