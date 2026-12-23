@@ -1,11 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
 import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
 import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
-import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
@@ -16,6 +17,20 @@ const UP = { x: 0, y: 1, z: 0 };
 
 /** A seat cushion's depth, metres. */
 const DEPTH = 0.48;
+
+/** The rear bench's room beside a wheelhouse, and beside a belt's reel, metres. */
+const BESIDE = { wheelhouse: 0.01, reel: 0.08 } as const;
+
+/**
+ * The rear bench's width: between the wheelhouses, which rise beside its back,
+ * and in a pickup, whose wheelhouses end at its cab's back, between the belts'
+ * reels.
+ */
+function bench(l: ICarLayout): Bind<number> {
+  return l.kind === "pickup"
+    ? difference(l.d.bedWidth, 2 * BESIDE.reel)
+    : scaled(2, difference(l.arch.inside.rear, BESIDE.wheelhouse));
+}
 
 /**
  * The front pair of seats and, except in a van, the rear bench, each with its
@@ -41,7 +56,7 @@ export function declareCarSeats(
     {
       id: "passengerSeat",
       name: "passenger",
-      x: -l.driver,
+      x: l.passenger,
       at: l.at.seat,
       width: 0.5,
       holds: {
@@ -52,8 +67,8 @@ export function declareCarSeats(
       id: "rearSeat",
       name: "rear",
       x: 0,
-      at: row(l.at.seat, { z: -CAR_RECIPE_ROW_PITCH }),
-      width: { operator: "-", left: l.d.width, right: 0.3 },
+      at: l.at.rearSeat,
+      width: bench(l),
       holds: {},
     },
   ] as const;

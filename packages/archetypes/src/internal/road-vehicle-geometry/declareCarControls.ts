@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
-import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
-import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
-import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -30,6 +29,7 @@ export function declareCarControls(
   cockpit?: ICarCockpit,
 ): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
+  const { footOffset, footLength } = l.d;
   const rim = { part: "steering-rim" };
   const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
   const spoke: Bind<number> = { operator: "*", left: -1, right: radius } as const;
@@ -42,7 +42,7 @@ export function declareCarControls(
       from: {
         ...ballFloor,
         turn: { x: lean },
-        reach: { z: -CAR_RECIPE_BALL },
+        reach: { z: scaled(-1, footLength) },
       },
       toward: { x: 0, y: 1, z: 0 },
       stop: { plane: ballFloor },
@@ -61,7 +61,7 @@ export function declareCarControls(
                 {
                   id: "clutchPedal" as const,
                   part: "pedal-clutch",
-                  offset: CAR_RECIPE_FOOT,
+                  offset: footOffset,
                 },
               ]
             : []),
@@ -76,6 +76,7 @@ export function declareCarControls(
       : declareCarPedalStems(
           ["pedal-accelerator", ...pedals.map(({ part }) => part)],
           pedalTravel,
+          l.floor,
         );
   return {
     parts: [
@@ -130,8 +131,8 @@ export function declareCarControls(
         parent: {
           ...shiftCarAnchor(l.at.seat, {
             x: l.driver,
-            y: CAR_RECIPE_WHEEL_HEIGHT,
-            z: { operator: "-", left: ball, right: CAR_RECIPE_WHEEL_AFT },
+            y: l.d.steeringHeight,
+            z: difference(ball, l.d.steeringAft),
           }),
           turn: { x: { operator: "-", left: steeringAngle, right: 90 } },
         },
@@ -140,17 +141,17 @@ export function declareCarControls(
       {
         // Up the pedal plane from the heel point to the ball of foot.
         parent: {
-          ...sole({ operator: "-", left: l.driver, right: CAR_RECIPE_FOOT }),
+          ...sole(difference(l.driver, footOffset)),
           turn: { x: lean },
-          reach: { z: CAR_RECIPE_BALL },
+          reach: { z: footLength },
         },
         child: { part: "pedal-accelerator" },
       },
       ...pedals.map(({ part, offset }) => ({
         parent: {
-          ...sole({ operator: "+", left: l.driver, right: offset }),
+          ...sole(sum(l.driver, offset)),
           turn: { x: lean },
-          reach: { z: CAR_RECIPE_BALL },
+          reach: { z: footLength },
         },
         child: { part },
       })),
@@ -243,15 +244,15 @@ export function declareCarControls(
         [
           [
             "driverLeftRest",
-            { operator: "+", left: l.driver, right: CAR_RECIPE_FOOT },
+            sum(l.driver, footOffset),
           ],
           [
             "passengerLeftRest",
-            { operator: "-", left: CAR_RECIPE_FOOT, right: l.driver },
+            sum(l.passenger, footOffset),
           ],
           [
             "passengerRightRest",
-            { operator: "-", left: { operator: "*", left: -1, right: l.driver }, right: CAR_RECIPE_FOOT },
+            difference(l.passenger, footOffset),
           ],
         ] as const
       ).map(

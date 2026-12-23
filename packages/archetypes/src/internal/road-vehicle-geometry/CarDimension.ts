@@ -3,7 +3,27 @@
  * stated; a class lacks those of the parts it does not have:
  *
  * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
- * - `wheelDiameter`: a road wheel with its tyre.
+ * - `wheelDiameter`: a road wheel with its tyre; `tyreWidth`: the tyre's section
+ *   width; `wheelInset`: the hub cap inside the body's side.
+ * - `frontWheelhouse`, `rearWheelhouse`: a wheelhouse's depth from the body's
+ *   side; `wheelClearance`: the tread to the wheel arch at full bump.
+ * - `floorHeight`: the cabin floor's height, except a van's; `beltHeight`: the
+ *   side windows' lower edge, except a pickup's; `windowHeight`: their opening.
+ * - `bonnetDrop`: the bonnet's leading edge below the belt line; `bumperTop`: the
+ *   front bumper's upper edge.
+ * - `doorAxle`: the front axle to the front door's hinge edge; `frontDoor`: that
+ *   door's length, except a van's; `rearDoorAxle`: the rear door's trailing edge
+ *   to the rear axle, in a sedan and a hatchback; `rearDoorCut`: the rear door's
+ *   edge over the wheel from upright, degrees; `rearWindowTravel`: how far a rear
+ *   window goes down.
+ * - `pillarSeat`: the front seating reference point ahead of the middle pillar,
+ *   and `rearSeatPillar`: the rear one ahead of the rear doors' trailing edge, in
+ *   a sedan and a hatchback; `rowPitch`: from the one to the other in a pickup;
+ *   `footwell`: from the front one to the firewall.
+ * - `occupantOffset`: the driver's centre line from the car's; `footOffset`: the
+ *   right foot's from the driver's; `footLength`: heel to ball of the foot.
+ * - `steeringAft`, `steeringHeight`: the steering wheel's centre behind the ball
+ *   of the foot and above the heel.
  * - `seatHeight`: the seating reference point above the heel's rest, SAE J1100's
  *   H30.
  * - `steeringDiameter`: the steering wheel's rim.
@@ -37,6 +57,30 @@ export type CarDimension =
   | "height"
   | "wheelbase"
   | "wheelDiameter"
+  | "tyreWidth"
+  | "wheelInset"
+  | "frontWheelhouse"
+  | "rearWheelhouse"
+  | "wheelClearance"
+  | "floorHeight"
+  | "beltHeight"
+  | "bonnetDrop"
+  | "bumperTop"
+  | "windowHeight"
+  | "doorAxle"
+  | "frontDoor"
+  | "rearDoorAxle"
+  | "rearDoorCut"
+  | "rearWindowTravel"
+  | "pillarSeat"
+  | "rearSeatPillar"
+  | "rowPitch"
+  | "footwell"
+  | "occupantOffset"
+  | "footOffset"
+  | "footLength"
+  | "steeringAft"
+  | "steeringHeight"
   | "seatHeight"
   | "seatAft"
   | "hipAboveSeat"

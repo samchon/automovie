@@ -9,6 +9,7 @@ import { bicycleCases } from "./bicycleCases";
 import { breakageCases } from "./breakageCases";
 import { buildingAccessCases } from "./buildingAccessCases";
 import { carCases } from "./carCases";
+import { carWheelCases } from "./carWheelCases";
 import { cartCases } from "./cartCases";
 import { carriedCases } from "./carriedCases";
 import { cellFrontCases } from "./cellFrontCases";
@@ -121,6 +122,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     breakageCases,
     buildingAccessCases,
     carCases,
+    carWheelCases,
     carriedCases,
     cellFrontCases,
     containerCases,

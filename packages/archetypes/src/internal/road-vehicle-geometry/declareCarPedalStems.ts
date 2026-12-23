@@ -23,6 +23,7 @@ const ENGAGED: number = 0.035;
 export function declareCarPedalStems(
   pads: readonly string[],
   travel: IAutoMovieModelDeclaration.IBind<number, CarDimension>,
+  floor: IAutoMovieModelDeclaration.IBind<number, CarDimension>,
 ): Required<Pick<ICarGroup, "parts" | "connections">> {
   return {
     parts: [
@@ -62,9 +63,7 @@ export function declareCarPedalStems(
               cast: {
                 from: { part: `${pad}-guide` },
                 toward: { x: 0, y: -1, z: 0 },
-                stop: {
-                  plane: { part: "floor", align: { y: "max" as const } },
-                },
+                stop: { plane: { part: null, offset: { y: floor } } },
               },
             },
             ...CAR_LOOKS.grey,

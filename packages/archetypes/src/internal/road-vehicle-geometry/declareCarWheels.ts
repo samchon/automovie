@@ -5,11 +5,13 @@ import type {
 } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
+import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarAffordance } from "./CarAffordance";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -27,19 +29,19 @@ const WHEELS = [
 ] as const;
 
 /**
- * The road wheels. Each spins about its axle, the front pair's spins ride their
- * steering, and every wheel rides its own vertical suspension on the chassis.
+ * The road wheels, inside the body's sides. Each spins about its axle, the front
+ * pair's spins ride their steering about the tyre's middle, and every wheel
+ * rides its own vertical suspension on the chassis.
  */
 export function declareCarWheels(l: ICarLayout): ICarGroup {
-  const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel } =
+  const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel, tyreWidth } =
     l.d;
   const radius: Bind<number> = { operator: "*", left: 0.5, right: wheelDiameter };
-  const cap = 0.01;
-  const outside: Bind<number> = { operator: "+", left: l.half, right: CAR_RECIPE_HUB_PROJECTION };
+  const { cap } = CAR_SHEETS;
   const hub: Bind<number> = { operator: "*", left: 1.6, right: radius };
-  const inner: Bind<number> = { operator: "-", left: l.half, right: 0.18 };
-  const outer: Bind<number> = { operator: "-", left: outside, right: cap };
-  const pivot: Bind<number> = { operator: "-", left: l.half, right: 0.08 };
+  const outer: Bind<number> = difference(difference(l.half, l.d.wheelInset), cap);
+  const inner: Bind<number> = difference(outer, tyreWidth);
+  const pivot: Bind<number> = difference(outer, scaled(0.5, tyreWidth));
   const axle: Bind<number> = { operator: "*", left: 0.5, right: wheelbase };
   const rows = WHEELS.map((wheel) => ({
     ...wheel,

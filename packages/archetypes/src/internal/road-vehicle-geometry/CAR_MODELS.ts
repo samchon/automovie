@@ -34,17 +34,20 @@ export const CAR_MODELS: Readonly<ICarModels> = {
     hatchback: {
       jazzElegance: {
         ...CAR_JAZZ_BODY,
+        tyreWidth: 0.185,
         wheelDiameter: 15 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
         lockTurns: 2.51,
       },
       jazzAdvance: {
         ...CAR_JAZZ_BODY,
+        tyreWidth: 0.185,
         wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 55 / 100,
         lockTurns: 2.35,
       },
       jazzCrosstarAdvance: {
         length: 4.105,
         width: 1.725,
+        tyreWidth: 0.185,
         height: 1.526,
         wheelbase: 2.52,
         wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
@@ -52,22 +55,26 @@ export const CAR_MODELS: Readonly<ICarModels> = {
       },
       jazzAdvanceSport: {
         ...CAR_JAZZ_BODY,
+        tyreWidth: 0.185,
         wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 55 / 100,
         lockTurns: 2.35,
       },
       civicElegance: {
         ...CAR_CIVIC_BODY,
+        tyreWidth: 0.215,
         wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 215 * AutoMovieArchetypeUnits.MILLIMETRE * 50 / 100,
         lockTurns: 2.3,
       },
       civicSport: {
         ...CAR_CIVIC_BODY,
+        tyreWidth: 0.235,
         wheelDiameter: 18 * AutoMovieArchetypeUnits.INCH + 2 * 235 * AutoMovieArchetypeUnits.MILLIMETRE * 40 / 100,
         lockTurns: 2.2,
         mass: 1503,
       },
       civicAdvance: {
         ...CAR_CIVIC_BODY,
+        tyreWidth: 0.235,
         wheelDiameter: 18 * AutoMovieArchetypeUnits.INCH + 2 * 235 * AutoMovieArchetypeUnits.MILLIMETRE * 40 / 100,
         lockTurns: 2.2,
       },
@@ -82,17 +89,21 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         length: CAR_TRANSIT_L2_LENGTH,
         frontOverhang: CAR_TRANSIT_NOSE,
         width: 2.032,
+        rearWheelhouse: CAR_TRANSIT_L1.rearWheelhouse,
         height: 1.966,
         wheelbase: 3.5,
       },
     },
     pickup: {
+      // 48.2 inches between the wheelhouses of a body 75.5 inches wide.
       ranger4x2: {
+        rearWheelhouse: (75.5 - 48.2) / 2 * AutoMovieArchetypeUnits.INCH,
         height: 73.9 * AutoMovieArchetypeUnits.INCH,
         mass: 4203 * AutoMovieArchetypeUnits.POUND,
         bedFloor: 34.0 * AutoMovieArchetypeUnits.INCH,
       },
       ranger4x4: {
+        rearWheelhouse: (75.5 - 48.2) / 2 * AutoMovieArchetypeUnits.INCH,
         height: 74.4 * AutoMovieArchetypeUnits.INCH,
         mass: 4415 * AutoMovieArchetypeUnits.POUND,
         bedFloor: 34.7 * AutoMovieArchetypeUnits.INCH,

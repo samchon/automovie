@@ -258,7 +258,12 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "gap",
           from: PEDALS.flatMap((pedal) => [pedal, `${pedal}-stem`]),
-          to: ["floor", "bonnet"],
+          to: [
+            "floor",
+            "bonnet",
+            "wheelhouse-front-left",
+            "wheelhouse-wall-front-left",
+          ],
         },
         least: 0.02,
       },
@@ -271,6 +276,8 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
             to: [
               "bonnet",
               "bonnet-lid",
+              "wing-front-left",
+              "wing-front-right",
               "wheel-front-left",
               "wheel-front-right",
             ],

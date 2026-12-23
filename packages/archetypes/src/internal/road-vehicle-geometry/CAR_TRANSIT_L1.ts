@@ -8,7 +8,13 @@ import { CAR_TRANSIT_NOSE } from "./CAR_TRANSIT_NOSE";
 export const CAR_TRANSIT_L1: Readonly<
   Pick<
     Record<AutoMovieArchetypeCar.Dimension, number>,
-    "length" | "width" | "wheelbase" | "frontOverhang" | "mass" | "loadLength"
+    | "length"
+    | "width"
+    | "wheelbase"
+    | "frontOverhang"
+    | "mass"
+    | "loadLength"
+    | "rearWheelhouse"
   >
 > = {
   length: 5.05,
@@ -17,4 +23,6 @@ export const CAR_TRANSIT_L1: Readonly<
   frontOverhang: CAR_TRANSIT_NOSE,
   mass: 1892,
   loadLength: 2.394,
+  // The load space is 1,392 mm wide between the wheelhouses.
+  rearWheelhouse: (2.032 - 1.392) / 2,
 };

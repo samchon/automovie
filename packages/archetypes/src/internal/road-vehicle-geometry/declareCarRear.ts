@@ -1,10 +1,13 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
 
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -14,9 +17,11 @@ import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
+import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { declareCarWall } from "./declareCarWall";
+import { cutCarRearDoor, outlineCarArch, thickenCarFlank } from "./declareCarArches";
+import { declareCarDeck, declareCarPanel } from "./declareCarPanel";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -40,58 +45,114 @@ export function declareCarRear(l: ICarLayout): ICarGroup {
 }
 
 /**
+ * The two rear side panels with their wheel arches, from the floor up. `front`
+ * runs from the panel's foot ahead of the arch up to its top.
+ */
+function flanks(
+  l: ICarLayout,
+  ids: Record<"left" | "right", string>,
+  rear: Bind<number>,
+  top: Bind<number>,
+  front: (sign: -1 | 1) => readonly Bind<IAutoMovieModelOutlinePoint>[],
+) {
+  const thickness = thickenCarFlank(l);
+  return (
+    [
+      ["left", 1],
+      ["right", -1],
+    ] as const
+  ).map(([side, sign]) =>
+    declareCarPanel({
+      id: ids[side],
+      sign,
+      inside: difference(l.half, thickness),
+      thickness,
+      outer: [
+        { x: rear, y: l.floor },
+        ...outlineCarArch(l, "rear"),
+        ...front(sign),
+        { x: rear, y: top },
+      ],
+      ...CAR_LOOKS.body,
+    }),
+  );
+}
+
+/** A load floor's edge round the rear wheelhouses, from its rear to its front. */
+function shoulders(
+  l: ICarLayout,
+  rear: Bind<number>,
+  half: Bind<number>,
+): readonly (readonly [z: Bind<number>, half: Bind<number>])[] {
+  const aft = difference(l.arch.rear, sum(l.arch.radius, CAR_SHEETS.liner));
+  return [
+    [rear, half],
+    [aft, half],
+    [aft, l.arch.inside.rear],
+  ];
+}
+
+/**
  * A boot under a sedan's lid or behind a hatchback's tailgate. The sedan's lid
  * lies on the boot and lifts at its rear edge; the tailgate stands at the back
  * and swings up from the roof.
  */
 function boot(l: ICarLayout): ICarGroup {
-  const { half, floor, at } = l;
+  const { half, floor, at, z } = l;
   const sedan: boolean = l.kind === "sedan";
   const lid = sedan ? 0.03 : 0.04;
+  const rim: Bind<number> = sedan ? l.belt : difference(l.top, CAR_SHEETS.roof);
   // The rim's height above the cabin floor.
-  const rim: Bind<number> = sedan
-    ? { operator: "-", left: l.belt, right: floor }
-    : { operator: "-", left: { operator: "-", left: l.top, right: 0.04 }, right: floor };
+  const height = difference(rim, floor);
+  const inner = sum(z.rear, CAR_RECIPE_REAR_PANEL);
+  const inset = difference(l.d.width, 0.04);
   const body = CAR_LOOKS.body;
-  const deck = { y: LOAD } as const;
-  const wallHeight: Bind<number> = { operator: "-", left: rim, right: LOAD };
-  const inset: Bind<number> = { operator: "-", left: l.d.width, right: 0.04 };
-  const side: Bind<number> = { operator: "-", left: half, right: 0.02 };
-  const middle: Bind<number> = { operator: "+", left: { operator: "*", left: 0.5, right: LOAD }, right: { operator: "*", left: 0.5, right: rim } };
+  const panel = {
+    on: shiftCarAnchor(at.rear, { y: LOAD }),
+    by: { y: "min", z: "min" },
+    ...body,
+  } as const;
   const { parts, connections } = declareBoxes<CarDimension>([
-    ...(sedan
-      ? [
-          {
-            id: "boot-back",
-            size: [l.d.width, wallHeight, 0.04],
-            on: shiftCarAnchor(at.rear, deck),
-            by: { y: "min", z: "min" },
-            ...body,
-          } as const,
-        ]
-      : [
-          {
-            id: "boot-lid",
-            size: [inset, wallHeight, lid],
-            on: shiftCarAnchor(at.rear, deck),
-            by: { y: "min", z: "min" },
-            ...body,
-          } as const,
-        ]),
+    sedan
+      ? {
+          id: "boot-back",
+          size: [l.d.width, difference(height, LOAD), CAR_RECIPE_REAR_PANEL],
+          ...panel,
+        }
+      : { id: "boot-lid", size: [inset, difference(height, LOAD), lid], ...panel },
   ]);
+  const { foot, head } = cutCarRearDoor(l, 0);
+  const walls = flanks(l, { left: "boot-left", right: "boot-right" }, inner, rim, () => [
+    foot,
+    head,
+    { x: z.back, y: l.belt },
+    ...(sedan ? [] : [{ x: z.back, y: rim }]),
+  ]);
+  const deck = declareCarDeck({
+    id: "boot",
+    top: sum(floor, LOAD),
+    bottom: floor,
+    edge: [
+      // It runs under the rear panel to the body's sides.
+      [z.rear, half],
+      [inner, half],
+      ...shoulders(l, inner, difference(half, CAR_SHEETS.skin)),
+      [z.back, l.arch.inside.rear],
+    ],
+    ...body,
+  });
   const board = (
     id: string,
     width: Bind<number>,
     thickness: Bind<number>,
-    up: Bind<number>,
   ): Bind<IAutoMovieModelElement> => ({
     id,
     shape: {
       type: "plate",
       width,
       thickness,
-      from: shiftCarAnchor(at.rear, { y: up }),
-      to: shiftCarAnchor(at.back, { y: up }),
+      from: shiftCarAnchor(at.rear, { y: height }),
+      to: shiftCarAnchor(at.back, { y: height }),
       lies: "above",
     },
     ...body,
@@ -99,36 +160,17 @@ function boot(l: ICarLayout): ICarGroup {
   return {
     parts: [
       ...parts,
-      board("boot", l.d.width, LOAD, 0),
-      ...(
-        [
-          ["boot-left", 1],
-          ["boot-right", -1],
-        ] as const
-      ).map(([id, sign]) => {
-        const x: Bind<number> = { operator: "*", left: sign, right: side };
-        const y: Bind<number> = middle;
-        return declareCarWall({
-          id,
-          width: 0.04,
-          height: wallHeight,
-          from: shiftCarAnchor(at.rear, { x, y }),
-          to: shiftCarAnchor(at.back, { x, y }),
-          ...body,
-        });
-      }),
-      ...(sedan
-        ? [board("boot-lid", inset, lid, rim)]
-        : [
-            board(
-              "boot-roof",
-              l.d.width,
-              { operator: "-", left: { operator: "-", left: l.top, right: floor }, right: rim },
-              rim,
-            ),
-          ]),
+      deck.part,
+      ...walls.map(({ part }) => part),
+      sedan
+        ? board("boot-lid", inset, lid)
+        : board("boot-roof", l.d.width, CAR_SHEETS.roof),
     ],
-    connections,
+    connections: [
+      ...connections,
+      deck.connection,
+      ...walls.map(({ connection }) => connection),
+    ],
     joints: [
       {
         id: "boot",
@@ -159,11 +201,16 @@ function boot(l: ICarLayout): ICarGroup {
         length: CAR_RECIPE_HANDLE.length,
       },
       {
+        // Between the wheelhouses, from the rear panel to the cabin.
         id: "load",
         kind: "surface",
-        at: { part: "boot", align: { y: "max" } },
-        width: { operator: "-", left: l.d.width, right: 0.08 },
-        depth: { between: [shiftCarAnchor(at.rear, { z: 0.04 }), at.back] },
+        materialPart: "boot",
+        at: {
+          part: null,
+          offset: { y: sum(floor, LOAD), z: scaled(0.5, sum(inner, z.back)) },
+        },
+        width: scaled(2, l.arch.inside.rear),
+        depth: difference(z.back, inner),
       },
     ],
   };
@@ -174,20 +221,15 @@ function boot(l: ICarLayout): ICarGroup {
  * door's opening on the kerb side, and two rear doors.
  */
 function van(l: ICarLayout): ICarGroup {
-  const { half, floor, belt, top, at } = l;
-  const kerb = l.side > 0 ? -1 : 1;
-  const wall = CAR_RECIPE_VAN_WALL;
-  // The cargo floor's and the walls' heights above the cabin floor.
-  const cargo: Bind<number> = { operator: "-", left: l.d.cargoFloor, right: floor };
-  const opening = shiftCarAnchor(at.pillar, {
-    z: { operator: "*", left: -1, right: l.d.sideDoorWidth } as const,
-  });
-  const cabin: Bind<number> = { operator: "-", left: top, right: floor };
-  const upper: Bind<number> = { operator: "-", left: cabin, right: cargo };
-  const flank: Bind<number> = { operator: "+", left: half, right: { operator: "*", left: -0.5, right: wall } };
+  const { half, floor, belt, top, at, z } = l;
+  const { cargoFloor, loadLength } = l.d;
+  // The cargo floor and the roof's underside above the cabin floor.
+  const cargo = difference(cargoFloor, floor);
+  const eaves = difference(top, CAR_SHEETS.roof);
+  const cabin = difference(eaves, floor);
   // A rear leaf's middle stands half the half-width from the centre line.
-  const leafMiddle: Bind<number> = { operator: "*", left: 0.5, right: half };
-  const gripHeight: Bind<number> = { operator: "-", left: { operator: "-", left: belt, right: CAR_RECIPE_HANDLE.drop }, right: floor };
+  const leafMiddle = scaled(0.5, half);
+  const gripHeight = difference(difference(belt, CAR_RECIPE_HANDLE.drop), floor);
   const body = CAR_LOOKS.body;
   const leaves = [
     { side: "Left", sign: 1, outer: "max", inward: RIGHT, axis: DOWN },
@@ -199,9 +241,43 @@ function van(l: ICarLayout): ICarGroup {
     x: sign * CAR_RECIPE_HANDLE.aft,
     y: gripHeight,
   }));
-  const reach: Bind<number> = { operator: "*", left: 0.5, right: CAR_RECIPE_HANDLE.length };
+  const reach: Bind<number> = scaled(0.5, CAR_RECIPE_HANDLE.length);
   // Each end mount stands a centimetre past its rod's end.
-  const mount: Bind<number> = { operator: "+", left: reach, right: 0.01 };
+  const mount = sum(reach, 0.01);
+  // The kerb side's wall ends at the sliding door's opening.
+  const walls = flanks(
+    l,
+    l.side > 0
+      ? { left: "side-driver", right: "side-kerb-rear" }
+      : { left: "side-kerb-rear", right: "side-driver" },
+    z.back,
+    eaves,
+    (sign) => {
+      const front =
+        sign === l.side ? z.pillar : difference(z.pillar, l.d.sideDoorWidth);
+      return [
+        { x: front, y: floor },
+        { x: front, y: eaves },
+      ];
+    },
+  );
+  const side = difference(half, CAR_RECIPE_VAN_WALL);
+  const past = sum(l.arch.rear, sum(l.arch.radius, CAR_SHEETS.liner));
+  const deck = declareCarDeck({
+    id: "cargo-floor",
+    top: cargoFloor,
+    bottom: floor,
+    edge: [
+      // It runs under the rear doors to the body's sides.
+      [z.rear, half],
+      [z.back, half],
+      ...shoulders(l, z.back, side),
+      [past, l.arch.inside.rear],
+      [past, side],
+      [z.pillar, side],
+    ],
+    ...body,
+  });
   const { parts, connections } = declareBoxes<CarDimension>([
     {
       id: "bulkhead",
@@ -210,13 +286,10 @@ function van(l: ICarLayout): ICarGroup {
       by: { y: "min", z: "min" },
       ...body,
     },
-    ...leaves.map(({ side, sign }) => ({
-      id: `rear-door-${side.toLowerCase()}`,
-      size: [half, upper, CAR_RECIPE_REAR_PANEL] as const,
-      on: shiftCarAnchor(at.rear, {
-        x: { operator: "*", left: sign, right: leafMiddle },
-        y: cargo,
-      }),
+    ...leaves.map(({ side: name, sign }) => ({
+      id: `rear-door-${name.toLowerCase()}`,
+      size: [half, difference(top, cargoFloor), CAR_RECIPE_REAR_PANEL] as const,
+      on: shiftCarAnchor(at.rear, { x: scaled(sign, leafMiddle), y: cargo }),
       by: { y: "min", z: "min" } as const,
       ...CAR_LOOKS.door,
     })),
@@ -227,90 +300,47 @@ function van(l: ICarLayout): ICarGroup {
           ["right", -1],
           ["left", 1],
         ] as const
-      ).map(([end, side]) => ({
+      ).map(([end, sign]) => ({
         id: `${id}-${end}`,
         size: [0.02, 0.02, 0.04] as const,
-        on: shiftCarAnchor(at.rear, {
-          x: { operator: "+", left: x, right: { operator: "*", left: side, right: mount } },
-          y,
-        }),
+        on: shiftCarAnchor(at.rear, { x: sum(x, scaled(sign, mount)), y }),
         by: { z: "max" } as const,
         ...CAR_LOOKS.metal,
       })),
     ),
-    // A wall whose depth is the load length, which the model states.
-    {
-      id: "side-driver",
-      size: [wall, upper, l.d.loadLength],
-      on: shiftCarAnchor(at.back, {
-        x: { operator: "*", left: l.side, right: flank },
-        y: cargo,
-      }),
-      by: { y: "min", z: "min" },
-      ...body,
-    },
-    {
-      id: "side-kerb-rear",
-      size: [
-        wall,
-        upper,
-        { operator: "-", left: l.d.loadLength, right: l.d.sideDoorWidth },
-      ],
-      on: shiftCarAnchor(at.back, {
-        x: { operator: "*", left: kerb, right: flank },
-        y: cargo,
-      }),
-      by: { y: "min", z: "min" },
-      ...body,
-    },
   ]);
   return {
     parts: [
       ...parts,
-      // The chassis floor stays exposed at the sliding threshold.
-      cargoFloor(
-        "cargo-floor",
-        { operator: "-", left: l.d.width, right: wall },
-        { operator: "*", left: l.side, right: { operator: "*", left: 0.5, right: wall } },
-        at.pillar,
-      ),
-      cargoFloor(
-        "cargo-floor-kerb",
-        wall,
-        { operator: "*", left: kerb, right: flank },
-        opening,
-      ),
+      deck.part,
+      ...walls.map(({ part }) => part),
       ...declareBars<CarDimension>(
         grips.map(({ id, x, y }) => ({
           id,
           radius: 0.01,
-          from: shiftCarAnchor(at.rear, {
-            x: { operator: "-", left: x, right: reach },
-            y,
-            z: -0.03,
-          }),
-          to: shiftCarAnchor(at.rear, {
-            x: { operator: "+", left: x, right: reach },
-            y,
-            z: -0.03,
-          }),
+          from: shiftCarAnchor(at.rear, { x: difference(x, reach), y, z: -0.03 }),
+          to: shiftCarAnchor(at.rear, { x: sum(x, reach), y, z: -0.03 }),
           ...CAR_LOOKS.metal,
         })),
       ),
     ],
-    connections,
+    connections: [
+      ...connections,
+      deck.connection,
+      ...walls.map(({ connection }) => connection),
+    ],
     // The hinge at the inner face's outer edge swings the panel's thickness
     // away from the seam.
-    joints: leaves.map(({ side, outer, inward, axis }, index) => ({
-      id: `cargo${side}Door` as const,
+    joints: leaves.map(({ side: name, outer, inward, axis }, index) => ({
+      id: `cargo${name}Door` as const,
       kind: "hinge",
       at: {
-        part: `rear-door-${side.toLowerCase()}`,
+        part: `rear-door-${name.toLowerCase()}`,
         align: { x: outer, z: "max" },
         facing: { out: axis, along: inward },
       },
       carries: [
-        `rear-door-${side.toLowerCase()}`,
+        `rear-door-${name.toLowerCase()}`,
         grips[index]!.id,
         `${grips[index]!.id}-right`,
         `${grips[index]!.id}-left`,
@@ -320,9 +350,9 @@ function van(l: ICarLayout): ICarGroup {
     })),
     sites: [
       ...leaves.map(
-        ({ side }, index) =>
+        ({ side: name }, index) =>
           ({
-            id: `cargo${side}DoorHandle`,
+            id: `cargo${name}DoorHandle`,
             kind: "handle",
             symmetry: "none",
             at: {
@@ -336,98 +366,85 @@ function van(l: ICarLayout): ICarGroup {
           }) as const,
       ),
       {
+        // Between the wheelhouses, from the rear doors to the bulkhead.
         id: "cargo",
         kind: "surface",
-        at: shiftCarAnchor(at.back, {
-          y: cargo,
-          z: { operator: "*", left: 0.5, right: l.d.loadLength },
-        }),
-        width: { operator: "+", left: l.d.width, right: { operator: "*", left: -2, right: wall } },
-        depth: l.d.loadLength,
+        materialPart: "cargo-floor",
+        at: shiftCarAnchor(at.back, { y: cargo, z: scaled(0.5, loadLength) }),
+        width: scaled(2, l.arch.inside.rear),
+        depth: loadLength,
       },
     ],
   };
-
-  /** A slab of the cargo floor, `x` from the centre line, up to `end`. */
-  function cargoFloor(
-    id: string,
-    width: Bind<number>,
-    x: Bind<number>,
-    end: Bind<IAutoMovieModelAnchor>,
-  ): Bind<IAutoMovieModelElement> {
-    return {
-      id,
-      shape: {
-        type: "plate",
-        width,
-        thickness: cargo,
-        from: shiftCarAnchor(at.rear, { x }),
-        to: shiftCarAnchor(end, { x }),
-        lies: "above",
-      },
-      ...body,
-    };
-  }
 }
 
 /** A pickup's bed behind its cab, with the tailgate hinged at its foot. */
 function bed(l: ICarLayout): ICarGroup {
-  const { half, floor, belt, top, at } = l;
+  const { half, floor, belt, at, z } = l;
   const { bedWidth, bedFloor, bedDepth, bedLength } = l.d;
-  // The bed floor's underside above the cabin floor.
-  const under: Bind<number> = { operator: "-", left: { operator: "-", left: bedFloor, right: BED_FLOOR }, right: floor };
-  const cabin: Bind<number> = { operator: "-", left: top, right: floor };
-  const gateFoot: Bind<number> = { operator: "+", left: under, right: BED_FLOOR };
-  const sideHeight: Bind<number> = { operator: "+", left: { operator: "+", left: under, right: { operator: "*", left: 0.5, right: bedDepth } }, right: BED_FLOOR / 2 };
-  const sideWidth: Bind<number> = { operator: "+", left: half, right: { operator: "*", left: -0.5, right: bedWidth } };
-  const wallHeight: Bind<number> = { operator: "+", left: { operator: "-", left: belt, right: bedFloor }, right: BED_FLOOR };
-  // A side wall's middle lies halfway between the bed's edge and the body's.
-  const sideMiddle: Bind<number> = { operator: "+", left: { operator: "*", left: 0.25, right: bedWidth }, right: { operator: "*", left: 0.5, right: half } };
+  const inside = scaled(0.5, bedWidth);
+  const inner = sum(z.rear, CAR_RECIPE_REAR_PANEL);
+  const eaves = difference(l.top, CAR_SHEETS.roof);
+  const body = CAR_LOOKS.body;
   const { parts, connections } = declareBoxes<CarDimension>([
-    {
-      id: "cab-back",
-      size: [l.d.width, cabin, CAR_RECIPE_PARTITION],
-      on: at.back,
-      by: { y: "min", z: "min" },
-      ...CAR_LOOKS.body,
-    },
-    {
-      id: "bed-floor",
-      size: [bedWidth, BED_FLOOR, bedLength],
-      on: shiftCarAnchor(at.rear, { y: under, z: CAR_RECIPE_REAR_PANEL }),
-      by: { y: "min", z: "min" },
-      ...CAR_LOOKS.body,
-    },
     {
       id: "tailgate",
       size: [bedWidth, bedDepth, CAR_RECIPE_REAR_PANEL],
-      on: shiftCarAnchor(at.rear, { y: gateFoot }),
+      on: shiftCarAnchor(at.rear, { y: difference(bedFloor, floor) }),
       by: { y: "min", z: "min" },
-      ...CAR_LOOKS.body,
+      ...body,
     },
   ]);
+  const { foot, head } = cutCarRearDoor(l, 0);
+  const walls = flanks(l, { left: "bed-left", right: "bed-right" }, z.rear, belt, () => [
+    foot,
+    head,
+    { x: z.doorEnd, y: belt },
+  ]);
+  const deck = declareCarDeck({
+    id: "bed-floor",
+    top: bedFloor,
+    bottom: difference(bedFloor, BED_FLOOR),
+    edge: [...shoulders(l, inner, inside), [z.back, l.arch.inside.rear]],
+    ...body,
+  });
+  // The cab's back stands between the wheelhouses, then between the bed's
+  // walls, and over their rail it is as wide as the cab.
+  const profile: readonly (readonly [Bind<number>, Bind<number>])[] = [
+    [l.arch.inside.rear, floor],
+    [l.arch.inside.rear, l.arch.crown],
+    [inside, l.arch.crown],
+    [inside, belt],
+    [half, belt],
+    [half, eaves],
+  ];
   return {
     parts: [
       ...parts,
-      ...(
-        [
-          ["bed-left", 1],
-          ["bed-right", -1],
-        ] as const
-      ).map(([id, sign]) => {
-        const x: Bind<number> = { operator: "*", left: sign, right: sideMiddle };
-        const y: Bind<number> = sideHeight;
-        return declareCarWall({
-          id,
-          width: sideWidth,
-          height: wallHeight,
-          from: shiftCarAnchor(at.rear, { x, y }),
-          to: shiftCarAnchor(at.back, { x, y }),
-          ...CAR_LOOKS.body,
-        });
-      }),
+      deck.part,
+      ...walls.map(({ part }) => part),
+      {
+        id: "cab-back",
+        shape: {
+          type: "extrusion",
+          outer: [
+            ...profile.map(([x, y]) => ({ x, y })),
+            ...[...profile].reverse().map(([x, y]) => ({ x: scaled(-1, x), y })),
+          ],
+          depth: CAR_RECIPE_PARTITION,
+        },
+        ...body,
+      },
     ],
-    connections,
+    connections: [
+      ...connections,
+      deck.connection,
+      ...walls.map(({ connection }) => connection),
+      {
+        parent: { part: null, offset: { z: z.back } },
+        child: { part: "cab-back", align: { z: "min" } },
+      },
+    ],
     joints: [
       {
         // About the inner bottom edge, so the open gate lies flush with the
@@ -460,10 +477,15 @@ function bed(l: ICarLayout): ICarGroup {
         length: CAR_RECIPE_HANDLE.length,
       },
       {
+        // Between the wheelhouses, from the tailgate to the cab.
         id: "bed",
         kind: "surface",
-        at: { part: "bed-floor", align: { y: "max" } },
-        width: bedWidth,
+        materialPart: "bed-floor",
+        at: {
+          part: null,
+          offset: { y: bedFloor, z: sum(inner, scaled(0.5, bedLength)) },
+        },
+        width: scaled(2, l.arch.inside.rear),
         depth: bedLength,
       },
     ],

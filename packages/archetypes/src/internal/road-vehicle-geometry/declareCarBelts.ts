@@ -6,10 +6,12 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { SEATBELT_TONGUE_REFERENCE } from "../seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
+import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarAffordance } from "./CarAffordance";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
@@ -22,6 +24,9 @@ const UP = { x: 0, y: 1, z: 0 };
 
 /** Middle of the pillars inside the body's side, metres. */
 const PILLAR: number = 0.03;
+
+/** A rear reel's middle ahead of the rear wheelhouse, metres. */
+const CLEAR: number = 0.04;
 
 /** The guide inside the pillar's middle, metres. */
 const INSIDE: number = 0.035;
@@ -62,8 +67,14 @@ interface IBelt {
   name: string;
   sign: -1 | 1;
 
-  /** The station on the cabin floor below the guide, on the centre line. */
+  /** The guide's station on the centre line, at the cabin floor's height. */
   station: Bind<IAutoMovieModelAnchor>;
+
+  /** The reel's station there, or absent below the guide. */
+  reel?: Bind<IAutoMovieModelAnchor>;
+
+  /** The inner face of the side panel it stands beside, from the centre line. */
+  side: Bind<number>;
 
   /** The pillar that holds the guide, or absent on a partition. */
   pillar?: string;
@@ -82,17 +93,21 @@ interface IBelt {
  * rests below the guide, and the webbing a movement line through both.
  */
 export function declareCarBelts(l: ICarLayout): ICarGroup {
-  const x: Bind<number> = difference(l.half, PILLAR + INSIDE);
-  const rows = belts(l).map((belt) => ({
-    ...belt,
-    floor: shiftCarAnchor(belt.station, {
-      x: scaled(belt.sign, x),
+  const rows = belts(l).map((belt) => {
+    const x = scaled(belt.sign, belt.side);
+    const below = shiftCarAnchor(belt.station, {
+      x,
       z: belt.pillar === undefined ? AHEAD.partition : AHEAD.pillar,
-    }),
-    inward: { x: -belt.sign, y: 0, z: 0 },
-  }));
+    });
+    return {
+      ...belt,
+      below,
+      floor: belt.reel === undefined ? below : shiftCarAnchor(belt.reel, { x }),
+      inward: { x: -belt.sign, y: 0, z: 0 },
+    };
+  });
   const boxes = declareBoxes<CarDimension>(
-    rows.flatMap(({ name, sign, floor, pillar }) => [
+    rows.flatMap(({ name, sign, floor, below, pillar }) => [
       {
         id: `belt-reel-${name}`,
         size: REEL,
@@ -105,7 +120,7 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         size: [0.02, 0.05, 0.06] as const,
         on:
           pillar === undefined
-            ? shiftCarAnchor(floor, { y: GUIDE_HEIGHT })
+            ? shiftCarAnchor(below, { y: GUIDE_HEIGHT })
             : {
                 part: pillar,
                 align: { y: "center" as const },
@@ -261,6 +276,8 @@ function rectangle(
 function belts(l: ICarLayout): IBelt[] {
   const { at } = l;
   const van: boolean = l.kind === "van";
+  // A bar's middle inside the body, and the reel's inside the bed's walls.
+  const side: Bind<number> = difference(l.half, PILLAR + INSIDE);
   const front = (
     [
       { id: "driver", sign: l.side },
@@ -277,6 +294,7 @@ function belts(l: ICarLayout): IBelt[] {
       name: id,
       sign,
       station: at.pillar,
+      side,
       ...(van ? {} : { pillar: `pillar-mid-${id}` }),
       stalk: inner,
       // Beside the cushion's inner edge, clear of the console.
@@ -309,8 +327,19 @@ function belts(l: ICarLayout): IBelt[] {
       name,
       sign,
       station: at.back,
-      // A pickup's cab back stands where a sedan has its rear pillars.
-      ...(l.kind === "pickup" ? {} : { pillar }),
+      // The wheelhouse fills the floor under the guide.
+      reel: {
+        part: null,
+        offset: {
+          y: l.floor,
+          z: sum(l.arch.rear, sum(l.arch.radius, CAR_SHEETS.liner + CLEAR)),
+        },
+      },
+      // A pickup's cab back stands where a sedan has its rear pillars, between
+      // the bed's walls.
+      ...(l.kind === "pickup"
+        ? { side: difference(scaled(0.5, l.d.bedWidth), PILLAR) }
+        : { side, pillar }),
       stalk: { ...crease, offset: { ...crease.offset, y: -0.03 } },
       buckle: { ...crease, offset: { ...crease.offset, y: 0.01 } },
     };

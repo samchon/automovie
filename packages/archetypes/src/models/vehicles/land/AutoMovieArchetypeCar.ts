@@ -107,8 +107,8 @@ export namespace AutoMovieArchetypeCar {
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
    * mm. The 2023 Honda Accord LX's front axle lies 3992.1 mm ahead of its rear
-   * bumper: its 2835 mm wheelbase plus the rear overhang that `OVERHANG` leaves
-   * of its 4966 mm length. Its doors' lower leading edges average 3413.5 mm
+   * bumper: its 2835 mm wheelbase plus its rear overhang.
+   * Its doors' lower leading edges average 3413.5 mm
    * ahead of the same bumper (NHTSA NCAP report NCAP-MGA-23-030, data sheets 1
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
@@ -118,8 +118,8 @@ export namespace AutoMovieArchetypeCar {
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
    * the 2023 report's firewall (3804) less the mean of its doors' lower leading
-   * edges (3409 and 3418) (data sheet 12). The van advances the firewall
-   * with the seating reference to preserve pedal clearance.
+   * edges (3409 and 3418) (data sheet 12). With `DOOR_SPAN` and `PILLAR_SGRP` it gives the `footwell`
+   * from the seating reference to the firewall, which every class keeps.
    */
   export const DOOR_LEAD: number = CAR_RECIPE_DOOR_LEAD;
 
@@ -311,7 +311,29 @@ export namespace AutoMovieArchetypeCar {
    * it does not have:
    *
    * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
-   * - `wheelDiameter`: a road wheel with its tyre.
+   * - `wheelDiameter`: a road wheel with its tyre; `tyreWidth`: the tyre's
+   *   section width; `wheelInset`: the hub cap inside the body's side.
+   * - `frontWheelhouse`, `rearWheelhouse`: a wheelhouse's depth from the body's
+   *   side; `wheelClearance`: the tread to the wheel arch at full bump.
+   * - `floorHeight`: the cabin floor's height, except a van's; `beltHeight`: the
+   *   side windows' lower edge, except a pickup's; `windowHeight`: their
+   *   opening.
+   * - `bonnetDrop`: the bonnet's leading edge below the belt line; `bumperTop`:
+   *   the front bumper's upper edge.
+   * - `doorAxle`: the front axle to the front door's hinge edge; `frontDoor`:
+   *   that door's length, except a van's; `rearDoorAxle`: the rear door's
+   *   trailing edge to the rear axle, in a sedan and a hatchback; `rearDoorCut`:
+   *   the rear door's edge over the wheel from upright, degrees;
+   *   `rearWindowTravel`: how far a rear window goes down.
+   * - `pillarSeat`: the front seating reference point ahead of the middle
+   *   pillar, and `rearSeatPillar`: the rear one ahead of the rear doors'
+   *   trailing edge, in a sedan and a hatchback; `rowPitch`: from the one to the
+   *   other in a pickup; `footwell`: from the front one to the firewall.
+   * - `occupantOffset`: the driver's centre line from the car's; `footOffset`:
+   *   the right foot's from the driver's; `footLength`: heel to ball of the
+   *   foot.
+   * - `steeringAft`, `steeringHeight`: the steering wheel's centre behind the
+   *   ball of the foot and above the heel.
    * - `seatHeight`: the seating reference point above the heel's rest, SAE
    *   J1100's H30; `hipAboveSeat`: the same point above the cushion, which
    *   places the cushion of every row.
@@ -334,10 +356,13 @@ export namespace AutoMovieArchetypeCar {
    * - `bedLength`, `bedWidth`, `bedDepth`, `bedFloor`: a pickup bed's floor
    *   length, inside width and depth, and its floor's height; its rail, at the
    *   floor's height plus its depth, is the pickup's belt line.
-   * - `frontOverhang`: the front of the car to the front wheels' centre, where a
-   *   model's source gives it; otherwise the layout takes the measured sedan's
-   *   share (`OVERHANG`).
+   * - `frontOverhang`: the front of the car to the front wheels' centre, which
+   *   the author states where no model's source gives it.
    * - `mass`: kerb mass, kilograms.
+   *
+   * The sizes of the body and cabin from `wheelInset` to `steeringHeight` take a
+   * reference where the author states none: the measures of one sedan that
+   * `BELT`, `DOOR_SPAN` and the constants beside them name, and authored ones.
    */
   export type Dimension = CarDimension;
 

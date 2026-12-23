@@ -8,9 +8,12 @@ import type {
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { CAR_VEHICLE } from "./CAR_VEHICLE";
 import { CAR_BANDS } from "./CAR_BANDS";
+import { CAR_BODY_REASONS } from "./CAR_BODY_REASONS";
+import { CAR_BODY_REFERENCE } from "./CAR_BODY_REFERENCE";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import type { ICarGroup } from "./ICarGroup";
+import { declareCarArches } from "./declareCarArches";
 import { declareCarBelts } from "./declareCarBelts";
 import { declareCarCabin } from "./declareCarCabin";
 import { declareCarControls } from "./declareCarControls";
@@ -20,6 +23,7 @@ import { declareCarRear } from "./declareCarRear";
 import { declareCarShell } from "./declareCarShell";
 import { declareCarWheels } from "./declareCarWheels";
 import { layoutCar } from "./layoutCar";
+import { listCarConstraints } from "./listCarConstraints";
 
 type Dimension = AutoMovieArchetypeCar.Dimension;
 type Model = AutoMovieArchetypeCar.Model;
@@ -34,6 +38,8 @@ const ANGLE = {
   ...LENGTH, unit: "degrees", minimum: 0, maximum: 180,
   source: "Measure the opening or inclination in degrees.",
 } as const;
+/** An edge that leans less than level. */
+const CUT = { ...ANGLE, maximum: 90, open: "both" } as const;
 /** A back that does not recline has an angle of 0. */
 const RECLINE = {
   minimum: 0, maximum: 180, required: true, unit: "degrees",
@@ -93,6 +99,7 @@ export function createCarArchetype(
     units: CAR_RECIPE_UNITS,
     seed,
     fixed: params,
+    constraints: listCarConstraints(params.kind),
     choices: {
       kind: {
         value: params.kind,
@@ -112,6 +119,30 @@ export function createCarArchetype(
     height: { dimension: "height" },
     wheelbase: { dimension: "wheelbase" },
     wheelDiameter: { dimension: "wheelDiameter" },
+    tyreWidth: { dimension: "tyreWidth" },
+    wheelInset: { dimension: "wheelInset" },
+    frontWheelhouse: { dimension: "frontWheelhouse" },
+    rearWheelhouse: { dimension: "rearWheelhouse" },
+    wheelClearance: { dimension: "wheelClearance" },
+    floorHeight: { dimension: "floorHeight" },
+    beltHeight: { dimension: "beltHeight" },
+    bonnetDrop: { dimension: "bonnetDrop" },
+    bumperTop: { dimension: "bumperTop" },
+    windowHeight: { dimension: "windowHeight" },
+    doorAxle: { dimension: "doorAxle" },
+    frontDoor: { dimension: "frontDoor" },
+    rearDoorAxle: { dimension: "rearDoorAxle" },
+    rearDoorCut: { dimension: "rearDoorCut" },
+    rearWindowTravel: { dimension: "rearWindowTravel" },
+    pillarSeat: { dimension: "pillarSeat" },
+    rearSeatPillar: { dimension: "rearSeatPillar" },
+    rowPitch: { dimension: "rowPitch" },
+    footwell: { dimension: "footwell" },
+    occupantOffset: { dimension: "occupantOffset" },
+    footOffset: { dimension: "footOffset" },
+    footLength: { dimension: "footLength" },
+    steeringAft: { dimension: "steeringAft" },
+    steeringHeight: { dimension: "steeringHeight" },
     seatHeight: { dimension: "seatHeight" },
     seatAft: { dimension: "seatAft" },
     hipAboveSeat: { dimension: "hipAboveSeat" },
@@ -143,6 +174,7 @@ export function createCarArchetype(
     declareCarShell(layout),
     declareCarRear(layout),
     declareCarWheels(layout),
+    declareCarArches(layout),
     declareCarDoors(layout, params.cockpit !== undefined),
     declareCarSeats(layout, params.recline > 0),
     declareCarControls(layout, params.cockpit),
@@ -172,6 +204,26 @@ export function createCarArchetype(
   };
 }
 
+/** The author's sizes of the body and cabin, or the class's reference for each. */
+function bodyOf(kind: AutoMovieArchetypeCar.Kind, params: Row): Row {
+  return Object.fromEntries(
+    Object.entries(CAR_BODY_REFERENCE[kind]).map(([id, reference]) => [
+      id,
+      params[id as Dimension] ?? reference,
+    ]),
+  );
+}
+
+/** Each of those sizes is a length or an angle above zero. */
+function bodyLimits(kind: AutoMovieArchetypeCar.Kind): Limits {
+  return Object.fromEntries(
+    (Object.keys(CAR_BODY_REFERENCE[kind]) as Dimension[]).map((id) => {
+      const limit = CAR_RECIPE_UNITS[id] === "degrees" ? CUT : LENGTH;
+      return [id, { ...limit, source: CAR_BODY_REASONS[id] ?? limit.source }];
+    }),
+  );
+}
+
 /** Preserve the full catalogue and apply only measurements of the selected row. */
 function classOf(
   kind: AutoMovieArchetypeCar.Kind,
@@ -184,7 +236,8 @@ function classOf(
   const tyres: Readonly<Record<string, Readonly<Record<string, Row>> | undefined>> = CAR_MODELS.tyres;
   return {
     bands: CAR_BANDS[kind],
-    limits: CLASS_LIMITS[kind],
+    fixed: bodyOf(kind, params),
+    limits: { ...CLASS_LIMITS[kind], ...bodyLimits(kind) },
     choices: {
       model: {
         value: params.model,
