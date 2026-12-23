@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
-/** World-space balance geometry read by AutoMovieCoreKinematics.prepareMarkAutoMovieBalance. */
+/** World-space balance geometry drawn as inspection marks. */
 export namespace IAutoMovieMarkBalance {
   /**
    * Turn a body's balance at one instant into inspection marks: the centre of

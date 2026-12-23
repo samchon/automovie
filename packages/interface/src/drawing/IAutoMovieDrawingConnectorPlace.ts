@@ -6,11 +6,14 @@
  * through containment, the rule the environment's own connector query follows.
  *
  * Stops are from, every landing space and to, deduplicated and sorted by
- * AutoMovieCoreRenderTarget.compareAutoMovieRenderIds. Validated spaces each
+ * AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds. Validated spaces each
  * resolve to a building; exactly one distinct unit yields that id and multiple
  * units yield null. The ownership query throws for undeclared or unowned spaces
  * rather than ignoring them, and the stop list does not prove route traversal
  * or point containment.
+ *
+ * @todo Waits for the engine's one root of a scene. Then one place, a node
+ *   and the nodes above and beside it, replaces the three.
  */
 export interface IAutoMovieDrawingConnectorPlace {
   /** Discriminant naming the subject this place describes. */

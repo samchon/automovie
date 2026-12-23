@@ -8,6 +8,9 @@ import type { IAutoMovieDrawingScheduleBox } from "./IAutoMovieDrawingScheduleBo
  * folds descendant content proxies. Their tolerances and static-geometry
  * premises differ, so neither box independently proves actual visible occupancy
  * or a suitable camera view.
+ *
+ * @todo Waits for the engine's one root of a scene. Then one place, a node
+ *   and the nodes above and beside it, replaces the three.
  */
 export interface IAutoMovieDrawingSpacePlace {
   /** Discriminant naming the subject this place describes. */

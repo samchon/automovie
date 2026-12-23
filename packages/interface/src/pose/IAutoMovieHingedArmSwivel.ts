@@ -4,7 +4,7 @@ import type { IAutoMovieHingedChainGeometry } from "./IAutoMovieHingedChainGeome
 
 /**
  * Rest-chain geometry and swivel parameterization shared by hingedArmSwivel and
- * AutoMovieCoreKinematics.prepareHingedArmArticulation. Hinge angles are
+ * AutoMovieGeometryChainFitOperations.prepareHingedArmArticulation. Hinge angles are
  * radians; swivel arguments are degrees.
  *
  * @todo Waits for the engine to solve a chain of any length between two ends to

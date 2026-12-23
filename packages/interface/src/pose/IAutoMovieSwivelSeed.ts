@@ -51,7 +51,7 @@ export interface IAutoMovieSwivelSeed {
    * The feasible interval of swivels around `swivel`, degrees in its own turn:
    * the interval the chain root's limits leave that holds it (Tolani, Goswami
    * and Badler 2000, section 3.2.3;
-   * `AutoMovieCoreKinematics.prepareHingedSwivelFeasible`). Absent where the
+   * `AutoMovieGeometryChainFitOperations.prepareHingedSwivelFeasible`). Absent where the
    * root has no limits or the swivel lies in no feasible interval. A fit
    * continued from the seed whose swivel leaves the feasible set moves to the
    * feasible interval overlapping this one, the same connected interval moved

@@ -7,7 +7,7 @@
  * moved segment beyond the swing, as forearm pronation and supination; `q =
  * qAbduction · qFlexion · qTwist`.
  *
- * Omission keeps `"proximal"`. `AutoMovieCoreHumanoidJointAxes` declares
+ * Omission keeps `"proximal"`. `AutoMovieGeometryHumanoidJointAxes` declares
  * `"distal"` for the upper and lower arms.
  *
  * @todo Waits for the engine's one joint family, whose numbered coordinates

@@ -21,6 +21,9 @@ export namespace IAutoMovieMeasureQuantities {
    * whether its total is exact; the space-volume total is approximate because
    * overlapping cells are summed. What cannot be measured is a gap. The digest
    * is SHA-256 over the canonical JSON of every other field.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /** Design the quantities are measured from. */

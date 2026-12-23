@@ -9,8 +9,9 @@ export namespace IAutoMovieDeriveDrawing {
    * Throws an `Error` when the design fails `validateBuiltEnvironment`, naming
    * the first violation, because a drawing of a graph that does not resolve
    * would be a picture of nothing handed on as evidence. Throws when the view
-   * is degenerate, as {@link IAutoMovieDrawingView} describes, and when it declares two dimensions or two annotations with one id, since a
-   * consumer addresses them by id.
+   * is degenerate, as {@link IAutoMovieDrawingView} describes, and when
+   * it declares two dimensions or two annotations with one id, since a consumer
+   * addresses them by id.
    *
    * Everything is computed from the design: lines from element and face-only
    * boundary geometry in each element's current operating state, regions from
@@ -25,6 +26,9 @@ export namespace IAutoMovieDeriveDrawing {
    * The digest is SHA-256 over the canonical JSON of every other field.
    * Identical canonical payloads give identical digests; a shared digest does
    * not prove field equality because SHA-256 collisions are possible.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /** Design the drawing is taken from. */

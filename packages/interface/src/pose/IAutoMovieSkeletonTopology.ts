@@ -21,7 +21,7 @@ export interface IAutoMovieSkeletonTopology {
 
   /**
    * Each bone's children in declaration order, by the parent's fixed index
-   * (`AutoMovieCoreBoneIndex`); undefined for a bone without children.
+   * (`AutoMovieGeometryBoneIndex`); undefined for a bone without children.
    */
   readonly children: readonly (readonly IAutoMovieBone[] | undefined)[];
 

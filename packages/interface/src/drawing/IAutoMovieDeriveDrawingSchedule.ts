@@ -38,6 +38,9 @@ export namespace IAutoMovieDeriveDrawingSchedule {
    * a filtered drawing. The member-name limit bounds each returned row's named
    * prefix, while occurrences and grouping still process the full selected
    * subject population.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /** Design the schedule is derived from. */

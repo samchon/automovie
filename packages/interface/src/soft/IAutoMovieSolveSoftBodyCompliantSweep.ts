@@ -66,7 +66,7 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
     inverseMass: Float64Array<ArrayBufferLike>;
 
     /**
-     * Borrowed 12P rest distances in metres in AutoMovieCoreSoftBodyNeighbours order; a
+     * Borrowed 12P rest distances in metres in the order of `AutoMoviePhysicsSoftBody.softBodyNeighbourOf`; a
      * negative slot marks a missing neighbour.
      */
     restLength: Float64Array<ArrayBufferLike>;
