@@ -8,12 +8,12 @@ The console declares two platters on cranks, six equalizer knobs, three faders i
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The panel's layout is a table of shares of the console's width and depth. Whether platters, knobs, slots and buttons fit is written as ten linear constraints and judged by the compiler.
+The panel's layout, deck, rims, caps and the room between knobs are inputs of the build with authored defaults. Relations keep platters, faders, knobs and buttons clear of one another at both ends of the faders. Four constraints in `createDjDeckArchetype.ts` keep the platters over the console, a pressed button in the deck and a knob short of a full turn. They are particular to this model and leave when a general check refuses the same sizes.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The deck cases leave a finger's room between neighbouring controls, keep each fader's stem inside its slot and turn the platter clear of the deck. The unit test refuses oversized platters and faders that reach the knobs.
+The deck cases leave a finger's room between neighbouring controls, keep each fader's stem inside its slot and turn the platter clear of the deck. The unit test refuses oversized platters and faders that reach the knobs. The refusals by relation and a larger console have not run yet.
 
 - satisfied: false

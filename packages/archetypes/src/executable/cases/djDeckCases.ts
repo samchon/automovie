@@ -13,7 +13,9 @@ const D = AutoMovieArchetypeDjDeck.REFERENCE;
 type Changes = Partial<Record<AutoMovieArchetypeDjDeck.Dimension, number>>;
 type End = "travel" | "reverse";
 
-const deck = (changes: Changes = {}) =>
+const deck = (
+  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build"> = {},
+) =>
   AutoMovieArchetypeDjDeck.create({
     location: { file: "src/executable/cases/djDeckCases.ts", line: 17, column: 3 },
     ...D,
@@ -27,6 +29,14 @@ const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
 
 const MIXER = 0.06 * D.width;
 const PLATTER = 0.32 * D.width;
+
+/** Controls placed into one another. */
+const meeting = (
+  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build">,
+): IArchetypeCase => ({
+  create: () => deck(changes),
+  refused: true,
+});
 
 /** The mark stands to one side of its knob by the knob's arc. */
 const turned = (
@@ -154,14 +164,39 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-low-turned-back": turned("Low", -0.12, "reverse"),
   "djDeck-cue": pressed("cueLeft"),
   "djDeck-right-cue": pressed("cueRight"),
-  "djDeck-crowded": refusal(
-    { platterDiameter: 0.6 },
-    "The platters fit beside the faders.",
-  ),
-  "djDeck-wide-knobs": refusal(
-    { knobDiameter: 0.15 },
-    "The platters fit beside the knobs.",
-  ),
+  "djDeck-large": {
+    create: () =>
+      deck({
+        width: 0.8,
+        depth: 0.42,
+        height: 0.07,
+        platterDiameter: 0.26,
+        platterHeight: 0.022,
+        faderTravel: 0.08,
+        knobDiameter: 0.024,
+        buttonSize: 0.026,
+        buttonTravel: 0.003,
+        mass: 8,
+        build: { rim: 1.04 },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("console", "x", "max", 0.4),
+      partReaches("deck", "y", "max", 0.07),
+      partReaches("platterRimRight", "x", "max", 0.3912, 1e-3),
+      ...placedAt("rightPlatter", { x: 0.256, z: -0.042 }),
+    ],
+  },
+  "djDeck-crowded": meeting({
+    platterDiameter: 0.22,
+    build: {
+      layout: {
+        ...AutoMovieArchetypeDjDeck.BUILD.layout,
+        platter: { x: 0.22, z: -0.1 },
+      },
+    },
+  }),
+  "djDeck-wide-knobs": meeting({ knobDiameter: 0.15 }),
   "djDeck-platters-over-the-side": refusal(
     { platterDiameter: 0.23 },
     "The platters lie within the console's width.",
@@ -170,22 +205,10 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
     { depth: 0.25 },
     "The platters fit the console's depth.",
   ),
-  "djDeck-cue-under-platter": refusal(
-    { buttonSize: 0.07 },
-    "The cue buttons lie in front of the platters.",
-  ),
-  "djDeck-crowded-knobs": refusal(
-    { knobDiameter: 0.03 },
-    "Fingers reach between neighbouring knobs.",
-  ),
-  "djDeck-long-faders": refusal(
-    { faderTravel: 0.15 },
-    "The channel faders' travel stays in front of the knobs.",
-  ),
-  "djDeck-channel-meets-crossfader": refusal(
-    { faderTravel: 0.13 },
-    "The crossfader lies in front of the channel faders.",
-  ),
+  "djDeck-cue-under-platter": meeting({ buttonSize: 0.07 }),
+  "djDeck-crowded-knobs": meeting({ knobDiameter: 0.03 }),
+  "djDeck-long-faders": meeting({ faderTravel: 0.15 }),
+  "djDeck-channel-meets-crossfader": meeting({ faderTravel: 0.13 }),
   "djDeck-deep-button": refusal(
     { buttonTravel: 0.005 },
     "A pressed button stays in the deck.",

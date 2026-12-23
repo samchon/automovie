@@ -12,6 +12,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { DJ_BUILD } from "./DJ_BUILD";
 import { DJ_UNITS } from "./DJ_UNITS";
 
 type Dimension = AutoMovieArchetypeDjDeck.Dimension;
@@ -30,11 +31,7 @@ const SIDES = [
   { side: "Right", sign: 1, spin: "rightPlatter" },
 ] as const;
 
-const BANDS = [
-  { band: "High", row: -0.36 },
-  { band: "Mid", row: -0.24 },
-  { band: "Low", row: -0.12 },
-] as const;
+const BANDS = ["High", "Mid", "Low"] as const;
 
 /**
  * A two-platter controller standing on its feet, its operator at `+Z`: the left
@@ -45,6 +42,11 @@ export function createDjDeckArchetype(
   params: AutoMovieArchetypeDjDeck.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDjDeck.Affordance, Dimension> {
+  const { layout, deck, rim, fingers, cap: grip } = {
+    ...DJ_BUILD,
+    ...params.build,
+  };
+  const [highest, , lowest] = layout.knobs;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
@@ -57,32 +59,32 @@ export function createDjDeckArchetype(
   const buttonTravel = quantity<Dimension>("buttonTravel");
 
   const foot = scaled(0.08, height);
-  const deckThickness = scaled(0.1, height);
-  const deckBottom = scaled(0.9, height);
-  const platterZ = scaled(-0.1, depth);
-  const mixerX = scaled(0.06, width);
+  const deckThickness = scaled(deck, height);
+  const deckBottom = scaled(1 - deck, height);
+  const platterZ = scaled(layout.platter.z, depth);
+  const mixerX = scaled(layout.mixer, width);
   const platterBottom = sum(height, scaled(0.12, platterHeight));
   const platterTop = sum(platterBottom, platterHeight);
   const knobBottom = sum(height, scaled(0.06, knobDiameter));
   const knobTop = sum(knobBottom, scaled(0.9, knobDiameter));
   const capBottom = sum(height, scaled(0.06, buttonSize));
-  const capHeight = scaled(0.5, buttonSize);
+  const capHeight = scaled(grip.height, buttonSize);
   const cueZ = difference(scaled(0.5, depth), buttonSize);
   const cueTop = sum(height, scaled(1.5, buttonTravel));
 
   const platters = SIDES.map(({ side, sign, spin }) => ({
     side,
     spin,
-    x: scaled(0.32 * sign, width),
+    x: scaled(layout.platter.x * sign, width),
   }));
   const knobs = SIDES.flatMap(({ side, sign }) =>
-    BANDS.map(({ band, row }) => ({
+    BANDS.map((band, row) => ({
       id: `eq${band}${side}` as const,
       x: scaled(sign, mixerX),
-      z: scaled(row, depth),
+      z: scaled(layout.knobs[row]!, depth),
     })),
   );
-  const channelZ = scaled(0.15, depth);
+  const channelZ = scaled(layout.channel, depth);
   const faders = [
     {
       id: "channelFaderLeft",
@@ -91,11 +93,11 @@ export function createDjDeckArchetype(
       sideways: false,
     },
     { id: "channelFaderRight", x: mixerX, z: channelZ, sideways: false },
-    { id: "crossfader", x: 0, z: scaled(0.38, depth), sideways: true },
+    { id: "crossfader", x: 0, z: scaled(layout.crossfader, depth), sideways: true },
   ] as const;
   const cues = SIDES.map(({ side, sign }) => ({
     id: `cue${side}` as const,
-    x: scaled(0.32 * sign, width),
+    x: scaled(layout.platter.x * sign, width),
   }));
   /** Sizes across and along a fader's way, set to the model's X and Z. */
   const laid = (sideways: boolean, across: Size, along: Size) =>
@@ -118,6 +120,13 @@ export function createDjDeckArchetype(
       z: scaled(0.4 * z, depth),
     })),
   );
+  const turned = platters.flatMap(({ side }) => [
+    `platter${side}`,
+    `platterRim${side}`,
+  ]);
+  const caps = faders.map(({ id }) => `${id}Cap`);
+  const twisted = knobs.map(({ id }) => `${id}Knob`);
+  const pushed = cues.map(({ id }) => `${id}Cap`);
   return {
     type: "model",
     location: params.location,
@@ -125,52 +134,20 @@ export function createDjDeckArchetype(
     name: "dj deck",
     draw: authoredDraw<Dimension>("djDeck", DJ_UNITS, params, seed, [
       {
-        terms: { width: 0.26, platterDiameter: -0.53, buttonSize: -0.5 },
-        minimum: 0,
-        reason: "The platters fit beside the faders.",
-      },
-      {
-        terms: { width: 0.26, platterDiameter: -0.53, knobDiameter: -0.5 },
-        minimum: 0,
-        reason: "The platters fit beside the knobs.",
-      },
-      {
-        terms: { width: 0.18, platterDiameter: -0.53 },
+        terms: { width: 0.5 - layout.platter.x, platterDiameter: -rim / 2 },
         minimum: 0,
         reason: "The platters lie within the console's width.",
       },
       {
-        terms: { depth: 0.4, platterDiameter: -0.53 },
+        terms: {
+          depth: 0.5 - Math.abs(layout.platter.z),
+          platterDiameter: -rim / 2,
+        },
         minimum: 0,
         reason: "The platters fit the console's depth.",
       },
       {
-        terms: { depth: 0.6, platterDiameter: -0.53, buttonSize: -1.55 },
-        minimum: 0,
-        reason: "The cue buttons lie in front of the platters.",
-      },
-      {
-        terms: { depth: 0.12, knobDiameter: -1.7 },
-        minimum: 0,
-        reason: "Fingers reach between neighbouring knobs.",
-      },
-      {
-        terms: {
-          depth: 0.27,
-          faderTravel: -0.5,
-          buttonSize: -0.3,
-          knobDiameter: -0.5,
-        },
-        minimum: 0,
-        reason: "The channel faders' travel stays in front of the knobs.",
-      },
-      {
-        terms: { depth: 0.23, faderTravel: -0.5, buttonSize: -0.8 },
-        minimum: 0,
-        reason: "The crossfader lies in front of the channel faders.",
-      },
-      {
-        terms: { height: 0.1, buttonTravel: -1.2 },
+        terms: { height: deck, buttonTravel: -1.2 },
         minimum: 0,
         reason: "A pressed button stays in the deck.",
       },
@@ -181,6 +158,18 @@ export function createDjDeckArchetype(
       },
     ]),
     stands: true,
+    // Every control keeps clear of the others, the faders at either end too, and
+    // fingers reach between two knobs.
+    relations: [
+      { type: "apart", things: turned, from: [...caps, ...twisted, ...pushed] },
+      { type: "apart", things: caps, from: [...caps, ...twisted, ...pushed] },
+      {
+        type: "apart",
+        things: twisted,
+        from: twisted,
+        distance: scaled(fingers, knobDiameter),
+      },
+    ],
     parts: [
       ...feet.map(({ id }) =>
         roundPart<Dimension>(id, scaled(0.02, width), foot, "#0f0f11"),
@@ -227,7 +216,7 @@ export function createDjDeckArchetype(
         ),
         roundPart<Dimension>(
           `platterRim${side}`,
-          scaled(0.53, platterDiameter),
+          scaled(rim / 2, platterDiameter),
           scaled(0.6, platterHeight),
           "#8a8f96",
           scaled(0.5, platterDiameter),
@@ -275,7 +264,11 @@ export function createDjDeckArchetype(
         ),
       ]),
       ...faders.flatMap(({ id, sideways }) => {
-        const cap = laid(sideways, buttonSize, scaled(0.6, buttonSize));
+        const cap = laid(
+          sideways,
+          buttonSize,
+          scaled(grip.length, buttonSize),
+        );
         const stem = laid(
           sideways,
           scaled(0.15, buttonSize),
@@ -423,18 +416,18 @@ export function createDjDeckArchetype(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: knobTop, z: scaled(-0.24, depth) },
+          offset: { y: knobTop, z: scaled((highest + lowest) / 2, depth) },
           facing: UP,
         },
-        width: sum(scaled(0.12, width), knobDiameter),
-        depth: sum(scaled(0.24, depth), knobDiameter),
+        width: sum(scaled(2 * layout.mixer, width), knobDiameter),
+        depth: sum(scaled(lowest - highest, depth), knobDiameter),
       },
       {
         id: "cueButtons",
         kind: "surface",
         direction: "normal",
         at: { part: null, offset: { y: cueTop, z: cueZ }, facing: UP },
-        width: sum(scaled(0.64, width), buttonSize),
+        width: sum(scaled(2 * layout.platter.x, width), buttonSize),
         depth: buttonSize,
       },
     ],

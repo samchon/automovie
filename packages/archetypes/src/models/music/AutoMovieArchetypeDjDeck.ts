@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
+import { DJ_BUILD } from "../../internal/dj-deck/DJ_BUILD";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
 
 /** Declares a two-platter DJ controller. */
@@ -69,7 +70,59 @@ export namespace AutoMovieArchetypeDjDeck {
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What the console is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a console is made. */
+  export interface IBuild {
+    /** Where the controls lie. */
+    layout: ILayout;
+
+    /** Thickness of the deck plate, of the height. */
+    deck: number;
+
+    /** Diameter of a platter's rim, of the platter's. */
+    rim: number;
+
+    /** Least room between two knobs, of a knob's diameter. */
+    fingers: number;
+
+    /** The caps of the faders, in button sizes. */
+    cap: ICap;
+  }
+
+  /**
+   * Places from the console's middle, in shares of its width along `X` and of its
+   * depth along `Z`, positive toward the operator.
+   */
+  export interface ILayout {
+    /** The right platter; the left one mirrors it, and a cue lies before each. */
+    platter: Readonly<Record<"x" | "z", number>>;
+
+    /** The right column of knobs and its fader; the left one mirrors it. */
+    mixer: number;
+
+    /** The rows of the high, the mid and the low knobs. */
+    knobs: readonly [number, number, number];
+
+    /** The middle of the channel faders. */
+    channel: number;
+
+    /** The crossfader. */
+    crossfader: number;
+  }
+
+  /** A fader's cap. */
+  export interface ICap {
+    /** Its size along the slot. */
+    length: number;
+    height: number;
+  }
+
+  /** The build of a console whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = DJ_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
