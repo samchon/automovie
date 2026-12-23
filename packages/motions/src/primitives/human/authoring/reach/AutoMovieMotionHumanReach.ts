@@ -450,6 +450,8 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param props The instants, the limb, the garment, the opening, the direction
    *   and the hand that holds the opening.
+   * @todo Waits for a passage through a rim that is proved clear for the whole
+   *   limb. The compiler refuses every threading today.
    */
   export function thread<Instant extends string>(
     props: IAutoMovieMotionHumanPartReachThread<Instant>["props"],
@@ -460,10 +462,10 @@ export namespace AutoMovieMotionHumanReach {
   /**
    * Reach with an open palm, hold it on its target and return by the same way.
    *
-   * With `clasp` the fingers close on a partner's hand after the palms meet and
-   * open before they part, and `clasp.pump` raises and lowers the joined hands.
+   * To close a hand on a partner's, reach with {@link arm} and close it with
+   * `AutoMovieMotionHumanMeeting.clasp`.
    *
-   * @param props The hand, the palm's target, the instants and the clasp.
+   * @param props The hand, the palm's target and the instants.
    */
   export function openPalmReturn<Instant extends string>(
     props: IAutoMovieMotionHumanPartReachOpenPalmReturn<Instant>["props"],
@@ -476,6 +478,8 @@ export namespace AutoMovieMotionHumanReach {
    * partner's head.
    *
    * @param props The instants, the prop and where it is worn.
+   * @todo Waits for a place where a shell taken off goes. The compiler refuses the
+   *   direction `off`.
    */
   export function overHead<Instant extends string>(
     props: IAutoMovieMotionHumanPartReachOverHead<Instant>["props"],

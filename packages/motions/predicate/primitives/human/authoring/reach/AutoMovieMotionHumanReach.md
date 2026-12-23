@@ -142,29 +142,29 @@ Two unlike people bring palms together, then index tips, then one palm on the ba
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The palm goes to its target, may clasp and pump, and comes back the way it went. Path and return are one operation of the compiler.
+The open palm goes to its target and comes back the way it went. Path and return are one operation of the compiler.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The pump's numbers are the author's.
+The hand, its target and the two instants are the author's, and nothing is worked out from them.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two unlike people reach out with the open palm and take it back. The clasp and its pump are only admitted in this suite.
+Two unlike people reach out with the open palm, keep it still through the hold and let the arm hang again. A palm that never left the side or that drifts during the hold fails.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.overHead
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A shell goes on or off a head, or a loop over another's. The path around the head's real size is found by the compiler.
+A shell goes onto a head, or a loop over another's. The path around the head's real size is found by the compiler. Taking a shell off is offered as well and always refused, which the `@todo` at the function names.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -174,7 +174,7 @@ No radius of a head is stated.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Admission is all this suite asks. Whether the shell clears the head on its way and sits on it afterwards is read by no case of this function.
+Two unlike people each put a helmet on and lay a medal round a partner's neck. The worn place must be above the crown at the top of the lift and on its seat once the hands are away, so a shell pushed on from the side fails. No case takes one off.
 
 - satisfied: false
 
@@ -242,9 +242,9 @@ The palm of two unlike people must be at its target at the stated instant and go
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A limb goes through a garment's opening between two instants. The path through the cloth is solved.
+A limb goes through a garment's opening between two instants, and nothing here says by which path. The compiler has no proof that a limb passes a rim and refuses the act, so the promise waits at the `@todo`.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -254,7 +254,7 @@ One opening is one declaration, and none is derived from another.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted in the shared test. No case of this function reads that the hand has passed the opening.
+Two unlike people put both arms into a jacket. Their fingertips must be inside the sleeve's opening at the first instant and the wrist past its exit at the second. The case fails as long as the compiler refuses the act.
 
 - satisfied: false
 

@@ -14,7 +14,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanReach as Reach } from "../../../../index";
+import { authoredFeatureStageEquipment } from "../../../../executable/cases/feature/authoredFeatureStageEquipment";
+import { helmetFeatures } from "../../../../executable/cases/feature/helmetFeatures";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { jacketFeatures } from "../../../../executable/cases/feature/jacketFeatures";
+import { medalFeatures } from "../../../../executable/cases/feature/medalFeatures";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { reachArmFeatures } from "../../../../executable/cases/feature/reachArmFeatures";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
@@ -254,6 +258,46 @@ describe("AutoMovieMotionHumanReach", () => {
       "reach-meet-palms", "reach-face-cover-forehead", "reach-leg-sole-on-step",
       "reach-open-palm-and-return", "reach-side-nearer-hand", "reach-wrap-from-behind",
     ]));
+  });
+
+  test("overHead carries a shell and a neck loop over the crown before it seats them, on unlike people", () => {
+    const above = (prop: string, subject: string): IMotionFeaturePromise => ({
+      type: "past", point: { type: "site", prop, site: "wear" }, of: { type: "region", subject, region: "crown" },
+      along: { x: 0, y: 1, z: 0 }, minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+      during: { type: "at", instants: ["lifted"] },
+    });
+    playHumanOperand.keeps([
+      ...onUnlikePeople(helmetFeatures(authoredFeatureStageEquipment().helmet), ["helmet-put-on"])
+        .map((worn) => ({ ...worn, promises: [...worn.promises, above("helmet", "a")] })),
+      ...onUnlikePeople(medalFeatures(), ["medal-over-head"])
+        .map((worn) => ({ ...worn, promises: [...worn.promises, above("medal", "b")] })),
+    ]);
+  });
+
+  test("thread has the fingertips in the sleeve's opening and then the whole hand past its exit, on unlike people", () => {
+    // Half the width of the jacket's square opening.
+    const within = 0.19 / 2;
+    playHumanOperand.keeps(onUnlikePeople(jacketFeatures(), ["handling-jacket-sleeves-in"]).map((worn) => ({
+      ...worn,
+      promises: [
+        ...worn.promises,
+        ...(["right", "left"] as const).flatMap((side): readonly IMotionFeaturePromise[] => {
+          const at = (event: string) => ({ type: "at", instants: [{ type: "event", subject: "a", action: side, event }] } as const);
+          return [
+            {
+              type: "meet", within, during: at("sleeveOpening"),
+              a: { type: "region", region: side === "left" ? "middleTipLeft" : "middleTipRight" },
+              b: { type: "site", prop: "jacket", site: `${side}SleeveOpening` },
+            },
+            {
+              type: "past", along: { x: 0, y: -1, z: 0 }, minimum: 0, during: at("sleeveClear"),
+              point: { type: "joint", bone: `${side}Hand` },
+              of: { type: "site", prop: "jacket", site: `${side}SleeveExit` },
+            },
+          ];
+        }),
+      ],
+    })));
   });
 
   test("both lays each palm on its own target at the same time", () => {
