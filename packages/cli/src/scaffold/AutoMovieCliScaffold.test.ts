@@ -78,6 +78,27 @@ describe("AutoMovieCliScaffold.create", (): void => {
   });
 });
 
+describe("AutoMovieCliScaffold.deriveProjectName", (): void => {
+  test("names an installation from its folder alone and avoids taken names", (): void => {
+    assert.equal(AutoMovieCliScaffold.deriveProjectName("films/My Film"), "my-film");
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName(path.resolve("films", "장면") + path.sep),
+      "jangmyeon",
+    );
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName("films/harbor", new Set(["harbor"])),
+      "harbor-2",
+    );
+  });
+
+  test("resolves the working directory's own name", (): void => {
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName("."),
+      AutoMovieCliScaffold.deriveProjectName(process.cwd()),
+    );
+  });
+});
+
 /** A tree of instruction files, with `/`-separated paths from its root. */
 interface ITree {
   /** The Markdown pages whose links are checked. */

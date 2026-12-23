@@ -1,4 +1,7 @@
+import * as path from "node:path";
+
 import { createScaffold } from "../internal/scaffold/createScaffold";
+import { derivePackageName } from "../internal/scaffold/derivePackageName";
 import { isScaffoldInstruction } from "../internal/scaffold/isScaffoldInstruction";
 import { renderScaffoldWorkspace } from "../internal/scaffold/renderScaffoldWorkspace";
 import type { IAutoMovieCliScaffoldProps } from "./IAutoMovieCliScaffoldProps";
@@ -6,6 +9,28 @@ import type { IAutoMovieCliWorkspaceRequest } from "./IAutoMovieCliWorkspaceRequ
 
 /** Prepare the files of an installation. */
 export namespace AutoMovieCliScaffold {
+  /**
+   * Derive the package name an installation in a folder gets without `--name`.
+   *
+   * The folder's own name is spelled in Latin letters, in any script. The
+   * folder need not exist and nothing is written. A `package.json` the folder
+   * already holds is not read, although an installer keeps the name in it.
+   *
+   * @param targetDir The installation folder, absolute or relative to the
+   *   working directory.
+   * @param taken The package names other workspace members hold. A taken name
+   *   gets the next free number.
+   * @returns A name npm accepts.
+   * @throws When the folder name holds nothing to spell, or npm refuses the
+   *   result.
+   */
+  export function deriveProjectName(
+    targetDir: string,
+    taken?: ReadonlySet<string>,
+  ): string {
+    return derivePackageName(path.basename(path.resolve(targetDir)), taken);
+  }
+
   /**
    * Assemble the files for one AutoMovie installation.
    *
