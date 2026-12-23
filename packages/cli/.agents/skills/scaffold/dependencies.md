@@ -14,7 +14,7 @@ Offer in the default catalog each third-party package a starter depends on or an
 
 ## Starter dependencies
 
-Declare in a starter only what its own files and the launcher import, with their peers and types. A production adds the rest from its catalogs when it needs them.
+Declare in the production starter what its own files and the launcher import, the SDK packages films use, and the browser and tools the production commands run, so a new production works after one install. A production adds the rest from its catalogs.
 
 ## Only the offered build policy
 

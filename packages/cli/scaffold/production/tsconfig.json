@@ -25,6 +25,7 @@
   "include": [
     "evidence.config.ts",
     "lint.config.ts",
+    "vite.config.ts",
     "src",
     "test"
   ]

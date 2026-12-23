@@ -8,9 +8,9 @@ Resolve SDK packages beside the production's `PROJECT.md`. In a workspace, the r
 
 <!-- @reference The production starter's package.json and the catalogs AutoMovieCliScaffold.renderWorkspace writes. -->
 
-A new production declares only what its starter page needs. Before first importing another package, add it to the `package.json` of the production that imports it and run `pnpm install`. Use `catalog:automovie` for an SDK package and `catalog:` for any other package the default catalog in `pnpm-workspace.yaml` offers.
+A new production declares the packages and tools films commonly use. Before first importing another package, add it to the `package.json` of the production that imports it and run `pnpm install`. Use `catalog:automovie` for an SDK package and `catalog:` for any other package the default catalog in `pnpm-workspace.yaml` offers.
 
-When a command names a missing package, browser or tool, install what it names and run it again. Capture, render and recorded review draw in a browser that `pnpm exec playwright-core install` downloads.
+When a command names a missing package, browser or tool, install what it names and run it again. Capture, render and recorded review draw in a browser that `pnpm install` downloads, or `pnpm exec playwright-core install` when it is missing.
 
 ## Declarations
 
