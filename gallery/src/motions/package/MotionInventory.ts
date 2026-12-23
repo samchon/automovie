@@ -539,6 +539,14 @@ export namespace MotionInventory {
       crouchWalk: "crouchWalk",
       routeWithStop: "routeWithStop",
     },
+    AutoMovieMotionHumanMachine: {
+      pulldown: "pulldown",
+      seatedRow: "seatedRow",
+      pushdown: "pushdown",
+      facePull: "facePull",
+      legPress: "legPress",
+      legCurl: "legCurl",
+    },
     AutoMovieMotionHumanMartialArt: {
       martialArt: "martialArt",
     },
