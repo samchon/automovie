@@ -14,6 +14,8 @@ A citation check finds a subject no event uses, an event no scene plays and a sc
 - Narrow a pattern to check a pilot, for example to `docs/body/screenplay/<film>/001-part/**/*.md`.
 - Delete a claim whose relation the production does not keep.
 
+A production whose `evidence.config.ts` calls `AutoMovieEvidenceConfig.create` from `@automovie/evidence` keeps that call. Its `claims` option takes further relations. Writing an own table instead is a choice, never a step an update needs.
+
 A claim whose citing files do not exist is inactive and reports nothing. After changing folders or patterns, compare the active claims the report counts with those you expect.
 
 ## Writing a citation
