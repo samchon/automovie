@@ -22,7 +22,13 @@ import type { IAutoMovieRenderSkinWorkers } from "./IAutoMovieRenderSkinWorkers"
  * GPU skeleton bone texture, morph influences and posed meshes.
  */
 export interface IAutoMovieRenderModelInstance {
-  /** Built scene object, bones, parts and roll helpers for this instance. */
+  /**
+   * Built scene object, bones, parts and roll helpers for this instance.
+   *
+   * A part that no skin takes as a joint keeps its composed matrix, so call
+   * `updateMatrix` after writing its transform by hand. The object motions of
+   * `AutoMovieRenderSceneMotion` do so themselves.
+   */
   readonly model: IAutoMovieRenderModelObject;
 
   /** Whether this instance has been disposed. */

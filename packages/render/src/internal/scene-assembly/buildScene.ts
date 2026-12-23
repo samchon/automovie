@@ -89,13 +89,6 @@ export function buildScene(
     nodeGroup.name = node.id;
     SCENE_NODE_IDS.set(nodeGroup, node.id);
     applySceneObjectTransform(nodeGroup, node.transform);
-    if (
-      node.motion !== null ||
-      node.pose !== null ||
-      built.bones.size > 0 ||
-      built.visemeTargets === true
-    )
-      nodeGroup.userData.automovieTransformTimeVarying = true;
     nodeGroup.add(built.object);
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.

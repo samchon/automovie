@@ -23,6 +23,7 @@ import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
+import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import type { IModelTemplate } from "./IModelTemplate";
 import type { IMountedModel } from "./IMountedModel";
 import type { IOwnedResource } from "./IOwnedResource";
@@ -120,14 +121,20 @@ export function prepareSceneModel(
         );
       });
       const { object: group, parts }: IAutoMovieRenderModelObject = built;
-      if (
-        model.skeleton === null &&
-        !template.parts.some(
-          (part): boolean =>
-            part.geometry !== null && part.partSkin !== undefined,
-        )
-      )
-        freezeStaticSceneTransforms(group);
+      // The pose writer moves the bones, and any writer the joint parts.
+      freezeStaticSceneTransforms(group, [
+        ...bones.values(),
+        ...[...skeletonHelpers.values()].flatMap((frame): THREE.Object3D[] => [
+          frame,
+          readHelperSkinBone(frame) ?? frame,
+        ]),
+        ...rollHelpers.map(({ bone }): THREE.Object3D => bone),
+        ...template.parts.flatMap((part): THREE.Object3D[] =>
+          part.geometry === null
+            ? []
+            : (part.partSkin?.joints ?? []).map((id) => parts.get(id)!),
+        ),
+      ]);
 
       const poseWriter: IRebindableApplyPose | null =
         model.skeleton === null

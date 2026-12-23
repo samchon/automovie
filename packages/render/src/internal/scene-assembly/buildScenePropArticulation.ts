@@ -132,6 +132,7 @@ export function buildScenePropArticulation(
         rest.object.position.copy(rest.position);
         rest.object.quaternion.copy(rest.quaternion);
         rest.object.scale.copy(rest.scale);
+        if (!rest.object.matrixAutoUpdate) rest.object.updateMatrix();
       }
     },
   };
