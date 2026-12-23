@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanInterruptRow,
@@ -49,12 +50,27 @@ export namespace AutoMovieMotionHumanGait {
   export type IStrideRow = IRoute & Required<Pick<IRoute, "stride" | "armSwing">>;
   export type ICarriageRow = IRoute & Required<Pick<IRoute, "elbows" | "armSwing">>;
   export type IRunRow = Omit<IAutoMovieMotionHumanRun.IParams, "pace">;
-  export type IPursuit = Omit<IAutoMovieMotionHumanApproach.IParams, "from" | "at" | "track">;
+
+  /** The person and the walk; the act states the side and whether their pace is kept. */
+  export interface IPursuit extends Omit<IAutoMovieMotionHumanApproach.IParams, "from" | "at" | "track"> {
+    /**
+     * Metres from the walker's chest to the target. Each act names its own when absent.
+     *
+     * @minimum 0
+     */
+    at?: number;
+  }
 
   /** A walk whose pace belongs to its style. */
   export interface IStyledWalk extends IRoute, Required<Pick<IAutoMovieMotionHumanWalkParams, "pace">> {
     carriage: Carriage.ICarriage;
   }
+
+  /** A look at the height of the eyes, these metres to the left of the hips and ahead of them, wherever the walk goes. */
+  const toward = <X extends number, Z extends number>(x: X, z: Z) => ({
+    type: "proportional", of: { type: "link", link: "hips" }, axes: "heading",
+    x: { metres: x }, y: { shares: { eyeHeight: 1, hipHeight: -1 } }, z: { metres: z },
+  } as const);
 
   /** The numbers of a style, without the place it is walked to. */
   type Style<Props extends { to: IAutoMovieVector3 }> = Omit<Props, "to">;
@@ -154,8 +170,8 @@ export namespace AutoMovieMotionHumanGait {
       settle: 0.5, release: 0.5, face: CARRIAGE_FACES.worried,
       angles: { chest: [8, 0, 0], neck: [6, 0, 0], leftShoulder: [12, 8, 0], rightShoulder: [12, 8, 0] },
       moments: [
-        { name: "dartLeft", after: 0.4, rise: 0.2, hold: 0.25, fall: 0.25, angles: { neck: [0, 0, 14], head: [0, 0, 18] } },
-        { name: "dartRight", after: 0.5, rise: 0.2, hold: 0.25, fall: 0.25, angles: { neck: [0, 0, -14], head: [0, 0, -18] } },
+        { name: "dartLeft", after: 0.4, rise: 0.2, hold: 0.25, fall: 0.25, gaze: { target: toward(3, 3), recruit: "head" } },
+        { name: "dartRight", after: 0.5, rise: 0.2, hold: 0.25, fall: 0.25, gaze: { target: toward(-3, 3), recruit: "head" } },
       ],
     },
   } as const satisfies Style<IStyledWalk>;
@@ -239,6 +255,9 @@ export namespace AutoMovieMotionHumanGait {
   /**
    * The shoulders up, the arms out, the steps uneven and one look over the left
    * shoulder. The numbers are authored choices.
+   *
+   * @todo The compiler refuses `gait.scatter`, steps whose length, width and time differ by
+   *   stated shares. The numbers here then play as they stand.
    */
   export const PANIC = {
     pace: Pace.RUN, stride: 0.88, armSwing: 1.3, elbows: 24,
@@ -247,8 +266,7 @@ export namespace AutoMovieMotionHumanGait {
       settle: 0.3, release: 0.3, face: CARRIAGE_FACES.terrified,
       angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0], neck: [-5, 0, 0] },
       moments: [{
-        name: "lookBack", after: 0.4, rise: 0.25, hold: 0.3, fall: 0.25,
-        angles: { chest: [0, 0, 20], neck: [0, 0, 35], head: [0, 0, 35] },
+        name: "lookBack", after: 0.4, rise: 0.25, hold: 0.3, fall: 0.25, gaze: { target: toward(5, -3), recruit: "trunk" },
       }],
     },
   } as const satisfies Style<IPanickedRun>;
@@ -305,7 +323,12 @@ export namespace AutoMovieMotionHumanGait {
     return styled("exhaustedStumble", props);
   }
 
-  /** Spent, the feet dragging, the body pitching ahead once. The numbers are authored choices. */
+  /**
+   * Spent, the feet dragging, the body pitching ahead once. The numbers are authored choices.
+   *
+   * @todo The compiler refuses `gait.drift`, a body that wanders about its route, and
+   *   `gait.scatter`, steps that differ. The numbers here then play as they stand.
+   */
   export const EXHAUSTED = {
     pace: Pace.SLOW, stride: 0.7, armSwing: 0.15, unevenness: 2,
     gait: {
@@ -339,7 +362,12 @@ export namespace AutoMovieMotionHumanGait {
     gait: NonNullable<IRoute["gait"]> & Required<Pick<NonNullable<IRoute["gait"]>, "drift" | "scatter">>;
   }
 
-  /** Far gone, the arms out for balance, the trunk swaying. The numbers are authored choices. */
+  /**
+   * Far gone, the arms out for balance, the trunk swaying. The numbers are authored choices.
+   *
+   * @todo The compiler refuses `gait.drift` and `gait.scatter`, which {@link intoxicatedStagger}
+   *   requires. The weave and the steps here then play as they stand.
+   */
   export const DRUNK = {
     pace: Pace.SLOW, stride: 0.85, armSwing: 0.6, elbows: 22, width: 0.15, unevenness: 2.5,
     gait: { drift: { across: 0.3, strides: 3 }, scatter: { length: 0.15, width: 0.05, period: 0.12 } },
@@ -400,7 +428,12 @@ export namespace AutoMovieMotionHumanGait {
     /** Whether the injured knee stays straight; it folds when absent. */
     stiffKnee?: true;
 
-    /** Degrees the trunk leans over the injured leg as it bears; upright when absent. */
+    /**
+     * Degrees the trunk leans over the injured leg as it bears; upright when absent.
+     *
+     * @todo The compiler refuses `gait.list`, a lean of the trunk over the leg that bears.
+     *   These degrees then play as they stand.
+     */
     lurchDegrees?: number;
 
     /** Where the injured side's own hand holds on; it swings when absent. */
@@ -453,7 +486,12 @@ export namespace AutoMovieMotionHumanGait {
     support: readonly AutoMovieHumanSide[];
   }
 
-  /** A short waddle, the toes out, the back hollow. The numbers are authored choices. */
+  /**
+   * A short waddle, the toes out, the back hollow. The numbers are authored choices.
+   *
+   * @todo The compiler refuses `gait.toeOut`, feet turned out from the way, and `gait.list`,
+   *   a lean of the trunk over the leg that bears. The numbers here then play as they stand.
+   */
   export const LUMBAR = {
     pace: Pace.SLOW, stride: 0.8, armSwing: 0.7, width: 0.16,
     gait: { toeOut: 14, list: { left: 4, right: 4 } },
@@ -472,8 +510,9 @@ export namespace AutoMovieMotionHumanGait {
 
   const BENT = {
     settle: 0.6, release: 0.6,
-    // The neck lifts what the round back lowers, so the face looks ahead.
-    angles: { chest: [18, 0, 0], neck: [-8, 0, 0], head: [-8, 0, 0], leftShoulder: [8, 0, 0], rightShoulder: [8, 0, 0] },
+    angles: { chest: [18, 0, 0], leftShoulder: [8, 0, 0], rightShoulder: [8, 0, 0] },
+    // Over the round back the eyes look where the walk goes, as far up as that takes the head.
+    gaze: { target: toward(0, 5), recruit: "head" },
   } as const satisfies Carriage.ICarriage;
 
   /** Old age by its steps. The numbers are authored choices. */
@@ -589,14 +628,23 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param props The route, the point faced, the target watched and the style, such
    *   as {@link RETREAT}.
-   * @returns The play. The feet go backward and the hands stay up.
+   * @returns The play. The feet go backward, the hands stay up and the eyes stay on the
+   *   target from the start to `carriedEnd`.
    */
-  export function cautiousRetreatWalk(props: IRetreat): IAutoMovieMotionHumanPlay {
-    return styled("cautiousRetreatWalk", props);
+  export function cautiousRetreatWalk({ watched, carriage, ...route }: IRetreat): IAutoMovieMotionHumanPlay {
+    return styled("cautiousRetreatWalk", {
+      ...route, carriage: { ...carriage, gaze: { target: watched, recruit: "head" } },
+    });
   }
 
   /** The parameters of {@link cautiousRetreatWalk}. */
-  export interface IRetreat extends IStyledWalk {
+  export interface IRetreat extends Omit<IStyledWalk, "carriage"> {
+    /** What the eyes stay on, such as the face of a person or the head of an animal. */
+    watched: IAutoMovieMotionFrameTarget;
+
+    /** The bearing without a gaze, which is {@link watched}. */
+    carriage: Omit<Carriage.ICarriage, "gaze">;
+
     /** What the body faces while it goes away from it. */
     facing: NonNullable<IRoute["facing"]>;
 
@@ -614,7 +662,7 @@ export namespace AutoMovieMotionHumanGait {
         { side: "right", fingers: "eased", at: { out: 1.1, up: 0.1, ahead: 1.1, fingers: { x: 0.1, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } },
       ],
     },
-  } as const satisfies Omit<Style<IRetreat>, "facing" | "face">;
+  } as const satisfies Omit<Style<IRetreat>, "facing" | "face" | "watched">;
 
   /**
    * Pace up and down in worry, one play for each length of the floor.
@@ -684,7 +732,7 @@ export namespace AutoMovieMotionHumanGait {
       {
         ...NERVOUS,
         moments: [{
-          name: "checkWatch", after: 0.2, rise: 0.35, hold: 0.4, fall: 0.35, angles: { neck: [14, 0, 0], head: [12, 0, 0] },
+          name: "checkWatch", after: 0.2, rise: 0.35, hold: 0.4, fall: 0.35, gaze: { target: { type: "site", site: "wristLeft" }, recruit: "head" },
           hands: [{
             side: "left", fingers: "eased",
             at: { out: 0.1, up: 0.05, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: 0.35 } },
@@ -761,25 +809,25 @@ export namespace AutoMovieMotionHumanGait {
     return travel("approach", AutoMovieMotionHumanStep.approach(props).operation);
   }
 
-  /** Match pace from behind at `Proxemics.SOCIAL`. */
-  export function follow(props: IPursuit): IAutoMovieMotionHumanPlay {
-    return travel("follow", AutoMovieMotionHumanStep.approach({
-      ...props, from: "behind", at: Proxemics.SOCIAL, track: "pace",
-    }).operation);
+  /** Match pace from behind, `Proxemics.SOCIAL` away unless `at` states another distance. */
+  export function follow({ at = Proxemics.SOCIAL, ...props }: IPursuit): IAutoMovieMotionHumanPlay {
+    return travel("follow", AutoMovieMotionHumanStep.approach({ ...props, from: "behind", at, track: "pace" }).operation);
   }
 
-  /** Match pace on the target's left at `Proxemics.PERSONAL`. */
-  export function escort(props: IPursuit): IAutoMovieMotionHumanPlay {
-    return travel("escort", AutoMovieMotionHumanStep.approach({
-      ...props, from: "left", at: Proxemics.PERSONAL, track: "pace",
-    }).operation);
+  /** The parameters of {@link escort}. */
+  export interface IEscort extends IPursuit {
+    /** The side of the person to walk on, as they see it; the left when absent. */
+    side?: AutoMovieHumanSide;
   }
 
-  /** Stop in front of the target at `Proxemics.FACE_TO_FACE`. */
-  export function confront(props: IPursuit): IAutoMovieMotionHumanPlay {
-    return travel("confront", AutoMovieMotionHumanStep.approach({
-      ...props, from: "front", at: Proxemics.FACE_TO_FACE,
-    }).operation);
+  /** Match pace at the person's side, `Proxemics.PERSONAL` away unless `at` states another distance. */
+  export function escort({ at = Proxemics.PERSONAL, side = "left", ...props }: IEscort): IAutoMovieMotionHumanPlay {
+    return travel("escort", AutoMovieMotionHumanStep.approach({ ...props, from: side, at, track: "pace" }).operation);
+  }
+
+  /** Stop in front of the target, `Proxemics.FACE_TO_FACE` away unless `at` states another distance. */
+  export function confront({ at = Proxemics.FACE_TO_FACE, ...props }: IPursuit): IAutoMovieMotionHumanPlay {
+    return travel("confront", AutoMovieMotionHumanStep.approach({ ...props, from: "front", at }).operation);
   }
 
   /** Walk to the requested floor position and turn to the arrival heading. */

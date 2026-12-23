@@ -24,6 +24,9 @@ export function gaitFixtures(): readonly MotionFixture[] {
     act("joyfulSkip", { ...Gait.JOYFUL.bouncyWalk, ...near }),
     act("joyfulSkip", { ...Gait.JOYFUL.skip, path: [near.to], seconds: 3 }),
     act("runwayStrut", { ...Gait.RUNWAY, ...near }),
-    act("cautiousRetreatWalk", { ...Gait.RETREAT, to: to(0, -2.5), face: 0, facing: { type: "toward", toward: to(0, 3) } }),
+    act("cautiousRetreatWalk", {
+      ...Gait.RETREAT, to: to(0, -2.5), face: 0, facing: { type: "toward", toward: to(0, 3) },
+      watched: { type: "world", transform: { position: { x: 0, y: 1.5, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    }),
   ].map((play) => work({ before: [], play }));
 }

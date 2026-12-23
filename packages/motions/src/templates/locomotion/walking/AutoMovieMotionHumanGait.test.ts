@@ -53,6 +53,36 @@ test("a limping walker stands for less time on the injured foot, whichever it is
   }
 });
 
+test("the trunk of a walker with a hurt hip leans over the injured leg while it bears, whichever it is", () => {
+  const { lurchDegrees } = AutoMovieMotionHumanGait.INJURIES.hip;
+  for (const injured of ["left", "right"] as const) {
+    const reader = steps(AutoMovieMotionHumanGait.limp({
+      ...AutoMovieMotionHumanGait.INJURIES.hip, to: AHEAD, injured, unevenness: 0,
+    }), ["sternum", "lowerBack"]);
+    const leans = { injured: [] as number[], sound: [] as number[] };
+    for (const [i, fall] of reader.footfalls.slice(1, -2).entries()) {
+      // The other foot leaves the floor after this one lands, so the middle of its stance is past the middle of the step.
+      const next = reader.footfalls[i + 2]!.filmSecond;
+      const sample = reader.read({ filmSecond: fall.filmSecond + (next - fall.filmSecond) * 0.6 });
+      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+      const [chest, back] = sample.value.performers[0]!.frames.map(({ world }) => world.translation);
+      const aside = (chest!.x - back!.x) * (injured === "left" ? 1 : -1);
+      leans[fall.foot === `${injured}Foot` ? "injured" : "sound"].push(Math.atan2(aside, chest!.y - back!.y) * 180 / Math.PI);
+    }
+    assert.ok(leans.injured.length > 0 && leans.sound.length > 0);
+    assert.ok(Math.min(...leans.injured) > Math.max(...leans.sound) + lurchDegrees / 2, `${injured}: ${JSON.stringify(leans)}`);
+  }
+});
+
+test("every step of a called march takes the same time", () => {
+  const seconds = footfalls(AutoMovieMotionHumanGait.formalParadeMarch({ ...AutoMovieMotionHumanGait.PARADE, to: AHEAD }))
+    .map(({ filmSecond }) => filmSecond);
+  // The first step starts and the last one stops the walk.
+  const periods = seconds.slice(1, -1).map((second, i) => second - seconds[i]!).slice(1);
+  assert.ok(periods.length > 2);
+  assert.ok(Math.max(...periods) - Math.min(...periods) < 1e-6, JSON.stringify(periods));
+});
+
 test("an intoxicated walker wanders off the route a strolling one keeps to", () => {
   const wander = (play: IAutoMovieMotionHumanPlay): number =>
     Math.max(...footfalls(play).map(({ point }) => Math.abs(point.x)));
@@ -104,9 +134,14 @@ test("any action may take over from a walk and from a run at any instant", () =>
 
 /** The landings of one performer who starts at the origin facing +Z. */
 function footfalls(play: IAutoMovieMotionHumanPlay): readonly IAutoMoviePerformanceReader.IFootfall[] {
+  return steps(play).footfalls;
+}
+
+/** The film of that performer, who shows these places of the body. */
+function steps(play: IAutoMovieMotionHumanPlay, sites: readonly string[] = []): IAutoMoviePerformanceReader {
   const prepared = motionSession().motion.author.prepare({
     type: "performance", id: "gait-steps", location, performers: [humanPerformer(location, "a", [play])],
-  });
+  }, { frames: sites.map((site) => ({ type: "site", performer: "a", path: [site] })) });
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-  return prepared.value.footfalls;
+  return prepared.value;
 }
