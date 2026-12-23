@@ -24,7 +24,7 @@ export function assertRecoveryCameraSeedControls(
     !insideUnitInterval(policy.samplingConfidence) ||
     policy.samplingSeed < 0 ||
     policy.samplingSeed > 0xffffffff ||
-    policy.minimumInliers < 8 ||
+    policy.minimumInliers < 6 ||
     !positiveFraction(policy.minimumInlierFraction) ||
     policy.maximumMedianErrorPx <= 0 ||
     policy.maximumP90ErrorPx <= 0 ||
@@ -37,7 +37,7 @@ export function assertRecoveryCameraSeedControls(
   )
     return refuseRecoveryAdmission(
       nested ? "$input.seedPolicy" : "$input.policy", policy,
-      "A calibrated two-view policy with at least eight inliers and admissible sampling and matching thresholds.",
+      "A calibrated two-view policy with at least six inliers and admissible sampling and matching thresholds.",
       "camera-admission: invalid seed policy",
       "Correct the seed policy thresholds and use an unsigned 32-bit sampling seed.",
     );

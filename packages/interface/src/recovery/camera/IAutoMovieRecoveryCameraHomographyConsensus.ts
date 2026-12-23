@@ -1,6 +1,7 @@
 /**
- * Evidence from a competing planar fit on the selected epipolar inliers. A
- * large enough observed overlap can refuse the nonplanar route.
+ * Evidence from a planar fit on the selected epipolar inliers. A plane that
+ * explains enough of them leaves two camera motions, and a rotation that does
+ * leaves no baseline.
  */
 export interface IAutoMovieRecoveryCameraHomographyConsensus {
   /** Number of fixed epipolar inliers offered to the planar competitor. */
@@ -12,7 +13,7 @@ export interface IAutoMovieRecoveryCameraHomographyConsensus {
    */
   support: number;
 
-  /** Smallest integer overlap count that refuses the nonplanar route. */
+  /** Smallest integer count at which one map counts as explaining the pairs. */
   forbiddenSupport: number;
 
   /** Four-point proposals evaluated, including numerical refusals. */
@@ -32,6 +33,13 @@ export interface IAutoMovieRecoveryCameraHomographyConsensus {
 
   /** Whether an evaluated homography reaches or exceeds the forbidden support. */
   forbiddenOverlapFound: boolean;
+
+  /**
+   * Row-major rotation from the first camera into the second that alone
+   * explains that many pairs, or null. The camera then only turned, or moved too
+   * little for the transfer limit to show it.
+   */
+  rotation: number[] | null;
 
   /** Raw four-point proposals refused by numerical fitting or scoring. */
   numericalRefusals: number;

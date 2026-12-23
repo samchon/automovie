@@ -174,9 +174,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Refine a calibrated epipolar candidate under its pixel support policy. Run
-   * at most three fixed-inlier refits. Report qualified convergence only after
-   * the inlier population stabilizes and its local fit terminates.
+   * Refine a calibrated epipolar candidate under its pixel support policy. Refit
+   * until the inlier population stays or an earlier one returns. Report
+   * qualified convergence only in the first case and when the local fit
+   * terminates.
    */
   export function refineEpipolarModel(
     matrix: readonly number[],
@@ -269,8 +270,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Fit calibrated epipolar support from at least eight tentative pixel pairs
-   * under the supplied calibrated charts, trial limits and pixel gate. Report
+   * Fit calibrated epipolar support from at least five tentative pixel pairs
+   * under the supplied calibrated charts, trial limits and pixel gate. The points
+   * may lie on a plane. Report
    * finite support, numerical refusals and whether the conditional trial target
    * was met. The result remains conditional on the observations.
    */

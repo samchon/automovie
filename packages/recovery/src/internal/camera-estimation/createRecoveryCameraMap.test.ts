@@ -96,8 +96,37 @@ describe("createRecoveryCameraMap", (): void => {
     assert.ok(result.maximumReprojectionErrorPx !== null && result.maximumReprojectionErrorPx <= 1e-6, `${result.maximumReprojectionErrorPx}`);
   });
 
+  test("lets the third view decide between the two motions of a flat scene", (): void => {
+    const wall: ReturnType<typeof createRecoveryMapNumericalFixture> = createRecoveryMapNumericalFixture(
+      (x: number, y: number): number => 9 + x / 2 + y / 4,
+    );
+    const paired: IAutoMovieRecoveryTrackPair[] = ([[0, 1], [0, 2], [1, 2]] as const).map(([first, second]): IAutoMovieRecoveryTrackPair => {
+      function match(from: number, to: number): IAutoMovieRecoveryImageFeaturesMatching.IResult {
+        return wall.pixels[from]!.map((pixel: [number, number], at: number) => ({
+          firstIndex: at,
+          secondIndex: at,
+          first: pixel,
+          second: wall.pixels[to]![at]!,
+          squaredDescriptorDistance: 0,
+          descriptorDistanceRatio: 0,
+        }));
+      }
+      return { first, second, forward: match(first, second), reverse: match(second, first) };
+    });
+    const result: IAutoMovieRecoveryCameraMapEstimate = requireRecoveryValue(
+      createRecoveryCameraMap(wall.input, wall.features, charts, paired, 0, (): undefined => undefined),
+    );
+    assert.deepEqual([result.status, result.refusalReasons], ["accepted-sparse-map", []]);
+    result.poses.forEach((pose: IAutoMovieRecoveryMapPose | null, at: number): void =>
+      assert.ok(
+        pose !== null && near(pose.rotation, wall.poses[at]!.rotation, 1e-5) && near(pose.translation, wall.poses[at]!.translation, 1e-5),
+        `camera ${at}`,
+      ),
+    );
+  });
+
   test("refuses the map and leaves every track untriangulated when the seed refuses", (): void => {
-    const result: IAutoMovieRecoveryCameraMapEstimate = create(7);
+    const result: IAutoMovieRecoveryCameraMapEstimate = create(4);
     assert.deepEqual([result.status, result.refusalReasons, result.poses, result.landmarks], ["refused", ["seed-refused"], [null, null, null], []]);
     assert.equal(result.seed.success, false);
     assert.equal(result.untriangulatedTracks, result.linkedTracks);

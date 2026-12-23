@@ -12,6 +12,7 @@ import type {
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
+import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
@@ -87,25 +88,64 @@ describe("createRecoveryCameraEstimate", (): void => {
     assert.equal(result.matches.length, 40);
   });
 
-  test("refuses fewer than eight appearance matches before any geometry", (): void => {
+  test("refuses fewer than five appearance matches before any geometry", (): void => {
     let checkpoints: number = 0;
     const result: IAutoMovieRecoveryCameraPairEstimate = requireRecoveryValue(createRecoveryCameraEstimate(
       input,
       fixture.features.slice(0, 2),
-      matches(7),
+      matches(4),
       charts,
       (): undefined => {
         checkpoints++;
       },
     ));
     assert.deepEqual([result.success, result.refusalReasons, result.consensus, result.pose], [false, ["insufficient-appearance-matches"], null, null]);
-    assert.equal(result.matches.length, 7, "the tentative matches are still reported");
+    assert.equal(result.matches.length, 4, "the tentative matches are still reported");
     assert.equal(checkpoints, 0);
   });
 
+  /** Estimate from the pixels of points seen by the first camera and a second. */
+  function observe(points: [number, number, number][], second: IAutoMovieRecoveryMapPose): IAutoMovieRecoveryCameraPairEstimate {
+    const pairs: IAutoMovieRecoveryImageFeaturesMatching.IResult = points.map((point: [number, number, number], at: number) => ({
+      firstIndex: at,
+      secondIndex: at,
+      first: projectRecoveryMapPoint({ rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 0] }, point, charts[0].matrix)!.pixel,
+      second: projectRecoveryMapPoint(second, point, charts[1].matrix)!.pixel,
+      squaredDescriptorDistance: 0,
+      descriptorDistanceRatio: 0,
+    }));
+    return requireRecoveryValue(createRecoveryCameraEstimate(input, fixture.features.slice(0, 2), pairs, charts, (): undefined => undefined));
+  }
+  function isTruth({ rotation, translation }: { rotation: number[]; translation: number[] }): boolean {
+    return (
+      rotation.every((value: number, at: number): boolean => Math.abs(value - truth.rotation[at]!) <= 1e-6) &&
+      translation.every((value: number, at: number): boolean => Math.abs(value - truth.translation[at]!) <= 1e-6)
+    );
+  }
+
+  test("returns every motion that a flat scene allows", (): void => {
+    const wall: ReturnType<typeof createRecoveryMapNumericalFixture> = createRecoveryMapNumericalFixture(
+      (x: number, y: number): number => 9 + x / 2 + y / 4,
+    );
+    const result: IAutoMovieRecoveryCameraPairEstimate = observe(wall.points, truth);
+    assert.ok(result.success, result.refusalReasons.join());
+    assert.equal(result.consensus.homography?.forbiddenOverlapFound, true);
+    assert.equal(result.consensus.homography.rotation, null);
+    assert.ok(result.alternatives.length <= 1, "a plane allows two motions at most");
+    assert.ok([result.pose, ...result.alternatives.map(({ pose }) => pose)].some(isTruth));
+  });
+
+  test("reports the turn of a camera that did not move", (): void => {
+    const result: IAutoMovieRecoveryCameraPairEstimate = observe(fixture.points, { rotation: truth.rotation, translation: [0, 0, 0] });
+    assert.equal(result.success, false);
+    assert.ok(result.refusalReasons.includes("pure-rotation"), result.refusalReasons.join());
+    result.consensus!.homography!.rotation!.forEach((value: number, at: number): void =>
+      assert.ok(Math.abs(value - truth.rotation[at]!) <= 1e-9),
+    );
+  });
+
   test("refuses support below the inlier minimum", (): void => {
-    // Twelve exact pairs pass the eight-point solver but not the sixteen-inlier
-    // minimum.
+    // Twelve exact pairs fix the motion but miss the sixteen-inlier minimum.
     const result: IAutoMovieRecoveryCameraPairEstimate = estimate(12);
     assert.equal(result.success, false);
     assert.ok(result.refusalReasons.includes("inlier-count"), result.refusalReasons.join());

@@ -35,8 +35,7 @@ export interface IAutoMovieRecoveryCameraBudget {
   minimumRansacTrials: number;
 
   /**
-   * Maximum eligible epipolar proposals entering local refinement in draw
-   * order.
+   * Maximum epipolar proposals refined because they beat the best so far.
    */
   maxLocalRefinements: number;
 

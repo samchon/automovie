@@ -27,12 +27,12 @@ export namespace IAutoMovieRecoveryEpipolarModelRefinement {
     converged: boolean;
 
     /**
-     * Observed optimization, support or refit-cap refusal, or null after
-     * stabilization.
+     * Observed optimization or support refusal, or null after stabilization. A
+     * support cycle returned to an earlier support without keeping one.
      */
     refusal:
       | "optimizer-termination"
-      | "inlier-refit-budget"
+      | "support-cycle"
       | "insufficient-refined-support"
       | null;
   }

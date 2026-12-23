@@ -61,10 +61,10 @@ describe("refineRecoveryEpipolarModel", (): void => {
     );
   });
 
-  test("refuses support below eight pairs before refining", (): void => {
+  test("refuses support below five pairs before refining", (): void => {
     const result: IAutoMovieRecoveryEpipolarModelRefinement.IResult = refineRecoveryEpipolarModel(
       fundamental(),
-      score([0, 1, 2, 3, 4, 5, 6]),
+      score([0, 1, 2, 3]),
       fixture.pixels[0],
       fixture.pixels[1],
       first,

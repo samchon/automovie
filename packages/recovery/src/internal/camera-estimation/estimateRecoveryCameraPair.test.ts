@@ -242,7 +242,6 @@ function singletons(): IAutoMovieRecoveryCameraPairInput {
       }),
     ),
     policy: {
-      family: "harris-gradient-calibrated-eight-point",
       minimumCornerResponse: 10,
       suppressionRobustness: 0.9,
       descriptorDistanceRatio: 0.7,

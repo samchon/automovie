@@ -12,7 +12,6 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("extractRecoveryImageFeatures", (): void => {
   const policy: IAutoMovieRecoveryCameraPolicy = {
-    family: "harris-gradient-calibrated-eight-point",
     minimumCornerResponse: 1,
     suppressionRobustness: 0.9,
     descriptorDistanceRatio: 0.8,

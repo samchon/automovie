@@ -44,7 +44,7 @@ describe("admitRecoveryCameraMap", (): void => {
     const source: IAutoMovieRecoveryCameraMapInput = input();
     assertRecoveryAdmissionFailure(admitRecoveryCameraMap({
           ...source,
-          seedPolicy: { ...source.seedPolicy, minimumInliers: 7 },
+          seedPolicy: { ...source.seedPolicy, minimumInliers: 5 },
           policy: { ...source.policy, lossScalePx: 0 },
         }),
       /invalid seed policy/u,

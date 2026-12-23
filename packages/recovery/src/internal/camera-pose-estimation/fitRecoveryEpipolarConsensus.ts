@@ -1,40 +1,37 @@
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarConsensusFitting,
-  IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryEpipolarModelRefinement,
   IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  calibrateRecoveryEpipolarMatrix,
-} from "../image-calibration/calibrateRecoveryEpipolarMatrix";
-import {
-  fitRecoveryEpipolarMatrix,
-} from "../image-calibration/fitRecoveryEpipolarMatrix";
-import {
-  measureRecoveryEpipolarErrors,
-} from "../image-calibration/measureRecoveryEpipolarErrors";
-import {
   requiredRecoveryCameraTrials,
 } from "../image-calibration/requiredRecoveryCameraTrials";
 import {
   sampleRecoveryCameraIndices,
 } from "../image-calibration/sampleRecoveryCameraIndices";
-import {
-  scoreRecoveryCameraResiduals,
-} from "../image-calibration/scoreRecoveryCameraResiduals";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { excelsRecoveryResiduals } from "./excelsRecoveryResiduals";
+import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { refineRecoveryEpipolarModel } from "./refineRecoveryEpipolarModel";
+import { scoreRecoveryEpipolarMatrix } from "./scoreRecoveryEpipolarMatrix";
+import { solveRecoveryFivePointEssential } from "./solveRecoveryFivePointEssential";
 
 /**
- * Fit calibrated epipolar support from at least eight tentative pixel pairs
- * under the supplied calibrated charts, trial limits and pixel gate.
+ * Fit calibrated epipolar support to tentative pixel pairs.
+ *
+ * Every draw takes five pairs, the fewest that fix a calibrated relative pose,
+ * and keeps the one of their matrices that explains the whole population best.
+ * Points on a plane serve as well as others. A model that beats the best so far
+ * is refined on its support, within the limit of the budget.
  */
 export function fitRecoveryEpipolarConsensus(
   firstPoints: readonly (readonly [number, number])[],
@@ -50,25 +47,73 @@ export function fitRecoveryEpipolarConsensus(
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
   if (firstPoints.length !== secondPoints.length)
     throw new Error("camera-design: paired points required");
-  if (firstPoints.length < 8)
+  if (firstPoints.length < SAMPLE_SIZE)
     throw new RecoverySolverRefusal(
       "missingEvidence",
-      "camera-design: at least eight tentative pairs required",
+      "camera-design: at least five tentative pairs required",
     );
-  let matrix: number[] | null = null;
-  let score: IAutoMovieRecoveryCameraResidualsScore.IResult = {
-    indices: [],
-    medianPx: null,
-    p90Px: null,
-  };
+  const firstRays: AutoMovieVector3Tuple[] = firstPoints.map(
+    (pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(first.inverse, pixel),
+  );
+  const secondRays: AutoMovieVector3Tuple[] = secondPoints.map(
+    (pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(second.inverse, pixel),
+  );
+  const { multiply, transpose } = AutoMovieGeometryMatrix3;
+  const back: number[] = transpose(second.inverse);
+  let best: IModel | null = null;
   let trials: number = 0,
     numericalRefusals: number = 0,
-    localRefinements: number = 0;
-  let localRefinementRefusals: number = 0,
-    finalReestimations: number = 0;
-  let required: number = Infinity;
-  let finalRefinement: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null =
-    null;
+    localRefinements: number = 0,
+    localRefinementRefusals: number = 0,
+    finalReestimations: number = 0,
+    required: number = Infinity;
+  let finalRefinement: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = null;
+
+  function refine(model: IModel): IAutoMovieRecoveryEpipolarModelRefinement.IResult | null {
+    try {
+      return refineRecoveryEpipolarModel(model.matrix, model.score, firstPoints, secondPoints, first, second, policy, budget);
+    } catch (error: unknown) {
+      if (readRecoverySolverRefusal(error) === null) throw error;
+      return null;
+    }
+  }
+  function draw(): IModel | null {
+    // ASCII FUND gives this model a reproducible domain distinct from HOMO.
+    const sample: number[] = sampleRecoveryCameraIndices(
+      firstPoints.length,
+      SAMPLE_SIZE,
+      policy.samplingSeed,
+      0x46554e44,
+      trials++,
+    );
+    let drawn: IModel | null = null;
+    try {
+      const essentials: number[][] = solveRecoveryFivePointEssential(
+        sample.map((at: number): AutoMovieVector3Tuple => firstRays[at]!),
+        sample.map((at: number): AutoMovieVector3Tuple => secondRays[at]!),
+        budget.maxSingularSweeps,
+      );
+      for (const essential of essentials) {
+        const pixel: number[] = multiply(back, multiply(essential, first.inverse));
+        const norm: number = Math.hypot(...pixel);
+        const matrix: number[] = pixel.map((value: number): number => value / norm);
+        const score: IAutoMovieRecoveryCameraResidualsScore.IResult = scoreRecoveryEpipolarMatrix(
+          matrix,
+          firstPoints,
+          secondPoints,
+          policy.maximumSampsonErrorPx,
+        );
+        if (drawn === null || excelsRecoveryResiduals(score, drawn.score)) drawn = { matrix, score };
+      }
+    } catch (error: unknown) {
+      if (readRecoverySolverRefusal(error) === null) throw error;
+    }
+    return drawn;
+  }
+  function countTrials(support: number): number {
+    return requiredRecoveryCameraTrials(firstPoints.length, support, SAMPLE_SIZE, policy.samplingConfidence);
+  }
+
   while (trials < budget.maxRansacTrials) {
     while (
       trials < budget.maxRansacTrials &&
@@ -79,142 +124,45 @@ export function fitRecoveryEpipolarConsensus(
         budget.maxRansacTrials,
       );
       if (polled?.success === false) return polled;
-      // ASCII FUND gives this model a reproducible domain distinct from HOMO.
-      const sample: number[] = sampleRecoveryCameraIndices(
-        firstPoints.length,
-        8,
-        policy.samplingSeed,
-        0x46554e44,
-        trials,
-      );
-      trials++;
-      let candidate: number[];
-      let candidateScore: typeof score;
-      try {
-        const original: ReturnType<typeof fitRecoveryEpipolarMatrix> =
-          fitRecoveryEpipolarMatrix(
-            sample.map(
-              (at: number): readonly [number, number] => firstPoints[at]!,
-            ),
-            sample.map(
-              (at: number): readonly [number, number] => secondPoints[at]!,
-            ),
-            policy.minimumDesignSingularRatio,
-            budget.maxSingularSweeps,
-          );
-        if (!original.success) {
-          numericalRefusals++;
-          continue;
-        }
-        candidate = calibrateRecoveryEpipolarMatrix(
-          original.value.matrix,
-          first,
-          second,
-          budget.maxSingularSweeps,
-        ).fundamental;
-        const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-          measureRecoveryEpipolarErrors(candidate, firstPoints, secondPoints);
-        candidateScore = scoreRecoveryCameraResiduals(
-          errors.map(
-            (error: (typeof errors)[number]): number | null =>
-              error?.signedSampsonPx ?? null,
-          ),
-          policy.maximumSampsonErrorPx,
-        );
-      } catch (error: unknown) {
-        if (readRecoverySolverRefusal(error) === null) throw error;
+      let candidate: IModel | null = draw();
+      if (candidate === null) {
         numericalRefusals++;
         continue;
       }
+      if (best !== null && !excelsRecoveryResiduals(candidate.score, best.score)) continue;
       if (
-        candidateScore.indices.length >= 8 &&
+        candidate.score.indices.length > SAMPLE_SIZE &&
         localRefinements < budget.maxLocalRefinements
       ) {
         localRefinements++;
-        try {
-          const refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult =
-            refineRecoveryEpipolarModel(
-              candidate,
-              candidateScore,
-              firstPoints,
-              secondPoints,
-              first,
-              second,
-              policy,
-              budget,
-            );
-          // Subset stability belongs to final qualification, not hypothesis
-          // discovery. A spent continuous optimizer still cannot compete.
-          const provisional: boolean =
-            refined.converged ||
-            (refined.refusal === "inlier-refit-budget" &&
-              refined.fits.length > 0 &&
-              refined.fits.every(
-                (fit: (typeof refined.fits)[number]): boolean => fit.converged,
-              ));
-          if (
-            provisional &&
-            (refined.score.indices.length > candidateScore.indices.length ||
-              (refined.score.indices.length === candidateScore.indices.length &&
-                (refined.score.medianPx ?? Infinity) <
-                  (candidateScore.medianPx ?? Infinity)))
-          ) {
-            candidate = refined.matrix;
-            candidateScore = refined.score;
-          }
-          if (!refined.converged) localRefinementRefusals++;
-        } catch (error: unknown) {
-          if (readRecoverySolverRefusal(error) === null) throw error;
-          localRefinementRefusals++;
-        }
+        const refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = refine(candidate);
+        // Subset stability belongs to final qualification, not hypothesis
+        // discovery. A spent continuous optimizer still cannot compete.
+        if (
+          refined !== null &&
+          (refined.converged || refined.refusal === "support-cycle") &&
+          excelsRecoveryResiduals(refined.score, candidate.score)
+        )
+          candidate = refined;
+        if (!refined?.converged) localRefinementRefusals++;
       }
-      if (
-        candidateScore.indices.length < score.indices.length ||
-        (candidateScore.indices.length === score.indices.length &&
-          (candidateScore.medianPx ?? Infinity) >= (score.medianPx ?? Infinity))
-      )
-        continue;
-      matrix = candidate;
-      score = candidateScore;
-      required = requiredRecoveryCameraTrials(
-        firstPoints.length,
-        score.indices.length,
-        8,
-        policy.samplingConfidence,
-      );
+      best = { matrix: candidate.matrix, score: candidate.score };
+      required = countTrials(best.score.indices.length);
     }
-    if (matrix === null || score.indices.length < 8) break;
+    if (best === null || best.score.indices.length <= SAMPLE_SIZE) break;
     const polled: ReturnType<typeof checkpoint> = checkpoint(
       trials,
       budget.maxRansacTrials,
     );
     if (polled?.success === false) return polled;
     finalReestimations++;
-    try {
-      finalRefinement = refineRecoveryEpipolarModel(
-        matrix,
-        score,
-        firstPoints,
-        secondPoints,
-        first,
-        second,
-        policy,
-        budget,
-      );
-    } catch (error: unknown) {
-      if (readRecoverySolverRefusal(error) === null) throw error;
+    finalRefinement = refine(best);
+    if (finalRefinement === null) {
       localRefinementRefusals++;
-      finalRefinement = null;
       break;
     }
-    matrix = finalRefinement.matrix;
-    score = finalRefinement.score;
-    required = requiredRecoveryCameraTrials(
-      firstPoints.length,
-      score.indices.length,
-      8,
-      policy.samplingConfidence,
-    );
+    best = { matrix: finalRefinement.matrix, score: finalRefinement.score };
+    required = countTrials(best.score.indices.length);
     if (
       !finalRefinement.converged ||
       trials >= Math.max(budget.minimumRansacTrials, required)
@@ -227,8 +175,8 @@ export function fitRecoveryEpipolarConsensus(
   );
   if (polled?.success === false) return polled;
   const value: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = {
-    matrix,
-    score,
+    matrix: best?.matrix ?? null,
+    score: best?.score ?? { indices: [], medianPx: null, p90Px: null },
     trials,
     requiredTrialsAtFinalSupport: required !== Infinity ? required : null,
     conditionalTrialTargetMet:
@@ -240,4 +188,12 @@ export function fitRecoveryEpipolarConsensus(
     finalRefinement,
   };
   return { success: true, value };
+}
+
+/** Five pairs fix the three turns and the direction of the baseline. */
+const SAMPLE_SIZE: number = 5;
+
+interface IModel {
+  readonly matrix: number[];
+  readonly score: IAutoMovieRecoveryCameraResidualsScore.IResult;
 }

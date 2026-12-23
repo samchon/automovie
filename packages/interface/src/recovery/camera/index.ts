@@ -11,6 +11,7 @@ export type * from "./IAutoMovieRecoveryCameraMapPolicy";
 export type * from "./IAutoMovieRecoveryCameraMatch";
 export type * from "./IAutoMovieRecoveryCameraOptimizerFit";
 export type * from "./IAutoMovieRecoveryCameraPairAdmission";
+export type * from "./IAutoMovieRecoveryCameraPairAlternative";
 export type * from "./IAutoMovieRecoveryCameraPairEstimate";
 export type * from "./IAutoMovieRecoveryCameraPairEstimateAccepted";
 export type * from "./IAutoMovieRecoveryCameraPairEstimateRefused";
