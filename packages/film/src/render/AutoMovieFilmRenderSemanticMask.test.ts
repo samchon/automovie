@@ -113,6 +113,18 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     for (const { id, color } of maskOf(forest(1)).entries) assert.equal(nodes.get(id) ?? color, color);
   });
 
+  test("addresses a set by the group it is drawn under and a member by its slot", (): void => {
+    const entries: IAutoMovieSemanticMaskEntry[] = maskOf(forest(2)).entries.filter(({ id }): boolean => id.startsWith("instance-"));
+    assert.deepEqual(
+      entries.map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })),
+      [
+        { id: "instance-set:forest", owner: null, nodes: ["instance-set:forest"], slot: null },
+        { id: "instance-slot:forest#0", owner: "instance-set:forest", nodes: [], slot: { instanceSet: "forest", index: 0 } },
+        { id: "instance-slot:forest#1", owner: "instance-set:forest", nodes: [], slot: { instanceSet: "forest", index: 1 } },
+      ],
+    );
+  });
+
   test("refuses more things than colours before it names any of them", (): void => {
     const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(forest(AutoMovieFilmSemanticMaskColors));
     assert.ok(!result.success);
@@ -159,6 +171,15 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
       {
         input: { ...mask, entries: [{ ...entry, nodes: [false] }, ...remaining] },
         kind: "invalid", path: "$input.entries[0].nodes[0]",
+      },
+      {
+        input: { ...mask, entries: [{ ...entry, kind: 7 }, ...remaining] },
+        kind: "invalid", path: "$input.entries[0]",
+      },
+      {
+        // Any kind is admitted, so an altered one is found by the digest.
+        input: { ...mask, entries: [{ ...entry, kind: "garment" }, ...remaining] },
+        kind: "digest-mismatch", path: "$input.digest",
       },
       {
         input: { ...mask, entries: [{ ...entry, label: "altered label" }, ...remaining] },

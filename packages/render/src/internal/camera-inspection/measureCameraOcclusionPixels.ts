@@ -143,7 +143,10 @@ export function measureCameraOcclusionPixels(
   if (
     required === undefined ||
     required.slot !== null ||
-    required.kind === "instance-set" ||
+    binding.mask.entries.some(
+      (entry: IAutoMovieSemanticMaskEntry): boolean =>
+        entry.slot !== null && entry.owner === required.id,
+    ) ||
     duplicateTargetRoot
   )
     return unsupported("ambiguous required subject mask root");

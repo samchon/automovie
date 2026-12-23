@@ -1,6 +1,5 @@
 import type { IAutoMovieSemanticMaskError } from "@automovie/interface";
 
-import { SEMANTIC_MASK_KINDS } from "./SEMANTIC_MASK_KINDS";
 import { exactSemanticMaskKeys } from "./exactSemanticMaskKeys";
 import { invalidSemanticMask } from "./invalidSemanticMask";
 
@@ -51,7 +50,6 @@ export function verifySemanticMaskSchema(
       ]) ||
       typeof entry.id !== "string" ||
       typeof entry.kind !== "string" ||
-      !Object.hasOwn(SEMANTIC_MASK_KINDS, entry.kind) ||
       (entry.label !== null && typeof entry.label !== "string") ||
       typeof entry.color !== "string" ||
       (entry.owner !== null && typeof entry.owner !== "string")
@@ -59,7 +57,7 @@ export function verifySemanticMaskSchema(
       return invalidSemanticMask(
         path,
         entry,
-        "An entry with a recognized kind, id, label, color, owner, nodes and slot.",
+        "An entry with a string kind, id, label, color, owner, nodes and slot.",
       );
     if (!Array.isArray(entry.nodes))
       return invalidSemanticMask(

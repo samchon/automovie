@@ -45,7 +45,8 @@ export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
       kind: "instance-set",
       label: null,
       owner: null,
-      nodes: [],
+      // The viewer draws every batch of the set under one group of this name.
+      nodes: [`instance-set:${instanceSet.id}`],
       slot: null,
     });
   for (const body of subject.waterBodies ?? [])

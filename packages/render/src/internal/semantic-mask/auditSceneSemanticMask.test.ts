@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieSemanticKind,
   IAutoMovieSceneDisplay,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
@@ -11,7 +10,7 @@ import * as THREE from "three";
 import { sceneFixture } from "../test/engine/sceneFixture";
 import { auditSceneSemanticMask } from "./auditSceneSemanticMask";
 
-function entry(id: string, kind: AutoMovieSemanticKind, nodes: string[]): IAutoMovieSemanticMaskEntry {
+function entry(id: string, kind: string, nodes: string[]): IAutoMovieSemanticMaskEntry {
   return { id, kind, label: null, color: "#00ff00", owner: null, nodes, slot: null };
 }
 
@@ -33,7 +32,7 @@ describe("auditSceneSemanticMask", (): void => {
       entries: [
         entry("wall", "element", ["tower/hall-wall", "tower/vault-wall"]),
         entry("lantern", "node", ["lantern"]),
-        entry("crowd", "instance-set", []),
+        entry("crowd", "instance-set", ["crowd"]),
       ],
       unaddressed: [],
       digest: "digest",

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieSemanticKind,
   IAutoMovieSceneDisplay,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
@@ -11,7 +10,7 @@ import * as THREE from "three";
 import { sceneFixture } from "../test/engine/sceneFixture";
 import { maskRoots } from "./maskRoots";
 
-function entry(id: string, kind: AutoMovieSemanticKind, nodes: string[]): IAutoMovieSemanticMaskEntry {
+function entry(id: string, kind: string, nodes: string[]): IAutoMovieSemanticMaskEntry {
   return { id, kind, label: null, color: "#00ff00", owner: null, nodes, slot: null };
 }
 
@@ -55,7 +54,7 @@ describe("maskRoots", (): void => {
     );
   });
 
-  test("also binds any descendant named after a node or an instance-set id", (): void => {
+  test("also binds any descendant named after a node an entry lists", (): void => {
     const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = staged(design);
     const crowd: THREE.Group = new THREE.Group();
@@ -66,7 +65,7 @@ describe("maskRoots", (): void => {
     const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
       scene,
       design,
-      mask: mask([entry("crowd", "instance-set", []), entry("slab", "element", ["tower/loft-slab"])]),
+      mask: mask([entry("crowd", "instance-set", ["crowd"]), entry("slab", "element", ["tower/loft-slab"])]),
     });
     // Node order first (child 3 is the slab), then traversal order.
     assert.deepEqual(

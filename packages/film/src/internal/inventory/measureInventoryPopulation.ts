@@ -15,6 +15,11 @@ export function measureInventoryPopulation(
   let triangles: number = 0;
   let vertices: number = 0;
   let drawCalls: number = 0;
+  const built: ReadonlySet<string> = new Set(
+    (subject.environments ?? []).flatMap((environment): string[] =>
+      environment.elements.map((element): string => `${environment.id}/${element.id}`),
+    ),
+  );
   for (const node of subject.scene.nodes) {
     const cost: IAutoMovieRenderModelCost = costs.get(node.model)!;
     drawnModels.add(cost.model);
@@ -26,11 +31,11 @@ export function measureInventoryPopulation(
     );
     const owner: string = entry === undefined ? `node:${node.id}` : entry.id;
     // A staged prop is edited in the scene; a lowered building element is
-    // edited in the building that produced it. Keying off the entry's KIND and
-    // not merely its presence is what keeps a prop from being reported at a
-    // building path nobody can open.
+    // edited in the environment that declares it. Asking the environments, and
+    // not whether the mask has an entry, is what keeps a prop from being
+    // reported at a building path nobody can open.
     const source: string =
-      entry?.kind === "element"
+      built.has(node.id)
         ? `builtEnvironments[].elements["${node.id}"]`
         : `scene.nodes["${node.id}"]`;
     add(owner, source, "triangles", cost.triangles);

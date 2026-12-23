@@ -1,6 +1,5 @@
 export type * from "./AutoMovieProductionPngRole";
 export type * from "./AutoMovieRenderAnalysisStatus";
-export type * from "./AutoMovieSemanticKind";
 export type * from "./IAutoMovieAssertProductionPngPictureProps";
 export type * from "./IAutoMovieConstructionPolyline";
 export type * from "./IAutoMovieControlRecord";
