@@ -149,9 +149,10 @@ describe("mixProductionRoomTone", (): void => {
       });
       return num / den;
     };
-    const dark: number = slope(-4.5);
-    const bright: number = slope(1.5);
-    assert.ok(Math.abs(dark + 4.5) <= 1 && Math.abs(bright - 1.5) <= 1, `slopes ${dark}, ${bright} dB per octave`);
+    for (const tilt of [-9, -6, -4.5, 1.5]) {
+      const measured: number = slope(tilt);
+      assert.ok(Math.abs(measured - tilt) <= 1, `${tilt} asked, ${measured} dB per octave measured`);
+    }
   });
 
   test("crossfades beds that meet on one frame without a larger step or a silent gap", (): void => {
@@ -189,5 +190,12 @@ describe("mixProductionRoomTone", (): void => {
       [bed({ startFrame: 6, endFrame: FRAMES + 1 })],
     ])
       assert.throws((): void => mixProductionRoomTone(new Float32Array(RATE), plan(beds)), /Room tone "[ab]"/);
+  });
+
+  test("refuses, with the bed and the error, a tilt the filters cannot hold", (): void => {
+    assert.throws(
+      (): void => { mix([bed({ tiltDbPerOctave: -40 })]); },
+      /Room tone "a" asks for -40 dB per octave, but the closest filters miss an octave by [0-9.]+ dB/,
+    );
   });
 });
