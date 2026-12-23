@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExpressionKey,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -16,6 +17,8 @@ import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
 import type { IFacialSided } from "../../../internal/facial-expression/IFacialSided";
 import { sidedRecipe } from "../../../internal/facial-expression/sidedRecipe";
 import { stagedPlay } from "../../../internal/facial-expression/stagedPlay";
+import type { DistributedOmit } from "../../../internal/gesture/DistributedOmit";
+import { skinPlace } from "../../../internal/gesture/skinPlace";
 import { blinkOperations } from "../../../internal/oculomotor/blinkOperations";
 import { CLOSED_LIDS } from "../../../internal/oculomotor/CLOSED_LIDS";
 import type { IBlinkStroke } from "../../../internal/oculomotor/IBlinkStroke";
@@ -128,16 +131,33 @@ export namespace AutoMovieMotionHumanFacial {
     readonly chest: number;
   }
 
-  /** A hand that goes to a place of the body during the hold. */
-  export interface IGesture {
+  /** A hand that goes to a place of the body during the hold and does something there. */
+  export type IGesture = IVisit & (
+    | {
+        /** The palm laid on it, the index tip on it, or the palm drawn across it once. */
+        readonly contact: "cover" | "touch" | "wipe";
+      }
+    | {
+        /** The palm rubbed over it, half the breadth of the hand to one side and back. */
+        readonly contact: "rub";
+
+        /**
+         * The rubs, there and back.
+         *
+         * @minimum 1
+         * @multipleOf 1
+         */
+        readonly count: number;
+      }
+  );
+
+  /** The way of a hand to a place of the body and its stay. */
+  export interface IVisit {
     /** The hand, the person's own. */
     readonly side: AutoMovieHumanSide;
 
     /** The place it goes to. */
     readonly region: AutoMovieHumanoidRegion;
-
-    /** The palm laid on it, the index tip on it, or the palm drawn across it. */
-    readonly contact: "cover" | "touch" | "wipe";
 
     /** Seconds of the way there. */
     readonly reach: number;
@@ -598,8 +618,25 @@ export namespace AutoMovieMotionHumanFacial {
   function gestureParts(
     hand: IGesture | undefined, after: string,
   ): IAutoMovieMotionHumanOperand<string>[] {
-    return hand === undefined ? [] : [AutoMovieMotionHumanReach.face<string>({
-      side: hand.side, region: hand.region, contact: hand.contact, start: "reached", end: after,
+    if (hand === undefined) return [];
+    const { side, region } = hand;
+    if (hand.contact !== "rub")
+      return [AutoMovieMotionHumanReach.face<string>({ side, region, contact: hand.contact, start: "reached", end: after })];
+    const at = (share: number): IAutoMovieMotionHumanEffectorGoal => ({
+      effector: { type: "hand", side, surface: "palm" },
+      target: skinPlace(region, { left: { shares: { handBreadth: share } } }),
+      align: "contact", track: "live",
+      // The flat palm may turn on the skin it lies on.
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
+    });
+    // The palm covers the place at both ends. It starts on the side of its own arm.
+    const own: number = side === "left" ? 0.25 : -0.25;
+    return [AutoMovieMotionHumanReach.arm<string>({
+      side, back: "end",
+      stages: [
+        { type: "goal", start: "reached", goal: at(own) },
+        { type: "stroke", start: "reached", end: after, count: hand.count, stroke: { type: "between", from: at(own), to: at(-own) } },
+      ],
     })];
   }
 
@@ -1147,14 +1184,14 @@ export namespace AutoMovieMotionHumanFacial {
   /** Hands that go with a beat; the side is the scene's. The seconds are authored choices. */
   export const GESTURES = {
     /** The palm rubbed over the back of the neck, abashed. */
-    nape: { region: "nape", contact: "cover", reach: 0.9, stay: 1.2 },
+    nape: { region: "nape", contact: "rub", count: 2, reach: 0.9, stay: 1.2 },
 
     /** The palm on the breastbone, a load off it. */
     chestRest: { region: "sternum", contact: "cover", reach: 0.8, stay: 1.2 },
 
     /** The palm drawn across the brow. */
     browWipe: { region: "forehead", contact: "wipe", reach: 0.9, stay: 0.9 },
-  } as const satisfies Record<string, Omit<IGesture, "side">>;
+  } as const satisfies Record<string, DistributedOmit<IGesture, "side">>;
 
   /** Waiting without interest; the side is where the eyes drift. Authored choices. */
   export const BOREDOM = {
