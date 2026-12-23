@@ -37,10 +37,8 @@ import { createInspectorState } from "../inspection/createInspectorState";
 import { describeInspectorFinding } from "../inspection/describeInspectorFinding";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
 import { describeInspectorTime } from "../inspection/describeInspectorTime";
-import {
-  groupInspectorIncidents,
-  type IInspectorIncidentGroup,
-} from "../inspection/groupInspectorIncidents";
+import type { IInspectorIncidentGroup } from "../inspection/IInspectorIncidentGroup";
+import { groupInspectorIncidents } from "../inspection/groupInspectorIncidents";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
@@ -61,6 +59,7 @@ import { InspectorSelectionPanel } from "./panels/InspectorSelectionPanel";
 import { InspectorShadePanel } from "./panels/InspectorShadePanel";
 import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { InspectorViewPanel } from "./panels/InspectorViewPanel";
+import { readCommandOffers } from "../shell/readCommandOffers";
 import { runInspectorKey } from "./runInspectorKey";
 import { summarizeInspectorPaths } from "./summarizeInspectorPaths";
 
@@ -112,7 +111,13 @@ export function InspectorPage(
     useState<IAutoMovieViewerInspectorScene.ISoundState>(SILENT);
   const [drawing, setDrawing] =
     useState<AutoMovieViewerDisplay.IDrawingSize | null>(null);
-  const { readSound } = props;
+  const { readSound, captureCommand } = props;
+  const captureOffers: readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =
+    useMemo(
+      (): readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =>
+        readCommandOffers(captureCommand),
+      [captureCommand],
+    );
   const [commands] = useState<AutoMovieViewerInspector.ICommand[]>(
     (): AutoMovieViewerInspector.ICommand[] =>
       joinInspectorCommands(props.commands),
@@ -520,13 +525,15 @@ export function InspectorPage(
         <Section
           title="Request"
           note={
-            props.captureCommand ? "address and capture command" : "address"
+            captureOffers.length === 0
+              ? "address"
+              : "address and capture command"
           }
         >
           <InspectorRequestPanel
             request={request}
             dispatch={dispatch}
-            captureCommand={props.captureCommand}
+            offers={captureOffers}
           />
         </Section>
       </div>

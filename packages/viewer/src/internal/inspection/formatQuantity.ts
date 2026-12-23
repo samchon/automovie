@@ -28,7 +28,7 @@ export function formatQuantity(
       ? (LENGTHS.find(
           ([factor]: readonly [number, string]): boolean =>
             decimalsOf(resolution * factor) <= 3,
-        ) ?? LENGTHS.at(-1)!)
+        ) ?? SMALLEST_LENGTH)
       : [1, unit];
   const digits: number = decimalsOf(resolution * scale);
   const scaled: number = value * scale;
@@ -41,11 +41,14 @@ export function formatQuantity(
   );
 }
 
-/** Metres in each unit a length is printed in, the largest unit first. */
+/** The smallest unit a length is printed in. */
+const SMALLEST_LENGTH: readonly [number, string] = [1e6, "µm"];
+
+/** How many of each unit a metre is, the largest unit first. */
 const LENGTHS: readonly (readonly [number, string])[] = [
   [1, "m"],
   [1e3, "mm"],
-  [1e6, "µm"],
+  SMALLEST_LENGTH,
 ];
 
 /** Fewest decimal places whose step is not above the resolution, at most 20. */

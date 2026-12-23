@@ -31,7 +31,7 @@ export function driveViewerTransport(
     place: (
       second: number,
       side: IViewerTransportPlacement["side"],
-    ): void | Promise<void> => {
+    ): unknown => {
       placed.push({ second, side });
       return options.place?.(second, side);
     },

@@ -284,7 +284,9 @@ export namespace AutoMovieViewerTransport {
      * reject on failure. While a returned promise is pending no other second
      * is asked for, and the newest one follows.
      */
-    place(seconds: number, side?: AutoMovieCompilerSide): void | Promise<void>;
+    place:
+      | ((seconds: number, side?: AutoMovieCompilerSide) => void)
+      | ((seconds: number, side?: AutoMovieCompilerSide) => Promise<void>);
 
     /** Available source range, seconds. */
     available: Readonly<IRange>;

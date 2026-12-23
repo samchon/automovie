@@ -23,33 +23,28 @@ export function placeViewerTransport(
     state.requested = placement;
     return false;
   }
-  const placing: void | Promise<void> = state.options.place(
-    placement.second,
-    placement.side,
-  );
+  const placing: unknown = state.options.place(placement.second, placement.side);
   state.requested = placement;
   if (!(placing instanceof Promise)) {
     state.displayed = placement;
     return true;
   }
   state.pending = true;
-  placing.then(
-    (): void => {
+  let settled: boolean = false;
+  placing
+    .then((): void => {
+      settled = true;
       state.pending = false;
       if (state.disposed) return;
       state.displayed = placement;
-      try {
-        if (state.requested !== placement)
-          placeViewerTransport(state, state.requested);
-        publishViewerTransport(state);
-      } catch (error: unknown) {
-        failViewerTransport(state, error);
-      }
-    },
-    (error: unknown): void => {
-      state.pending = false;
+      if (state.requested !== placement)
+        placeViewerTransport(state, state.requested);
+      publishViewerTransport(state);
+    })
+    .catch((error: unknown): void => {
+      // Once this placement has settled, only the newer one can be pending.
+      if (!settled) state.pending = false;
       if (!state.disposed) failViewerTransport(state, error);
-    },
-  );
+    });
   return false;
 }

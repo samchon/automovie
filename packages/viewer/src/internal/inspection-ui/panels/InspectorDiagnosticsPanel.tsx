@@ -6,7 +6,7 @@ import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMo
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
 import type { IInspectorDiagnosticFeed } from "../../inspection/IInspectorDiagnosticFeed";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
-import type { IInspectorIncidentGroup } from "../../inspection/groupInspectorIncidents";
+import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { InspectorRows } from "../InspectorRows";
 import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
 

@@ -76,6 +76,28 @@ describe("placeViewerTransport", (): void => {
     assert.deepEqual([seconds, wanted, playing, error], [0, 0, false, "lost"]);
   });
 
+  test("fails on a newer placement that is refused at once, and does not wait for it", async (): Promise<void> => {
+    let calls: number = 0;
+    let settle: () => void = (): void => undefined;
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      place: (): Promise<void> => {
+        if (++calls > 1) throw new Error("gone");
+        return new Promise<void>((resolve): void => {
+          settle = resolve;
+        });
+      },
+    });
+    seekViewerTransport(driven.state, 1);
+    seekViewerTransport(driven.state, 2);
+    settle();
+    await new Promise<void>((resolve): void => {
+      setTimeout(resolve, 0);
+    });
+    assert.equal(driven.state.pending, false);
+    assert.equal(driven.state.snapshot.error, "gone");
+    assert.equal(driven.state.snapshot.seconds, 1);
+  });
+
   test("drops a placement that settles after disposal", async (): Promise<void> => {
     for (const end of ["settle", "refuse"] as const) {
       const driven: ISlow = slow();
