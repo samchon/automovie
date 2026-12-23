@@ -9,6 +9,7 @@ import type {
 
 import { clampHelperPose } from "../helper-joints/clampHelperPose";
 import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
+import { prepareJointSumLimits } from "./prepareJointSumLimits";
 
 export function prepareClampPose(
   skeleton: IAutoMovieSkeleton,
@@ -22,6 +23,8 @@ export function prepareClampPose(
       ] => [helper.bone, helper],
     ),
   );
+  const shared: ReturnType<typeof prepareJointSumLimits> =
+    prepareJointSumLimits(skeleton);
   function clampHelper(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
     const helper: IAutoMovieHelperBone | undefined = helpers.get(pose.bone);
     return helper === undefined ? pose : clampHelperPose(helper, pose);
@@ -30,7 +33,7 @@ export function prepareClampPose(
     return {
       ...pose,
       root: pose.root,
-      joints: pose.joints.map(clamp),
+      joints: shared.clamp(pose.joints.map(clamp)),
       ...(pose.helpers === undefined
         ? {}
         : { helpers: pose.helpers.map(clampHelper) }),

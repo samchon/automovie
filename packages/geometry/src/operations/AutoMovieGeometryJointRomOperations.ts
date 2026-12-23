@@ -9,6 +9,8 @@ import { prepareFlexedRange as internalPrepareFlexedRange } from "../internal/jo
 import { prepareGate as internalPrepareGate } from "../internal/joint-rom/prepareGate";
 import { prepareJointRomOvershoot as internalPrepareJointRomOvershoot } from "../internal/joint-rom/prepareJointRomOvershoot";
 import { prepareJointRomScan as internalPrepareJointRomScan } from "../internal/joint-rom/prepareJointRomScan";
+import type { IJointSumFault as internalIJointSumFault } from "../internal/joint-rom/IJointSumFault";
+import { prepareJointSumLimits as internalPrepareJointSumLimits } from "../internal/joint-rom/prepareJointSumLimits";
 import { prepareScanJointRom as internalPrepareScanJointRom } from "../internal/joint-rom/prepareScanJointRom";
 import { prepareSphericalBoxMiss as internalPrepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
 import { prepareToClinicalAngle as internalPrepareToClinicalAngle } from "../internal/joint-rom/prepareToClinicalAngle";
@@ -29,6 +31,8 @@ export namespace AutoMovieGeometryJointRomOperations {
   export const prepareGate = internalPrepareGate;
   export const prepareJointRomOvershoot = internalPrepareJointRomOvershoot;
   export const prepareJointRomScan = internalPrepareJointRomScan;
+  export type IJointSumFault = internalIJointSumFault;
+  export const prepareJointSumLimits = internalPrepareJointSumLimits;
   export const prepareScanJointRom = internalPrepareScanJointRom;
   export const prepareSphericalBoxMiss = internalPrepareSphericalBoxMiss;
   export const prepareToClinicalAngle = internalPrepareToClinicalAngle;

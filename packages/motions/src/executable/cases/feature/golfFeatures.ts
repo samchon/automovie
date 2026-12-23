@@ -105,7 +105,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       follow: 0.3,
       velocity: { x: 58, y: 13, z: 0 },
       windup: {},
-      turn: { backswing: -48, finish: 52, finishAfter: 0.4 },
+      turn: { backswing: -45, finish: 45, finishAfter: 0.4 },
     },
   });
 }

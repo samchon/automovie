@@ -8,6 +8,7 @@ import type {
 export function prepareRange(skeleton?: Skeleton) {
   const limits = new Map(skeleton?.bones.map((bone) => [bone.bone, bone.constraint]));
   const scans = new Map<Bone, ReturnType<typeof Rom.prepareScanJointRom> | null>();
+  const shared = skeleton && Rom.prepareJointSumLimits(skeleton);
   let worst = 0;
   let where = "";
   let currentBone: Bone = "hips";
@@ -37,6 +38,12 @@ export function prepareRange(skeleton?: Skeleton) {
         scan(joint, record);
       }
     }
+    shared?.scan(joints, ({ limit, excess }) => {
+      if (excess > worst) {
+        worst = excess;
+        where = "sumLimits." + limit;
+      }
+    });
     return { value: worst, where };
   };
 }

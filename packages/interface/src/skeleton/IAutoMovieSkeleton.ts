@@ -2,6 +2,7 @@ import type { IAutoMovieBone } from "./IAutoMovieBone";
 import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
 import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
 import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
+import type { IAutoMovieJointSumLimit } from "./IAutoMovieJointSumLimit";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -30,6 +31,12 @@ export interface IAutoMovieSkeleton {
    * @minItems 1
    */
   bones: IAutoMovieBone[];
+
+  /**
+   * Limits that several joints share. Omitted, the humanoid defaults hold, as
+   * for a bone without a constraint of its own; an empty list sets none.
+   */
+  sumLimits?: IAutoMovieJointSumLimit[];
 
   /**
    * Helper joints a pose moves beyond the humanoid bones, such as tongue

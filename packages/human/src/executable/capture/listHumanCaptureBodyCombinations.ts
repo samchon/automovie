@@ -233,9 +233,9 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "spine-twist",
       joints: [
-        captureJointPose("spine", 0, 0, 25),
-        captureJointPose("chest", 0, 0, 30),
-        captureJointPose("upperChest", 0, 0, 20),
+        captureJointPose("spine", 0, 0, 10),
+        captureJointPose("chest", 0, 0, 25),
+        captureJointPose("upperChest", 0, 0, 10),
       ],
     },
     {
