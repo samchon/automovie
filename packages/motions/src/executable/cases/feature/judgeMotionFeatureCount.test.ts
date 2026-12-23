@@ -66,6 +66,25 @@ test("an extreme is a turn at its instant, not a place on the way", () => {
     film({ leftHand: REST, hips: REST }, 2)).passed, false);
 });
 
+test("swings count the ways back from the farthest place, not a tremble or a hand that stays out", () => {
+  const wave = film({ leftHand: (t) => ({ x: 0, y: 0.05 * Math.sin(2 * Math.PI * t), z: 0 }), hips: REST }, 2);
+  const promise = { type: "swings", point: HAND, along: UP, during } as const;
+  assert.equal(judgeMotionFeatureCount("", { ...promise, count: 2 }, wave).passed, true);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, count: 1 }, wave).passed, false);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, count: 0, least: 0.2 }, wave).passed, true);
+  const stays = film({ leftHand: (t) => ({ x: 0, y: Math.min(t, 1), z: 0 }), hips: REST }, 2);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, count: 0 }, stays).passed, true);
+});
+
+test("the greatest speed of the whole film falls inside the span", () => {
+  // The hand creeps for a second, then runs for half a second.
+  const strike = film({ leftHand: (t) => ({ x: 0.1 * t + 2 * Math.max(0, Math.min(0.5, t - 1)), y: 0, z: 0 }), hips: REST }, 2);
+  const promise = { type: "fastest", point: HAND } as const;
+  assert.equal(judgeMotionFeatureCount("", { ...promise, during: { type: "between", from: "1", to: "1.5" } }, strike).passed, true);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, during: { type: "between", from: "0", to: "1" } }, strike).passed, false);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, point: HIPS, during }, strike).passed, false);
+});
+
 test("landings fall on their instants and nowhere else", () => {
   // The hand steps ahead for half a second before 1 s and before 2 s.
   const steps = film({

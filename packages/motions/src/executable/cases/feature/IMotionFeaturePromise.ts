@@ -1,6 +1,7 @@
 import type {
   AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieVector3,
@@ -20,6 +21,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `travel` | The hips go down at least a hand's breadth in a squat |
  * | `turned` | The ball of the foot lies where the turn about the heel takes it |
  * | `aim` | The eyes face the target while the aimed movement opens |
+ * | `faces` | The palm faces the floor when it pushes the ball down |
  * | `apart` | The hands stand a shoulder's width apart |
  * | `past` | The thumb's tip is above the knuckles |
  * | `bend` | The knee is bent past 90 degrees at the bottom |
@@ -29,8 +31,10 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `custody` | The receiver carries the ball after the catch |
  * | `touches` | The hand comes down on the shoulder three times |
  * | `circles` | The crown goes round twice in a neck roll |
+ * | `swings` | The club goes back twice in a waggle |
  * | `extreme` | The hips are lowest on every beat of a bounce |
  * | `lands` | A foot comes to rest on every beat of a box step |
+ * | `fastest` | The racket hand is fastest inside the swing |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -41,6 +45,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.ITravel
   | IMotionFeaturePromise.ITurned
   | IMotionFeaturePromise.IAim
+  | IMotionFeaturePromise.IFaces
   | IMotionFeaturePromise.IApart
   | IMotionFeaturePromise.IPast
   | IMotionFeaturePromise.IBend
@@ -50,8 +55,10 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.ICustody
   | IMotionFeaturePromise.ITouches
   | IMotionFeaturePromise.ICircles
+  | IMotionFeaturePromise.ISwings
   | IMotionFeaturePromise.IExtreme
   | IMotionFeaturePromise.ILands
+  | IMotionFeaturePromise.IFastest
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
@@ -122,7 +129,7 @@ export namespace IMotionFeaturePromise {
    * A point moves between two instants, so an action that does not move it
    * fails: the hips go down in a squat, a hand rises in a press.
    */
-  export interface ITravel extends IRange {
+  export interface ITravel extends IBodyRange {
     /** A displacement. */
     type: "travel";
 
@@ -215,8 +222,27 @@ export namespace IMotionFeaturePromise {
     during: IMotionFeatureCase.Span;
   }
 
+  /**
+   * The surface at a point faces a direction: the angle, in degrees, between its
+   * outward normal and the direction lies within a range. A joint and a root have
+   * no surface, so they fail.
+   */
+  export interface IFaces extends IRange {
+    /** The facing of a surface. */
+    type: "faces";
+
+    /** The place on skin or on a prop. */
+    point: IMotionFeaturePoint;
+
+    /** The direction, a unit vector of the world. */
+    toward: IAutoMovieVector3;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
   /** The metres between two points lie within a range. */
-  export interface IApart extends IRange {
+  export interface IApart extends IBodyRange {
     /** A distance. */
     type: "apart";
 
@@ -240,7 +266,7 @@ export namespace IMotionFeaturePromise {
    * way the line from `of` to `point` points for a body of any size, such as
    * fingers that point up within 45 degrees.
    */
-  export interface IPast extends IRange {
+  export interface IPast extends IBodyRange {
     /** A signed offset. */
     type: "past";
 
@@ -431,6 +457,39 @@ export namespace IMotionFeaturePromise {
   }
 
   /**
+   * A point goes out along a direction and comes back a number of times. It has
+   * come back once it lies more than the least swing behind the farthest place it
+   * reached, so a tremble does not count and a point that stays out does not.
+   */
+  export interface ISwings {
+    /** A count of returns. */
+    type: "swings";
+
+    /** The point. */
+    point: IMotionFeaturePoint;
+
+    /** The direction it goes out in, a unit vector of the world. */
+    along: IAutoMovieVector3;
+
+    /**
+     * How many times.
+     *
+     * @type uint
+     */
+    count: number;
+
+    /**
+     * Metres of the least swing. Omission uses the compiler's site tolerance.
+     *
+     * @exclusiveMinimum 0
+     */
+    least?: number;
+
+    /** While they are counted. */
+    during: IMotionFeatureCase.IBetween;
+  }
+
+  /**
    * A point turns back at each of these instants: it is higher or lower along a
    * direction than shortly before and after. A point that does not move fails.
    */
@@ -480,6 +539,21 @@ export namespace IMotionFeaturePromise {
     during: IMotionFeatureCase.IBetween;
   }
 
+  /**
+   * Of the whole film, a point is fastest inside a span, so a stroke that
+   * creeps while its wind-up or its recovery races fails.
+   */
+  export interface IFastest {
+    /** The place of the greatest speed. */
+    type: "fastest";
+
+    /** The point. */
+    point: IMotionFeaturePoint;
+
+    /** The seconds that must hold its greatest speed. */
+    during: IMotionFeatureCase.IBetween;
+  }
+
   /** What carries the body once its last action ends. */
   export interface IEnd {
     /** The last base. */
@@ -521,5 +595,21 @@ export namespace IMotionFeaturePromise {
 
     /** The greatest value; none when absent. */
     maximum?: number;
+  }
+
+  /**
+   * A range of metres, or of a length of a person's own body, so that one
+   * promise asks the same of a child and of a giant: feet a shoulder's width
+   * apart, a glove half an arm ahead.
+   */
+  export interface IBodyRange extends IRange {
+    /** The range counts the sum of these lengths of the body; metres when absent. */
+    per?: {
+      /** The lengths, at least one, such as `upperArm` and `forearm`. */
+      measures: readonly (keyof IAutoMovieBodyMeasure)[];
+
+      /** Whose; the first performer when absent. */
+      subject?: string;
+    };
   }
 }

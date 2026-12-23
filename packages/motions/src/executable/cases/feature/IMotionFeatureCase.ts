@@ -94,10 +94,10 @@ export namespace IMotionFeatureCase {
 
   /**
    * An instant of the played film: an event of the first performer by name, an
-   * event of a named performer, a bound of the film, or a share of the way
-   * between two of them.
+   * event of a named performer, a bound of the film, a share of the way between
+   * two of them, or some seconds after one.
    */
-  export type Instant = string | IEvent | IFilm | IShare;
+  export type Instant = string | IEvent | IFilm | IShare | IAfter;
 
   /** An event an action publishes. */
   export interface IEvent {
@@ -144,6 +144,22 @@ export namespace IMotionFeatureCase {
      * @maximum 1
      */
     share: number;
+  }
+
+  /** A second some time after an instant, such as a thrown ball's stated arrival. */
+  export interface IAfter {
+    /** A stated time later. */
+    type: "after";
+
+    /** The instant it counts from. */
+    of: Instant;
+
+    /**
+     * Seconds after it.
+     *
+     * @minimum 0
+     */
+    seconds: number;
   }
 
   /** When a promise is judged. */

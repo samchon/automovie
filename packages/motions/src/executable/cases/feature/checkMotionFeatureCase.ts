@@ -53,7 +53,7 @@ export function checkMotionFeatureCase(
           detail: JSON.stringify(audit.success ? audit.value : audit.errors),
         },
         ...promises.flatMap((promise) => promise.type === "refuse" ? []
-          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast)]),
+          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast, stage.measured)]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });
@@ -128,6 +128,7 @@ function nameOf(instant: IMotionFeatureCase.Instant): string {
   if (typeof instant === "string") return instant;
   if (instant.type === "film") return `film ${instant.bound}`;
   if (instant.type === "event") return instant.event;
+  if (instant.type === "after") return `${instant.seconds} s after ${nameOf(instant.of)}`;
   return `${instant.share} from ${nameOf(instant.from)} to ${nameOf(instant.to)}`;
 }
 

@@ -16,6 +16,13 @@ export function readMotionFeatureInstant(
     const to: number | string = readMotionFeatureInstant(film, instant.to, first);
     return typeof to === "string" ? to : from + (to - from) * instant.share;
   }
+  if (typeof instant !== "string" && instant.type === "after") {
+    const of: number | string = readMotionFeatureInstant(film, instant.of, first);
+    if (typeof of === "string") return of;
+    const time: number = of + instant.seconds;
+    return time <= film.interval.end ? time
+      : `the film ends at ${film.interval.end.toFixed(3)} s, before ${time.toFixed(3)} s`;
+  }
   if (typeof instant === "string" && first === undefined) {
     const opening = film.read({ filmSecond: film.interval.start });
     if (!opening.success) return JSON.stringify(opening.errors);

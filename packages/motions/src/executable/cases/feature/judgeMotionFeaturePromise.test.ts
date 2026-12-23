@@ -1,0 +1,87 @@
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
+import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
+
+type Measure = Motion.IFrameComparison["measure"];
+
+/** A compiler whose comparisons answer by the measure alone. */
+function comparing(values: Partial<Record<Measure, number>>): Motion {
+  return {
+    audit: {
+      compareFrames: (_film: Reader, request: Motion.IFrameComparison) => {
+        const value = values[request.measure];
+        return value === undefined
+          ? { success: false, errors: [{ path: "$.measure", reason: `unexpected ${request.measure}` }] }
+          : { success: true, value: { value } };
+      },
+    },
+  } as unknown as Motion;
+}
+
+/** Two seconds of "a", whose one action publishes `stroke` at half a second. */
+const FILM = {
+  interval: { start: 0, end: 2 },
+  actions: [{
+    performer: "a", action: "swing", overlay: null, interval: { start: 0, end: 2 },
+    events: [{ name: "stroke", filmSecond: 0.5 }],
+  }],
+} as unknown as Reader;
+
+/** Only the shoulders and the forearm are read. */
+const NARROW = { shoulderHalfWidth: 0.15, forearm: 0.25 } as IAutoMovieBodyMeasure;
+const BROAD = { shoulderHalfWidth: 0.2, forearm: 0.25 } as IAutoMovieBodyMeasure;
+
+const LEFT: IMotionFeaturePoint = { type: "joint", bone: "leftFoot" };
+const RIGHT: IMotionFeaturePoint = { type: "joint", bone: "rightFoot" };
+const during = { type: "at", instants: ["stroke"] } as const;
+
+function judge(
+  promise: Exclude<IMotionFeaturePromise, IMotionFeaturePromise.IRefuse>,
+  values: Partial<Record<Measure, number>>,
+  body?: IAutoMovieBodyMeasure,
+) {
+  return judgeMotionFeaturePromise(comparing(values), FILM, promise, ["a"], body && (() => body));
+}
+
+test("a range of body lengths asks more metres of a broader body", () => {
+  const wide = {
+    type: "apart", a: LEFT, b: RIGHT, per: { measures: ["shoulderHalfWidth"] }, minimum: 2, maximum: 2.2, during,
+  } as const;
+  assert.equal(judge(wide, { distance: 0.31, projection: 0 }, NARROW).passed, true);
+  assert.equal(judge(wide, { distance: 0.31, projection: 0 }, BROAD).passed, false);
+  assert.equal(judge(wide, { distance: 0.42, projection: 0 }, BROAD).passed, true);
+  // Several lengths are summed: 0.2 m and 0.25 m.
+  const reach = { ...wide, per: { measures: ["shoulderHalfWidth", "forearm"] }, minimum: 1, maximum: 1 } as const;
+  assert.equal(judge(reach, { distance: 0.2 + 0.25, projection: 0 }, BROAD).passed, true);
+});
+
+test("a range of body lengths fails without a body or without a length", () => {
+  const wide = { type: "apart", a: LEFT, b: RIGHT, minimum: 0, during } as const;
+  assert.equal(judge({ ...wide, per: { measures: ["shoulderHalfWidth"] } }, { distance: 1 }).passed, false);
+  assert.equal(judge({ ...wide, per: { measures: [] } }, { distance: 1 }, BROAD).passed, false);
+});
+
+test("a surface faces a direction within its angle, and a joint faces nothing", () => {
+  const palm = {
+    type: "faces", point: { type: "socket", socket: "gripLeft" }, toward: { x: 0, y: 0, z: 1 }, maximum: 45, during,
+  } as const;
+  assert.equal(judge(palm, { tilt: 30 }).passed, true);
+  assert.equal(judge(palm, { tilt: 60 }).passed, false);
+  assert.equal(judge({ ...palm, point: LEFT }, { tilt: 30 }).passed, false);
+});
+
+test("an instant after an event lies on the film's clock and never past its end", () => {
+  const stroke = { type: "event", subject: "a", event: "stroke" } as const;
+  assert.equal(readMotionFeatureInstant(FILM, { type: "after", of: stroke, seconds: 0.25 }), 0.75);
+  assert.equal(typeof readMotionFeatureInstant(FILM, { type: "after", of: stroke, seconds: 1.6 }), "string");
+  assert.equal(typeof readMotionFeatureInstant(FILM, { type: "after", of: { ...stroke, event: "lost" }, seconds: 0 }), "string");
+});

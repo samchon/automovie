@@ -56,6 +56,29 @@ export function judgeMotionFeatureCount(
       const turns = Math.abs(turned) / (2 * Math.PI);
       return { name, passed: Math.round(turns) === promise.count, detail: `${turns.toFixed(2)} turns` };
     }
+    case "swings": {
+      const place = film.place(promise.point, promise.along);
+      const least = promise.least ?? Tolerance.FILM_SITE;
+      const swings: number[] = [];
+      let out = false;
+      let far = -Infinity;
+      let near = Infinity;
+      let turn = 0;
+      for (const time of grid(film.instant(promise.during.from), film.instant(promise.during.to))) {
+        const value = place(time);
+        if (out) {
+          if (value > far) [far, turn] = [value, time];
+          else if (far - value > least) {
+            swings.push(turn);
+            [out, near] = [false, value];
+          }
+        } else {
+          near = Math.min(near, value);
+          if (value - near > least) [out, far, turn] = [true, value, time];
+        }
+      }
+      return { name, passed: swings.length === promise.count, detail: listed(swings, "swings") };
+    }
     case "extreme": {
       const place = film.place(promise.point, promise.along);
       const within = promise.within ?? FRAME;
@@ -101,6 +124,26 @@ export function judgeMotionFeatureCount(
         falls.every((fall) => instants.some((time) => Math.abs(fall - time) <= within));
       return { name, passed, detail: `${listed(falls, "landings")} for ${listed(instants, "instants")}` };
     }
+    case "fastest": {
+      const axes = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((axis) => film.place(promise.point, axis));
+      const { start, end } = film.interval;
+      let best = { speed: 0, time: start };
+      let prior: { at: readonly number[]; time: number } | undefined;
+      for (const time of grid(start, end)) {
+        const at = axes.map((axis) => axis(time));
+        if (prior !== undefined && time > prior.time) {
+          const speed = Math.hypot(...at.map((value, i) => value - prior!.at[i]!)) / (time - prior.time);
+          if (speed > best.speed) best = { speed, time: (time + prior.time) / 2 };
+        }
+        prior = { at, time };
+      }
+      const from = film.instant(promise.during.from);
+      const to = film.instant(promise.during.to);
+      return {
+        name, passed: best.speed > 0 && from <= best.time && best.time <= to,
+        detail: `${best.speed.toFixed(2)} m/s at ${best.time.toFixed(3)} s (${from.toFixed(3)} to ${to.toFixed(3)} s)`,
+      };
+    }
   }
 }
 
@@ -109,7 +152,9 @@ export namespace judgeMotionFeatureCount {
     | IMotionFeaturePromise.ITouches
     | IMotionFeaturePromise.ICircles
     | IMotionFeaturePromise.IExtreme
-    | IMotionFeaturePromise.ILands;
+    | IMotionFeaturePromise.ILands
+    | IMotionFeaturePromise.IFastest
+    | IMotionFeaturePromise.ISwings;
 
   /** The readings of one film; each throws when the film does not hold it. */
   export interface IFilm {
