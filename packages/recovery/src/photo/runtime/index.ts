@@ -45,6 +45,8 @@ export type { IPhotoPerson } from "./structures/IPhotoPerson";
 export type { IPhotoPose } from "./structures/IPhotoPose";
 export type { IPhotoPoseSite } from "./structures/IPhotoPoseSite";
 export type { IPhotoRegion } from "./structures/IPhotoRegion";
+export type { IPhotoSegmentation } from "./structures/IPhotoSegmentation";
+export type { IPhotoSegmenterSpec } from "./structures/IPhotoSegmenterSpec";
 export type { IPhotoSilhouette } from "./structures/IPhotoSilhouette";
 export type { IPhotoSilhouetteExtent } from "./structures/IPhotoSilhouetteExtent";
 export type { IPhotoSilhouetteRun } from "./structures/IPhotoSilhouetteRun";

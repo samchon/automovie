@@ -16,12 +16,22 @@ test("a set names the place of its first fault", () => {
   };
   assert.doesNotThrow(() => readPhotoModelSet({ detectors: [spec] }));
   assert.doesNotThrow(() => readPhotoModelSet({ detectors: [] }));
+  const sky = {
+    id: "sky", engine: "tflite-segmenter", classes: ["ground", "sky"],
+    graphs: { model: { folder: "sky/1", files: [file] } },
+  };
+  assert.deepEqual(readPhotoModelSet({ detectors: [], segmenters: [sky] }).segmenters, [sky]);
   for (const [value, place] of [
     [null, /The set/],
     [{ detectors: {} }, /at detectors/],
     [{ detectors: [spec, spec] }, /detectors\[1\]\.id/],
     [{ detectors: [{ ...spec, engine: "https://other.test/x.js" }] }, /\.engine/],
     [{ detectors: [{ ...spec, reads: "video" }] }, /\.reads/],
+    [{ detectors: [], segmenters: {} }, /at segmenters/],
+    [{ detectors: [], segmenters: [sky, sky] }, /segmenters\[1\]\.id/],
+    [{ detectors: [], segmenters: [{ ...sky, classes: [] }] }, /segmenters\[0\]\.classes/],
+    [{ detectors: [], segmenters: [{ ...sky, classes: ["sky", "sky"] }] }, /classes\[1\]/],
+    [{ detectors: [], segmenters: [{ ...sky, graphs: { model: { folder: "/sky", files: [file] } } }] }, /model\.folder/],
     [{ detectors: [{ ...spec, points: { withers: -1 } }] }, /points\.withers/],
     [{ detectors: [{ ...spec, graphs: { pose: { folder: "../horse", files: [file] } } }] }, /pose\.folder/],
     [{ detectors: [{ ...spec, graphs: { pose: { folder: "horse", files: [] } } }] }, /pose\.files/],

@@ -24,6 +24,9 @@ const choices = {
     triangular: "Triangular", rectangular: "Rectangular" },
 } satisfies { [K in Exclude<keyof IAutoMovieHumanScalpHair, "length">]: Record<IAutoMovieHumanScalpHair[K], string> };
 
+/** Longest side of the picture given to the hair model, twice what the packaged one reads. */
+const LONGEST: number = 1024;
+
 interface IPosition {
   x?: number;
   y?: number;
@@ -41,7 +44,13 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
   const overlay = useRef<HTMLCanvasElement>(null);
   const [pending, setPending] = useState(false);
   const [reading, setReading] = useState<IPhotoHairReading>();
-  const span = reading && image ? projectedHairSpan(reading, image.naturalHeight, 512, mmPerPixel) : null;
+  const shrink = image ? Math.min(1, LONGEST / Math.max(image.naturalWidth, image.naturalHeight)) : 1;
+  const working = image && {
+    width: Math.max(1, Math.round(image.naturalWidth * shrink)),
+    height: Math.max(1, Math.round(image.naturalHeight * shrink)),
+  };
+  const span = reading && image && working
+    ? projectedHairSpan(reading, image.naturalHeight, working.height, mmPerPixel) : null;
 
   function move(next: IPosition): void {
     ++revision.current;
@@ -68,7 +77,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
   }, [file]);
 
   async function detect(): Promise<void> {
-    if (!image) return;
+    if (!image || !working) return;
     move({});
     const request = revision.current;
     const failure = (): void => {
@@ -78,12 +87,13 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
     };
     try {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 512;
+      canvas.width = working.width;
+      canvas.height = working.height;
       const context = canvas.getContext("2d", { colorSpace: "srgb" });
       if (!context) return failure();
       context.imageSmoothingQuality = "high";
-      context.drawImage(image, 0, 0, 512, 512);
-      const frame = context.getImageData(0, 0, 512, 512);
+      context.drawImage(image, 0, 0, working.width, working.height);
+      const frame = context.getImageData(0, 0, working.width, working.height);
       const task = new AbortController();
       controller.current = task;
       setPending(true);
@@ -100,7 +110,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
       const result = matchPhotoHair(data.reading.pixel);
       const paint = overlay.current?.getContext("2d");
       if (!result || !paint) return failure();
-      const tint = paint.createImageData(512, 512);
+      const tint = paint.createImageData(working.width, working.height);
       for (let i = 0; i < data.mask.length; ++i)
         if (data.mask[i] && frame.data[4 * i + 3] === 255) {
           tint.data[4 * i + 1] = 255;
@@ -168,7 +178,7 @@ export function PhotoHair({ file, value, onChange, mmPerPixel }: IProps): ReactE
         <img src={source.url} alt="Front photo for hair sampling" draggable={false}
           onLoad={(event): void => setImage(event.currentTarget)}
           onError={(): void => setProblem("Cannot read the photo. Choose a color manually.")} />
-        <canvas ref={overlay} width={512} height={512} aria-hidden="true"
+        <canvas ref={overlay} width={working?.width} height={working?.height} aria-hidden="true"
           style={{ visibility: reading ? "visible" : "hidden" }} />
         {image && point.x !== undefined && point.y !== undefined &&
           <svg aria-hidden="true"><circle fill="none" r="6"

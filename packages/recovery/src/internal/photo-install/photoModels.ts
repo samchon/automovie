@@ -5,9 +5,10 @@
 //
 // The package supplies the face projection trained for this decoder.
 // The installer pins the published body coefficients by revision and digest.
-// The detectors are those of the packaged model set, or of the document
-// `--models` names, each file from the address and with the digest that set
-// states. The Apache License 2.0 of the packaged models goes beside them,
+// The detectors and segmenters are those of the packaged model set, or of the
+// document `--models` names, each file from the address and with the digest that
+// set states. A document that does not speak of segmenters gets the packaged
+// ones. The Apache License 2.0 of the packaged models goes beside them,
 // pinned the same way, with a list of every file's source, length and
 // SHA-256. A download ends after `--idle` seconds without a byte. The package
 // build validates the face file before pinning it.
@@ -20,16 +21,14 @@ import { BODY_FIT_DESCRIPTION } from "../photo-runtime/photo-fit/BODY_FIT_DESCRI
 import { decodePhotoFit } from "../photo-runtime/photo-fit/decodePhotoFit";
 import { FACE_FIT_FILE } from "../photo-runtime/face-fit/FACE_FIT_FILE";
 import { faceModelSource } from "./faceModelSource";
-import { HAIR_MODEL } from "../photo-runtime/photo-hair/HAIR_MODEL";
-import { HAIR_PLAN } from "../photo-runtime/photo-hair/HAIR_PLAN";
-import { HAIR_MODEL_NOTICE } from "./HAIR_MODEL_NOTICE";
-import { convertHairModel } from "./convertHairModel";
 import type { IPhotoModelSet } from "../../photo/runtime/structures/IPhotoModelSet";
+import type { IPhotoSegmenterSpec } from "../../photo/runtime/structures/IPhotoSegmenterSpec";
 import { detectorModelSources } from "./detectorModelSources";
 import { downloadPhotoModel } from "../photo-runtime/photo-model/downloadPhotoModel";
 import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 import { PHOTO_MODEL_SET } from "../photo-runtime/photo-model/PHOTO_MODEL_SET";
 import { readPhotoModelSet } from "../photo-runtime/photo-model/readPhotoModelSet";
+import { photoSegmenters } from "../photo-runtime/photo-segment/photoSegmenters";
 import {
   type IPhotoModelProvision,
   type IPhotoModelSource,
@@ -47,6 +46,7 @@ if (idle !== undefined && !(idle > 0))
 const set: IPhotoModelSet = flags.models === undefined
   ? PHOTO_MODEL_SET
   : readPhotoModelSet(JSON.parse(fs.readFileSync(flags.models, "utf8")));
+const segmenters: IPhotoSegmenterSpec[] = photoSegmenters(set);
 
 /** The Apache License 2.0 as the Apache Software Foundation publishes it. */
 const LICENSE: IPhotoModelSource = {
@@ -58,8 +58,6 @@ const LICENSE: IPhotoModelSource = {
   },
   url: "https://www.apache.org/licenses/LICENSE-2.0.txt",
 };
-
-const hair: string = `https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/${HAIR_MODEL.name}`;
 
 const sources: IPhotoModelSource[] = [
   {
@@ -73,8 +71,7 @@ const sources: IPhotoModelSource[] = [
     url: `https://raw.githubusercontent.com/samchon/automovie/76dee2632687111869a976e65abd4b6faa506df5/preview/${BODY_FIT_PIN.name}`,
   },
   faceModelSource(__dirname),
-  ...detectorModelSources(set),
-  { folder: "hair", file: HAIR_PLAN, url: hair },
+  ...detectorModelSources({ ...set, segmenters }),
   LICENSE,
 ];
 
@@ -84,8 +81,7 @@ const notice: string = [
   "CC0 body and targets https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.md",
   "",
   ...(set.notice === undefined ? [] : [set.notice, ""]),
-  HAIR_MODEL_NOTICE,
-  "",
+  ...segmenters.flatMap(({ notice }: IPhotoSegmenterSpec): string[] => (notice === undefined ? [] : [notice, ""])),
   ...sources.flatMap((source: IPhotoModelSource): string[] => [
     path.posix.join(source.folder, source.file.name),
     `  ${source.url}`,
@@ -96,13 +92,8 @@ const notice: string = [
   "",
 ].join("\n");
 
-async function download(url: string): Promise<ArrayBuffer> {
-  const bytes: ArrayBuffer = await downloadPhotoModel(
-    url,
-    { cache: "no-store" },
-    idle,
-  );
-  return url === hair ? convertHairModel(bytes) : bytes;
+function download(url: string): Promise<ArrayBuffer> {
+  return downloadPhotoModel(url, { cache: "no-store" }, idle);
 }
 
 const output: string = path.resolve(positionals[0] ?? "public", "models", "photo");
@@ -115,7 +106,7 @@ provisionPhotoModels(
   false,
 )
   .then((result: IPhotoModelProvision): void => {
-    for (const file of ["PhotoWorker.js", "PhotoHairWorker-v1.js"])
+    for (const file of ["PhotoWorker.js", "PhotoSegmentWorker.js"])
       fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
     console.log(
       `models: ${sources.length} verified files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,

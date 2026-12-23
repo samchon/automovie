@@ -38,7 +38,7 @@ async function checkMask(page: Page, root: URL, timeout: number, texture: boolea
   await page.getByRole("checkbox", { name: /Edit hair and include/ }).check();
   const start = performance.now();
   const finished: Promise<void> = page.waitForEvent("worker", {
-    predicate: (worker: Worker): boolean => worker.url() === new URL("PhotoHairWorker-v1.js", root).href, timeout,
+    predicate: (worker: Worker): boolean => worker.url() === new URL("PhotoSegmentWorker.js", root).href, timeout,
   }).then((worker: Worker) => worker.waitForEvent("close", { timeout })).then(() => undefined);
   await Promise.all([
     finished,

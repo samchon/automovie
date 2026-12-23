@@ -23,6 +23,20 @@ test("each downloaded file of a set appears once under its address", () => {
   );
 });
 
+test("the files of a segmenter are downloaded like those of a detector", () => {
+  const sky: IPhotoModelGraph = { ...GRAPH, folder: "sky/1", source: "https://models.test/sky/{name}" };
+  assert.deepEqual(
+    detectorModelSources({
+      detectors: [spec("a", GRAPH)],
+      segmenters: [{ id: "sky", engine: "tflite-segmenter", classes: ["ground", "sky"], graphs: { model: sky } }],
+    }).map(({ folder, url }) => [folder, url]),
+    [
+      ["horse/1", "https://models.test/horse/pose.bin?download"],
+      ["sky/1", "https://models.test/sky/pose.bin"],
+    ],
+  );
+});
+
 test("two pins of one path are refused", () => {
   const other: IPhotoModelGraph = { ...GRAPH, files: [{ ...GRAPH.files[0]!, sha256: "b".repeat(64) }] };
   assert.throws(() => detectorModelSources({ detectors: [spec("a", GRAPH), spec("b", other)] }), /horse\/1\/pose\.bin/);

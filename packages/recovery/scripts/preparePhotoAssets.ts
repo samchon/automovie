@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   await build({
     entryPoints: {
       PhotoWorker: path.resolve("src/internal/photo-runtime/package/photoWorker.ts"),
-      "PhotoHairWorker-v1": path.resolve("src/internal/photo-runtime/package/photoHairWorker.ts"),
+      PhotoSegmentWorker: path.resolve("src/internal/photo-runtime/package/photoSegmentWorker.ts"),
     },
     bundle: true,
     format: "esm",

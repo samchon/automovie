@@ -13,8 +13,8 @@ const KAGGLE: string = "https://www.kaggle.com/models/mediapipe";
 const PIXELS: number = 2 * 1024 * 1024;
 
 /**
- * The packaged detectors: BlazePose Full for a person and Face Mesh for a
- * face.
+ * The packaged models: BlazePose Full for a person, Face Mesh for a face and
+ * MediaPipe's hair segmenter.
  *
  * The Kaggle records of MediaPipe's `blazepose-3d`, `face-detection` and
  * `face-landmarks-detection` TensorFlow.js variants license them Apache-2.0.
@@ -111,6 +111,32 @@ export const PHOTO_MODEL_SET: IPhotoModelSet = {
           ],
         },
       },
+    },
+  ],
+  segmenters: [
+    {
+      id: "hair",
+      engine: "tflite-segmenter",
+      classes: ["background", "hair"],
+      graphs: {
+        model: {
+          folder: "image_segmenter/hair_segmenter/float32/1",
+          source:
+            "https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/{name}",
+          files: [
+            {
+              name: "hair_segmenter.tflite",
+              bytes: 781618,
+              sha256: "2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84",
+            },
+          ],
+        },
+      },
+      notice: [
+        "The hair graph is MediaPipe's Hair Segmenter by Google, unmodified, under the",
+        "Apache License, Version 2.0, whose text is LICENSE.txt.",
+        "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair",
+      ].join("\n"),
     },
   ],
   notice: [

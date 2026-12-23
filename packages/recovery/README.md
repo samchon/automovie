@@ -21,7 +21,7 @@ node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 
 The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount.
 
-Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
+Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` or `PhotoDetector.segment` call owns a `PhotoSegmentWorker.js` worker until completion or cancellation. Deploy a fresh output directory to omit files of earlier releases. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
 
 #### Run other detectors
 
@@ -56,6 +56,29 @@ const session = new AutoMovieRecoveryPhotoSession("/models/photo", { pixels: 4_0
 ```
 
 The second argument states what your device can hold. Without it a file of any length is read, and each detector gets the pixels its document states. The third lists backends in order of preference. When one fails, the session stays with the next.
+
+#### Segment a photo with another model
+
+`PhotoDetector.segment` gives each pixel of a photo a class. The packaged set has the segmenter `hair`, which `PhotoDetector.hair` uses. Add your own under `segmenters`:
+
+```json
+{
+  "detectors": [],
+  "segmenters": [{
+    "id": "coat",
+    "engine": "tflite-segmenter",
+    "classes": ["background", "coat", "mane"],
+    "graphs": { "model": {
+      "folder": "coat/1",
+      "source": "https://example.org/coat/{name}",
+      "files": [{ "name": "coat.tflite", "bytes": 1234, "sha256": "<64 hexadecimal digits>" }]
+    } },
+    "options": { "black": -1, "white": 1 }
+  }]
+}
+```
+
+`tflite-segmenter` runs a TensorFlow Lite file with float32 or float16 weights that takes one image and answers with one value per class. The photo keeps its proportions at any size. `black` and `white` are the input values of the darkest and the brightest byte, 0 and 1 unless you state others. Set `probabilities` to `true` when the file already ends in a softmax or sigmoid. The error names any operator that is missing. For another format, name a module below the model directory as with detectors, and let it answer with one mask per class. A set without `segmenters` keeps the packaged one.
 
 #### Supply the coefficient files
 
