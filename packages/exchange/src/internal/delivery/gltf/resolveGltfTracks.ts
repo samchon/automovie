@@ -50,14 +50,7 @@ export function resolveGltfTracks(
     channel: IAutoMovieExportSource.IChannel,
   ): IAutoMovieExportError | IGltfTrack {
     const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
-    // @todo The film compiler's `planDelivery` measures no cubic rotation, which glTF
-    //   divides by its length after the polynomial. Once it does, this test asks for
-    //   the derivative alone. A producer gives such a curve as `sampled` until then.
-    if (
-      channel.interpolation === "CUBICSPLINE" &&
-      (!channel.derivative ||
-      path === "rotation")
-    )
+    if (channel.interpolation === "CUBICSPLINE" && !channel.derivative)
       return invalid(JSON.stringify(channel.source));
     const index: number | undefined = path === "weights"
       ? getGltfPath(surfaces, channel.source)

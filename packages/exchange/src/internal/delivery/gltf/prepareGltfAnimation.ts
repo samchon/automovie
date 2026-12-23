@@ -150,6 +150,13 @@ export function prepareGltfAnimation(
             for (let c: number = 0; c < rowWidth; ++c)
               flatValues[dst++] = tuple[c]!;
           }
+          // A node that the first clip opens hidden is hidden in the file at rest as well.
+          if (
+            asset.animations.length === 0 &&
+            track.channel.path === "scale" &&
+            valueRows[0]?.every((value: number): boolean => value === 0)
+          )
+            asset.nodes[track.node]!.scale = [0, 0, 0];
           const output: number = appendGltfAnimationStream(
             asset.buffer,
             flatValues,

@@ -15,7 +15,8 @@ import { sameRecord } from "./sameRecord";
 
 /**
  * Own the samples of a surface at the given seconds. The bytes of each are charged before
- * the next one is read.
+ * the next one is read. A span ends where the connections of the surface change, since
+ * morph targets move the vertices of one mesh and cannot change what connects them.
  *
  * @param seconds Seconds of the clip with the seconds at which the producer holds them.
  */
@@ -24,8 +25,8 @@ export function captureSurface(
   seconds: ReadonlyMap<number, number>,
   charge: (bytes: number) => IAutoMovieExportError | null,
   lost: IAutoMovieExportOutcome[],
-): ISurfaceMoment[] | IAutoMovieExportError {
-  const moments: ISurfaceMoment[] = [];
+): ISurfaceMoment[][] | IAutoMovieExportError {
+  const spans: ISurfaceMoment[][] = [];
   for (const [time, second] of seconds) {
     const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(second);
     if (!sample)
@@ -43,25 +44,17 @@ export function captureSurface(
       );
     const over: IAutoMovieExportError | null = charge(countMeshStreamBytes(mesh));
     if (over) return over;
-    const first: IAutoMovieMesh | undefined = moments[0]?.mesh;
-    // @todo The film compiler's `planDelivery` admits no zero scale, by which a file
-    //   switches between two meshes. Once it does, a surface that is torn or remeshed is
-    //   written as one mesh for each span of equal topology. Until then the caller
-    //   exports the spans one by one.
-    if (first && !sameTopology(first, mesh))
-      return refuse(
-        "The same vertices, triangles and coordinates at second " + second + ".",
-        "Morph targets move the vertices of one mesh and cannot change what connects them.",
-        "Export the spans before and after the change as separate clips.",
-      );
     // A producer can reuse its arrays on the next read.
-    moments.push({ time, mesh: copyMeshStreams(mesh) });
+    const moment: ISurfaceMoment = { time, mesh: copyMeshStreams(mesh) };
+    const span: ISurfaceMoment[] | undefined = spans.at(-1);
+    if (span && sameTopology(span[0]!.mesh, mesh)) span.push(moment);
+    else spans.push([moment]);
     for (const outcome of sample.lost ?? [])
       if (!lost.some((entry: IAutoMovieExportOutcome): boolean =>
         entry.feature === outcome.feature && sameRecord(entry.source, outcome.source)))
         lost.push(outcome);
   }
-  return moments;
+  return spans;
 
   function refuse(
     expected: string,

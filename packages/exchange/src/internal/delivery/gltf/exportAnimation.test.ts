@@ -605,6 +605,32 @@ describe("local glTF animation channels", (): void => {
     assert.equal(midpoint, 125 / 64);
   });
 
+  test("writes a cubic rotation with its rates and refuses one without them", async (): Promise<void> => {
+    const half: number = Math.SQRT1_2;
+    const turn: IAutoMovieExportSource.IChannel = {
+      ...root, path: "rotation", interpolation: "CUBICSPLINE", times: [0, 1],
+    };
+    const binding: IAutoMovieExportSource.IClip = {
+      id: "move", duration: 1,
+      channels: [{ ...turn, derivative: (): number[] => [0, 0, 0, 0] }],
+      sample(t: number): number[][] {
+        const u: number = t * t * (3 - 2 * t);
+        const [z, w]: number[] = [half * u, 1 + (half - 1) * u];
+        const length: number = Math.hypot(z!, w!);
+        return [[0, 0, z! / length, w! / length]];
+      },
+    };
+    const sampler: AnimationSampler = (await read(binding)).getRoot().listAnimations()[0]!.listSamplers()[0]!;
+    assert.equal(sampler.getInterpolation(), "CUBICSPLINE");
+    const data: TypedArray = sampler.getOutput()!.getArray()!;
+    assert.deepEqual(Array.from(data), [
+      ...[0, 0, 0, 0], ...[0, 0, 0, 1], ...[0, 0, 0, 0],
+      ...[0, 0, 0, 0], ...[0, 0, Math.fround(half), Math.fround(half)], ...[0, 0, 0, 0],
+    ]);
+    const bare: Awaited<ReturnType<typeof prepare>> = await prepare({ ...binding, channels: [turn] });
+    assert.ok(!bare.success && bare.errors[0]!.kind === "binding");
+  });
+
   test("charges timing displacement to the actual local position error", async (): Promise<void> => {
     const binding: IAutoMovieExportSource.IClip = {
       id: "move", duration: 1, channels: [{ ...root, times: [0, 0.1, 1] }],

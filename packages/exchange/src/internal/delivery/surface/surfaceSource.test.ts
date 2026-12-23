@@ -136,16 +136,37 @@ test("reports the motion that a single second leaves out", async (): Promise<voi
   assert.deepEqual(features, ["animation"]);
 });
 
-test("refuses a torn surface, a second outside the record and two materials of one name", (): void => {
-  const waving: AutoMovieExport.ISurface = surface(depth);
+test("switches between two meshes where a flag tears, and hides the second at rest", async (): Promise<void> => {
   const torn: AutoMovieExport.ISurface = {
-    ...waving,
+    ...surface(depth),
     sample(t: number): AutoMovieExport.ISurfaceSample {
       const mesh: IAutoMovieMesh = flag(t, depth);
       return { mesh: t < 2 ? mesh : { ...mesh, indices: mesh.indices!.slice(3) } };
     },
   };
-  assert.deepEqual(refusals(request(WAVE), [torn]), [["binding", "flag"]]);
+  const { document, features } = await deliver(request(WAVE), torn);
+  assert.deepEqual(features, []);
+  const counts: number[] = document.getRoot().listMeshes().map(
+    (mesh: Mesh): number => mesh.listPrimitives()[0]!.getIndices()!.getCount());
+  assert.equal(counts.length, 2);
+  assert.equal(counts[0]! - counts[1]!, 3);
+  const scales = document.getRoot().listAnimations()[0]!.listChannels()
+    .filter((channel): boolean => channel.getTargetPath() === "scale");
+  assert.equal(scales.length, 2);
+  for (const [order, channel] of scales.entries()) {
+    const sampler = channel.getSampler()!;
+    assert.equal(sampler.getInterpolation(), "STEP");
+    const times: number[] = Array.from(sampler.getInput()!.getArray()!);
+    const values: number[] = Array.from(sampler.getOutput()!.getArray()!);
+    // The records at 0.983 s and 1.017 s of the clip have 1 s between them.
+    const at = (t: number): number => values[3 * (times.filter((time: number): boolean => time <= t).length - 1)]!;
+    assert.deepEqual([at(0), at(1 - 2 ** -20), at(1), at(2)], order === 0 ? [1, 1, 0, 0] : [0, 0, 1, 1]);
+  }
+  assert.deepEqual(scales.map((channel): number => channel.getTargetNode()!.getScale()[0]), [1, 0]);
+});
+
+test("refuses a second outside the record and two materials of one name", (): void => {
+  const waving: AutoMovieExport.ISurface = surface(depth);
   const late: IAutoMovieExportModel["evaluation"] = { type: "clips", clips: [{ id: "wave", start: 0, end: 2.5 }] };
   assert.deepEqual(refusals(request(late), [waving]), [["interval", "flag"]]);
   const other: IAutoMovieExportModel["evaluation"] = { type: "clips", clips: [{ id: "fall", start: 0, end: 1 }] };

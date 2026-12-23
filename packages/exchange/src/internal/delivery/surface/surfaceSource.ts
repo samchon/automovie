@@ -15,6 +15,7 @@ import type { ISurfaceMoment } from "./ISurfaceMoment";
 import type { ISurfaceMotion } from "./ISurfaceMotion";
 import { bindSurfaceMotion } from "./bindSurfaceMotion";
 import { captureSurface } from "./captureSurface";
+import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
 import { sameRecord } from "./sameRecord";
 import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
@@ -97,9 +98,13 @@ export function surfaceSource(
     };
     const outcomes: IAutoMovieExportOutcome[] = [];
     const channels: IAutoMovieExportSource.IChannel[] = [];
-    const samplers: ((seconds: number) => readonly number[])[] = [];
+    const samplers: ((
+      seconds: number,
+      side: "before" | "at" | "after",
+    ) => readonly number[])[] = [];
     let captureBytes: number = 0;
-    for (const [index, surface] of surfaces.entries()) {
+    const names: Set<string> = new Set(ids);
+    for (const surface of surfaces) {
       const { interval } = surface;
       const inside: boolean =
         first >= interval.start - origin && last <= interval.end - origin;
@@ -125,27 +130,72 @@ export function surfaceSource(
           ]),
       );
       const lost: IAutoMovieExportOutcome[] = [];
-      const moments: ISurfaceMoment[] | IAutoMovieExportError = captureSurface(
-        surface,
-        seconds,
-        charge,
-        lost,
-      );
-      if (!Array.isArray(moments)) return refuse(moments);
-      const motion: ISurfaceMotion = simplifySurfaceMotion(moments, tolerance(input));
-      const bound = bindSurfaceMotion(motion.kept, [
-        "model", id, "part", surface.id,
-      ]);
-      model.parts.push({
-        id: surface.id,
-        name: surface.name,
-        attachedBone: null,
-        transform: null,
-        material: surface.material.id,
-        geometry: { type: "mesh", mesh: bound.mesh },
-      });
-      channels.push(bound.channel);
-      samplers.push(bound.sample);
+      const captured: ISurfaceMoment[][] | IAutoMovieExportError =
+        captureSurface(surface, seconds, charge, lost);
+      if (!Array.isArray(captured)) return refuse(captured);
+      let from: number = -Infinity;
+      for (const [order, moments] of captured.entries()) {
+        const following: ISurfaceMoment | undefined = captured[order + 1]?.[0];
+        let until: number = Infinity;
+        if (following) {
+          const last: number = moments.at(-1)!.time;
+          const chosen: number | null = placeSurfaceSwitch(
+            last,
+            following.time,
+            spans
+              .filter(({ start, end }): boolean => start < following.time && end > last)
+              .map(({ start }): number => start),
+          );
+          if (chosen === null)
+            return refuse(exportError("interval", "surfaces", surface.id,
+              `A 32-bit second of the clip between ${last} and ${following.time}.`,
+              "The connections of the surface change there, and the clip cannot store the jump.",
+              "Start the clip at a second with a short binary fraction, or record the change farther apart."));
+          until = chosen;
+        }
+        const motion: ISurfaceMotion = simplifySurfaceMotion(moments, tolerance(input));
+        let part: string = surface.id;
+        for (let n: number = order + 1; order > 0 && names.has(part); ++n)
+          part = `${surface.id}#${n}`;
+        names.add(part);
+        const path: readonly string[] = ["model", id, "part", part];
+        const bound = bindSurfaceMotion(motion.kept, path);
+        const mesh: number = model.parts.length;
+        model.parts.push({
+          id: part,
+          name: surface.name,
+          attachedBone: null,
+          transform: null,
+          material: surface.material.id,
+          geometry: { type: "mesh", mesh: bound.mesh },
+        });
+        channels.push(bound.channel);
+        samplers.push(bound.sample);
+        if (captured.length > 1) {
+          // glTF has no channel for visibility, so a scale of zero hides the other spans.
+          const start: number = from;
+          const end: number = until;
+          channels.push({
+            source: path,
+            path: "scale",
+            interpolation: "STEP",
+            times: [start, end].filter((time: number): boolean => Math.abs(time) !== Infinity),
+          });
+          samplers.push((time: number, side: "before" | "at" | "after"): readonly number[] => {
+            const shown: boolean = side === "before"
+              ? time > start && time <= end
+              : time >= start && time < end;
+            return shown ? [1, 1, 1] : [0, 0, 0];
+          });
+        }
+        if (motion.evidence.length)
+          outcomes.push({
+            source: ["surface", part], feature: "morph", status: "approximated",
+            destination: { file: `scene.${input.target.format}`, pointer: `/meshes/${mesh}` },
+            evidence: motion.evidence,
+          });
+        from = until;
+      }
       // The clip itself carries the motion that a single second leaves out.
       const moving: boolean = evaluation.type === "clips";
       outcomes.push(
@@ -155,12 +205,6 @@ export function surfaceSource(
         outcomes.push({
           source: ["surface", surface.id], feature: "animation", status: "unsupported", destination: null,
           evidence: [{ type: "unknown", metric: null, reason: "One second omits the recorded motion of the surface." }],
-        });
-      if (motion.evidence.length)
-        outcomes.push({
-          source: ["surface", surface.id], feature: "morph", status: "approximated",
-          destination: { file: `scene.${input.target.format}`, pointer: `/meshes/${index}` },
-          evidence: motion.evidence,
         });
     }
     return {
@@ -178,8 +222,8 @@ export function surfaceSource(
             id: props.clip,
             duration,
             channels,
-            sample: (seconds: number): readonly (readonly number[])[] =>
-              samplers.map((sample): readonly number[] => sample(seconds)),
+            sample: (seconds: number, side: "before" | "at" | "after"): readonly (readonly number[])[] =>
+              samplers.map((sample): readonly number[] => sample(seconds, side)),
           }],
       outcomes,
       release(): void {},
