@@ -53,8 +53,9 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * Regions are located once per generation and seed. Pigment, oil and iris edits
  * recompute only their own output. The reader retains the last result.
  *
- * @param imaged Whether an image over the skin colours the vermilion
- *   (`bakeHumanSkinMarks`). The vertices then keep the skin under it.
+ * @param imaged Whether an image over the skin colours the vermilion and the
+ *   beds of the nails (`bakeHumanSkinMarks`). The vertices then keep the skin
+ *   under the lips and the light free edge all over a nail.
  * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
  */
@@ -272,7 +273,11 @@ function prepareRows(
     shade![v] = shade![v]! * skinned;
     palm![v] = palm![v]! * (1 - nail![v]! - edge![v]!);
   }
-  if (imaged) lip!.fill(0);
+  if (imaged) {
+    lip!.fill(0);
+    for (let v: number = 0; v < count; ++v) edge![v] = edge![v]! + nail![v]!;
+    nail!.fill(0);
+  }
   const dense: readonly Float32Array[] = [lip!, palm!, flush!, shade!, nail!, edge!];
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);

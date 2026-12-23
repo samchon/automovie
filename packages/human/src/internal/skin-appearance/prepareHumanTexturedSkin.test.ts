@@ -66,9 +66,9 @@ function shell(
 }
 
 /** A head over a chest, with two globes looking forward, in metres. */
-function fixture(typed: boolean): ISkin {
+function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): ISkin {
   const head: ReturnType<typeof shell> = shell([0, 1.62, 0], [0.1, 0.13, 0.08], 32, 24);
-  const chest: ReturnType<typeof shell> = shell([0, 1.2, 0], [0.12, 0.25, 0.2], 24, 16);
+  const chest: ReturnType<typeof shell> = shell([0, 1.2, 0], trunk, 24, 16);
   const first: number = head.positions.length / 3;
   const count: number = first + chest.positions.length / 3;
   const positions: number[] = [...head.positions, ...chest.positions];
@@ -243,7 +243,8 @@ test("the film over the cornea shines as far as the limbus and the white is dull
 });
 
 test("nails shine more than the skin, whatever the skin around them", (): void => {
-  const skin: ISkin = fixture(true);
+  // Nails take the texel of the face, so the shell in their place is small.
+  const skin: ISkin = fixture(true, [0.02, 0.04, 0.03]);
   const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(
     { ...skin, owners: ["head", "finger.left.index.nail"] }, finish({ oiliness: 0 }), SIZE,
   );
@@ -273,7 +274,8 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
   const bare: number = Math.round(255 * Math.sqrt(0.35));
   let deep: number = 0;
   for (let i: number = 0; i < shade.length / 3; ++i) {
-    if (shade[3 * i + 2]! === 255) continue;
+    // The bed of a nail is darker than its edge too, and as smooth as the edge.
+    if (shade[3 * i + 2]! === 255 || Math.abs(rough[3 * i + 1]! - 255 * 0.32) < 1) continue;
     ++deep;
     // The shade of blue light gives the depth that the gloss must follow, within its rounding.
     const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.56 * 0.45);

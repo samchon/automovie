@@ -66,7 +66,7 @@ function fixture(): IFixture {
   at.sac = vertex(2, 0, [0.08, 0, 0], [1, 0, 0], undefined, TINT);
   at.upper = vertex(0, 0, [0.1, 0.008, 0], [1, 0, 0]);
   at.border = vertex(0, 0, [0.1, 0.012, 0], [1, 0, 0]);
-  at.philtrum = vertex(0, 0, [0.1, 0.0125, 0], [1, 0, 0]);
+  at.philtrum = vertex(0, 0, [0.1, 0.013, 0], [1, 0, 0]);
   at.lower = vertex(0, 0, [0.1, -0.009, 0], [1, 0, 0]);
   at.cheek = vertex(0, 0, [0.1, 0.03, 0.05], [1, 0, 0]);
   at.palm = vertex(3, 0, [0.01, 0.76, 0.3], [1, 0, 0], [["rightHand", 1]]);

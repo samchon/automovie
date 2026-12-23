@@ -30,3 +30,16 @@ test("a hollow of the skin loses oil and gains roughness by its depth, and a nai
   assert.deepEqual(bake(0, 9), [255, 0]);
   assert.deepEqual(bake(1, 0.5), [Math.round(255 * 0.32), 255]);
 });
+
+test("a nail's gloss ends where its reader ends it and not at its vertices", (): void => {
+  const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
+    LAYOUT, new Int32Array(64), new Float32Array(3).fill(1), 0.6, new Float32Array(3).fill(0.5), 0.4, null,
+    (triangle, weights): number => triangle === 0 && weights[1] < 0.25 ? 1 : 0,
+  );
+  for (let i: number = 0; i < 64; ++i) {
+    // The triangle spans two images, so its second corner has a quarter at the middle of a row.
+    const inside: boolean = i % 8 < 4;
+    assert.equal(gloss.roughness[3 * i + 1], inside ? Math.round(255 * 0.32) : 153);
+    assert.equal(gloss.strength[2 * i + 1], inside ? 255 : 128);
+  }
+});

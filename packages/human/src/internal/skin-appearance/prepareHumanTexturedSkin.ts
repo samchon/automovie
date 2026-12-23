@@ -37,6 +37,7 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
@@ -55,9 +56,11 @@ import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
+import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
 import { prepareHumanSkinMarkTints } from "./prepareHumanSkinMarkTints";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
+import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
 import { weighHumanFaceOil } from "./weighHumanFaceOil";
 import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
@@ -72,8 +75,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * pores and wrinkles as a normal map, marks and the shade of the pores as a
  * multiplier over the tone, and
  * the gloss of nails, pores and corneas. Those of
- * the skin are laid out by one unwrapping of the rest surface, where the face and
- * the lips take the finer texel. They follow the skin through every pose and under every
+ * the skin are laid out by one unwrapping of the rest surface, where the face, the
+ * lips and the nails take the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
  * of the eyeball as conjunctiva. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
@@ -365,6 +368,11 @@ function drawSkin(
   const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const lips: IHumanLipTexels | null = regions.vermilion &&
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates);
+  const nails: IHumanNailTexels | null = pigmentation === undefined
+    ? null
+    : prepareHumanNailTexels(
+        regions, corners, prepared.coordinates, prepareHumanSkinTone(pigmentation), tone.factors,
+      );
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
@@ -376,8 +384,9 @@ function drawSkin(
     AutoMovieGeometryMath.resolveMeshPhysicalVertices({
       positions, physicalVertices: mesh.physicalVertices,
     }).vertices,
-    // The border of the lips is as fine as a pore, so the lips lie on the charts of the face.
-    active.map((fine: number, t: number): number => wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0)),
+    // The border of the lips and the free edge of a nail are finer than the texel of the body.
+    active.map((fine: number, t: number): number =>
+      wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0) | (nails?.triangles[t] ?? 0)),
     size,
     texel,
   );
@@ -505,16 +514,17 @@ function drawSkin(
         ? null
         : (triangle, weights): number => active[triangle] === 0
             ? 0
-            : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0));
+            : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
+      nails?.weigh ?? null);
     // An image can only lower a value, so it holds the whole one over a material of one.
     skin.roughness = 1;
     skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [
-      String(roughness), ...(grown === 1 ? [] : [`p:${grown}`]),
+      String(roughness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
     ]);
     skin.specularIntensity = 1;
     skin.specularIntensityTexture = carry(
       "oil", gloss.strength, size, "linear", [
-        String(finish.oiliness), ...(grown === 1 ? [] : [`p:${grown}`]),
+        String(finish.oiliness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
       ],
     );
   }
@@ -534,13 +544,14 @@ function drawSkin(
         tone.base, tone.factors, corners, lift,
         conjunctiva === null ? null : { color: conjunctiva, triangles: wall },
       );
-  if (marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) || red !== null || pores !== null)
+  if (marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) || red !== null || nails !== null || pores !== null)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null), size, "srgb",
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails), size, "srgb",
       [
         String(seed),
         red === null ? "none" : "lip",
         pores === null ? "none" : "pores",
+        ...(nails === null ? [] : ["nails"]),
         finish.freckles === undefined
           ? "none"
           : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,
@@ -552,8 +563,8 @@ function drawSkin(
           : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
         ...(grown === 1 ? [] : [`p:${grown}`]),
         ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks)]),
-        // The marks and the room for lighter ones follow every colour of the skin.
-        ...(lifted === null && tints.every((tint: IHumanSkinMarkTint): boolean => tint.local === null)
+        // The nails, the marks and the room for lighter ones follow every colour of the skin.
+        ...(nails === null && lifted === null && tints.every((tint: IHumanSkinMarkTint): boolean => tint.local === null)
           ? []
           : [JSON.stringify([pigmentation, finish.flush, finish.eyeShade])]),
       ],

@@ -11,7 +11,7 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  * One holds the roughness in green. The other holds the strength of the
  * reflection in alpha, so that skin reflects by its oil and a nail in full. A
  * hollow of the skin holds less oil and is rougher. A
- * nail's share of a texel is interpolated over its triangle and turned into
+ * nail's share of a texel is read from `ends`, or interpolated over its triangle and turned into
  * cover by the smoothstep from 0.24 to 0.88 of HumanGenProc's `body.wgsl`
  * (SamG-Coder/HumanGenProc@63a1591eea, MIT). The other channels are one. Bytes
  * are linear.
@@ -25,6 +25,8 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  * @param oiliness Oil of the body's skin, 0 to 1.
  * @param hollow Share of a full hollow at a place on a triangle, below zero over
  *   the skin's mean height, or null for smooth skin.
+ * @param ends Share of nail at a place on a triangle that touches one, 0 to 1, or
+ *   null to take it from the vertices.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */
@@ -36,6 +38,7 @@ export function bakeHumanNailGloss(
   oil: Float32Array,
   oiliness: number,
   hollow: ((triangle: number, weights: readonly [number, number, number]) => number) | null,
+  ends: ((triangle: number, weights: readonly [number, number, number]) => number) | null = null,
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -83,8 +86,9 @@ export function bakeHumanNailGloss(
       continue;
     }
     // The smoothstep clamps a texel of the gutter, outside the triangle.
-    const cover: number =
-      smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc);
+    const cover: number = ends === null
+      ? smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc)
+      : ends(t, [1 - w1 - w2, w1, w2]);
     roughness[3 * i + 1] = Math.round(255 * (rough + cover * (HUMAN_GLOSS_ROUGHNESS.nail - rough)));
     strength[2 * i + 1] = Math.round(255 * (own + cover * (1 - own)));
   }

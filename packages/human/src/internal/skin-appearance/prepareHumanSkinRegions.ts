@@ -13,9 +13,11 @@ import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
+import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
+import { weighHumanNailBed } from "./weighHumanNailBed";
 
 /**
  * Locate the oral lining, the vermilion, the glabrous skin, the tones of the
@@ -74,7 +76,7 @@ export function prepareHumanSkinRegions(
     wet: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (v: number): number => vermilion.wet[v]!),
     palm: glabrous(skin, positions, normals, count),
     ...complexion(skin, positions, indices, normals, inLining, seed),
-    ...nails(skin),
+    ...nails(skin, positions, normals, indices),
   };
 }
 
@@ -136,42 +138,31 @@ function complexion(
 /** Bed and free edge of every nail, whose stations rise from its root to its edge. */
 function nails(
   skin: IHumanSkinAppearanceSkin,
-): Pick<IHumanSkinRegions, "edge" | "nail"> {
+  positions: ArrayLike<number>,
+  normals: ArrayLike<number> | null,
+  indices: ArrayLike<number>,
+): Pick<IHumanSkinRegions, "edge" | "nail" | "nailPlaces" | "nailSides"> {
   const plate: Uint8Array = Uint8Array.from(
     skin.owners,
     (name: string): number => Number(name.endsWith(".nail")),
   );
   const nail: [number[], number[]] = [[], []];
   const edge: [number[], number[]] = [[], []];
-  const count: number = skin.coordinates.length / 3;
-  const root: Float64Array = new Float64Array(plate.length).fill(Infinity);
-  const tip: Float64Array = new Float64Array(plate.length).fill(-Infinity);
-  for (let v: number = 0; v < count; ++v) {
-    const owner: number = skin.coordinates[3 * v]!;
-    const station: number = skin.coordinates[3 * v + 1]!;
-    root[owner] = Math.min(root[owner]!, station);
-    tip[owner] = Math.max(tip[owner]!, station);
-  }
-  for (let v: number = 0; v < count; ++v) {
-    const owner: number = skin.coordinates[3 * v]!;
-    const extent: number = tip[owner]! - root[owner]!;
-    if (plate[owner] !== 1 || extent <= 0) continue;
-    const free: number = smoothstep(
-      FREE - 0.04, FREE + 0.04, (skin.coordinates[3 * v + 1]! - root[owner]!) / extent,
-    );
+  const { places, sides }: ReturnType<typeof placeHumanNails> =
+    placeHumanNails(positions, normals, indices, skin.coordinates, plate);
+  for (let v: number = 0; v < places.length; ++v) {
+    if (plate[skin.coordinates[3 * v]!] !== 1) continue;
+    const bed: number = weighHumanNailBed(places[v]!, sides[v]!);
     nail[0].push(v);
-    nail[1].push(1 - free);
+    nail[1].push(bed);
     edge[0].push(v);
-    edge[1].push(free);
+    edge[1].push(1 - bed);
   }
-  return { nail: mask(...nail), edge: mask(...edge) };
+  return { nail: mask(...nail), edge: mask(...edge), nailPlaces: places, nailSides: sides };
 }
 
 /** ESTIMATE: share of the full flush that an ear takes. */
 const EAR: number = 0.6;
-
-/** ESTIMATE: share of a nail's stations at which it leaves its bed. */
-const FREE: number = 0.9;
 
 /** Hermite smoothstep from `a` to `b`. */
 function smoothstep(a: number, b: number, x: number): number {

@@ -32,4 +32,10 @@ export interface IHumanSkinRegions {
 
   /** Free edges of the nails. */
   readonly edge: IHumanSkinMask;
+
+  /** Place per vertex between the root of its nail, 0, and the free border, 1; zero elsewhere. */
+  readonly nailPlaces: Float32Array;
+
+  /** Square of the place per vertex across its nail, 0 in the middle and 1 at the sides. */
+  readonly nailSides: Float32Array;
 }
