@@ -65,6 +65,7 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
       raise !== undefined && outside !== undefined && inside !== undefined,
     );
     assert.equal(raise.travel, 0.1);
+    assert.ok(raise.parts !== undefined, "the raise states what it carries");
     // The hollow wall is published as the cells of its ring.
     assert.deepEqual(
       [...raise.parts].sort(),
