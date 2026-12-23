@@ -29,7 +29,10 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * tongue pose field and ARKit's `tongueOut` move them, and how they weigh the
  * tongue.
  *
- * Each helper sits in the tongue's rest sections (`humanTongueSections`) at
+ * The base lies on the jaw's joint and slides with the jaw
+ * (`deriveHumanTongueSlides`). The rest of the tongue rides on it.
+ *
+ * Each further helper sits in the tongue's rest sections (`humanTongueSections`) at
  * its joint's tongue coordinates. The chain's sagittal offsets and slides
  * share the same length scale. The margin helpers follow the thickness of each
  * section.
@@ -52,7 +55,8 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * @param law The tongue's joints and motions.
  * @param mouth The mouth round the tongue. Omitted, the floor is flat and no
  *   palate stops the tongue.
- * @returns The helpers under `jaw`, their motions and the tongue's weights.
+ * @returns The helpers under `jaw`, the base first and without a slide range, their
+ *   motions and the tongue's weights.
  */
 export function deriveHumanTongueRig(
   tongue: IAutoMovieHumanTongueRest,
@@ -105,9 +109,9 @@ export function deriveHumanTongueRig(
       function at(lateral: number): IPlaced {
         return {
           helper: lateral > 0 ? right(joint.helper) : joint.helper,
-          parent: lateral > 0 && joint.parent !== "jaw"
-            ? right(joint.parent as AutoMovieSkinHelperBone)
-            : joint.parent,
+          parent: joint.parent === "jaw"
+            ? "tongueBase"
+            : lateral > 0 ? right(joint.parent as AutoMovieSkinHelperBone) : joint.parent,
           position: [x, y, lateral * half],
           rotation,
           clearance: (height - bottom) / 1000,
@@ -124,12 +128,12 @@ export function deriveHumanTongueRig(
   const frameOf = (
     joint: AutoMovieSkinJoint,
   ): { position: readonly number[]; rotation: AutoMovieQuaternionTuple } =>
-    joint === "jaw" ? jaw : byHelper.get(joint)!;
+    joint === "tongueBase" ? jaw : byHelper.get(joint)!;
 
   // A slide row is in the parent's frame. The root's row is in the head's
-  // frame, which the jaw bone's own frame can differ from.
+  // frame, which the frame of the jaw bone and the base can differ from.
   const slideFrame = (p: IPlaced): AutoMovieQuaternionTuple =>
-    p.parent === "jaw"
+    p.parent === "tongueBase"
       ? humanSkeletonMathMultiply(
           inverse(jaw.rotation),
           humanSkeletonMathFromAxisAngle(z, headTurn),
@@ -283,8 +287,18 @@ export function deriveHumanTongueRig(
     });
   }
 
+  const base: IAutoMovieHelperBone = {
+    bone: "tongueBase",
+    parent: "jaw",
+    rest: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    constraint: { flexion: null, abduction: null, twist: null },
+  };
   return {
-    helpers,
+    helpers: [base, ...helpers],
     motions,
     expressionJoints,
     floor,

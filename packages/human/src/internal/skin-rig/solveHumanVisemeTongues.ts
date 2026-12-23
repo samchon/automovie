@@ -41,9 +41,8 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  * lining, the cavity's sections' tops read linearly by forward place, midway
  * between the ridge and the vault or over the molars. The tongue's point is
  * its tip or its dorsum's top at the molars' section, skinned as the tongue
- * is: its weights (`IHumanTongueRig.weigh`), the viseme's slide of the lower
- * mouth parts added before the skinning, the jaw turned by the viseme and
- * the helpers moved by the pose (`humanTonguePosePrepare`) and stopped at the
+ * is: its weights (`IHumanTongueRig.weigh`), the jaw turned and slid by the
+ * viseme, which the tongue's base follows, and the helpers moved by the pose (`humanTonguePosePrepare`) and stopped at the
  * floor of the mouth (`IHumanTongueRig.floor`), as a placed pose is.
  *
  * The pose is the least effort that brings the point onto the place:
@@ -306,12 +305,12 @@ export function solveHumanVisemeTongues(input: {
   > = {
     tip: truncateAndNormalizeWeights(
       rig.weigh(points.tip),
-      "jaw",
+      "tongueBase",
       swapSkinJointSide,
     ),
     dorsum: truncateAndNormalizeWeights(
       rig.weigh(points.dorsum),
-      "jaw",
+      "tongueBase",
       swapSkinJointSide,
     ),
   };
@@ -331,24 +330,15 @@ export function solveHumanVisemeTongues(input: {
       turn,
       input.jaw.rotation,
     );
-    const jawPx: number = input.jaw.position[0]!;
-    const jawPy: number = input.jaw.position[1]!;
-    const jawPz: number = input.jaw.position[2]!;
+    const [ahead, aloft, aside]: AutoMovieVector3Tuple = motion?.residual ?? [0, 0, 0];
+    const jawPx: number = input.jaw.position[0]! + ahead;
+    const jawPy: number = input.jaw.position[1]! + aloft;
+    const jawPz: number = input.jaw.position[2]! + aside;
     const jawQx: number = jawRot[0];
     const jawQy: number = jawRot[1];
     const jawQz: number = jawRot[2];
     const jawQw: number = jawRot[3];
-    // The lower mouth parts' slide, R^-1 r, added before the skinning.
-    const slide: AutoMovieVector3Tuple = humanSkeletonMathRotate(
-      [-turn[0], -turn[1], -turn[2], turn[3]],
-      motion?.residual ?? [0, 0, 0],
-    );
     const point: AutoMovieVector3Tuple = points[contact.point];
-    const moved: AutoMovieVector3Tuple = [
-      point[0] + slide[0],
-      point[1] + slide[1],
-      point[2] + slide[2],
-    ];
     const binding: IAutoMovieHumanSkinWeightBinding = bindings[contact.point];
     const fields: readonly (keyof IAutoMovieHumanTonguePose)[] =
       contact.point === "tip"
@@ -391,9 +381,9 @@ export function solveHumanVisemeTongues(input: {
       const off: AutoMovieVector3Tuple = humanSkeletonMathRotate(
         [-restQx[fIdx]!, -restQy[fIdx]!, -restQz[fIdx]!, restQw[fIdx]!],
         [
-          moved[0] - restPx[fIdx]!,
-          moved[1] - restPy[fIdx]!,
-          moved[2] - restPz[fIdx]!,
+          point[0] - restPx[fIdx]!,
+          point[1] - restPy[fIdx]!,
+          point[2] - restPz[fIdx]!,
         ],
       );
       bindFrameIdx[bCursor] = fIdx;

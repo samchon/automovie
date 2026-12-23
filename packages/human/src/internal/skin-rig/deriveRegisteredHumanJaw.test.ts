@@ -323,7 +323,7 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   assert.equal(target.flexion, jaw.flexionLimit);
   assert.equal(Math.abs(target.abduction) + Math.abs(target.twist), 0);
   const sample: IAutoMovieMotionSample = prepareHumanExpression(
-    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], []) },
+    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], [], new Map()) },
   )({
     pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
     expression: null,

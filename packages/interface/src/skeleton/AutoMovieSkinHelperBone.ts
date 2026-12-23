@@ -8,9 +8,9 @@ import type { AutoMovieBodyHelperBone } from "./AutoMovieBodyHelperBone";
  * 55-bone humanoid vocabulary while proximal limb skin distributes twist
  * without collapse; a skin declares them in `IAutoMovieMeshSkin.rollHelpers`.
  *
- * The face helpers move the tongue and the eyelids. The tongue is a chain of
- * root, body, blade and tip, whose body and blade carry a dorsum, an underside
- * or margins of their own. Each lid turns about its eye. A skeleton declares
+ * The face helpers move the tongue and the eyelids. The base of the tongue
+ * slides with the jaw. On it rides a chain of root, body, blade and tip, whose
+ * body and blade carry a dorsum, an underside or margins of their own. Each lid turns about its eye. A skeleton declares
  * them in `IAutoMovieSkeleton.helpers` and a pose moves them in
  * `IAutoMoviePose.helpers`, as it does the twist and corrective helpers of the
  * body ({@link AutoMovieBodyHelperBone}).
@@ -23,6 +23,7 @@ export type AutoMovieSkinHelperBone =
   | "rightUpperArmTwist"
   | "rightLowerArmTwist"
   | "rightUpperLegTwist"
+  | "tongueBase"
   | "tongueRoot"
   | "tongueBody"
   | "tongueBodyDorsum"

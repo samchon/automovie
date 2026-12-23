@@ -19,6 +19,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanSkinWeightBinding,
+  IAutoMovieJointMotion,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPhysicalVertices,
@@ -87,6 +88,7 @@ import { createHumanHarmonicProfile } from "./createHumanHarmonicProfile";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
@@ -211,7 +213,7 @@ export function prepareHumanSkin(
     root: null,
     joints: [],
   });
-  // The tongue's helpers ride the jaw, to which its root is tied.
+  // The tongue's helpers ride the jaw, on which its base lies.
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
@@ -607,9 +609,37 @@ export function prepareHumanSkin(
       quantUsed,
     );
 
+  const motions: Map<string, IHumanRigidMotion> = new Map();
+  for (const channel of jaw.channels) {
+    const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
+      region,
+      channel.channel,
+    );
+    if (motion !== null) motions.set(channel.channel, motion);
+  }
+  // The visemes' jaws: each visemes02 target's lower teeth, whose turn the
+  // jaw joint takes and whose target keeps what the turn leaves; the tongue
+  // closes each consonant's contact under its viseme's jaw.
+  for (const unit of region.units.targets)
+    if (unit.pack === "visemes02" && unit.name !== "viseme_sil") {
+      const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
+        region,
+        unit.name,
+      );
+      if (motion !== null) motions.set(unit.name, motion);
+    }
+  const visemeJaws: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
+    jaw,
+    (name: string): IHumanRigidMotion | null => motions.get(name) ?? null,
+  );
+  // The base of the tongue slides with every one of these jaw motions.
+  const slides: ReturnType<typeof deriveHumanTongueSlides> =
+    deriveHumanTongueSlides([...jaw.channels, ...visemeJaws], jawFrame.rotation);
+
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
-    helpers: skeletonHelpers,
+    helpers: skeletonHelpers.map((helper: IAutoMovieHelperBone): IAutoMovieHelperBone =>
+      helper.bone === "tongueBase" ? { ...helper, slide: slides.range } : helper),
     floors: [tongue.floor],
   };
 
@@ -724,29 +754,6 @@ export function prepareHumanSkin(
   }
   const tVisemeTongue: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const motions: Map<string, IHumanRigidMotion> = new Map();
-  for (const channel of jaw.channels) {
-    const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
-      region,
-      channel.channel,
-    );
-    if (motion !== null) motions.set(channel.channel, motion);
-  }
-  // The visemes' jaws: each visemes02 target's lower teeth, whose turn the
-  // jaw joint takes and whose target keeps what the turn leaves; the tongue
-  // closes each consonant's contact under its viseme's jaw.
-  for (const unit of region.units.targets)
-    if (unit.pack === "visemes02" && unit.name !== "viseme_sil") {
-      const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
-        region,
-        unit.name,
-      );
-      if (motion !== null) motions.set(unit.name, motion);
-    }
-  const visemeJaws: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
-    jaw,
-    (name: string): IHumanRigidMotion | null => motions.get(name) ?? null,
-  );
   const tongueSolveCounts:
     | { signBoxes: number; lmIterations: number; reachCalls: number }
     | undefined =
@@ -766,6 +773,7 @@ export function prepareHumanSkin(
     visemeJaws,
     visemeTongues,
     tongue.motions,
+    slides.motions,
   );
   if (emitSubStage !== undefined) {
     emitSubStage({
@@ -920,6 +928,10 @@ export function prepareHumanSkin(
       twist: channel.twist,
     }),
   );
+  for (const { channel } of jaw.channels) {
+    const slide: IAutoMovieJointMotion | undefined = slides.motions.get(channel);
+    if (slide !== undefined) expressionJoints.push({ channel, ...slide });
+  }
   expressionJoints.push(
     ...tongue.expressionJoints,
     ...(lids?.expressionJoints ?? []),
@@ -927,11 +939,12 @@ export function prepareHumanSkin(
   lap("faceUnits");
 
   // The upper teeth and gum follow the skull. The lower arch follows the
-  // jaw, and the tongue blends the jaw with its own helpers. A jaw channel
-  // slides the lower pieces by the motion left after the joint turn.
+  // jaw, and the tongue blends its base with its other helpers. A jaw channel
+  // slides the lower arch by the motion left after the joint turn, and the
+  // tongue's base by the same.
   const tMouthPieces: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const slides: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
+  const shifts: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
         Math.hypot(...channel.residual) > SIGNIFICANT_SHIFT_METRES,
@@ -979,7 +992,7 @@ export function prepareHumanSkin(
         piece,
         bone,
         method,
-        bone === "jaw" ? slides : [],
+        bone === "jaw" && binding === null ? shifts : [],
         binding,
       ),
     };
@@ -1002,7 +1015,7 @@ export function prepareHumanSkin(
         pieces: mouthMeshes.length,
         vertices: mouthVertices,
         tongueVertices,
-        slides: slides.length,
+        slides: shifts.length,
       },
     });
   }
@@ -1313,8 +1326,9 @@ function skinnedMesh(
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
-  const joints: AutoMovieSkinJoint[] = [bone];
-  const jointIndex: Map<AutoMovieSkinJoint, number> = new Map([[bone, 0]]);
+  const seat: AutoMovieSkinJoint = tongue === null ? bone : "tongueBase";
+  const joints: AutoMovieSkinJoint[] = [seat];
+  const jointIndex: Map<AutoMovieSkinJoint, number> = new Map([[seat, 0]]);
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
   const point: AutoMovieVector3Tuple = [0, 0, 0];
@@ -1327,7 +1341,7 @@ function skinnedMesh(
     point[1] = positions[3 * v + 1]!;
     point[2] = positions[3 * v + 2]!;
     const binding: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(tongue.weigh(point), bone, swapSkinJointSide);
+      truncateAndNormalizeWeights(tongue.weigh(point), seat, swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {
       const joint: AutoMovieSkinJoint = binding.joints[k];
       let index: number | undefined = jointIndex.get(joint);
@@ -1349,7 +1363,7 @@ function skinnedMesh(
     indices,
     skin: {
       joints, boneIndices, weights: compactWeights, method,
-      // One screening length across the tongue, including its jaw share.
+      // One screening length across the tongue, including the share of its base.
       ...(tongue === null ? {} : {
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(tongue.radius) },
       }),

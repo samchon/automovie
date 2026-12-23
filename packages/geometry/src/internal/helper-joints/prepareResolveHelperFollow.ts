@@ -4,7 +4,6 @@ import type {
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
-  IAutoMovieHelperFloor,
   IAutoMovieHelperPose,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -16,9 +15,6 @@ import type {
 
 import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
-import { identity } from "../rotation/quaternion";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 import type { IHelperAddition } from "./IHelperAddition";
 import type { IPreparedHelperDriver } from "./IPreparedHelperDriver";
@@ -26,6 +22,7 @@ import { clampHelperPose } from "./clampHelperPose";
 import { findLastHelperPose } from "./findLastHelperPose";
 import { findLastJointPose } from "./findLastJointPose";
 import { prepareCloseHelpers } from "./prepareCloseHelpers";
+import { prepareFloorSeat } from "./prepareFloorSeat";
 import { prepareHelperFloor } from "./prepareHelperFloor";
 import { shareOfFollowTerm } from "./shareOfFollowTerm";
 
@@ -85,21 +82,13 @@ export function prepareResolveHelperFollow(
     },
   );
   const close: ReturnType<typeof prepareCloseHelpers> = prepareCloseHelpers(helpers);
-  /** Reader of the turn of the joint that carries a floor, for its ceiling. */
-  const turnOf = ({ chain, ceiling }: IAutoMovieHelperFloor): Parameters<typeof prepareHelperFloor>[2] => {
-    if (ceiling === undefined) return undefined;
-    const base = helpers.find(({ bone }) => bone === chain[0]!.bone)!.parent as AutoMovieHumanoidBone;
-    const compose: IJointComposer = prepareJointToQuaternion(
-      skeleton.bones.find(({ bone }) => bone === base)?.axes ?? jointAxes?.[base], restFrames?.[base],
-    );
-    return ({ joints }) => {
-      const joint: IAutoMovieJointPose | undefined = findLastJointPose(joints, base);
-      return joint === undefined ? identity() : compose(joint);
-    };
-  };
   const stops: readonly ReturnType<typeof prepareHelperFloor>[] = [
     ...(close === null ? [] : [close]),
-    ...(skeleton.floors ?? []).map((floor) => prepareHelperFloor(helpers, floor, turnOf(floor))),
+    ...(skeleton.floors ?? []).map((floor) => prepareHelperFloor(
+      helpers, floor, floor.ceiling === undefined
+        ? undefined
+        : prepareFloorSeat({ bones: skeleton.bones, helpers }, floor.chain[0]!.bone, jointAxes, restFrames),
+    )),
   ];
   if (followers.length === 0 && drivers.length === 0 && stops.length === 0)
     return (pose: IAutoMoviePose): IAutoMoviePose => pose;

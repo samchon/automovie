@@ -278,8 +278,10 @@ describe("prepareHelperFloor", (): void => {
       const half: number = degrees * Math.PI / 360;
       return { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
     };
-    const rise = (degrees: number): number => {
-      const [root] = prepareHelperFloor(chainOf(), floor, () => about(degrees))([slid(0, 3, 0)]);
+    const rise = (degrees: number, lift: number = 0): number => {
+      const [root] = prepareHelperFloor(chainOf(), floor, () => ({
+        rotation: about(degrees), translation: { x: 0, y: lift, z: 0 },
+      }))([slid(0, 3, 0)]);
       return root!.translation!.y;
     };
     // Turned by a, the point (1, 1 + r) stands at sin a + (1 + r) cos a.
@@ -287,6 +289,9 @@ describe("prepareHelperFloor", (): void => {
       const angle: number = a * Math.PI / 180;
       assert.ok(Math.abs(rise(a) - ((1.2 - Math.sin(angle)) / Math.cos(angle) - 1)) <= 3 * 2 ** -12, `${a} degrees`);
     }
+    // A joint that slid up by 0.1 leaves 0.1 less, one that slid down 0.5 more.
+    assert.ok(Math.abs(rise(0, 0.1) - 0.1) <= 3 * 2 ** -12);
+    assert.ok(Math.abs(rise(0, -0.5) - 0.7) <= 3 * 2 ** -12);
     // At 45 degrees the joint alone puts the point over the ceiling, so no rise is left.
     assert.equal(rise(45), 0);
   });

@@ -22,7 +22,8 @@ import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
  *
  * The pose units were measured in another mouth, and their sum can carry this
  * tongue through its floor. The skeleton's floor stops the finished sum, so no
- * unit is shortened for it. The jaw carries the floor and the tongue alike.
+ * unit is shortened for it. The base of the tongue goes with the jaw and carries
+ * the floor and the tongue alike.
  *
  * Given the mouth, the lower teeth and lip stand on the floor, so a tongue put
  * out slides over them. The skull carries the palate, the upper teeth and the
@@ -65,7 +66,7 @@ export function deriveHumanTongueFloor(input: {
       ];
       resting.push(point);
       const { joints, weights }: IAutoMovieHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(weigh(point), "jaw", swapSkinJointSide);
+        truncateAndNormalizeWeights(weigh(point), "tongueBase", swapSkinJointSide);
       const held: number[] = weights.flatMap((weight, k) => (weight === 0 ? [] : [k]));
       points.push({ position: place(point), joints: held.map((k) => joints[k]!), weights: held.map((k) => weights[k]!) });
     }

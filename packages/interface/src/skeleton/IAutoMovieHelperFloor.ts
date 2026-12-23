@@ -111,8 +111,9 @@ export namespace IAutoMovieHelperFloor {
   }
 
   /**
-   * A surface over the floor that the parent of the floor's joint carries, as
-   * the skull carries the palate and the upper teeth over the jaw.
+   * A surface over the floor that stands still while the floor's joint turns and
+   * slides, as the skull carries the palate and the upper teeth over the jaw. It
+   * goes with the parent of the bone that the joint is or hangs from.
    */
   export interface ICeiling {
     /** Direction out of the ceiling, down to the helpers. Any length but zero. */

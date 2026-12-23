@@ -223,34 +223,39 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       ],
     );
     // Each part keeps its rest place, skinned wholly to its bone, but the
-    // tongue, which its helpers under the jaw share; a lower part slides by
-    // each jaw channel's target beyond the joint's turn.
+    // tongue, which its helpers under the jaw share; the lower teeth and gum
+    // slide by each jaw channel's target beyond the joint's turn, the tongue by
+    // its base.
     const tongueHelpers = new Set<string>(
       (prepared.skeleton.helpers ?? [])
         .filter((h) => h.bone.toLowerCase().includes("tongue"))
         .map((h) => h.bone),
     );
-    assert.equal(tongueHelpers.size, 8);
+    assert.equal(tongueHelpers.size, 9);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       // Preparation quantizes base attributes to single precision for the
       // compact archive; the authored coordinate survives as its binary32 value.
       assert.equal(part.mesh.positions[0], Math.fround(0.09));
       const skin = part.mesh.skin!;
-      assert.equal(skin.joints[0], part.bone);
+      assert.equal(skin.joints[0], part.name === "mouth.tongue" ? "tongueBase" : part.bone);
       for (let v: number = 0; v < skin.weights.length / 4; ++v) {
         let sum: number = 0;
         for (let k: number = 0; k < 4; ++k) sum += skin.weights[4 * v + k]!;
         assert.ok(Math.abs(sum - 1) < 1e-6);
       }
       if (part.name === "mouth.tongue")
-        assert.ok(skin.joints.slice(1).every((j) => tongueHelpers.has(j)));
+        assert.ok(skin.joints.every((j) => tongueHelpers.has(j)));
       else {
         assert.deepEqual(skin.joints, [part.bone]);
         assert.ok(skin.weights.every((w, k) => w === (k % 4 === 0 ? 1 : 0)));
       }
-      assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
+      if (part.name !== "mouth.tongue")
+        assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
+      else assert.ok((part.mesh.targets ?? []).every(({ name }) => name.startsWith("viseme_")));
     }
+    // This jaw has no registered guidance and opens about its centre alone. The
+    // other channels also slide it, and the tongue's base with it.
     // Every ARKit jaw channel turns the jaw joint; tongueOut moves the tongue
     // helpers.
     assert.deepEqual(
@@ -260,9 +265,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         .sort(),
       [
         ["jawForward", "jaw"],
+        ["jawForward", "tongueBase"],
         ["jawLeft", "jaw"],
+        ["jawLeft", "tongueBase"],
         ["jawOpen", "jaw"],
         ["jawRight", "jaw"],
+        ["jawRight", "tongueBase"],
       ],
     );
     assert.ok(
@@ -279,7 +287,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       ["CH", "DD", "E", "FF", "I", "O", "PP", "RR", "SS", "TH", "U", "aa", "kk", "nn"],
     );
     assert.deepEqual(
-      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw").map((j) => j.viseme))].sort(),
+      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw" && j.joint !== "tongueBase").map((j) => j.viseme))].sort(),
       ["CH", "DD", "RR", "SS", "TH", "kk", "nn"],
     );
     assert.ok(

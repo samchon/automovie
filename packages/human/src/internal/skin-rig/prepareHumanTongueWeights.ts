@@ -58,7 +58,7 @@ export function prepareHumanTongueWeights(
     const settle = (next: number): void => {
       const own: number = held - next;
       const margin: AutoMovieSkinJoint | undefined = holder?.margins?.[across < 0 ? 0 : 1];
-      add(holder?.helper ?? "jaw", margin === undefined ? own : own * (1 - edge));
+      add(holder?.helper ?? "tongueBase", margin === undefined ? own : own * (1 - edge));
       if (margin !== undefined) add(margin, own * edge);
       held = next;
     };

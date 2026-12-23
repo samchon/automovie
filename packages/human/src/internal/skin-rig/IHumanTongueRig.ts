@@ -8,7 +8,7 @@ import type {
 
 /** A Human's tongue helpers, their motions, their floor and their weights. */
 export interface IHumanTongueRig {
-  /** The tongue helpers under `jaw`, each after its parent. */
+  /** The tongue helpers under `jaw`, each after its parent, `tongueBase` first. */
   helpers: IAutoMovieHelperBone[];
 
   /** Each tongue pose field's motions of the helpers. */

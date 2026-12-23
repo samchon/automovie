@@ -176,7 +176,8 @@ export function prepareHumanTongueContacts(
     );
     // The reader borrows one output buffer. Retain the rigid jaw sample
     // before reading the same mesh with the articulated helper chain.
-    carried.set(articulate({ ...pose, helpers: [] }, bones, index));
+    const base = (pose.helpers ?? []).filter(({ bone }) => bone === "tongueBase");
+    carried.set(articulate({ ...pose, helpers: base }, bones, index));
     const teethPosed: Float64Array | undefined =
       contact.place === "edge" ? incisors?.(pose, bones, name) : undefined;
     const tonguePosed: Float64Array = articulate(pose, bones, index, project);

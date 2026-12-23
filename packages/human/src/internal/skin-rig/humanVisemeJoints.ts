@@ -3,6 +3,7 @@ import type {
   AutoMovieViseme,
   IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
+  IAutoMovieJointMotion,
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
@@ -11,7 +12,8 @@ import type { IHumanVisemeTongue } from "./IHumanVisemeTongue";
 
 /**
  * The joints a Human's visemes move (`IAutoMovieModel.visemeJoints`): each
- * viseme's jaw turn, and the tongue helpers' motions under its tongue pose,
+ * viseme's jaw turn, the slide of the tongue's base with that jaw, and the tongue
+ * helpers' motions under its tongue pose,
  * each field's motions at the field's magnitude summed per helper, as
  * `humanTonguePosePrepare` reads a pose.
  *
@@ -19,12 +21,14 @@ import type { IHumanVisemeTongue } from "./IHumanVisemeTongue";
  *   (`deriveHumanVisemeJaws`).
  * @param tongues The contact visemes' tongue poses (`solveHumanVisemeTongues`).
  * @param motions The tongue fields' motions of the helpers.
+ * @param slides The slides of the tongue's base (`deriveHumanTongueSlides`).
  * @returns The viseme joints, a viseme's jaw before its helpers.
  */
 export function humanVisemeJoints(
   jaws: readonly IHumanJawRig.IMotion[],
   tongues: readonly IHumanVisemeTongue[],
   motions: readonly IAutoMovieHumanTongueMotion[],
+  slides: ReadonlyMap<string, IAutoMovieJointMotion>,
 ): IAutoMovieVisemeJoint[] {
   const joints: IAutoMovieVisemeJoint[] = [];
   for (const jaw of jaws) {
@@ -38,6 +42,8 @@ export function humanVisemeJoints(
       abduction: jaw.abduction,
       twist: jaw.twist,
     });
+    const slide: IAutoMovieJointMotion | undefined = slides.get(jaw.channel);
+    if (slide !== undefined) joints.push({ viseme, ...slide });
   }
   for (const tongue of tongues) {
     const sums: Map<AutoMovieSkinJoint, number[]> = new Map();

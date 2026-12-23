@@ -6,6 +6,7 @@ import type {
   IAutoMovieHelperPose,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,8 +44,8 @@ import { findLastHelperPose } from "./findLastHelperPose";
  *
  * @param helpers The skeleton's helpers, parents before children.
  * @param floor The floor, its ceiling, its chain and its points.
- * @param turnOf Turn of the joint that carries the floor from its rest. The
- *   ceiling needs it.
+ * @param seatOf Turn and slide of the joint that carries the floor, from its rest
+ *   (`prepareFloorSeat`). The ceiling needs it.
  * @returns The stop of a pose's helpers. It returns the array itself when
  *   nothing stops, else a copy.
  * @reference pixiv three-vrm 52e0060 (MIT),
@@ -61,7 +62,9 @@ import { findLastHelperPose } from "./findLastHelperPose";
 export function prepareHelperFloor(
   helpers: readonly IAutoMovieHelperBone[],
   floor: IAutoMovieHelperFloor,
-  turnOf: (pose: Pick<IAutoMoviePose, "joints">) => IAutoMovieQuaternion = identity,
+  seatOf: (
+    placed: readonly IAutoMovieHelperPose[], pose: Pick<IAutoMoviePose, "joints">,
+  ) => Pick<IAutoMovieTransform, "rotation" | "translation"> = (): typeof SEATED => SEATED,
 ): (placed: IAutoMovieHelperPose[], pose?: Pick<IAutoMoviePose, "joints">) => IAutoMovieHelperPose[] {
   const { chain, end, points, ceiling } = floor;
   const normal: IAutoMovieVector3 = unit(floor.normal);
@@ -169,12 +172,14 @@ export function prepareHelperFloor(
     const full: ILaid = lie(asked);
     if (over === null) return write(placed, full);
 
-    // The ceiling stands still while the joint turns under it.
-    const turn: Float64Array = axesOf(turnOf(pose));
+    // The ceiling stands still while the joint turns and slides under it.
+    const { rotation, translation: { x: ahead, y: aloft, z: aside } } = seatOf(placed, pose);
+    const turn: Float64Array = axesOf(rotation);
+    const slide: readonly number[] = [ahead, aloft, aside];
     const moved: Float64Array = new Float64Array(3);
     const clear = (from: Float64Array, i: number): number => {
       const [x, y, z] = [from[3 * i]!, from[3 * i + 1]!, from[3 * i + 2]!];
-      for (let k = 0; k < 3; ++k) moved[k] = turn[3 * k]! * x + turn[3 * k + 1]! * y + turn[3 * k + 2]! * z;
+      for (let k = 0; k < 3; ++k) moved[k] = slide[k]! + turn[3 * k]! * x + turn[3 * k + 1]! * y + turn[3 * k + 2]! * z;
       return over(moved, 0);
     };
     const passes = (): boolean => {
@@ -358,6 +363,11 @@ const HALVINGS: number = 8;
 const HELD: number = 0.5;
 
 const STILL: Pick<IAutoMoviePose, "joints"> = { joints: [] };
+
+/** A joint at its rest place. */
+const SEATED: Pick<IAutoMovieTransform, "rotation" | "translation"> = {
+  rotation: identity(), translation: { x: 0, y: 0, z: 0 },
+};
 
 interface IGoverned {
   readonly helper: IAutoMovieHelperBone;
