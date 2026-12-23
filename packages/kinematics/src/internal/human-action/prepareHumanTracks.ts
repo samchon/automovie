@@ -759,9 +759,11 @@ function bind(
       // Gait supplies a sagittal swing. Unspecified lateral travel keeps
       // the measured hanging arm instead of reverting to the skin bind.
       const upper = joint.bone === "leftUpperArm" || joint.bone === "rightUpperArm";
-      const entry = upper && joint.abduction === null ? joints.get(joint.bone) ??
+      const entry = upper && (joint.abduction === null || route.carried !== undefined) ? joints.get(joint.bone) ??
         subject.motion?.pose.joints.find((item) => item.bone === joint.bone) : undefined;
-      joints.set(joint.bone, entry ? { ...joint, abduction: entry.abduction, twist: joint.twist ?? entry.twist } : joint);
+      const hanging = entry?.abduction ?? 0;
+      joints.set(joint.bone, entry ? { ...joint, twist: joint.twist ?? entry.twist,
+        abduction: joint.abduction === null ? entry.abduction : hanging + (route.carried ?? 1) * (joint.abduction - hanging) } : joint);
     }
     if (gaze) for (const joint of gaze.read(second, left).joints) joints.set(joint.bone, joint);
     let motion = subject.motion;

@@ -12,6 +12,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { carryArms } from "./carryArms";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelLeg } from "./ITravelLeg";
@@ -33,13 +34,13 @@ export function prepareTravelTrack(
     return motionFailure("motion.travel", "service", null, "a measured standing Human rig",
       "Foot contact needs the rest joints of both legs.");
   const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
-  if (!clock.spans) return bind(clock, rig, bones, entryPose);
+  if (!clock.spans) return carry(clock, rig, bones, entryPose);
   const tracks: { start: number; track: ITravelTrack }[] = [];
   const knots = new Map<number, number>();
   const footfalls: ITravelTrack["footfalls"][number][] = [];
   let start = 0;
   for (const [index, span] of clock.spans.entries()) {
-    const result = bind(span, rig, bones, index === 0 ? entryPose : undefined);
+    const result = carry(span, rig, bones, index === 0 ? entryPose : undefined);
     if (!result.success) return result;
     tracks.push({ start, track: result.value });
     knots.set(start, 0);
@@ -55,6 +56,17 @@ export function prepareTravelTrack(
     const span = tracks[Math.max(0, after(t) - 1)]!;
     return span.track.at(knots.get(t) ?? t - span.start);
   } } };
+}
+
+/** One route, with the arms carried as its gait declares. */
+function carry(
+  clock: ITravelClock,
+  rig: IRig,
+  bones: IAutoMovieResolvedBones,
+  entryPose?: ITravelEntry,
+): ReturnType<typeof prepareTravelTrack> {
+  const track: ReturnType<typeof prepareTravelTrack> = bind(clock, rig, bones, entryPose);
+  return track.success ? carryArms(clock, rig, track.value) : track;
 }
 
 function bind(

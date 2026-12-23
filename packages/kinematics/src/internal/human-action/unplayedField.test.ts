@@ -31,7 +31,8 @@ describe("unplayedField", () => {
       { type: "support", props: { contacts: [{ effector: sole }], keys: [{ time: "a", posture: upright }] } },
       { type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, feet: "planted" } },
       { type: "handClose", props: { side: "left", start: "a", target: { type: "site", entity: "b", site: "palmRight" } } },
-      { type: "travel", props: { start: "a", end: "b", target: { type: "root" } } },
+      { type: "travel", props: { start: "a", end: "b", target: { type: "root" },
+        gait: { arms: { shoulder: 10, elbow: 20, swing: 0, flexion: 30, abduction: 15 } } } },
     ];
     for (const part of parts) assert.equal(unplayedField(part), undefined);
   });

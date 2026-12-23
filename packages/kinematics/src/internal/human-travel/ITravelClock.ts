@@ -23,11 +23,16 @@ export interface ITravelClock {
   readonly pelvisDrop?: number;
   /** Heel elevation in degrees about the ball of the foot for tiptoe gaits. */
   readonly heels?: number;
-  /** Authored arm carriage for styled gaits (shoulder swing, elbow flexion and elbow swing, deg). */
+  /**
+   * Authored arm carriage for styled gaits in degrees: shoulder swing, elbow flexion and
+   * elbow swing. The shoulders swing about `flexion` and are held out by `abduction`.
+   */
   readonly arms?: {
     readonly shoulder: number;
     readonly elbow: number;
     readonly swing: number;
+    readonly flexion?: number;
+    readonly abduction?: number;
   };
   readonly entry: IAutoMovieRigidTransform;
   readonly exit: IAutoMovieRigidTransform;

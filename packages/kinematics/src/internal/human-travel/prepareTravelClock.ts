@@ -155,7 +155,9 @@ export function prepareTravelClock(
       if (gaitArms.shoulder < 0 || gaitArms.elbow < 0 || gaitArms.elbow > 150 || gaitArms.swing < 0)
         unsupported("gait", route.gait, "Arm carriage angles must lie within clinical ranges.");
       else
-        arms = { shoulder: gaitArms.shoulder, elbow: gaitArms.elbow, swing: gaitArms.swing };
+        arms = { shoulder: gaitArms.shoulder, elbow: gaitArms.elbow, swing: gaitArms.swing,
+          ...(gaitArms.flexion !== undefined && { flexion: gaitArms.flexion }),
+          ...(gaitArms.abduction !== undefined && { abduction: gaitArms.abduction }) };
     }
   }
   if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
