@@ -1,10 +1,8 @@
 import { useEffect, useReducer } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
-import {
-  readInspectorHeading,
-  type IInspectorHeading,
-} from "./readInspectorHeading";
+import type { IInspectorHeading } from "./IInspectorHeading";
+import { readInspectorHeading } from "./readInspectorHeading";
 
 /**
  * A panel's heading, asked again when a report it read changes. Its section is

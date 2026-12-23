@@ -8,7 +8,7 @@ import {
 
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import { InspectorPanelBoundary } from "./InspectorPanelBoundary";
-import type { IInspectorHeading } from "./readInspectorHeading";
+import type { IInspectorHeading } from "./IInspectorHeading";
 import { useInspectorHeading } from "./useInspectorHeading";
 
 /**

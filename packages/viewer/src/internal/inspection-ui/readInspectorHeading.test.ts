@@ -6,10 +6,8 @@ import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovi
 import type { IInspectorReportStore } from "../inspection/IInspectorReportStore";
 import { createInspectorReportStore } from "../inspection/createInspectorReportStore";
 import { createPanelContext } from "../test/viewer/createPanelContext";
-import {
-  readInspectorHeading,
-  type IInspectorHeading,
-} from "./readInspectorHeading";
+import type { IInspectorHeading } from "./IInspectorHeading";
+import { readInspectorHeading } from "./readInspectorHeading";
 
 describe("readInspectorHeading", (): void => {
   const pressure: IAutoMovieViewerInspectorReports.IKind<number | null> = {
