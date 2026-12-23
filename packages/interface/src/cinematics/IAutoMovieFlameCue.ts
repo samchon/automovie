@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
  * A flame burning at a placed prop's flame frame for one shot: a candle's, a
@@ -72,6 +73,20 @@ export interface IAutoMovieFlameCue {
 
   /** Id of the shot's practical light binding this flame motivates. */
   light?: string;
+
+  /**
+   * Velocity of the air at the flame in the world, metres per second. It
+   * carries the burning gas aside while the gas rises. Only its part across the
+   * rise counts, and an ember ignores it. Omitted, still air.
+   */
+  wind?: IAutoMovieVector3;
+
+  /**
+   * Acceleration of gravity in the world, metres per second squared, not zero.
+   * The gas rises against it, slower where it is weaker. An ember ignores it.
+   * Omitted, standard gravity along -Y.
+   */
+  gravity?: IAutoMovieVector3;
 
   /**
    * Luminance of the flame's surface, cd/m², and its linear colour; required

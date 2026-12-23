@@ -153,6 +153,37 @@ test("a held flame stays on its wick and rises straight up, and a glowing end ke
   }
 });
 
+test("wind bends a flame by the time that its gas has risen, and gravity turns and quickens it", (): void => {
+  const tip = (mesh: IAutoMovieMesh, tongue: number = 0): number[] => {
+    const at: number = 3 * (tongue * (2 + 23 * 32) + 1 + 23 * 32);
+    return mesh.positions.slice(at, at + 3);
+  };
+  const wind = { x: 0.5, y: 3, z: 0 };
+  // The gas gains 0.6 · 9.80665 · 4 m/s² and rises 0.03 m. The part of the wind along the rise is left out.
+  const bent: number[] = tip(prepareFlameSurface({ seed: 1, size: SIZES.candle, wind }).read(0).mesh);
+  assert.ok(vclose({ x: bent[0]!, y: bent[1]!, z: bent[2]! }, { x: 0.5 * Math.sqrt(0.06 / 23.53596), y: 0.03, z: 0 }, 1e-12));
+  // A fire keeps its eddies, and its tip moves by the wind over the speed of the gas.
+  const [calm, blown] = [undefined, wind].map((air): number[] =>
+    tip(prepareFlameSurface({ seed: 5, size: SIZES.campfire, ...(air ? { wind: air } : {}) }).read(1).mesh));
+  near(blown![0]! - calm![0]!, 0.5 * calm![1]! / (1.9 * 50 ** 0.2), 1e-12);
+  near(blown![1]!, calm![1]!, 0);
+
+  // Standard gravity along -Y is the same as none declared.
+  const down = { x: 0, y: -9.80665, z: 0 };
+  assert.deepEqual(prepareFlameSurface({ seed: 5, size: SIZES.campfire, gravity: down }).read(1),
+    prepareFlameSurface({ seed: 5, size: SIZES.campfire }).read(1));
+  // In a room that lies on its side, the gas rises along +Z. Turned over, it rises along -Y.
+  for (const gravity of [{ x: 0, y: 0, z: -9.80665 }, { x: 0, y: 9.80665, z: 0 }]) {
+    const cue: IAutoMovieFlameCue = { ...candle, gravity, wind: { x: 0.5, y: 0, z: 0 } };
+    const flame = prepareFlames([cue], draws, [placement], null)(0, undefined, []).flames[0]!;
+    const [x, y, z] = tip(flame.mesh) as [number, number, number];
+    const world = AutoMovieGeometryQuaternion.rotateVector(flame.frame.rotation, { x, y, z });
+    assert.ok(vclose(world, { x: 0.5 * Math.sqrt(0.06 / 23.53596), y: gravity.y ? -0.03 : 0, z: gravity.y ? 0 : 0.03 }, 1e-12));
+  }
+  const weightless = flameFindings([{ ...candle, gravity: { x: 0, y: 0, z: 0 } }], draws, null, 1);
+  assert.deepEqual(weightless.map((error) => error.segments.slice(1)), [[0, "gravity"]]);
+});
+
 test("a flame burns inside its half-open interval and feeds the light that it names", (): void => {
   const lighting: NonNullable<IAutoMovieFilmView["lighting"]> = { lights: [lamp("point"), lamp("point", "other")], image: null };
   const { emission: _own, ...named } = candle;

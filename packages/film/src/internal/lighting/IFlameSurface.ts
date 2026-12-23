@@ -1,9 +1,12 @@
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieQuaternion } from "@automovie/interface";
 
 /** A flame's shape and light output as functions of the shot time. */
 export interface IFlameSurface {
-  /** Whether hot gas rises from the emitter, or the emitter itself glows. */
-  readonly rises: boolean;
+  /**
+   * Turns +Y of the mesh to the direction in which hot gas rises in the world.
+   * Null when the emitter itself glows.
+   */
+  readonly rise: IAutoMovieQuaternion | null;
 
   /** Expected silhouette area in square metres, about which `read` varies. */
   readonly mean: number;

@@ -2,6 +2,8 @@ import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geome
 import type { IAutoMovieFlameCue, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IFlameSurface } from "./IFlameSurface";
+import type { IFlameAir } from "./IFlameAir";
+import { flameAir } from "./flameAir";
 import { flameHeight } from "./flameHeight";
 
 /** Rings between the ends, and corners of a ring: 0.5 % of the radius at most. */
@@ -33,15 +35,23 @@ const CORNERS: number = 32;
  *   Shabbir and George, "Experiments on a round turbulent buoyant plume", NASA
  *   TM 105955, 1992. The eddies come at the rate of the pulses and rise with the
  *   gas.
+ *
+ * Wind carries the gas aside for as long as it has risen, and the gas burns for
+ * the same time as in still air. The gas of a small flame starts at rest and
+ * gains `0.6 g (Tf / Ta − 1)` with 1500 K in air of 300 K: Roper, "The
+ * prediction of laminar jet diffusion flame sizes: Part I", Combustion and Flame
+ * 29, 1977, 219–226. The height of such a flame does not depend on gravity. Of
+ * an open fire, the speed goes with `g^(2/5)` and the pulse with `g^(1/2)`.
  */
-export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size">): IFlameSurface {
+export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size" | "wind" | "gravity">): IFlameSurface {
   const { size } = cue;
   if (size.kind === "ember") {
     const mesh: IAutoMovieMesh = disc(size.radius);
     const area: number = Math.PI * size.radius * size.radius;
-    return { rises: false, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
+    return { rise: null, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
   }
 
+  const { gravity, rotation: rise, east, south }: IFlameAir = flameAir(cue);
   const levels: number[] = [];
   const widths: number[] = [];
   // Closer rings near the ends, where the outline turns fastest.
@@ -54,19 +64,23 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
   const still: number = silhouette(levels, widths);
   if (size.kind === "small") {
     const mesh: IMesh = { positions: [], normals: [], indices: [], uvs: null, skin: null };
-    revolve(mesh, { x: 0, y: 0, z: 0, radius: 0 }, [...levels, 1].map((s: number, i: number): IRing =>
-      ({ x: 0, y: s * size.height, z: 0, radius: size.radius * (widths[i] ?? 0) })));
+    const gain: number = 0.6 * 9.80665 * gravity * (1500 / 300 - 1);
+    revolve(mesh, { x: 0, y: 0, z: 0, radius: 0 }, [...levels, 1].map((s: number, i: number): IRing => {
+      const y: number = s * size.height;
+      const risen: number = Math.sqrt(2 * y / gain);
+      return { x: east * risen, y, z: south * risen, radius: size.radius * (widths[i] ?? 0) };
+    }));
     const area: number = still * size.radius * size.height;
-    return { rises: true, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
+    return { rise, mean: area, read: (): IFlameSurface.ISample => ({ mesh, area }) };
   }
 
   function seed(...channel: string[]): string {
     return AutoMovieGeometryRandom.deriveSeed(String(cue.seed), "flame", ...channel);
   }
   const { heatRelease, diameter } = size;
-  const height: number = flameHeight(heatRelease, diameter);
-  const rate: number = 1.5 / Math.sqrt(diameter);
-  const speed: number = 1.9 * AutoMovieGeometryMath.pow(heatRelease, 0.2);
+  const height: number = flameHeight(heatRelease, diameter, gravity);
+  const rate: number = 1.5 * Math.sqrt(gravity / diameter);
+  const speed: number = 1.9 * AutoMovieGeometryMath.pow(heatRelease, 0.2) * AutoMovieGeometryMath.pow(gravity, 0.4);
   const swing: number = (0.2 - 0.08) / (0.2 + 0.08);
   // The gas at the highest tip left the bed this many pulses ago.
   const ahead: number = Math.ceil(rate * height * (1 + swing) / speed);
@@ -78,7 +92,7 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
     return {
       x: away * Math.cos(angle),
       z: away * Math.sin(angle),
-      height: i ? Math.min(height, flameHeight(heatRelease / 7, diameter / 3)) : height,
+      height: i ? Math.min(height, flameHeight(heatRelease / 7, diameter / 3, gravity)) : height,
       east: eddies(seed(String(i), "east")),
       south: eddies(seed(String(i), "south")),
     };
@@ -86,7 +100,7 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
   const radius: number = diameter / 6;
   const mean: number = tongues.reduce((sum, item): number => sum + still * radius * item.height, 0);
   return {
-    rises: true,
+    rise,
     mean,
     read(second: number): IFlameSurface.ISample {
       const mesh: IMesh = { positions: [], normals: [], indices: [], uvs: null, skin: null };
@@ -95,7 +109,8 @@ export function prepareFlameSurface(cue: Pick<IAutoMovieFlameCue, "seed" | "size
         revolve(mesh, { x: item.x, y: 0, z: item.z, radius: 0 }, [...levels, 1].map((s: number, i: number): IRing => {
           const y: number = s * item.height * swell;
           const at: number = ahead + rate * (second - y / speed);
-          return { x: item.x + 0.19 * y * item.east(at), y, z: item.z + 0.19 * y * item.south(at),
+          return { x: item.x + 0.19 * y * item.east(at) + east * y / speed, y,
+            z: item.z + 0.19 * y * item.south(at) + south * y / speed,
             radius: radius * (widths[i] ?? 0) };
         }));
       return { mesh, area: mean * swell };

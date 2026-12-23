@@ -13,8 +13,8 @@ import { prepareFlameSurface } from "./prepareFlameSurface";
 /**
  * Evaluate the checked flames of a shot, and the lights that they feed.
  *
- * A flame rises straight up in the world from its emitter, however the emitter
- * is held: hot gas follows gravity and not the candle. A glowing disc keeps the
+ * A flame rises against gravity from its emitter, however the emitter is held:
+ * hot gas does not follow the candle. Wind bends it. A glowing disc keeps the
  * emitter's frame. A named light gives the flame its colour and, over the
  * flame's expected area, its luminance. The light's own intensity then follows
  * the area, about its declared value, and is 0 while the flame does not burn.
@@ -51,10 +51,8 @@ export function prepareFlames(
         (subjects.find((subject): boolean => placementMatches(placement, subject.placement))?.root ?? placement.frame);
       return {
         id: cue.id, node: cue.node, visible, mesh,
-        // @todo `IAutoMovieFlameCue` declares no wind and no gravity. Once a
-        // scene carries a field of air, the flame rises along its buoyant flow.
-        frame: { position: site.translation, rotation: surface.rises && root ?
-          AutoMovieGeometryQuaternion.inverse(root.rotation) : site.rotation },
+        frame: { position: site.translation, rotation: surface.rise && root ?
+          AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(root.rotation), surface.rise) : site.rotation },
         emission: { color: emission.color, luminance: emission.luminance },
       };
     });
