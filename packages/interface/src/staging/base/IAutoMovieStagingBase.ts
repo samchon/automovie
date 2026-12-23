@@ -46,7 +46,11 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
    */
   readonly root?: IAutoMovieStagingBaseRoot;
 
-  /** How time runs between the keys. A keyed pace joins them by cubics. */
+  /**
+   * How time runs between the keys. A keyed pace joins them by cubics. With an eased
+   * one whose `passes` is below 1 a coordinate goes through its last key and runs on
+   * until that movement is over, at most to the end of `during`.
+   */
   readonly pace: IAutoMovieStagingPace;
 
   /** Id of a symmetry of the rig through which it is read. */

@@ -27,7 +27,10 @@ export namespace AutoMovieKinematicsBaseLaying {
    * Lay all bases of a staging over its time.
    *
    * It returns one entry for each body, over the time in which it exists, in the
-   * order of the staging. Between keys the value follows the pace of the base.
+   * order of the staging. Between keys the value follows the pace of the base. A
+   * pace that passes its end leads a coordinate on behind its last key until the
+   * movement is over, while the base lasts, and it rests there. At an earlier key
+   * that rate runs out beside the next movement.
    * Where one base takes over from another, both are blended over its ramp with
    * continuous value and rate, turns by the shortest way. Outside every base a
    * coordinate has no curve and keeps its rest value, and a root without a base

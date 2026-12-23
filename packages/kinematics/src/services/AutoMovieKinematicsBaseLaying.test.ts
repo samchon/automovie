@@ -14,6 +14,7 @@ import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import { AutoMovieKinematicsEasedStep } from "./AutoMovieKinematicsEasedStep";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 
 const evaluate = (curve: IAutoMovieStagedCurve, second: number): number => {
@@ -51,6 +52,29 @@ describe("Curves of a base", (): void => {
     assert.ok(Math.abs(evaluate(boom, 2) + 35) < 1e-9);
     assert.ok(Math.abs(evaluate(boom, 4) + 50) < 1e-9);
     assert.equal(stick, null);
+  });
+
+  test("a movement that passes its last key runs on until it is over", (): void => {
+    const through: IAutoMovieStaging = {
+      ...lift,
+      statements: lift.statements.map((statement): IAutoMovieStagingStatement =>
+        statement.type === "base"
+          ? {
+              ...statement,
+              pace: { type: "eased", passes: 0.8 },
+              during: { ...statement.during, to: null },
+              keys: statement.keys.map((key) => ({ ...key, values: key.values.map(({ of, value }) => ({ of, value })) })),
+            }
+          : statement),
+    };
+    const pieces = lay(through, (staging) => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6)));
+    const boom = pieces.find((one) => one.body === 1)?.coordinates[1];
+    assert.ok(boom);
+    const { done } = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 0.8 } }));
+    assert.ok(Math.abs(evaluate(boom, 4) + 50) < 1e-9);
+    assert.ok(evaluate(boom, 4.5) < -50);
+    assert.ok(Math.abs(evaluate(boom, 5) - (-20 - 30 / done)) < 1e-9);
+    assert.ok(Math.abs(evaluate(boom, 5.9) - evaluate(boom, 5)) < 1e-9);
   });
 
   test("a base that repeats joins its passes without a jump", (): void => {
