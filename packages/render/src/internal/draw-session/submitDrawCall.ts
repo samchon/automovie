@@ -247,6 +247,7 @@ export async function submitDrawCall(
           delivery || call.omitInspectionDiagnostics === true || diagnostics?.model !== undefined
             ? undefined
             : (diagnostics?.scope ?? placement.name),
+          scene.pickDescribers,
         );
       }
       if (call.track !== undefined)

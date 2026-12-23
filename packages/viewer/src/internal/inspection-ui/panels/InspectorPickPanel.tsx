@@ -8,8 +8,9 @@ import { useInspectorReport } from "../useInspectorReport";
 
 /**
  * List each point the request picks, by the number its marker shows on the
- * picture, with the surfaces under it nearest first and the meshes the pick
- * could not read. A point no pick answers yet, as while playing, says so.
+ * picture, with the surfaces under it nearest first, everything told of each,
+ * and the meshes the pick could not read. A point no pick answers yet, as while
+ * playing, says so.
  */
 export function InspectorPickPanel(
   props: IInspectorPickPanelProps,
@@ -34,9 +35,20 @@ export function InspectorPickPanel(
               ) : (
                 <ol className="am-ordered am-entry">
                   {entry.hits.map(
-                    (hit: string, order: number): JSX.Element => (
+                    (
+                      {
+                        path,
+                        rows,
+                      }: NonNullable<IInspectorPickEntry["hits"]>[number],
+                      order: number,
+                    ): JSX.Element => (
                       <li key={order} className="am-mono">
-                        {hit}
+                        {path}
+                        {rows.map(
+                          (row: string, line: number): JSX.Element => (
+                            <div key={line}>{row}</div>
+                          ),
+                        )}
                       </li>
                     ),
                   )}
@@ -46,6 +58,13 @@ export function InspectorPickPanel(
                 <div className="am-warning">
                   Not read on the CPU: {entry.skipped.join(", ")}
                 </div>
+              )}
+              {entry.failures.map(
+                (failure: string, order: number): JSX.Element => (
+                  <div key={order} className="am-warning">
+                    {failure}
+                  </div>
+                ),
               )}
             </li>
           ),

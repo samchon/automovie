@@ -15,7 +15,7 @@ import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import type { IInstancePickObservation } from "./IInstancePickObservation";
 import type { IPickInspectionOrdered } from "./IPickInspectionOrdered";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
-import { boneAt } from "./boneAt";
+import { describePickHit } from "./describePickHit";
 import { frameInspectionRay } from "./frameInspectionRay";
 import { pickSurfaceHits } from "./pickSurfaceHits";
 import { readSurfacePoint } from "./readSurfacePoint";
@@ -33,9 +33,8 @@ import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
  * of travel count once, keeping the first. Hits are ordered by view depth,
  * then path, then triangle, so every host reports one sequence.
  *
- * A skinned mesh's hit names the bone whose skin weights, blended across the
- * hit triangle by the barycentric coordinates of the hit, are largest, the
- * lower bone index winning a tie.
+ * Each hit carries what the built-in describers and then the subject's tell of
+ * it. A describer that fails is named beside the hits.
  */
 export function pickInspection(
   props: IPickInspectionProps,
@@ -44,7 +43,7 @@ export function pickInspection(
     instance?: IInstancePickObservation,
   ) => void,
 ): IAutoMovieInspectionPick {
-  const { scene, camera, point }: IPickInspectionProps = props;
+  const { scene, camera, point, describers = [] }: IPickInspectionProps = props;
   const ray: IInspectionFrameRay | null = frameInspectionRay(
     camera,
     2 * point.u - 1,
@@ -70,6 +69,7 @@ export function pickInspection(
   const admit: (box: THREE.Box3) => boolean = (box: THREE.Box3): boolean =>
     entry(box.min.toArray(low), box.max.toArray(high)) !== null;
   const hits: IPickInspectionOrdered[] = [];
+  const failures: IAutoMovieInspectionPick.IFailure[] = [];
   const at: THREE.Vector3 = new THREE.Vector3();
   const collect: (
     surface: IInspectionSurface,
@@ -81,19 +81,38 @@ export function pickInspection(
     const before: number = hits.length;
     for (const hit of pickSurfaceHits(surface, ray)) {
       line.at(hit.distance, at);
-      const material: THREE.Material = surface.materials[hit.triangle]!;
+      const { triangle, barycentric }: typeof hit = hit;
+      const material: THREE.Material = surface.materials[triangle]!;
+      const spot: Pick<IAutoMovieInspectionPickHit, "path" | "point" | "surface"> = {
+        path: surface.path,
+        point: { x: at.x, y: at.y, z: at.z },
+        surface: readSurfacePoint(surface, hit),
+      };
+      const first: number = 3 * triangle;
       hits.push({
-        triangle: hit.triangle,
+        triangle,
         hit: {
-          path: surface.path,
-          node: surface.node,
-          bone: boneAt(surface, hit.triangle, at, hit.barycentric),
-          material: material.name === "" ? null : material.name,
-          materialType: material.type,
+          ...spot,
           opaque: drawsOpaque(material),
           depth: ray.depth(at),
-          point: { x: at.x, y: at.y, z: at.z },
-          surface: readSurfacePoint(surface, hit),
+          attributes: describePickHit(
+            {
+              ...spot,
+              object: surface.object,
+              node: surface.node,
+              ...(instance === undefined ? {} : { instance: instance.member }),
+              material,
+              vertices: [
+                surface.vertices[first]!,
+                surface.vertices[first + 1]!,
+                surface.vertices[first + 2]!,
+              ],
+              corners: surface.positions.slice(3 * first, 3 * first + 9),
+              barycentric,
+            },
+            describers,
+            failures,
+          ),
         },
       });
     }
@@ -129,5 +148,6 @@ export function pickInspection(
       (entry: IPickInspectionOrdered): IAutoMovieInspectionPickHit => entry.hit,
     ),
     skipped: snapshot.value.skipped,
+    ...(failures.length === 0 ? {} : { failures }),
   };
 }

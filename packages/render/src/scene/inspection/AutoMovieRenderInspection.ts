@@ -52,6 +52,7 @@ import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApp
 import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderPickDescriber } from "./IAutoMovieRenderPickDescriber";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
 
@@ -623,15 +624,18 @@ export namespace AutoMovieRenderInspection {
     camera: THREE.Camera;
     /** The point, as fractions of the frame from its top-left corner. */
     point: IAutoMovieInspectionPickPoint;
+    /** What the subject's own describers tell of a hit, after the built-in ones. */
+    describers?: readonly IAutoMovieRenderPickDescriber[];
   }
 
   /**
    * Read all visible posed surfaces under one camera point, nearest first.
    *
    * Use the settled scene before inspection changes its layers or materials.
-   * Report transparent hits and the dominant bone where available. Report
-   * each managed static instance by its original member or slot and part
-   * ID. Report unbound batches and CPU-unreadable vertex paths as skipped.
+   * Report transparent hits, and with each hit its scene node, its bone on a
+   * skin, its material and what `describers` add. Report each managed static
+   * instance by its original member or slot and part ID. Report unbound
+   * batches and CPU-unreadable vertex paths as skipped.
    *
    * @param props The scene, the camera and the point.
    * @returns The point, its ordered hits and the meshes it could not read.

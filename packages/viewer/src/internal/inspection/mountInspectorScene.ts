@@ -750,6 +750,9 @@ export function mountInspectorScene(
             scene: now.instance.scene,
             camera,
             point,
+            ...(now.instance.pickDescribers === undefined
+              ? {}
+              : { describers: now.instance.pickDescribers }),
           }),
       );
     } finally {

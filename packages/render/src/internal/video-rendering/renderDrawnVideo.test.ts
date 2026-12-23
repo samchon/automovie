@@ -693,8 +693,7 @@ describe("renderDrawnVideo", (): void => {
                   picks: options.pick.map((point) => ({
                     point,
                     hits: [{
-                      path: "ball", node: "ball", bone: null, material: null,
-                      materialType: "MeshStandardMaterial", opaque: true, depth: 2,
+                      path: "ball", attributes: [], opaque: true, depth: 2,
                       point: { x: 0, y: 0, z: -2 }, surface,
                     }],
                     skipped: [],

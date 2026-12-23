@@ -395,11 +395,13 @@ describe("reviewPublishedFile", () => {
                     : [
                         {
                           path: point.u < 0.5 ? "actor/body" : "floor",
-                          node: point.u < 0.5 ? "actor" : "floor",
-                          bone:
-                            point.u < 0.5 ? { name: "hand", weight: 1 } : null,
-                          material: null,
-                          materialType: "MeshBasicMaterial",
+                          attributes:
+                            point.u < 0.5
+                              ? [
+                                  { id: "node", label: "node", value: "actor" },
+                                  { id: "bone", label: "bone", value: "hand" },
+                                ]
+                              : [{ id: "node", label: "node", value: "floor" }],
                           opaque: true,
                           depth: 5,
                           point: { x: 0, y: 0, z: 0 },
@@ -461,8 +463,7 @@ describe("reviewPublishedFile", () => {
           marked.picks?.results.map((result) =>
             result.hits.map((hit) => [
               hit.path,
-              hit.node,
-              hit.bone?.name ?? null,
+              ...hit.attributes.map(({ value }) => value),
             ]),
           ),
         ],
@@ -474,7 +475,7 @@ describe("reviewPublishedFile", () => {
             { u: 0.75, v: 0.9 },
           ],
           "picked/pick/record.json",
-          [[["actor/body", "actor", "hand"]], [["floor", "floor", null]]],
+          [[["actor/body", "actor", "hand"]], [["floor", "floor"]]],
         ],
       );
       assert.equal(

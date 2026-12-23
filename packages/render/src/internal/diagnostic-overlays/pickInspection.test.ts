@@ -16,6 +16,11 @@ describe("pickInspection", (): void => {
       assert.ok(Math.abs(value - (expected[index] ?? NaN)) <= TOLERANCE, `${name}: ${actual.join(",")}`);
   }
 
+  /** What a hit tells, by attribute. */
+  function told(hit: IAutoMovieInspectionPickHit): Record<string, string | number> {
+    return Object.fromEntries(hit.attributes.map(({ id, value }) => [id, value]));
+  }
+
   function depths(pick: IAutoMovieInspectionPick): number[] {
     return pick.hits.map((hit: IAutoMovieInspectionPickHit): number => hit.depth);
   }
@@ -56,13 +61,38 @@ describe("pickInspection", (): void => {
     const { scene } = stage();
     const centre: IAutoMovieInspectionPick = pickInspection({ scene, camera, point: { u: 0.5, v: 0.5 } });
     assert.deepEqual(
-      centre.hits.map((hit: IAutoMovieInspectionPickHit) => [hit.path, hit.node, hit.material, hit.materialType, hit.opaque, hit.bone]),
+      centre.hits.map((hit: IAutoMovieInspectionPickHit) => [hit.path, hit.opaque, told(hit)]),
       [
-        ["window/pane", "window", "glass", "MeshBasicMaterial", false, null],
-        ["crate/body", "crate", "wood", "MeshStandardMaterial", true, null],
+        ["window/pane", false, { node: "window", material: "glass", "material.type": "MeshBasicMaterial" }],
+        ["crate/body", true, { node: "crate", material: "wood", "material.type": "MeshStandardMaterial" }],
       ],
     );
+    assert.equal(centre.failures, undefined);
     close(depths(centre), [2, 4.5], "pane then the box's front face");
+  });
+
+  test("hands a subject's describer the posed triangle and tells its failure beside the hits", (): void => {
+    const { scene } = stage();
+    const pick: IAutoMovieInspectionPick = pickInspection({
+      scene,
+      camera,
+      point: { u: 0.5, v: 0.5 },
+      describers: [
+        {
+          id: "size",
+          describe: ({ object, corners, vertices }) => {
+            if (object.name === "pane") throw new Error("glass has no size");
+            assert.equal(corners.length, 9);
+            const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = object.geometry.getAttribute("position");
+            const first: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(position, vertices[0]).applyMatrix4(object.matrixWorld);
+            close(corners.slice(0, 3), first.toArray(), "the first corner");
+            return [{ id: "size", label: "size", value: 1, unit: "m" }];
+          },
+        },
+      ],
+    });
+    assert.deepEqual(pick.hits.map((hit) => told(hit).size), [undefined, 1]);
+    assert.deepEqual(pick.failures, [{ describer: "size", path: "window/pane", message: "glass has no size" }]);
   });
 
   test("reports a face its material culls only once the material draws both sides", (): void => {
@@ -121,7 +151,8 @@ describe("pickInspection", (): void => {
     });
     assert.deepEqual(posed.hits.map((hit: IAutoMovieInspectionPickHit): string => hit.path), ["hero/skin"]);
     const [hit] = posed.hits;
-    assert.equal(hit?.bone?.name, "upper");
-    close([hit?.bone?.weight ?? NaN], [0.95], "the blended weight");
+    assert.ok(hit !== undefined);
+    assert.equal(told(hit).bone, "upper");
+    close([Number(told(hit)["bone.weight"])], [0.95], "the blended weight");
   });
 });

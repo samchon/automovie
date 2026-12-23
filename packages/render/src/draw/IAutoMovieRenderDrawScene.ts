@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderPickDescriber } from "../scene/inspection/IAutoMovieRenderPickDescriber";
 import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderDrawView } from "./IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotionTrailSource";
@@ -137,6 +138,13 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * the settings it declares.
    */
   passes?: readonly IAutoMovieRenderPass[];
+
+  /**
+   * What the owners of the subject's objects tell of a picked point beside its
+   * node, copy, bone and material, such as the wheel of a car or the panel of a
+   * coat. The inspector and a capture's record carry it with the hit.
+   */
+  pickDescribers?: readonly IAutoMovieRenderPickDescriber[];
 
   /** Supply marks for the last placed second. */
   marks?: (seconds: number) => readonly IAutoMovieMark[];

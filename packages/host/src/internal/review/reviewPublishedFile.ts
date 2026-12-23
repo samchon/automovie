@@ -265,18 +265,42 @@ function describePicks(
         (result.hits.length === 0
           ? "nothing drawn"
           : result.hits
-              .map(
-                (hit: IAutoMovieInspectionPick["hits"][number]): string =>
-                  `${hit.path} (node ${hit.node}${hit.bone === null ? "" : `, bone ${hit.bone.name}`})`,
-              )
+              .map(describePickHit)
               .join(", then ")) +
         (result.skipped.length === 0
           ? ""
-          : `; not read: ${result.skipped.join(", ")}`),
+          : `; not read: ${result.skipped.join(", ")}`) +
+        (result.failures ?? [])
+          .map(
+            ({
+              describer,
+              path: object,
+              message,
+            }: IAutoMovieInspectionPick.IFailure): string =>
+              `; ${describer} could not tell of ${object}: ${message}`,
+          )
+          .join(""),
     ),
   ]
     .map((line: string): string => `${line}\n`)
     .join("");
+}
+
+/** One hit's path with everything its owners tell of it. */
+function describePickHit(
+  hit: IAutoMovieInspectionPick["hits"][number],
+): string {
+  const told: string = hit.attributes
+    .map(
+      ({
+        label,
+        value,
+        unit,
+      }: (typeof hit.attributes)[number]): string =>
+        `${label} ${value}${unit === undefined ? "" : ` ${unit}`}`,
+    )
+    .join(", ");
+  return told === "" ? hit.path : `${hit.path} (${told})`;
 }
 
 async function hashReviewFile(

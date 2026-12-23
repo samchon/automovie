@@ -8,7 +8,12 @@ export function isCapturePick(
   value: unknown,
 ): value is IAutoMovieInspectionPick {
   if (!isObject(value)) return false;
-  const { point, hits, skipped }: Readonly<Record<string, unknown>> = value;
+  const {
+    point,
+    hits,
+    skipped,
+    failures,
+  }: Readonly<Record<string, unknown>> = value;
   return (
     isObject(point) &&
     typeof point.u === "number" &&
@@ -16,6 +21,17 @@ export function isCapturePick(
     Array.isArray(hits) &&
     hits.every(isCapturePickHit) &&
     Array.isArray(skipped) &&
-    skipped.every((path: unknown): boolean => typeof path === "string")
+    skipped.every((path: unknown): boolean => typeof path === "string") &&
+    (failures === undefined ||
+      (Array.isArray(failures) && failures.every(isFailure)))
+  );
+}
+
+function isFailure(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value.describer === "string" &&
+    typeof value.path === "string" &&
+    typeof value.message === "string"
   );
 }

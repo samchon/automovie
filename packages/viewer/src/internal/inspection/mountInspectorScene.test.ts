@@ -394,12 +394,12 @@ describe("scene mount picks", () => {
       ]);
       assert.deepEqual(
         picks.map((pick: IAutoMovieInspectionPick) =>
-          pick.hits.map((hit) => [hit.path, hit.node, hit.material, hit.materialType, hit.opaque]),
+          pick.hits.map((hit) => [hit.path, hit.attributes.map(({ value }) => value), hit.opaque]),
         ),
         [
-          [["hero", "hero", null, "MeshBasicMaterial", true]],
+          [["hero", ["hero", "MeshBasicMaterial"], true]],
           [],
-          [["prop", "prop", null, "MeshBasicMaterial", true]],
+          [["prop", ["prop", "MeshBasicMaterial"], true]],
         ],
       );
       const hit = picks[0]!.hits[0]!;
@@ -416,18 +416,25 @@ describe("scene mount picks", () => {
     const { report, request, mounted } = await mountPicks();
     try {
       const { picks } = report.picked[0]!;
-      const at = (value: number): number => Number(value.toFixed(3));
+      const hits = (path: string, at: number) => [{
+        path,
+        rows: [
+          `node ${path}`,
+          "material type MeshBasicMaterial",
+          "opaque",
+          "depth 8 m",
+          `at (${Number(at.toFixed(3))} m, 0 m, 0 m)`,
+        ],
+      }];
       assert.deepEqual(describeInspectorPicks(request.inspection.pick, picks), [
         {
           label: "1", left: "30%", top: "50%", point: "u 0.3, v 0.5",
-          hits: [`hero · node hero · material (unnamed) MeshBasicMaterial · opaque · depth 8 m · at ${at(x)}, 0, 0`],
-          skipped: [],
+          hits: hits("hero", x), skipped: [], failures: [],
         },
-        { label: "2", left: "50%", top: "50%", point: "u 0.5, v 0.5", hits: [], skipped: [] },
+        { label: "2", left: "50%", top: "50%", point: "u 0.5, v 0.5", hits: [], skipped: [], failures: [] },
         {
           label: "3", left: "70%", top: "50%", point: "u 0.7, v 0.5",
-          hits: [`prop · node prop · material (unnamed) MeshBasicMaterial · opaque · depth 8 m · at ${at(-x)}, 0, 0`],
-          skipped: [],
+          hits: hits("prop", -x), skipped: [], failures: [],
         },
       ]);
       assert.deepEqual(describeInspectorPicks(request.inspection.pick, []).map((entry) => entry.hits), [null, null, null]);

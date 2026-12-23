@@ -7,6 +7,8 @@ export interface IInstancePickObservation {
   readonly source: IInstancePickSource;
   readonly mesh: THREE.InstancedMesh;
   readonly index: number;
+  /** The copy as its owner names it: a generator's slot or a member id. */
+  readonly member: number | string;
   readonly start: number;
   readonly world: THREE.Matrix4;
 }

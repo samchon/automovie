@@ -16,10 +16,7 @@ describe("bindTrackSeeds", (): void => {
   function hit(path: string, opaque: boolean): IAutoMovieInspectionPickHit {
     return {
       path,
-      node: path,
-      bone: null,
-      material: null,
-      materialType: "MeshStandardMaterial",
+      attributes: [],
       opaque,
       depth: 1,
       point: { x: 0, y: 0, z: -1 },

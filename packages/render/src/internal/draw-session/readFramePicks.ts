@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderPickDescriber } from "../../scene/inspection/IAutoMovieRenderPickDescriber";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { IInstancePickObservation } from "../diagnostic-overlays/IInstancePickObservation";
 import { pickInspection } from "../diagnostic-overlays/pickInspection";
@@ -23,12 +24,13 @@ export function readFramePicks(
   camera: THREE.Camera,
   points: readonly IAutoMovieInspectionPickPoint[],
   scope?: string,
+  describers?: readonly IAutoMovieRenderPickDescriber[],
 ): IFramePicks {
   function pick(
     point: IAutoMovieInspectionPickPoint,
   ): IAutoMovieInspectionPick {
     return pickInspection(
-      { scene, camera, point },
+      { scene, camera, point, ...(describers === undefined ? {} : { describers }) },
       scope ? observe : undefined,
     );
   }
