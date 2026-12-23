@@ -43,6 +43,31 @@ describe("exerciseClock", () => {
     });
   });
 
+  test("a way passes its own instants without taking longer or changing the other way", () => {
+    const clock = exerciseClock({
+      ...SET, count: 1, lowers: "back",
+      out: [{ name: "dipped", share: 0.25 }, { name: "driven", share: 0.75 }],
+    });
+    assert.deepEqual(laid(clock), [
+      ["concentricStart1", { type: "part", of: 2, share: 0.25 }],
+      ["dipped1", { type: "part", of: 2, share: 0.5 }],
+      ["driven1", { type: "part", of: 2, share: 0.25 }],
+      ["top1", 0.4], ["eccentricStart1", 3], ["bottom1", 1],
+    ]);
+  });
+
+  test("a part with seconds of its own is added to the way it lies on", () => {
+    const clock = exerciseClock({
+      ...SET, count: 1, lowers: "back",
+      out: [{ name: "caught", share: 0.5 }, { name: "racked", length: 1.5 }],
+    });
+    assert.deepEqual(laid(clock).slice(0, 3), [
+      ["concentricStart1", { type: "part", of: 2, share: 0.5 }],
+      ["caught1", { type: "part", of: 2, share: 0.5 }],
+      ["racked1", 1.5],
+    ]);
+  });
+
   test("a set without pauses holds nowhere, and one repetition runs into the next", () => {
     const clock = exerciseClock({ ...SET, pause: 0, tempo: { ...SET.tempo, bottomPauseDuration: 0 }, lowers: "out" });
     assert.deepEqual(clock.held, { effort: false, rest: false });

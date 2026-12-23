@@ -234,6 +234,14 @@ export namespace MotionInventory {
       dip: "dip",
       supportedKneeRaise: "supportedKneeRaise",
     },
+    AutoMovieMotionHumanBarbell: {
+      pushPress: "pushPress",
+      thruster: "thruster",
+      uprightRow: "uprightRow",
+      sumoDeadlift: "sumoDeadlift",
+      jerk: "jerk",
+      cleanAndJerk: "cleanAndJerk",
+    },
     AutoMovieMotionHumanCannon: {
       sponge: "sponge",
       load: "load",

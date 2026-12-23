@@ -124,6 +124,7 @@ const FAMILIES: readonly Family[] = [
   ...wornTopicFeatures,
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
   ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
+  ["barbell", async () => (await import("./barbellFeatures")).barbellFeatures()],
   ["hang", async () => (await import("./hangFeatures")).hangFeatures()],
   ["oneLeg", async () => (await import("./oneLegFeatures")).oneLegFeatures()],
   ["plyometric", async () => (await import("./plyometricFeatures")).plyometricFeatures()],

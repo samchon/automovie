@@ -11,10 +11,11 @@ type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
  * that lifts it the concentric seconds, whichever comes first. A repetition that starts high
  * passes `eccentricStart<n>`, `bottom<n>`, `concentricStart<n>` and `top<n>`; one that starts
  * low passes `concentricStart<n>`, `top<n>`, `eccentricStart<n>` and `bottom<n>`. The seconds
- * at the lowest and at the highest position stay with those positions.
+ * at the lowest and at the highest position stay with those positions. A way may pass
+ * instants of its own, each at a share of the way's seconds or with seconds of its own.
  *
- * @param props The count and the seconds, which way lowers, and the parts of a repetition
- *   before the way out and after the way back.
+ * @param props The count and the seconds, which way lowers, the parts of a repetition before
+ *   the way out and after the way back, and the instants passed on the ways.
  * @returns The phases and the instants, by repetition.
  */
 export function exerciseClock(props: exerciseClock.IProps): exerciseClock.IClock {
@@ -38,9 +39,9 @@ export function exerciseClock(props: exerciseClock.IProps): exerciseClock.IClock
   });
   const cycle = repetitions.flatMap((_, i): Phase[] => [
     ...before.map((part) => ({ ...part, name: `${part.name}${i + 1}` })),
-    { name: `${out.start}${i + 1}`, length: out.seconds },
+    ...way(out, i + 1, props.out),
     { name: `${out.end}${i + 1}`, length: out.hold, still: true },
-    { name: `${back.start}${i + 1}`, length: back.seconds },
+    ...way(back, i + 1, props.back),
     ...after.map((part) => ({ ...part, name: `${part.name}${i + 1}` })),
     { name: `${back.end}${i + 1}`, length: back.hold, still: true },
   ]);
@@ -75,7 +76,22 @@ export namespace exerciseClock {
 
     /** Parts of every repetition after the way back; none when absent. */
     after?: readonly Phase[];
+
+    /** The instants passed on the way out, in order; none when absent. */
+    out?: readonly IPassed[];
+
+    /** The instants passed on the way back, in order; none when absent. */
+    back?: readonly IPassed[];
   }
+
+  /**
+   * An instant passed on a way, by its name before the number of the repetition: at a share
+   * of the way's seconds, between 0 and 1, or at the head of a part whose own `length` is
+   * added to them.
+   */
+  export type IPassed =
+    | { readonly name: string; readonly share: number }
+    | { readonly name: string; readonly length: IAutoMovieMotionHumanPhases.Length };
 
   /** The laid out set. */
   export interface IClock {
@@ -119,6 +135,21 @@ export namespace exerciseClock {
     /** The next repetition begins, or the set closes. */
     readonly next: string;
   }
+}
+
+/** One way of repetition `n`, divided where it passes an instant. */
+function way(
+  { start, seconds }: { start: string; seconds: number }, n: number, passed: readonly exerciseClock.IPassed[] = [],
+): readonly Phase[] {
+  if (passed.length === 0) return [{ name: `${start}${n}`, length: seconds }];
+  return [{ name: start, share: 0 }, ...passed].map((row, i): Phase => {
+    if ("length" in row) return { name: `${row.name}${n}`, length: row.length };
+    const next = passed.slice(i).find((later) => "share" in later);
+    return {
+      name: `${row.name}${n}`,
+      length: { type: "part", of: seconds, share: (next !== undefined && "share" in next ? next.share : 1) - row.share },
+    };
+  });
 }
 
 function half(of: number): IAutoMovieMotionHumanPhases.Length {
