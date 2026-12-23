@@ -15,6 +15,8 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanExchange } from "../../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { actPromises as See } from "../internal/actPromises";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -50,7 +52,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           { subject: "b", body: second, at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
         ],
         get composition() { return shaking(handshakeStage(), "right", "right"); },
-        promises: handshaking(),
+        promises: [...handshaking(), ...pumping(handshakeStage())],
       }),
     ),
     {
@@ -61,7 +63,18 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
       get composition() { return shaking({ ...handshakeStage(), count: 3 }, "right", "right"); },
-      promises: pumping(3),
+      promises: pumping({ ...handshakeStage(), count: 3 }),
+    },
+    {
+      // One slow shake that goes down first.
+      name: "exchange-handshake-one-pump-down",
+      location: here(),
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
+      ],
+      get composition() { return shaking({ ...handshakeStage(), ...ONE_DOWN }, "right", "right"); },
+      promises: pumping({ ...handshakeStage(), ...ONE_DOWN }),
     },
     {
       name: "exchange-handshake-left-handed",
@@ -78,6 +91,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           b: { type: "socket", subject: "b", socket: "palmLeft" },
           during: { type: "between", from: shake("clasp"), to: shake("release") },
         },
+        ...pumping(handshakeStage("left"), "left"),
       ],
     },
     {
@@ -113,6 +127,31 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         promises: handing(),
       }),
     ),
+    {
+      // The giver bows over the offer.
+      name: "exchange-handover-bowed",
+      location: here(),
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average" },
+      ],
+      get props() { return [bottleProp()]; },
+      get composition() {
+        return handingOver("transfer", stage, { giver: [AutoMovieMotionHumanTrunk.lean({
+          share: "hips", angle: BOWED, toward: { type: "heading", azimuth: 0 }, start: "start", end: "end",
+          rise: { start: "start", end: "contact" }, fall: { start: "release", end: "end" },
+        })] });
+      },
+      promises: [
+        ...handing(),
+        {
+          type: "aim", subject: "a", bone: "chest", at: { type: "world", point: { x: 0, y: 1_000_000, z: 0 } },
+          during: { type: "at", instants: [offered()] },
+          minimum: 90 + BOWED - AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+          maximum: 90 + BOWED + AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+        },
+      ],
+    },
     {
       name: "exchange-handover-withdrawn",
       location: here(),
@@ -207,6 +246,7 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
 function handingOver(
   outcome: IAutoMovieMotionHumanHandover.Outcome,
   stage: IExchangeStage,
+  body?: AutoMovieMotionHumanExchange.IHandover["body"],
 ): IMotionFeatureCase["composition"] {
   const lift = stage.lift ?? DEFAULT_LIFT;
   const handover: AutoMovieMotionHumanExchange.IHandover = {
@@ -215,6 +255,7 @@ function handingOver(
     meeting: stage.handoverMeeting ?? DEFAULT_HANDOVER_MEETING,
     approach: 0.45,
     release: 0.45,
+    ...(body === undefined ? {} : { body }),
   };
   return AutoMovieMotionHumanChain.together([
     {
@@ -260,12 +301,17 @@ function handingOver(
 }
 
 /**
- * The joined hands pump `count` whole cycles at the greeting's 2.43 Hz
- * (Tagne et al. 2016) from the clasp to `shakeEnd`: within half a cycle of
- * `count`, so one more or one fewer cycle fails.
+ * The joined hands go up by the stated metres and come back once for each count, down where
+ * the metres are negative, each cycle in its stated seconds. Hands that stay still fail, and
+ * so do hands that pump lower, or once more or once less.
  */
-function pumping(count: number): readonly IMotionFeaturePromise[] {
+function pumping(
+  { count, amplitude, cycleSeconds }: NonNullable<IExchangeStage["handshake"]>, side: AutoMovieHumanSide = "right",
+): readonly IMotionFeaturePromise[] {
+  const palm = side === "left" ? "palmLeft" : "palmRight";
   return [
+    ...(["a", "b"] as const).flatMap((subject) =>
+      See.strokes(See.socket(subject, palm), shake("clasp"), shake("shakeEnd"), count, amplitude)),
     {
       type: "order",
       instants: [shake("clasp"), shake("shakeEnd"), shake("release")],
@@ -274,8 +320,8 @@ function pumping(count: number): readonly IMotionFeaturePromise[] {
       type: "last",
       from: shake("clasp"),
       to: shake("shakeEnd"),
-      minimum: (count - 0.5) / PUMP_HERTZ,
-      maximum: (count + 0.5) / PUMP_HERTZ,
+      minimum: count * cycleSeconds - Math.sqrt(Number.EPSILON),
+      maximum: count * cycleSeconds + Math.sqrt(Number.EPSILON),
     },
   ];
 }
@@ -561,6 +607,12 @@ const HANDSHAKE_PAIRS: readonly (readonly [string, string])[] = [
  * `AutoMovieMotionHumanExchange.handshake` documents it.
  */
 const PUMP_HERTZ: number = 2.43;
+
+/** A single slow shake, down first. */
+const ONE_DOWN = { count: 1, cycleSeconds: 0.7, amplitude: -0.08 } as const;
+
+/** Degrees the giver leans over the offer. */
+const BOWED = 15;
 
 /** The handover pairs: the small woman to the tall man, and two average men. */
 const HANDOVER_PAIRS: readonly (readonly [string, string])[] = [
