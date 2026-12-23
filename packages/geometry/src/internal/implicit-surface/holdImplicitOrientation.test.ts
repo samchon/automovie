@@ -59,6 +59,36 @@ describe("holdImplicitOrientation", () => {
     for (let i: number = 1; i < COLUMNS; ++i) assert.ok(Math.abs(z[i]! - z[i - 1]!) <= 0.5 * SIZE);
   });
 
+  test("a thin face takes back only what its corners move apart", (): void => {
+    // The middle corner stands 0.9 mm beside the long edge and goes 1 mm back.
+    const positions: number[] = [0, 0, 0, 0.0042, 0, 0, 0.0026, 0.0009, 0];
+    const shifts: number[] = [0, 0, 0, 0, 0, -0.007, 0, 0, -0.007, 0, -0.001, -0.007];
+    holdImplicitOrientation(positions, positions, Int32Array.of(0, 1, 2), Int32Array.of(3, 6, 9), shifts);
+    for (const o of [5, 8, 11]) assert.ok(Math.abs(shifts[o]! + 0.007) < 1e-12);
+    const height: number = 0.0009 + shifts[10]! - (shifts[4]! * 1.6 + shifts[7]! * 2.6) / 4.2;
+    assert.ok(height > 0, `the face turned over: ${height}`);
+  });
+
+  test("a hold has no break where a face only just keeps its area", (): void => {
+    // Both edges shrink by nearly all of their length while the face turns. From a
+    // turn of 0.03 on, the shrinking area no longer reaches zero.
+    const positions: number[] = [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0];
+    let before: number[] | undefined;
+    for (let turn: number = 0; turn <= 0.06; turn += 0.0005) {
+      const shifts: number[] = [
+        0, 0, 0,
+        0.001, 0, 0,
+        0.001 - 0.0089, 0.01 * turn, 0,
+        0.001 - 0.01 * turn, -0.0083, 0,
+      ];
+      holdImplicitOrientation(positions, positions, Int32Array.of(0, 1, 2), Int32Array.of(3, 6, 9), shifts);
+      if (before !== undefined)
+        for (let k: number = 0; k < shifts.length; ++k)
+          assert.ok(Math.abs(shifts[k]! - before[k]!) < 5e-5, `a turn of ${turn}`);
+      before = shifts;
+    }
+  });
+
   test("a face at the edge of turning over grows its hold from zero", (): void => {
     let before: number = -0.005;
     for (let push: number = 0.0075; push < 0.0095; push += 1e-5) {
