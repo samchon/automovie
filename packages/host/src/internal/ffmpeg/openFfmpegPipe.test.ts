@@ -129,7 +129,7 @@ describe("openFfmpegPipe", (): void => {
     const failure: unknown = await failed.finish().catch((error: unknown): unknown => error);
     assert.ok(failure instanceof Error);
     assert.match(failure.message, /exited with 7:/u);
-    assert.ok(failure.message.endsWith("final diagnostic"));
+    assert.ok(failure.message.endsWith("final diagnostic\n(the start of its log was dropped)"));
     assert.ok(log.endsWith("final diagnostic"));
     assert.deepEqual([log.length <= 65536, failure.message.length <= 65536 + NODE.length + 64], [true, true]);
   });

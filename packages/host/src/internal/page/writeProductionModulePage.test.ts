@@ -146,7 +146,7 @@ describe("writeProductionModulePage", () => {
           message: `The subject module ${path.join(root, "src", "missing.ts")} does not exist`,
         },
       );
-      assert.equal(fs.existsSync(path.join(root, "node_modules")), false);
+      assert.deepEqual(fs.readdirSync(path.join(root, "node_modules")), []);
     });
   });
 });
